@@ -806,8 +806,11 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
     - adx builds its own issues of a file with them: the path is `at`, and the message names `as`,
       such as "The CV cvs/jane.json holds no JSON". Today such an issue has no path.
     - `as` is the rule for everything adx names in a message to the caller: a program has it
-      (106), and a remote gets it, required, `remote('tracker', { as: 'Tracker', url })` (99).
+      (105), and a remote gets it, required, `remote('tracker', { as: 'Tracker', url })` (99).
     - A missing `at` or `as` does not compile and is `DECLARATION` at load.
+    - Every refusal of the file stands at its field: broken content, an error of the system, a
+      file that exists. A list that goes on past a broken file needs nothing from adx: the tool
+      takes the refusal of one read and reads the next.
 94. **A path the caller chose that the system refuses is `PATH_REFUSED`, kind fix** (gap 4):
     - A new code of adx, `PATH_REFUSED`, kind fix, hint "Pass another path, or ask the person for
       the rights on this one": for a missing right, a missing folder or a read-only place at a
@@ -895,7 +898,9 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
      - Open, in TODO #19: text on stdin that no option reads passes without a word.
 104. **The seed of the test kit names its roots** (gap 13; changes 74):
      - `{ seed: { home: 'tests/seed/home', files: 'tests/seed/files' } }`: one folder per root,
-       by the root's name. It is the one form of `seed`. A root without an entry starts empty.
+       by the root's name. It is the one form of `seed`. A root without an entry starts empty,
+       a valid state; a file an example needs and the seed lacks shows as a failed probe that
+       names the command.
      - A key that is no root is refused: by the types for a tool, at the start for a program.
      - The probe of `--replace` stays as it is (91): it needs an example that stages a write.
 105. **A tool declares a program it runs** (gap 7; see 86 for the closed network of the kit):
@@ -929,7 +934,13 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
      - To measure before this is built, since the folder of a run hangs on them: LibreOffice with
        a relative `-env:UserInstallation`, fontconfig with relative folders and a relative
        `FONTCONFIG_FILE`, LibreOffice in a closed environment. If one fails, a handler needs the
-       folder of its run in an argument, and that goes back to the person.
+       folder of its run in an argument, and that goes back to the person. Links on Windows are
+       not measured: Windows is out of scope (91).
+     - Two points of the second review were not discussed with the person and stay open for
+       #22 of the TODO: `failed` at each run in place of the declaration, since one code per
+       program cannot tell two failures with two next steps apart; and a bare name in `paths`
+       as a lookup in `PATH`, since a fixed list does not find a program a package manager
+       places elsewhere, which would weaken "adx looks nowhere else".
 106. **The test kit stands in for a program, and may let one run** (gap 7; changes 74, see 86):
      - `fake(soffice, { 'cv.pdf': PDF })`: the files the program leaves, in the form of `put`.
        adx plays the program: it lays the files in place of the start. A fake is data, so it
