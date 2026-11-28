@@ -1,6 +1,6 @@
 # adx v2: decisions of the owner
 
-The owner's decisions on the v2 API, in the order they were made (2026-11-20 to 2026-11-23).
+The owner's decisions on the v2 API, in the order they were made (2026-11-20 to 2026-11-28).
 They override every other file in this folder. Each decision reads on its own; where a later one
 changes an earlier one, both say so.
 
@@ -342,7 +342,7 @@ changes how an earlier decision is written, both say so.
 The next six come from the analysis of oriko's move onto adx (2026-11-23; the owner chose answer A
 for each). Where one changes an earlier decision, both say so.
 
-69. **An issue can stand below a field: `.at` takes a path as a list** (changes 33):
+69. **An issue can stand below a field: `.at` takes a path as a list** (changes 33; since 97 `.at` takes a root too):
     - `.at(['blocks', 'nobody'], message)` names a place below a field. The first part is a field
       of the input. Each further part is a key, as a string, or an index, as a number.
     - The flat form stays valid: `.at('blocks')` is the issue at the field itself.
@@ -440,7 +440,7 @@ for each). Where one changes an earlier decision, both say so.
     - Still not covered: the `look` of an effect stands in the handler and names a command of its
       own folder.
     - Type-checked in `proto/ship/cli/hints.ts` and `proto/tracker/tests/types.ts`.
-74. **The test kit runs one whole call in the process of the test, with `run`** (see 3):
+74. **The test kit runs one whole call in the process of the test, with `run`** (see 3; the form of `seed` changed by 104, fakes of programs: 106):
     - `run(tool, argv, options)` from `@honeyglass/adx/test` runs one call as the program would:
       `run(hello, ['greet', '--name', 'Ada'], { tty: true, seed })`. It goes from the arguments
       through the routing and the handler to the written answer and the exit code.
@@ -579,7 +579,7 @@ decision, both say so.
     - Type-checked in `proto/examples/check.ts`, `proto/examples/check.types.ts`,
       `proto/oriko/edit/apply.ts` and `proto/oriko/profile/set.ts`.
 79. **A step takes fields of the refused call, with `.carry(...fields)`, and lists the values of
-    a field, with `.lists(field)`** (changes 52 and 73):
+    a field, with `.lists(field)`** (changes 52 and 73; how carried values are checked changed by 101):
     - `CommandStep` gets `.carry(...fields)`. It takes fields of the target command only:
       `show.step().carry('cv')` compiles, and `show.step().carry('cvs')` does not.
     - It is for a step that is the command of an issue, above all in a `hint`, whose function
@@ -749,7 +749,7 @@ The next four settle package P11 (the person, 2026-11-25).
 
 The next two close gaps the final audit found (the person, 2026-11-25).
 
-89. **The host of an address from a variable is on a list** (with 22):
+89. **The host of an address from a variable is on a list** (with 22; a remote for the open web has no list: 99):
     - `envUrl(variable, fallback)` takes an address from the variable only when its host is the
       host of the fallback, or one of the hosts the tool lists in a third argument:
       `envUrl('TRACKER_URL', 'https://tracker.example.com/api', ['staging.tracker.example.com'])`.
@@ -776,6 +776,172 @@ The next two close gaps the final audit found (the person, 2026-11-25).
     - The `--replace` probe stays in the kit.
     - Windows is out of scope for now: adx refuses no backslash in a path of its own; Windows comes
       with TODO #12.
+
+### Decided after the oriko migration, not built yet
+
+Decisions 92 to 106 come from the migration of oriko onto adx (the person, 2026-11-28). Each
+closes one or more of the 15 gaps the migration found; oriko's `adx-gaps.md` holds the gaps, the
+entries W1 to W60 behind them and what falls away in oriko. None of them is built: the prototype,
+the guide, the cheat sheet and `src/` do not hold them yet, and TODO #25 builds them. Until then
+this section is the one place that says what adx gets. General rules they follow: no rule of the
+16 is weakened, a name adx has comes before a new one, a new name is the common word, and what a
+rule depends on is required by the types and refused with `DECLARATION` at load.
+
+92. **adx follows no link, at the target of a write and on a read** (gaps 1 and 15):
+    - `files.write` and `files.update` follow no link at their target. A link there is
+      `ALREADY_EXISTS` without `--replace` and is replaced with it, the link itself and not its
+      target. Today `src/files/paths.ts` follows it on purpose (`linkedFile`), against the guide.
+    - A read follows no link either. `root.list()` names every entry with the suffix, whatever it
+      is, and the read of one that is no regular file refuses with the code that says what lies
+      there, `NOT_A_FILE` at the field. Today such an entry is left out of the list without a word.
+    - `root.list()` tells three cases apart: a folder that is missing is an empty list, a folder
+      answers its entries, and anything else at its place is `NOT_A_FOLDER` at the root (97).
+      Today it counts as empty, against rule 15.
+    - No API changes. Stricter than before for a tool whose data folder holds links.
+93. **Every file names its field and its name, `at` and `as`** (gaps 2 and 4; see 33 and 69):
+    - `root.file(rel, { at, as })`: both required. `at` is the field of the call the file belongs
+      to, `as` the word for it in a sentence: `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`.
+    - `inFile(root, { as })` and `outFile(root, { as })`: `as` required; adx knows the field of a
+      path field, so `at` is not asked there.
+    - adx builds its own issues of a file with them: the path is `at`, and the message names `as`,
+      such as "The CV cvs/jane.json holds no JSON". Today such an issue has no path.
+    - `as` is the rule for everything adx names in a message to the caller: a program has it
+      (106), and a remote gets it, required, `remote('tracker', { as: 'Tracker', url })` (99).
+    - A missing `at` or `as` does not compile and is `DECLARATION` at load.
+94. **A path the caller chose that the system refuses is `PATH_REFUSED`, kind fix** (gap 4):
+    - A new code of adx, `PATH_REFUSED`, kind fix, hint "Pass another path, or ask the person for
+      the rights on this one": for a missing right, a missing folder or a read-only place at a
+      path of a path field.
+    - adx decides by a fixed list of POSIX errors, a definition. Every other error, and every
+      error at a stored file, stays `SYSTEM_REFUSED`, kind ask.
+95. **adx does not hand out its codes; a tool raises its own** (gap 3; see 87):
+    - A tool cannot raise `FILE_NOT_FOUND` or another code of adx: it could give the name another
+      meaning. No change. The wish came from reads a tool did itself; with 96 and 99 adx does
+      those reads and raises its codes itself.
+96. **A root can be declared as only read, and a path field takes an absolute path inside its
+    root** (gaps 5 and 6):
+    - `root('files', envDir('ORIKO_FILES', '~'), { does, readOnly: true })`: adx stages no write
+      into it. It is the root for a file the person names anywhere below a folder, and for the
+      files a package ships.
+    - A path field takes an absolute path whose real place lies inside its root; today it takes a
+      relative one only. A path outside is `PATH_OUTSIDE`. The person moves the root by its option
+      or its variable (13, 28).
+97. **A root says what it holds, and an issue can stand at a root** (gap 12; changes 69):
+    - `root(name, from, { does })`: `does` is required, the word commands and choices have, such
+      as `does: 'holds the CVs, profiles and photos'`. `schema` shows it, and the default place of
+      the root, which adx adds itself.
+    - `.at()` takes a root beside a field: `noCv.at(home, 'The data folder holds no CV')`. adx
+      sets the path to the name of the root and ends the message with the place of the root.
+    - A handler gets no path of a root; adx writes it where it is shown.
+    - A field may not have the name of a root; `DECLARATION` at load. To measure first whether
+      adx refuses this today.
+98. **The tool called alone takes the option of a root** (gap 12; see 28):
+    - Its answer depends on the folder, so `oriko --home FOLDER` is taken. Today it is refused.
+    - A group called alone and `schema` keep refusing the option, since the folder changes nothing
+      there and rule 15 refuses an option without effect. The refusal becomes one issue,
+      `UNKNOWN_OPTION`, whose message says that the option changes nothing here and to leave it
+      out. Today a group answers `OPTION_BEFORE_COMMAND` and reads the folder as a command.
+99. **A remote can stand for the open web, and every remote takes limits and a name** (gap 5;
+    changes 89, see 6):
+    - `remote('web', { as, public: true, redirects: 5, seconds: 20, bytes: 10_000_000 })`:
+      `public: true` stands in place of `url`. Such a remote has no fixed server: `web.get(address)`
+      takes the whole address a field of the call named and answers its text or its bytes.
+    - adx checks the address, and again at every redirect: `https`, port 443, and a public
+      address. Which addresses are not public is a definition, the registry of special-purpose
+      addresses of the IANA. Such a remote takes no `auth`: it does not compile.
+    - `seconds` and `bytes` hold for every remote, `redirects` only with `public: true`; any other
+      remote follows no redirect, as today. An author may only tighten a limit: adx has its own
+      highest value for each (30 seconds and 16 MiB as today, 5 redirects), which holds when the
+      limit is left out; a higher one is `DECLARATION`.
+    - `as` is required on every remote (93).
+    - No new function: the read of an address the call names is `get` of a remote.
+100. **What a program or a server said stands in the message, quoted; a command shows only
+     characters that show** (gaps 7 and 14):
+     - A message about a failed run or request holds fixed parts first (the name from `as`, the
+       exit code or the signal or the status, the seconds, the file that is missing), then the
+       text of the other side: in quotes, the last 20 lines and at most 2,000 characters, with a
+       note when it was cut, such as "the last 20 of 340 lines". The paths of the folder of a run
+       are replaced by the file name, and the values of `env` and a token are struck out. The text
+       never stands in a hint. Today a remote shows only its status.
+     - For a program: error text on the plain output is read too, the error output first; a stop
+       by a signal names the signal; a run stopped after its time shows the text up to then; no
+       text at all is said as such.
+     - A command adx names, and the quoted text above, write a character as itself only when it
+       shows: a letter, a digit, a mark of punctuation, a symbol or the plain space. Every other
+       character is written as its bytes in `$'...'`, the folder of a root included. A property
+       decides, no list of characters. bash, zsh and ksh read `$'...'`; not every shell does.
+     - Inside adx only.
+101. **A step and a source say only what holds** (gap 8; changes 79):
+     - adx names the list command of a field only for an issue at the field itself, not for one
+       below it.
+     - A step checks the values it carries together, as one call of its target, and leaves out a
+       value that does not fit the others. Today it checks each alone.
+     - A source may refuse the call with the issues that keep it from listing. adx does this
+       today; it becomes a promise, with a paragraph in the guide and a test.
+     - That one source lists and checks a field stays (rule 13): what a list shows is what a call
+       may give.
+102. **A pure function can make an issue of adx** (gaps 9 and 10; one code keeps one
+     kind, one hint and one next step):
+     - adx exports `issueAnswer`, an issue as data, and `atField`, an issue placed at a field
+       after it is made. Both exist inside (`src/core/issue.ts`) and are not in the public index.
+     - To measure first: `atField` with a place below the field.
+103. **Left as it is, on purpose** (gaps 11 and 12):
+     - `--replace` on a call that stages no write stays refused (47; rule 15).
+     - The key order of an answer stays adx's.
+     - A tool's own input limit below adx's stays the tool's code.
+     - `global: false` on a command (11, 64) is the way for a command that takes a field of the
+       name of a global one with another rule, such as a new name; nothing is added. To measure
+       first: such a command may declare its own field of that name.
+     - Open, in TODO #19: text on stdin that no option reads passes without a word.
+104. **The seed of the test kit names its roots** (gap 13; changes 74):
+     - `{ seed: { home: 'tests/seed/home', files: 'tests/seed/files' } }`: one folder per root,
+       by the root's name. It is the one form of `seed`. A root without an entry starts empty.
+     - A key that is no root is refused: by the types for a tool, at the start for a program.
+     - The probe of `--replace` stays as it is (91): it needs an example that stages a write.
+105. **A tool declares a program it runs** (gap 7; see 86 for the closed network of the kit):
+     - `program('soffice', { as: 'LibreOffice', paths: [...], seconds: 120, bytes: 20_000_000,
+       missing, failed, timeout })`, listed in `tool({ programs: [soffice] })`. Every part is
+       required. `schema` lists the programs.
+     - `paths`: the places adx looks at, in order; the first that is a file the system can run
+       is the program. adx looks nowhere else, not in `PATH`.
+     - `seconds` and `bytes`: the longest run, and the largest file adx reads back. One pair for
+       every run of the program.
+     - `missing`, `failed`, `timeout`: three codes of the tool, made with `code()`. adx raises
+       `missing` when the program lies at none of its paths, `failed` when it ends with an error,
+       leaves no file `take` or leaves a larger one than `bytes`, and `timeout` when adx stops it
+       after `seconds`, with every child it started. adx builds the message (100).
+     - `soffice.run({ at, args, put, take, env })` answers the bytes of `take`. adx makes a fresh
+       folder, writes `put`, starts the program there, reads `take` back and removes the folder.
+       `at`, the field of the call, is required. Only the variables of `env` reach the program.
+     - `put` takes bytes, which adx writes, or a place, which adx links in and does not copy:
+       `assets.dir('fonts')`, a folder of a root, or `soffice.dir('../Resources/fonts')`, a folder
+       beside the program. `dir` is a new method of a root and of a program. A run links in a
+       folder only from a root that only reads (96) or from the program's own folder; any other
+       does not compile, so a run cannot change the tool's data past adx. It is no lock: adx
+       cannot shut a program in.
+     - adx hands a handler no path. A fixed path the author knows, such as the font folder of
+       the system, may stand as plain text in a file of `put`.
+     - `run` is for a program that leaves nothing behind outside its folder; it starts on a dry
+       run too. A run that changes something outside, `change` with `act.send`, and a run that
+       answers text and leaves no file come later, with the first tool that needs them (TODO #24).
+     - Reuse the runner adx has for the kit (`src/node/program.ts`): the process group, the
+       timeout, the cleanup.
+     - To measure before this is built, since the folder of a run hangs on them: LibreOffice with
+       a relative `-env:UserInstallation`, fontconfig with relative folders and a relative
+       `FONTCONFIG_FILE`, LibreOffice in a closed environment. If one fails, a handler needs the
+       folder of its run in an argument, and that goes back to the person.
+106. **The test kit stands in for a program, and may let one run** (gap 7; changes 74, see 86):
+     - `fake(soffice, { 'cv.pdf': PDF })`: the files the program leaves, in the form of `put`.
+       adx plays the program: it lays the files in place of the start. A fake is data, so it
+       reaches a tool that runs as a program too, as the fake of a remote does.
+     - `fake(soffice, exit(1, 'text'))`, `fake(soffice, 'missing')`, `fake(soffice, 'timeout')`:
+       the three ways a run fails. `exit` is new, beside `reply` of a remote.
+     - adx records each run a fake answered, with its `args`, as it records the requests of a
+       remote.
+     - Under the kit a program is closed as the network is: only its fake runs, and a program
+       without one is "not probed". A test may name the programs that really run,
+       `run(tool, argv, { programs: [soffice] })`, for a check against the real program. The
+       probes of `conformance` do not use it.
 
 ## Clarifications
 
