@@ -29,12 +29,18 @@ export class Handle {
     #named;
     /** The path as the caller wrote it, which a write walks again (decision 92). */
     #given;
+    /** The path as the caller typed it, which a message of the write names. */
+    #typed;
+    /** The path as messages name it. */
+    #shown;
     constructor(root, rel, kind, named) {
         this.root = root;
         this.#given = rel;
         this.rel = cleaned(kind === 'plain' ? rel : chosenRel(root, rel, kind === 'out'));
         this.kind = kind;
-        this.#named = new Placed(root, `the file ${shown(this.rel)}`, named, this.chosen, this.rel);
+        this.#typed = named.typed ?? rel;
+        this.#shown = shownOf(this.rel, rel, named.typed);
+        this.#named = new Placed(root, `the file ${shown(this.#shown)}`, named, this.chosen, this.#shown);
         shownAs(this, this.rel);
     }
     /** Whether the caller chose the path, by a field of the input or a folder above it. */
@@ -50,15 +56,15 @@ export class Handle {
     writeIssue() {
         if (this.chosen === false)
             return undefined;
-        return writeIssue(this.root, this.#given, this.#named.name(cleaned(this.#given)));
+        return writeIssue(this.root, this.#given, this.#named.name(cleaned(this.#typed)));
     }
     /** The file as a message names it, such as "The CV cvs/jane.json", or by its path alone. */
     get name() {
-        return this.#named.name(this.rel);
+        return this.#named.name(this.#shown);
     }
     /** The file as a message names it by its word, or undefined for a file without one. */
     get word() {
-        return this.#named.named(this.rel);
+        return this.#named.named(this.#shown);
     }
     /** The place of the file in the input of the call, for a handle the input holds. */
     place(at) {
@@ -126,16 +132,18 @@ export class Handle {
 export class Tree {
     root;
     rel;
+    #shown;
     #named;
     constructor(root, rel, named) {
         this.root = root;
         this.rel = cleaned(chosenRel(root, rel, false));
-        this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named, true, this.rel);
+        this.#shown = shownOf(this.rel, rel, named.typed);
+        this.#named = new Placed(root, `the folder ${shown(this.#shown)}`, named, true, this.#shown);
         shownAs(this, this.rel);
     }
     /** The folder as a message names it. */
     get name() {
-        return this.#named.name(this.rel);
+        return this.#named.name(this.#shown);
     }
     /** The place of the folder in the input of the call. */
     place(at) {
@@ -156,6 +164,16 @@ export class Tree {
         yield* walked(this.root, at.rel, at.path, suffix, this.#named);
     }
 }
+/**
+ * A path that leads out of its root is named as the caller typed it (decision 96), since adx
+ * names a path of a root relative to it and none other: the path the walk takes for it, such as
+ * one from the working directory, is no form the caller wrote.
+ *
+ * @param rel - the path as adx names it, relative to its root, or as written for one outside
+ * @param given - the path the walk takes
+ * @param typed - the path as the caller typed it, where it differs from the one walked
+ */
+const shownOf = (rel, given, typed) => typed !== undefined && rel === cleaned(given) ? cleaned(typed) : rel;
 /** A handle for a path that leaves its root keeps the path as written, so its issue names it. */
 export const handle = (root, rel, kind, named) => new Handle(root, rel, kind, named);
 export const tree = (root, rel, named) => new Tree(root, rel, named);

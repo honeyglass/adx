@@ -35,32 +35,45 @@ const writes = new WeakMap<object, Root>();
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */
 export function dir(root: Root, options: { as: string }): z.ZodType<Dir, string> {
   const as = wordOf(options?.as);
-  return path(as, rel => fromCwdIn(root, rel, given => tree(root, given, { as })), undefined);
+  return path(
+    as,
+    rel => fromCwdIn(root, rel, (given, typed) => tree(root, given, { as, typed })),
+    undefined,
+  );
 }
 
 export function inFile(root: Root, options: { as: string }): z.ZodType<File, string> {
   const as = wordOf(options?.as);
   return path(
     as,
-    rel => fromCwdIn(root, rel, given => handle(root, given, 'in', { as })),
+    rel => fromCwdIn(root, rel, (given, typed) => handle(root, given, 'in', { as, typed })),
     undefined,
   );
 }
 
 export function outFile(root: Root, options: { as: string }): z.ZodType<File, string> {
   const as = wordOf(options?.as);
-  return path(as, rel => fromCwdIn(root, rel, given => handle(root, given, 'out', { as })), root);
+  return path(
+    as,
+    rel => fromCwdIn(root, rel, (given, typed) => handle(root, given, 'out', { as, typed })),
+    root,
+  );
 }
 
 /**
  * In a root that only reads, the caller's relative path starts at the working directory (decision
  * 96), so the value is made from the path from there; a step then carries that path, since the
- * next call reads a relative one from its own working directory.
+ * next call reads a relative one from its own working directory. A message names a path that
+ * leads out of the root as the caller typed it.
  */
-function fromCwdIn<T extends File | Dir>(root: Root, rel: string, made: (given: string) => T): T {
-  if (isReadOnly(root) === false) return made(rel);
+function fromCwdIn<T extends File | Dir>(
+  root: Root,
+  rel: string,
+  made: (given: string, typed: string) => T,
+): T {
+  if (isReadOnly(root) === false) return made(rel, rel);
   const given = fromCwd(rel);
-  const value = made(given);
+  const value = made(given, rel);
   shownAs(value, cleaned(given));
   return value;
 }

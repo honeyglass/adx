@@ -112,6 +112,18 @@ const own = read({
   run: async () => ({ text: await files.file('a.txt', { at: files, as: 'file' }).text(LIMIT) }),
 });
 
+// A folder of the root that only reads, named by the caller from the working directory.
+const shelf = read({
+  does: 'counts the files of a folder of the root that only reads',
+  input: z.object({ folder: dir(files, { as: 'shelf' }) }),
+  example: { folder: '.' },
+  run: async ({ folder }) => {
+    let n = 0;
+    for await (const _ of folder.walk()) n += 1;
+    return { n };
+  },
+});
+
 // Each tries to change a file of the root that only reads, by every way a plan writes.
 const into = effect({
   does: 'writes into the root that only reads',
@@ -209,6 +221,7 @@ const paths = tool({
   does: 'checks paths',
   roots: [home, files, module],
   commands: {
+    shelf,
     show,
     save,
     append,
@@ -453,6 +466,16 @@ test('in a root that only reads, a relative path of a field starts at the workin
   ];
   for (const [from, cwd, expected] of cases) {
     assert.deepEqual(await took(from, cwd), expected, `${from} in ${cwd}`);
+  }
+  // a path that leads out is named as the caller typed it, a folder and one with `..` too
+  const outOf = async (argv: string[], cwd: string) => (await answered(argv, env, cwd)).issue[3];
+  const typed: [string[], string, string][] = [
+    [['take', '--from', 'a.txt', '--file', 'b.txt'], other, 'The file a.txt'],
+    [['take', '--from', '../a.txt', '--file', 'b.txt'], mine, 'The file ../a.txt'],
+    [['shelf', '--folder', '../other'], mine, 'The shelf ../other'],
+  ];
+  for (const [argv, cwd, name] of typed) {
+    assert.equal(await outOf(argv, cwd), `${name} leads out of the root files`, argv.join(' '));
   }
   // a file the author names stays relative to the root, wherever the call runs
   assert.deepEqual((await answered(['own'], env, top)).result, { text: 'mine' });

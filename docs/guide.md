@@ -1386,7 +1386,7 @@ $ notes take --from /etc/hosts --file ideas/hosts.md | jq -c '.issues[0] | {code
 
 adx stages no write into a root that only reads, by any way: a `files.write` or `files.update` of one of its files is a `DECLARATION` bug of the tool, and an `outFile` of it is a `DECLARATION` error at startup. A path the caller chose that the system refuses, for a missing right, a missing folder or a read-only place, is `PATH_REFUSED`, kind `fix`: another path can help. Its message names the path relative to its root, such as "open of Downloads/q3.md failed with EACCES".
 
-In a root that only reads, a relative path the caller passes starts at the working directory, as the shell reads it, and must still lead into the root: `notes take --from Downloads/q3.md` in the home folder takes `~/Downloads/q3.md`, and the same call in a folder outside the root is `PATH_OUTSIDE`. The way in is the one of an absolute path, with its rules for links. `root.file` and `root.list` stay relative to the root.
+In a root that only reads, a relative path the caller passes starts at the working directory, as the shell reads it, and must still lead into the root: `notes take --from Downloads/q3.md` in the home folder takes `~/Downloads/q3.md`, and the same call in a folder outside the root is `PATH_OUTSIDE`, named as the caller typed it: "The file Downloads/q3.md leads out of the root files". The way in is the one of an absolute path, with its rules for links. `root.file` and `root.list` stay relative to the root.
 
 **A folder the tool ships.** A root can lie at a fixed absolute path, such as the templates a package ships beside its code:
 

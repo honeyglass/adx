@@ -63,9 +63,10 @@ export type Kind = 'plain' | 'walked' | 'in' | 'out' | 'dir';
 /**
  * Where the refusals of a file or a folder stand, a place of the input or a root, and the word
  * for it in a message (decision 93). A path field leaves `at` out: the call sets it to the place
- * of the value in the input.
+ * of the value in the input. `typed` is the path as the caller typed it, where adx walks another
+ * form of it, such as one from the working directory.
  */
-export type Named = { at?: Place; as?: string };
+export type Named = { at?: Place; as?: string; typed?: string };
 
 /** A field with the parts below it, or a root for a file no field names. */
 export type Place = Path<string> | Root;
@@ -80,13 +81,25 @@ export class Handle implements File {
   readonly #named: Placed;
   /** The path as the caller wrote it, which a write walks again (decision 92). */
   readonly #given: string;
+  /** The path as the caller typed it, which a message of the write names. */
+  readonly #typed: string;
+  /** The path as messages name it. */
+  readonly #shown: string;
 
   constructor(root: Root, rel: string, kind: Kind, named: Named) {
     this.root = root;
     this.#given = rel;
     this.rel = cleaned(kind === 'plain' ? rel : chosenRel(root, rel, kind === 'out'));
     this.kind = kind;
-    this.#named = new Placed(root, `the file ${shown(this.rel)}`, named, this.chosen, this.rel);
+    this.#typed = named.typed ?? rel;
+    this.#shown = shownOf(this.rel, rel, named.typed);
+    this.#named = new Placed(
+      root,
+      `the file ${shown(this.#shown)}`,
+      named,
+      this.chosen,
+      this.#shown,
+    );
     shownAs(this, this.rel);
   }
 
@@ -103,17 +116,17 @@ export class Handle implements File {
    */
   writeIssue() {
     if (this.chosen === false) return undefined;
-    return writeIssue(this.root, this.#given, this.#named.name(cleaned(this.#given)));
+    return writeIssue(this.root, this.#given, this.#named.name(cleaned(this.#typed)));
   }
 
   /** The file as a message names it, such as "The CV cvs/jane.json", or by its path alone. */
   get name() {
-    return this.#named.name(this.rel);
+    return this.#named.name(this.#shown);
   }
 
   /** The file as a message names it by its word, or undefined for a file without one. */
   get word() {
-    return this.#named.named(this.rel);
+    return this.#named.named(this.#shown);
   }
 
   /** The place of the file in the input of the call, for a handle the input holds. */
@@ -190,18 +203,20 @@ export class Handle implements File {
 export class Tree implements Dir {
   readonly root: Root;
   readonly rel: string;
+  readonly #shown: string;
   readonly #named: Placed;
 
   constructor(root: Root, rel: string, named: Named) {
     this.root = root;
     this.rel = cleaned(chosenRel(root, rel, false));
-    this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named, true, this.rel);
+    this.#shown = shownOf(this.rel, rel, named.typed);
+    this.#named = new Placed(root, `the folder ${shown(this.#shown)}`, named, true, this.#shown);
     shownAs(this, this.rel);
   }
 
   /** The folder as a message names it. */
   get name() {
-    return this.#named.name(this.rel);
+    return this.#named.name(this.#shown);
   }
 
   /** The place of the folder in the input of the call. */
@@ -226,6 +241,18 @@ export class Tree implements Dir {
     yield* walked(this.root, at.rel, at.path, suffix, this.#named);
   }
 }
+
+/**
+ * A path that leads out of its root is named as the caller typed it (decision 96), since adx
+ * names a path of a root relative to it and none other: the path the walk takes for it, such as
+ * one from the working directory, is no form the caller wrote.
+ *
+ * @param rel - the path as adx names it, relative to its root, or as written for one outside
+ * @param given - the path the walk takes
+ * @param typed - the path as the caller typed it, where it differs from the one walked
+ */
+const shownOf = (rel: string, given: string, typed: string | undefined) =>
+  typed !== undefined && rel === cleaned(given) ? cleaned(typed) : rel;
 
 /** A handle for a path that leaves its root keeps the path as written, so its issue names it. */
 export const handle = (root: Root, rel: string, kind: Kind, named: Named) =>
