@@ -181,6 +181,11 @@ export interface Dir {
 export interface Root {
   readonly name: string;
   file(rel: string): File;
+  /**
+   * Every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a
+   * link, a pipe. A read of one that is no regular file is `NOT_A_FILE`. A missing folder is an
+   * empty list; anything else at the place of the folder is `NOT_A_FOLDER`.
+   */
   list(folder: string, suffix: string): Promise<(File & { stem: string })[]>;
 }
 export interface RootSource {}
@@ -294,11 +299,14 @@ export interface Files {
    * `--replace`. A new file gets the mode `0600`, or the `mode` given; a replaced file keeps its mode.
    * In a command that says `replace: 'always'`, the write replaces an existing file without the option.
    * A write whose bytes equal the existing file writes nothing, sets no mode and needs no `--replace`.
+   * A link at the target counts as an existing file, wherever it leads; a replace replaces the
+   * link itself, never the file it leads to.
    */
   write(file: File, data: string | Uint8Array, options?: { mode?: number }): Written;
   /**
    * For a command whose purpose is to change a file. adx reads the file, up to the limit, and
-   * calls `change` with its text. It takes no `--replace`; a missing file is refused.
+   * calls `change` with its text. It takes no `--replace`; a missing file is refused, and a link
+   * or anything else that is no regular file is `NOT_A_FILE`.
    * A change that answers the same text writes nothing.
    */
   update(file: File, limit: number, change: (old: string) => string): Promise<Written>;

@@ -751,7 +751,7 @@ $ hello schema friends export | jq -c '.result.replace'
 run: ({ name }) => friendFile(name).json(LIMIT, FriendIn),
 ```
 
-Ein Pfad bleibt in seinem Root und folgt keinem Link hinaus.
+Ein Pfad bleibt in seinem Root, und ein Lesen folgt keinem Link: Das Lesen eines Links, eines Ordners oder einer Pipe wird mit `NOT_A_FILE` abgelehnt. [Dateien](#6-was-jedes-tool-bekommt) in der Referenz hat die Regeln für Links.
 
 ### Keine Geheimnisse
 
@@ -1304,7 +1304,7 @@ const add = effect({
 
 `render` ist deine eigene Funktion: Sie antwortet mit dem Markdown-Text einer Notiz. Bevor dein Plan läuft, prüft adx das Ziel: Der Pfad bleibt im Root, und kein Ordner steht dort, wo die Datei hinkommt. Fehlende Elternordner werden mit der Datei angelegt.
 
-Ein zweites `notes add` auf dieselbe Datei wird mit `ALREADY_EXISTS` abgelehnt, wie in `hello`. Das Problem steht an dem Feld, das die Datei genannt hat. Sein `path` ist also `file`. Ein Pfad, der den Ordner verlässt, etwa `--file ../.ssh/config`, wird mit `PATH_OUTSIDE` abgelehnt. Ein Link, der schon am Ziel steht, wird durch den Schreibvorgang ersetzt. adx schreibt nie durch einen Link hindurch.
+Ein zweites `notes add` auf dieselbe Datei wird mit `ALREADY_EXISTS` abgelehnt, wie in `hello`. Das Problem steht an dem Feld, das die Datei genannt hat. Sein `path` ist also `file`. Ein Pfad, der den Ordner verlässt, etwa `--file ../.ssh/config`, wird mit `PATH_OUTSIDE` abgelehnt. Ein Link, der schon am Ziel steht, zählt als Datei, die es gibt, wohin er auch führt: `ALREADY_EXISTS` ohne `--replace`, und mit `--replace` ersetzt der Schreibvorgang den Link selbst. adx schreibt nie durch einen Link hindurch.
 
 `notes append` ist dazu da, eine Datei zu ändern, also nutzt es `files.update`:
 
@@ -1846,6 +1846,8 @@ return files.write(file, names, { mode: 0o644 });
 
 - Ein `files.write`, dessen Bytes der vorhandenen Datei gleichen, schreibt nichts und antwortet `replaces: false` und `unchanged: true`. Ebenso ein `files.update`, dessen Funktion den Text antwortet, den die Datei enthält.
 - Ein Schreiben, das nichts schreibt, setzt auch keinen Modus, auch wenn sein `mode` vom Modus der Datei abweicht.
+- adx folgt keinem Link am Ende eines Pfads. Ein Link am Ziel eines `files.write` zählt als Datei, die es gibt, auch einer, der ins Leere oder aus dem Root hinausführt: Ohne `--replace` ist er `ALREADY_EXISTS`, und mit `--replace` ersetzt das Schreiben den Link selbst, nie die Datei, zu der er führt. Ein Lesen und `files.update` lehnen einen Link, einen Ordner oder eine Pipe mit `NOT_A_FILE` ab. Ein Ordner auf dem Weg zur Datei darf ein Link auf einen Ordner im Root sein.
+- `root.list(folder, suffix)` nennt jeden Eintrag des Ordners, dessen Name auf das Suffix endet, was er auch ist: eine Datei, ein Ordner, ein Link, eine Pipe. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` abgelehnt. So fällt ein kaputter Eintrag nie ohne ein Wort weg. Ein fehlender Ordner ist eine leere Liste; eine Datei, ein Link oder eine Pipe an der Stelle des Ordners ist `NOT_A_FOLDER`.
 - Ein echter Lauf, in dem jede Datei unverändert bleibt, antwortet trotzdem `applied: true`, weil die Dateien danach im gewünschten Zustand sind. `unchanged` steht pro Datei, `applied` für den ganzen Aufruf.
 - `files.write` und `files.update` antworten `{ file, bytes, replaces }`. Ersetzt die Datei eine andere, fügt adx `changes` hinzu:
 
@@ -1939,7 +1941,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Eine gespeicherte Datei lässt sich über adx nicht löschen.** Ein `files.remove` gibt es noch nicht. Ein Befehl, der löscht, muss in `apply` selbst `fs` von Node aufrufen und `failed` mit einem eigenen Satz werfen. Ein solches Löschen hat keine Prüfung in `plan`, und es gehört nicht zu "alle oder keine" mit anderen Dateien.
 - **Parallele Schreibvorgänge sind nicht abgedeckt.** Zwei Aufrufe, die dieselbe Datei im selben Moment schreiben, werden nicht abgestimmt. Der spätere Schreibvorgang gewinnt, und `files.update` kann eine Änderung verlieren, die zwischen seinem Lesen und seinem Schreiben geschieht.
 - **Ein Handler kann an adx vorbeigehen.** Ein Handler, der selbst `node:fs` oder `fetch` aufruft, kann eine halbe Datei schreiben oder in einem Probelauf senden. adx schützt nur, was durch `files` und einen Remote geht.
-- **Ein Hardlink wird gelesen wie jede Datei.** adx hält einen Pfad über seinen echten Pfad in seinem Root. Der folgt einem symbolischen Link, sieht aber keinen Hardlink. Ein Hardlink in einem Root auf eine Datei außerhalb wird gelesen, von jedem Lesen seines `File`, von `files.update` und von einem `files.write` darauf: Das Schreiben vergleicht seine Bytes mit der anderen Datei, seine `changes` zeigen die Pfade oder Zeilen der anderen Datei, und ohne eigenen `mode` bekommt die neue Datei den Modus der anderen Datei. Ein Schreiben ersetzt den Link und lässt die andere Datei, wie sie ist.
+- **Ein Hardlink wird gelesen wie jede Datei.** adx hält einen Pfad über den echten Pfad seiner Ordner in seinem Root und folgt keinem symbolischen Link an seinem Ende, sieht aber keinen Hardlink. Ein Hardlink in einem Root auf eine Datei außerhalb wird gelesen, von jedem Lesen seines `File`, von `files.update` und von einem `files.write` darauf: Das Schreiben vergleicht seine Bytes mit der anderen Datei, seine `changes` zeigen die Pfade oder Zeilen der anderen Datei, und ohne eigenen `mode` bekommt die neue Datei den Modus der anderen Datei. Ein Schreiben ersetzt den Link und lässt die andere Datei, wie sie ist.
 - **Ein Wert kann das Bild der Textform ändern.** Am Terminal maskiert adx jedes Steuerzeichen außer dem Zeilenumbruch und dem Tab. Ein Zeilenumbruch in einem Wert oder einer Meldung kann den Text wie einen eigenen Block aussehen lassen, etwa `Next:`, und Zeichen, die die Richtung einer Zeile umkehren, gehen unmaskiert durch. Die JSON-Antwort ist nicht betroffen.
 - **Zwei Befehle, die einander nennen, brauchen einen Typ.** Nennt ein Befehl einen zweiten in `next` oder in `.command()`, und der zweite nennt den ersten, hält der Compiler mit "implicitly has type 'any'" an. `(): Step[] =>` an einer der beiden Funktionen behebt es, aber die Meldung sagt das nicht.
 - **Zwei Dateien, die einander beim Laden brauchen, scheitern an der Reihenfolge der Importe.** `detailOf(tickets)` und `keyOf(tickets)` lesen die Liste, wenn ihre Datei lädt. Importiert die Datei der Liste ihrerseits diese Datei, entscheidet die Datei, die zuerst lädt, ob es die Liste rechtzeitig gibt. Ein Befehl, der in einer Funktion genannt wird, etwa in `next`, `look` oder `run`, wird erst gelesen, wenn die Funktion läuft. Die Liste braucht keinen Import ihres Befehls für einen Eintrag: adx leitet diesen Schritt ab.

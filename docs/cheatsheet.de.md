@@ -143,8 +143,8 @@ plan: (note, { files }) => files.write(note.file, render(note)),
 plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
 ```
 
-- `files.write(file, data)`: merkt eine neue Datei vor. Gibt es die Datei schon, braucht der Aufruf `--replace`. Enthält die Datei dieselben Bytes, wird nichts geschrieben, der Aufruf braucht kein `--replace`, und die Antwort meldet `unchanged: true`.
-- `files.update(file, limit, old => next)`: merkt eine Änderung vor. adx liest die Datei selbst, bis zur Grenze, und ruft die Funktion auf. Nimmt kein `--replace`. Fehlt die Datei: `FILE_NOT_FOUND`, Art `fix`. Antwortet die Funktion den Text, den die Datei enthält, wird nichts geschrieben, und die Antwort meldet `replaces: false` und `unchanged: true`.
+- `files.write(file, data)`: merkt eine neue Datei vor. Gibt es die Datei schon, braucht der Aufruf `--replace`. Enthält die Datei dieselben Bytes, wird nichts geschrieben, der Aufruf braucht kein `--replace`, und die Antwort meldet `unchanged: true`. Ein Link am Ziel zählt als Datei, die es gibt, wohin er auch führt; `--replace` ersetzt den Link, nie sein Ziel.
+- `files.update(file, limit, old => next)`: merkt eine Änderung vor. adx liest die Datei selbst, bis zur Grenze, und ruft die Funktion auf. Nimmt kein `--replace`. Fehlt die Datei: `FILE_NOT_FOUND`, Art `fix`. Ein Link, ein Ordner oder eine Pipe: `NOT_A_FILE`. Antwortet die Funktion den Text, den die Datei enthält, wird nichts geschrieben, und die Antwort meldet `replaces: false` und `unchanged: true`.
 - Ein echter Lauf, der nichts schreibt, antwortet trotzdem `applied: true`. `unchanged` steht pro Datei, `applied` für den ganzen Aufruf. Ein Schreiben, das nichts schreibt, setzt keinen Modus.
 - Beide antworten `{ file, bytes, replaces }`, beim Ersetzen auch `changes`.
 - adx schreibt alle vorgemerkten Dateien nach `plan`, alle oder keine. Im Probelauf schreibt adx nichts.
@@ -297,7 +297,7 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 - `root('module', marker('go.mod'))`: der nächste Ordner mit dieser Datei. `cwd`: das Arbeitsverzeichnis.
 - `dir(root)`, `inFile(root)`, `outFile(root)`: Schemas für Pfade in einem Ordner.
 - `home.file('index.md')`: eine eigene Datei des Tools.
-- `home.list('friends', '.json')`: die Dateien eines Unterordners.
+- `home.list('friends', '.json')`: jeder Eintrag eines Unterordners, dessen Name auf das Suffix endet, was er auch ist. Das Lesen eines Eintrags, der keine reguläre Datei ist: `NOT_A_FILE`. Ein fehlender Ordner ist eine leere Liste, alles andere an seiner Stelle `NOT_A_FOLDER`.
 - `File`: `rel`, `exists`, `text(limit)`, `bytes(limit)`, `json(limit, schema)`.
 
 ### Der Datenordner

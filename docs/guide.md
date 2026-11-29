@@ -751,7 +751,7 @@ $ hello schema friends export | jq -c '.result.replace'
 run: ({ name }) => friendFile(name).json(LIMIT, FriendIn),
 ```
 
-A path stays inside its root and follows no link out of it.
+A path stays inside its root, and a read follows no link: reading a link, a folder or a pipe is refused with `NOT_A_FILE`. [Files](#6-what-every-tool-gets) in the reference has the rules for links.
 
 ### No secrets
 
@@ -1304,7 +1304,7 @@ const add = effect({
 
 `render` is your own function: it answers the Markdown text of a note. Before your plan runs, adx checks the target: the path stays inside the root, and no folder stands where the file goes. Missing parent folders are created with the file.
 
-A second `notes add` to the same file is refused with `ALREADY_EXISTS`, as in `hello`. The issue stands at the field that named the file, so its `path` is `file`. A path that leaves the folder, such as `--file ../.ssh/config`, is refused with `PATH_OUTSIDE`. A link already standing at the target is replaced by the write. adx never writes through a link.
+A second `notes add` to the same file is refused with `ALREADY_EXISTS`, as in `hello`. The issue stands at the field that named the file, so its `path` is `file`. A path that leaves the folder, such as `--file ../.ssh/config`, is refused with `PATH_OUTSIDE`. A link already standing at the target counts as a file that exists, wherever it leads: `ALREADY_EXISTS` without `--replace`, and with it the write replaces the link itself. adx never writes through a link.
 
 `notes append` exists to change a file, so it uses `files.update`:
 
@@ -1846,6 +1846,8 @@ return files.write(file, names, { mode: 0o644 });
 
 - A `files.write` whose bytes equal the existing file writes nothing and answers `replaces: false` and `unchanged: true`. So does a `files.update` whose function answers the text the file holds.
 - A write that writes nothing sets no mode either, also when its `mode` differs from the mode of the file.
+- adx follows no link at the end of a path. A link at the target of a `files.write` counts as a file that exists, also one that leads nowhere or out of the root: without `--replace` it is `ALREADY_EXISTS`, and with it the write replaces the link itself, never the file it leads to. A read and `files.update` refuse a link, a folder or a pipe with `NOT_A_FILE`. A folder on the way to the file may be a link to a folder inside the root.
+- `root.list(folder, suffix)` names every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a link, a pipe. The read of one that is no regular file is refused with `NOT_A_FILE`, so a broken entry is never left out without a word. A missing folder is an empty list; a file, a link or a pipe at the place of the folder is `NOT_A_FOLDER`.
 - A real run in which every file is unchanged still answers `applied: true`, because the files are in the wanted state afterwards. `unchanged` stands per file, and `applied` for the whole call.
 - `files.write` and `files.update` answer `{ file, bytes, replaces }`. When the file replaces one, adx adds `changes`:
 
@@ -1939,7 +1941,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A stored file cannot be deleted through adx.** There is no `files.remove` yet. A command that deletes must call Node's `fs` in `apply` itself and throw `failed` with its own sentence. Such a delete has no check in `plan`, and it is not part of "all or none" with other files.
 - **Parallel writes are not covered.** Two calls that write the same file at the same moment are not coordinated. The later write wins, and `files.update` can lose a change made between its read and its write.
 - **A handler can go around adx.** A handler that calls `node:fs` or `fetch` itself can write half a file or send on a dry run. adx guards only what goes through `files` and a remote.
-- **A hard link is read like any file.** adx keeps a path inside its root by its real path, which follows a symbolic link but cannot see a hard link. A hard link inside a root to a file outside it is read, by every read of its `File`, by `files.update` and by a `files.write` to it: the write compares its bytes with the other file, its `changes` show the other file's paths or lines, and without a `mode` of its own the new file takes the other file's mode. A write replaces the link and leaves the other file as it is.
+- **A hard link is read like any file.** adx keeps a path inside its root by the real path of its folders and follows no symbolic link at its end, but it cannot see a hard link. A hard link inside a root to a file outside it is read, by every read of its `File`, by `files.update` and by a `files.write` to it: the write compares its bytes with the other file, its `changes` show the other file's paths or lines, and without a `mode` of its own the new file takes the other file's mode. A write replaces the link and leaves the other file as it is.
 - **A value can change the look of the text form.** At a terminal adx escapes every control character but the line break and the tab. A line break in a value or a message can make the text look like a block of its own, such as `Next:`, and characters that reverse the direction of a line pass unescaped. The JSON answer is not affected.
 - **Two commands that name each other need a type.** If one command names a second in `next` or in `.command()`, and the second names the first, the compiler stops with "implicitly has type 'any'". Writing `(): Step[] =>` on one of the two functions fixes it, but the message does not say so.
 - **Two files that need each other while they load break on the import order.** `detailOf(tickets)` and `keyOf(tickets)` read the list when their file loads. If the file of the list imports that file in turn, the file that loads first decides whether the list exists in time. A command named inside a function, such as `next`, `look` or `run`, is read only when the function runs. The list needs no import of its one-item command: adx derives that step.
