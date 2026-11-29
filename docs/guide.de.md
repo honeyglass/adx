@@ -647,6 +647,15 @@ const home = root('home', envDir('HELLO_HOME'));
 
 Der Ordner lässt sich auf zwei Wegen verschieben: mit der Variable, die der Root nennt, hier `HELLO_HOME`, und mit einer Option, die wie der Root heißt, hier `--home`. Jeder Befehl des Tools nimmt die Option, und sie lässt sich nicht abschalten. Sind beide gegeben, gewinnt die Option.
 
+Auch das Tool allein aufgerufen nimmt die Option, denn seine ersten Schritte lesen den Ordner. Eine Gruppe allein aufgerufen und `schema` antworten in jedem Ordner gleich, also ändert die Option dort nichts. Sie lehnen sie mit einem Problem ab, `UNKNOWN_OPTION`, dessen Meldung sagt, sie wegzulassen:
+
+```console
+$ hello --home /tmp/h | jq -r '.next[0].command'
+hello greet --home /tmp/h
+$ hello friends --home /tmp/h | jq -c '.issues[0] | {code, command}'
+{"code":"UNKNOWN_OPTION","command":"hello friends"}
+```
+
 Ist der Ordner nicht der Standardordner, trägt adx ihn in jeden Befehl, den es nennt, in einem nächsten Schritt und in einem Problem. Das gilt, ob die Variable oder die Option ihn gesetzt hat:
 
 ```console
@@ -1785,7 +1794,7 @@ Routing und Hilfe kommen aus der Befehlstabelle von adx, die die `commands` dein
 - `--replace`, an einem `effect` ohne `replace: false` oder `replace: 'always'`: erlaubt `files.write`, eine vorhandene Datei zu ersetzen.
 - `--fields a,b`, an einer `list` und an einem `read` mit `output`: die genannten Felder, jedes ganz. Allein listet es die Felder.
 - `--page <cursor>`, an einer `list`: die Seite, die die vorige Antwort genannt hat.
-- `--home <folder>`, an jedem Befehl eines Tools mit einem solchen Root: verschiebt den Root. Die Option heißt wie der Root.
+- `--home <folder>`, an jedem Befehl eines Tools mit einem solchen Root und am Tool allein aufgerufen: verschiebt den Root. Die Option heißt wie der Root. Eine Gruppe allein aufgerufen und `schema` lehnen sie mit `UNKNOWN_OPTION` ab, da sie dort nichts ändert.
 - `--<option>` allein, für ein Feld mit einer Liste: listet seine Werte oder nennt den Befehl, der das tut.
 
 **Wie adx einen Aufruf liest**

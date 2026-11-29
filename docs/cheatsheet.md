@@ -305,6 +305,7 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 ### The data folder
 
 - Moving it: with the variable (`HELLO_HOME`) or with the option of the root (`--home`). The option wins and cannot be switched off.
+- The tool called alone takes the option too. A group called alone and `schema` answer the same in every folder, so they refuse it: `UNKNOWN_OPTION`, "leave it out".
 - adx carries the folder into every command it names in `next` or in an issue, as soon as it is not the default one.
 - A folder from the variable or the option must exist. An empty value, a relative path, a file or a missing folder: `ROOT_NOT_FOUND`, kind `ask`. adx never falls back to the default.
 - The default folder may be missing. A read command and a dry run create nothing. The first real write creates it.
@@ -569,7 +570,7 @@ What else adx gives every tool:
 - `--dry-run`: on every effect.
 - `--replace`: on every effect, except with `replace: false` or `replace: 'always'`. Allows `files.write` to replace a file.
 - `--fields`: on every list and on every `read` with `output`.
-- `--home`: on every command of a tool with such a root.
+- `--home`: on every command of a tool with such a root, and on the tool called alone.
 - `--help` and `--version`. The help comes from the command table. There is no help text to write.
 - `hello friends` (a group alone): lists its actions.
 - `read` and `list` refuse `--dry-run`, like any unknown option.

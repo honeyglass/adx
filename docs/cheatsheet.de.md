@@ -305,6 +305,7 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 ### Der Datenordner
 
 - Verschieben: mit der Variable (`HELLO_HOME`) oder mit der Option des Roots (`--home`). Die Option gewinnt und lässt sich nicht abschalten.
+- Auch das Tool allein aufgerufen nimmt die Option. Eine Gruppe allein aufgerufen und `schema` antworten in jedem Ordner gleich, also lehnen sie sie ab: `UNKNOWN_OPTION`, "leave it out".
 - adx trägt den Ordner in jeden Befehl, den es in `next` oder in einem Problem nennt, sobald er nicht der Standard ist.
 - Ein Ordner aus Variable oder Option muss existieren. Ein leerer Wert, ein relativer Pfad, eine Datei oder ein fehlender Ordner: `ROOT_NOT_FOUND`, Art `ask`. adx weicht nie auf den Standard aus.
 - Der Standardordner darf fehlen. Ein Lesebefehl und ein Probelauf legen nichts an. Der erste echte Schreibvorgang legt ihn an.
@@ -569,7 +570,7 @@ Was adx jedem Tool noch gibt:
 - `--dry-run`: an jedem Effekt.
 - `--replace`: an jedem Effekt, außer mit `replace: false` oder `replace: 'always'`. Erlaubt `files.write`, eine Datei zu ersetzen.
 - `--fields`: an jeder Liste und an jedem `read` mit `output`.
-- `--home`: an jedem Befehl eines Tools mit einem solchen Root.
+- `--home`: an jedem Befehl eines Tools mit einem solchen Root und am Tool allein aufgerufen.
 - `--help` und `--version`. Die Hilfe kommt aus der Befehlstabelle, einen Hilfetext schreibst du nicht.
 - `hello friends` (eine Gruppe allein): listet ihre Aktionen.
 - `read` und `list` lehnen `--dry-run` ab, wie jede unbekannte Option.
