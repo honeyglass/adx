@@ -200,7 +200,7 @@ global: { project: 'optional' },
 - `detailOf(list)`: like `keyOf`, and this command shows one item in full.
 - `needs('project')`: what a source returns when it needs another field first.
 - `needs('project', 'team')`: several fields. adx refuses with one issue `MISSING_VALUE` per field, in one answer.
-- `(input, { refuse }) => refuse(...issues)`: a source that refuses the call with what keeps it from listing, such as `NO_CV`. The answer has the kind of the first issue. An issue at the source's own field names no call that lists it.
+- `(input, { refuse }) => refuse(...issues)`: a source that refuses the call with what keeps it from listing, such as `NO_CV`. The answer has the kind of the first issue. Such an issue at the source's own field names no call that lists that field.
 - `Source<{ project: string }>`: the type of a named source. It names the fields the source reads. A source written straight into `values` needs no type.
 
 ```ts
