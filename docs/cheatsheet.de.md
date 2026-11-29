@@ -200,6 +200,7 @@ global: { project: 'optional' },
 - `detailOf(list)`: wie `keyOf`, und dieser Befehl zeigt einen Eintrag ganz.
 - `needs('project')`: Rückgabe einer Quelle, die erst ein anderes Feld braucht.
 - `needs('project', 'team')`: mehrere Felder. adx lehnt mit einem Problem `MISSING_VALUE` pro Feld ab, in einer Antwort.
+- `(input, { refuse }) => refuse(...issues)`: eine Quelle, die den Aufruf mit dem ablehnt, was sie am Listen hindert, etwa `NO_CV`. Die Antwort hat die Art des ersten Problems. Ein Problem am eigenen Feld der Quelle nennt keinen Aufruf, der es listet.
 - `Source<{ project: string }>`: der Typ einer Quelle mit Namen. Er nennt die Felder, die sie liest. Eine Quelle direkt in `values` braucht keinen Typ.
 
 ```ts

@@ -29,9 +29,10 @@ test('a block the profile names and the CV lacks stands below the profile', asyn
   assert.equal(exit, 1);
   assert.equal(issue.code, 'UNKNOWN_BLOCK');
   assert.equal(issue.path, 'profile.blocks.nobody');
-  // the hint of cli/hints.ts: core/ refuses, and the command lies in cv/. It takes the stored
-  // profile from the refused call and lists the blocks of its CV
-  assert.equal(issue.command, 'oriko show --profile broken --block');
+  // the hint of cli/hints.ts: core/ refuses, and the command lies in cv/. It would take the
+  // stored profile from the refused call, but the source of --block refuses broken, so the step
+  // leaves it out and lists the blocks of the one CV (adx decision 101)
+  assert.equal(issue.command, 'oriko show --block');
 });
 
 test('a profile comes through stdin, and a block it names must exist', async () => {

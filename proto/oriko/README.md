@@ -173,10 +173,13 @@ From the six decisions of oriko's move:
 - **The hint for `UNKNOWN_BLOCK` takes the CV and the profile from the refused call** (79). Its
   step is `show.step().carry('cv', 'profile').lists('block')`, so a call with `--cv jane`
   answers `oriko show --cv jane --block`, the block ids of that CV, as today. `--block` of
-  `show` has a source that reads them. `oriko plan --profile broken` answers
-  `oriko show --profile broken --block`. A profile that is not stored yet, as in `profile set`
-  with a new name, stays out of the command: the source of `--profile` in `show` does not list
-  it.
+  `show` has a source that reads them, and refuses the call with the issues that keep the CV from
+  being read (101). adx checks the carried values together (101), so a profile with which that
+  source refuses stays out: `oriko plan --profile broken` answers `oriko show --block`, and
+  `--cv erika --profile acme`, where acme belongs to jane, answers `oriko show --cv erika
+  --block`. Today oriko names `oriko show --profile broken --block`, which refuses again. A
+  profile that is not stored yet, as in `profile set` with a new name, stays out of the command:
+  the source of `--profile` in `show` does not list it.
 - **Tests** (74). `tests/oriko.test.ts` runs whole calls with `run`, beside `conformance` for
   the tool and for the program. oriko's golden file over the real process stays.
 

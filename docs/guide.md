@@ -272,6 +272,15 @@ values: { lang: languageChoices },
 
 The keys of `values` are fields of the input. `values: { lnag: languageChoices }` does not compile. A source gets the input of the call, as far as it is known, so a list can depend on another field. The [tracker](#wrapping-a-remote-api) shows that.
 
+A source may refuse the call with the issues that keep it from listing. It gets `refuse` as its second argument, as a handler does, and returns `refuse(...issues)`. adx answers that refusal as the refusal of the call, for the option given alone and for a value it checks, of the kind of its first issue. oriko, a CV tool, lists the blocks of the CV a call names, and refuses with what keeps that CV from being read, such as `NO_CV`:
+
+```ts
+const master = await checked(cv, profile);
+if (Array.isArray(master)) return refuse(...master);
+```
+
+Such an issue at the field whose source refused names no call that lists that field, since that call would refuse again.
+
 ### Refusing bad input with a hint
 
 Some checks need your knowledge. Here `greet` gets a second option, and not every language has a formal greeting:

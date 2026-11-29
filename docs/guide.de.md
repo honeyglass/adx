@@ -272,6 +272,15 @@ values: { lang: languageChoices },
 
 Die Schlüssel von `values` sind Felder der Eingabe. `values: { lnag: languageChoices }` kompiliert nicht. Eine Quelle bekommt die Eingabe des Aufrufs, soweit sie bekannt ist. So kann eine Liste von einem anderen Feld abhängen. Der [Tracker](#eine-remote-api-einbinden) zeigt das.
 
+Eine Quelle darf den Aufruf mit den Problemen ablehnen, die sie am Listen hindern. Sie bekommt `refuse` als zweites Argument, wie ein Handler, und gibt `refuse(...issues)` zurück. adx beantwortet diese Ablehnung als Ablehnung des Aufrufs, für die Option ohne Wert und für einen Wert, den es prüft, mit der Art ihres ersten Problems. oriko, ein CV-Tool, listet die Blöcke des CVs, den ein Aufruf nennt, und lehnt mit dem ab, was das Lesen dieses CVs verhindert, etwa `NO_CV`:
+
+```ts
+const master = await checked(cv, profile);
+if (Array.isArray(master)) return refuse(...master);
+```
+
+Ein solches Problem am Feld, dessen Quelle abgelehnt hat, nennt keinen Aufruf, der dieses Feld listet, denn dieser Aufruf würde wieder ablehnen.
+
 ### Falsche Eingaben mit einem Hinweis ablehnen
 
 Manche Prüfungen brauchen dein Wissen. Hier bekommt `greet` eine zweite Option, und nicht jede Sprache hat eine förmliche Begrüßung:

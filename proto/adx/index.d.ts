@@ -123,7 +123,18 @@ export interface Needs<K extends string> {
  * Name every field that is surely missing at this point; adx refuses with one issue per field.
  */
 export function needs<K extends string>(...fields: [K, ...K[]]): Needs<K>;
-export type Source<I> = (input: Partial<I>) => Maybe<Choice[] | Needs<keyof I & string>>;
+/**
+ * A source answers the choices, `needs`, or `refuse(...issues)` for what keeps it from listing,
+ * such as a data folder without a CV. adx answers that refusal as the refusal of the call, for
+ * the option given alone and for a value it checks, of the kind of its first issue. An issue at
+ * the field whose source refused names no call that lists that field.
+ */
+export type Source<I> = (
+  input: Partial<I>,
+  ctx: {
+    refuse: <P extends keyof I & string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
+  },
+) => Maybe<Choice[] | Needs<keyof I & string> | Refused<keyof I & string>>;
 declare const freshBrand: unique symbol;
 export interface Fresh<I> {
   readonly [freshBrand]: (input: Partial<I>) => Maybe<string[]>;
