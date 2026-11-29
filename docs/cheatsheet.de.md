@@ -144,7 +144,7 @@ plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${t
 ```
 
 - `files.write(file, data)`: merkt eine neue Datei vor. Gibt es die Datei schon, braucht der Aufruf `--replace`. Enthält die Datei dieselben Bytes, wird nichts geschrieben, der Aufruf braucht kein `--replace`, und die Antwort meldet `unchanged: true`. Ein Link am Ziel zählt als Datei, die es gibt, wohin er auch führt; `--replace` ersetzt den Link, nie sein Ziel.
-- `files.update(file, limit, old => next)`: merkt eine Änderung vor. adx liest die Datei selbst, bis zur Grenze, und ruft die Funktion auf. Nimmt kein `--replace`. Fehlt die Datei: `FILE_NOT_FOUND`, Art `fix`. Ein Link, ein Ordner oder eine Spezialdatei: `NOT_A_FILE`. Antwortet die Funktion den Text, den die Datei enthält, wird nichts geschrieben, und die Antwort meldet `replaces: false` und `unchanged: true`.
+- `files.update(file, limit, old => next)`: merkt eine Änderung vor. adx liest die Datei selbst, bis zur Grenze, und ruft die Funktion auf. Nimmt kein `--replace`. Fehlt die Datei: `FILE_NOT_FOUND`, Art `fix`. Ein Link, ein Ordner oder eine Spezialdatei: `NOT_A_FILE`, und nichts ändert sich. Antwortet die Funktion den Text, den die Datei enthält, wird nichts geschrieben, und die Antwort meldet `replaces: false` und `unchanged: true`.
 - Ein echter Lauf, der nichts schreibt, antwortet trotzdem `applied: true`. `unchanged` steht pro Datei, `applied` für den ganzen Aufruf. Ein Schreiben, das nichts schreibt, setzt keinen Modus.
 - Beide antworten `{ file, bytes, replaces }`, beim Ersetzen auch `changes`.
 - adx schreibt alle vorgemerkten Dateien nach `plan`, alle oder keine. Im Probelauf schreibt adx nichts.

@@ -788,9 +788,12 @@ this section is the one place that says what adx gets. General rules they follow
 rule depends on is required by the types and refused with `DECLARATION` at load.
 
 92. **adx follows no link, at the target of a write and on a read** (gaps 1 and 15):
-    - `files.write` and `files.update` follow no link at their target. A link there is
-      `ALREADY_EXISTS` without `--replace` and is replaced with it, the link itself and not its
-      target. Today `src/files/paths.ts` follows it on purpose (`linkedFile`), against the guide.
+    - `files.write` and `files.update` follow no link at their target. A link at the target of
+      `files.write` is `ALREADY_EXISTS` without `--replace` and is replaced with it, the link itself
+      and not its target. Today `src/files/paths.ts` follows it on purpose (`linkedFile`), against
+      the guide.
+    - `files.update` at a link is `NOT_A_FILE` and changes nothing, since update takes no
+      `--replace` (12, 47) and reads the file first (the person, 2026-11-29).
     - A read follows no link either. `root.list()` names every entry with the suffix, whatever it
       is, and the read of one that is no regular file refuses with the code that says what lies
       there, `NOT_A_FILE` at the field. Today such an entry is left out of the list without a word.

@@ -696,7 +696,7 @@ const edit = effect({
 
 - adx reads the file itself and calls your function with its text. `LIMIT` is your own number, such as 65,536: the read stops at that size.
 - `files.update` takes no `--replace`, so the command says `replace: false`.
-- It never creates a file. If the file is missing, adx refuses with `FILE_NOT_FOUND`, kind `fix`.
+- It never creates a file. If the file is missing, adx refuses with `FILE_NOT_FOUND`, kind `fix`. A link, a folder or a special file at its place is `NOT_A_FILE`, and nothing changes: `files.update` takes no `--replace` and reads the file first.
 - A change that answers the text the file already holds writes nothing. The answer then says `replaces: false` and `unchanged: true`, as for a `write` of the same bytes.
 - As with `write`, the refusal comes in `plan`, the answer shows what changes, and a dry run writes nothing.
 

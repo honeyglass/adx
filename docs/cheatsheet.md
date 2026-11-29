@@ -144,7 +144,7 @@ plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${t
 ```
 
 - `files.write(file, data)`: stages a new file. If the file exists already, the call needs `--replace`. If the file holds the same bytes, nothing is written, the call needs no `--replace`, and the answer says `unchanged: true`. A link at the target counts as a file that exists, wherever it leads; `--replace` replaces the link, never its target.
-- `files.update(file, limit, old => next)`: stages a change. adx reads the file itself, up to the limit, and calls the function. Takes no `--replace`. A missing file: `FILE_NOT_FOUND`, kind `fix`. A link, a folder or a special file: `NOT_A_FILE`. If the function answers the text the file holds, nothing is written, and the answer says `replaces: false` and `unchanged: true`.
+- `files.update(file, limit, old => next)`: stages a change. adx reads the file itself, up to the limit, and calls the function. Takes no `--replace`. A missing file: `FILE_NOT_FOUND`, kind `fix`. A link, a folder or a special file: `NOT_A_FILE`, and nothing changes. If the function answers the text the file holds, nothing is written, and the answer says `replaces: false` and `unchanged: true`.
 - A real run that writes nothing still answers `applied: true`. `unchanged` stands per file, `applied` for the whole call. A write that writes nothing sets no mode.
 - Both answer `{ file, bytes, replaces }`, and `changes` too on a replace.
 - adx writes all staged files after `plan`, all or none. On a dry run adx writes nothing.

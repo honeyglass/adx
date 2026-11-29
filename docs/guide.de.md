@@ -696,7 +696,7 @@ const edit = effect({
 
 - adx liest die Datei selbst und ruft deine Funktion mit ihrem Text auf. `LIMIT` ist deine eigene Zahl, etwa 65.536: Das Lesen hört bei dieser Größe auf.
 - `files.update` nimmt kein `--replace`. Darum sagt der Befehl `replace: false`.
-- Es legt nie eine Datei an. Fehlt die Datei, lehnt adx mit `FILE_NOT_FOUND` ab, Art `fix`.
+- Es legt nie eine Datei an. Fehlt die Datei, lehnt adx mit `FILE_NOT_FOUND` ab, Art `fix`. Ein Link, ein Ordner oder eine Spezialdatei an ihrer Stelle ist `NOT_A_FILE`, und nichts ändert sich: `files.update` nimmt kein `--replace` und liest die Datei zuerst.
 - Eine Änderung, die den Text antwortet, den die Datei schon enthält, schreibt nichts. Die Antwort meldet dann `replaces: false` und `unchanged: true`, wie bei einem `write` mit denselben Bytes.
 - Wie bei `write` kommt die Ablehnung in `plan`, die Antwort zeigt, was sich ändert, und ein Probelauf schreibt nichts.
 
