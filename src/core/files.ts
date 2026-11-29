@@ -87,7 +87,7 @@ const paths = new WeakMap<object, string>();
 
 /**
  * Marks a file or folder adx made, so a step writes its path as the next call finds it: cleaned
- * and relative to its root, or, for a root that only reads, where the call found it (decision 96).
+ * and relative to its root, or, for a field of several roots, from `/` (decision 96).
  */
 export const shownAs = (handle: File | Dir, path: string) => void paths.set(handle, path);
 

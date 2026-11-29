@@ -67,6 +67,12 @@ export declare function fixedIssue(root: Root): Issue | undefined;
  * @returns the DECLARATION of a root whose marker holds a NUL
  */
 export declare function markerIssue(root: Root): Issue | undefined;
+/**
+ * The same definition for the location of a root from envDir.
+ *
+ * @returns the DECLARATION of a root whose location holds a NUL
+ */
+export declare function locationIssue(root: Root): Issue | undefined;
 /** @returns what the root holds, or undefined for a root made without it or not by adx */
 export declare const doesOf: (root: Root) => string | undefined;
 /**

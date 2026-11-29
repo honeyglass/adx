@@ -57,9 +57,14 @@ export async function inScratch<T>(
     const folders = seedFolders(shell, around, Object.keys(seed));
     const [outside, ...beside] = unfilledIssues(folders, made.folder, disk);
     if (outside !== undefined) throw seedRefused([outside, ...beside]);
+    const scratch = realPlace(disk, made.folder);
     for (const { root, folder } of folders) {
       const from = Object.hasOwn(seed, root.name) ? seed[root.name] : undefined;
-      if (from !== undefined && folder !== undefined) node.seeded(from, folder);
+      if (from === undefined || folder === undefined) continue;
+      // on the disk, just before the copy: a link an earlier seed brought may lead the folder out
+      const lies = realPlace(disk, folder);
+      if (disk.within(lies, scratch) === false) throw seedRefused([outsideIssue(root)]);
+      node.seeded(from, folder);
     }
     return work(around);
   });
@@ -102,8 +107,9 @@ function seedRefused(issues: readonly [Issue, ...Issue[]]) {
 // A property: the kit copies a seed only into a folder inside its scratch folder, its home or a
 // working directory it made, so it writes into no folder of the person nor of the tool, whatever
 // kind of place a root has. A working directory the test names, a root at a fixed path and one
-// whose folder is not there all lie outside. A root the call moves, by its variable or its
-// option, the call refuses itself, once it knows its folders (Located.issues).
+// whose folder is not there all lie outside. This checks the form of every seed's folder before
+// any copy; the real place is checked again just before each copy. A root the call moves, by its
+// variable or its option, the call refuses itself, once it knows its folders (Located.issues).
 function unfilledIssues(
   folders: readonly { root: Root; folder: string | undefined }[],
   scratch: string,
@@ -111,8 +117,20 @@ function unfilledIssues(
 ) {
   return folders
     .filter(({ folder }) => folder === undefined || disk.within(folder, scratch) === false)
-    .map(({ root }): Issue => {
-      const message = `the root ${root.name} lies outside the scratch folder of the kit, which fills no other folder: seed that folder yourself`;
-      return schemaFailed.at(['seed', root.name], message);
-    });
+    .map(({ root }) => outsideIssue(root));
+}
+
+const outsideIssue = (root: Root): Issue =>
+  schemaFailed.at(
+    ['seed', root.name],
+    `the root ${root.name} lies outside the scratch folder of the kit, which fills no other folder: seed that folder yourself`,
+  );
+
+// The real place of a folder that need not be there yet: its nearest real parent and the parts
+// below it, so a link on the way counts where it leads.
+function realPlace(disk: Disk, path: string): string {
+  const real = disk.real(path);
+  if (real !== undefined) return real;
+  const parent = disk.parent(path);
+  return parent === path ? path : disk.join(realPlace(disk, parent), disk.relative(parent, path));
 }

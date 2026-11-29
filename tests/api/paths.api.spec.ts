@@ -923,3 +923,176 @@ test('a field of several roots takes only roots of the tool, at startup', async 
     ],
   );
 });
+
+test('a `..` out of the first root of a field steps from the real place of its folder', async t => {
+  const top = await folder(t);
+  for (const made of ['real/notes', 'real/w', 'c/b', 'h', 'w', 'mine/f']) {
+    await mkdir(join(top, made), { recursive: true });
+  }
+  await writeFile(join(top, 'x.txt'), 'top-x');
+  await writeFile(join(top, 'real', 'x.txt'), 'real-x');
+  await writeFile(join(top, 'c', 'y.txt'), 'c-y');
+  await writeFile(join(top, 'h', 'n.txt'), 'h-n');
+  await writeFile(join(top, 'w', 'w.txt'), 'w');
+  await symlink(join('real', 'notes'), join(top, 'notes'));
+  await symlink('c', join(top, 'a'));
+  await symlink(join('real', 'w'), join(top, 'lw'));
+  await symlink(join('h', 'n.txt'), join(top, 'toHn'));
+  await symlink('loop', join(top, 'loop'));
+  const notes = root('notes', envDir('R_NOTES'), { does: 'holds notes', readOnly: true });
+  const ab = root('ab', envDir('R_AB'), { does: 'holds a folder behind a link', readOnly: true });
+  const all = root('all', envDir('R_ALL'), { does: 'holds everything', readOnly: true });
+  const notes2 = root('notes2', envDir('R_NOTES2'), { does: 'holds notes', readOnly: true });
+  const near = root('near', workingDir, { does: 'holds the files from here', readOnly: true });
+  const mark = root('mark', marker('nothere.mod'), { does: 'holds nothing', readOnly: true });
+  const box = root('box', envDir('R_BOX'), { does: 'holds the notes' });
+  const reader = (roots: Parameters<typeof inFile>[0]) =>
+    read({
+      does: 'reads a file the caller names',
+      input: z.object({ from: inFile(roots, { as: 'file' }) }),
+      example: { from: 'a.txt' },
+      run: async ({ from }) => ({ rel: from.rel, text: await from.text(LIMIT) }),
+    });
+  const kit = tool({
+    name: 'kit',
+    version: '0',
+    does: 'x',
+    roots: [notes, ab, all, notes2, near, mark, box],
+    commands: {
+      notesAll: reader([notes, all]),
+      abAll: reader([ab, all]),
+      nearAll: reader([near, all]),
+      markAll: reader([mark, all]),
+      notesAlone: reader([notes2, box]),
+      markDir: read({
+        does: 'names a folder the caller names',
+        input: z.object({ folder: dir([mark, all], { as: 'folder' }) }),
+        example: { folder: '.' },
+        run: async ({ folder }) => ({ rel: folder.rel }),
+      }),
+      rewrite: effect({
+        does: 'rewrites a note the caller names',
+        input: z.object({ from: inFile([near, box], { as: 'note' }) }),
+        example: { from: 'a.txt' },
+        plan: ({ from }, { files: writes }) => writes.write(from, 'NEW'),
+      }),
+    },
+  });
+  const env = {
+    R_NOTES: join(top, 'notes'),
+    R_AB: join(top, 'a', 'b'),
+    R_ALL: top,
+    R_NOTES2: join(top, 'mine'),
+    R_BOX: join(top, 'h'),
+  };
+  const at = async (argv: string[], cwd = join(top, 'w')) => {
+    const answer = answerIn((await run(kit, argv, { env, cwd })).out, z.unknown());
+    const [issue] = answer.issues ?? [];
+    return issue === undefined ? answer.result : [issue.code, issue.path, issue.message];
+  };
+  const outOf = (path: string, root: string) => [
+    'PATH_OUTSIDE',
+    'from',
+    `The file ${path} leads out of the root ${root}`,
+  ];
+  const cases: [string[], string | undefined, unknown][] = [
+    // `..` steps from the real folder: `notes` is a link to real/notes, so ../x.txt is real/x.txt
+    [['notesAll', '--from', '../x.txt'], undefined, { rel: 'real/x.txt', text: 'real-x' }],
+    // a second case: a link above the folder, `a` to c, so ../y.txt from a/b is c/y.txt
+    [['abAll', '--from', '../y.txt'], undefined, { rel: 'c/y.txt', text: 'c-y' }],
+    // the working directory of the kit that is a link, lw to real/w
+    [['nearAll', '--from', '../x.txt'], join(top, 'lw'), { rel: 'real/x.txt', text: 'real-x' }],
+    // `..` out of the first root and back into it is not the first root's, and in no later one
+    [['notesAlone', '--from', '../mine/a.txt'], undefined, outOf('../mine/a.txt', 'notes2')],
+    // an absolute way that loops for the first root lies in a later one it reached before
+    [
+      ['nearAll', '--from', join(top, 'loop', 'a.txt')],
+      undefined,
+      [
+        'NOT_A_FOLDER',
+        'from',
+        `The file loop/a.txt goes through loop, which is a link, not a folder`,
+      ],
+    ],
+  ];
+  for (const [argv, cwd, expected] of cases) {
+    assert.deepEqual(await at(argv, cwd), expected, argv.join(' '));
+  }
+  // a first root with no folder answers its refusal, for a `..` too, a folder field as well
+  for (const command of ['markAll', 'markDir']) {
+    const argv = [command, command === 'markDir' ? '--folder' : '--from', '../mine/f'];
+    const [code, path] = (await at(argv)) as unknown[];
+    assert.deepEqual([code, path], ['ROOT_NOT_FOUND', 'mark'], command);
+  }
+  // a write of a path found by `..` names it as typed, never the first root's folder
+  const written = await at(['rewrite', '--from', '../toHn', '--replace']);
+  assert.deepEqual(written, ['PATH_OUTSIDE', 'from', 'The note ../toHn leads out of the root box']);
+  assert.equal(await readFile(join(top, 'h', 'n.txt'), 'utf8'), 'h-n');
+});
+
+test('a NUL in a location is DECLARATION at startup, and in a moved folder a refusal at the root', async () => {
+  const nul = root('nul', envDir('NUL_HOME', '~/a\0b'), { does: 'x', readOnly: true });
+  const moved = root('moved', envDir('MOVED_HOME'), { does: 'x', readOnly: true });
+  const idle = read({ does: 'needs no root', run: () => ({ ok: true }) });
+  const declared = tool({ name: 'kit', version: '0', does: 'x', roots: [nul], commands: { idle } });
+  const ran = answerIn((await run(declared, ['idle'])).out, z.unknown());
+  assert.deepEqual(
+    ran.issues?.map(issue => [issue.code, issue.message]),
+    [['DECLARATION', `the root nul lies at ${shown('~/a\0b')}, no path`]],
+  );
+  const use = read({
+    does: 'reads a file of the moved root',
+    run: async () => ({ text: await moved.file('a.txt', { at: moved, as: 'file' }).text(LIMIT) }),
+  });
+  const kit = tool({ name: 'kit', version: '0', does: 'x', roots: [moved], commands: { use } });
+  const moves: [string[], Record<string, string>][] = [
+    [['use'], { MOVED_HOME: '/tmp/a\0b' }],
+    [['use', '--moved', '/tmp/a\0b'], {}],
+  ];
+  for (const [argv, env] of moves) {
+    const answer = answerIn((await run(kit, argv, { env })).out, z.unknown());
+    assert.deepEqual(
+      [answer.kind, answer.issues?.map(issue => [issue.code, issue.path])],
+      ['fix', [['SCHEMA', 'moved']]],
+      argv.join(' '),
+    );
+  }
+});
+
+test('the kit copies no seed through a link an earlier seed brought', async t => {
+  const top = await folder(t);
+  const outside = join(top, 'outside');
+  for (const made of ['outside', 'seedA', 'seedB/b', 'seedH', 'seedT']) {
+    await mkdir(join(top, made), { recursive: true });
+  }
+  await symlink(outside, join(top, 'seedA', 'out'));
+  await writeFile(join(top, 'seedB', 'b.txt'), 'b');
+  await symlink(outside, join(top, 'seedH', '.tool'));
+  await writeFile(join(top, 'seedT', 't.txt'), 't');
+  const a = root('a', envDir('SEED_A', '~'), { does: 'holds a home with a link' });
+  const b = root('b', envDir('SEED_B', '~/out/b'), { does: 'holds a folder behind the link' });
+  const h = root('h', envDir('SEED_H', '~'), { does: 'holds a home with a link' });
+  const tl = root('tl', envDir('SEED_T', '~/.tool'), { does: 'holds the folder of the tool' });
+  const idle = read({ does: 'needs no root', run: () => ({ ok: true }) });
+  const lone = read({ does: 'needs no root either', run: () => ({ ok: true }) });
+  const cases: [Parameters<typeof tool>[0], Record<string, string>, string][] = [
+    [
+      { name: 'kit', version: '0', does: 'x', roots: [a, b], commands: { idle } },
+      { a: join(top, 'seedA'), b: join(top, 'seedB') },
+      'seed.b',
+    ],
+    // a second case: a seed of the home that holds `.tool`, beside a root at `~/.tool`
+    [
+      { name: 'kit', version: '0', does: 'x', roots: [h, tl], commands: { idle: lone } },
+      { h: join(top, 'seedH'), tl: join(top, 'seedT') },
+      'seed.tl',
+    ],
+  ];
+  for (const [spec, seed, at] of cases) {
+    await assert.rejects(run(tool(spec), ['idle'], { seed }), (error: unknown) => {
+      const issues = (error as { issues?: { code: string; path?: string[] }[] }).issues ?? [];
+      return issues.map(i => [i.code, i.path?.join('.')]).join() === `SCHEMA,${at}`;
+    });
+  }
+  assert.deepEqual(await readdir(outside), []);
+});

@@ -29,7 +29,7 @@ export class Handle {
     #named;
     /** The path as the caller wrote it, which a write walks again (decision 92). */
     #given;
-    /** The path as the caller typed it, for one in none of the roots of its field. */
+    /** The path as the caller typed it, where adx walks another form. */
     #typed;
     /** The path as messages name it. */
     #shown;
@@ -39,7 +39,7 @@ export class Handle {
         this.rel = cleaned(kind === 'plain' ? rel : chosenRel(root, rel, kind === 'out'));
         this.kind = kind;
         this.#typed = named.typed;
-        this.#shown = named.typed ?? this.rel;
+        this.#shown = shownOf(this.rel, rel, named.typed);
         this.#named = new Placed(root, `the file ${shown(this.#shown)}`, named, this.chosen, this.#shown);
         shownAs(this, this.rel);
     }
@@ -137,7 +137,7 @@ export class Tree {
     constructor(root, rel, named) {
         this.root = root;
         this.rel = cleaned(chosenRel(root, rel, false));
-        this.#shown = named.typed ?? this.rel;
+        this.#shown = shownOf(this.rel, rel, named.typed);
         this.#named = new Placed(root, `the folder ${shown(this.#shown)}`, named, true, this.#shown);
         shownAs(this, this.rel);
     }
@@ -164,6 +164,9 @@ export class Tree {
         yield* walked(this.root, at.rel, at.path, suffix, this.#named);
     }
 }
+// A path adx names relative to its root keeps that name; one it could not, which adx walks in
+// another form than the caller typed, is named as typed.
+const shownOf = (rel, given, typed) => typed !== undefined && rel === cleaned(given) ? typed : rel;
 /** A handle for a path that leaves its root keeps the path as written, so its issue names it. */
 export const handle = (root, rel, kind, named) => new Handle(root, rel, kind, named);
 export const tree = (root, rel, named) => new Tree(root, rel, named);

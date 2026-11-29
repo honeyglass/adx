@@ -53,9 +53,12 @@ const listOf = (roots) => (isList(roots) ? roots : [roots]);
 const isList = (roots) => Array.isArray(roots);
 /**
  * A field of one root takes the path as it is. One of several takes it in the root it lies in
- * (decision 96): the handler's `rel` is relative to that root, and a step
- * names the path from `/`, so it holds from any working directory. A path in none stays with the
- * first root, named exactly as the caller typed it.
+ * (decision 96): the handler's `rel` is relative to that root, and a step names the path from
+ * `/`, so it holds from any working directory. Where adx walks another form than the caller
+ * typed, a `..` joined to a folder, the typed one names it, so no message holds a folder the
+ * caller did not type. A path in none stays with the first root, named as written. A `..` out of
+ * a first root with no folder goes there in an absolute form, so its use answers the refusal of
+ * that root, as a path inside it does.
  */
 function placed(roots, rel, made) {
     const [first] = roots;
@@ -63,8 +66,10 @@ function placed(roots, rel, made) {
         return made(first, rel, {});
     const at = rootIn(roots, rel);
     if (at === undefined)
-        return made(first, rel, { typed: rel });
-    const value = made(at.root, at.path, {});
+        return made(first, rel, {});
+    if (at === 'unplaced')
+        return made(first, `/${rel}`, { typed: rel });
+    const value = made(at.root, at.path, at.path === rel ? {} : { typed: rel });
     const absolute = absoluteIn(at.root, value.rel);
     if (absolute !== undefined)
         shownAs(value, absolute);

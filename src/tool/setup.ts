@@ -51,6 +51,7 @@ import {
   fixedIssue,
   isReadOnly,
   isUnnamed,
+  locationIssue,
   markerIssue,
   readOnlyIssue,
   rootOptions,
@@ -134,6 +135,7 @@ function readOnlyIssues(shell: Shell) {
     readOnlyIssue(root),
     fixedIssue(root),
     markerIssue(root),
+    locationIssue(root),
   ]);
   return [...roots.filter(issue => issue !== undefined), ...fields];
 }

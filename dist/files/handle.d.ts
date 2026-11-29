@@ -9,8 +9,8 @@ export type Kind = 'plain' | 'walked' | 'in' | 'out' | 'dir';
 /**
  * Where the refusals of a file or a folder stand, a place of the input or a root, and the word
  * for it in a message (decision 93). A path field leaves `at` out: the call sets it to the place
- * of the value in the input. `typed` is the path as the caller typed it, for a path that lies in
- * none of the roots of its field, which every message names exactly so (decision 96).
+ * of the value in the input. `typed` is the path as the caller typed it, where adx walks another
+ * form of it, such as a `..` joined to a folder, so every message names it as typed (decision 96).
  */
 export type Named = {
     at?: Place;

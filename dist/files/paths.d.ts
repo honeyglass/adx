@@ -88,16 +88,18 @@ export declare function checked<T>(work: () => T): T;
 export declare function chosenRel(root: Root, rel: string, write: boolean): string;
 /**
  * A field of several roots (decision 96): a relative path counts from the first root, as for a
- * field of one, and one whose `..` leads out of it is taken from its folder, as an absolute path,
- * so it may lead into a later root. An absolute path belongs to the first root its way leads
- * into, by the walk every absolute path takes, with its rules for links. While no call runs, or
- * when the path lies in none, the first root takes it, whose use then refuses it.
+ * field of one, and one whose `..` leads out of it is taken from the real place of its folder,
+ * as an absolute path, so `..` steps where the system steps and the path may lead into a later
+ * root. An absolute path belongs to the first root its way leads into, by the walk every absolute
+ * path takes, with its rules for links. While no call runs, or when the path lies in none, the
+ * first root takes it, whose use then refuses it.
  *
  * @param roots - the roots of the field, in their order
  * @param rel - the path as the caller wrote it
- * @returns the root the path lies in, with the path for it, or undefined for a path in none
+ * @returns the root the path lies in, with the path for it; 'unplaced' for a `..` out of a first
+ * root the call has no folder for, whose refusal its use answers; undefined for a path in none
  */
-export declare function rootIn(roots: readonly [Root, ...Root[]], rel: string): {
+export declare function rootIn(roots: readonly [Root, ...Root[]], rel: string): "unplaced" | {
     root: Root;
     path: string;
 } | undefined;

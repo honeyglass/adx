@@ -28,7 +28,7 @@
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn, } from "../command/index.js";
 import { ADX_CODES, codesMade, declaration, factsOf, isId, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from "../core/index.js";
-import { doesOf, fixedIssue, isReadOnly, isUnnamed, markerIssue, readOnlyIssue, rootOptions, rootsOf, writtenRoot, } from "../files/index.js";
+import { doesOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, rootOptions, rootsOf, writtenRoot, } from "../files/index.js";
 import { setupIssuesOf, variablesOf } from "../remote/index.js";
 import { codeOf, schemaNameOf, stepOfHint } from "../steps/index.js";
 import { kindIssues } from "../stored/index.js";
@@ -93,6 +93,7 @@ function readOnlyIssues(shell) {
         readOnlyIssue(root),
         fixedIssue(root),
         markerIssue(root),
+        locationIssue(root),
     ]);
     return [...roots.filter(issue => issue !== undefined), ...fields];
 }

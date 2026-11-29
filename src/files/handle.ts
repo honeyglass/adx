@@ -63,8 +63,8 @@ export type Kind = 'plain' | 'walked' | 'in' | 'out' | 'dir';
 /**
  * Where the refusals of a file or a folder stand, a place of the input or a root, and the word
  * for it in a message (decision 93). A path field leaves `at` out: the call sets it to the place
- * of the value in the input. `typed` is the path as the caller typed it, for a path that lies in
- * none of the roots of its field, which every message names exactly so (decision 96).
+ * of the value in the input. `typed` is the path as the caller typed it, where adx walks another
+ * form of it, such as a `..` joined to a folder, so every message names it as typed (decision 96).
  */
 export type Named = { at?: Place; as?: string; typed?: string };
 
@@ -81,7 +81,7 @@ export class Handle implements File {
   readonly #named: Placed;
   /** The path as the caller wrote it, which a write walks again (decision 92). */
   readonly #given: string;
-  /** The path as the caller typed it, for one in none of the roots of its field. */
+  /** The path as the caller typed it, where adx walks another form. */
   readonly #typed: string | undefined;
   /** The path as messages name it. */
   readonly #shown: string;
@@ -92,7 +92,7 @@ export class Handle implements File {
     this.rel = cleaned(kind === 'plain' ? rel : chosenRel(root, rel, kind === 'out'));
     this.kind = kind;
     this.#typed = named.typed;
-    this.#shown = named.typed ?? this.rel;
+    this.#shown = shownOf(this.rel, rel, named.typed);
     this.#named = new Placed(
       root,
       `the file ${shown(this.#shown)}`,
@@ -213,7 +213,7 @@ export class Tree implements Dir {
   constructor(root: Root, rel: string, named: Named) {
     this.root = root;
     this.rel = cleaned(chosenRel(root, rel, false));
-    this.#shown = named.typed ?? this.rel;
+    this.#shown = shownOf(this.rel, rel, named.typed);
     this.#named = new Placed(root, `the folder ${shown(this.#shown)}`, named, true, this.#shown);
     shownAs(this, this.rel);
   }
@@ -245,6 +245,11 @@ export class Tree implements Dir {
     yield* walked(this.root, at.rel, at.path, suffix, this.#named);
   }
 }
+
+// A path adx names relative to its root keeps that name; one it could not, which adx walks in
+// another form than the caller typed, is named as typed.
+const shownOf = (rel: string, given: string, typed: string | undefined) =>
+  typed !== undefined && rel === cleaned(given) ? typed : rel;
 
 /** A handle for a path that leaves its root keeps the path as written, so its issue names it. */
 export const handle = (root: Root, rel: string, kind: Kind, named: Named) =>

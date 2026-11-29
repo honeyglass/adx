@@ -12,7 +12,7 @@
  * followsCwd: whether a root lies where the working directory is.
  * fixedIssue: the issue of a root at a fixed path that is not absolute, or that may be written
  * (decision 96).
- * markerIssue: the issue of a root whose marker holds a NUL.
+ * markerIssue, locationIssue: the issue of a root whose marker or location holds a NUL.
  *
  * Nothing is checked when a root is made: a tool makes its roots when its files load, and the
  * call finds each folder. A root answers files at once and reads them only when they are used.
@@ -145,6 +145,17 @@ export function markerIssue(root: Root): Issue | undefined {
   const place = placeOf(root);
   if (place?.kind !== 'marker' || place.file.includes('\0') === false) return undefined;
   return declaration.issue(`the root ${root.name} looks for ${shown(place.file)}, no file name`);
+}
+
+/**
+ * The same definition for the location of a root from envDir.
+ *
+ * @returns the DECLARATION of a root whose location holds a NUL
+ */
+export function locationIssue(root: Root): Issue | undefined {
+  const place = placeOf(root);
+  if (place?.kind !== 'env' || place.location?.includes('\0') !== true) return undefined;
+  return declaration.issue(`the root ${root.name} lies at ${shown(place.location)}, no path`);
 }
 
 /** @returns what the root holds, or undefined for a root made without it or not by adx */

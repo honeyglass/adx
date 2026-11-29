@@ -225,14 +225,16 @@ export function chosenRel(root, rel, write) {
 }
 /**
  * A field of several roots (decision 96): a relative path counts from the first root, as for a
- * field of one, and one whose `..` leads out of it is taken from its folder, as an absolute path,
- * so it may lead into a later root. An absolute path belongs to the first root its way leads
- * into, by the walk every absolute path takes, with its rules for links. While no call runs, or
- * when the path lies in none, the first root takes it, whose use then refuses it.
+ * field of one, and one whose `..` leads out of it is taken from the real place of its folder,
+ * as an absolute path, so `..` steps where the system steps and the path may lead into a later
+ * root. An absolute path belongs to the first root its way leads into, by the walk every absolute
+ * path takes, with its rules for links. While no call runs, or when the path lies in none, the
+ * first root takes it, whose use then refuses it.
  *
  * @param roots - the roots of the field, in their order
  * @param rel - the path as the caller wrote it
- * @returns the root the path lies in, with the path for it, or undefined for a path in none
+ * @returns the root the path lies in, with the path for it; 'unplaced' for a `..` out of a first
+ * root the call has no folder for, whose refusal its use answers; undefined for a path in none
  */
 export function rootIn(roots, rel) {
     const call = running();
@@ -243,9 +245,11 @@ export function rootIn(roots, rel) {
         return foundIn(roots, rel);
     if (isIn(first, rel))
         return { root: first, path: rel };
-    const folder = trySync$(() => call.folderOf(first).folder);
-    // the parts as written, so the walk takes `..` at the real folder it reached
-    return folder.error === null ? foundIn(later, `${folder.data}/${rel}`) : undefined;
+    const folder = trySync$(() => realOf(call.folderOf(first).folder));
+    if (folder.error !== null)
+        return 'unplaced';
+    // the parts as written below the real folder, so the walk takes `..` from there
+    return foundIn(later, `${folder.data}/${rel}`);
 }
 const foundIn = (roots, path) => {
     const root = roots.find(each => isIn(each, path));

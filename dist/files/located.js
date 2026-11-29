@@ -150,6 +150,9 @@ export class Located {
             return rootNotFound.issue(`${named.by} names ${shown(named.folder)}, no absolute path`);
         }
         const said = `${named.by} names ${shown(named.folder)}`;
+        // a definition, from POSIX: NUL ends every path, so the folder names none
+        if (folder.includes('\0'))
+            return schemaFailed.issue(`${said}, no path`);
         const entry = trySync$(() => {
             const real = this.disk.real(folder);
             return real === undefined ? undefined : this.disk.entry(real);
