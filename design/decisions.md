@@ -876,9 +876,12 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        by a signal names the signal; a run stopped after its time shows the text up to then; no
        text at all is said as such.
      - A command adx names, and the quoted text above, write a character as itself only when it
-       shows: a letter, a digit, a mark of punctuation, a symbol or the plain space. Every other
-       character is written as its bytes in `$'...'`, the folder of a root included. A property
-       decides, no list of characters. bash, zsh and ksh read `$'...'`; not every shell does.
+       shows: a letter, a digit, a mark of punctuation, a symbol or the plain space, and no
+       character Unicode marks as Default_Ignorable_Code_Point. A lone surrogate stands as
+       U+FFFD, as a shell passes it, and NUL has no form, since no argument holds it (the
+       coordinator, 2026-11-29). Every other character is written as its bytes in `$'...'`, the
+       folder of a root included. A property decides, no list of characters. bash, zsh and ksh
+       read `$'...'`; not every shell does.
        U+2800 BRAILLE PATTERN BLANK shows as blank and stands as itself, since no property closes
        it; it is named in the known limits (the person, 2026-11-29).
      - Each byte stands as `\` and three octal digits, such as `$'bidi\342\200\256evil'`: ksh
