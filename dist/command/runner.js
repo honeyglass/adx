@@ -22,7 +22,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { declaration, issueAnswer, largeness, NOTHING_CHANGED, notInList, oneLine, pathOf, placeOf, Refused, refusedWith, UNKNOWN_STATE, unknownOption, withCommand, withLook, } from "../core/index.js";
+import { declaration, issueAnswer, largeness, NOTHING_CHANGED, notInList, oneLine, pathOf, placeOf, Refused, refuse, refusedWith, UNKNOWN_STATE, unknownOption, withCommand, withLook, } from "../core/index.js";
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { itemsOf, namesOf, picked, pickedItems } from "./fields.js";
@@ -105,8 +105,6 @@ export const SHARED_OPTIONS = SHARED.map(({ option, takes, does, for: to }) => (
 export const ADX_OPTIONS = SHARED.map(({ option }) => option.slice(2));
 /** The code a value outside its list is refused with, by its name. */
 const NOT_IN_LIST = notInList.issue().code;
-/** The one refuse of every handler; what was refused stopped before adx changed anything. */
-const refuse = (...issues) => refusedWith(issues, NOTHING_CHANGED);
 export class Runner {
     kind;
     spec;
@@ -569,7 +567,7 @@ export class Runner {
         const sources = this.#sources();
         const listed = issues.map(issue => {
             const listing = issue.code === NOT_IN_LIST;
-            const step = listing ? sources?.listStep(this, issue.path, given) : undefined;
+            const step = listing ? sources?.listStep(this, issue, given) : undefined;
             return step === undefined ? issue : withCommand(issue, step);
         });
         return this.#shown(listed);

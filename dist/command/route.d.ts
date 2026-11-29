@@ -40,7 +40,7 @@ export declare function rootValues(tokens: readonly Token[], roots: readonly str
  * @param roots - the option of each root a call can move, without its dashes
  * @returns the command words of the call, in their order, without the values of root options
  */
-export declare const wordsOf: (tokens: readonly Token[], roots: readonly string[]) => string[];
+export declare const commandWords: (tokens: readonly Token[], roots: readonly string[]) => string[];
 /**
  * One issue per option, each naming its value, as a command answers an option it does not take.
  *

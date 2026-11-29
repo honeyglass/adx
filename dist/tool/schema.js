@@ -18,7 +18,7 @@
  *
  * @example if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
  */
-import { PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, wordsOf, } from "../command/index.js";
+import { PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, commandWords, } from "../command/index.js";
 import { ADX_CODES, codesMade, exitOf, factsOf, LARGE_ANSWER, LONG_LIST, STDIN_LIMIT, unknownCommand, unknownOption, } from "../core/index.js";
 import { CHANGES_BYTES, CHANGES_LIMIT, movable, NAME_BYTES, rootOptions } from "../files/index.js";
 import { ANSWER_BYTES, nameOf, PAUSE_MS, RETRIES, TIMEOUT_MS, variablesOf, } from "../remote/index.js";
@@ -106,7 +106,7 @@ const LIMITS = [
  *
  * @returns whether the first word of the call is `schema`
  */
-export const namesSchema = (shell, tokens) => wordsOf(tokens, movable(shell.roots))[0] === SCHEMA;
+export const namesSchema = (shell, tokens) => commandWords(tokens, movable(shell.roots))[0] === SCHEMA;
 /**
  * @param shell - what the call reads of the tool
  * @param tokens - every token of the call
@@ -121,7 +121,7 @@ export function schemaAnswer(shell, tokens) {
     const [option, ...more] = optionIssues(tokens, every, roots);
     if (option !== undefined)
         return refused([option, ...more]);
-    const name = wordsOf(tokens, roots).slice(1).join(' ');
+    const name = commandWords(tokens, roots).slice(1).join(' ');
     if (name === '')
         return answer(overviewOf(shell));
     const target = schemaTargetOf(shell, name);

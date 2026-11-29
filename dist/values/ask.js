@@ -2,6 +2,11 @@
  * What the source of a field answers for the input of a call.
  *
  * Asked, asked: the answer, by its kind, and the one place where adx runs a source.
+ * raisedBy: the field whose source raised an issue, so its own list is not named for it.
+ *
+ * A source gets the `refuse` of every handler and may return `refuse(...issues)` for what keeps
+ * it from listing (decision 101). adx throws that refusal, as it does one the source throws, so
+ * the call is refused with its issues, of the kind of the first one.
  *
  * A source runs when a call lists a field and when its values are checked, and also while a
  * refusal is answered: for a value a step carries, and for a field a list needs first. There
@@ -13,7 +18,8 @@
  *
  * @example const answer = await asked('lang', command.sourceOf('lang'), known.checked);
  */
-import { declaration, refusedWith, UNKNOWN_STATE } from "../core/index.js";
+import { $try } from '@honeyglass/utils/ts';
+import { declaration, Refused, refuse, refusedWith, UNKNOWN_STATE } from "../core/index.js";
 import { takerOf } from "./fresh.js";
 import { neededOf } from "./needs.js";
 import { refOf } from "./ref.js";
@@ -35,7 +41,11 @@ export async function asked(field, source, input) {
         return { kind: 'taken', names: await taker.taken(input) };
     if (typeof source !== 'function')
         return { kind: 'none' };
-    const answer = await source(input);
+    const { data: answer, error } = await $try(async () => source(input, { refuse }));
+    if (error !== null)
+        throw error instanceof Refused ? raisedAt(field, error) : error;
+    if (answer instanceof Refused)
+        throw raisedAt(field, answer);
     if (Array.isArray(answer) && answer.every(isChoice))
         return { kind: 'choices', choices: answer };
     const fields = typeof answer === 'object' && answer !== null ? neededOf(answer) : undefined;
@@ -52,3 +62,17 @@ const isChoice = (value) => typeof value === 'object' &&
     typeof value.value === 'string';
 // A source may run while a refusal after a send is answered, so what the call left is unknown.
 const broken = (message) => refusedWith([declaration.issue(message)], UNKNOWN_STATE);
+/** The field whose source raised each issue of a refusal of a source. */
+const raised = new WeakMap();
+// A source refuses by returning `refuse(...)`, or by throwing a refusal of adx; either is the
+// refusal of the call, and its issues remember the field whose source raised them.
+function raisedAt(field, refused) {
+    for (const issue of refused.issues)
+        raised.set(issue, field);
+    return refused;
+}
+/**
+ * @param issue - an issue of a refusal
+ * @returns the field whose source raised it, or undefined for an issue no source raised
+ */
+export const raisedBy = (issue) => raised.get(issue);

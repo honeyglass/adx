@@ -113,6 +113,7 @@ export {
   lookOf,
   NOTHING_CHANGED,
   Refused,
+  refuse,
   refusedWith,
   UNKNOWN_STATE,
   withLook,

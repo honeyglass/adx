@@ -8,7 +8,7 @@
  * a command, of the three kinds and of what each takes.
  * placeAll, declarationIssues, runnersIn, isWord: the words of each command, the setup checked at
  * every call, the commands a table lists, and a key that is one word.
- * route, listed, commandsIn, unchangedBy, rootValues, wordsOf: the command the words of a call
+ * route, listed, commandsIn, unchangedBy, rootValues, commandWords: the command the words of a call
  * name, a group called alone, the refusal of a root's option where no folder changes the answer,
  * and the one reading of the words before a command.
  * Answered, refused: what a command answers, with its terminal form.
@@ -31,7 +31,7 @@ export { formOf } from './output.ts';
 export type { Form } from './output.ts';
 export type { Global } from './global.ts';
 export { effect, list, read } from './kinds.ts';
-export { commandsIn, listed, rootValues, route, unchangedBy, wordsOf } from './route.ts';
+export { commandsIn, listed, rootValues, route, unchangedBy, commandWords } from './route.ts';
 export { PAGE_SIZE } from './limits.ts';
 export { ADX_OPTIONS, SHARED_OPTIONS } from './runner.ts';
 export type { Ready, RootOption, Run, Runner, Scene } from './runner.ts';

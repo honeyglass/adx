@@ -70,7 +70,7 @@ function outsideOf(command, field, known, choices) {
         .filter(([, item]) => isListed(item, choices) === false)
         .map(([path, item]) => {
         const issue = notInListAt(path, item);
-        const step = listStepAt(command, path, known.given);
+        const step = listStepAt(command, issue, known.given);
         return step === undefined ? issue : issue.command(step);
     });
 }

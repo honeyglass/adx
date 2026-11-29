@@ -32,6 +32,7 @@ import {
   pathOf,
   placeOf,
   Refused,
+  refuse,
   refusedWith,
   UNKNOWN_STATE,
   unknownOption,
@@ -210,9 +211,6 @@ export const ADX_OPTIONS = SHARED.map(({ option }) => option.slice(2));
 
 /** The code a value outside its list is refused with, by its name. */
 const NOT_IN_LIST = notInList.issue().code;
-
-/** The one refuse of every handler; what was refused stopped before adx changed anything. */
-const refuse = (...issues: [Issue, ...Issue[]]) => refusedWith(issues, NOTHING_CHANGED);
 
 export class Runner implements Sourced {
   readonly kind: Kind;
@@ -711,7 +709,7 @@ export class Runner implements Sourced {
     const sources = this.#sources();
     const listed = issues.map(issue => {
       const listing = issue.code === NOT_IN_LIST;
-      const step = listing ? sources?.listStep(this, issue.path, given) : undefined;
+      const step = listing ? sources?.listStep(this, issue, given) : undefined;
       return step === undefined ? issue : withCommand(issue, step);
     });
     return this.#shown(listed);

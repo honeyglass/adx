@@ -25,7 +25,7 @@ import {
   runnersIn,
   SHARED_OPTIONS,
   unchangedBy,
-  wordsOf,
+  commandWords,
 } from '../command/index.ts';
 import type { Answered, Runner } from '../command/index.ts';
 import {
@@ -139,7 +139,7 @@ const LIMITS = [
  * @returns whether the first word of the call is `schema`
  */
 export const namesSchema = (shell: Shell, tokens: readonly Token[]) =>
-  wordsOf(tokens, movable(shell.roots))[0] === SCHEMA;
+  commandWords(tokens, movable(shell.roots))[0] === SCHEMA;
 
 /**
  * @param shell - what the call reads of the tool
@@ -154,7 +154,7 @@ export function schemaAnswer(shell: Shell, tokens: readonly Token[]): Answered {
   const roots = movable(shell.roots);
   const [option, ...more] = optionIssues(tokens, every, roots);
   if (option !== undefined) return refused([option, ...more]);
-  const name = wordsOf(tokens, roots).slice(1).join(' ');
+  const name = commandWords(tokens, roots).slice(1).join(' ');
   if (name === '') return answer(overviewOf(shell));
   const target = schemaTargetOf(shell, name);
   if (target === undefined) return refused([unknownName(name, every)]);

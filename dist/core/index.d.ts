@@ -68,7 +68,7 @@ export { STDIN_LIMIT } from './limits.ts';
 export { LARGE_ANSWER, largeness, LONG_LIST } from './large.ts';
 export { nameIssue } from './names.ts';
 export { BARE, wordsOf } from './words.ts';
-export { aboutFile, aboutText, lookOf, NOTHING_CHANGED, Refused, refusedWith, UNKNOWN_STATE, withLook, } from './refused.ts';
+export { aboutFile, aboutText, lookOf, NOTHING_CHANGED, Refused, refuse, refusedWith, UNKNOWN_STATE, withLook, } from './refused.ts';
 export type { Failure } from './shape.ts';
 export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, unknownKeysIn, unknownKindsIn, } from './shape.ts';
 export { builtFor, realRun } from './command.ts';

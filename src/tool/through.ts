@@ -190,7 +190,7 @@ function helped(shell: Shell, call: Call, issues: readonly Issue[], context: Con
         schemaStepOf(shell, runner, issue) ??
         hintFor(shell.hints, issue.code) ??
         (cursor ? firstPage(listCall(call, context)) : undefined) ??
-        sources.listStep(runner, issue.path, context.input);
+        sources.listStep(runner, issue, context.input);
       if (step === undefined) return issue;
       const { does, command } = await stepAnswer(step, context);
       return issue.command(command === undefined ? { does } : { does, command });

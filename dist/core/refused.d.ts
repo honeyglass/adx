@@ -2,7 +2,8 @@
  * A refusal of adx: a RefusalError that carries the issues of the answer.
  *
  * Refused: the error a refusal throws or a handler returns.
- * refusedWith: the refusal of adx's own issues, such as an unknown command.
+ * refusedWith, refuse: the refusal of adx's own issues, such as an unknown command, and the one
+ * refuse of every handler and source.
  * NOTHING_CHANGED, UNKNOWN_STATE: a call refused before it changed anything, and one whose
  * changes nobody knows.
  * withLook, lookOf: the step that shows what `apply` left, kept beside a refusal out of it.
@@ -28,6 +29,14 @@ export declare class Refused<P extends string = string> extends RefusalError {
  * @returns the refusal, of the kind of its first issue
  */
 export declare function refusedWith<P extends string>(issues: readonly [Issue<P>, ...Issue<P>[]], state: string, cause?: unknown): Refused<P>;
+/**
+ * The one refuse of every handler and every source: what was refused stopped before adx changed
+ * anything, and the refusal has the kind of its first issue.
+ *
+ * @param issues - the issues of the refusal, at least one
+ * @returns the refusal, which a handler or a source returns
+ */
+export declare const refuse: <P extends string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
 /**
  * The tool names the look only when a request of the call may have taken effect, which only it
  * knows, so the runner keeps the step beside the refusal and changes none of its issues.

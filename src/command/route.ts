@@ -6,7 +6,7 @@
  * listed: the answer of a group called alone: every command below it.
  * commandsIn: every command below a table, with its words and what it does.
  * unchangedBy: the refusal of a root's option on a call whose answer no folder changes.
- * rootValues, wordsOf: the one reading of the words before a command, which `schema` shares.
+ * rootValues, commandWords: the one reading of the words before a command, which `schema` shares.
  *
  * Command words come first, options after. An option before the command words is refused, and
  * reading goes on, so the answer also names the mistakes after it. The option of a root takes
@@ -110,7 +110,7 @@ export function rootValues(tokens: readonly Token[], roots: readonly string[]): 
  * @param roots - the option of each root a call can move, without its dashes
  * @returns the command words of the call, in their order, without the values of root options
  */
-export const wordsOf = (tokens: readonly Token[], roots: readonly string[]) => {
+export const commandWords = (tokens: readonly Token[], roots: readonly string[]) => {
   const values = rootValues(tokens, roots);
   return tokens.flatMap((token, index) =>
     token.kind === 'positional' && values.has(index) === false ? [token.value] : [],

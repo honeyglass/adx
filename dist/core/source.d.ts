@@ -14,6 +14,7 @@
  * @example const listed = await place.sources.listed(runner, 'lang', { given, checked });
  */
 import type { Issue } from './issue.ts';
+import type { Refused } from './refused.ts';
 import type { Step, Target } from './step.ts';
 type Maybe<T> = T | Promise<T>;
 export type Choice = {
@@ -26,7 +27,9 @@ export declare const refBrand: unique symbol;
 export interface Needs<K extends string> {
     readonly [needsBrand]: K;
 }
-export type Source<I> = (input: Partial<I>) => Maybe<Choice[] | Needs<keyof I & string>>;
+export type Source<I> = (input: Partial<I>, ctx: {
+    refuse: <P extends keyof I & string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
+}) => Maybe<Choice[] | Needs<keyof I & string> | Refused<keyof I & string>>;
 export interface Fresh<I> {
     readonly [freshBrand]: (input: Partial<I>) => Maybe<string[]>;
 }
@@ -38,7 +41,9 @@ export interface ListRef {
  * typed source of `values` fits it, and adx calls it with the input of any command.
  */
 type Asking = {
-    ask(input: Readonly<Record<string, unknown>>): Maybe<Choice[] | Needs<string>>;
+    ask(input: Readonly<Record<string, unknown>>, ctx: {
+        refuse: <P extends string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
+    }): Maybe<Choice[] | Needs<string> | Refused>;
 }['ask'];
 /** A value of `values`, or an enum's fixed list as a source. */
 export type Declared = Asking | Fresh<never> | ListRef;
@@ -73,8 +78,8 @@ export interface Sources {
     /**
      * The step that lists the values of the field an issue stands at, carrying the call: for an
      * issue at the field itself, or at one item of a field that holds a list; undefined for a
-     * deeper part or a field without a source.
+     * deeper part, a field without a source, and an issue the source of that field raised.
      */
-    listStep(command: Sourced, path: readonly (string | number)[] | undefined, given: Known['given']): Step | undefined;
+    listStep(command: Sourced, issue: Issue, given: Known['given']): Step | undefined;
 }
 export {};

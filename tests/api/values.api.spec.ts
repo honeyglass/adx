@@ -13,14 +13,12 @@ import {
   list,
   needs,
   read,
-  Refused,
   remote,
   tool,
 } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { RefusalError } from '@honeyglass/utils/ts';
-import type { Refusal } from '@honeyglass/utils/ts';
 import { answerIn } from '../utils/answer.ts';
 
 const LANGS = [
@@ -472,17 +470,15 @@ test('a source that refuses while a refusal carries its field leaves the value o
 const noCv = code('NO_CV', 'ask', 'Create a CV first');
 const mismatch = code('CV_MISMATCH', 'fix', 'Name the CV of the profile');
 const unknownBlock = code('UNKNOWN_BLOCK', 'fix', 'Pick a block the CV holds');
-const notStated: Refusal = {
-  kind: 'fix',
-  step: 'block',
-  reason: 'the blocks cannot be listed',
-  next: 'fix the issues and call again',
-  state: 'Nothing was changed.',
-};
-const blocks: Source<{ cv: string; profile: string }> = ({ cv, profile }) => {
-  if (cv === 'nobody') throw new Refused(notStated, [noCv.at('cv', 'The data folder holds no CV')]);
+const noBlocks = code('NO_BLOCKS', 'ask', 'Add a block to the CV first');
+const blocks: Source<{ cv: string; profile: string; block: string }> = (
+  { cv, profile },
+  { refuse },
+) => {
+  if (cv === 'nobody') return refuse(noCv.at('cv', 'The data folder holds no CV'));
+  if (cv === 'blank') return refuse(noBlocks.at('block', 'The CV blank holds no block'));
   if (profile === 'acme' && cv !== undefined && cv !== 'jane') {
-    throw new Refused(notStated, [mismatch.at('cv', `acme is a profile of jane, not of ${cv}`)]);
+    return refuse(mismatch.at('cv', `acme is a profile of jane, not of ${cv}`));
   }
   return [{ value: `${cv ?? 'jane'}-intro` }];
 };
@@ -499,7 +495,7 @@ const outline = read({
     block: z.string().optional(),
   }),
   values: {
-    cv: () => [{ value: 'erika' }, { value: 'jane' }, { value: 'nobody' }],
+    cv: () => [{ value: 'erika' }, { value: 'jane' }, { value: 'nobody' }, { value: 'blank' }],
     profile: () => [{ value: 'acme' }],
     block: blocks,
   },
@@ -614,6 +610,36 @@ test('a listing counts against a carried value only when it takes the call witho
     await commandOf('ship', '--project', 'blog'),
     'oriko board --project blog --milestone',
   );
+});
+
+test('a source refuses the call with refuse, of the kind of its first issue, alone and when it checks a value', async () => {
+  const answered = async (...argv: string[]) => {
+    const answer = await answerOf(cvTool, ...argv);
+    return [answer.exit, answer.kind, answer.issues?.map(i => [i.code, i.path, i.command])];
+  };
+  const erika = ['show', '--cv', 'erika', '--profile', 'acme', '--block'];
+  assert.deepEqual(await answered(...erika), [
+    1,
+    'fix',
+    [['CV_MISMATCH', 'cv', 'oriko show --profile acme --cv']],
+  ]);
+  assert.deepEqual(await answered(...erika, 'erika-intro'), [
+    1,
+    'fix',
+    [['CV_MISMATCH', 'cv', 'oriko show --profile acme --block erika-intro --cv']],
+  ]);
+  // NO_CV has kind ask, so the call answers ask
+  assert.deepEqual(await answered('show', '--cv', 'nobody', '--block'), [
+    1,
+    'ask',
+    [['NO_CV', 'cv', 'oriko show --cv']],
+  ]);
+  // an issue at the field whose source refused names no call that lists it: that call refused
+  assert.deepEqual(await answered('show', '--cv', 'blank', '--block'), [
+    1,
+    'ask',
+    [['NO_BLOCKS', 'block', undefined]],
+  ]);
 });
 
 test('a value goes to the source of another field only once it stands in its own list', async () => {
