@@ -32,6 +32,7 @@
  * Choice, Source, Sources, ...: where the values of a field come from, and the port to them.
  * status: the HTTP status of a failed send.
  * issueOf: the issue of an error nobody mapped, as the guide's table sorts it.
+ * PathError, pathErrorOf: a system error on a path, and the first one along a chain.
  * Remote, Request, Auth, Act, Fake, Network, Address, Outgoing, Incoming, Unreached: remotes,
  * and the port to the network; KIT_TOKEN, the token a request carries under the test kit.
  * entered, valueOf, refusing, isRefusing, isHeld, Held: the values of the call that runs, and the
@@ -43,8 +44,8 @@
  * writes of one call.
  * shownAs, pathOf: a file or folder adx made, and its path as adx shows it.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
- * pathOutside, fileNotFound, notAFile, notAFolder, alreadyExists, rootNotFound, storedInvalid,
- * newerVersion: the codes of roots and files.
+ * pathOutside, fileNotFound, notAFile, notAFolder, alreadyExists, pathRefused, rootNotFound,
+ * storedInvalid, newerVersion: the codes of roots and files.
  * STDIN_LIMIT: how many characters of stdin `--json -` takes.
  * LONG_LIST, LARGE_ANSWER, largeness: when an answer is a long list or a large document.
  * nameIssue: the issue of a name a tool gives that has not the form of its kind.
@@ -81,6 +82,7 @@ export {
   notInListAt,
   optionBeforeCommand,
   pathOutside,
+  pathRefused,
   remoteRefused,
   repeatedOption,
   rootNotFound,
@@ -189,7 +191,8 @@ export type {
 } from './remote.ts';
 export { KIT_TOKEN, kitMark, noFakeLead } from './remote.ts';
 export { status } from './status.ts';
-export { issueOf } from './unmapped.ts';
+export { issueOf, pathErrorOf } from './unmapped.ts';
+export type { PathError } from './unmapped.ts';
 export type { CommandStep, Step, StepOption, StepParts, Target, TargetField } from './step.ts';
 export { commandStep, partsOfStep } from './step.ts';
 export type {

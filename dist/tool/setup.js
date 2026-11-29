@@ -13,7 +13,9 @@
  * of a code, and per name of the tool, a root, a stored kind or a variable without its form, or
  * a root named like an option of adx (decision 90), per root without a `does` (decision 97),
  * per place of an input or a shape whose kind of schema the walks for unknown keys and line
- * breaks cannot look into, and per path field of an input without its `as` (decision 93).
+ * breaks cannot look into, per path field of an input without its `as` (decision 93), and per
+ * root whose `readOnly` is no boolean and per file to write into a root that only reads
+ * (decision 96).
  *
  * The function of a hint gets nothing, so its step is checked here, before any call (decision
  * 73). Every other step is made in a function that a call runs, such as `next`, so the answer
@@ -26,7 +28,7 @@
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn, } from "../command/index.js";
 import { ADX_CODES, codesMade, declaration, factsOf, isId, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from "../core/index.js";
-import { doesOf, isUnnamed, rootOptions } from "../files/index.js";
+import { doesOf, isReadOnly, isUnnamed, readOnlyIssue, rootOptions, writtenRoot, } from "../files/index.js";
 import { setupIssuesOf, variablesOf } from "../remote/index.js";
 import { codeOf, schemaNameOf, stepOfHint } from "../steps/index.js";
 import { kindIssues } from "../stored/index.js";
@@ -58,7 +60,22 @@ export function setupIssues(shell, network) {
         ...nameIssues(shell),
         ...schemaKindIssues(shell),
         ...unnamedPathIssues(shell),
+        ...readOnlyIssues(shell),
     ];
+}
+// A root that only reads takes no write, so a field that names a file to write there could
+// never pass; the plan refuses such a write too, for a file the handler names (decision 96).
+function readOnlyIssues(shell) {
+    const fields = [...runnersIn(shell.commands)].flatMap(runner => schemasIn(runner.input).flatMap(({ schema, below }) => {
+        const root = writtenRoot(schema);
+        if (root === undefined || isReadOnly(root) === false)
+            return [];
+        const at = below.join('.') || 'its top';
+        return [
+            declaration.issue(`${shell.name} ${runner.name} has a file to write at ${at} in the root ${root.name}, which only reads`),
+        ];
+    }));
+    return [...shell.roots.flatMap(root => readOnlyIssue(root) ?? []), ...fields];
 }
 // adx names a file by its word in every issue of it, so a path field must have one (decision 93).
 function unnamedPathIssues(shell) {

@@ -11,6 +11,8 @@
  * schemaFailed: an input that fails the schema of its command.
  * pathOutside, fileNotFound, notAFile, notAFolder, alreadyExists: a path out of its root, a
  * missing file, an entry of the wrong kind, and a file a write would replace without --replace.
+ * pathRefused: a path the caller chose that the system refuses, for a right, a folder or a
+ * read-only place (decision 94).
  * urlNotAllowed: an address of a request that adx does not send to.
  * rootNotFound, storedInvalid: a root that is not there, and a file that fails its schema.
  * newerVersion: a stored file of a newer format than the tool reads.
@@ -102,6 +104,13 @@ export const alreadyExists = code(
   'Add --replace to overwrite the file, or pick another name',
 );
 
+/** Only for a path the caller chose; the same error at a file of the tool is SYSTEM_REFUSED. */
+export const pathRefused = code(
+  'PATH_REFUSED',
+  'fix',
+  'Pass another path, or ask the person for the rights on this one',
+);
+
 export const urlNotAllowed = code(
   'URL_NOT_ALLOWED',
   'fix',
@@ -181,6 +190,7 @@ export const ADX_CODES = [
   notAFile,
   notAFolder,
   alreadyExists,
+  pathRefused,
   urlNotAllowed,
   rootNotFound,
   envMissing,

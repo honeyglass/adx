@@ -29,6 +29,8 @@ export declare const notAFile: import("./code.ts").Code;
 export declare const notAFolder: import("./code.ts").Code;
 /** Its issues say per file whether --replace helps, since a command may not take it. */
 export declare const alreadyExists: import("./code.ts").Code;
+/** Only for a path the caller chose; the same error at a file of the tool is SYSTEM_REFUSED. */
+export declare const pathRefused: import("./code.ts").Code;
 export declare const urlNotAllowed: import("./code.ts").Code;
 export declare const rootNotFound: import("./code.ts").Code;
 export declare const envMissing: import("./code.ts").Code;

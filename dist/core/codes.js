@@ -11,6 +11,8 @@
  * schemaFailed: an input that fails the schema of its command.
  * pathOutside, fileNotFound, notAFile, notAFolder, alreadyExists: a path out of its root, a
  * missing file, an entry of the wrong kind, and a file a write would replace without --replace.
+ * pathRefused: a path the caller chose that the system refuses, for a right, a folder or a
+ * read-only place (decision 94).
  * urlNotAllowed: an address of a request that adx does not send to.
  * rootNotFound, storedInvalid: a root that is not there, and a file that fails its schema.
  * newerVersion: a stored file of a newer format than the tool reads.
@@ -53,6 +55,8 @@ export const notAFile = code('NOT_A_FILE', 'fix', 'Name a regular file; a link, 
 export const notAFolder = code('NOT_A_FOLDER', 'fix', 'Name a folder reached through folders only; a link, a file or a special file the tool keeps where a folder must be is for the person to replace');
 /** Its issues say per file whether --replace helps, since a command may not take it. */
 export const alreadyExists = code('ALREADY_EXISTS', 'fix', 'Add --replace to overwrite the file, or pick another name');
+/** Only for a path the caller chose; the same error at a file of the tool is SYSTEM_REFUSED. */
+export const pathRefused = code('PATH_REFUSED', 'fix', 'Pass another path, or ask the person for the rights on this one');
 export const urlNotAllowed = code('URL_NOT_ALLOWED', 'fix', 'Give a value that names one item, and an http or https address for the server');
 export const rootNotFound = code('ROOT_NOT_FOUND', 'ask', 'Ask the person for the folder: the one the message names is not there');
 export const envMissing = code('ENV_MISSING', 'ask', 'Ask the person to set the variable the message names');
@@ -84,6 +88,7 @@ export const ADX_CODES = [
     notAFile,
     notAFolder,
     alreadyExists,
+    pathRefused,
     urlNotAllowed,
     rootNotFound,
     envMissing,

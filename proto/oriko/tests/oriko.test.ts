@@ -7,7 +7,7 @@ import { conformance, run } from '@honeyglass/adx/test';
 import { oriko } from '../cli/oriko.ts';
 import { set as profileSet } from '../profile/set.ts';
 
-const seed = 'tests/seed'; // holds the CV jane with its photo, and the profiles acme and broken
+const seed = { home: 'tests/seed' }; // holds the CV jane with its photo, and the profiles acme and broken
 const cwd = 'tests/work'; // holds posting.txt, which the calls only read
 // a picture may lie anywhere; this one is another picture than the stored cvs/jane.png
 const picture = join(import.meta.dirname, 'work', 'me.png');

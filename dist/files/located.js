@@ -3,7 +3,7 @@
  *
  * Located, Moved: the roots of one call, and a root the call moved, by its option.
  * within, located: runs the work of a call, and the call whose files a handler reads now.
- * seedFolders: the folder of each envDir root nobody moved, where the test kit copies a seed.
+ * seedFolders: the folder of each root nobody moved, where the test kit copies its seed.
  * Located.placed: the issues of a refusal, each one at a root with the folder of the root.
  *
  * A handler reads a file through its root alone, such as home.file(...).text(limit), with no call
@@ -11,9 +11,9 @@
  *
  * @example const issues = new Located(spec, surroundings, { home: '/tmp/h' }, ['name']).issues();
  */
-import { shown } from '@honeyglass/utils/ts';
-import { atRoot, declaration, entered, inFolder, kindOfIssue, nameIssue, NOTHING_CHANGED, refusedWith, rootNotFound, rootOf, UNKNOWN_STATE, valueOf, } from "../core/index.js";
-import { placeOf } from "./roots.js";
+import { shown, trySync$ } from '@honeyglass/utils/ts';
+import { atRoot, declaration, entered, inFolder, kindOfIssue, nameIssue, NOTHING_CHANGED, pathErrorOf, refusedWith, rootNotFound, rootOf, systemRefused, UNKNOWN_STATE, valueOf, } from "../core/index.js";
+import { followsCwd, placeOf } from "./roots.js";
 /**
  * @param call - the roots of the call
  * @param work - the call, which reads and writes files through its roots
@@ -63,17 +63,18 @@ export class Located {
     }
     /**
      * A moved folder is checked before the call runs, so a wrong one never stands in a step; a
-     * marker is looked for only when its root is used, since a command may not need it.
+     * marker is looked for only when its root is used, since a command may not need it. A refusal
+     * of a root itself stands at the root (decision 97), here as at its use.
      *
-     * @returns one ROOT_NOT_FOUND issue per root the call moved to a folder that is not there
+     * @returns one issue at the root per root the call moved to a folder that is not there,
+     * ROOT_NOT_FOUND, or whose folder the system refuses, SYSTEM_REFUSED
      */
     issues() {
-        return this.#tool.roots.flatMap(root => {
-            const place = placeOf(root);
-            if (place?.kind !== 'env' || this.#named(root, place) === undefined)
-                return [];
+        return this.#movedRoots().flatMap(root => {
             const where = this.#whereOf(root);
-            return 'folder' in where ? [] : [where];
+            if ('folder' in where)
+                return [];
+            return [kindOfIssue(where) === 'bug' ? where : atRoot(where, root)];
         });
     }
     /**
@@ -97,11 +98,22 @@ export class Located {
             return issue;
         });
     }
-    /** @returns each root the call moved, with its folder, for the commands adx names */
+    /**
+     * Only a root from envDir moves, so no marker is looked for here.
+     *
+     * @returns each root the call moved, with its folder, for the commands adx names
+     */
     moved() {
-        return this.#tool.roots.flatMap(root => {
+        return this.#movedRoots().flatMap(root => {
             const where = this.#whereOf(root);
             return 'folder' in where && where.moved ? [{ option: root.name, folder: where.folder }] : [];
+        });
+    }
+    // Each root from envDir whose folder the option or the variable of the call names.
+    #movedRoots() {
+        return this.#tool.roots.filter(root => {
+            const place = placeOf(root);
+            return place?.kind === 'env' && this.#named(root, place) !== undefined;
         });
     }
     // A root the tool does not list has no option, so the call could not have moved it.
@@ -126,10 +138,15 @@ export class Located {
         if (folder === undefined) {
             return rootNotFound.issue(`${named.by} names ${shown(named.folder)}, no absolute path`);
         }
-        const real = this.disk.real(folder);
-        if (real === undefined || this.disk.entry(real) !== 'folder') {
-            return rootNotFound.issue(`${named.by} names ${shown(named.folder)}, and no folder is there`);
-        }
+        const said = `${named.by} names ${shown(named.folder)}`;
+        const entry = trySync$(() => {
+            const real = this.disk.real(folder);
+            return real === undefined ? undefined : this.disk.entry(real);
+        });
+        if (entry.error !== null)
+            return refusedBy(entry.error, error => `${said}, and ${failed(error)}`);
+        if (entry.data !== 'folder')
+            return rootNotFound.issue(`${said}, and no folder is there`);
         return { folder, moved: true };
     }
     // The option wins over the variable; an empty variable names a folder too, and is refused.
@@ -161,8 +178,16 @@ export class Located {
     }
     #marked(root, file) {
         const top = this.#topOfWalk();
-        let folder = this.#around.cwd;
-        while (this.disk.entry(this.disk.join(folder, file)) === undefined) {
+        const { cwd } = this.#around;
+        let folder = cwd;
+        const said = (error) => `${failed(error)} at ${shown(folder)}, on the way from ${shown(cwd)} up to a folder that holds ${shown(file)}`;
+        for (;;) {
+            const at = this.disk.join(folder, file);
+            const entry = trySync$(() => this.disk.entry(at));
+            if (entry.error !== null)
+                return refusedBy(entry.error, said);
+            if (entry.data !== undefined)
+                break;
             const parent = this.disk.parent(folder);
             const above = top !== undefined && this.disk.within(parent, top) === false;
             if (parent === folder || above) {
@@ -183,15 +208,36 @@ export class Located {
     }
 }
 /**
+ * A system error on the way to the folder of a root, such as a folder above it without the right
+ * to enter, is the person's to fix; the message names the folder the call named, or the working
+ * directory a marker is looked for from, never a folder a handler could not see otherwise.
+ *
+ * @param error - what the disk threw
+ * @param said - the message of its system error
+ * @returns SYSTEM_REFUSED
+ * @throws the error as it came when it is no system error on a path
+ */
+function refusedBy(error, said) {
+    const system = pathErrorOf(error);
+    if (system === undefined)
+        throw error;
+    return systemRefused.issue(said(system));
+}
+const failed = (error) => `${error.syscall} failed with ${error.code}`;
+/**
+ * A marker and cwd follow the working directory, so their seed lies there; a root from envDir
+ * lies in the scratch folder of the call.
+ *
  * @param tool - the name of the tool and its roots
- * @param around - the home folder of the call
- * @returns the folder of each envDir root that nobody moved
+ * @param around - the home folder and the working directory of the call
+ * @returns each root with the folder of it that nobody moved
  */
 export function seedFolders(tool, around) {
     const call = new Located(tool, { ...around, env: {} }, {}, []);
-    return tool.roots
-        .filter(root => placeOf(root)?.kind === 'env')
-        .map(root => call.folderOf(root).folder);
+    return tool.roots.map(root => ({
+        root,
+        folder: followsCwd(root) ? around.cwd : call.folderOf(root).folder,
+    }));
 }
 // `~` is the home folder of the call; a path neither absolute nor from `~` has no place.
 function absoluteOf(path, around) {

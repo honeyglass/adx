@@ -856,7 +856,7 @@ commands: {
 ```
 
 ```ts
-commands: { add, 'add-indexed': addIndexed, append, show },
+commands: { add, 'add-indexed': addIndexed, append, show, take },
 ```
 
 ## 37. `global()` deklariert die globale Eingabe

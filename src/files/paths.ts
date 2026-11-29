@@ -13,8 +13,10 @@
  * A path may open only what lies below the real folder of its root. The folder of the root is
  * found by its real place; below it no part is followed: each is taken as it stands, so a folder
  * on the way must be a folder and a link anywhere is what stands there, for a read and for a write
- * alike. `..` and an absolute path are refused by their form, and no link can lead a path out of
- * the root. A root that is not there yet holds nothing.
+ * alike. `..` above the root is refused by its form, and no link can lead a path out of the root.
+ * An absolute path is refused by its form too, but for a path the caller chose (decision 96): it
+ * is taken when its real place lies inside the real folder of its root, and goes on from there as
+ * the path below it. A root that is not there yet holds nothing.
  *
  * @example const at = openedOrThrown(found(home, 'friends/ada.json', 'The friend friends/ada.json'));
  */
@@ -51,12 +53,13 @@ export type Target = {
  * @param root - the root of the path
  * @param rel - the path as the caller or the author wrote it
  * @param name - the path as a message names it, such as "The CV cvs/jane.json"
+ * @param chosen - whether the caller chose the path, which may then be absolute
  * @returns what stands there, or PATH_OUTSIDE, or NOT_A_FOLDER for a way through what is no folder
  * @throws a refusal of a root that is not there, or of a system error
  */
-export function found(root: Root, rel: string, name: string): Found | Issue {
+export function found(root: Root, rel: string, name: string, chosen: boolean): Found | Issue {
   return checked(() => {
-    const parts = partsOf(rel);
+    const parts = partsIn(root, rel, chosen);
     if (parts === undefined) return outside(root, name);
     const long = tooLong(name, parts);
     if (long !== undefined) return long;
@@ -81,12 +84,13 @@ export function found(root: Root, rel: string, name: string): Found | Issue {
  * @param root - the root of the path
  * @param rel - the path of the file to write
  * @param name - the path as a message names it
+ * @param chosen - whether the caller chose the path, which may then be absolute
  * @returns the place of the file, or PATH_OUTSIDE, NOT_A_FOLDER or NOT_A_FILE
  * @throws a refusal of a root that is not there, or of a system error
  */
-export function target(root: Root, rel: string, name: string): Target | Issue {
+export function target(root: Root, rel: string, name: string, chosen: boolean): Target | Issue {
   return checked(() => {
-    const parts = partsOf(rel);
+    const parts = partsIn(root, rel, chosen);
     if (parts === undefined) return outside(root, name);
     if (parts.length === 0) return notAFile.issue(`${name} is the folder of the root`);
     const long = tooLong(name, parts);
@@ -122,10 +126,10 @@ export function target(root: Root, rel: string, name: string): Target | Issue {
  */
 export function kindIssue(root: Root, rel: string, kind: 'in' | 'out' | 'dir', name: string) {
   if (kind === 'out') {
-    const to = target(root, rel, name);
+    const to = target(root, rel, name, true);
     return to instanceof Issue ? to : undefined;
   }
-  const at = found(root, rel, name);
+  const at = found(root, rel, name, true);
   if (at instanceof Issue) return at;
   if (at.path === undefined) return notFound(root, name);
   if (kind === 'dir' && at.entry !== 'folder') return noFolder(name, at.entry);
@@ -207,6 +211,51 @@ function partsOf(rel: string): string[] | undefined {
     else if (parts.pop() === undefined) return undefined;
   }
   return parts;
+}
+
+/**
+ * The way into the root is found by its real place, every link on it followed, so a path that
+ * leads in from outside lies inside and a link out of the root leads outside. Below the folder of
+ * the root no part is followed, as for a relative path (decision 92): the shortest start of the
+ * path whose real place lies inside the root is where the path enters it.
+ *
+ * @param root - the root of the path
+ * @param rel - the path as written, relative to its root, or absolute for a path the caller chose
+ * @param chosen - whether the caller chose the path
+ * @returns its parts below the real folder of the root, or undefined for a path outside it
+ */
+function partsIn(root: Root, rel: string, chosen: boolean) {
+  const { disk } = located();
+  if (chosen === false || disk.isAbsolute(rel) === false || rel.includes('\0')) {
+    return partsOf(rel);
+  }
+  const folder = located().folderOf(root).folder;
+  const base = disk.real(folder);
+  // A root that is not there yet holds nothing, so no link can stand below it.
+  if (base === undefined) {
+    const place = realOf(rel);
+    const start = realOf(folder);
+    return disk.within(place, start) ? partsOf(disk.relative(start, place)) : undefined;
+  }
+  const names = rel.split('/').filter(name => name !== '');
+  for (const [depth] of names.entries()) {
+    const real = disk.real(`/${names.slice(0, depth + 1).join('/')}`);
+    if (real === undefined) return undefined;
+    if (disk.within(real, base)) {
+      const below = [disk.relative(base, real), ...names.slice(depth + 1)];
+      return partsOf(below.filter(name => name !== '').join('/'));
+    }
+  }
+  return undefined;
+}
+
+// Every link followed in the part of the path that stands; the rest as written below it.
+function realOf(path: string): string {
+  const { disk } = located();
+  const real = disk.real(path);
+  if (real !== undefined) return real;
+  const parent = disk.parent(path);
+  return parent === path ? path : disk.join(realOf(parent), disk.relative(parent, path));
 }
 
 /**

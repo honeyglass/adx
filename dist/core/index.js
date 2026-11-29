@@ -2,7 +2,7 @@ export { entered, Held, isHeld, isRefusing, refusing, valueOf } from "./call.js"
 export { listing, unlisted } from "./listed.js";
 export { exitOf, refusalAnswer } from "./answer.js";
 export { code, codesMade, factsOf } from "./code.js";
-export { ADX_CODES, alreadyExists, declaration, envMissing, fileNotFound, inputTooLarge, invalidJson, missingInput, missingValue, networkFailed, newerVersion, notAFile, notAFolder, notInList, notInListAt, optionBeforeCommand, pathOutside, remoteRefused, repeatedOption, rootNotFound, schemaFailed, storedInvalid, systemRefused, unexpectedArgument, unexpectedValue, unknownCommand, unknownError, unknownOption, urlNotAllowed, } from "./codes.js";
+export { ADX_CODES, alreadyExists, declaration, envMissing, fileNotFound, inputTooLarge, invalidJson, missingInput, missingValue, networkFailed, newerVersion, notAFile, notAFolder, notInList, notInListAt, optionBeforeCommand, pathOutside, pathRefused, remoteRefused, repeatedOption, rootNotFound, schemaFailed, storedInvalid, systemRefused, unexpectedArgument, unexpectedValue, unknownCommand, unknownError, unknownOption, urlNotAllowed, } from "./codes.js";
 export { isDecimal } from "./decimal.js";
 export { escaped, oneLine } from "./escape.js";
 export { codePointsIn } from "./length.js";
@@ -20,6 +20,6 @@ export { builtFor, realRun } from "./command.js";
 export { freshBrand, needsBrand, refBrand } from "./source.js";
 export { KIT_TOKEN, kitMark, noFakeLead } from "./remote.js";
 export { status } from "./status.js";
-export { issueOf } from "./unmapped.js";
+export { issueOf, pathErrorOf } from "./unmapped.js";
 export { commandStep, partsOfStep } from "./step.js";
 export { movable, pathOf, shownAs } from "./files.js";

@@ -298,7 +298,9 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 - `root('home', envDir('HELLO_HOME'), { does: 'holds the friends' })`: the data folder. Without a second argument it lies in `~/.hello`, derived from the tool's name. `does` is required: `schema` shows it with the place of the root. A field may not have the name of a root.
 - `envDir('NOTES_HOME', '~/notes')`: a location of its own. adx reads no `XDG_*` variable.
 - `root('module', marker('go.mod'), { does })`: the nearest folder with this file. `cwd`: the working directory.
-- `dir(root, { as: 'folder' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: schemas for paths in a folder. `as` is the word for the file in a message; adx knows the field. Every refusal of the file stands at its field.
+- `root('files', envDir('NOTES_FILES', '~'), { does, readOnly: true })`: a root adx stages no write into, for the files the person names. A write or update of one of its files is `DECLARATION`, an `outFile` of it `DECLARATION` at startup.
+- `dir(root, { as: 'folder' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: schemas for paths in a folder, relative or absolute with the real place inside the root; outside is `PATH_OUTSIDE`. `as` is the word for the file in a message; adx knows the field. Every refusal of the file stands at its field.
+- A path the caller chose that the system refuses, for a right, a folder or a read-only place: `PATH_REFUSED`, kind `fix`. Any other system error, and every one at a file of the tool: `SYSTEM_REFUSED`, kind `ask`. The message names the path relative to its root.
 - `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`: a file of the tool's own. Every refusal of it stands at `at`, a field or a root, and its message names `as`: "The CV cvs/jane.json holds no JSON". `{ at: home, as: 'index' }` for a file no field names. Any other `at`, a typo or another root, is `DECLARATION` before the file is used.
 - `home.list('friends', '.json', { at: home, as: 'friend' })`: every entry of a subfolder whose name ends in the suffix, whatever it is. Reading one that is no regular file: `NOT_A_FILE`. A missing folder is an empty list, anything else at its place or on its way `NOT_A_FOLDER`.
 - `File`: `rel`, `exists`, `text(limit)`, `bytes(limit)`, `json(limit, schema)`. `exists` is true for anything that stands there, a link or a folder too.
@@ -310,7 +312,7 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 - Moving it: with the variable (`HELLO_HOME`) or with the option of the root (`--home`). The option wins and cannot be switched off.
 - The tool called alone takes the option too. A group called alone, `schema` and `--version` answer the same in every folder, so they refuse it: `UNKNOWN_OPTION`, "leave it out".
 - adx carries the folder into every command it names in `next` or in an issue, the tool called alone included, as soon as it is not the default one. A command to a group called alone names none, since the group refuses the option.
-- A folder from the variable or the option must exist. An empty value, a relative path, a file or a missing folder: `ROOT_NOT_FOUND`, kind `ask`. adx never falls back to the default.
+- A folder from the variable or the option must exist. An empty value, a relative path, a file or a missing folder: `ROOT_NOT_FOUND`, kind `ask`; a folder the system refuses: `SYSTEM_REFUSED`. Both stand at the root. adx never falls back to the default.
 - The default folder may be missing. A read command and a dry run create nothing. The first real write creates it.
 - Modes: `0700` for folders, `0600` for files. A replaced file keeps its mode.
 - `files.write(file, data, { mode: 0o644 })`: a mode of its own, which holds on a replace too.
@@ -409,14 +411,14 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 - `conformance`: checks every command against the 15 built-in rules, in-process or as a real program.
 - `fake(api, routes)`, `reply(503)`: a server for the test, as a table of routes.
-- `samples`: `env`, `fakes`, `seed`, `skillFile`. What only you know.
+- `samples`: `env`, `fakes`, `seed`, `skillFile`. What only you know. `seed: { home: 'tests/seed/home' }`: one folder per root, by its name; a root without one starts empty, another name does not compile.
 - `tickets.invoke(input, options)`: one command without argv, with typed input. Options: the samples, `dryRun`, `replace`.
 - `run(tool, argv, options)`: one whole call in the process of the test. Answers `{ exit, out, err }`. Options: the samples, `cwd`, `stdin` (a text or `null`), `tty` (text with `true`, JSON with `false`).
 - The test kit splits every named command (in `next` or in an issue) with `unbash` and checks that adx knows it.
 - If the tool names a `skill`, the test names the repository's `SKILL.md` in `samples.skillFile`. The test kit copies it into a scratch home at `.claude/skills/<name>/SKILL.md`, finds it there by its name, and checks that it exists and has a frontmatter with `name` and `description`. It reads nothing more. Without `skillFile` the check fails.
 - An effect that lists `--replace` and never stages a `files.write` fails: add `replace: false`.
 - A `read` that answers a long list or a large document without `output` fails.
-- `adxcheck report` and `adxcheck run`: the same check as a command, one line per rule. Options: `--env NAME=value`, `--seed <folder>`, `--skill-file <path>`, then `--` and the command line of the tool. Under the kit a request through an adx remote goes only to a fake the kit started, never to another address, loopback included; a call that makes one is "not probed". Without a skill the report says "none named", not "met". A broken rule is `RULE_NOT_MET`, kind `fix`.
+- `adxcheck report` and `adxcheck run`: the same check as a command, one line per rule. Options: `--env NAME=value`, `--seed ROOT=folder`, `--skill-file <path>`, then `--` and the command line of the tool. Under the kit a request through an adx remote goes only to a fake the kit started, never to another address, loopback included; a call that makes one is "not probed". Without a skill the report says "none named", not "met". A broken rule is `RULE_NOT_MET`, kind `fix`.
 
 > [!WARNING]
 > Only requests through an adx remote are closed. A handler that calls `fetch` itself, or a program not built on adx, reaches the network.

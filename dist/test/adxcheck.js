@@ -7,7 +7,8 @@
  * `adxcheck run` refuses with exit 1, one issue per rule that a probe broke, each with the call
  * that showed it in its message; with every probed rule met it answers the same lines and exits
  * 0. The options are the samples of conformance that a command line can give: `--env NAME=value`,
- * repeatable, `--seed <folder>` and `--skill-file <path>` (decision 86), and `--output`. adxcheck
+ * repeatable, `--seed ROOT=folder`, repeatable, one per root (decision 104), `--skill-file
+ * <path>` (decision 86), and `--output`. adxcheck
  * answers as a tool of adx does: JSON when piped, text at a terminal or with `--output text`,
  * and called alone or with `--help`, what it takes.
  *
@@ -34,6 +35,8 @@ const ruleNotMet = code('RULE_NOT_MET', 'fix', 'Fix what the call shows, then ru
 const VALUED = ['env', 'seed', 'skill-file', 'output'];
 /** A variable of --env: a name a shell takes, an equals sign, and any value. */
 const ENV = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s;
+/** A seed of --seed: the name of a root, an equals sign, and its folder, which may hold `=`. */
+const SEED = /^([^=]+)=(.+)$/s;
 /** A control character, which a terminal would act on. */
 const CONTROL = /\p{Cc}/gu;
 const STARTED = {
@@ -109,6 +112,7 @@ function optionsOf(options) {
     const issues = [];
     // A map keeps every name a shell takes, __proto__ too, which an object's own key would drop.
     const env = new Map();
+    const seed = new Map();
     const once = {};
     let at = 0;
     while (at < options.length) {
@@ -124,13 +128,13 @@ function optionsOf(options) {
         const value = inline ?? (taken ? next : undefined);
         if (taken)
             at += 1;
-        issues.push(...optionIssues(name, value, { env, once }));
+        issues.push(...optionIssues(name, value, { env, seed, once }));
     }
     const variables = Object.fromEntries(env);
-    issues.push(...kitVariableIssues(variables), ...seedIssues(once.seed));
+    issues.push(...kitVariableIssues(variables), ...[...seed.values()].flatMap(folderIssues));
     const samples = {
         env: variables,
-        ...(once.seed === undefined ? {} : { seed: once.seed }),
+        ...(seed.size === 0 ? {} : { seed: Object.fromEntries(seed) }),
         ...(once['skill-file'] === undefined ? {} : { skillFile: once['skill-file'] }),
     };
     const form = once.output === 'text' || once.output === 'json' ? once.output : undefined;
@@ -144,6 +148,8 @@ function optionIssues(name, value, into) {
         return [missingValue.at(name, `--${name} needs a value`)];
     if (name === 'env')
         return envIssues(value, into.env);
+    if (name === 'seed')
+        return seedIssues(value, into.seed);
     if (name === 'output' && value !== 'text' && value !== 'json')
         return [schemaFailed.at('output', `--output takes text or json, and ${value} is neither`)];
     if (Object.hasOwn(into.once, name))
@@ -160,10 +166,17 @@ function envIssues(value, env) {
     env.set(variable, text);
     return [];
 }
+function seedIssues(value, seed) {
+    const [, root, folder] = SEED.exec(value) ?? [];
+    if (root === undefined || folder === undefined)
+        return [schemaFailed.at('seed', `--seed takes ROOT=folder, and ${value} is none`)];
+    if (seed.has(root))
+        return [repeatedOption.at('seed', `--seed gives ${root} twice`)];
+    seed.set(root, folder);
+    return [];
+}
 // The seed is copied into every probe, so a seed that is no folder would break each of them.
-function seedIssues(seed) {
-    if (seed === undefined)
-        return [];
+function folderIssues(seed) {
     const real = disk.real(seed);
     if (real === undefined)
         return [fileNotFound.at('seed', `the seed ${seed} is not there`)];

@@ -77,11 +77,14 @@ const INDEX = join(ROOT, 'proto/adx/index.d.ts');
  */
 const CHECKED = `
 import type * as Built from '@honeyglass/adx';
+import type * as BuiltTest from '@honeyglass/adx/test';
 import type * as Declared from '../../proto/adx/index.d.ts';
-import type { ByUse, Nothing, Sample, StepInput, Unfit, UnfitTypes } from './declared.api.types.ts';
+import type * as DeclaredTest from '../../proto/adx/test.d.ts';
+import type { ByUse, ByUseTest, Nothing, Sample, StepInput, Unfit, UnfitTypes } from './declared.api.types.ts';
 type Out = { id: string };
 export type Branded = [
   Nothing<Unfit<Pick<typeof Built, ByUse>, typeof Declared>>,
+  Nothing<Unfit<Pick<typeof BuiltTest, ByUseTest>, typeof DeclaredTest>>,
   Nothing<UnfitTypes<[
     [Built.After<Sample>, Declared.After<Sample>],
     [Built.Command<Sample, Out, Sample, {}, Out, 'project'>, Declared.Command<Sample, Out, Sample, {}, Out, 'project'>],
@@ -98,7 +101,9 @@ export type Branded = [
     [Built.Needs<'cv'>, Declared.Needs<'cv'>],
     [Built.ReadSpec<Sample, Sample, Out>, Declared.ReadSpec<Sample, Sample, Out>],
     [Built.Source<StepInput>, Declared.Source<StepInput>],
-    [Built.ToolSpec<Sample>, Declared.ToolSpec<Sample>],
+    [Built.Tool<'home'>, Declared.Tool<'home'>],
+    [Built.ToolSpec<Sample, 'home'>, Declared.ToolSpec<Sample, 'home'>],
+    [BuiltTest.Checked<'home'>, DeclaredTest.Checked<'home'>],
     [Built.Values<Sample, Sample>, Declared.Values<Sample, Sample>],
   ]>>,
 ];

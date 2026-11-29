@@ -1,0 +1,59 @@
+/**
+ * A system error at a file or a folder of a root, as the issue adx answers for it.
+ *
+ * systemIssue: SYSTEM_REFUSED, or PATH_REFUSED at a path the caller chose (decision 94), its
+ * message naming the path as adx shows it, relative to its root.
+ *
+ * A handler gets no path of a root (decision 97), so the message never holds the folder of the
+ * root: a path below it stands relative to it, and the folder itself, or one above it, by the
+ * name of the root, at the root. The call then ends the message with the folder where the
+ * answer is written. The caller's own absolute path that leads nowhere inside the root stands as
+ * the caller wrote it.
+ *
+ * @example const issue = systemIssue(pathErrorOf(error), home, true);
+ */
+import { shown, trySync$ } from '@honeyglass/utils/ts';
+import { atRoot, pathRefused, systemRefused } from "../core/index.js";
+import { located } from "./located.js";
+/**
+ * The errors of a path the caller can change by passing another one: a missing right (EACCES,
+ * EPERM), a missing folder (ENOENT, ENOTDIR) and a read-only file system (EROFS). A definition,
+ * from the error numbers of POSIX, IEEE Std 1003.1-2024, <errno.h>. Every other error, such as a
+ * full disk, is for the person.
+ */
+const CHOSEN_ERRORS = new Set(['EACCES', 'EPERM', 'ENOENT', 'ENOTDIR', 'EROFS']);
+/**
+ * @param error - the system error, with the path it met
+ * @param root - the root of the file or folder in use
+ * @param chosen - whether the caller chose the path, by a path field or a folder below it
+ * @returns the issue, at the root when the error met the folder of the root or one above it
+ */
+export function systemIssue(error, root, chosen) {
+    const where = whereIn(root, error.path);
+    const failed = (what) => `${error.syscall} of ${what} failed with ${error.code}`;
+    if (where.at === 'root') {
+        return atRoot(systemRefused.issue(failed(`the folder of the root ${root.name}`)), root);
+    }
+    if (where.at === 'above') {
+        return atRoot(systemRefused.issue(failed(`a folder above the root ${root.name}`)), root);
+    }
+    const code = chosen && CHOSEN_ERRORS.has(error.code) ? pathRefused : systemRefused;
+    return code.issue(failed(shown(where.at === 'below' ? where.rel : error.path)));
+}
+// The real folder first, since the disk names a path by it; then the folder as the call has it,
+// for a root that is not there yet. A root that cannot be found holds no path.
+function whereIn(root, path) {
+    const { disk } = located();
+    const found = trySync$(() => located().folderOf(root).folder);
+    if (found.error !== null)
+        return { at: 'outside' };
+    const real = trySync$(() => disk.real(found.data));
+    const folders = [real.error === null ? real.data : undefined, found.data].filter((folder) => folder !== undefined);
+    for (const folder of folders) {
+        if (disk.within(path, folder) === false)
+            continue;
+        const rel = disk.relative(folder, path);
+        return rel === '' ? { at: 'root' } : { at: 'below', rel };
+    }
+    return folders.some(folder => disk.within(folder, path)) ? { at: 'above' } : { at: 'outside' };
+}

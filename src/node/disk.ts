@@ -49,6 +49,7 @@ export const disk: Disk = {
       (rel !== '..' && rel.startsWith(`..${sep}`) === false && isAbsolute(rel) === false)
     );
   },
+  relative: (folder, path) => relative(folder, path).split(sep).join('/'),
   entry: path => {
     const stats = missingAsUndefined(() => lstatSync(path));
     return stats === undefined ? undefined : entryOf(stats);

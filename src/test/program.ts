@@ -5,9 +5,11 @@
  * kitVariableIssues: one issue per variable of the samples that the kit sets itself.
  *
  * Each session is a fresh scratch folder with a home, a temp folder and a working directory.
- * Each root the tool names with a variable lies in the scratch folder too, with the seed copied
- * in, so the program never reaches the person's data; a root whose name or variable has not its
- * form is refused before a folder is made (decision 90). Each fake answers on a local port, and the
+ * Each root the tool names with a variable lies in the scratch folder too, so the program never
+ * reaches the person's data; a root whose name or variable has not its form is refused before a
+ * folder is made (decision 90). The seed of each root is copied into its folder, that of a root
+ * without a variable into the working directory, which it follows; a root without a seed starts
+ * empty, and a seed of a root the tool does not have is refused before a probe (decision 104). Each fake answers on a local port, and the
  * variable of its remote's address points the program there. ADX_FAKES_ONLY, a fresh token, closes
  * the program's network to the origins ADX_FAKE_ORIGINS names, those of the fakes, so a remote
  * without a fake reaches no server, not even one on the machine itself (decision 86). The roots
@@ -29,19 +31,27 @@ import {
 import type { Fake, Issue } from '../core/index.ts';
 import { nonce, program, scratch, seeded, serve, snapshot } from '../node/index.ts';
 import { FAKE_ORIGINS, FAKES_ONLY, fakeAnswer, heard, urlVariableOf } from '../remote/index.ts';
+import { seedIssues } from '../tool/index.ts';
 import { answerIn, Overview, resultOf } from './answer.schema.ts';
 import { changedIn, fakedBy } from './caller.ts';
 import type { Asked, Caller, Cleanup, Session } from './caller.ts';
 import type { Samples } from './run.ts';
 
-type Program = { words: readonly string[]; env: Record<string, string>; seed?: string };
+type Program = {
+  words: readonly string[];
+  env: Record<string, string>;
+  seed?: { readonly [root: string]: string | undefined };
+};
+
+type Placed = { root: string; variable?: string | undefined };
 
 /**
  * @param t - what closes the servers of the fakes when the check ends
  * @param words - the command line that starts the tool
  * @param samples - the variables, the seed and the fakes of every call
- * @throws a refusal URL_NOT_ALLOWED for a fake whose remote has a fixed address, and SCHEMA at
- * `env` for a variable of the samples the kit sets itself
+ * @throws a refusal URL_NOT_ALLOWED for a fake whose remote has a fixed address, SCHEMA at
+ * `env` for a variable of the samples the kit sets itself, and SCHEMA at `seed` for a seed of a
+ * root the program does not have
  */
 export async function programCaller(
   t: Cleanup,
@@ -65,8 +75,14 @@ export async function programCaller(
   const env = { ...samples.env, ...kit };
   const bare: Program = { words, env };
   const roots = await rootsOf(bare, sent);
-  const kitVariables = [...Object.keys(kit), ...roots.map(({ variable }) => variable)];
-  const [wrong, ...more] = kitVariableIssues(samples.env ?? {}, kitVariables);
+  const kitVariables = [...Object.keys(kit), ...roots.flatMap(({ variable }) => variable ?? [])];
+  const [wrong, ...more] = [
+    ...kitVariableIssues(samples.env ?? {}, kitVariables),
+    ...seedIssues(
+      samples.seed ?? {},
+      roots.map(({ root }) => root),
+    ),
+  ];
   if (wrong !== undefined) throw refusedWith([wrong, ...more], NOTHING_CHANGED);
   const run = { words, env, ...(samples.seed === undefined ? {} : { seed: samples.seed }) };
   return {
@@ -108,29 +124,31 @@ export function kitVariableIssues(
     );
 }
 
-// Each root with a variable, by that variable.
-async function rootsOf(bare: Program, sent: string[]) {
+// Each root, with its variable when it has one.
+async function rootsOf(bare: Program, sent: string[]): Promise<Placed[]> {
   const called = await inSession(bare, [], sent, session => session.call({ argv: ['schema'] }));
   const overview = resultOf(answerIn(called.out).answer, Overview);
-  return (overview?.roots ?? []).flatMap(({ root, variable }) =>
-    variable === undefined ? [] : [{ root, variable }],
-  );
+  return overview?.roots ?? [];
 }
 
 // A root's name and variable come from the program, which may be no tool of adx, and the name
 // builds a folder of the scratch, so each keeps to its form before the scratch is made.
 async function inSession<T>(
   run: Program,
-  roots: readonly { root: string; variable: string }[],
+  roots: readonly Placed[],
   sent: string[],
   work: (session: Session) => Promise<T>,
 ) {
-  const [unnamed, ...more] = roots.flatMap(({ root, variable }) =>
+  const moved = roots.flatMap(({ root, variable }) =>
+    variable === undefined ? [] : [{ root, variable }],
+  );
+  const [unnamed, ...more] = moved.flatMap(({ root, variable }) =>
     [nameIssue('root', root), nameIssue('variable', variable)].filter(issue => issue !== undefined),
   );
   if (unnamed !== undefined) throw refusedWith([unnamed, ...more], NOTHING_CHANGED);
   const made = scratch(undefined);
-  const placed = roots.map(({ root, variable }) => ({
+  const placed = moved.map(({ root, variable }) => ({
+    root,
     variable,
     folder: `${made.folder}/roots/${root}`,
   }));
@@ -157,11 +175,18 @@ async function inSession<T>(
   };
   // The seed is copied inside the one $try, so a seed that cannot be copied removes the scratch
   // too.
+  const seedOf = (root: string) =>
+    run.seed !== undefined && Object.hasOwn(run.seed, root) ? run.seed[root] : undefined;
   const { data, error } = await $try(() => {
     if (placed.length > 0) made.disk.makeFolder(`${made.folder}/roots`, 0o700);
-    for (const { folder } of placed) {
-      if (run.seed === undefined) made.disk.makeFolder(folder, 0o700);
-      else seeded(run.seed, folder);
+    for (const { root, folder } of placed) {
+      const seed = seedOf(root);
+      if (seed === undefined) made.disk.makeFolder(folder, 0o700);
+      else seeded(seed, folder);
+    }
+    for (const { root } of roots.filter(({ variable }) => variable === undefined)) {
+      const seed = seedOf(root);
+      if (seed !== undefined) seeded(seed, made.cwd);
     }
     return work(session);
   });

@@ -19,6 +19,7 @@ import {
   stored,
   tool,
 } from '@honeyglass/adx';
+import type { Tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -34,7 +35,7 @@ const hello = tool({
   commands: { greet, friends: { add, count, old: { show } } },
 });
 
-const answerOf = async (tool: typeof hello, ...argv: string[]) => {
+const answerOf = async (tool: Tool, ...argv: string[]) => {
   const { exit, out } = await run(tool, argv);
   return { exit, ...answerIn(out, z.unknown()) };
 };

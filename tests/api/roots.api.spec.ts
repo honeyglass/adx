@@ -36,6 +36,7 @@ import {
   tell,
   tool,
 } from '@honeyglass/adx';
+import { Refused } from '@honeyglass/adx';
 import type { Root } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
@@ -288,7 +289,10 @@ test('in the test kit a root at an absolute place of its own lies in the scratch
     });
     tool({ name, version: '0', does: 'x', roots: [made], commands: { climb } });
     for (const seed of [undefined, SEED]) {
-      const invoked = await climb.invoke({}, seed === undefined ? {} : { seed });
+      const invoked = await climb.invoke(
+        {},
+        seed === undefined ? {} : { seed: { [made.name]: seed } },
+      );
       assert.deepEqual(
         invoked.issues?.map(i => i.code),
         ['DECLARATION'],
@@ -323,14 +327,44 @@ test('a name longer than 255 bytes is refused in the plan, and one of 255 bytes 
   assert.deepEqual(await readdir(join(data, 'notes')), ['a'.repeat(255)]);
 });
 
-test('the seed is copied into the data folder of the call', async t => {
+test('the seed of each root is copied into its folder, and a root without one starts empty', async t => {
   const seed = await folder(t);
   await mkdir(join(seed, 'friends'));
   await writeFile(join(seed, 'friends', 'ada.json'), 'Ada');
-  const listed = await answer(['add', '--name'], { seed });
+  const listed = await answer(['add', '--name'], { seed: { home: seed } });
   assert.deepEqual(listed.result, { option: 'name', taken: ['ada'] });
-  const shown = await answer(['show', '--file', './friends//ada.json'], { seed });
+  const shown = await answer(['show', '--file', './friends//ada.json'], { seed: { home: seed } });
   assert.deepEqual(shown.result, { file: 'friends/ada.json', text: 'Ada' });
+  // a root of the working directory gets its seed there, and home, named by none, is empty
+  const worked = await folder(t);
+  await writeFile(join(worked, 'a.txt'), 'here');
+  const read = await answer(['here', '--file', 'a.txt'], { seed: { work: worked } });
+  assert.deepEqual(read.result, { text: 'here' });
+  const empty = await answer(['add', '--name'], { seed: { work: worked } });
+  assert.deepEqual(empty.result, { option: 'name', taken: [] });
+});
+
+test('a seed of a root the tool does not have is refused before a folder is made', async t => {
+  const seed = await folder(t);
+  const refusal = (path: string) => (error: unknown) =>
+    error instanceof Refused &&
+    error.issues.map(issue => [issue.code, issue.path?.join('.')]).join() === `SCHEMA,${path}`;
+  const typo = { seed: { hoem: seed } };
+  // @ts-expect-error hello has no root hoem
+  const rejected = run(hello, ['add', '--name'], typo);
+  await assert.rejects(rejected, refusal('seed.hoem'));
+  const invoked = await add.invoke({ name: 'ada' }, { seed: { hoem: seed } });
+  assert.deepEqual(
+    invoked.issues?.map(i => [i.code, i.path]),
+    [['SCHEMA', 'seed.hoem']],
+  );
+  // the kit fills a working directory only when it made it, never one the test names
+  const cwd = await folder(t);
+  await assert.rejects(
+    run(hello, ['here', '--file', 'a.txt'], { cwd, seed: { work: seed } }),
+    refusal('seed.work'),
+  );
+  assert.deepEqual(await readdir(cwd), []);
 });
 
 test('a path that leaves its root by its form is PATH_OUTSIDE', async t => {
@@ -753,7 +787,8 @@ test('a step to the tool alone keeps the folder the call moved, by option or by 
 test('a folder that fails is refused beside the mistake, and the step to the tool alone names no command', async t => {
   const data = await folder(t);
   const paint = ['UNKNOWN_COMMAND', undefined, 'hello has no command paint', undefined];
-  const missing = (message: string) => ['ROOT_NOT_FOUND', undefined, message, undefined];
+  // a refusal of a root itself stands at the root, at the start too (decision 97)
+  const missing = (message: string) => ['ROOT_NOT_FOUND', 'home', message, undefined];
   const nope = join(data, 'nope');
   const cases: [string[], Record<string, string>, unknown[][]][] = [
     [
@@ -1060,10 +1095,12 @@ test('every refusal of a file of root.file() stands at its field, and its messag
   for (const [argv, code, message] of cases) {
     assert.deepEqual(await cvIssue(argv, data), [code, 'cv', message], argv.join(' '));
   }
-  // a system error stands there too, its message as adx builds it from the error
-  assert.deepEqual((await cvIssue(['show', '--cv', 'sealed'], data)).slice(0, 2), [
+  // a system error stands there too, its path relative to the root (decision 94); a file of the
+  // tool's own stays SYSTEM_REFUSED, since another path cannot help
+  assert.deepEqual(await cvIssue(['show', '--cv', 'sealed'], data), [
     'SYSTEM_REFUSED',
     'cv',
+    'open of cvs/sealed.json failed with EACCES',
   ]);
   const wall = await folder(t);
   await writeFile(join(wall, 'cvs'), 'x');
@@ -1087,8 +1124,9 @@ test('every refusal of a file of root.file() stands at its field, and its messag
     [code, path, String(message).startsWith('mkdir of ')],
     ['SYSTEM_REFUSED', 'cv', true],
   );
+  // a path the caller chose that the system refuses is the caller's to change (decision 94)
   assert.deepEqual((await cvIssue(['export', '--out', 'cvs/x.json'], shut)).slice(0, 2), [
-    'SYSTEM_REFUSED',
+    'PATH_REFUSED',
     'out',
   ]);
 });
@@ -1100,9 +1138,10 @@ test('a read of a path field inside the handler stands at the field, and a dir n
     'file',
     'The CV cvs/jane.json holds no JSON',
   ]);
-  assert.deepEqual((await cvIssue(['open', '--file', 'cvs/sealed.json'], data)).slice(0, 2), [
-    'SYSTEM_REFUSED',
+  assert.deepEqual(await cvIssue(['open', '--file', 'cvs/sealed.json'], data), [
+    'PATH_REFUSED',
     'file',
+    'open of cvs/sealed.json failed with EACCES',
   ]);
   // a walked entry stands at the field of its folder and is named by its path alone
   const walked = await folder(t);
@@ -1230,13 +1269,20 @@ test('a system error of the folder of a list stands at the root, one inside a wa
   await mkdir(join(data, 'cvs'));
   // both folders are empty, so the removal of the scratch folder needs no right in them
   await chmod(join(data, 'cvs'), 0o000);
-  assert.deepEqual((await cvIssue(['first'], data)).slice(0, 2), ['SYSTEM_REFUSED', 'home']);
+  // its path relative to the root, then the folder of the root, which adx writes (decision 97)
+  assert.deepEqual(await cvIssue(['first'], data), [
+    'SYSTEM_REFUSED',
+    'home',
+    `scandir of cvs failed with EACCES, in ${data}`,
+  ]);
   const walked = await folder(t);
   await mkdir(join(walked, 'top', 'locked'), { recursive: true });
   await chmod(join(walked, 'top', 'locked'), 0o000);
-  assert.deepEqual((await cvIssue(['walk', '--folder', 'top'], walked)).slice(0, 2), [
-    'SYSTEM_REFUSED',
+  // the caller named the folder of the walk, so another one can help (decision 94)
+  assert.deepEqual(await cvIssue(['walk', '--folder', 'top'], walked), [
+    'PATH_REFUSED',
     'folder',
+    'scandir of top/locked failed with EACCES',
   ]);
 });
 

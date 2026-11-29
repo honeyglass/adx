@@ -32,7 +32,8 @@ export type UseGiven<T, U> = [U] extends [false] ? { [K in keyof T]?: never } : 
 export interface InvokeOptions {
   env?: Record<string, string>;
   fakes?: Fake[];
-  seed?: string;
+  /** One folder per root, by the root's name, copied into the folder of that root. */
+  seed?: { readonly [root: string]: string | undefined };
   dryRun?: boolean;
   replace?: boolean;
 }

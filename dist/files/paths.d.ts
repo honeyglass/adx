@@ -20,18 +20,20 @@ export type Target = {
  * @param root - the root of the path
  * @param rel - the path as the caller or the author wrote it
  * @param name - the path as a message names it, such as "The CV cvs/jane.json"
+ * @param chosen - whether the caller chose the path, which may then be absolute
  * @returns what stands there, or PATH_OUTSIDE, or NOT_A_FOLDER for a way through what is no folder
  * @throws a refusal of a root that is not there, or of a system error
  */
-export declare function found(root: Root, rel: string, name: string): Found | Issue;
+export declare function found(root: Root, rel: string, name: string, chosen: boolean): Found | Issue;
 /**
  * @param root - the root of the path
  * @param rel - the path of the file to write
  * @param name - the path as a message names it
+ * @param chosen - whether the caller chose the path, which may then be absolute
  * @returns the place of the file, or PATH_OUTSIDE, NOT_A_FOLDER or NOT_A_FILE
  * @throws a refusal of a root that is not there, or of a system error
  */
-export declare function target(root: Root, rel: string, name: string): Target | Issue;
+export declare function target(root: Root, rel: string, name: string, chosen: boolean): Target | Issue;
 /**
  * @param root - the root of the path
  * @param rel - a path of the input

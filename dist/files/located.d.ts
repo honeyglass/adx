@@ -37,9 +37,11 @@ export declare class Located {
     folderOf(root: Root): Where;
     /**
      * A moved folder is checked before the call runs, so a wrong one never stands in a step; a
-     * marker is looked for only when its root is used, since a command may not need it.
+     * marker is looked for only when its root is used, since a command may not need it. A refusal
+     * of a root itself stands at the root (decision 97), here as at its use.
      *
-     * @returns one ROOT_NOT_FOUND issue per root the call moved to a folder that is not there
+     * @returns one issue at the root per root the call moved to a folder that is not there,
+     * ROOT_NOT_FOUND, or whose folder the system refuses, SYSTEM_REFUSED
      */
     issues(): Issue[];
     /**
@@ -51,13 +53,23 @@ export declare class Located {
      * @throws a bug refusal, DECLARATION, for an issue at a root the tool does not list
      */
     placed(issues: readonly Issue[]): Issue[];
-    /** @returns each root the call moved, with its folder, for the commands adx names */
+    /**
+     * Only a root from envDir moves, so no marker is looked for here.
+     *
+     * @returns each root the call moved, with its folder, for the commands adx names
+     */
     moved(): Moved[];
 }
 /**
+ * A marker and cwd follow the working directory, so their seed lies there; a root from envDir
+ * lies in the scratch folder of the call.
+ *
  * @param tool - the name of the tool and its roots
- * @param around - the home folder of the call
- * @returns the folder of each envDir root that nobody moved
+ * @param around - the home folder and the working directory of the call
+ * @returns each root with the folder of it that nobody moved
  */
-export declare function seedFolders(tool: Tool, around: Surroundings): string[];
+export declare function seedFolders(tool: Tool, around: Surroundings): {
+    root: Root;
+    folder: string;
+}[];
 export {};

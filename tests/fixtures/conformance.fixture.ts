@@ -11,7 +11,7 @@ import * as tools from './tools.ts';
 
 const here = import.meta.dirname;
 const program = (name: string) => ['node', join(here, `${name}.program.ts`)];
-const samples = { fakes: [fake(tools.api, tools.routes)], seed: join(here, 'seed') };
+const samples = { fakes: [fake(tools.api, tools.routes)], seed: { home: join(here, 'seed') } };
 const fakes = { fakes: [fake(tools.api, tools.routes)] };
 
 test('hello', t => conformance(t, tools.hello, samples));

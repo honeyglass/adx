@@ -47,6 +47,8 @@ export interface Disk {
   real(path: string): string | undefined;
   /** Whether the path is the folder or lies below it. */
   within(path: string, folder: string): boolean;
+  /** The path below the folder it lies in, with `/` between its parts; `` for the folder. */
+  relative(folder: string, path: string): string;
   /** Undefined when nothing stands there. */
   entry(path: string): Entry | undefined;
   /** Opens no link; undefined when the file holds more than `limit` bytes. */

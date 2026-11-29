@@ -242,18 +242,26 @@ export const cwd: RootSource;
  * A root from `envDir` also takes an option named after the root, such as `--home`, which wins
  * over the variable. The option cannot be switched off. `does` says what the folder holds, as
  * the `does` of a command; `schema` shows it with the place of the root. A field of a command
- * may not have the name of a root.
+ * may not have the name of a root. `readOnly: true` makes a root adx stages no write into, such
+ * as the person's files below a folder: a write or an update of one of its files is a bug of the
+ * tool, and an `outFile` of it is `DECLARATION` at startup.
  */
-export function root(name: string, from: RootSource, options: { does: string }): Root;
+export function root<N extends string>(
+  name: N,
+  from: RootSource,
+  options: { does: string; readOnly?: boolean },
+): Root & { readonly name: N };
 /**
- * A path of a folder the caller names. `as` is the word for the folder in a message. A walked
- * entry's refusal stands at the field, its message naming the entry by its path.
+ * A path of a folder the caller names, relative to the root or absolute with its real place
+ * inside the root; anything else is `PATH_OUTSIDE`. `as` is the word for the folder in a message.
+ * A walked entry's refusal stands at the field, its message naming the entry by its path.
  */
 export function dir(root: Root, options: { as: string }): z.ZodType<Dir, string>;
 /**
- * A path of a file to read, or to write, that the caller names. `as` is the word for the file in
- * a sentence; adx knows the field. Every refusal of the file stands at its field, and its message
- * names `as`.
+ * A path of a file to read, or to write, that the caller names, relative to the root or absolute
+ * with its real place inside the root. `as` is the word for the file in a sentence; adx knows the
+ * field. Every refusal of the file stands at its field, and its message names `as`. A path the
+ * system refuses, for a right, a folder or a read-only place, is `PATH_REFUSED`.
  */
 export function inFile(root: Root, options: { as: string }): z.ZodType<File, string>;
 export function outFile(root: Root, options: { as: string }): z.ZodType<File, string>;
@@ -322,7 +330,8 @@ export interface Fake {
 export interface InvokeOptions {
   env?: Record<string, string>;
   fakes?: Fake[];
-  seed?: string;
+  /** One folder per root, by the root's name; a name that is no root of the tool is refused. */
+  seed?: { readonly [root: string]: string | undefined };
   dryRun?: boolean;
   replace?: boolean;
 }
@@ -595,14 +604,17 @@ export interface Hint {
  */
 export function hint(code: Code, step: () => CommandStep<any>): Hint;
 
-export interface Tool {
+declare const rootsOf: unique symbol;
+/** `N` names the tool's roots, so the seed of the test kit takes only those. */
+export interface Tool<N extends string = string> {
   /**
    * Runs one call. It is the outermost function: a refusal that reaches it is answered by its
    * kind, and any other error once, here, as a bug with exit code 2. It never rejects.
    */
   main(): Promise<void>;
+  readonly [rootsOf]?: N;
 }
-export interface ToolSpec<G extends Obj> {
+export interface ToolSpec<G extends Obj, N extends string = string> {
   name: string;
   version: string;
   does: string;
@@ -612,7 +624,7 @@ export interface ToolSpec<G extends Obj> {
    * the file; the start answer shows the name, and the test kit checks that it is a skill.
    */
   skill?: string;
-  roots?: Root[];
+  roots?: (Root & { readonly name: N })[];
   remotes?: Remote[];
   /** Every kind of data the tool keeps, so `schema` shows its format number and the test kit checks it. */
   stored?: Stored<any, any>[];
@@ -633,4 +645,6 @@ export interface ToolSpec<G extends Obj> {
   /** The first steps of the start answer (the tool called alone). */
   start?: () => Maybe<Step[]>;
 }
-export function tool<G extends Obj = Empty>(spec: ToolSpec<G>): Tool;
+export function tool<G extends Obj = Empty, N extends string = never>(
+  spec: ToolSpec<G, N>,
+): Tool<N>;

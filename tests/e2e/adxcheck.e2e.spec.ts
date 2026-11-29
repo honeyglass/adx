@@ -187,8 +187,21 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
       ['UNKNOWN_OPTION', 'SCHEMA'],
     ],
     [
-      ['run', '--seed', 'tests', '--seed', 'proto', 'stray', '--', 'node', 'x.ts'],
+      ['run', '--seed', 'home=tests', '--seed', 'home=proto', 'stray', '--', 'node', 'x.ts'],
       ['REPEATED_OPTION', 'UNEXPECTED_ARGUMENT'],
+    ],
+    // a seed names the root it fills, one per root
+    [['report', '--seed', 'tests', '--', 'node', 'x.ts'], ['SCHEMA']],
+    [
+      [
+        'report',
+        '--seed',
+        'nope=tests/fixtures/seed',
+        '--',
+        'node',
+        'tests/fixtures/hello.program.ts',
+      ],
+      ['SCHEMA'],
     ],
     [['report', '--env', 'A=1', '--env', 'A=2', '--', 'node', 'x.ts'], ['REPEATED_OPTION']],
     // __proto__ is a name like any other, kept, so a second one is refused too
@@ -200,8 +213,8 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
       ['report', '--env', 'HOME=/tmp', '--env', 'ADX_FAKES_ONLY=1', '--', 'node', 'x.ts'],
       ['SCHEMA', 'SCHEMA'],
     ],
-    [['report', '--seed', 'no/such/seed', '--', 'node', 'x.ts'], ['FILE_NOT_FOUND']],
-    [['report', '--seed', 'package.json', '--', 'node', 'x.ts'], ['NOT_A_FOLDER']],
+    [['report', '--seed', 'home=no/such/seed', '--', 'node', 'x.ts'], ['FILE_NOT_FOUND']],
+    [['report', '--seed', 'home=package.json', '--', 'node', 'x.ts'], ['NOT_A_FOLDER']],
     [['report', '--', 'no-such-program-of-adx'], ['FILE_NOT_FOUND']],
     [['report', '--', 'node', '-e', 'console.log(1)'], ['SCHEMA']],
   ] as const) {

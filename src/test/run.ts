@@ -15,19 +15,22 @@ import { RefusalError } from '@honeyglass/utils/ts';
 import type { Fake, Ran } from '../core/index.ts';
 import { captured, tokensOf } from '../node/index.ts';
 import { call, inScratch, specOf } from '../tool/index.ts';
+import type { Tool } from '../tool/index.ts';
 
-export interface Checked {
-  readonly main: () => Promise<void>;
-}
+/** A tool tool() made; `N` names its roots, which a seed takes. */
+export interface Checked<N extends string = string> extends Tool<N> {}
 
 /** What only the test knows of a tool's surroundings, for run() and for conformance. */
-export interface Samples {
+export interface Samples<N extends string = string> {
   /** The fakes that answer in place of the servers of their remotes. */
   fakes?: Fake[];
   /** The variables of the call; none of the process reaches it. */
   env?: Record<string, string>;
-  /** A folder of files copied into the data folder of the call. */
-  seed?: string;
+  /**
+   * One folder of files per root, by the root's name, copied into the folder of that root. A
+   * root without one starts empty; a name that is no root of the tool is refused.
+   */
+  seed?: { readonly [K in N]?: string };
   /**
    * The repository's SKILL.md, relative to the test's working folder. Only the check "agent skill"
    * reads it, for a tool that names a `skill`.
@@ -36,7 +39,7 @@ export interface Samples {
 }
 
 /** What run() reads of the surroundings of a call. */
-export interface RunOptions extends Samples {
+export interface RunOptions<N extends string = string> extends Samples<N> {
   /** The working directory of the call. Without it, a fresh scratch folder. */
   cwd?: string;
   /** The text the call reads from stdin, or `null` when nothing is piped in. Default `null`. */
@@ -52,10 +55,10 @@ export interface RunOptions extends Samples {
  * @returns the exit code, and what the call wrote to stdout and stderr
  * @throws a fix RefusalError for a tool that tool() did not make
  */
-export async function run(
-  tool: Checked,
+export async function run<N extends string>(
+  tool: Checked<N>,
   argv: readonly string[],
-  options: RunOptions = {},
+  options: RunOptions<NoInfer<N>> = {},
 ): Promise<Ran> {
   const spec = specOf(tool);
   if (spec === undefined) {

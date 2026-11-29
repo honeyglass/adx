@@ -1,27 +1,31 @@
 // Type-only prototype of @honeyglass/adx/test of adx v2.
 import type { TestContext } from 'node:test';
-import type { Fake, Remote } from './index.js';
+import type { Fake, Remote, Tool } from './index.js';
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export interface Reply {
   readonly status: number;
 }
 export function reply(status: number, body?: Json): Reply;
 export function fake(remote: Remote, routes: Record<string, Json | Reply>): Fake;
-export interface Samples {
+export interface Samples<N extends string = string> {
   fakes?: Fake[];
   env?: Record<string, string>;
-  seed?: string;
+  /**
+   * One folder of files per root, by the root's name, copied into the folder of that root. A
+   * root without one starts empty; a name that is no root of the tool does not compile, and is
+   * refused at the start.
+   */
+  seed?: { readonly [K in N]?: string };
   /**
    * The repository's SKILL.md, relative to the test's working folder. Only the check "agent skill"
    * reads it, for a tool that names a `skill`.
    */
   skillFile?: string;
 }
-export interface Checked {
-  readonly main: () => Promise<void>;
-}
+/** A tool `tool()` made; `N` names its roots, which a seed takes. */
+export interface Checked<N extends string = string> extends Tool<N> {}
 /** What `run` takes beside the samples: the three things a call gets from its surroundings. */
-export interface RunOptions extends Samples {
+export interface RunOptions<N extends string = string> extends Samples<N> {
   /** The working directory of the call. Without it, a fresh scratch folder. */
   cwd?: string;
   /** The text the call reads from stdin, or `null` when nothing is piped in. Default `null`. */
@@ -40,10 +44,14 @@ export interface Ran {
  * One call of the tool in the process of the test, from the arguments to the exit code. The data
  * folder is a fresh scratch folder with the seed copied in.
  */
-export function run(tool: Checked, argv: readonly string[], options?: RunOptions): Promise<Ran>;
+export function run<N extends string>(
+  tool: Checked<N>,
+  argv: readonly string[],
+  options?: RunOptions<NoInfer<N>>,
+): Promise<Ran>;
 /** One entry: a tool runs in-process, a command line runs as a real program. */
-export function conformance(
+export function conformance<N extends string>(
   t: TestContext,
-  target: Checked | readonly string[],
-  samples?: Samples,
+  target: Checked<N> | readonly string[],
+  samples?: Samples<NoInfer<N>>,
 ): Promise<void>;

@@ -2,6 +2,7 @@
  * The field schemas adx gives: paths inside a root, a safe name, and text with line breaks.
  *
  * dir, inFile, outFile: a path the caller writes, which a handler gets as a Dir or a File.
+ * isUnnamed, writtenRoot: a path field made without its word, and the root of a file to write.
  * id: a name of letters, digits, `-` and `_`, safe in a path and in a URL.
  * multiline: a string that may hold line breaks and tabs, and no other control character.
  *
@@ -21,25 +22,31 @@ import { wordOf } from "./words.js";
  * the same transform on the out side of its pipe, so the mark holds for every form of the field.
  */
 const unnamed = new WeakSet();
+/** The transform of each outFile, by the root it writes into, for the start checks (decision 96). */
+const writes = new WeakMap();
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */
 export function dir(root, options) {
     const as = wordOf(options?.as);
-    return path(as, rel => tree(root, rel, { as }));
+    return path(as, rel => tree(root, rel, { as }), undefined);
 }
 export function inFile(root, options) {
     const as = wordOf(options?.as);
-    return path(as, rel => handle(root, rel, 'in', { as }));
+    return path(as, rel => handle(root, rel, 'in', { as }), undefined);
 }
 export function outFile(root, options) {
     const as = wordOf(options?.as);
-    return path(as, rel => handle(root, rel, 'out', { as }));
+    return path(as, rel => handle(root, rel, 'out', { as }), root);
 }
 /** @returns whether the schema is the transform of a path field made without its word */
 export const isUnnamed = (schema) => unnamed.has(schema);
-function path(as, made) {
+/** @returns the root an outFile writes into, for the transform of one, else undefined */
+export const writtenRoot = (schema) => writes.get(schema);
+function path(as, made, written) {
     const transform = z.transform(made);
     if (as === undefined)
         unnamed.add(transform);
+    if (written !== undefined)
+        writes.set(transform, written);
     return z.string().pipe(transform);
 }
 export function id() {

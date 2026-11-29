@@ -1,7 +1,10 @@
 import type { z } from 'zod';
 import type { Dir, File, Path, Root, Stored } from '../core/index.ts';
-/** What the field of a handle takes; `plain` is a handle the author made, which no field checks. */
-export type Kind = 'plain' | 'in' | 'out' | 'dir';
+/**
+ * What the field of a handle takes; `plain` is a handle the author made, which no field checks,
+ * and `walked` an entry below a folder the caller named, which a walk found.
+ */
+export type Kind = 'plain' | 'walked' | 'in' | 'out' | 'dir';
 /**
  * Where the refusals of a file or a folder stand, a place of the input or a root, and the word
  * for it in a message (decision 93). A path field leaves `at` out: the call sets it to the place
@@ -19,6 +22,8 @@ export declare class Handle implements File {
     readonly rel: string;
     readonly kind: Kind;
     constructor(root: Root, rel: string, kind: Kind, named: Named);
+    /** Whether the caller chose the path, by a field of the input or a folder above it. */
+    get chosen(): boolean;
     /** The file as a message names it, such as "The CV cvs/jane.json", or by its path alone. */
     get name(): string;
     /** The file as a message names it by its word, or undefined for a file without one. */

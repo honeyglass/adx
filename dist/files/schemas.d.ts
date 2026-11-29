@@ -2,6 +2,7 @@
  * The field schemas adx gives: paths inside a root, a safe name, and text with line breaks.
  *
  * dir, inFile, outFile: a path the caller writes, which a handler gets as a Dir or a File.
+ * isUnnamed, writtenRoot: a path field made without its word, and the root of a file to write.
  * id: a name of letters, digits, `-` and `_`, safe in a path and in a URL.
  * multiline: a string that may hold line breaks and tabs, and no other control character.
  *
@@ -25,6 +26,8 @@ export declare function outFile(root: Root, options: {
 }): z.ZodType<File, string>;
 /** @returns whether the schema is the transform of a path field made without its word */
 export declare const isUnnamed: (schema: object) => boolean;
+/** @returns the root an outFile writes into, for the transform of one, else undefined */
+export declare const writtenRoot: (schema: object) => Root | undefined;
 export declare function id(): z.ZodString;
 /** A string that may hold line breaks; a plain z.string() takes one line. */
 export declare function multiline(): z.ZodString;

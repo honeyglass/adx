@@ -2,15 +2,19 @@ import type { After, Commands, Empty, Global, Obj, Table } from '../command/inde
 import type { Remote, Root, Step, Stored } from '../core/index.ts';
 import type { Shapes } from '../shapes/index.ts';
 import type { Hint } from '../steps/index.ts';
-export interface Tool {
+/** A brand on the type level only, which no value has. */
+declare const rootsOf: unique symbol;
+/** `N` names the tool's roots, so the seed of the test kit takes only those (decision 104). */
+export interface Tool<N extends string = string> {
     /**
      * Runs one call. It is the outermost function: a refusal that reaches it is answered by its
      * kind, and any other error once, here, as a bug with exit code 2. It never rejects.
      */
     main(): Promise<void>;
+    readonly [rootsOf]?: N;
 }
 type Maybe<T> = T | Promise<T>;
-export interface ToolSpec<G extends Obj> {
+export interface ToolSpec<G extends Obj, N extends string = string> {
     name: string;
     version: string;
     does: string;
@@ -20,7 +24,9 @@ export interface ToolSpec<G extends Obj> {
      * the file; the start answer shows the name, and the test kit checks that it is a skill.
      */
     skill?: string;
-    roots?: Root[];
+    roots?: (Root & {
+        readonly name: N;
+    })[];
     remotes?: Remote[];
     /** Every kind of data the tool keeps, so `schema` shows its format number and the test kit checks it. */
     stored?: Stored<any, any>[];
@@ -56,6 +62,6 @@ export type Shell = {
     readonly hints: readonly Hint[];
     readonly start: (() => Maybe<readonly Step[]>) | undefined;
 };
-export declare function tool<G extends Obj = Empty>(spec: ToolSpec<G>): Tool;
+export declare function tool<G extends Obj = Empty, N extends string = never>(spec: ToolSpec<G, N>): Tool<N>;
 export declare const specOf: (made: object) => Shell | undefined;
 export {};

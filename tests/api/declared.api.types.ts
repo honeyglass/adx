@@ -56,7 +56,14 @@ type NotBuilt = never;
  * yet they exist on the type level only and the package exports none of them.
  */
 type Brands =
-  'builtFor' | 'follows' | 'freshBrand' | 'helps' | 'needsBrand' | 'realRun' | 'refBrand';
+  | 'builtFor'
+  | 'follows'
+  | 'freshBrand'
+  | 'helps'
+  | 'needsBrand'
+  | 'realRun'
+  | 'refBrand'
+  | 'rootsOf';
 type NotBuiltTest = never;
 
 /**
@@ -77,6 +84,9 @@ export type ByUse =
   | 'needs'
   | 'read'
   | 'tool';
+
+/** The values of the test kit whose declared type carries a brand: both take a Checked. */
+export type ByUseTest = 'conformance' | 'run';
 
 /** A schema with two fields, for the types that take one. */
 export type Sample = z.ZodObject<{ project: z.ZodString; team: z.ZodOptional<z.ZodString> }>;
@@ -110,9 +120,7 @@ type TypePairs = [
   [Built.RootSource, Declared.RootSource],
   [Built.Step, Declared.Step],
   [Built.Stored<Sample['shape'], StepInput>, Declared.Stored<Sample['shape'], StepInput>],
-  [Built.Tool, Declared.Tool],
   [Built.Written, Declared.Written],
-  [BuiltTest.Checked, DeclaredTest.Checked],
   [BuiltTest.Ran, DeclaredTest.Ran],
   [BuiltTest.Reply, DeclaredTest.Reply],
   [BuiltTest.RunOptions, DeclaredTest.RunOptions],
@@ -139,7 +147,8 @@ export type Checked = [
   Nothing<Undeclared<typeof Built, typeof Declared>>,
   Nothing<Exclude<Missing<typeof Built, typeof Declared>, NotBuilt | Brands>>,
   Nothing<Exclude<NotBuilt, Missing<typeof Built, typeof Declared>>>,
-  Nothing<Unfit<typeof BuiltTest, typeof DeclaredTest>>,
+  Nothing<Unfit<Omit<typeof BuiltTest, ByUseTest>, typeof DeclaredTest>>,
+  Nothing<Exclude<ByUseTest, keyof typeof BuiltTest>>,
   Nothing<Undeclared<typeof BuiltTest, typeof DeclaredTest>>,
   Nothing<Exclude<Missing<typeof BuiltTest, typeof DeclaredTest>, NotBuiltTest>>,
   Nothing<Exclude<NotBuiltTest, Missing<typeof BuiltTest, typeof DeclaredTest>>>,

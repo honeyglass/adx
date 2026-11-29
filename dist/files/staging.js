@@ -7,7 +7,9 @@
  * same bytes, and an update that answers the same text, stage nothing (decision 81). Every staged
  * file is written whole beside its place, then all are renamed one after another: a failure before
  * the first rename leaves nothing, and one after it names the files already moved (rule 9). A
- * rename replaces a link at the target; no file is ever written through a link.
+ * rename replaces a link at the target; no file is ever written through a link. A root that only
+ * reads takes no write: a write or an update of one of its files is the tool's bug (decision 96),
+ * refused before anything is read, so no file and no folder is staged into it.
  *
  * @example const writer = staging({ replace: spec.replace, replacing: run.replace, retry });
  */
@@ -18,6 +20,7 @@ import { Handle, readBytes, textOf, Tree } from "./handle.js";
 import { CHANGES_BYTES, FILE_MODE, FOLDER_MODE } from "./limits.js";
 import { located } from "./located.js";
 import { checked, kindIssue, openedOrThrown, target } from "./paths.js";
+import { isReadOnly } from "./roots.js";
 /** @param call - what the command and the call say about replacing */
 export const staging = (call) => new Staging(call);
 class Staging {
@@ -48,7 +51,8 @@ class Staging {
         for (const [value, path] of handlesIn(input, [])) {
             value.place(path);
             const kind = value instanceof Tree ? 'dir' : value.kind;
-            if (kind === 'plain')
+            // Only a field checks its path here; the author's file and a walked entry come at their use.
+            if (kind === 'plain' || kind === 'walked')
                 continue;
             // A refusal the check meets, such as a system error on the way, stands at the field too.
             const issue = value.within(() => kindIssue(value.root, value.rel, kind, value.name));
@@ -105,7 +109,7 @@ class Staging {
     }
     #write(file, data, options = {}) {
         const at = handleOf(file);
-        const to = this.#once(openedOrThrown(target(at.root, at.rel, at.name)));
+        const to = this.#once(openedOrThrown(target(at.root, at.rel, at.name, at.chosen)));
         const { disk } = located();
         const bytes = typeof data === 'string' ? disk.encode(data) : data;
         const written = { file: to.rel, bytes: bytes.length };
@@ -138,7 +142,7 @@ class Staging {
         const next = changed.data;
         const { disk } = located();
         const bytes = disk.encode(next);
-        const to = this.#once(openedOrThrown(target(at.root, at.rel, at.name)));
+        const to = this.#once(openedOrThrown(target(at.root, at.rel, at.name, at.chosen)));
         const written = { file: to.rel, bytes: bytes.length };
         if (sameBytes(old, bytes))
             return { ...written, replaces: false, unchanged: true };
@@ -207,12 +211,22 @@ function foldsCase(folder) {
     const real = disk.real(folder);
     return real !== undefined && disk.real(disk.join(parent, swapped)) === real;
 }
-/** @throws a bug refusal, DECLARATION, for a file no root of adx made */
+/**
+ * Every write and update goes through here first, so no other way stages a file into a root that
+ * only reads, nor a folder for one.
+ *
+ * @throws a bug refusal, DECLARATION, for a file no root of adx made, and for a file of a root
+ * that only reads
+ */
 function handleOf(file) {
-    if (file instanceof Handle)
+    if (file instanceof Handle === false) {
+        const issue = declaration.issue('a write names a file that no root of adx made');
+        throw refusedWith([issue], NOTHING_CHANGED);
+    }
+    if (isReadOnly(file.root) === false)
         return file;
-    const issue = declaration.issue('a write names a file that no root of adx made');
-    throw refusedWith([issue], NOTHING_CHANGED);
+    const message = `the plan writes ${shown(file.rel)} into the root ${file.root.name}, which only reads`;
+    throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
 }
 // Each handle the input holds, at any depth, with its place: the field first.
 function* handlesIn(value, path) {

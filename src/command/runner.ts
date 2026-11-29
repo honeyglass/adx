@@ -94,10 +94,10 @@ export type Run = {
   folders: Readonly<Record<string, string>>;
 };
 
-/** The samples of an invoke in a test: its variables, the seed of its data folder, its fakes. */
+/** The samples of an invoke in a test: its variables, the seed of each root, its fakes. */
 export type Scene = {
   env?: Readonly<Record<string, string>>;
-  seed?: string;
+  seed?: { readonly [root: string]: string | undefined };
   fakes?: readonly Fake[];
 };
 

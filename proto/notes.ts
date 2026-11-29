@@ -4,6 +4,12 @@ import { effect, envDir, inFile, multiline, outFile, read, root, tool } from '@h
 
 const home = root('home', envDir('NOTES_HOME', '~/notes'), { does: 'holds the notes' });
 
+// The files the person names anywhere below the home folder, which notes only reads.
+const named = root('files', envDir('NOTES_FILES', '~'), {
+  does: 'holds the files the person names, which notes only reads',
+  readOnly: true,
+});
+
 type Note = { title: string; text: string };
 const render = (note: Note) => `# ${note.title}\n\n${note.text}\n`;
 
@@ -60,6 +66,17 @@ const addIndexed = effect({
   text: out => `${out.note.file} (${out.note.bytes} bytes)`,
 });
 
+// A file the person names anywhere below the home folder, read from a root that only reads.
+const take = effect({
+  does: 'stores a Markdown file the person names as a note',
+  input: z.object({
+    from: inFile(named, { as: 'file' }).describe('the file to take, such as ~/Downloads/q3.md'),
+    file: outFile(home, { as: 'note' }).describe('where the note goes'),
+  }),
+  example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
+  plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
+});
+
 // Reading a file the call names. A note can be long, so the answer has a schema.
 const show = read({
   does: 'shows one note',
@@ -76,8 +93,8 @@ export const notes = tool({
   name: 'notes',
   version: '0.2.0',
   does: 'keeps Markdown notes in a folder',
-  roots: [home],
-  commands: { add, 'add-indexed': addIndexed, append, show },
+  roots: [home, named],
+  commands: { add, 'add-indexed': addIndexed, append, show, take },
 });
 
 if (import.meta.main) await notes.main();

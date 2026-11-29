@@ -2,6 +2,7 @@
  * The field schemas adx gives: paths inside a root, a safe name, and text with line breaks.
  *
  * dir, inFile, outFile: a path the caller writes, which a handler gets as a Dir or a File.
+ * isUnnamed, writtenRoot: a path field made without its word, and the root of a file to write.
  * id: a name of letters, digits, `-` and `_`, safe in a path and in a URL.
  * multiline: a string that may hold line breaks and tabs, and no other control character.
  *
@@ -24,28 +25,35 @@ import { wordOf } from './words.ts';
  */
 const unnamed = new WeakSet<object>();
 
+/** The transform of each outFile, by the root it writes into, for the start checks (decision 96). */
+const writes = new WeakMap<object, Root>();
+
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */
 export function dir(root: Root, options: { as: string }): z.ZodType<Dir, string> {
   const as = wordOf(options?.as);
-  return path(as, rel => tree(root, rel, { as }));
+  return path(as, rel => tree(root, rel, { as }), undefined);
 }
 
 export function inFile(root: Root, options: { as: string }): z.ZodType<File, string> {
   const as = wordOf(options?.as);
-  return path(as, rel => handle(root, rel, 'in', { as }));
+  return path(as, rel => handle(root, rel, 'in', { as }), undefined);
 }
 
 export function outFile(root: Root, options: { as: string }): z.ZodType<File, string> {
   const as = wordOf(options?.as);
-  return path(as, rel => handle(root, rel, 'out', { as }));
+  return path(as, rel => handle(root, rel, 'out', { as }), root);
 }
 
 /** @returns whether the schema is the transform of a path field made without its word */
 export const isUnnamed = (schema: object) => unnamed.has(schema);
 
-function path<T>(as: string | undefined, made: (rel: string) => T) {
+/** @returns the root an outFile writes into, for the transform of one, else undefined */
+export const writtenRoot = (schema: object) => writes.get(schema);
+
+function path<T>(as: string | undefined, made: (rel: string) => T, written: Root | undefined) {
   const transform = z.transform(made);
   if (as === undefined) unnamed.add(transform);
+  if (written !== undefined) writes.set(transform, written);
   return z.string().pipe(transform);
 }
 

@@ -679,7 +679,7 @@ hello greet --lang de --home /tmp/h
 
 Der Grund: Viele Agenten führen jeden Befehl in einer neuen Shell aus, und eine Variable überlebt nicht von einem Shell-Aufruf zum nächsten. Ohne die Option würde ein genannter Befehl, Wort für Wort befolgt, in den echten Daten landen.
 
-Ein Ordner, den die Variable oder die Option nennt, muss existieren, als absoluter Pfad oder mit `~`. Ein leerer Wert, ein relativer Pfad, eine Datei und ein fehlender Ordner werden mit `ROOT_NOT_FOUND` abgelehnt, Art `ask`. adx weicht nie auf `~/.hello` aus.
+Ein Ordner, den die Variable oder die Option nennt, muss existieren, als absoluter Pfad oder mit `~`. Ein leerer Wert, ein relativer Pfad, eine Datei und ein fehlender Ordner werden mit `ROOT_NOT_FOUND` abgelehnt, Art `ask`, ein Ordner, den das System verweigert, etwa einer unter einem Ordner ohne das Recht, ihn zu betreten, mit `SYSTEM_REFUSED`, Art `ask`. Beide stehen am Root, ihr `path` ist also `home`. adx weicht nie auf `~/.hello` aus.
 
 ```console
 $ HELLO_HOME= hello friends add --name | jq -r '.issues[0].code'
@@ -1330,7 +1330,7 @@ const add = effect({
 
 `render` ist deine eigene Funktion: Sie antwortet mit dem Markdown-Text einer Notiz. Bevor dein Plan läuft, prüft adx das Ziel: Der Pfad bleibt im Root, und kein Ordner steht dort, wo die Datei hinkommt. Fehlende Elternordner werden mit der Datei angelegt.
 
-Ein zweites `notes add` auf dieselbe Datei wird mit `ALREADY_EXISTS` abgelehnt, wie in `hello`. Das Problem steht an dem Feld, das die Datei genannt hat. Sein `path` ist also `file`, und seine Meldung nennt das Wort: "The note ideas/q3.md exists and holds other bytes". Ein Lesen der Datei im Handler steht ebenfalls dort. Ein Pfad, der den Ordner verlässt, etwa `--file ../.ssh/config`, wird mit `PATH_OUTSIDE` abgelehnt. Ein Link, der schon am Ziel steht, zählt als Datei, die es gibt, wohin er auch führt: `ALREADY_EXISTS` ohne `--replace`, und mit `--replace` ersetzt der Schreibvorgang den Link selbst. adx schreibt nie durch einen Link hindurch.
+Ein zweites `notes add` auf dieselbe Datei wird mit `ALREADY_EXISTS` abgelehnt, wie in `hello`. Das Problem steht an dem Feld, das die Datei genannt hat. Sein `path` ist also `file`, und seine Meldung nennt das Wort: "The note ideas/q3.md exists and holds other bytes". Ein Lesen der Datei im Handler steht ebenfalls dort. Ein Pfad, der den Ordner verlässt, etwa `--file ../.ssh/config`, wird mit `PATH_OUTSIDE` abgelehnt. Ein absoluter Pfad wird genommen, wenn sein wirklicher Ort im Ordner liegt, etwa `--file ~/notes/ideas/q3.md`; der Weg in den Ordner wird nach seinem wirklichen Ort gefunden, jedem Link darauf gefolgt, also liegt auch ein Link, der hinausführt, außerhalb, und unter dem Ordner wird keinem Link gefolgt, wie bei einem relativen Pfad. Ein Link, der schon am Ziel steht, zählt als Datei, die es gibt, wohin er auch führt: `ALREADY_EXISTS` ohne `--replace`, und mit `--replace` ersetzt der Schreibvorgang den Link selbst. adx schreibt nie durch einen Link hindurch.
 
 `notes append` ist dazu da, eine Datei zu ändern, also nutzt es `files.update`:
 
@@ -1354,6 +1354,38 @@ $ notes append --file ideas/q3.md --text='- ship gift cards' --dry-run | jq -c '
 
 `outFile`, `inFile` und `home.file(...)` antworten mit einem Typ, `File`. So lässt sich jeder Datei-Handle mit einer Grenze lesen und vormerken.
 
+**Eine Datei, die die Person irgendwo nennt.** `notes take` speichert eine Markdown-Datei, die die Person nennt, wo sie auch unter dem Home-Ordner liegt. Ein zweiter Root hält solche Dateien, und `readOnly: true` sagt, dass notes sie nur liest:
+
+```ts
+const named = root('files', envDir('NOTES_FILES', '~'), {
+  does: 'holds the files the person names, which notes only reads',
+  readOnly: true,
+});
+```
+
+```ts
+const take = effect({
+  does: 'stores a Markdown file the person names as a note',
+  input: z.object({
+    from: inFile(named, { as: 'file' }).describe('the file to take, such as ~/Downloads/q3.md'),
+    file: outFile(home, { as: 'note' }).describe('where the note goes'),
+  }),
+  example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
+  plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
+});
+```
+
+Die Shell macht aus `~/Downloads/q3.md` einen absoluten Pfad, und sein wirklicher Ort liegt im Root, also wird er genommen. Ein Pfad außerhalb des Roots, etwa `/etc/hosts`, ist `PATH_OUTSIDE`; die Person verschiebt den Root mit `--files` oder `NOTES_FILES`:
+
+```console
+$ notes take --from ~/Downloads/q3.md --file ideas/q3.md | jq -c '.result | {file, replaces}'
+{"file":"ideas/q3.md","replaces":false}
+$ notes take --from /etc/hosts --file ideas/hosts.md | jq -c '.issues[0] | {code, path}'
+{"code":"PATH_OUTSIDE","path":"from"}
+```
+
+adx merkt in einen Root, der nur liest, auf keinem Weg ein Schreiben vor: Ein `files.write` oder `files.update` einer seiner Dateien ist ein `DECLARATION`-Fehler des Tools, und ein `outFile` von ihm ist ein `DECLARATION`-Fehler beim Start. Ein Pfad, den der Aufrufer gewählt hat und den das System verweigert, wegen eines fehlenden Rechts, eines fehlenden Ordners oder eines Orts, der nur gelesen werden kann, ist `PATH_REFUSED`, Art `fix`: Ein anderer Pfad kann helfen. Seine Meldung nennt den Pfad relativ zu seinem Root, etwa "open of Downloads/q3.md failed with EACCES".
+
 **Mehrere Dateien.** Jede Datei, die in einem `plan` vorgemerkt ist, wird mit den anderen geschrieben, alle oder keine. Der Befehl `add-indexed` speichert die Notiz und führt einen Index, eine eigene Datei des Tools. Kein Feld nennt den Index, darum ist sein `at` der Root, `{ at: home, as: 'index' }`: Eine Ablehnung steht an `home`, wie ein Problem an einem Root, mit dem Ordner am Ende ihrer Meldung. Die erste Notiz legt den Index an, und die späteren aktualisieren ihn, weil `update` nie eine Datei anlegt. `indexWith` ist deine eigene Funktion: Sie antwortet mit dem Indextext samt der Zeile der Notiz.
 
 ```ts
@@ -1371,7 +1403,7 @@ plan: async (note, { files }) => {
 Die Tabelle von `notes` listet beide Befehle. `add` ist ein Befehl, also kann es nicht zugleich eine Gruppe sein: Der zweite Befehl ist ein Wort, `add-indexed`. Ein Schlüssel mit Bindestrich steht in Anführungszeichen:
 
 ```ts
-commands: { add, 'add-indexed': addIndexed, append, show },
+commands: { add, 'add-indexed': addIndexed, append, show, take },
 ```
 
 adx schreibt jede Datei ganz neben ihren Platz und benennt sie dann nacheinander um. Ein Absturz oder eine volle Platte hinterlässt nie eine halbe Notiz. Zwei Umbenennungen sind kein atomarer Schritt. Scheitert eine spätere, nennt `state` die Dateien, die schon verschoben sind:
@@ -1390,7 +1422,7 @@ $ notes add --file ideas/q5.md --title Q5 --text='- tbd' | jq -c '.kind, .state,
 "SYSTEM_REFUSED"
 ```
 
-Die Art ist `ask`: Eine volle Platte oder ein fehlendes Recht behebt die Person, der Agent versucht es nicht erneut.
+Die Art ist `ask`: Eine volle Platte behebt die Person, der Agent versucht es nicht erneut. Ein fehlendes Recht an der Datei, die der Aufrufer genannt hat, ist `PATH_REFUSED`, Art `fix`, wie oben.
 
 ### Eine Eingabe mit Teilen
 
@@ -1703,10 +1735,10 @@ $ node --test
 
 **`invoke`** führt einen Befehl ohne argv und ohne stdout aus und antwortet mit demselben Objekt, das das Tool ausgibt. Es ist eine Methode des Befehls-Handles, also ist seine Eingabe typisiert: `tickets.invoke({ projekt: 'checkout-web' })` kompiliert nicht. Ein Befehl läuft als Teil seines Tools. Darum importiert die Testdatei auch das Tool. Nutze es für die Fälle, die nur du kennst, etwa einen überlasteten Server. Seine Optionen nehmen die Samples, dazu `dryRun` und `replace` für die zwei Optionen eines Effekts.
 
-**Ein Tool mit einem Datenordner** nennt einen `seed`: einen Ordner mit den Dateien, die das Tool vorfinden soll. Das Testkit kopiert ihn in den Testordner jeder Prüfung. Dieses Tool nennt auch einen `skill`, also nennen die Samples seine `SKILL.md` als `skillFile`:
+**Ein Tool mit einem Datenordner** nennt einen `seed`: einen Ordner pro Root, nach dem Namen des Roots, mit den Dateien, die das Tool dort vorfinden soll, etwa `{ home: 'tests/seed/home', files: 'tests/seed/files' }`. Das Testkit kopiert jeden in den Ordner seines Roots im Testordner jeder Prüfung; der Seed eines Roots aus einer Markierung oder `cwd` kommt in das Arbeitsverzeichnis, das das Kit anlegt. Ein Root ohne Seed beginnt leer. Ein Name, der kein Root des Tools ist, kompiliert nicht und wird abgelehnt, bevor eine Prüfung läuft, auch für eine Befehlszeile. Dieses Tool nennt auch einen `skill`, also nennen die Samples seine `SKILL.md` als `skillFile`:
 
 ```ts
-const samples = { seed: 'test/seed', skillFile: 'SKILL.md' }; // the seed holds the friend ada
+const samples = { seed: { home: 'test/seed' }, skillFile: 'SKILL.md' }; // the seed holds the friend ada
 
 test('hello keeps the agent rules', t => conformance(t, hello, samples));
 
@@ -1740,7 +1772,7 @@ test('the input can come through stdin', async () => {
 - `tty` sagt, ob stdout ein Terminal ist. `true` antwortet mit Text. Der Standard ist `false`, also JSON.
 - `stdin` ist der Text, den der Aufruf liest. Der Standard ist `null`: Nichts kommt über eine Pipe.
 - `cwd` ist das Arbeitsverzeichnis. Der Standard ist ein frischer Testordner.
-- Der Datenordner ist ein Testordner, in den der Seed kopiert ist, wie in jeder Prüfung.
+- Der Datenordner ist ein Testordner, in den der Seed seines Roots kopiert ist, wie in jeder Prüfung.
 - `run` startet kein Programm, also kosten viele Aufrufe wenig. Es zeigt nicht, was nur der Prozess tut. `conformance` mit einer Kommandozeile bleibt der Test des echten Programms.
 
 Vier weitere Prüfungen laufen, wenn das Tool ihren Gegenstand hat:
@@ -1775,7 +1807,7 @@ Context discipline       not probed   no read without an output schema answered
 Er antwortet mit einer Zeile pro Agent-DX-Regel, in der Reihenfolge der README: als Text an einem Terminal, wie oben, und als JSON in der Pipe, wie ein Tool von adx antwortet. `report` berichtet nur und endet mit 0. `adxcheck run` lehnt stattdessen ab: Jede Regel, die eine Prüfung gebrochen hat, ist eine Ablehnung mit Exit 1, `RULE_NOT_MET`, ein Problem pro gebrochener Regel, dessen Meldung mit dem Aufruf beginnt, der es gezeigt hat. Der Befehl des Problems führt `adxcheck run` noch einmal aus, nie den Aufruf selbst, der das echte Tool ausführen würde. Sind alle geprüften Regeln erfüllt, antwortet `run` mit denselben Zeilen und endet mit 0. `adxcheck` allein oder mit `--help` sagt, was es nimmt.
 
 - `--env NAME=value`, einmal pro Variable: die Variablen des Programms. Es sieht keine andere Variable von dir.
-- `--seed <folder>`: die Dateien, die der Datenordner in jeder Prüfung hält, wie `seed` in den Samples.
+- `--seed ROOT=folder`, einmal pro Root: die Dateien, die der Ordner dieses Roots in jeder Prüfung hält, wie `seed` in den Samples. Ein Root, den das Programm nicht hat, wird abgelehnt, bevor eine Prüfung läuft.
 - `--skill-file <path>`: die `SKILL.md` des Repositorys, wie `skillFile` in den Samples. Ohne sie lautet die Zeile eines Tools, das einen Skill nennt, "not probed", mit "pass --skill-file". adxcheck liest nie dein eigenes Home.
 - `--output text` oder `--output json`: erzwingt die Form, wie bei jedem Tool.
 - `--` steht vor der Befehlszeile des Tools.
@@ -1873,7 +1905,7 @@ return files.write(file, names, { mode: 0o644 });
 - Ein `files.write`, dessen Bytes der vorhandenen Datei gleichen, schreibt nichts und antwortet `replaces: false` und `unchanged: true`. Ebenso ein `files.update`, dessen Funktion den Text antwortet, den die Datei enthält.
 - Ein Schreiben, das nichts schreibt, setzt auch keinen Modus, auch wenn sein `mode` vom Modus der Datei abweicht.
 - adx folgt keinem Link unterhalb des Ordners eines Roots. Jeder Teil eines Pfads wird genommen, wie er steht: Ein Ordner auf dem Weg muss ein Ordner sein, und ein Link, eine Datei oder eine Spezialdatei dort ist `NOT_A_FOLDER`, auch ein Link, der zu einem Ordner im Root oder ins Leere führt. Ein Link am Ziel eines `files.write` zählt als Datei, die es gibt, auch einer, der ins Leere oder aus dem Root hinausführt: Ohne `--replace` ist er `ALREADY_EXISTS`, und mit `--replace` ersetzt das Schreiben den Link selbst, nie die Datei, zu der er führt. Ein Lesen und `files.update` lehnen einen Link, einen Ordner oder eine Spezialdatei (eine Pipe, einen Socket, ein Gerät) mit `NOT_A_FILE` ab. Den Ordner des Roots selbst findet adx über seinen echten Ort, der Root darf also ein Link sein.
-- `root.list(folder, suffix, { at, as })` nennt jeden Eintrag des Ordners, dessen Name auf das Suffix endet, was er auch ist: eine Datei, ein Ordner, ein Link, eine Spezialdatei. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` abgelehnt. So fällt ein kaputter Eintrag nie ohne ein Wort weg. `at` und `as` sind die von `root.file`, für jeden Eintrag: Eine Liste, nach der ein Feld fragt, etwa die Profile von `--profile`, sagt `{ at: 'profile', as: 'profile' }`, eine Liste ohne Feld `{ at: home, as: 'friend' }`. Ein fehlender Ordner ist eine leere Liste; eine Datei, ein Link oder eine Spezialdatei an der Stelle des Ordners oder auf seinem Weg ist `NOT_A_FOLDER` am Root, denn kein Feld nennt den Ordner einer Liste, und ebenso ein Fehler des Systems an diesem Ordner. Eine Ablehnung des Roots selbst steht ebenfalls am Root, was ihn auch nutzt, eine Datei, eine Liste oder ein Pfadfeld: ein Ordner des Roots, der kein Ordner ist, `NOT_A_FOLDER`, und ein Ordner, den der Aufruf nicht findet, etwa eine Markierung, die nirgends liegt, `ROOT_NOT_FOUND` ohne Ordner in der Meldung. Ein anderer Wert eines Feldes hilft dort nicht, darum hängt keine Liste eines Feldes daran.
+- `root.list(folder, suffix, { at, as })` nennt jeden Eintrag des Ordners, dessen Name auf das Suffix endet, was er auch ist: eine Datei, ein Ordner, ein Link, eine Spezialdatei. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` abgelehnt. So fällt ein kaputter Eintrag nie ohne ein Wort weg. `at` und `as` sind die von `root.file`, für jeden Eintrag: Eine Liste, nach der ein Feld fragt, etwa die Profile von `--profile`, sagt `{ at: 'profile', as: 'profile' }`, eine Liste ohne Feld `{ at: home, as: 'friend' }`. Ein fehlender Ordner ist eine leere Liste; eine Datei, ein Link oder eine Spezialdatei an der Stelle des Ordners oder auf seinem Weg ist `NOT_A_FOLDER` am Root, denn kein Feld nennt den Ordner einer Liste, und ebenso ein Fehler des Systems an diesem Ordner. Eine Ablehnung des Roots selbst steht ebenfalls am Root, was ihn auch nutzt, eine Datei, eine Liste oder ein Pfadfeld, und am Start eines Aufrufs: ein Ordner des Roots, der kein Ordner ist, `NOT_A_FOLDER`, ein Ordner, den der Aufruf nicht findet, etwa eine Markierung, die nirgends liegt, `ROOT_NOT_FOUND` ohne Ordner in der Meldung, und ein Fehler des Systems am Ordner des Roots oder auf dem Weg zu ihm, `SYSTEM_REFUSED`. Ein anderer Wert eines Feldes hilft dort nicht, darum hängt keine Liste eines Feldes daran.
 - Ein echter Lauf, in dem jede Datei unverändert bleibt, antwortet trotzdem `applied: true`, weil die Dateien danach im gewünschten Zustand sind. `unchanged` steht pro Datei, `applied` für den ganzen Aufruf.
 - `files.write` und `files.update` antworten `{ file, bytes, replaces }`. Ersetzt die Datei eine andere, fügt adx `changes` hinzu:
 
@@ -1900,7 +1932,7 @@ plan: async ({ name, lang }, { files }) => {
 
 `tool schema` gibt diese Liste in jedem Tool aus, jeden Code mit Art und Hinweis, und danach jeden Code, den das Tool mit `code()` anlegt, ausgelöst oder nicht.
 
-- `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `SCHEMA`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_FOLDER`, `ALREADY_EXISTS`, `URL_NOT_ALLOWED`
+- `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `SCHEMA`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_FOLDER`, `ALREADY_EXISTS`, `PATH_REFUSED`, `URL_NOT_ALLOWED`
 - `ask`: `ROOT_NOT_FOUND`, `ENV_MISSING`, `SYSTEM_REFUSED`, `ACCESS_REFUSED`, `REMOTE_REFUSED`, `NEWER_VERSION`, `STORED_INVALID`
 - `retry`: `NETWORK_FAILED`, `SERVER_BUSY`
 - `bug`: `DECLARATION`, `UNKNOWN_ERROR`
@@ -1914,7 +1946,7 @@ plan: async ({ name, lang }, { files }) => {
 - Keine Verbindung, ein Zeitlimit oder der Status 408, 429, 502, 503 oder 504: `NETWORK_FAILED` oder `SERVER_BUSY`, Art `retry`.
 - Der Status 401 oder 403, oder die Token-Variable ist nicht gesetzt: `ACCESS_REFUSED` oder `ENV_MISSING`, Art `ask`.
 - Jeder andere Status außerhalb von 2xx, oder eine Antwort, die ihr Schema nicht erfüllt: `REMOTE_REFUSED`, Art `ask`.
-- Ein Systemfehler auf einem Pfad, etwa eine volle Platte: `SYSTEM_REFUSED`, Art `ask`.
+- Ein Systemfehler auf einem Pfad, etwa eine volle Platte: `SYSTEM_REFUSED`, Art `ask`. An einem Pfad, den der Aufrufer gewählt hat, einem Pfadfeld oder einem Ordner unter einem `dir`, ist ein fehlendes Recht (`EACCES`, `EPERM`), ein fehlender Ordner (`ENOENT`, `ENOTDIR`) oder ein Dateisystem, das nur gelesen werden kann (`EROFS`), `PATH_REFUSED`, Art `fix`, denn ein anderer Pfad kann helfen; die Liste ist die von POSIX. Seine Meldung nennt den Pfad relativ zu seinem Root, und einer am Ordner des Roots oder darüber steht am Root.
 - Ein `RefusalError` aus `@honeyglass/utils`, der nicht von adx stammt: `UNKNOWN_ERROR`, mit der Art, die er trägt, seinem reason als Meldung und seinem next als Hinweis.
 - Jeder andere geworfene Fehler: `UNKNOWN_ERROR`, Art `bug`.
 - Ein Fehler, auf den kein Aufruf wartet, etwa ein Timer, der wirft, oder ein Promise, das abgelehnt wird, während niemand darauf wartet (auch eines, auf das zu spät gewartet wird): `UNKNOWN_ERROR`, Art `bug`, Exit 2. Vor der Antwort ist er die Antwort; danach geht er nur nach stderr, sodass stdout ein JSON-Dokument bleibt. Der erste solche Fehler beendet das Programm.
@@ -1980,7 +2012,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Zwei Eingabetypen sind auseinanderzuhalten.** `example: { dir: '.' }` ist ein String, während `run` ein `Dir` bekommt. Ein Feld mit Standardwert ist in `example` optional und in `run` vorhanden.
 - **Zwei Tools in einem Prozess teilen ihre Codes.** Jedes `code()` landet in einer Liste pro Prozess, und `schema` gibt sie ganz aus. Ein Test, der zwei Tools in einer Datei baut, sieht in jedem die Codes des anderen, und "Hints that run" kann einen Code des anderen Tools als nie ausgelöst nennen. Ein Codename, der mit zwei Arten oder Hinweisen angelegt ist oder wie einer von adx heißt, ist beim Start ein `DECLARATION`-Fehler, in jedem Tool des Prozesses. Ein Programm führt ein Tool aus, also ist seine Liste seine eigene.
 - **Eine Quelle mit Namen und ohne `Source` meldet einen Tippfehler in `needs` weit weg.** Eine Quelle, die in `values` steht, und eine Quelle mit Namen und dem Typ `Source<...>` melden den Tippfehler an der Quelle. Eine Quelle mit Namen und einem eigenen Parametertyp meldet ihn an der `values`-Zeile, die die Quelle benutzt, in etwa zehn Zeilen und ohne Vorschlag.
-- **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `does`, ein Pfadfeld ohne `as`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `as` (beim Aufruf, der sie anlegt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein Hinweis für einen Befehl, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `look`, ein Befehl, der in `commands` fehlt, und eine Fake-Route, die nicht zum Pfad in `api.get` passt.
+- **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `does`, ein Pfadfeld ohne `as`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `as` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein Hinweis für einen Befehl, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `look`, ein Befehl, der in `commands` fehlt, und eine Fake-Route, die nicht zum Pfad in `api.get` passt.
 - **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Format 1.
 - **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.
 - **Ein Schalter lässt sich nicht mit einer Option auf false setzen.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--json` abgeschaltet.

@@ -45,7 +45,7 @@ const routes = {
 const samples = {
   env: { SHIP_TOKEN: 'test-token' },
   fakes: [fake(api, routes)],
-  seed: 'tests/seed', // holds the notes draft spring of shop-web
+  seed: { home: 'tests/seed' }, // holds the notes draft spring of shop-web
 };
 
 test('ship keeps the agent rules', t => conformance(t, ship, samples));

@@ -2,6 +2,7 @@
  * The issue adx gives an error that nobody mapped, as the guide's "Errors you did not map" says.
  *
  * issueOf: the issue of the first error along the chain that adx knows, else UNKNOWN_ERROR.
+ * PathError, pathErrorOf: a system error on a path, and the first one along the chain.
  *
  * Each error is known by its properties, not by its class: an HTTP answer by its status and
  * headers, a system error on a path by its syscall, path and code, a network error by its code.
@@ -64,6 +65,11 @@ function statusIssue(status, said) {
     return remoteRefused.issue(said(`the server answered ${status}`));
 }
 const isPathError = (link) => isText(link, 'syscall') && isText(link, 'path') && isText(link, 'code');
+/**
+ * @param error - any thrown value, such as a refusal that keeps a system error as its cause
+ * @returns the first system error on a path along its chain, or undefined
+ */
+export const pathErrorOf = (error) => firstIn(error, link => (isPathError(link) ? link : undefined));
 // A timeout of the network, RxJS's timeout(), is an error named TimeoutError, with no code.
 function networkOf(link) {
     if ('code' in link && typeof link.code === 'string' && NETWORK_CODES.has(link.code)) {

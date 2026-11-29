@@ -6,4 +6,4 @@ import type { Checked, Samples } from './run.ts';
  * @param samples - the variables, the seed and the fakes every call gets
  * @throws a fix RefusalError when the target cannot be probed, and per check in its subtest
  */
-export declare function conformance(t: TestContext, target: Checked | readonly string[], samples?: Samples): Promise<void>;
+export declare function conformance<N extends string>(t: TestContext, target: Checked<N> | readonly string[], samples?: Samples<NoInfer<N>>): Promise<void>;

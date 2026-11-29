@@ -22,10 +22,10 @@ import type { Checked, Samples } from './run.ts';
  * @param samples - the variables, the seed and the fakes every call gets
  * @throws a fix RefusalError when the target cannot be probed, and per check in its subtest
  */
-export async function conformance(
+export async function conformance<N extends string>(
   t: TestContext,
-  target: Checked | readonly string[],
-  samples: Samples = {},
+  target: Checked<N> | readonly string[],
+  samples: Samples<NoInfer<N>> = {},
 ) {
   // the test of node:test, through the members conformance uses, so only node/ names Node's own
   const context: Context = t;

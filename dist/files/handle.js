@@ -16,9 +16,10 @@
  * @example const text = await home.file('notes.txt', { at: home, as: 'notes' }).text(4096);
  */
 import { readRefusal, shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, atField, atRoot, declaration, inputTooLarge, kindOfIssue, NOTHING_CHANGED, Refused, refusedOf, refusedWith, shownAs, storedInvalid, UNKNOWN_STATE, unlisted, } from "../core/index.js";
+import { aboutFile, atField, atRoot, declaration, factsOf, inputTooLarge, kindOfIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedOf, refusedWith, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from "../core/index.js";
 import { checked, cleaned, found, noFile, noFolder, notFound, openedOrThrown } from "./paths.js";
 import { located } from "./located.js";
+import { systemIssue } from "./system.js";
 // A root is the one place that is no list.
 const isPath = (at) => Array.isArray(at);
 export class Handle {
@@ -30,8 +31,12 @@ export class Handle {
         this.root = root;
         this.rel = cleaned(rel);
         this.kind = kind;
-        this.#named = new Placed(root, `the file ${shown(this.rel)}`, named);
+        this.#named = new Placed(root, `the file ${shown(this.rel)}`, named, this.chosen);
         shownAs(this);
+    }
+    /** Whether the caller chose the path, by a field of the input or a folder above it. */
+    get chosen() {
+        return this.kind !== 'plain';
     }
     /** The file as a message names it, such as "The CV cvs/jane.json", or by its path alone. */
     get name() {
@@ -69,7 +74,7 @@ export class Handle {
      * replace it; a read of what is no regular file then refuses it.
      */
     get exists() {
-        return this.within(() => openedOrThrown(found(this.root, this.rel, this.name)).path !== undefined);
+        return this.within(() => openedOrThrown(found(this.root, this.rel, this.name, this.chosen)).path !== undefined);
     }
     async bytes(limit) {
         return this.within(() => readBytes(this, limit));
@@ -111,7 +116,7 @@ export class Tree {
     constructor(root, rel, named) {
         this.root = root;
         this.rel = cleaned(rel);
-        this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named);
+        this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named, true);
         shownAs(this);
     }
     /** The folder as a message names it. */
@@ -131,7 +136,7 @@ export class Tree {
      * refusal met on the way, a system error of a folder below too.
      */
     async *walk(suffix = '') {
-        const at = this.#named.within(() => openedOrThrown(found(this.root, this.rel, this.name)));
+        const at = this.#named.within(() => openedOrThrown(found(this.root, this.rel, this.name, true)));
         if (at.path === undefined)
             return;
         yield* walked(this.root, at.rel, at.path, suffix, this.#named);
@@ -155,10 +160,10 @@ export const tree = (root, rel, named) => new Tree(root, rel, named);
 export function listed(root, folder, suffix, named) {
     const of = `the list ${shown(folder)}`;
     // The list's own place is checked here, so a list whose entries are never read checks it too.
-    new Placed(root, of, named).allowed();
-    const list = new Placed(root, of, { at: root });
+    new Placed(root, of, named, false).allowed();
+    const list = new Placed(root, of, { at: root }, false);
     const read = list.within(() => {
-        const at = openedOrThrown(found(root, folder, shown(folder)));
+        const at = openedOrThrown(found(root, folder, shown(folder), false));
         if (at.path === undefined)
             return undefined;
         if (at.entry !== 'folder')
@@ -183,7 +188,7 @@ export function listed(root, folder, suffix, named) {
  */
 export function readBytes(file, limit) {
     const { root, rel, kind, name } = file;
-    const at = openedOrThrown(found(root, rel, name));
+    const at = openedOrThrown(found(root, rel, name, file.chosen));
     if (at.path === undefined)
         throw refused(notFound(root, name));
     if (at.entry !== 'file')
@@ -229,7 +234,7 @@ async function* walked(root, rel, real, suffix, folder) {
         if (entry === 'folder')
             yield* walked(root, joined(rel, name), path, suffix, folder);
         if (entry !== 'folder' && name.endsWith(suffix)) {
-            yield handle(root, joined(rel, name), 'plain', at === undefined ? {} : { at });
+            yield handle(root, joined(rel, name), 'walked', at === undefined ? {} : { at });
         }
     }
 }
@@ -241,13 +246,18 @@ class Placed {
     #root;
     #of;
     #as;
+    #chosen;
     #at;
-    /** `of` names what is placed for the DECLARATION of a wrong place, such as "the file x.json". */
-    constructor(root, of, { at, as }) {
+    /**
+     * `of` names what is placed for the DECLARATION of a wrong place, such as "the file x.json";
+     * `chosen` says whether the caller chose the path, which sorts its system errors (decision 94).
+     */
+    constructor(root, of, { at, as }, chosen) {
         this.#root = root;
         this.#of = of;
         this.#at = at;
         this.#as = as;
+        this.#chosen = chosen;
     }
     at() {
         return this.#at;
@@ -270,15 +280,24 @@ class Placed {
         throw this.placed(error);
     }
     // An issue that already stands somewhere, such as at the root, keeps its place, and so does a
-    // bug, which stands at no place.
+    // bug, which stands at no place. A system error is said anew from its cause, the path relative
+    // to the root, so a handler that takes the refusal reads no path of a root (decision 97).
     placed(error) {
         const at = this.#at;
-        if (error instanceof Refused === false || at === undefined)
+        if (error instanceof Refused === false)
             return error;
-        const placed = (issue) => (isPath(at) ? atField(issue, at) : atRoot(issue, at));
+        const failed = pathErrorOf(error);
+        const own = (issue) => failed !== undefined && issue.code === SYSTEM_REFUSED
+            ? systemIssue(failed, this.#root, this.#chosen)
+            : issue;
+        const placed = (issue) => {
+            if (issue.path !== undefined || at === undefined)
+                return issue;
+            return isPath(at) ? atField(issue, at) : atRoot(issue, at);
+        };
         // A bug of the tool, such as a stored kind it does not list, is no refusal of the file.
         const ofFile = (issue) => issue.path === undefined && kindOfIssue(issue) !== 'bug';
-        const issues = error.issues.map(issue => (ofFile(issue) ? placed(issue) : issue));
+        const issues = error.issues.map(issue => (ofFile(issue) ? placed(own(issue)) : issue));
         const [first, ...rest] = issues;
         if (first === undefined)
             return error;
@@ -300,6 +319,7 @@ class Placed {
         throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
     }
 }
+const SYSTEM_REFUSED = factsOf(systemRefused).code;
 const joined = (rel, name) => (rel === '.' ? name : `${rel}/${name}`);
 const refused = (issue) => refusedWith([issue], NOTHING_CHANGED);
 // A Zod schema checks a value; a stored kind has no safeParse and reads the text itself.

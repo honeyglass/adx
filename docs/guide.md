@@ -679,7 +679,7 @@ hello greet --lang de --home /tmp/h
 
 The reason: many agents run each command in a new shell, and a variable does not survive from one shell call to the next. Without the option, a named command followed word for word would land in the real data.
 
-A folder named by the variable or the option must exist, as an absolute path or with `~`. An empty value, a relative path, a file and a missing folder are refused with `ROOT_NOT_FOUND`, kind `ask`. adx never falls back to `~/.hello`.
+A folder named by the variable or the option must exist, as an absolute path or with `~`. An empty value, a relative path, a file and a missing folder are refused with `ROOT_NOT_FOUND`, kind `ask`, a folder the system refuses, such as one below a folder without the right to enter, with `SYSTEM_REFUSED`, kind `ask`. Both stand at the root, so their `path` is `home`. adx never falls back to `~/.hello`.
 
 ```console
 $ HELLO_HOME= hello friends add --name | jq -r '.issues[0].code'
@@ -1330,7 +1330,7 @@ const add = effect({
 
 `render` is your own function: it answers the Markdown text of a note. Before your plan runs, adx checks the target: the path stays inside the root, and no folder stands where the file goes. Missing parent folders are created with the file.
 
-A second `notes add` to the same file is refused with `ALREADY_EXISTS`, as in `hello`. The issue stands at the field that named the file, so its `path` is `file`, and its message names the word: "The note ideas/q3.md exists and holds other bytes". A read of the file inside the handler stands there too. A path that leaves the folder, such as `--file ../.ssh/config`, is refused with `PATH_OUTSIDE`. A link already standing at the target counts as a file that exists, wherever it leads: `ALREADY_EXISTS` without `--replace`, and with it the write replaces the link itself. adx never writes through a link.
+A second `notes add` to the same file is refused with `ALREADY_EXISTS`, as in `hello`. The issue stands at the field that named the file, so its `path` is `file`, and its message names the word: "The note ideas/q3.md exists and holds other bytes". A read of the file inside the handler stands there too. A path that leaves the folder, such as `--file ../.ssh/config`, is refused with `PATH_OUTSIDE`. An absolute path is taken when its real place lies inside the folder, such as `--file ~/notes/ideas/q3.md`; the way into the folder is found by its real place, every link on it followed, so a link that leads out is outside too, and below the folder no link is followed, as for a relative path. A link already standing at the target counts as a file that exists, wherever it leads: `ALREADY_EXISTS` without `--replace`, and with it the write replaces the link itself. adx never writes through a link.
 
 `notes append` exists to change a file, so it uses `files.update`:
 
@@ -1354,6 +1354,38 @@ $ notes append --file ideas/q3.md --text='- ship gift cards' --dry-run | jq -c '
 
 `outFile`, `inFile` and `home.file(...)` answer one type, `File`. So any file handle can be read with a limit, and staged.
 
+**A file the person names anywhere.** `notes take` stores a Markdown file the person names, wherever it lies below the home folder. A second root holds such files, and `readOnly: true` says that notes only reads them:
+
+```ts
+const named = root('files', envDir('NOTES_FILES', '~'), {
+  does: 'holds the files the person names, which notes only reads',
+  readOnly: true,
+});
+```
+
+```ts
+const take = effect({
+  does: 'stores a Markdown file the person names as a note',
+  input: z.object({
+    from: inFile(named, { as: 'file' }).describe('the file to take, such as ~/Downloads/q3.md'),
+    file: outFile(home, { as: 'note' }).describe('where the note goes'),
+  }),
+  example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
+  plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
+});
+```
+
+The shell turns `~/Downloads/q3.md` into an absolute path, and its real place lies inside the root, so it is taken. A path outside the root, such as `/etc/hosts`, is `PATH_OUTSIDE`; the person moves the root with `--files` or `NOTES_FILES`:
+
+```console
+$ notes take --from ~/Downloads/q3.md --file ideas/q3.md | jq -c '.result | {file, replaces}'
+{"file":"ideas/q3.md","replaces":false}
+$ notes take --from /etc/hosts --file ideas/hosts.md | jq -c '.issues[0] | {code, path}'
+{"code":"PATH_OUTSIDE","path":"from"}
+```
+
+adx stages no write into a root that only reads, by any way: a `files.write` or `files.update` of one of its files is a `DECLARATION` bug of the tool, and an `outFile` of it is a `DECLARATION` error at startup. A path the caller chose that the system refuses, for a missing right, a missing folder or a read-only place, is `PATH_REFUSED`, kind `fix`: another path can help. Its message names the path relative to its root, such as "open of Downloads/q3.md failed with EACCES".
+
 **Several files.** Every file staged in one `plan` is written with the others, all or none. The command `add-indexed` stores the note and keeps an index, a file of the tool's own. No field names the index, so its `at` is the root, `{ at: home, as: 'index' }`: a refusal of it stands at `home`, as an issue at a root does, with the folder at the end of its message. The index is created by the first note and updated by the later ones, because `update` never creates a file. `indexWith` is your own function: it answers the index text with the line of the note.
 
 ```ts
@@ -1371,7 +1403,7 @@ plan: async (note, { files }) => {
 The table of `notes` lists both commands. `add` is a command, so it cannot be a group as well: the second command is one word, `add-indexed`. A key with a dash stands in quotes:
 
 ```ts
-commands: { add, 'add-indexed': addIndexed, append, show },
+commands: { add, 'add-indexed': addIndexed, append, show, take },
 ```
 
 adx writes every file whole beside its place, then renames them one after another. A crash or a full disk never leaves half a note. Two renames are not one atomic step, so if a later rename fails, `state` names the files already moved:
@@ -1390,7 +1422,7 @@ $ notes add --file ideas/q5.md --title Q5 --text='- tbd' | jq -c '.kind, .state,
 "SYSTEM_REFUSED"
 ```
 
-The kind is `ask`: a full disk or a missing right is for the person to fix, not for the agent to retry.
+The kind is `ask`: a full disk is for the person to fix, not for the agent to retry. A missing right on the file the caller named is `PATH_REFUSED`, kind `fix`, as above.
 
 ### Input that has parts
 
@@ -1703,10 +1735,10 @@ $ node --test
 
 **`invoke`** runs one command without argv or stdout, and answers the same object the tool prints. It is a method of the command handle, so its input is typed: `tickets.invoke({ projekt: 'checkout-web' })` does not compile. A command runs as part of its tool, so the test file imports the tool as well. Use it for the cases that only you know, such as a busy server. Its options take the samples, and `dryRun` and `replace` for the two options of an effect.
 
-**A tool with a data folder** names a `seed`: a folder with the files the tool should find. The kit copies it into the scratch folder of every probe. This tool also names a `skill`, so the samples name its `SKILL.md` as `skillFile`:
+**A tool with a data folder** names a `seed`: one folder per root, by the root's name, with the files the tool should find there, such as `{ home: 'tests/seed/home', files: 'tests/seed/files' }`. The kit copies each into the folder of its root in the scratch folder of every probe; the seed of a marker or `cwd` root goes into the working directory the kit makes. A root without a seed starts empty. A name that is no root of the tool does not compile, and is refused before a probe runs, for a command line too. This tool also names a `skill`, so the samples name its `SKILL.md` as `skillFile`:
 
 ```ts
-const samples = { seed: 'test/seed', skillFile: 'SKILL.md' }; // the seed holds the friend ada
+const samples = { seed: { home: 'test/seed' }, skillFile: 'SKILL.md' }; // the seed holds the friend ada
 
 test('hello keeps the agent rules', t => conformance(t, hello, samples));
 
@@ -1740,7 +1772,7 @@ test('the input can come through stdin', async () => {
 - `tty` says whether stdout is a terminal. `true` answers text. The default is `false`, so JSON.
 - `stdin` is the text the call reads. The default is `null`: nothing is piped in.
 - `cwd` is the working directory. The default is a fresh scratch folder.
-- The data folder is a scratch folder with the seed copied in, as in every probe.
+- The data folder is a scratch folder with the seed of its root copied in, as in every probe.
 - `run` starts no program, so many calls cost little. It does not show what only the process does. `conformance` with a command line stays the test of the real program.
 
 Four more checks run when the tool has their subject:
@@ -1775,7 +1807,7 @@ Context discipline       not probed   no read without an output schema answered
 It answers one line per Agent DX rule, in the order of the README: text at a terminal, as above, and JSON when piped, as a tool of adx answers. `report` only reports and exits 0. `adxcheck run` refuses instead: any rule a probe broke is a refusal with exit 1, `RULE_NOT_MET`, one issue per broken rule, its message beginning with the call that showed it. The command of the issue runs `adxcheck run` again, never the call itself, which would run the real tool. With every probed rule met, `run` answers the same lines and exits 0. `adxcheck` alone, or with `--help`, says what it takes.
 
 - `--env NAME=value`, once per variable: the variables of the program. It sees no other variable of yours.
-- `--seed <folder>`: the files the data folder holds in every probe, as `seed` in the samples.
+- `--seed ROOT=folder`, once per root: the files the folder of that root holds in every probe, as `seed` in the samples. A root the program does not have is refused before a probe runs.
 - `--skill-file <path>`: the repository's `SKILL.md`, as `skillFile` in the samples. Without it, the line of a tool that names a skill reads "not probed", with "pass --skill-file". adxcheck never reads your own home.
 - `--output text` or `--output json`: forces the form, as on every tool.
 - `--` comes before the command line of the tool.
@@ -1873,7 +1905,7 @@ return files.write(file, names, { mode: 0o644 });
 - A `files.write` whose bytes equal the existing file writes nothing and answers `replaces: false` and `unchanged: true`. So does a `files.update` whose function answers the text the file holds.
 - A write that writes nothing sets no mode either, also when its `mode` differs from the mode of the file.
 - adx follows no link below the folder of a root. Each part of a path is taken as it stands: a folder on the way must be a folder, and a link, a file or a special file there is `NOT_A_FOLDER`, also a link that leads to a folder inside the root or nowhere. A link at the target of a `files.write` counts as a file that exists, also one that leads nowhere or out of the root: without `--replace` it is `ALREADY_EXISTS`, and with it the write replaces the link itself, never the file it leads to. A read and `files.update` refuse a link, a folder or a special file (a pipe, a socket, a device) with `NOT_A_FILE`. The folder of the root itself is found by its real place, so the root may be a link.
-- `root.list(folder, suffix, { at, as })` names every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a link, a special file. The read of one that is no regular file is refused with `NOT_A_FILE`, so a broken entry is never left out without a word. `at` and `as` are those of `root.file` for every entry: a list a field asks for, such as the profiles of `--profile`, says `{ at: 'profile', as: 'profile' }`, a list no field asks for `{ at: home, as: 'friend' }`. A missing folder is an empty list; a file, a link or a special file at the place of the folder, or on its way, is `NOT_A_FOLDER` at the root, since no field names the folder of a list, and so is a system error of that folder. A refusal of the root itself stands at the root too, whatever used it, a file, a list or a path field: a folder of the root that is no folder, `NOT_A_FOLDER`, and a folder the call cannot find, such as a marker found nowhere, `ROOT_NOT_FOUND` without a folder in its message. Another value of a field cannot help there, so no list of a field attaches.
+- `root.list(folder, suffix, { at, as })` names every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a link, a special file. The read of one that is no regular file is refused with `NOT_A_FILE`, so a broken entry is never left out without a word. `at` and `as` are those of `root.file` for every entry: a list a field asks for, such as the profiles of `--profile`, says `{ at: 'profile', as: 'profile' }`, a list no field asks for `{ at: home, as: 'friend' }`. A missing folder is an empty list; a file, a link or a special file at the place of the folder, or on its way, is `NOT_A_FOLDER` at the root, since no field names the folder of a list, and so is a system error of that folder. A refusal of the root itself stands at the root too, whatever used it, a file, a list or a path field, and at the start of a call: a folder of the root that is no folder, `NOT_A_FOLDER`, a folder the call cannot find, such as a marker found nowhere, `ROOT_NOT_FOUND` without a folder in its message, and a system error of the folder of the root or of the way to it, `SYSTEM_REFUSED`. Another value of a field cannot help there, so no list of a field attaches.
 - A real run in which every file is unchanged still answers `applied: true`, because the files are in the wanted state afterwards. `unchanged` stands per file, and `applied` for the whole call.
 - `files.write` and `files.update` answer `{ file, bytes, replaces }`. When the file replaces one, adx adds `changes`:
 
@@ -1900,7 +1932,7 @@ plan: async ({ name, lang }, { files }) => {
 
 `tool schema` prints this list in every tool, each code with its kind and hint, and after it every code the tool makes with `code()`, raised or not.
 
-- `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `SCHEMA`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_FOLDER`, `ALREADY_EXISTS`, `URL_NOT_ALLOWED`
+- `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `SCHEMA`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_FOLDER`, `ALREADY_EXISTS`, `PATH_REFUSED`, `URL_NOT_ALLOWED`
 - `ask`: `ROOT_NOT_FOUND`, `ENV_MISSING`, `SYSTEM_REFUSED`, `ACCESS_REFUSED`, `REMOTE_REFUSED`, `NEWER_VERSION`, `STORED_INVALID`
 - `retry`: `NETWORK_FAILED`, `SERVER_BUSY`
 - `bug`: `DECLARATION`, `UNKNOWN_ERROR`
@@ -1914,7 +1946,7 @@ plan: async ({ name, lang }, { files }) => {
 - No connection, a timeout, or the status 408, 429, 502, 503 or 504: `NETWORK_FAILED` or `SERVER_BUSY`, kind `retry`.
 - The status 401 or 403, or the token variable is not set: `ACCESS_REFUSED` or `ENV_MISSING`, kind `ask`.
 - Any other status outside 2xx, or an answer that fails its schema: `REMOTE_REFUSED`, kind `ask`.
-- A system error on a path, such as a full disk: `SYSTEM_REFUSED`, kind `ask`.
+- A system error on a path, such as a full disk: `SYSTEM_REFUSED`, kind `ask`. At a path the caller chose, a path field or a folder below a `dir`, a missing right (`EACCES`, `EPERM`), a missing folder (`ENOENT`, `ENOTDIR`) or a read-only file system (`EROFS`) is `PATH_REFUSED`, kind `fix`, since another path can help; the list is the one of POSIX. Its message names the path relative to its root, and one at the folder of the root, or above it, stands at the root.
 - A `RefusalError` of `@honeyglass/utils` that is not adx's own: `UNKNOWN_ERROR`, with the kind it carries, its reason as the message and its next as the hint.
 - Any other thrown error: `UNKNOWN_ERROR`, kind `bug`.
 - An error no call awaits, such as a timer that throws or a promise rejected while nobody awaits it (also one awaited too late): `UNKNOWN_ERROR`, kind `bug`, exit 2. Before the answer it is the answer; after it, it goes to stderr only, so stdout stays one JSON document. The first such error ends the program.
@@ -1980,7 +2012,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **Two input types to keep apart.** `example: { dir: '.' }` is a string, while `run` gets a `Dir`. A field with a default is optional in `example` and present in `run`.
 - **Two tools in one process share their codes.** Every `code()` lands in one list per process, and `schema` prints it all. A test that builds two tools in one file sees the codes of the other in each, and "Hints that run" can name a code of the other tool as never raised. A code name made with two kinds or hints, or named like one of adx's, is a `DECLARATION` error at startup, in every tool of the process. A program runs one tool, so its list is its own.
 - **A named source without `Source` reports a typo in `needs` far from it.** A source written in `values`, and a named source typed with `Source<...>`, report the typo at the source. A named source with a parameter type of its own reports it at the `values` line that uses the source, in about ten lines and without a suggestion.
-- **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `does`, a path field without `as`, a file of `root.file()` or a list of `root.list()` without `at` or `as` (at the call that makes it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `look`, a command left out of `commands`, and a fake route that does not match the path in `api.get`.
+- **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `does`, a path field without `as`, a file of `root.file()` or a list of `root.list()` without `at` or `as` (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `look`, a command left out of `commands`, and a fake route that does not match the path in `api.get`.
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for format 1.
 - **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.
 - **A switch cannot be set to false by an option.** A boolean field with the default `true` is switched off through `--json` only.
