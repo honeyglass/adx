@@ -87,6 +87,17 @@ export declare function checked<T>(work: () => T): T;
  */
 export declare function chosenRel(root: Root, rel: string, write: boolean): string;
 /**
+ * A write follows no link at its end, whatever field named the file (decision 92), so the path
+ * as the caller wrote it is walked again as a write, at the write.
+ *
+ * @param root - the root of the path
+ * @param rel - the path as the caller wrote it
+ * @param name - the path as a message names it
+ * @returns PATH_OUTSIDE when that way does not lead into the root, else undefined
+ * @throws a refusal of a system error on the way
+ */
+export declare function writeIssue(root: Root, rel: string, name: string): Issue<never> | undefined;
+/**
  * @param rel - a path relative to its root
  * @returns the path cleaned, `.` and empty parts left out and `..` taken back, or the path as
  * written when it leaves its root, so its issue names it

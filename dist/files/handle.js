@@ -17,7 +17,7 @@
  */
 import { readRefusal, shown, trySync$ } from '@honeyglass/utils/ts';
 import { aboutFile, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, kindOfIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from "../core/index.js";
-import { checked, chosenRel, cleaned, found, noFile, noFolder, notFound, openedOrThrown, } from "./paths.js";
+import { checked, chosenRel, cleaned, found, noFile, noFolder, notFound, openedOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
 import { systemIssue } from "./system.js";
 // A root is the one place that is no list.
@@ -27,16 +27,30 @@ export class Handle {
     rel;
     kind;
     #named;
+    /** The path as the caller wrote it, which a write walks again (decision 92). */
+    #given;
     constructor(root, rel, kind, named) {
         this.root = root;
+        this.#given = rel;
         this.rel = cleaned(kind === 'plain' ? rel : chosenRel(root, rel, kind === 'out'));
         this.kind = kind;
-        this.#named = new Placed(root, `the file ${shown(this.rel)}`, named, this.chosen);
+        this.#named = new Placed(root, `the file ${shown(this.rel)}`, named, this.chosen, this.rel);
         shownAs(this);
     }
     /** Whether the caller chose the path, by a field of the input or a folder above it. */
     get chosen() {
         return this.kind !== 'plain';
+    }
+    /**
+     * A write follows no link at its end, whatever field named the file: an inFile follows its
+     * last link to read, and a write of it must not.
+     *
+     * @returns PATH_OUTSIDE when the path as written ends in a link outside the root, else undefined
+     */
+    writeIssue() {
+        if (this.chosen === false)
+            return undefined;
+        return writeIssue(this.root, this.#given, this.#named.name(cleaned(this.#given)));
     }
     /** The file as a message names it, such as "The CV cvs/jane.json", or by its path alone. */
     get name() {
@@ -116,7 +130,7 @@ export class Tree {
     constructor(root, rel, named) {
         this.root = root;
         this.rel = cleaned(chosenRel(root, rel, false));
-        this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named, true);
+        this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named, true, this.rel);
         shownAs(this);
     }
     /** The folder as a message names it. */
@@ -160,8 +174,8 @@ export const tree = (root, rel, named) => new Tree(root, rel, named);
 export function listed(root, folder, suffix, named) {
     const of = `the list ${shown(folder)}`;
     // The list's own place is checked here, so a list whose entries are never read checks it too.
-    new Placed(root, of, named, false).allowed();
-    const list = new Placed(root, of, { at: root }, false);
+    new Placed(root, of, named, false, undefined).allowed();
+    const list = new Placed(root, of, { at: root }, false, undefined);
     const read = list.within(() => {
         const at = openedOrThrown(found(root, folder, shown(folder), false));
         if (at.path === undefined)
@@ -247,17 +261,20 @@ class Placed {
     #of;
     #as;
     #chosen;
+    #written;
     #at;
     /**
      * `of` names what is placed for the DECLARATION of a wrong place, such as "the file x.json";
-     * `chosen` says whether the caller chose the path, which sorts its system errors (decision 94).
+     * `chosen` says whether the caller chose the path, which sorts its system errors (decision 94);
+     * `written` is the path as the handle names it, which a system error outside the root names.
      */
-    constructor(root, of, { at, as }, chosen) {
+    constructor(root, of, { at, as }, chosen, written) {
         this.#root = root;
         this.#of = of;
         this.#at = at;
         this.#as = as;
         this.#chosen = chosen;
+        this.#written = written;
     }
     at() {
         return this.#at;
@@ -292,7 +309,7 @@ class Placed {
         const own = (issue) => {
             if (failed === undefined || issue.code !== SYSTEM_REFUSED)
                 return issue;
-            const said = systemIssue(failed, this.#root, this.#chosen);
+            const said = systemIssue(failed, this.#root, this.#chosen, this.#written);
             resaid.push(said);
             return said;
         };

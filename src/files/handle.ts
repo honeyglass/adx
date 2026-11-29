@@ -49,6 +49,7 @@ import {
   noFolder,
   notFound,
   openedOrThrown,
+  writeIssue,
 } from './paths.ts';
 import { located } from './located.ts';
 import { systemIssue } from './system.ts';
@@ -77,18 +78,32 @@ export class Handle implements File {
   readonly rel: string;
   readonly kind: Kind;
   readonly #named: Placed;
+  /** The path as the caller wrote it, which a write walks again (decision 92). */
+  readonly #given: string;
 
   constructor(root: Root, rel: string, kind: Kind, named: Named) {
     this.root = root;
+    this.#given = rel;
     this.rel = cleaned(kind === 'plain' ? rel : chosenRel(root, rel, kind === 'out'));
     this.kind = kind;
-    this.#named = new Placed(root, `the file ${shown(this.rel)}`, named, this.chosen);
+    this.#named = new Placed(root, `the file ${shown(this.rel)}`, named, this.chosen, this.rel);
     shownAs(this);
   }
 
   /** Whether the caller chose the path, by a field of the input or a folder above it. */
   get chosen() {
     return this.kind !== 'plain';
+  }
+
+  /**
+   * A write follows no link at its end, whatever field named the file: an inFile follows its
+   * last link to read, and a write of it must not.
+   *
+   * @returns PATH_OUTSIDE when the path as written ends in a link outside the root, else undefined
+   */
+  writeIssue() {
+    if (this.chosen === false) return undefined;
+    return writeIssue(this.root, this.#given, this.#named.name(cleaned(this.#given)));
   }
 
   /** The file as a message names it, such as "The CV cvs/jane.json", or by its path alone. */
@@ -180,7 +195,7 @@ export class Tree implements Dir {
   constructor(root: Root, rel: string, named: Named) {
     this.root = root;
     this.rel = cleaned(chosenRel(root, rel, false));
-    this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named, true);
+    this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named, true, this.rel);
     shownAs(this);
   }
 
@@ -233,8 +248,8 @@ export const tree = (root: Root, rel: string, named: Named) => new Tree(root, re
 export function listed(root: Root, folder: string, suffix: string, named: Named) {
   const of = `the list ${shown(folder)}`;
   // The list's own place is checked here, so a list whose entries are never read checks it too.
-  new Placed(root, of, named, false).allowed();
-  const list = new Placed(root, of, { at: root }, false);
+  new Placed(root, of, named, false, undefined).allowed();
+  const list = new Placed(root, of, { at: root }, false, undefined);
   const read = list.within(() => {
     const at = openedOrThrown(found(root, folder, shown(folder), false));
     if (at.path === undefined) return undefined;
@@ -324,18 +339,27 @@ class Placed {
   readonly #of: string;
   readonly #as: string | undefined;
   readonly #chosen: boolean;
+  readonly #written: string | undefined;
   #at: Place | undefined;
 
   /**
    * `of` names what is placed for the DECLARATION of a wrong place, such as "the file x.json";
-   * `chosen` says whether the caller chose the path, which sorts its system errors (decision 94).
+   * `chosen` says whether the caller chose the path, which sorts its system errors (decision 94);
+   * `written` is the path as the handle names it, which a system error outside the root names.
    */
-  constructor(root: Root, of: string, { at, as }: Named, chosen: boolean) {
+  constructor(
+    root: Root,
+    of: string,
+    { at, as }: Named,
+    chosen: boolean,
+    written: string | undefined,
+  ) {
     this.#root = root;
     this.#of = of;
     this.#at = at;
     this.#as = as;
     this.#chosen = chosen;
+    this.#written = written;
   }
 
   at() {
@@ -373,7 +397,7 @@ class Placed {
     const resaid: Issue[] = [];
     const own = (issue: Issue) => {
       if (failed === undefined || issue.code !== SYSTEM_REFUSED) return issue;
-      const said = systemIssue(failed, this.#root, this.#chosen);
+      const said = systemIssue(failed, this.#root, this.#chosen, this.#written);
       resaid.push(said);
       return said;
     };

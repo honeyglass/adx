@@ -10,7 +10,7 @@
  * answer is written. The caller's own absolute path that leads nowhere inside the root stands as
  * the caller wrote it.
  *
- * @example const issue = systemIssue(pathErrorOf(error), home, true);
+ * @example const issue = systemIssue(pathErrorOf(error), home, true, '/Users/ada/notes/a.md');
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import { atRoot, pathRefused, systemRefused } from "../core/index.js";
@@ -26,9 +26,11 @@ const CHOSEN_ERRORS = new Set(['EACCES', 'EPERM', 'ENOENT', 'ENOTDIR', 'EROFS'])
  * @param error - the system error, with the path it met
  * @param root - the root of the file or folder in use
  * @param chosen - whether the caller chose the path, by a path field or a folder below it
+ * @param written - the path as the handle names it: a path outside the root stays as the caller
+ * wrote it, since the disk names it by the real place the way reached
  * @returns the issue, at the root when the error met the folder of the root or one above it
  */
-export function systemIssue(error, root, chosen) {
+export function systemIssue(error, root, chosen, written) {
     const where = whereIn(root, error.path);
     const failed = (what) => `${error.syscall} of ${what} failed with ${error.code}`;
     if (where.at === 'root') {
@@ -38,7 +40,7 @@ export function systemIssue(error, root, chosen) {
         return atRoot(systemRefused.issue(failed(`a folder above the root ${root.name}`)), root);
     }
     const code = chosen && CHOSEN_ERRORS.has(error.code) ? pathRefused : systemRefused;
-    return code.issue(failed(shown(where.at === 'below' ? where.rel : error.path)));
+    return code.issue(failed(shown(where.at === 'below' ? where.rel : (written ?? error.path))));
 }
 // The real folder first, since the disk names a path by it; then the folder as the call has it,
 // for a root that is not there yet. A root that cannot be found holds no path.

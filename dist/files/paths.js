@@ -7,6 +7,7 @@
  * notFound, noFile, noFolder: the issue of a file that is not there, and of an entry that is not
  * the kind a use takes, saying what it is.
  * cleaned, chosenRel: a path as adx shows it, relative to its root, an absolute one too.
+ * writeIssue: the refusal of a write whose path, as written, ends in a link outside its root.
  * openedOrThrown: a result, or its issue thrown as a refusal.
  * checked: a read of the disk, its system error answered as a refusal.
  *
@@ -21,7 +22,7 @@
  * @example const at = openedOrThrown(found(home, 'friends/ada.json', 'The friend friends/ada.json'));
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, fileNotFound, Issue, notAFile, notAFolder, NOTHING_CHANGED, pathOutside, Refused, refusedOf, refusedWith, schemaFailed, } from "../core/index.js";
+import { atRoot, fileNotFound, Issue, notAFile, notAFolder, NOTHING_CHANGED, pathOutside, Refused, refusedOf, refusedWith, schemaFailed, systemRefused, } from "../core/index.js";
 import { NAME_BYTES } from "./limits.js";
 import { located, running } from "./located.js";
 /**
@@ -35,6 +36,8 @@ import { located, running } from "./located.js";
 export function found(root, rel, name, chosen) {
     return checked(() => {
         const parts = partsIn(root, rel, chosen, false);
+        if (parts === LOOPED)
+            return looped(name);
         if (parts === undefined)
             return outside(root, name);
         const long = tooLong(name, parts);
@@ -70,6 +73,8 @@ export function found(root, rel, name, chosen) {
 export function target(root, rel, name, chosen) {
     return checked(() => {
         const parts = partsIn(root, rel, chosen, true);
+        if (parts === LOOPED)
+            return looped(name);
         if (parts === undefined)
             return outside(root, name);
         if (parts.length === 0)
@@ -212,9 +217,29 @@ export function chosenRel(root, rel, write) {
     if (call === undefined || call.disk.isAbsolute(rel) === false)
         return rel;
     const parts = trySync$(() => partsIn(root, rel, true, write));
-    if (parts.error !== null || parts.data === undefined)
+    if (parts.error !== null || parts.data === undefined || parts.data === LOOPED)
         return rel;
     return parts.data.join('/') || '.';
+}
+/**
+ * A write follows no link at its end, whatever field named the file (decision 92), so the path
+ * as the caller wrote it is walked again as a write, at the write.
+ *
+ * @param root - the root of the path
+ * @param rel - the path as the caller wrote it
+ * @param name - the path as a message names it
+ * @returns PATH_OUTSIDE when that way does not lead into the root, else undefined
+ * @throws a refusal of a system error on the way
+ */
+export function writeIssue(root, rel, name) {
+    return checked(() => {
+        if (located().disk.isAbsolute(rel) === false)
+            return undefined;
+        const parts = partsIn(root, rel, true, true);
+        if (parts === LOOPED)
+            return looped(name);
+        return parts === undefined ? outside(root, name) : undefined;
+    });
 }
 /**
  * Below the folder of the root no part is followed, as for a relative path (decision 92). An
@@ -242,29 +267,40 @@ function partsIn(root, rel, chosen, write) {
     return wayIn(rel, base, write);
 }
 /**
+ * The most links the walk into a root follows: SYMLOOP_MAX of POSIX, `<limits.h>`, a definition.
+ * Systems set it themselves, 32 on macOS and 40 on Linux; the walk takes the smaller, so it never
+ * takes a way that one of them refuses.
+ */
+const SYMLOOP_MAX = 32;
+/** A way that follows more links than SYMLOOP_MAX, as the system says ELOOP. */
+const LOOPED = Symbol('looped');
+const looped = (name) => systemRefused.issue(`${name} leads through more than ${SYMLOOP_MAX} links`);
+/**
  * The way in is walked one part at a time from `/`, as the system resolves a path: a folder goes
  * on, `..` goes up to the parent of the real folder reached, and a link is replaced by the path it
  * holds, read against its folder. The first folder reached inside the real folder of the root
  * ends the walk: from there every part is taken as it stands, the parts a link held included, so
  * no link below the root is followed. A write follows no link at its end (decision 92): that link
- * stands outside the root, where nothing is written. Each link is resolved by the system first,
- * so a loop fails with the system's own error, and the walk ends.
+ * stands outside the root, where nothing is written. The walk counts the links it follows, never
+ * resolves one whole, and takes each part once: the parts wait on a stack, the last on top, and a
+ * link puts the parts it holds on top.
  *
  * @param rel - an absolute path
  * @param base - the real folder of the root
  * @param write - whether the path is the target of a write
- * @returns its parts below the root, or undefined for a way that does not enter it
+ * @returns its parts below the root, LOOPED, or undefined for a way that does not enter it
  */
 function wayIn(rel, base, write) {
     const { disk } = located();
-    const rest = rel.split('/');
+    const rest = rel.split('/').reverse();
     let at = '/';
+    let links = 0;
     for (;;) {
         if (disk.within(at, base)) {
-            const below = [disk.relative(base, at), ...rest];
+            const below = [disk.relative(base, at), ...rest.reverse()];
             return partsOf(below.filter(name => name !== '').join('/'));
         }
-        const name = rest.shift();
+        const name = rest.pop();
         if (name === undefined)
             return undefined;
         if (name === '' || name === '.')
@@ -284,12 +320,13 @@ function wayIn(rel, base, write) {
         }
         if (write && rest.every(part => part === '' || part === '.'))
             return undefined;
-        if (disk.real(next) === undefined)
-            return undefined;
+        links += 1;
+        if (links > SYMLOOP_MAX)
+            return LOOPED;
         const held = disk.readLink(next);
         if (disk.isAbsolute(held))
             at = '/';
-        rest.unshift(...held.split('/'));
+        rest.push(...held.split('/').reverse());
     }
 }
 // Every link followed in the part of the path that stands; the rest as written below it.

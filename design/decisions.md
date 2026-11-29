@@ -858,6 +858,10 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
     - A path field takes an absolute path whose real place lies inside its root; today it takes a
       relative one only. A path outside is `PATH_OUTSIDE`. The person moves the root by its option
       or its variable (13, 28).
+    - "Lies inside its root" means the way into the root, as the lines below say: the path leads
+      into the root link by link, and from the folder of the root on no link is followed; a path
+      whose real place lies inside by a link below the root is refused (the coordinator,
+      2026-11-29).
     - Links are followed only on the way into the root; below the folder of the root no link is
       followed, as for a relative path (92). So a link below the root to a place outside is
       `NOT_A_FOLDER`, not `PATH_OUTSIDE`; both refuse (the coordinator, 2026-11-29).

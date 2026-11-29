@@ -12,7 +12,7 @@
  * @example const issues = new Located(spec, surroundings, { home: '/tmp/h' }, ['name']).issues();
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, declaration, entered, inFolder, kindOfIssue, nameIssue, NOTHING_CHANGED, pathErrorOf, refusedWith, rootNotFound, rootOf, systemRefused, UNKNOWN_STATE, valueOf, } from "../core/index.js";
+import { atRoot, declaration, entered, inFolder, kindOfIssue, nameIssue, NOTHING_CHANGED, pathErrorOf, refusedWith, rootNotFound, saidAnew, rootOf, schemaFailed, systemRefused, UNKNOWN_STATE, valueOf, } from "../core/index.js";
 import { followsCwd, placeOf } from "./roots.js";
 /**
  * @param call - the roots of the call
@@ -64,7 +64,7 @@ export class Located {
             return where;
         // A root is found before any file is written, so nothing was changed yet.
         const placed = kindOfIssue(where) === 'bug' ? where : atRoot(where, root);
-        throw refusedWith([placed], NOTHING_CHANGED);
+        throw refusedWith([placed], NOTHING_CHANGED, systemCauses.get(where));
     }
     /**
      * A moved folder is checked before the call runs, so a wrong one never stands in a step; a
@@ -72,14 +72,18 @@ export class Located {
      * of a root itself stands at the root (decision 97), here as at its use.
      *
      * @returns one issue at the root per root the call moved to a folder that is not there,
-     * ROOT_NOT_FOUND, or whose folder the system refuses, SYSTEM_REFUSED
+     * ROOT_NOT_FOUND, or whose folder the system refuses, SYSTEM_REFUSED; and SCHEMA at the seed of
+     * a root a test seeded and the call moved, whatever moved it, since the kit filled the folder the
+     * root has unmoved
      */
     issues() {
+        const seeded = this.#around.seeded ?? [];
         return this.#movedRoots().flatMap(root => {
             const where = this.#whereOf(root);
+            const unseeded = seeded.includes(root.name) ? [unseededIssue(root)] : [];
             if ('folder' in where)
-                return [];
-            return [kindOfIssue(where) === 'bug' ? where : atRoot(where, root)];
+                return unseeded;
+            return [kindOfIssue(where) === 'bug' ? where : atRoot(where, root), ...unseeded];
         });
     }
     /**
@@ -212,6 +216,7 @@ export class Located {
         return this.disk.within(cwd, confined) ? confined : cwd;
     }
 }
+const unseededIssue = (root) => schemaFailed.at(['seed', root.name], `the root ${root.name} lies in a folder the call names, which the kit does not fill: seed that folder yourself`);
 /**
  * A system error on the way to the folder of a root, such as a folder above it without the right
  * to enter, is the person's to fix; the message names the folder the call named, or the working
@@ -226,8 +231,15 @@ function refusedBy(error, said) {
     const system = pathErrorOf(error);
     if (system === undefined)
         throw error;
-    return systemRefused.issue(said(system));
+    const issue = systemRefused.issue(said(system));
+    // The cause names no folder, since a handler can take this refusal at a marker; the error stays
+    // whole behind it, for the answer of a bug (decision 97).
+    const failure = `${system.syscall} failed with ${system.code}`;
+    systemCauses.set(issue, saidAnew(failure, system, error));
+    return issue;
 }
+/** The cause of each issue of a start check that says a system error, by the issue. */
+const systemCauses = new WeakMap();
 const failed = (error) => `${error.syscall} failed with ${error.code}`;
 /**
  * A marker and cwd follow the working directory, so their seed lies there; a root from envDir

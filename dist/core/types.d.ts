@@ -109,6 +109,8 @@ export type Surroundings = {
      * names.
      */
     readonly confined?: string;
+    /** The roots a test seeded, by name: a call that moves one finds no seed there. */
+    readonly seeded?: readonly string[];
 };
 export type Around = Surroundings & {
     readonly tokens: readonly Token[];

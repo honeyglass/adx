@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { Issue } from '../core/index.ts';
 import type { Dir, File, Path, Root, Stored } from '../core/index.ts';
 /**
  * What the field of a handle takes; `plain` is a handle the author made, which no field checks,
@@ -24,6 +25,13 @@ export declare class Handle implements File {
     constructor(root: Root, rel: string, kind: Kind, named: Named);
     /** Whether the caller chose the path, by a field of the input or a folder above it. */
     get chosen(): boolean;
+    /**
+     * A write follows no link at its end, whatever field named the file: an inFile follows its
+     * last link to read, and a write of it must not.
+     *
+     * @returns PATH_OUTSIDE when the path as written ends in a link outside the root, else undefined
+     */
+    writeIssue(): Issue<never> | undefined;
     /** The file as a message names it, such as "The CV cvs/jane.json", or by its path alone. */
     get name(): string;
     /** The file as a message names it by its word, or undefined for a file without one. */

@@ -368,11 +368,21 @@ test('a seed of a root the tool does not have is refused before a folder is made
     refusal('seed.work'),
   );
   assert.deepEqual(await readdir(cwd), []);
-  // nor a folder the test names by the variable of a root
-  await assert.rejects(
-    run(hello, ['add', '--name'], { env: { HELLO_HOME: cwd }, seed: { home: seed } }),
-    refusal('seed.home'),
-  );
+  // nor a folder the call names, by the variable of the root or by its option, in either form:
+  // the call refuses the seed of a root it moved
+  const calls: [string[], Parameters<typeof run>[2]][] = [
+    [['add', '--name'], { env: { HELLO_HOME: cwd }, seed: { home: seed } }],
+    [['add', '--name', '--home', cwd], { seed: { home: seed } }],
+    [['add', '--name', `--home=${cwd}`], { seed: { home: seed } }],
+  ];
+  for (const [argv, options] of calls) {
+    const moved = await answer(argv, options);
+    assert.deepEqual(
+      moved.issues?.map(i => [i.code, i.path]),
+      [['SCHEMA', 'seed.home']],
+      argv.join(' '),
+    );
+  }
   const moved = await add.invoke(
     { name: 'ada' },
     { env: { HELLO_HOME: cwd }, seed: { home: seed } },

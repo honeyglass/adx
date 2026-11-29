@@ -31,7 +31,7 @@ test('an absolute path into a root that is not there yet is taken, and one besid
   ]);
   // a system error below it is named relative to the folder the call has, which is not real yet
   const failed = { syscall: 'mkdir', code: 'EACCES', path: join(folder, 'new') };
-  const refused = await within(call, async () => systemIssue(failed, later, true));
+  const refused = await within(call, async () => systemIssue(failed, later, true, undefined));
   const { code, message } = issueAnswer(refused);
   assert.deepEqual([code, message], ['PATH_REFUSED', 'mkdir of new failed with EACCES']);
   assert.ok(inside !== undefined && inside instanceof Issue === false);

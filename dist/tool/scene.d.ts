@@ -7,7 +7,7 @@ import type { Shell } from './tool.ts';
  * @param work - the call in these surroundings
  * @returns what the work answers; its error is thrown again once the folders are removed
  * @throws a refusal SCHEMA at `seed` for a seed of a root the tool does not have, and for a seed
- * of a root the test moves, by a working directory or a variable, before a folder is made
+ * of a root that follows a working directory the test names, before a folder is made
  */
 export declare function inScratch<T>(shell: Shell, scene: Scene & {
     cwd?: string;

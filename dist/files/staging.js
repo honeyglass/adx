@@ -213,7 +213,7 @@ function foldsCase(folder) {
 }
 /**
  * Every write and update goes through here first, so no other way stages a file into a root that
- * only reads, nor a folder for one.
+ * only reads, nor a folder for one, nor a file through a link outside the root at its end.
  *
  * @throws a bug refusal, DECLARATION, for a file no root of adx made, and for a file of a root
  * that only reads
@@ -223,10 +223,14 @@ function handleOf(file) {
         const issue = declaration.issue('a write names a file that no root of adx made');
         throw refusedWith([issue], NOTHING_CHANGED);
     }
-    if (isReadOnly(file.root) === false)
-        return file;
-    const message = `the plan writes ${shown(file.rel)} into the root ${file.root.name}, which only reads`;
-    throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
+    if (isReadOnly(file.root)) {
+        const message = `the plan writes ${shown(file.rel)} into the root ${file.root.name}, which only reads`;
+        throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
+    }
+    const outside = file.writeIssue();
+    if (outside !== undefined)
+        throw refusedWith([outside], NOTHING_CHANGED);
+    return file;
 }
 // Each handle the input holds, at any depth, with its place: the field first.
 function* handlesIn(value, path) {
