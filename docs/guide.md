@@ -665,7 +665,7 @@ $ hello friends --home /tmp/h | jq -c '.issues[0] | {code, command}'
 {"code":"UNKNOWN_OPTION","command":"hello friends"}
 ```
 
-When the folder is not the default one, adx carries it into every command it names, in a next step and in an issue. It does so whether the variable or the option set it:
+When the folder is not the default one, adx carries it into every command it names, in a next step and in an issue, the tool called alone included. A command to a group called alone names none, since the group refuses the option. adx carries the folder whether the variable or the option set it:
 
 ```console
 $ HELLO_HOME=/tmp/h hello friends add --name eve --lang de | jq -r '.next[0].command'

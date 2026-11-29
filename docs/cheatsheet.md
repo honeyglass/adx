@@ -307,7 +307,7 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 
 - Moving it: with the variable (`HELLO_HOME`) or with the option of the root (`--home`). The option wins and cannot be switched off.
 - The tool called alone takes the option too. A group called alone, `schema` and `--version` answer the same in every folder, so they refuse it: `UNKNOWN_OPTION`, "leave it out".
-- adx carries the folder into every command it names in `next` or in an issue, as soon as it is not the default one.
+- adx carries the folder into every command it names in `next` or in an issue, the tool called alone included, as soon as it is not the default one. A command to a group called alone names none, since the group refuses the option.
 - A folder from the variable or the option must exist. An empty value, a relative path, a file or a missing folder: `ROOT_NOT_FOUND`, kind `ask`. adx never falls back to the default.
 - The default folder may be missing. A read command and a dry run create nothing. The first real write creates it.
 - Modes: `0700` for folders, `0600` for files. A replaced file keeps its mode.

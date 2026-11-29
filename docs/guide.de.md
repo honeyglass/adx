@@ -665,7 +665,7 @@ $ hello friends --home /tmp/h | jq -c '.issues[0] | {code, command}'
 {"code":"UNKNOWN_OPTION","command":"hello friends"}
 ```
 
-Ist der Ordner nicht der Standardordner, trägt adx ihn in jeden Befehl, den es nennt, in einem nächsten Schritt und in einem Problem. Das gilt, ob die Variable oder die Option ihn gesetzt hat:
+Ist der Ordner nicht der Standardordner, trägt adx ihn in jeden Befehl, den es nennt, in einem nächsten Schritt und in einem Problem, auch in den Aufruf des Tools allein. Ein Befehl an eine allein aufgerufene Gruppe nennt keinen, denn die Gruppe lehnt die Option ab. adx trägt den Ordner ein, ob die Variable oder die Option ihn gesetzt hat:
 
 ```console
 $ HELLO_HOME=/tmp/h hello friends add --name eve --lang de | jq -r '.next[0].command'
