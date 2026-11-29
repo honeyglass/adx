@@ -331,7 +331,7 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.kind, .issues[0].mes
 - Eine Ablehnung, die kein Feld betrifft, etwa ein abgeschaltetes Konto, nutzt `.issue(message)` statt `.at()`. Sie hat keinen `path`. Der [Tracker](#eine-remote-api-einbinden) zeigt eine.
 - Ein Feld, das eine Liste oder ein Objekt hält, lässt sich an einem Teil davon ablehnen. `.at()` nimmt dann eine Liste, die mit dem Feld beginnt. [Eine Eingabe mit Teilen](#eine-eingabe-mit-teilen) zeigt es.
 
-Wird ein Code an einem Feld mit einer Quelle ausgelöst, füllt adx `command` für dich: der Aufruf, der die Werte des Feldes listet. [Befehle, die adx nennt](#6-was-jedes-tool-bekommt) sagt, was ein solcher Befehl mitträgt.
+Wird ein Code an einem Feld mit einer Quelle ausgelöst, füllt adx `command` für dich: der Aufruf, der die Werte des Feldes listet. Das tut es nur für ein Problem am Feld selbst, denn die Liste hilft nicht bei einem Teil des Wertes. [Befehle, die adx nennt](#6-was-jedes-tool-bekommt) sagt, was ein solcher Befehl mitträgt.
 
 Für eine Regel, die das Schema nicht ausdrücken kann, oder eine über mehrere Felder gibst du dem Befehl ein `check`. Es gibt alle Probleme auf einmal zurück. Alle drei Arten von Befehlen nehmen es:
 
@@ -1169,7 +1169,8 @@ hint(unknownBlock, () => show.step().carry('cv', 'profile').lists('block')),
 - Der Wert muss das Schema des Zielbefehls erfüllen. Ein Aufruf mit `--cv jane` antwortet mit `oriko show --cv jane --block`.
 - Hat das Feld im Zielbefehl eine Quelle, muss der Wert auch in ihrer Liste stehen. `oriko profile set --profile initech` nennt ein neues Profil, das `show` nicht listet, also lässt sein Hinweis `--profile` weg.
 - Ist diese Quelle `fresh`, bleibt ein Name weg, der schon vergeben ist, denn der Zielbefehl würde ihn ohne `--replace` ablehnen. Ein freier Name wird übernommen.
-- Eine Quelle, die `needs(...)` antwortet, kann ihre Werte noch nicht listen, also bleibt der Wert weg.
+- adx prüft die Werte, die es mitträgt, zusammen, als einen Aufruf des Zielbefehls, in der Reihenfolge seiner Felder. Ein Wert, der einen anderen aus dessen Liste schiebt, bleibt weg, und ebenso einer, mit dem die Quelle des Feldes, das der Schritt listet, den Aufruf ablehnt. `oriko profile set --cv erika --profile acme`, wo acme ein Profil von jane ist, antwortet mit `oriko show --cv erika --block`: Die Quelle von `--block` lehnt erika mit acme ab.
+- Eine Quelle, die `needs(...)` antwortet, kann ihre Werte noch nicht listen, also bleibt der Wert weg, außer ein danach genommener Wert gibt das Feld, das sie braucht.
 - adx sperrt jeden Remote, während es eine Ablehnung beantwortet. Eine Quelle, die einen aufruft, sendet keine Anfrage, und der Wert bleibt weg. So sendet eine Ablehnung nie eine Anfrage.
 - Sonst bleibt das Feld aus dem Befehl weg.
 - `.lists` nennt die Option eines Feldes ohne Wert, also listet der Aufruf die Werte, die das Feld nimmt. Es kompiliert nur für ein Feld, das in `values` des Zielbefehls eine Quelle hat, wie `block` in `show`.
@@ -1430,7 +1431,7 @@ $ hello greet-all --json '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada"
 - Die Antwort schreibt den Pfad mit Punkten. Ein Index ist eine Zahl, in der Liste und im Pfad.
 - Der erste Teil wird geprüft wie ein flacher Pfad: `.at(['persons', 2, 'name'])` kompiliert nicht, in `check` und in `refuse`.
 - Die flache Form bleibt. `.at('people')` ist das Problem am Feld selbst.
-- Hat das Feld eine Quelle, füllt adx `command` daraus, wie bei einem flachen Pfad.
+- Hat das Feld eine Quelle, bekommt ein Problem darunter keinen Befehl aus dieser Quelle: Die Liste der Werte des Feldes hilft nicht bei einem Teil davon. Ein `hint` für seinen Code oder ein `.command()` am Problem nennt weiter einen.
 
 **Das Shape in `schema`.** `hello schema` listet die Shapes neben den Befehlen, und `hello schema person` gibt eines als JSON Schema aus:
 

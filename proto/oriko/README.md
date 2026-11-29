@@ -148,7 +148,8 @@ From the six decisions of oriko's move:
   `plan`, `preview` and `build` the block stands in a stored profile, and a path starts with a
   field of the call, so it is `profile.blocks.nobody`. An issue inside the stored CV starts with
   `cv`, such as `cv.pages` for `PAGE_OVERFLOW`. Today these are `blocks.nobody` and `pages`,
-  paths into the file.
+  paths into the file. An issue below a field names no command from the source of that field
+  (101): the list of CVs does not help with the pages of one.
 - **`build` says `replace: 'always'`** (70). It replaces its `--out` file without `--replace`,
   as today. The line covers every file the command writes, and `build` writes one.
 - **`init` writes one shared placeholder photo** (70). Today `init` writes `cvs/NAME.png` for

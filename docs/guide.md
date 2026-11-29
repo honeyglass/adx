@@ -331,7 +331,7 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.kind, .issues[0].mes
 - A refusal that concerns no field, such as an account that is switched off, uses `.issue(message)` in place of `.at()`. It has no `path`. The [tracker](#wrapping-a-remote-api) shows one.
 - A field that holds a list or an object can be refused at one part of it. `.at()` then takes a list that starts with the field. [Input that has parts](#input-that-has-parts) shows it.
 
-When a code is raised at a field that has a source, adx fills in `command` for you: the call that lists the field's values. [Commands adx names](#6-what-every-tool-gets) says what such a command carries.
+When a code is raised at a field that has a source, adx fills in `command` for you: the call that lists the field's values. It does so only for an issue at the field itself, since the list does not help with a part of the field's value. [Commands adx names](#6-what-every-tool-gets) says what such a command carries.
 
 For a rule the schema cannot say, or one across several fields, give the command a `check`. It returns every issue at once. All three kinds of command take it:
 
@@ -1169,7 +1169,8 @@ hint(unknownBlock, () => show.step().carry('cv', 'profile').lists('block')),
 - The value must pass the schema of the target command. A call with `--cv jane` answers `oriko show --cv jane --block`.
 - Where the field has a source in the target command, the value must also stand in its list. `oriko profile set --profile initech` names a new profile, which `show` does not list, so its hint leaves `--profile` out.
 - Where that source is `fresh`, a name that is already taken stays out, since the target command would refuse it without `--replace`. A free name is taken over.
-- A source that answers `needs(...)` cannot list its values yet, so the value stays out.
+- adx checks the values it carries together, as one call of the target command, in the order of its fields. A value that moves another out of its list stays out, and so does one with which the source of the field the step lists refuses the call. `oriko profile set --cv erika --profile acme`, where acme is a profile of jane, answers `oriko show --cv erika --block`: the source of `--block` refuses erika with acme.
+- A source that answers `needs(...)` cannot list its values yet, so the value stays out, unless a value taken after it gives the field it needs.
 - adx blocks every remote while it answers a refusal. A source that calls one sends no request, and the value stays out. So a refusal never sends a request.
 - Otherwise the field stays out of the command.
 - `.lists` names the option of one field without a value, so the call lists the values the field takes. It compiles only for a field that has a source in the `values` of the target command, as `block` has in `show`.
@@ -1430,7 +1431,7 @@ $ hello greet-all --json '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada"
 - The answer writes the path with dots. An index is a number in the list and in the path.
 - The first part is checked like a flat path: `.at(['persons', 2, 'name'])` does not compile, in `check` and in `refuse`.
 - The flat form stays. `.at('people')` is the issue at the field itself.
-- When the field has a source, adx fills in `command` from it, as for a flat path.
+- When the field has a source, an issue below it gets no command from that source: the list of the field's values does not help with one part of it. A `hint` for its code, or a `.command()` at the issue, still names one.
 
 **The shape in `schema`.** `hello schema` lists the shapes beside the commands, and `hello schema person` prints one as JSON Schema:
 

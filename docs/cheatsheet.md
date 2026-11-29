@@ -271,7 +271,7 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 - When nothing follows, `next` returns no step.
 - `after(command, fn)` in the `next` of the tool: steps after a command that lead to a command of another folder. `fn` gets what `next` gets. A list of commands in place of one gives each the same steps, and `fn` must fit every one of them.
 - `hint(code, fn)` in the `hints` of the tool: the command for every issue of a code, when it lies in another folder. `fn` gets nothing and answers one step to a command. A `.command(step)` at the issue wins.
-- `.carry('cv')` on a step: adx takes that field from the refused call only when the target command would accept the value in a real call: it passes the schema, it stands in the list of the field's source, and with `fresh` the name is not taken. When adx cannot check that, the field stays out: a source that answers `needs`, or one that calls a remote. adx blocks every remote while it answers a refusal, so a refusal never sends a request.
+- `.carry('cv')` on a step: adx takes that field from the refused call only when the target command would accept the value in a real call: it passes the schema, it stands in the list of the field's source, and with `fresh` the name is not taken. adx checks the carried values together, as one call, in the order of the fields: a value that moves another out of its list, or with which the source of the listed field refuses the call, stays out. When adx cannot check that, the field stays out: a source that answers `needs`, or one that calls a remote. adx blocks every remote while it answers a refusal, so a refusal never sends a request.
 - `.lists('block')` on a step: the step names the option without a value, so the call lists its values. Only for a field with a source in the `values` of the target command, so not for a global field, and not for a field the step gave a value. The field stays out of `needs`, and `.needs` and `.lists` of one field do not compile.
 
 ```ts
@@ -606,7 +606,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 9. All or nothing: all files go through `write` and `update` in `plan`. adx writes them at the end.
 10. Exit codes 0, 1, 2: adx sets them from the kind of the code.
 11. Plan before the file: `plan` is the answer of the dry run.
-12. Hints that run: adx fills `command` from the source of the field, or from a `hint` of the tool, and carries the data folder into it.
+12. Hints that run: adx fills `command` from the source of the field, for an issue at the field itself, or from a `hint` of the tool, and carries the data folder into it.
 13. Options that list: every source in `values` also answers the empty option.
 14. Next steps: `start`, `next`, `after`, steps only from commands, `needs` derived.
 15. Nothing passes silently: adx checks every argument itself.
