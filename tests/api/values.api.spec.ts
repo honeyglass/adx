@@ -5,6 +5,7 @@ import {
   code,
   detailOf,
   effect,
+  envUrl,
   fresh,
   global,
   hint,
@@ -13,6 +14,7 @@ import {
   needs,
   read,
   Refused,
+  remote,
   tool,
 } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
@@ -102,11 +104,19 @@ const dialect = read({
     refuse((hinted ? noWhisper : noFormal).at(['lang', 'dialect'], 'no such dialect')),
 });
 
+// An issue at one item of a field that holds a list, whose source says what each item may be.
+const pin = read({
+  does: 'pins labels',
+  input: z.object({ label: z.array(z.string()) }),
+  values: { label: () => [{ value: 'bug' }, { value: 'docs' }] },
+  run: (_, { refuse }) => refuse(noFormal.at(['label', 1], 'the second label is taken')),
+});
+
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
   does: 'greets people',
-  commands: { greet, tag, visit, wave, leave, dialect, friends: { add } },
+  commands: { greet, tag, visit, wave, leave, dialect, pin, friends: { add } },
   hints: [
     hint(noShout, () => greet.step()),
     hint(noWhisper, () => greet.step()),
@@ -324,6 +334,13 @@ test('an issue below a field with a source names no call that lists the field, a
   assert.deepEqual(await issuesOf(hello, 'dialect', '--lang', 'de', '--hinted'), [
     ['NO_WHISPER', 'lang.dialect', 'hello greet'],
   ]);
+  // one item of a field that holds a list is the field's value, as adx's own NOT_IN_LIST says
+  assert.deepEqual(await issuesOf(hello, 'pin', '--label', 'bug', '--label', 'docs'), [
+    ['NO_FORMAL', 'label.1', 'hello pin --label'],
+  ]);
+  assert.deepEqual(await issuesOf(hello, 'tag', '--label', 'bug', '--label', 'x'), [
+    ['NOT_IN_LIST', 'label.1', 'hello tag --label'],
+  ]);
 });
 
 test('fresh lists the names already taken, and refuses none of them', async () => {
@@ -494,6 +511,47 @@ const trip = read({
   values: { city: citiesOf, country: () => [{ value: 'uk' }, { value: 'fr' }] },
   run: input => input,
 });
+// The countries of a tour depend on its city: paris moves uk out of the list of --country.
+const tour = read({
+  does: 'plans a tour',
+  input: z.object({ city: z.string().optional(), country: z.string() }),
+  values: {
+    city: () => [{ value: 'london' }, { value: 'paris' }],
+    country: ({ city }) =>
+      city === 'paris' ? [{ value: 'fr' }] : [{ value: 'uk' }, { value: 'fr' }],
+  },
+  run: input => input,
+});
+// The milestones of a board lie on a server, which adx blocks while it answers a refusal.
+const api = remote('api', { url: envUrl('API_URL', 'https://api.example.com') });
+const board = read({
+  does: 'shows a board',
+  input: z.object({ project: z.string().optional(), milestone: z.string().optional() }),
+  values: {
+    project: () => [{ value: 'blog' }],
+    milestone: async () =>
+      (await api.get(['milestones'], z.array(z.string()))).map(value => ({ value })),
+  },
+  run: input => input,
+});
+const closed = code('CLOSED', 'fix', 'Pick another city');
+const lost = code('LOST', 'fix', 'Pick another profile');
+const late = code('LATE', 'fix', 'Pick another milestone');
+const stay = read({
+  does: 'stays in a city',
+  input: z.object({ city: z.string() }),
+  run: (_, { refuse }) => refuse(closed.at('city')),
+});
+const drop = read({
+  does: 'drops a profile',
+  input: z.object({ profile: z.string() }),
+  run: (_, { refuse }) => refuse(lost.at('profile')),
+});
+const ship = read({
+  does: 'ships a project',
+  input: z.object({ project: z.string() }),
+  run: (_, { refuse }) => refuse(late.at('project')),
+});
 const unknownCity = code('UNKNOWN_CITY', 'fix', 'Pick a city of the trip');
 const set = read({
   does: 'sets a block',
@@ -510,10 +568,14 @@ const cvTool = tool({
   name: 'oriko',
   version: '0.1.0',
   does: 'keeps CVs',
-  commands: { show: outline, trip, set },
+  remotes: [api],
+  commands: { show: outline, trip, set, tour, board, stay, drop, ship },
   hints: [
     hint(unknownBlock, () => outline.step().carry('cv', 'profile').lists('block')),
     hint(unknownCity, () => trip.step().carry('city', 'country')),
+    hint(closed, () => tour.step({ country: 'uk' }).carry('city')),
+    hint(lost, () => outline.step({ cv: 'nobody' }).carry('profile').lists('block')),
+    hint(late, () => board.step().carry('project').lists('milestone')),
   ],
 });
 
@@ -532,6 +594,26 @@ test('a step carries the values that fit together, as one call of its command, a
   const trip = ['set', '--cv', 'jane', '--profile', 'acme', '--country', 'uk', '--city'];
   assert.equal(await commandOf(...trip, 'paris'), 'oriko trip --country uk');
   assert.equal(await commandOf(...trip, 'london'), 'oriko trip --city london --country uk');
+  // paris moves the step's own uk out of its list, so paris stays out
+  assert.equal(await commandOf('stay', '--city', 'paris'), 'oriko tour --country uk');
+  assert.equal(
+    await commandOf('stay', '--city', 'london'),
+    'oriko tour --city london --country uk',
+  );
+});
+
+test('a listing counts against a carried value only when it takes the call without the value', async () => {
+  const commandOf = async (...argv: string[]) => (await issuesOf(cvTool, ...argv))?.[0]?.[2];
+  // the step's own cv nobody makes the listing refuse without any carried value
+  assert.equal(
+    await commandOf('drop', '--profile', 'acme'),
+    'oriko show --cv nobody --profile acme --block',
+  );
+  // the source of --milestone reads a blocked remote, so it refuses whatever the step carries
+  assert.equal(
+    await commandOf('ship', '--project', 'blog'),
+    'oriko board --project blog --milestone',
+  );
 });
 
 test('a value goes to the source of another field only once it stands in its own list', async () => {

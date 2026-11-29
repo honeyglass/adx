@@ -18,7 +18,7 @@
  */
 import { notInListAt } from "../core/index.js";
 import { asked } from "./ask.js";
-import { listStep } from "./liststep.js";
+import { listStepAt } from "./liststep.js";
 import { missingIssues } from "./missing.js";
 /** @returns the issues of the values a call gave; none when every value stands in its list */
 export async function outside(command, known) {
@@ -66,11 +66,11 @@ function outsideOf(command, field, known, choices) {
     const placed = Array.isArray(value)
         ? value.map((item, index) => [[field, index], item])
         : [[[field], value]];
-    const step = listStep(command, field, known.given);
     return placed
         .filter(([, item]) => isListed(item, choices) === false)
         .map(([path, item]) => {
         const issue = notInListAt(path, item);
+        const step = listStepAt(command, path, known.given);
         return step === undefined ? issue : issue.command(step);
     });
 }

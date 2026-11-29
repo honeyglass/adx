@@ -11,11 +11,11 @@
 import type { Sources } from '../core/index.ts';
 import { accepts } from './accepts.ts';
 import { listed } from './listed.ts';
-import { listStep } from './liststep.ts';
+import { listStepAt } from './liststep.ts';
 import { outside } from './outside.ts';
 
 export { fresh } from './fresh.ts';
 export { needs } from './needs.ts';
 export { detailOf, keyOf, refOf } from './ref.ts';
 
-export const sources: Sources = { listed, outside, accepts, listStep };
+export const sources: Sources = { listed, outside, accepts, listStep: listStepAt };

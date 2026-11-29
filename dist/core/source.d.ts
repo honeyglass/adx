@@ -70,7 +70,11 @@ export interface Sources {
      * beside the other fields of that call and with the field it lists.
      */
     accepts(command: Sourced, carried: Known, beside: Known, listed: string | undefined): Promise<Record<string, unknown>>;
-    /** The step that lists the values of the field, carrying the call; undefined without a source. */
-    listStep(command: Sourced, field: string, given: Known['given']): Step | undefined;
+    /**
+     * The step that lists the values of the field an issue stands at, carrying the call: for an
+     * issue at the field itself, or at one item of a field that holds a list; undefined for a
+     * deeper part or a field without a source.
+     */
+    listStep(command: Sourced, path: readonly (string | number)[] | undefined, given: Known['given']): Step | undefined;
 }
 export {};

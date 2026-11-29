@@ -19,7 +19,7 @@
 import { notInListAt } from '../core/index.ts';
 import type { Choice, Issue, Known, Path, Sourced } from '../core/index.ts';
 import { asked } from './ask.ts';
-import { listStep } from './liststep.ts';
+import { listStepAt } from './liststep.ts';
 import { missingIssues } from './missing.ts';
 
 /** @returns the issues of the values a call gave; none when every value stands in its list */
@@ -72,11 +72,11 @@ function outsideOf(command: Sourced, field: string, known: Known, choices: reado
   const placed: [Path<string>, unknown][] = Array.isArray(value)
     ? value.map((item, index) => [[field, index], item])
     : [[[field], value]];
-  const step = listStep(command, field, known.given);
   return placed
     .filter(([, item]) => isListed(item, choices) === false)
     .map(([path, item]) => {
       const issue = notInListAt(path, item);
+      const step = listStepAt(command, path, known.given);
       return step === undefined ? issue : issue.command(step);
     });
 }

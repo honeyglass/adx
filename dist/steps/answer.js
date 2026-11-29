@@ -6,10 +6,10 @@
  *
  * A step to a command carries the fields it gives, the global fields of the call that the
  * command takes, and the fields it carries as far as the command would take the call's values
- * together. The
- * global fields stand first, then the command's own in the order of its schema, then what only
- * --json takes, then each folder the call moved (decision 13); a listed field comes after them,
- * alone, with no value, so the call lists its values, and the options of adx come last. `needs`
+ * together. The global fields stand first, then the command's own in the order of its schema,
+ * then what only --json takes, then each folder the call moved (decision 13); a listed field
+ * comes after them, alone, with no value, so the call lists its values, and the options of adx
+ * come last. `needs`
  * names each required field the line leaves open, and each the step names, but never a listed one.
  * A step to `schema` names a shape or a command the tool's `schema` knows (decision 77); a step
  * made in a function, such as in `next`, is checked here, where the answer writes it out. A

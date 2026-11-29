@@ -8,8 +8,10 @@
  * A value stays out of the step when adx cannot check it: a source that needs another field
  * first, a source that refuses, and a key of a list, whose keys adx does not read. It also stays
  * out when it does not fit the values taken before it, in the order of the command's fields: it
- * moves another value out of its list, or the source of the field the step lists refuses the
- * call with it. A value that waits for another field is asked again once that field is taken.
+ * moves another value out of its list, or the source of the field the step lists takes the call
+ * without it and refuses the call with it. A value that waits for another field is asked again
+ * once that field is taken, so it is checked beside every value taken by then, also one that
+ * comes after it in the order of the fields.
  *
  * @example const taken = await accepts(command, carried, beside, 'block');
  */
@@ -49,31 +51,64 @@ const withField = (call, carried, field) => ({
         : call.checked,
 });
 /**
- * A refusal of a source, such as a busy server, is an answer adx cannot check by: the value stays
- * out, and the refusal being answered stands. Any other error, and a refusal of kind bug, is a bug
- * of the tool and flies on (decision 76).
+ * The listing of the field the step lists counts against the value only when it takes the call
+ * without the value and refuses it with the value: a listing that refuses already, such as one
+ * whose source reads a blocked remote, says nothing about the value.
  *
  * @returns whether the call takes the value of the field beside the values before it
  */
 async function fits(command, field, call, together, listed) {
-    const { data, error } = await $try(async () => {
-        const before = await judged(command, call);
-        const value = together.given[field];
-        if ((await takes(command, field, value, before.accepted)) === false)
-            return false;
-        const after = await judged(command, together);
-        const kept = Object.keys(before.accepted).every(name => Object.hasOwn(after.accepted, name));
-        if (kept === false)
-            return false;
-        if (listed !== undefined)
-            await asked(listed, command.sourceOf(listed), after.accepted);
-        return true;
-    });
-    if (error instanceof RefusalError && error.kind !== 'bug')
+    const before = await answered(() => judged(command, call));
+    if (before === undefined)
         return false;
-    if (error !== null)
+    const value = together.given[field];
+    const took = await answered(() => takes(command, field, value, before.accepted));
+    if (took !== true)
+        return false;
+    const after = await answered(() => judged(command, together));
+    if (after === undefined)
+        return false;
+    const kept = Object.keys(before.accepted).every(name => Object.hasOwn(after.accepted, name));
+    if (kept === false || listed === undefined)
+        return kept;
+    const source = command.sourceOf(listed);
+    const without = await answered(() => asked(listed, source, before.accepted));
+    if (without === undefined)
+        return true;
+    return (await answered(() => asked(listed, source, after.accepted))) !== undefined;
+}
+/**
+ * A refusal of a source, such as a busy server, is an answer adx cannot check by: the value stays
+ * out, and the refusal being answered stands. Any other error, and a refusal of kind bug, is a bug
+ * of the tool and flies on (decision 76). The kinds that keep a value out are listed, so a new kind
+ * fails the type check here.
+ *
+ * @returns what the work answers, or undefined for a refusal of a kind that keeps a value out
+ */
+async function answered(work) {
+    const { data, error } = await $try(work);
+    if (error === null)
+        return data;
+    if (error instanceof RefusalError === false)
         throw error;
-    return data;
+    switch (error.kind) {
+        case 'fix':
+        case 'retry':
+        case 'ask':
+        case 'blocked':
+            return undefined;
+        case 'bug':
+            throw error;
+        default: {
+            const unknown = error.kind;
+            throw new RefusalError({
+                kind: 'bug',
+                step: 'carry',
+                reason: `a source refused with the kind ${String(unknown)}, which adx does not know`,
+                next: 'report the bug to the maintainer of adx',
+            });
+        }
+    }
 }
 // The fields beside it reach the source only once they stand in their own lists.
 async function takes(command, field, value, accepted) {

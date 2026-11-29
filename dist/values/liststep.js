@@ -2,6 +2,7 @@
  * The call that lists the values of a field, which adx derives for a field with a source.
  *
  * listStep: the step to that call, carrying the fields of the call it answers.
+ * listStepAt: the same for an issue, only where the list helps it.
  * optionText: how a message names the field, by its option, or by name for a field of --json.
  *
  * A key of a list is listed by the list command; any other source by the field's own option
@@ -27,6 +28,25 @@ export function listStep(command, field, given) {
     if (ref !== undefined)
         return ref.list.step(call);
     return commandStep(command, call).lists(field);
+}
+/**
+ * The list of a field helps an issue at the field itself, and at one item of a field that holds
+ * a list, since the list says what each item may be; an issue at a deeper part gets no step
+ * (decision 101), such as one at cv.pages.
+ *
+ * @param command - the command whose field it is
+ * @param path - where the issue stands: the field, then the parts below it
+ * @param given - the input of the call as its caller gave it
+ * @returns the step that lists the field's values, or undefined
+ */
+export function listStepAt(command, path, given) {
+    const [field, item, ...deeper] = path ?? [];
+    if (typeof field !== 'string' || deeper.length > 0)
+        return undefined;
+    const holdsList = command.fields().find(one => one.field === field)?.repeats === true;
+    if (item !== undefined && (typeof item !== 'number' || holdsList === false))
+        return undefined;
+    return listStep(command, field, given);
 }
 export function optionText(command, field) {
     const option = command.fields().find(one => one.field === field)?.option;

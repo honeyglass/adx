@@ -568,8 +568,8 @@ export class Runner {
     #inputIssues(issues, given) {
         const sources = this.#sources();
         const listed = issues.map(issue => {
-            const field = issue.code === NOT_IN_LIST ? issue.path?.[0] : undefined;
-            const step = field === undefined ? undefined : sources?.listStep(this, field, given);
+            const listing = issue.code === NOT_IN_LIST;
+            const step = listing ? sources?.listStep(this, issue.path, given) : undefined;
             return step === undefined ? issue : withCommand(issue, step);
         });
         return this.#shown(listed);
