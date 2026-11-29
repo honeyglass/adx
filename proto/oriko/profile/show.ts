@@ -8,8 +8,8 @@ import { set } from './set.ts';
 
 // A name counts when it has a profile or a posting: read stores the posting first.
 const shownChoices = async () => {
-  const stored = await home.list('profiles', '.json');
-  const postings = await home.list('profiles', '.posting.md');
+  const stored = await home.list('profiles', '.json', { at: home, as: 'profile' });
+  const postings = await home.list('profiles', '.posting.md', { at: home, as: 'posting' });
   return [...new Set([...stored, ...postings].map(file => file.stem))].map(value => ({ value }));
 };
 

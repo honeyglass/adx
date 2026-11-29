@@ -15,7 +15,7 @@ import {
 } from '@honeyglass/adx';
 import { RefusalError } from '@honeyglass/utils/ts';
 
-const home = root('home', envDir('HELLO_HOME'));
+const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
 
 const LANGUAGES = [
   { code: 'ar', name: 'Arabic', hello: 'Marhaba', formal: 'As-salamu alaykum' },
@@ -28,9 +28,11 @@ const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
 
 const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, does: l.name }));
 
-const friendFile = (name: string) => home.file(`friends/${name}.json`);
+const friendFile = (name: string) =>
+  home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
 
-const friendNames = async () => (await home.list('friends', '.json')).map(f => f.stem);
+const friendNames = async () =>
+  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => f.stem);
 
 const noFormal = code(
   'NO_FORMAL_GREETING',

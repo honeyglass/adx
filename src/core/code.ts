@@ -12,7 +12,8 @@
  *
  * @example const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
  */
-import { Issue, issueAnswer, kindOfIssue } from './issue.ts';
+import type { Root } from './files.ts';
+import { atRoot, Issue, issueAnswer, kindOfIssue } from './issue.ts';
 import type { Parts, Path } from './issue.ts';
 import type { Kind } from './kind.ts';
 
@@ -22,6 +23,7 @@ export interface Code {
     path: readonly [P, ...(string | number)[]],
     message?: string,
   ): Issue<P>;
+  at(root: Root, message?: string): Issue<never>;
   issue(message?: string): Issue<never>;
 }
 
@@ -42,6 +44,9 @@ export function factsOf(declared: Code) {
   return { code: issue.code, kind: kindOfIssue(issue), hint: issueAnswer(issue).hint };
 }
 
+// A root is the one object `.at` takes that is no list.
+const isPath = (path: string | Path<string> | Root): path is Path<string> => Array.isArray(path);
+
 class Declared implements Code {
   readonly #name: string;
   readonly #kind: Kind;
@@ -55,9 +60,11 @@ class Declared implements Code {
 
   at<P extends string>(path: P, message?: string): Issue<P>;
   at<const P extends string>(path: Path<P>, message?: string): Issue<P>;
-  at<P extends string>(path: P | Path<P>, message?: string): Issue<P> {
-    const parts: Path<P> = typeof path === 'string' ? [path] : path;
-    return new Issue(this.#name, parts, this.#partsOf(message));
+  at(root: Root, message?: string): Issue<never>;
+  at(path: string | Path<string> | Root, message?: string): Issue {
+    if (isPath(path)) return new Issue(this.#name, path, this.#partsOf(message));
+    if (typeof path === 'string') return new Issue(this.#name, [path], this.#partsOf(message));
+    return atRoot(this.issue(message), path);
   }
 
   issue(message?: string): Issue<never> {

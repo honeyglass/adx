@@ -402,19 +402,26 @@ export class Runner implements Sourced {
   }
 
   /**
-   * @returns one DECLARATION issue per field named like an option adx gives the command, per
-   * option two fields would share, and per field the global input would replace
+   * An issue can stand at a root by its name (decision 97), so a field of that name would make
+   * its path say two things; a root from envDir also takes an option of its name.
+   *
+   * @returns one DECLARATION issue per field named like an option adx gives the command or like
+   * a root, per option two fields would share, and per field the global input would replace
    */
   clashes(): Issue[] {
     const taker = this.#taker();
-    const taken = new Set([
-      ...SHARED.filter(shared => shared.everywhere || shared.given(taker)).map(({ option }) =>
+    const taken = new Set(
+      SHARED.filter(shared => shared.everywhere || shared.given(taker)).map(({ option }) =>
         option.slice(2),
       ),
-      ...this.#roots().map(({ name }) => name),
-    ]);
+    );
+    const roots = new Set(this.#roots().map(({ name }) => name));
     const fields = fieldsOf(this.input).map(({ field }) => field);
+    const rooted = fields
+      .filter(field => roots.has(optionName(field)) || roots.has(field))
+      .map(field => `${this.name} has a field ${field}, and a root of the tool has that name`);
     const adxTaken = fields
+      .filter(field => roots.has(optionName(field)) === false && roots.has(field) === false)
       .filter(field => taken.has(optionName(field)) || taken.has(field))
       .map(field => `${this.name} has a field ${field}, and adx gives it --${optionName(field)}`);
     const shared = fields
@@ -423,7 +430,9 @@ export class Runner implements Sourced {
     const replaced = sharedWithGlobal(this.spec, this.#global?.input).map(
       field => `${this.name} has a field ${field}, and so has the global input`,
     );
-    return [...adxTaken, ...shared, ...replaced].map(message => declaration.issue(message));
+    return [...rooted, ...adxTaken, ...shared, ...replaced].map(message =>
+      declaration.issue(message),
+    );
   }
 
   /**

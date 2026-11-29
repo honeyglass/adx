@@ -6,6 +6,7 @@
  * Failure, failuresOf: one issue of a parse as the places and messages of SCHEMA issues.
  * unknownKeysIn: each key of a value that an object of the schema does not name.
  * unknownKindsIn: each place of a schema whose kind the walks cannot look into.
+ * schemasIn: every schema a schema holds, a layer and a side of a pipe too, with its place.
  * keysOf: the keys an object of the schema names, such as those of a stored format.
  * MULTILINE, brokenLinesIn: the mark of a string that may hold line breaks, and each plain string
  * of a value that holds a line break or another control character.
@@ -91,5 +92,15 @@ export declare function brokenLinesIn(schema: z.core.$ZodType, value: unknown, b
 export declare function unknownKindsIn(schema: z.core.$ZodType, below?: Part[], seen?: Set<z.core.$ZodType<unknown, unknown, z.core.$ZodTypeInternals<unknown, unknown>>>): {
     below: Part[];
     kind: string;
+}[];
+/**
+ * For a start check of a schema adx made, such as a path field without its word: every layer,
+ * both sides of a pipe and each part, at its place. A schema that names itself is walked once.
+ *
+ * @returns each schema the schema holds, itself first, with the keys and indexes it stands at
+ */
+export declare function schemasIn(schema: z.core.$ZodType, below?: Part[], seen?: Set<z.core.$ZodType<unknown, unknown, z.core.$ZodTypeInternals<unknown, unknown>>>): {
+    below: Part[];
+    schema: z.core.$ZodType;
 }[];
 export {};

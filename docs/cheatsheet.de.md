@@ -218,6 +218,7 @@ Jedes `id()`-Feld braucht eine Quelle. Sonst startet das Tool nicht.
 - `code('NO_FORMAL_GREETING', 'fix', 'hint')`: legt einen Code mit Art und Hinweis an.
 - `.at('style', 'message')`: macht daraus ein Problem an einem Feld. Ohne Meldung wiederholt sie den Hinweis.
 - `.at(['people', 2, 'name'], 'message')`: ein Problem an einer Stelle unterhalb eines Feldes. Die Liste beginnt mit einem Feld der Eingabe, dann folgt ein Schlüssel oder ein Index pro Ebene. Die Antwort schreibt `people.2.name`.
+- `.at(home, 'message')`: ein Problem an einem Root, für einen Ordner, den kein Feld nennt. Sein `path` ist der Name des Roots, und adx beendet die Meldung mit dem Ordner des Aufrufs: Ein Handler bekommt keinen Pfad eines Roots.
 - `.issue('message')`: ein Problem, das kein Feld betrifft. Es hat keinen `path`.
 - `.command(step)`: hängt einen Befehl an, der weiterhilft.
 - `shapes: { person: Person }` im Tool: `schema` listet das Shape, `schema person` gibt es aus, und ein `SCHEMA`-Problem darin nennt diesen Aufruf.
@@ -294,12 +295,12 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 
 ### Ordner und Dateien
 
-- `root('home', envDir('HELLO_HOME'))`: der Datenordner. Ohne zweites Argument liegt er in `~/.hello`, abgeleitet aus dem Namen des Tools.
+- `root('home', envDir('HELLO_HOME'), { does: 'holds the friends' })`: der Datenordner. Ohne zweites Argument liegt er in `~/.hello`, abgeleitet aus dem Namen des Tools. `does` ist Pflicht: `schema` zeigt es mit dem Ort des Roots. Ein Feld darf nicht den Namen eines Roots haben.
 - `envDir('NOTES_HOME', '~/notes')`: ein eigener Ort. adx liest keine `XDG_*`-Variable.
-- `root('module', marker('go.mod'))`: der nächste Ordner mit dieser Datei. `cwd`: das Arbeitsverzeichnis.
-- `dir(root)`, `inFile(root)`, `outFile(root)`: Schemas für Pfade in einem Ordner.
-- `home.file('index.md')`: eine eigene Datei des Tools.
-- `home.list('friends', '.json')`: jeder Eintrag eines Unterordners, dessen Name auf das Suffix endet, was er auch ist. Das Lesen eines Eintrags, der keine reguläre Datei ist: `NOT_A_FILE`. Ein fehlender Ordner ist eine leere Liste, alles andere an seiner Stelle oder auf seinem Weg `NOT_A_FOLDER`.
+- `root('module', marker('go.mod'), { does })`: der nächste Ordner mit dieser Datei. `cwd`: das Arbeitsverzeichnis.
+- `dir(root, { as: 'folder' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: Schemas für Pfade in einem Ordner. `as` ist das Wort für die Datei in einer Meldung; das Feld kennt adx. Jede Ablehnung der Datei steht an ihrem Feld.
+- `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`: eine eigene Datei des Tools. Jede Ablehnung steht an `at`, einem Feld oder einem Root, und ihre Meldung nennt `as`: "The CV cvs/jane.json holds no JSON". `{ at: home, as: 'index' }` für eine Datei, die kein Feld nennt.
+- `home.list('friends', '.json', { at: home, as: 'friend' })`: jeder Eintrag eines Unterordners, dessen Name auf das Suffix endet, was er auch ist. Das Lesen eines Eintrags, der keine reguläre Datei ist: `NOT_A_FILE`. Ein fehlender Ordner ist eine leere Liste, alles andere an seiner Stelle oder auf seinem Weg `NOT_A_FOLDER`.
 - `File`: `rel`, `exists`, `text(limit)`, `bytes(limit)`, `json(limit, schema)`. `exists` ist wahr für alles, was dort steht, auch für einen Link oder einen Ordner.
 - `Dir`: `rel`, `walk(suffix)`: jeder Eintrag darunter, dessen Name auf das Suffix endet. Es betritt jeden Ordner, nennt alles andere, auch einen Link, und betritt keinen Link.
 - adx folgt keinem Link unterhalb des Ordners eines Roots: Ein Link, eine Datei oder eine Spezialdatei auf dem Weg eines Pfads ist `NOT_A_FOLDER`.

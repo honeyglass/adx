@@ -12,11 +12,13 @@
  *
  * @example const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
  */
+import type { Root } from './files.ts';
 import { Issue } from './issue.ts';
 import type { Kind } from './kind.ts';
 export interface Code {
     at<P extends string>(path: P, message?: string): Issue<P>;
     at<const P extends string>(path: readonly [P, ...(string | number)[]], message?: string): Issue<P>;
+    at(root: Root, message?: string): Issue<never>;
     issue(message?: string): Issue<never>;
 }
 export declare function code(name: string, kind: Kind, hint: string): Code;

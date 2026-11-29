@@ -21,16 +21,19 @@ import { effect, envDir, fresh, id, outFile, root, tool } from '@honeyglass/adx'
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
-const home = root('home', envDir('HELLO_HOME'));
+const home = root('home', envDir('HELLO_HOME'), { does: 'holds the files of the test' });
 
 const LIMIT = 4096;
 
-const friendFile = (name: string) => home.file(`friends/${name}.json`);
+const friendFile = (name: string) =>
+  home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
 
 const Friend = z.object({ name: id(), lang: z.string() });
 
 // An id() field needs a source; this one lists the names taken and refuses none.
-const taken = fresh(async () => (await home.list('friends', '.json')).map(file => file.stem));
+const taken = fresh(async () =>
+  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(file => file.stem),
+);
 
 const add = effect({
   does: 'remembers a friend',
@@ -64,12 +67,16 @@ const note = effect({
   input: z.object({ line: z.string() }),
   example: { line: 'hi' },
   plan: ({ line }, { files }) =>
-    files.update(home.file('notes.txt'), LIMIT, old => `${old}${line}\n`),
+    files.update(
+      home.file('notes.txt', { at: home, as: 'notes' }),
+      LIMIT,
+      old => `${old}${line}\n`,
+    ),
 });
 
 const exported = effect({
   does: 'writes the names for others to read',
-  input: z.object({ file: outFile(home), names: z.array(z.string()) }),
+  input: z.object({ file: outFile(home, { as: 'file' }), names: z.array(z.string()) }),
   example: { file: 'public/names.txt', names: ['ada'] },
   replace: 'always',
   plan: ({ file, names }, { files }) => files.write(file, names.join('\n'), { mode: 0o644 }),
@@ -77,7 +84,7 @@ const exported = effect({
 
 const pair = effect({
   does: 'writes two files',
-  input: z.object({ first: outFile(home), second: outFile(home) }),
+  input: z.object({ first: outFile(home, { as: 'file' }), second: outFile(home, { as: 'file' }) }),
   example: { first: 'a/one.txt', second: 'b/two.txt' },
   plan: ({ first, second }, { files }) => ({
     first: files.write(first, 'one'),
@@ -90,7 +97,8 @@ const nothing = effect({ does: 'writes nothing', plan: () => ({ done: true }) })
 const touch = effect({
   does: 'changes nothing in the notes',
   replace: false,
-  plan: (_, { files }) => files.update(home.file('notes.txt'), LIMIT, old => old),
+  plan: (_, { files }) =>
+    files.update(home.file('notes.txt', { at: home, as: 'notes' }), LIMIT, old => old),
 });
 
 const twice = effect({
@@ -98,8 +106,8 @@ const twice = effect({
   input: z.object({ first: z.string(), second: z.string() }),
   example: { first: 'a.txt', second: 'a.txt' },
   plan: ({ first, second }, { files }) => [
-    files.write(home.file(first), 'a'),
-    files.write(home.file(second), 'b'),
+    files.write(home.file(first, { at: 'first', as: 'file' }), 'a'),
+    files.write(home.file(second, { at: 'second', as: 'file' }), 'b'),
   ],
 });
 
@@ -211,9 +219,15 @@ test('a command without --replace refuses a taken name with "pick another name"'
   await call(data, ...ADA);
   const refused = await call(data, 'friends', 'keep', '--name', 'ada', '--lang', 'en');
   const issue = answerIn(refused.out, z.unknown()).issues?.[0];
+  // the issue stands at the field of the file, so it names the call that lists the field
   assert.deepEqual(
-    [issue?.code, issue?.hint, issue?.command],
-    ['ALREADY_EXISTS', 'pick another name', undefined],
+    [issue?.code, issue?.path, issue?.hint, issue?.command],
+    [
+      'ALREADY_EXISTS',
+      'name',
+      'pick another name',
+      `hello friends keep --lang en --home ${data} --name`,
+    ],
   );
   const option = await call(data, 'friends', 'keep', '--name', 'bob', '--lang', 'en', '--replace');
   assert.equal(answerIn(option.out, z.unknown()).issues?.[0]?.code, 'UNKNOWN_OPTION');
@@ -310,7 +324,10 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
     does: 'writes many lines',
     replace: 'always',
     plan: (_, { files }) =>
-      files.write(home.file('lines.txt'), Array.from({ length: 25 }, (_, i) => `${i}`).join('\n')),
+      files.write(
+        home.file('lines.txt', { at: home, as: 'file' }),
+        Array.from({ length: 25 }, (_, i) => `${i}`).join('\n'),
+      ),
   });
   const kit = tool({
     name: 'hello',
@@ -378,7 +395,7 @@ test('a link that stands at the place of a folder by the commit is never taken a
   const racy = effect({
     does: 'writes a file while a link appears at its folder',
     plan: (_, { files }) => {
-      const written = files.write(home.file('late/x.txt'), 'x');
+      const written = files.write(home.file('late/x.txt', { at: home, as: 'file' }), 'x');
       mkdirSync(join(outside, 'newdir'));
       symlinkSync(join(outside, 'newdir'), join(data, 'late'));
       return written;

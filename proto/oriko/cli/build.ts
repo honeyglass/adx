@@ -53,7 +53,7 @@ export const build = effect({
   input: z.object({
     cv,
     profile,
-    out: outFile(work).describe(
+    out: outFile(work, { as: 'output' }).describe(
       'the .docx or .pdf to write, inside the working directory; a .pdf needs LibreOffice',
     ),
     style: z
@@ -84,7 +84,9 @@ export const build = effect({
         : await render(
             sheet.cv,
             sheet.plan,
-            await home.file(sheet.cv.person.photo).bytes(FILE_LIMITS.photoBytes),
+            await home
+              .file(sheet.cv.person.photo, { at: 'cv', as: 'photo' })
+              .bytes(FILE_LIMITS.photoBytes),
             isPdf ? 'libreoffice' : 'google',
           );
     if (Array.isArray(docx)) return refuse(...docx);

@@ -218,6 +218,7 @@ Every `id()` field needs a source. Otherwise the tool does not start.
 - `code('NO_FORMAL_GREETING', 'fix', 'hint')`: declares a code with its kind and hint.
 - `.at('style', 'message')`: turns it into an issue at a field. Without a message, it repeats the hint.
 - `.at(['people', 2, 'name'], 'message')`: an issue at a place below a field. The list starts with a field of the input, then a key or an index per level. The answer writes `people.2.name`.
+- `.at(home, 'message')`: an issue at a root, for a folder no field names. Its `path` is the name of the root, and adx ends the message with the folder of the call: a handler gets no path of a root.
 - `.issue('message')`: an issue that concerns no field. It has no `path`.
 - `.command(step)`: adds a command that helps.
 - `shapes: { person: Person }` in the tool: `schema` lists the shape, `schema person` prints it, and a `SCHEMA` issue inside it names that call.
@@ -294,12 +295,12 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 
 ### Folders and files
 
-- `root('home', envDir('HELLO_HOME'))`: the data folder. Without a second argument it lies in `~/.hello`, derived from the tool's name.
+- `root('home', envDir('HELLO_HOME'), { does: 'holds the friends' })`: the data folder. Without a second argument it lies in `~/.hello`, derived from the tool's name. `does` is required: `schema` shows it with the place of the root. A field may not have the name of a root.
 - `envDir('NOTES_HOME', '~/notes')`: a location of its own. adx reads no `XDG_*` variable.
-- `root('module', marker('go.mod'))`: the nearest folder with this file. `cwd`: the working directory.
-- `dir(root)`, `inFile(root)`, `outFile(root)`: schemas for paths in a folder.
-- `home.file('index.md')`: a file of the tool's own.
-- `home.list('friends', '.json')`: every entry of a subfolder whose name ends in the suffix, whatever it is. Reading one that is no regular file: `NOT_A_FILE`. A missing folder is an empty list, anything else at its place or on its way `NOT_A_FOLDER`.
+- `root('module', marker('go.mod'), { does })`: the nearest folder with this file. `cwd`: the working directory.
+- `dir(root, { as: 'folder' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: schemas for paths in a folder. `as` is the word for the file in a message; adx knows the field. Every refusal of the file stands at its field.
+- `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`: a file of the tool's own. Every refusal of it stands at `at`, a field or a root, and its message names `as`: "The CV cvs/jane.json holds no JSON". `{ at: home, as: 'index' }` for a file no field names.
+- `home.list('friends', '.json', { at: home, as: 'friend' })`: every entry of a subfolder whose name ends in the suffix, whatever it is. Reading one that is no regular file: `NOT_A_FILE`. A missing folder is an empty list, anything else at its place or on its way `NOT_A_FOLDER`.
 - `File`: `rel`, `exists`, `text(limit)`, `bytes(limit)`, `json(limit, schema)`. `exists` is true for anything that stands there, a link or a folder too.
 - `Dir`: `rel`, `walk(suffix)`: every entry below it whose name ends in the suffix. It enters each folder, names everything else, a link too, and enters no link.
 - adx follows no link below the folder of a root: a link, a file or a special file on the way of a path is `NOT_A_FOLDER`.

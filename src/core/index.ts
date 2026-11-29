@@ -5,11 +5,13 @@
  * Kind: who acts after a refusal.
  * Path, Issue, withCommand, withHint, atField, stepOf: an issue, its place, command, hint, field
  * and step.
+ * atRoot, rootOf, inFolder, kindOfIssue: an issue at a root, its root, its message with the
+ * folder of the root, and the kind of an issue.
  * SchemaPlace, placed, placeOf: where a SCHEMA issue stands in the schema that failed.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * layersOf, baseOf, schemasAlong, failuresOf, unknownKeysIn, keysOf: a Zod schema's layers and
  * parts, the failures of a parse, the keys an object would drop, and those it names; the kinds
- * of schema these walks cannot look into.
+ * of schema these walks cannot look into; schemasIn, every schema a schema holds.
  * MULTILINE, brokenLinesIn: the mark of multiline(), and each plain string that is no one line.
  * ID, isId: the check of id(), and whether a field is one.
  * codePointsIn: the length of a text in characters.
@@ -100,12 +102,16 @@ export { answerOfError, answerOfRefused, failed, refusedOf } from './failed.ts';
 export type { Path, SchemaPlace } from './issue.ts';
 export {
   atField,
+  atRoot,
+  inFolder,
   Issue,
   issueAnswer,
+  kindOfIssue,
   placed,
   placeOf,
   raisedBy,
   raisedFrom,
+  rootOf,
   stepOf,
   withCommand,
   withHint,
@@ -139,6 +145,7 @@ export {
   layersOf,
   MULTILINE,
   schemasAlong,
+  schemasIn,
   unknownKeysIn,
   unknownKindsIn,
 } from './shape.ts';

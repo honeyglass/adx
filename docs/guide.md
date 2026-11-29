@@ -338,6 +338,7 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.kind, .issues[0].mes
 - The second argument of `.at()` is the message. Without it, the message repeats the hint of the code.
 - adx refused an unknown `lang` before `run`, since `lang` has a source. The compiler cannot know that, so the code throws in the branch adx has ruled out. It throws a `RefusalError` of kind `bug` from `@honeyglass/utils/ts`, never a bare `Error`, so the answer says who acts next: exit 2, kind `bug`.
 - A refusal that concerns no field, such as an account that is switched off, uses `.issue(message)` in place of `.at()`. It has no `path`. The [tracker](#wrapping-a-remote-api) shows one.
+- A refusal of a folder that no field names, such as a data folder that holds no friend, stands at its root: `.at(home, 'The data folder holds no friend')`. Its `path` is the name of the root, `home`. A handler gets no path of a root, so adx ends the message with the folder of the call: "The data folder holds no friend, in /Users/ada/.hello".
 - A field that holds a list or an object can be refused at one part of it. `.at()` then takes a list that starts with the field. [Input that has parts](#input-that-has-parts) shows it.
 
 When a code is raised at a field that has a source, adx fills in `command` for you: the call that lists the field's values. It does so for an issue at the field itself, and at one item of a field that holds a list, since the list says what each item may be. An issue at a deeper part gets none: the list does not help with it. [Commands adx names](#6-what-every-tool-gets) says what such a command carries.
@@ -432,7 +433,7 @@ An `effect` takes a function `plan`. It runs every check, stages the files to wr
 `hello` learns to remember friends and their language, one file per friend. The files lie in a root: a folder the tool may use. Declare it, and list it in the tool:
 
 ```ts
-const home = root('home', envDir('HELLO_HOME'));
+const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
 ```
 
 ```ts
@@ -442,9 +443,11 @@ roots: [home],
 `envDir` derives the place from the tool's name: `~/.hello`. Two helpers name a friend's file and the friends that exist:
 
 ```ts
-const friendFile = (name: string) => home.file(`friends/${name}.json`);
+const friendFile = (name: string) =>
+  home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
 
-const friendNames = async () => (await home.list('friends', '.json')).map(f => f.stem);
+const friendNames = async () =>
+  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => f.stem);
 ```
 
 ```ts
@@ -643,7 +646,7 @@ Many tools need no data folder. A linter reads code and answers. A tool that onl
 The folder is a root from `envDir`, declared once and listed in `roots`:
 
 ```ts
-const home = root('home', envDir('HELLO_HOME'));
+const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
 ```
 
 - adx derives the place from the tool's name: `hello` keeps its data in `~/.hello`. `~` is the home folder on every system, so on Windows the folder is `C:\Users\<name>\.hello`.
@@ -651,6 +654,8 @@ const home = root('home', envDir('HELLO_HOME'));
 - adx does not split settings from data on its own, and it reads no `XDG_*` variable and no `%APPDATA%`.
 - The default folder may be missing. It then counts as empty. A read and a dry run create nothing. The first real write creates the folder.
 - A root must stand in `roots`. `schema` then lists it, and the test kit can point it at a scratch folder.
+- `does` says what the folder holds, as a command's `does` says what it does. It is required: a root without it does not compile, and is a `DECLARATION` error at startup. `schema` shows it beside the root, with the place the root lies at by default: `~/.hello`, a location of its own, the nearest folder that holds the marker, or the working directory.
+- A field may not have the name of a root, since an issue can stand at a root by its name. Such a field is a `DECLARATION` error at startup.
 
 ### Moving the folder
 
@@ -768,6 +773,8 @@ $ hello schema friends export | jq -c '.result.replace'
 ```ts
 run: ({ name }) => friendFile(name).json(LIMIT, FriendIn),
 ```
+
+`home.file(rel, { at, as })` takes two words beside the path: `at`, the field of the call the file belongs to, and `as`, the word for the file in a sentence. `friendFile` says `{ at: 'name', as: 'friend' }`. Every refusal of the file stands at that field, and its message names the word: a file that holds no JSON is `STORED_INVALID` at `name`, "The friend friends/ada.json holds no JSON". So does a missing file, a system error and a file that exists. Both words are required: a file without them does not compile, and is a `DECLARATION` error at the call.
 
 A path stays inside its root, and a read follows no link: reading a link, a folder or a special file, such as a pipe, is refused with `NOT_A_FILE`. `exists` is true for anything that stands at the path, so a read after it meets such an entry with that refusal, never as a missing file. [Files](#6-what-every-tool-gets) in the reference has the rules for links.
 
@@ -1191,10 +1198,10 @@ hint(unknownBlock, () => show.step().carry('cv', 'profile').lists('block')),
 `lintkit` checks the Go files of a folder against house rules. It only reads, and its answer grows with the code: 47 findings in one package is normal. Two new parts:
 
 - **A root from a marker**: `marker('go.mod')` is the nearest folder at or above the working directory that holds a `go.mod`. It follows the working directory, so it has no variable and no option.
-- **Path schemas**: `dir(root)` is a Zod schema for a folder inside a root. The caller writes a path, and `run` gets a `Dir`. `walk` names every entry below it whose name ends in the suffix, in sorted order: it enters each folder and names everything else, a link or a special file too, and enters no link. Reading an entry that is no regular file is refused with `NOT_A_FILE`, and `text` stops at the limit you give.
+- **Path schemas**: `dir(root, { as })` is a Zod schema for a folder inside a root. The caller writes a path, and `run` gets a `Dir`. `as` is the word for the folder in a message, as for `inFile`. `walk` names every entry below it whose name ends in the suffix, in sorted order: it enters each folder and names everything else, a link or a special file too, and enters no link. Reading an entry that is no regular file is refused with `NOT_A_FILE` at the field of the folder, its message naming the entry by its path, and `text` stops at the limit you give.
 
 ```ts
-const gomod = root('module', marker('go.mod'));
+const gomod = root('module', marker('go.mod'), { does: 'holds the Go module to check' });
 ```
 
 `Finding` is the Zod schema of one finding. Its fields are `id`, `rule`, `file`, `line`, `message` and `source`, the lines around the finding. One function reads the files and collects the findings:
@@ -1225,7 +1232,7 @@ const noFinding = code('FINDING_NOT_FOUND', 'fix', 'Run the check again and use 
 const findings = list({
   does: 'checks the Go files of a folder',
   input: z.object({
-    dir: dir(gomod).describe('the folder to check'),
+    dir: dir(gomod, { as: 'folder' }).describe('the folder to check'),
     rule: z.array(z.enum(RULES)).default([]).describe('a rule; may repeat'),
     strict: z.boolean().default(false).describe('refuse a check of all rules'),
   }),
@@ -1293,15 +1300,15 @@ From a folder with no `go.mod` above it, every call is refused with `ROOT_NOT_FO
 
 ### Files the call names
 
-`notes` keeps Markdown notes in a folder. Its root has a location of its own, `~/notes`. Here the caller names the file, so two more path schemas appear: `outFile(root)` for a file to write, and `inFile(root)` for a file to read, which must exist.
+`notes` keeps Markdown notes in a folder. Its root has a location of its own, `~/notes`. Here the caller names the file, so two more path schemas appear: `outFile(root, { as })` for a file to write, and `inFile(root, { as })` for a file to read, which must exist. `as` is the word for the file in a message, as for `home.file`; adx knows the field, so `at` is not asked. A path field without `as` does not compile, and is a `DECLARATION` error at startup.
 
 ```ts
-const home = root('home', envDir('NOTES_HOME', '~/notes'));
+const home = root('home', envDir('NOTES_HOME', '~/notes'), { does: 'holds the notes' });
 ```
 
 ```ts
 const NoteIn = z.object({
-  file: outFile(home).describe('where the note goes, such as ideas/q3.md'),
+  file: outFile(home, { as: 'note' }).describe('where the note goes, such as ideas/q3.md'),
   title: z.string().describe("the note's title"),
   text: multiline().describe('the note itself, Markdown'),
 });
@@ -1323,7 +1330,7 @@ const add = effect({
 
 `render` is your own function: it answers the Markdown text of a note. Before your plan runs, adx checks the target: the path stays inside the root, and no folder stands where the file goes. Missing parent folders are created with the file.
 
-A second `notes add` to the same file is refused with `ALREADY_EXISTS`, as in `hello`. The issue stands at the field that named the file, so its `path` is `file`. A path that leaves the folder, such as `--file ../.ssh/config`, is refused with `PATH_OUTSIDE`. A link already standing at the target counts as a file that exists, wherever it leads: `ALREADY_EXISTS` without `--replace`, and with it the write replaces the link itself. adx never writes through a link.
+A second `notes add` to the same file is refused with `ALREADY_EXISTS`, as in `hello`. The issue stands at the field that named the file, so its `path` is `file`, and its message names the word: "The note ideas/q3.md exists and holds other bytes". A read of the file inside the handler stands there too. A path that leaves the folder, such as `--file ../.ssh/config`, is refused with `PATH_OUTSIDE`. A link already standing at the target counts as a file that exists, wherever it leads: `ALREADY_EXISTS` without `--replace`, and with it the write replaces the link itself. adx never writes through a link.
 
 `notes append` exists to change a file, so it uses `files.update`:
 
@@ -1331,7 +1338,7 @@ A second `notes add` to the same file is refused with `ALREADY_EXISTS`, as in `h
 const append = effect({
   does: 'adds text to the end of a note',
   input: z.object({
-    file: inFile(home).describe('the note to add to'),
+    file: inFile(home, { as: 'note' }).describe('the note to add to'),
     text: multiline().describe('the text to add, Markdown'),
   }),
   example: { file: 'ideas/q3.md', text: '- ship gift cards' },
@@ -1347,11 +1354,11 @@ $ notes append --file ideas/q3.md --text='- ship gift cards' --dry-run | jq -c '
 
 `outFile`, `inFile` and `home.file(...)` answer one type, `File`. So any file handle can be read with a limit, and staged.
 
-**Several files.** Every file staged in one `plan` is written with the others, all or none. The command `add-indexed` stores the note and keeps an index, a file of the tool's own. The index is created by the first note and updated by the later ones, because `update` never creates a file. `indexWith` is your own function: it answers the index text with the line of the note.
+**Several files.** Every file staged in one `plan` is written with the others, all or none. The command `add-indexed` stores the note and keeps an index, a file of the tool's own. No field names the index, so its `at` is the root, `{ at: home, as: 'index' }`: a refusal of it stands at `home`, as an issue at a root does, with the folder at the end of its message. The index is created by the first note and updated by the later ones, because `update` never creates a file. `indexWith` is your own function: it answers the index text with the line of the note.
 
 ```ts
 plan: async (note, { files }) => {
-  const index = home.file('index.md');
+  const index = home.file('index.md', { at: home, as: 'index' });
   return {
     note: files.write(note.file, render(note)),
     index: index.exists
@@ -1788,7 +1795,7 @@ A fake is a value of a test, so a command line has none. A request through an ad
 
 - `tool`: name, version, what the tool does (`does`), the name of the skill or `null`, the commands, and the first steps.
 - `tool <group>`: the actions of the group.
-- `tool schema`: every command, the shapes, the options adx gives each kind of command, the four kinds, every code with its kind and hint, adx's own and then the tool's, the roots with their variable and option, the remotes by name, the variables, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of an answer and of a page, and the time of one try of a request, the tries and the pause between them.
+- `tool schema`: every command, the shapes, the options adx gives each kind of command, the four kinds, every code with its kind and hint, adx's own and then the tool's, the roots with what each holds, its default place, its variable and option, the remotes by name, the variables, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of an answer and of a page, and the time of one try of a request, the tries and the pause between them.
 - `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the key, fields and outline of a list, the fields of a `read` with `output`, the page size, `replace: 'always'` of an effect that replaces a derived file, the example.
 - `tool schema <shape>`: one shape as JSON Schema.
 - `tool <command> --help`: the same facts as text for people.
@@ -1852,7 +1859,7 @@ Every command in a step or in an issue is complete, so an agent can run it word 
 }
 ```
 
-`applied` appears only on commands that change something. The real run of an effect answers everything its dry run answered, plus what `apply` returned. A refusal holds issues only: `next` belongs to a success. The `path` of an issue is a field, or a place below it written with dots, such as `people.2.name`. An issue from `.issue()` has no `path`, and `command` stands only where a command helps. Exit codes: 0 success, 1 a refusal of kind `fix`, `ask` or `retry`, 2 kind `bug`.
+`applied` appears only on commands that change something. The real run of an effect answers everything its dry run answered, plus what `apply` returned. A refusal holds issues only: `next` belongs to a success. The `path` of an issue is a field, or a place below it written with dots, such as `people.2.name`, or the name of a root. An issue from `.issue()` has no `path`, and `command` stands only where a command helps. Exit codes: 0 success, 1 a refusal of kind `fix`, `ask` or `retry`, 2 kind `bug`.
 
 **Files**
 
@@ -1866,7 +1873,7 @@ return files.write(file, names, { mode: 0o644 });
 - A `files.write` whose bytes equal the existing file writes nothing and answers `replaces: false` and `unchanged: true`. So does a `files.update` whose function answers the text the file holds.
 - A write that writes nothing sets no mode either, also when its `mode` differs from the mode of the file.
 - adx follows no link below the folder of a root. Each part of a path is taken as it stands: a folder on the way must be a folder, and a link, a file or a special file there is `NOT_A_FOLDER`, also a link that leads to a folder inside the root or nowhere. A link at the target of a `files.write` counts as a file that exists, also one that leads nowhere or out of the root: without `--replace` it is `ALREADY_EXISTS`, and with it the write replaces the link itself, never the file it leads to. A read and `files.update` refuse a link, a folder or a special file (a pipe, a socket, a device) with `NOT_A_FILE`. The folder of the root itself is found by its real place, so the root may be a link.
-- `root.list(folder, suffix)` names every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a link, a special file. The read of one that is no regular file is refused with `NOT_A_FILE`, so a broken entry is never left out without a word. A missing folder is an empty list; a file, a link or a special file at the place of the folder, or on its way, is `NOT_A_FOLDER`.
+- `root.list(folder, suffix, { at, as })` names every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a link, a special file. The read of one that is no regular file is refused with `NOT_A_FILE`, so a broken entry is never left out without a word. `at` and `as` are those of `root.file` for every entry: a list a field asks for, such as the profiles of `--profile`, says `{ at: 'profile', as: 'profile' }`, a list no field asks for `{ at: home, as: 'friend' }`. A missing folder is an empty list; a file, a link or a special file at the place of the folder, or on its way, is `NOT_A_FOLDER` at the root, since no field names the folder of a list. So is a folder of the root that is no folder.
 - A real run in which every file is unchanged still answers `applied: true`, because the files are in the wanted state afterwards. `unchanged` stands per file, and `applied` for the whole call.
 - `files.write` and `files.update` answer `{ file, bytes, replaces }`. When the file replaces one, adx adds `changes`:
 
@@ -1973,7 +1980,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **Two input types to keep apart.** `example: { dir: '.' }` is a string, while `run` gets a `Dir`. A field with a default is optional in `example` and present in `run`.
 - **Two tools in one process share their codes.** Every `code()` lands in one list per process, and `schema` prints it all. A test that builds two tools in one file sees the codes of the other in each, and "Hints that run" can name a code of the other tool as never raised. A code name made with two kinds or hints, or named like one of adx's, is a `DECLARATION` error at startup, in every tool of the process. A program runs one tool, so its list is its own.
 - **A named source without `Source` reports a typo in `needs` far from it.** A source written in `values`, and a named source typed with `Source<...>`, report the typo at the source. A named source with a parameter type of its own reports it at the `values` line that uses the source, in about ten lines and without a suggestion.
-- **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `look`, a command left out of `commands`, and a fake route that does not match the path in `api.get`.
+- **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `does`, a path field without `as`, a file of `root.file()` or a list of `root.list()` without `at` or `as` (at the call that makes it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `look`, a command left out of `commands`, and a fake route that does not match the path in `api.get`.
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for format 1.
 - **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.
 - **A switch cannot be set to false by an option.** A boolean field with the default `true` is switched off through `--json` only.

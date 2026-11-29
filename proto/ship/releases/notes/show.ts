@@ -15,6 +15,6 @@ export const show = read({
   }),
   run: async ({ app, name }) => ({
     name,
-    text: await draftFile(app, name).text(FILE_LIMITS.noteBytes),
+    text: await draftFile(app, name, 'name').text(FILE_LIMITS.noteBytes),
   }),
 });

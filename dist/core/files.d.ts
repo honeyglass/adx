@@ -38,8 +38,14 @@ export interface Dir {
 }
 export interface Root {
     readonly name: string;
-    file(rel: string): File;
-    list(folder: string, suffix: string): Promise<(File & {
+    file(rel: string, options: {
+        at: string | Root;
+        as: string;
+    }): File;
+    list(folder: string, suffix: string, options: {
+        at: string | Root;
+        as: string;
+    }): Promise<(File & {
         stem: string;
     })[]>;
 }

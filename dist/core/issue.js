@@ -57,6 +57,26 @@ export const withHint = (issue, hint) => new Issue(issue.code, issue.path, { ...
  */
 export const atField = (issue, path) => new Issue(issue.code, path, partsOf(issue));
 /**
+ * A handler gets no path of a root, so the issue holds the root, and the call ends its message
+ * with the folder of the root where the answer is written.
+ *
+ * @param issue - an issue, such as the one of a folder no field names
+ * @param root - the root it concerns
+ * @returns the issue at the name of the root
+ */
+export const atRoot = (issue, root) => new Issue(issue.code, [root.name], { ...partsOf(issue), root });
+/** @returns the root the issue stands at, or undefined for one at a field or at none */
+export const rootOf = (issue) => partsOf(issue).root;
+/**
+ * @param issue - an issue at a root
+ * @param folder - the folder of the root in the call, as the message shows it
+ * @returns the issue with the folder at the end of its message
+ */
+export const inFolder = (issue, folder) => new Issue(issue.code, issue.path, {
+    ...partsOf(issue),
+    message: `${partsOf(issue).message}, in ${folder}`,
+});
+/**
  * The tool names the command of such an issue, since only it knows its shapes.
  *
  * @param issue - a SCHEMA issue

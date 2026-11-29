@@ -69,7 +69,8 @@ export class Issue<P extends string = string> {
   readonly code: string;
   /**
    * Where the issue stands: the field, then the parts below it, if any. The answer writes it with
-   * dots, such as `people.1.lang`. An issue from `code.issue()` has none.
+   * dots, such as `people.1.lang`. An issue at a root stands at the name of the root. An issue
+   * from `code.issue()` has none.
    */
   readonly path?: readonly [P, ...(string | number)[]];
   /** Adds a command the agent can run as the next move. */
@@ -88,6 +89,12 @@ export interface Code {
     path: readonly [P, ...(string | number)[]],
     message?: string,
   ): Issue<P>;
+  /**
+   * An issue at a root, for a folder no field of the call names, such as a data folder that
+   * holds no CV. Its path is the name of the root; adx ends the message with the folder of the
+   * root, since a handler gets no path of a root.
+   */
+  at(root: Root, message?: string): Issue<never>;
   /** An issue that concerns no field, such as a server in maintenance. It has no `path`. */
   issue(message?: string): Issue<never>;
 }
@@ -203,14 +210,25 @@ export interface Dir {
 }
 export interface Root {
   readonly name: string;
-  file(rel: string): File;
+  /**
+   * A file of the root that the handler names. `at` is the field of the call the file belongs
+   * to, `as` the word for it in a sentence: `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`.
+   * Every refusal of the file stands at `at`, and its message names `as`, such as "The CV
+   * cvs/jane.json holds no JSON". A file no field names stands at its root, `{ at: home, as }`.
+   */
+  file(rel: string, options: { at: string | Root; as: string }): File;
   /**
    * Every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a
    * link, a special file. A read of one that is no regular file is `NOT_A_FILE`. A missing folder
    * is an empty list; anything else at the place of the folder, or on its way, is `NOT_A_FOLDER`.
-   * adx follows no link below the folder of a root.
+   * adx follows no link below the folder of a root. `at` and `as` are those of `file`, for every
+   * entry; the refusal of the folder itself stands at the root.
    */
-  list(folder: string, suffix: string): Promise<(File & { stem: string })[]>;
+  list(
+    folder: string,
+    suffix: string,
+    options: { at: string | Root; as: string },
+  ): Promise<(File & { stem: string })[]>;
 }
 export interface RootSource {}
 /**
@@ -222,12 +240,23 @@ export function marker(file: string): RootSource;
 export const cwd: RootSource;
 /**
  * A root from `envDir` also takes an option named after the root, such as `--home`, which wins
- * over the variable. The option cannot be switched off.
+ * over the variable. The option cannot be switched off. `does` says what the folder holds, as
+ * the `does` of a command; `schema` shows it with the place of the root. A field of a command
+ * may not have the name of a root.
  */
-export function root(name: string, from: RootSource): Root;
-export function dir(root: Root): z.ZodType<Dir, string>;
-export function inFile(root: Root): z.ZodType<File, string>;
-export function outFile(root: Root): z.ZodType<File, string>;
+export function root(name: string, from: RootSource, options: { does: string }): Root;
+/**
+ * A path of a folder the caller names. `as` is the word for the folder in a message. A walked
+ * entry's refusal stands at the field, its message naming the entry by its path.
+ */
+export function dir(root: Root, options: { as: string }): z.ZodType<Dir, string>;
+/**
+ * A path of a file to read, or to write, that the caller names. `as` is the word for the file in
+ * a sentence; adx knows the field. Every refusal of the file stands at its field, and its message
+ * names `as`.
+ */
+export function inFile(root: Root, options: { as: string }): z.ZodType<File, string>;
+export function outFile(root: Root, options: { as: string }): z.ZodType<File, string>;
 export function id(): z.ZodString;
 /** A string that may hold line breaks. */
 export function multiline(): z.ZodString;

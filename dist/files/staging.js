@@ -29,8 +29,6 @@ class Staging {
     #temps = [];
     /** Every place the plan wrote or met unchanged, each once, by the name the disk knows it by. */
     #paths = new Set();
-    /** The place in the input of each handle the input holds, for the issues of its file. */
-    #fields = new Map();
     #committed = false;
     constructor(call) {
         this.#call = call;
@@ -48,13 +46,13 @@ class Staging {
     async paths(input) {
         const issues = [];
         for (const [value, path] of handlesIn(input, [])) {
-            this.#fields.set(value, path);
+            value.place(path);
             const kind = value instanceof Tree ? 'dir' : value.kind;
             if (kind === 'plain')
                 continue;
-            const issue = kindIssue(value.root, value.rel, kind);
+            const issue = kindIssue(value.root, value.rel, kind, value.name);
             if (issue !== undefined)
-                issues.push(atField(issue, path));
+                issues.push(issue.path === undefined ? atField(issue, path) : issue);
         }
         return issues;
     }
@@ -99,7 +97,7 @@ class Staging {
     }
     #write(file, data, options = {}) {
         const at = handleOf(file);
-        const to = this.#once(openedOrThrown(target(at.root, at.rel)));
+        const to = this.#once(openedOrThrown(target(at.root, at.rel, at.name)));
         const { disk } = located();
         const bytes = typeof data === 'string' ? disk.encode(data) : data;
         const written = { file: to.rel, bytes: bytes.length };
@@ -112,7 +110,7 @@ class Staging {
             return { ...written, replaces: false };
         }
         if (this.#mayReplace() === false)
-            throw this.#taken(to.rel, to.entry);
+            throw this.#taken(at.name, to.rel, to.entry);
         const mode = options.mode ?? (to.entry === 'file' ? checked(() => disk.mode(to.path)) : FILE_MODE);
         this.#staged.push({ ...to, bytes, mode });
         // A link holds no text adx reads, so it changes as a whole.
@@ -128,11 +126,11 @@ class Staging {
         // A stored kind the change reads knows no file, so a refusal of its text is said of it.
         const changed = trySync$(() => change(text));
         if (changed.error !== null)
-            throw aboutFile(changed.error, at.rel);
+            throw aboutFile(changed.error, at.name);
         const next = changed.data;
         const { disk } = located();
         const bytes = disk.encode(next);
-        const to = this.#once(openedOrThrown(target(at.root, at.rel)));
+        const to = this.#once(openedOrThrown(target(at.root, at.rel, at.name)));
         const written = { file: to.rel, bytes: bytes.length };
         if (sameBytes(old, bytes))
             return { ...written, replaces: false, unchanged: true };
@@ -156,27 +154,18 @@ class Staging {
     }
     // The command with --replace --dry-run shows what the replace would lose (decision 31). A link
     // at the target is taken as a file is, wherever it leads, and a replace replaces the link.
-    #taken(rel, entry) {
+    #taken(name, rel, entry) {
         const takes = this.#call.replace === undefined;
         const hint = takes ? `add --replace to overwrite ${rel}` : 'pick another name';
         const stands = entry === 'link' ? 'is a link' : 'exists and holds other bytes';
-        const issue = withHint(alreadyExists.issue(`${shown(rel)} ${stands}`), hint);
+        const issue = withHint(alreadyExists.issue(`${name} ${stands}`), hint);
         return refusedWith([takes ? issue.command(this.#call.retry()) : issue], NOTHING_CHANGED);
     }
-    // A refusal of a file the input named stands at its field. Any other error, such as a bug in
-    // the function of an update, flies on as it came.
+    // A refusal of a file stands at its field, the one the author named or the one of the input
+    // that holds it (decision 93). Any other error, such as a bug in the function of an update,
+    // flies on as it came.
     #atField(file, work) {
-        const { data, error } = trySync$(work);
-        if (error === null)
-            return data;
-        const path = this.#fields.get(file);
-        if (error instanceof Refused === false || path === undefined)
-            throw error;
-        const issues = error.issues.map(issue => issue.path === undefined ? atField(issue, path) : issue);
-        const [first, ...rest] = issues;
-        if (first === undefined)
-            throw error;
-        throw refusedWith([first, ...rest], NOTHING_CHANGED, error);
+        return file instanceof Handle ? file.within(work) : work();
     }
 }
 /**

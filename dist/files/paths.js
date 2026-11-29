@@ -4,7 +4,8 @@
  * Found, found: what a read finds at a path, every part below the root taken as it stands.
  * Target, target: where a write puts a file, and the folders it makes first.
  * kindIssue: the issue of a path of the input that names the wrong kind of entry.
- * noFile, noFolder: the issue of an entry that is not the kind a use takes, saying what it is.
+ * notFound, noFile, noFolder: the issue of a file that is not there, and of an entry that is not
+ * the kind a use takes, saying what it is.
  * cleaned: a path as adx shows it, relative to its root.
  * openedOrThrown: a result, or its issue thrown as a refusal.
  * checked: a read of the disk, its system error answered as a refusal.
@@ -15,41 +16,42 @@
  * alike. `..` and an absolute path are refused by their form, and no link can lead a path out of
  * the root. A root that is not there yet holds nothing.
  *
- * @example const at = openedOrThrown(found(home, 'friends/ada.json'));
+ * @example const at = openedOrThrown(found(home, 'friends/ada.json', 'The friend friends/ada.json'));
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { fileNotFound, Issue, notAFile, notAFolder, NOTHING_CHANGED, pathOutside, Refused, refusedOf, refusedWith, schemaFailed, } from "../core/index.js";
+import { atRoot, fileNotFound, Issue, notAFile, notAFolder, NOTHING_CHANGED, pathOutside, Refused, refusedOf, refusedWith, schemaFailed, } from "../core/index.js";
 import { NAME_BYTES } from "./limits.js";
 import { located } from "./located.js";
 /**
  * @param root - the root of the path
  * @param rel - the path as the caller or the author wrote it
+ * @param name - the path as a message names it, such as "The CV cvs/jane.json"
  * @returns what stands there, or PATH_OUTSIDE, or NOT_A_FOLDER for a way through what is no folder
  * @throws a refusal of a root that is not there, or of a system error
  */
-export function found(root, rel) {
+export function found(root, rel, name) {
     return checked(() => {
         const parts = partsOf(rel);
         if (parts === undefined)
-            return outside(root, rel);
-        const long = tooLong(rel, parts);
+            return outside(root, name);
+        const long = tooLong(name, parts);
         if (long !== undefined)
             return long;
         const at = { rel: parts.join('/') || '.' };
         const { disk } = located();
         const folder = located().folderOf(root).folder;
         const realRoot = disk.real(folder);
-        const name = parts.at(-1);
+        const last = parts.at(-1);
         if (realRoot === undefined)
             return { ...at, path: undefined };
-        if (name === undefined)
+        if (last === undefined)
             return { ...at, path: realRoot, entry: disk.entry(realRoot) ?? 'other' };
-        const way = wayOf(root, rel, realRoot, parts);
+        const way = wayOf(root, name, realRoot, parts);
         if (way instanceof Issue)
             return way;
         if (way.depth < parts.length - 1)
             return { ...at, path: undefined };
-        const path = disk.join(way.base, name);
+        const path = disk.join(way.base, last);
         const entry = disk.entry(path);
         return entry === undefined ? { ...at, path: undefined } : { ...at, path, entry };
     });
@@ -57,17 +59,18 @@ export function found(root, rel) {
 /**
  * @param root - the root of the path
  * @param rel - the path of the file to write
+ * @param name - the path as a message names it
  * @returns the place of the file, or PATH_OUTSIDE, NOT_A_FOLDER or NOT_A_FILE
  * @throws a refusal of a root that is not there, or of a system error
  */
-export function target(root, rel) {
+export function target(root, rel, name) {
     return checked(() => {
         const parts = partsOf(rel);
         if (parts === undefined)
-            return outside(root, rel);
+            return outside(root, name);
         if (parts.length === 0)
-            return notAFile.issue(`${shown(rel)} is the folder of the root`);
-        const long = tooLong(rel, parts);
+            return notAFile.issue(`${name} is the folder of the root`);
+        const long = tooLong(name, parts);
         if (long !== undefined)
             return long;
         const { disk } = located();
@@ -82,14 +85,14 @@ export function target(root, rel) {
                 folders,
             };
         }
-        const way = wayOf(root, rel, realRoot, parts);
+        const way = wayOf(root, name, realRoot, parts);
         if (way instanceof Issue)
             return way;
         const folders = below(way.base, parts.slice(way.depth, -1));
         const path = disk.join(way.base, parts.slice(way.depth).join('/'));
         const entry = folders.length === 0 ? disk.entry(path) : undefined;
         if (entry === 'folder' || entry === 'other')
-            return noFile(rel, entry);
+            return noFile(name, entry);
         return { rel: parts.join('/'), path, entry, folders };
     });
 }
@@ -97,37 +100,43 @@ export function target(root, rel) {
  * @param root - the root of the path
  * @param rel - a path of the input
  * @param kind - what the field takes: a file to read, a file to write, or a folder
+ * @param name - the path as a message names it
  * @returns the issue of the path, or undefined when it names what the field takes
  */
-export function kindIssue(root, rel, kind) {
+export function kindIssue(root, rel, kind, name) {
     if (kind === 'out') {
-        const to = target(root, rel);
+        const to = target(root, rel, name);
         return to instanceof Issue ? to : undefined;
     }
-    const at = found(root, rel);
+    const at = found(root, rel, name);
     if (at instanceof Issue)
         return at;
-    if (at.path === undefined) {
-        return fileNotFound.issue(`${shown(rel)} is not in the root ${root.name}`);
-    }
+    if (at.path === undefined)
+        return notFound(root, name);
     if (kind === 'dir' && at.entry !== 'folder')
-        return noFolder(rel, at.entry);
+        return noFolder(name, at.entry);
     if (kind === 'in' && at.entry !== 'file')
-        return noFile(rel, at.entry);
+        return noFile(name, at.entry);
     return undefined;
 }
 /**
- * @param rel - the path as the caller or the author wrote it
+ * @param root - the root of the path
+ * @param name - the path as a message names it
+ * @returns FILE_NOT_FOUND, its message naming the root
+ */
+export const notFound = (root, name) => fileNotFound.issue(`${name} is not in the root ${root.name}`);
+/**
+ * @param name - the path as a message names it
  * @param entry - what stands there instead of a regular file
  * @returns NOT_A_FILE, its message naming what stands there
  */
-export const noFile = (rel, entry) => notAFile.issue(`${shown(rel)} is ${ENTRIES[entry]}, not a regular file`);
+export const noFile = (name, entry) => notAFile.issue(`${name} is ${ENTRIES[entry]}, not a regular file`);
 /**
- * @param rel - the path as the caller or the author wrote it
+ * @param name - the path as a message names it
  * @param entry - what stands there instead of a folder
  * @returns NOT_A_FOLDER, its message naming what stands there
  */
-export const noFolder = (rel, entry) => notAFolder.issue(`${shown(rel)} is ${ENTRIES[entry]}, not a folder`);
+export const noFolder = (name, entry) => notAFolder.issue(`${name} is ${ENTRIES[entry]}, not a folder`);
 /** What an entry is called in a message; `other` is a pipe, a socket or a device. */
 const ENTRIES = {
     file: 'a file',
@@ -194,31 +203,33 @@ export function cleaned(rel) {
 }
 // A name longer than a file system holds fails the rename of the real run, after the dry run
 // passed, so the plan refuses it: the agent can pick a shorter one.
-function tooLong(rel, parts) {
+function tooLong(name, parts) {
     const { disk } = located();
     const long = parts.find(part => disk.encode(part).length > NAME_BYTES);
     if (long === undefined)
         return undefined;
-    return schemaFailed.issue(`${shown(rel)} holds a name of more than ${NAME_BYTES} bytes`);
+    return schemaFailed.issue(`${name} holds a name of more than ${NAME_BYTES} bytes`);
 }
-const outside = (root, rel) => pathOutside.issue(`${shown(rel)} leads out of the root ${root.name}`);
+const outside = (root, name) => pathOutside.issue(`${name} leads out of the root ${root.name}`);
 /**
  * Each folder on the way is taken as it stands, from the real folder of the root down, and never
  * followed: a folder goes on, nothing ends the way, and anything else is no folder, a link too,
- * wherever it leads. So a path that passes leads to no place outside the root.
+ * wherever it leads. So a path that passes leads to no place outside the root. The folder of the
+ * root that is no folder stands at the root, whatever path led there (decision 97).
  *
  * @param root - the root of the path
- * @param rel - the path as the caller or the author wrote it
+ * @param name - the path as a message names it
  * @param realRoot - the real folder of the root
  * @param parts - the parts of the path, at least one
  * @returns the deepest folder of the way that stands, and how many parts lead to it; or
  * NOT_A_FOLDER for an entry on the way that is no folder
  */
-function wayOf(root, rel, realRoot, parts) {
+function wayOf(root, name, realRoot, parts) {
     const { disk } = located();
     const top = disk.entry(realRoot) ?? 'other';
     if (top !== 'folder') {
-        return notAFolder.issue(`the folder of the root ${root.name} is ${ENTRIES[top]}, not a folder`);
+        const issue = notAFolder.issue(`the folder of the root ${root.name} is ${ENTRIES[top]}, not a folder`);
+        return atRoot(issue, root);
     }
     let base = realRoot;
     for (const [depth, part] of parts.slice(0, -1).entries()) {
@@ -227,12 +238,12 @@ function wayOf(root, rel, realRoot, parts) {
         if (entry === undefined)
             return { base, depth };
         if (entry !== 'folder')
-            return through(rel, parts.slice(0, depth + 1), entry);
+            return through(name, parts.slice(0, depth + 1), entry);
         base = next;
     }
     return { base, depth: parts.length - 1 };
 }
-const through = (rel, way, entry) => notAFolder.issue(`${shown(rel)} goes through ${shown(way.join('/'))}, which is ${ENTRIES[entry]}, not a folder`);
+const through = (name, way, entry) => notAFolder.issue(`${name} goes through ${shown(way.join('/'))}, which is ${ENTRIES[entry]}, not a folder`);
 // The folders of the path below a folder, each one deeper, from the top down.
 function below(folder, parts) {
     const { disk } = located();

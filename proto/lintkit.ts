@@ -17,7 +17,7 @@ import {
 import type { Dir } from '@honeyglass/adx';
 import { check, RULES } from './rules.ts';
 
-const gomod = root('module', marker('go.mod'));
+const gomod = root('module', marker('go.mod'), { does: 'holds the Go module to check' });
 
 const Finding = z.object({
   id: id().describe('a stable id for the same rule, file and line'),
@@ -45,7 +45,7 @@ const noFinding = code('FINDING_NOT_FOUND', 'fix', 'Run the check again and use 
 const findings = list({
   does: 'checks the Go files of a folder',
   input: z.object({
-    dir: dir(gomod).describe('the folder to check'),
+    dir: dir(gomod, { as: 'folder' }).describe('the folder to check'),
     rule: z.array(z.enum(RULES)).default([]).describe('a rule; may repeat'),
     strict: z.boolean().default(false).describe('refuse a check of all rules'),
   }),
@@ -61,7 +61,7 @@ const findings = list({
 const finding = read({
   does: 'shows one finding in full',
   input: z.object({
-    dir: dir(gomod).describe('the folder that was checked'),
+    dir: dir(gomod, { as: 'folder' }).describe('the folder that was checked'),
     id: id().describe('an id the check answered'),
   }),
   example: { dir: '.', id: 'f-7c2e91' },
@@ -83,7 +83,7 @@ export const lintkit = tool({
 // A typo in a list's check does not compile.
 list({
   does: 'x',
-  input: z.object({ dir: dir(gomod), rule: z.array(z.enum(RULES)).default([]) }),
+  input: z.object({ dir: dir(gomod, { as: 'folder' }), rule: z.array(z.enum(RULES)).default([]) }),
   example: { dir: '.' },
   item: Finding,
   key: 'id',

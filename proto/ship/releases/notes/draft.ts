@@ -12,6 +12,6 @@ export const draft = effect({
   }),
   example: { name: 'winter-sale', text: '- gift cards at checkout' },
   values: { name: fresh(({ app }) => (app === undefined ? [] : draftNames(app))) },
-  plan: ({ app, name, text }, { files }) => files.write(draftFile(app, name), `${text}\n`),
+  plan: ({ app, name, text }, { files }) => files.write(draftFile(app, name, 'name'), `${text}\n`),
   next: (_, { name }) => [create.step({ notes: name })],
 });

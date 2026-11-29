@@ -7,6 +7,8 @@
  * withCommand, stepOf: the issue with a command, unless it names one of its own, and its step.
  * withHint: the issue with a hint of its own in place of its code's.
  * atField: the issue at a place of the input, once the field that named it is known.
+ * atRoot, rootOf, inFolder: the issue at a root, the root it stands at, and its message ended
+ * with the folder of that root.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * SchemaPlace, placed, placeOf: where a SCHEMA issue stands in the schema that failed.
  *
@@ -15,6 +17,7 @@
  *
  * @example const issue = new Issue('SCHEMA', ['name'], { kind: 'fix', message, hint });
  */
+import type { Root } from './files.ts';
 import type { Kind } from './kind.ts';
 import type { Step } from './step.ts';
 export type Path<P extends string> = readonly [P, ...(string | number)[]];
@@ -37,6 +40,8 @@ export type Parts = {
     place?: SchemaPlace;
     /** The field whose source refused with the issue, set only on a copy made for that refusal. */
     raisedBy?: string;
+    /** The root the issue stands at; its path is the name of the root (decision 97). */
+    root?: Root;
 };
 export declare class Issue<P extends string = string> {
     readonly code: string;
@@ -81,6 +86,23 @@ export declare const withHint: (issue: Issue, hint: string) => Issue<string>;
  * @returns the issue at that place
  */
 export declare const atField: (issue: Issue, path: Path<string>) => Issue<string>;
+/**
+ * A handler gets no path of a root, so the issue holds the root, and the call ends its message
+ * with the folder of the root where the answer is written.
+ *
+ * @param issue - an issue, such as the one of a folder no field names
+ * @param root - the root it concerns
+ * @returns the issue at the name of the root
+ */
+export declare const atRoot: (issue: Issue, root: Root) => Issue;
+/** @returns the root the issue stands at, or undefined for one at a field or at none */
+export declare const rootOf: (issue: Issue) => Root | undefined;
+/**
+ * @param issue - an issue at a root
+ * @param folder - the folder of the root in the call, as the message shows it
+ * @returns the issue with the folder at the end of its message
+ */
+export declare const inFolder: (issue: Issue, folder: string) => Issue<string>;
 /**
  * The tool names the command of such an issue, since only it knows its shapes.
  *

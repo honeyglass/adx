@@ -562,11 +562,11 @@ const home = root('home', envDir('HELLO_HOME', '~/.hello'));
 Nachher:
 
 ```ts
-const home = root('home', envDir('HELLO_HOME'));
+const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
 ```
 
 ```ts
-const home = root('home', envDir('NOTES_HOME', '~/notes'));
+const home = root('home', envDir('NOTES_HOME', '~/notes'), { does: 'holds the notes' });
 ```
 
 ## 23. Der Datenordner lässt sich auch mit einer Option verschieben
@@ -671,7 +671,7 @@ home.file('x.json'); // nur schreiben
 Nachher:
 
 ```ts
-input: z.object({ file: inFile(home).describe('the note to show') }),
+input: z.object({ file: inFile(home, { as: 'note' }).describe('the note to show') }),
 ```
 
 ```ts

@@ -102,8 +102,8 @@ function numbered(json) {
 // Any number above the current one is a newer format, also one too large to be exact.
 const isNewer = (version, current) => typeof version === 'number' && Number.isFinite(version) && version > current;
 const newer = (of, version, current) => `${of} is of format ${version}, and the tool reads format ${current} at most`;
-// The text names no file; the reader of a file says the refusal again of it.
+// The text names no file; the reader of a file says the refusal again of it, by its word.
 function unreadable(name, issueOf, cause) {
     const said = (of) => refusedWith([issueOf(of)], NOTHING_CHANGED, cause);
-    return aboutText(said(`a stored ${name}`), file => said(`the ${name} file ${shown(file)}`));
+    return aboutText(said(`a stored ${name}`), said);
 }

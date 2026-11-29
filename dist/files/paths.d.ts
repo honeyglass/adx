@@ -19,36 +19,45 @@ export type Target = {
 /**
  * @param root - the root of the path
  * @param rel - the path as the caller or the author wrote it
+ * @param name - the path as a message names it, such as "The CV cvs/jane.json"
  * @returns what stands there, or PATH_OUTSIDE, or NOT_A_FOLDER for a way through what is no folder
  * @throws a refusal of a root that is not there, or of a system error
  */
-export declare function found(root: Root, rel: string): Found | Issue;
+export declare function found(root: Root, rel: string, name: string): Found | Issue;
 /**
  * @param root - the root of the path
  * @param rel - the path of the file to write
+ * @param name - the path as a message names it
  * @returns the place of the file, or PATH_OUTSIDE, NOT_A_FOLDER or NOT_A_FILE
  * @throws a refusal of a root that is not there, or of a system error
  */
-export declare function target(root: Root, rel: string): Target | Issue;
+export declare function target(root: Root, rel: string, name: string): Target | Issue;
 /**
  * @param root - the root of the path
  * @param rel - a path of the input
  * @param kind - what the field takes: a file to read, a file to write, or a folder
+ * @param name - the path as a message names it
  * @returns the issue of the path, or undefined when it names what the field takes
  */
-export declare function kindIssue(root: Root, rel: string, kind: 'in' | 'out' | 'dir'): Issue<string> | undefined;
+export declare function kindIssue(root: Root, rel: string, kind: 'in' | 'out' | 'dir', name: string): Issue<string> | undefined;
 /**
- * @param rel - the path as the caller or the author wrote it
+ * @param root - the root of the path
+ * @param name - the path as a message names it
+ * @returns FILE_NOT_FOUND, its message naming the root
+ */
+export declare const notFound: (root: Root, name: string) => Issue<never>;
+/**
+ * @param name - the path as a message names it
  * @param entry - what stands there instead of a regular file
  * @returns NOT_A_FILE, its message naming what stands there
  */
-export declare const noFile: (rel: string, entry: Entry) => Issue<never>;
+export declare const noFile: (name: string, entry: Entry) => Issue<never>;
 /**
- * @param rel - the path as the caller or the author wrote it
+ * @param name - the path as a message names it
  * @param entry - what stands there instead of a folder
  * @returns NOT_A_FOLDER, its message naming what stands there
  */
-export declare const noFolder: (rel: string, entry: Entry) => Issue<never>;
+export declare const noFolder: (name: string, entry: Entry) => Issue<never>;
 /**
  * @param at - what a function of this file answered
  * @returns the result

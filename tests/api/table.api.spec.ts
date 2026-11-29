@@ -4,11 +4,14 @@ import { z } from 'zod';
 import {
   bearer,
   cwd,
+  dir,
   effect,
   envDir,
   envUrl,
   global,
+  inFile,
   list,
+  marker,
   read,
   remote,
   root,
@@ -122,10 +125,16 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
       { name },
     ]),
     ...['../../up', 'a b', 'json', 'dry-run', 'fields', 'page', 'version', 'help'].map(
-      (name): [string, Parts] => [name, { roots: [root(name, envDir('UP_HOME'))] }],
+      (name): [string, Parts] => [
+        name,
+        { roots: [root(name, envDir('UP_HOME'), { does: 'holds the files of the test' })] },
+      ],
     ),
-    ['cwd json', { roots: [root('json', cwd)] }],
-    ['MY VAR', { roots: [root('home', envDir('MY VAR'))] }],
+    ['cwd json', { roots: [root('json', cwd, { does: 'holds the files of the test' })] }],
+    [
+      'MY VAR',
+      { roots: [root('home', envDir('MY VAR'), { does: 'holds the files of the test' })] },
+    ],
     ['a/b', { stored: [stored('a/b', 1, z.object({ n: z.number() }))] }],
     ['A;B', { remotes: [at('https://hello.example.com', 'A;B')] }],
     ['X-Y', { remotes: [remote('hello', { url: envUrl('X-Y', 'https://hello.example.com') })] }],
@@ -136,7 +145,12 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
   }
   const fine: Parts[] = [
     { name: '9-lives' },
-    { roots: [root('home', envDir('HELLO_HOME')), root('work-2', cwd)] },
+    {
+      roots: [
+        root('home', envDir('HELLO_HOME'), { does: 'holds the files of the test' }),
+        root('work-2', cwd, { does: 'holds the files of the test' }),
+      ],
+    },
     { stored: [stored('friend', 1, z.object({ n: z.number() }))] },
     { remotes: [at(envUrl('HELLO_URL', 'https://hello.example.com'), 'hello_token')] },
   ];
@@ -193,6 +207,66 @@ test('a field named like an option adx gives the command is a DECLARATION error'
     '3',
   );
   assert.deepEqual([free.exit, free.result], [0, {}]);
+});
+
+test('a field named like a root is a DECLARATION error, for a root from envDir or not', async () => {
+  const home = root('home', envDir('CLASH_HOME'), { does: 'holds the friends' });
+  const module = root('module', marker('go.mod'), { does: 'holds the module' });
+  const takes = (field: string) =>
+    read({ does: 'x', input: z.object({ [field]: z.string() }), run: () => ({}) });
+  const clash = tool({
+    name: 'clash',
+    version: '0.1.0',
+    does: 'x',
+    roots: [home, module],
+    commands: { one: takes('home'), two: takes('module') },
+  });
+  const { exit, issues } = await answerOf(clash, 'one');
+  assert.deepEqual(
+    [exit, issues?.map(i => i.message)],
+    [
+      2,
+      [
+        'one has a field home, and a root of the tool has that name',
+        'two has a field module, and a root of the tool has that name',
+      ],
+    ],
+  );
+});
+
+test('a root without does and a path field without as are a DECLARATION error', async () => {
+  // @ts-expect-error a root says what it holds
+  const bare = root('bare', envDir('BARE_HOME'));
+  const home = root('home', envDir('NAMED_HOME'), { does: 'holds the notes' });
+  const note = read({
+    does: 'x',
+    input: z.object({
+      // @ts-expect-error a path field names its file
+      file: inFile(home),
+      // @ts-expect-error a path field names its folder
+      parts: z.array(z.object({ folder: dir(home) })),
+    }),
+    run: () => ({}),
+  });
+  const unsaid = tool({
+    name: 'unsaid',
+    version: '0.1.0',
+    does: 'x',
+    roots: [bare, home],
+    commands: { note },
+  });
+  const { exit, issues } = await answerOf(unsaid, 'note');
+  assert.deepEqual(
+    [exit, issues?.map(i => i.message)],
+    [
+      2,
+      [
+        'the root bare has no does',
+        'unsaid note has a path field at file without as',
+        'unsaid note has a path field at parts.*.folder without as',
+      ],
+    ],
+  );
 });
 
 test('two fields that make one option are a DECLARATION error', async () => {

@@ -7,6 +7,8 @@
  * withCommand, stepOf: the issue with a command, unless it names one of its own, and its step.
  * withHint: the issue with a hint of its own in place of its code's.
  * atField: the issue at a place of the input, once the field that named it is known.
+ * atRoot, rootOf, inFolder: the issue at a root, the root it stands at, and its message ended
+ * with the folder of that root.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * SchemaPlace, placed, placeOf: where a SCHEMA issue stands in the schema that failed.
  *
@@ -15,6 +17,7 @@
  *
  * @example const issue = new Issue('SCHEMA', ['name'], { kind: 'fix', message, hint });
  */
+import type { Root } from './files.ts';
 import type { Kind } from './kind.ts';
 import type { Step } from './step.ts';
 
@@ -40,6 +43,8 @@ export type Parts = {
   place?: SchemaPlace;
   /** The field whose source refused with the issue, set only on a copy made for that refusal. */
   raisedBy?: string;
+  /** The root the issue stands at; its path is the name of the root (decision 97). */
+  root?: Root;
 };
 
 /** The parts of an issue made with no parts, such as `new Issue()`: the maker has a bug. */
@@ -112,6 +117,31 @@ export const withHint = (issue: Issue, hint: string) =>
  */
 export const atField = (issue: Issue, path: Path<string>) =>
   new Issue(issue.code, path, partsOf(issue));
+
+/**
+ * A handler gets no path of a root, so the issue holds the root, and the call ends its message
+ * with the folder of the root where the answer is written.
+ *
+ * @param issue - an issue, such as the one of a folder no field names
+ * @param root - the root it concerns
+ * @returns the issue at the name of the root
+ */
+export const atRoot = (issue: Issue, root: Root): Issue =>
+  new Issue(issue.code, [root.name], { ...partsOf(issue), root });
+
+/** @returns the root the issue stands at, or undefined for one at a field or at none */
+export const rootOf = (issue: Issue) => partsOf(issue).root;
+
+/**
+ * @param issue - an issue at a root
+ * @param folder - the folder of the root in the call, as the message shows it
+ * @returns the issue with the folder at the end of its message
+ */
+export const inFolder = (issue: Issue, folder: string) =>
+  new Issue(issue.code, issue.path, {
+    ...partsOf(issue),
+    message: `${partsOf(issue).message}, in ${folder}`,
+  });
 
 /**
  * The tool names the command of such an issue, since only it knows its shapes.

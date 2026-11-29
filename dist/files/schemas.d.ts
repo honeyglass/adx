@@ -9,13 +9,22 @@
  * makes the handle, and the call checks its path against the disk before plan or run, so the
  * check stands where the file is.
  *
- * @example const NoteIn = z.object({ file: outFile(home), text: multiline() });
+ * @example const NoteIn = z.object({ file: outFile(home, { as: 'note' }), text: multiline() });
  */
 import { z } from 'zod';
 import type { Dir, File, Root } from '../core/index.ts';
-export declare function dir(root: Root): z.ZodType<Dir, string>;
-export declare function inFile(root: Root): z.ZodType<File, string>;
-export declare function outFile(root: Root): z.ZodType<File, string>;
+/** A walked entry stands at the field of the folder, its message naming it by its path alone. */
+export declare function dir(root: Root, options: {
+    as: string;
+}): z.ZodType<Dir, string>;
+export declare function inFile(root: Root, options: {
+    as: string;
+}): z.ZodType<File, string>;
+export declare function outFile(root: Root, options: {
+    as: string;
+}): z.ZodType<File, string>;
+/** @returns whether the schema is a path field made without the word a message names it by */
+export declare const isUnnamed: (schema: object) => boolean;
 export declare function id(): z.ZodString;
 /** A string that may hold line breaks; a plain z.string() takes one line. */
 export declare function multiline(): z.ZodString;

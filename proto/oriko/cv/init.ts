@@ -43,7 +43,7 @@ export const init = effect({
     };
     // The placeholder is written once, when it is missing, so a second init replaces nothing.
     // adx writes the staged files all or none, so a CV never names a photo that is not there.
-    const shared = home.file(PLACEHOLDER);
+    const shared = home.file(PLACEHOLDER, { at: home, as: 'placeholder photo' });
     return {
       photo: PLACEHOLDER,
       placeholder: shared.exists ? undefined : files.write(shared, await placeholder()),

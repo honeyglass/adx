@@ -9,23 +9,48 @@
  * makes the handle, and the call checks its path against the disk before plan or run, so the
  * check stands where the file is.
  *
- * @example const NoteIn = z.object({ file: outFile(home), text: multiline() });
+ * @example const NoteIn = z.object({ file: outFile(home, { as: 'note' }), text: multiline() });
  */
 import { z } from 'zod';
 import { ID, MULTILINE } from '../core/index.ts';
 import type { Dir, File, Root } from '../core/index.ts';
 import { handle, tree } from './handle.ts';
+import { wordOf } from './words.ts';
 
-export function dir(root: Root): z.ZodType<Dir, string> {
-  return z.string().transform(rel => tree(root, rel));
+/** Each path schema made without its word, which the start checks refuse (decision 93). */
+const unnamed = new WeakSet<object>();
+
+/** A walked entry stands at the field of the folder, its message naming it by its path alone. */
+export function dir(root: Root, options: { as: string }): z.ZodType<Dir, string> {
+  const as = wordOf(options?.as);
+  return made(
+    as,
+    z.string().transform(rel => tree(root, rel, { as })),
+  );
 }
 
-export function inFile(root: Root): z.ZodType<File, string> {
-  return z.string().transform(rel => handle(root, rel, 'in'));
+export function inFile(root: Root, options: { as: string }): z.ZodType<File, string> {
+  const as = wordOf(options?.as);
+  return made(
+    as,
+    z.string().transform(rel => handle(root, rel, 'in', { as })),
+  );
 }
 
-export function outFile(root: Root): z.ZodType<File, string> {
-  return z.string().transform(rel => handle(root, rel, 'out'));
+export function outFile(root: Root, options: { as: string }): z.ZodType<File, string> {
+  const as = wordOf(options?.as);
+  return made(
+    as,
+    z.string().transform(rel => handle(root, rel, 'out', { as })),
+  );
+}
+
+/** @returns whether the schema is a path field made without the word a message names it by */
+export const isUnnamed = (schema: object) => unnamed.has(schema);
+
+function made<T extends object>(as: string | undefined, schema: T) {
+  if (as === undefined) unnamed.add(schema);
+  return schema;
 }
 
 export function id() {

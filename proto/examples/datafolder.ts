@@ -2,13 +2,15 @@
 import { z } from 'zod';
 import { effect, envDir, fresh, id, outFile, read, root, tool } from '@honeyglass/adx';
 
-const home = root('home', envDir('HELLO_HOME'));
+const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
 
 const LIMIT = 65_536; // no friend file of ours is larger than 64 KiB
 
-const friendFile = (name: string) => home.file(`friends/${name}.json`);
+const friendFile = (name: string) =>
+  home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
 
-const friendNames = async () => (await home.list('friends', '.json')).map(f => f.stem);
+const friendNames = async () =>
+  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => f.stem);
 
 const friendChoices = async () => (await friendNames()).map(name => ({ value: name }));
 
@@ -66,7 +68,7 @@ const change = effect({
 // the friends, so the command says replace: 'always', and its write replaces without --replace.
 const exportNames = effect({
   does: 'writes the names of all friends for others to read',
-  input: z.object({ file: outFile(home).describe('where the list goes') }),
+  input: z.object({ file: outFile(home, { as: 'list' }).describe('where the list goes') }),
   example: { file: 'public/friends.txt' },
   replace: 'always',
   plan: async ({ file }, { files }) => {

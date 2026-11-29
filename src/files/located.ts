@@ -4,6 +4,7 @@
  * Located, Moved: the roots of one call, and a root the call moved, by its option.
  * within, located: runs the work of a call, and the call whose files a handler reads now.
  * seedFolders: the folder of each envDir root nobody moved, where the test kit copies a seed.
+ * Located.placed: the issues of a refusal, each one at a root with the folder of the root.
  *
  * A handler reads a file through its root alone, such as home.file(...).text(limit), with no call
  * at hand, so each call keeps its roots among the values of the call that runs.
@@ -14,10 +15,13 @@ import { shown } from '@honeyglass/utils/ts';
 import {
   declaration,
   entered,
+  inFolder,
+  kindOfIssue,
   nameIssue,
   NOTHING_CHANGED,
   refusedWith,
   rootNotFound,
+  rootOf,
   UNKNOWN_STATE,
   valueOf,
 } from '../core/index.ts';
@@ -93,6 +97,25 @@ export class Located {
       if (place?.kind !== 'env' || this.#named(root, place) === undefined) return [];
       const where = this.#whereOf(root);
       return 'folder' in where ? [] : [where];
+    });
+  }
+
+  /**
+   * A handler gets no path of a root, so adx writes the folder where the issue is shown
+   * (decision 97). A root whose folder the call cannot find keeps the message as it came.
+   *
+   * @param issues - the issues of a refusal of the call
+   * @returns each issue at a root with the folder of the root at the end of its message
+   * @throws a bug refusal, DECLARATION, for an issue at a root the tool does not list
+   */
+  placed(issues: readonly Issue[]): Issue[] {
+    return issues.map(issue => {
+      const root = rootOf(issue);
+      if (root === undefined) return issue;
+      const where = this.#whereOf(root);
+      if ('folder' in where) return inFolder(issue, shown(where.folder));
+      if (kindOfIssue(where) === 'bug') throw refusedWith([where], UNKNOWN_STATE);
+      return issue;
     });
   }
 

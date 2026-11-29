@@ -15,36 +15,75 @@
  *
  * @example const text = await home.file('notes.txt').text(4096);
  */
-import { shown, trySync$ } from '@honeyglass/utils/ts';
+import { readRefusal, shown, trySync$ } from '@honeyglass/utils/ts';
 import type { z } from 'zod';
 import {
   aboutFile,
-  fileNotFound,
+  atField,
+  atRoot,
+  Issue,
   inputTooLarge,
+  kindOfIssue,
   NOTHING_CHANGED,
+  Refused,
   refusedOf,
   refusedWith,
   shownAs,
   storedInvalid,
   unlisted,
 } from '../core/index.ts';
-import type { Dir, File, Issue, Root, Stored } from '../core/index.ts';
-import { cleaned, found, noFile, noFolder, openedOrThrown } from './paths.ts';
+import type { Dir, File, Path, Root, Stored } from '../core/index.ts';
+import { cleaned, found, noFile, noFolder, notFound, openedOrThrown } from './paths.ts';
 import { located } from './located.ts';
 
 /** What the field of a handle takes; `plain` is a handle the author made, which no field checks. */
 export type Kind = 'plain' | 'in' | 'out' | 'dir';
 
+/**
+ * Where the refusals of a file or a folder stand, a place of the input or a root, and the word
+ * for it in a message (decision 93). A path field leaves `at` out: the call sets it to the place
+ * of the value in the input.
+ */
+export type Named = { at?: Place; as?: string };
+
+/** A field with the parts below it, or a root for a file no field names. */
+export type Place = Path<string> | Root;
+
+// A root is the one place that is no list.
+const isPath = (at: Place): at is Path<string> => Array.isArray(at);
+
 export class Handle implements File {
   readonly root: Root;
   readonly rel: string;
   readonly kind: Kind;
+  readonly #named: Placed;
 
-  constructor(root: Root, rel: string, kind: Kind) {
+  constructor(root: Root, rel: string, kind: Kind, named: Named) {
     this.root = root;
     this.rel = cleaned(rel);
     this.kind = kind;
+    this.#named = new Placed(named);
     shownAs(this);
+  }
+
+  /** The file as a message names it, such as "The CV cvs/jane.json". */
+  get name() {
+    return this.#named.name(this.rel);
+  }
+
+  /** The place of the file in the input of the call, for a handle the input holds. */
+  place(at: Path<string>) {
+    this.#named.place(at);
+  }
+
+  /**
+   * @param work - a use of the file
+   * @returns what the work answers
+   * @throws its refusal with each issue that stands nowhere at the field of the file, and any
+   * other error as it came
+   */
+  within<T>(work: () => T): T {
+    return this.#named.within(work);
   }
 
   /**
@@ -52,97 +91,117 @@ export class Handle implements File {
    * replace it; a read of what is no regular file then refuses it.
    */
   get exists() {
-    return openedOrThrown(found(this.root, this.rel)).path !== undefined;
+    return this.within(
+      () => openedOrThrown(found(this.root, this.rel, this.name)).path !== undefined,
+    );
   }
 
   async bytes(limit: number) {
-    return readBytes(this, limit);
+    return this.within(() => readBytes(this, limit));
   }
 
   async text(limit: number) {
-    return textOf(this, readBytes(this, limit));
+    return this.within(() => textOf(this, readBytes(this, limit)));
   }
 
   json<T>(limit: number, shape: Stored<T, any>): Promise<T>;
   json<S extends z.ZodType>(limit: number, shape: S): Promise<z.output<S>>;
   async json(limit: number, shape: z.ZodType | Stored<unknown>) {
+    return this.within(() => this.#parsed(limit, shape));
+  }
+
+  #parsed(limit: number, shape: z.ZodType | Stored<unknown>) {
     // A kind the tool does not list is its bug, whatever the file holds, or whether it is there.
     const refusal = isStored(shape) ? unlisted(shape, 'reads') : undefined;
     if (refusal !== undefined) throw refusal;
-    const text = await this.text(limit);
+    const text = textOf(this, readBytes(this, limit));
     // A stored kind reads its own text, converting an older format, and knows no file.
     if (isStored(shape)) {
       const read = trySync$(() => shape.parse(text));
-      if (read.error !== null) throw aboutFile(read.error, this.rel);
+      if (read.error !== null) throw aboutFile(read.error, this.name);
       return read.data;
     }
     const parsed = trySync$((): unknown => JSON.parse(text));
-    if (parsed.error !== null) throw invalid(`${shown(this.rel)} holds no JSON`, parsed.error);
+    if (parsed.error !== null) throw invalid(`${this.name} holds no JSON`, parsed.error);
     const checked = shape.safeParse(parsed.data);
     if (checked.success) return checked.data;
     const [first] = checked.error.issues;
     const at = first?.path.join('.') ?? '';
-    throw invalid(`${shown(this.rel)} fails its schema at ${shown(at)}: ${first?.message}`);
+    throw invalid(`${this.name} fails its schema at ${shown(at)}: ${first?.message}`);
   }
 }
 
 export class Tree implements Dir {
   readonly root: Root;
   readonly rel: string;
+  readonly #named: Placed;
 
-  constructor(root: Root, rel: string) {
+  constructor(root: Root, rel: string, named: Named) {
     this.root = root;
     this.rel = cleaned(rel);
+    this.#named = new Placed(named);
     shownAs(this);
   }
 
+  /** The folder as a message names it. */
+  get name() {
+    return this.#named.name(this.rel);
+  }
+
+  /** The place of the folder in the input of the call. */
+  place(at: Path<string>) {
+    this.#named.place(at);
+  }
+
+  /** Each entry stands where the folder stands: the field that named the folder. */
   async *walk(suffix = ''): AsyncIterable<File> {
-    const at = openedOrThrown(found(this.root, this.rel));
+    const at = this.#named.within(() => openedOrThrown(found(this.root, this.rel, this.name)));
     if (at.path === undefined) return;
-    yield* walked(this.root, at.rel, at.path, suffix);
+    yield* walked(this.root, at.rel, at.path, suffix, this.#named.at());
   }
 }
 
 /** A handle for a path that leaves its root keeps the path as written, so its issue names it. */
-export const handle = (root: Root, rel: string, kind: Kind) => new Handle(root, rel, kind);
+export const handle = (root: Root, rel: string, kind: Kind, named: Named) =>
+  new Handle(root, rel, kind, named);
 
-export const tree = (root: Root, rel: string) => new Tree(root, rel);
+export const tree = (root: Root, rel: string, named: Named) => new Tree(root, rel, named);
 
 /**
  * @param root - the root of the folder
  * @param folder - the folder, relative to the root
  * @param suffix - the end of every name listed, such as `.json`
+ * @param named - where the refusals of each entry stand, and the word for an entry
  * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
  * name, with its stem; none when the folder is not there
- * @throws a refusal NOT_A_FOLDER when anything else stands at the folder's place
+ * @throws a refusal NOT_A_FOLDER at the root when anything else stands at the folder's place,
+ * or on its way, since no field names the folder of a list (decision 97)
  */
-export function listed(root: Root, folder: string, suffix: string) {
-  const at = openedOrThrown(found(root, folder));
+export function listed(root: Root, folder: string, suffix: string, named: Named) {
+  const at = openedOrThrown(atItsRoot(root, found(root, folder, shown(folder))));
   if (at.path === undefined) return [];
-  if (at.entry !== 'folder') throw refused(noFolder(folder, at.entry));
+  if (at.entry !== 'folder') throw refused(atRoot(noFolder(shown(folder), at.entry), root));
   const { disk } = located();
   return disk
     .names(at.path)
     .filter(name => name.endsWith(suffix) && name.length > suffix.length)
     .map(name => {
       const stem = name.slice(0, name.length - suffix.length);
-      return Object.assign(handle(root, joined(at.rel, name), 'plain'), { stem });
+      return Object.assign(handle(root, joined(at.rel, name), 'plain', named), { stem });
     });
 }
 
 /**
- * @param root - the root of the file
- * @param rel - the file, relative to the root
+ * @param file - the file to read
  * @param limit - the most bytes the file may hold
  * @returns its bytes
  * @throws a refusal FILE_NOT_FOUND, NOT_A_FILE, INPUT_TOO_LARGE, or of a system error
  */
-export function readBytes({ root, rel, kind }: Handle, limit: number) {
-  const at = openedOrThrown(found(root, rel));
-  const name = shown(rel);
-  if (at.path === undefined)
-    throw refused(fileNotFound.issue(`${name} is not in the root ${root.name}`));
-  if (at.entry !== 'file') throw refused(noFile(rel, at.entry));
+export function readBytes(file: Handle, limit: number) {
+  const { root, rel, kind, name } = file;
+  const at = openedOrThrown(found(root, rel, name));
+  if (at.path === undefined) throw refused(notFound(root, name));
+  if (at.entry !== 'file') throw refused(noFile(name, at.entry));
   const { disk } = located();
   const path = at.path;
   const read = trySync$(() => disk.read(path, limit));
@@ -164,7 +223,7 @@ export function readBytes({ root, rel, kind }: Handle, limit: number) {
 export function textOf(file: Handle, bytes: Uint8Array) {
   const text = located().disk.decode(bytes);
   if (text !== undefined) return text;
-  throw refused(storedInvalid.issue(`${shown(file.rel)} holds bytes that are no UTF-8 text`));
+  throw refused(storedInvalid.issue(`${file.name} holds bytes that are no UTF-8 text`));
 }
 
 // A file the caller named is the caller's input; any other file is the tool's, which only the
@@ -174,15 +233,74 @@ const tooLarge = (kind: Kind, message: string) =>
 
 // Each folder in the order of its names, entered; every other entry with the suffix named, a
 // link to a folder too, which is not entered.
-async function* walked(root: Root, rel: string, real: string, suffix: string): AsyncIterable<File> {
+async function* walked(
+  root: Root,
+  rel: string,
+  real: string,
+  suffix: string,
+  at: Place | undefined,
+): AsyncIterable<File> {
   const { disk } = located();
   for (const name of disk.names(real)) {
     const path = disk.join(real, name);
     const entry = disk.entry(path);
-    if (entry === 'folder') yield* walked(root, joined(rel, name), path, suffix);
-    if (entry !== 'folder' && name.endsWith(suffix)) yield handle(root, joined(rel, name), 'plain');
+    if (entry === 'folder') yield* walked(root, joined(rel, name), path, suffix, at);
+    const named = at === undefined ? {} : { at };
+    if (entry !== 'folder' && name.endsWith(suffix)) {
+      yield handle(root, joined(rel, name), 'plain', named);
+    }
   }
 }
+
+/**
+ * The place and the word of a file or a folder. The place is set once: by the author for
+ * root.file(), or by the call for a value of the input.
+ */
+class Placed {
+  readonly #as: string | undefined;
+  #at: Place | undefined;
+
+  constructor({ at, as }: Named) {
+    this.#at = at;
+    this.#as = as;
+  }
+
+  at() {
+    return this.#at;
+  }
+
+  place(at: Path<string>) {
+    this.#at ??= at;
+  }
+
+  name(rel: string) {
+    return this.#as === undefined ? shown(rel) : `The ${this.#as} ${shown(rel)}`;
+  }
+
+  // An issue that already stands somewhere, such as at the root, keeps its place, and so does a
+  // bug, which stands at no place.
+  within<T>(work: () => T): T {
+    const { data, error } = trySync$(work);
+    if (error === null) return data;
+    const at = this.#at;
+    if (error instanceof Refused === false || at === undefined) throw error;
+    const placed = (issue: Issue) => (isPath(at) ? atField(issue, at) : atRoot(issue, at));
+    // A bug of the tool, such as a stored kind it does not list, is no refusal of the file.
+    const ofFile = (issue: Issue) => issue.path === undefined && kindOfIssue(issue) !== 'bug';
+    const issues = error.issues.map(issue => (ofFile(issue) ? placed(issue) : issue));
+    const [first, ...rest] = issues;
+    if (first === undefined) throw error;
+    throw refusedWith(
+      [first, ...rest],
+      readRefusal(error.message)?.state ?? NOTHING_CHANGED,
+      error,
+    );
+  }
+}
+
+// An issue of the folder of a list stands at the root; one that stands somewhere keeps its place.
+const atItsRoot = <T>(root: Root, at: T | Issue) =>
+  at instanceof Issue && at.path === undefined ? atRoot(at, root) : at;
 
 const joined = (rel: string, name: string) => (rel === '.' ? name : `${rel}/${name}`);
 

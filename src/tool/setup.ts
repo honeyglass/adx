@@ -11,8 +11,9 @@
  * not run from the newest down or whose format has a field `version`, for a skill whose name
  * has not the form of one, per code made in two ways, under a name of adx or without the form
  * of a code, and per name of the tool, a root, a stored kind or a variable without its form, or
- * a root named like an option of adx (decision 90), and per place of an input or a shape whose
- * kind of schema the walks for unknown keys and line breaks cannot look into.
+ * a root named like an option of adx (decision 90), per root without a `does` (decision 97),
+ * per place of an input or a shape whose kind of schema the walks for unknown keys and line
+ * breaks cannot look into, and per path field of an input without its `as` (decision 93).
  *
  * The function of a hint gets nothing, so its step is checked here, before any call (decision
  * 73). Every other step is made in a function that a call runs, such as `next`, so the answer
@@ -39,10 +40,11 @@ import {
   isId,
   nameIssue,
   partsOfStep,
+  schemasIn,
   unknownKindsIn,
 } from '../core/index.ts';
 import type { Issue, Network } from '../core/index.ts';
-import { rootOptions } from '../files/index.ts';
+import { doesOf, isUnnamed, rootOptions } from '../files/index.ts';
 import { setupIssuesOf, variablesOf } from '../remote/index.ts';
 import { codeOf, schemaNameOf, stepOfHint } from '../steps/index.ts';
 import type { Hint } from '../steps/index.ts';
@@ -76,7 +78,21 @@ export function setupIssues(shell: Shell, network: Network): Issue[] {
     ...codeIssues(),
     ...nameIssues(shell),
     ...schemaKindIssues(shell),
+    ...unnamedPathIssues(shell),
   ];
+}
+
+// adx names a file by its word in every issue of it, so a path field must have one (decision 93).
+function unnamedPathIssues(shell: Shell) {
+  return [...runnersIn(shell.commands)].flatMap(runner =>
+    schemasIn(runner.input)
+      .filter(({ schema }) => isUnnamed(schema))
+      .map(({ below }) =>
+        declaration.issue(
+          `${shell.name} ${runner.name} has a path field at ${below.join('.') || 'its top'} without as`,
+        ),
+      ),
+  );
 }
 
 // The input of each command and each shape is walked for unknown keys and line breaks, so a kind
@@ -113,12 +129,17 @@ function nameIssues(shell: Shell) {
   const taken = shell.roots
     .filter(root => TAKEN.has(root.name))
     .map(root => declaration.issue(`the root ${root.name} has the name of an option of adx`));
+  // `schema` says what each root holds, as it says what each command does (decision 97).
+  const unsaid = shell.roots
+    .filter(root => doesOf(root) === undefined)
+    .map(root => declaration.issue(`the root ${root.name} has no does`));
   return [
     nameIssue('tool', shell.name),
     ...shell.roots.map(root => nameIssue('root', root.name)),
     ...shell.stored.map(kind => nameIssue('kind', kind.name)),
     ...variables.map(variable => nameIssue('variable', variable)),
     ...taken,
+    ...unsaid,
   ].filter(issue => issue !== undefined);
 }
 

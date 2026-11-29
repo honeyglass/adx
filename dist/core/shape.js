@@ -6,6 +6,7 @@
  * Failure, failuresOf: one issue of a parse as the places and messages of SCHEMA issues.
  * unknownKeysIn: each key of a value that an object of the schema does not name.
  * unknownKindsIn: each place of a schema whose kind the walks cannot look into.
+ * schemasIn: every schema a schema holds, a layer and a side of a pipe too, with its place.
  * keysOf: the keys an object of the schema names, such as those of a stored format.
  * MULTILINE, brokenLinesIn: the mark of a string that may hold line breaks, and each plain string
  * of a value that holds a line break or another control character.
@@ -246,6 +247,27 @@ export function unknownKindsIn(schema, below = [], seen = new Set()) {
     if (KNOWN.has(kind) === false)
         return [{ below, kind }];
     return partsOf(schema).flatMap(([part, child]) => unknownKindsIn(child, part === undefined ? below : [...below, part], seen));
+}
+/**
+ * For a start check of a schema adx made, such as a path field without its word: every layer,
+ * both sides of a pipe and each part, at its place. A schema that names itself is walked once.
+ *
+ * @returns each schema the schema holds, itself first, with the keys and indexes it stands at
+ */
+export function schemasIn(schema, below = [], seen = new Set()) {
+    if (seen.has(schema))
+        return [];
+    seen.add(schema);
+    const inner = schema instanceof z.ZodLazy
+        ? [schema.unwrap()]
+        : schema instanceof z.ZodPipe
+            ? [schema.in, schema.out]
+            : [innerOf(schema)].filter(layer => layer !== undefined);
+    return [
+        { below, schema },
+        ...inner.flatMap(layer => schemasIn(layer, below, seen)),
+        ...partsOf(schema).flatMap(([part, child]) => schemasIn(child, part === undefined ? below : [...below, part], seen)),
+    ];
 }
 // Each schema a schema holds, by the key or index it stands at; `*` for any key or item, and no
 // part for an option of a union or a side of an intersection, which stand at the same place.

@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { lstat, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import { join } from 'node:path';
@@ -10,6 +20,7 @@ import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import {
+  code,
   cwd,
   dir,
   effect,
@@ -32,30 +43,32 @@ import { program } from '../utils/program.ts';
 const SEED = fileURLToPath(new URL('../fixtures/seed', import.meta.url));
 const MARKED = fileURLToPath(new URL('../fixtures/marked.program.ts', import.meta.url));
 
-const home = root('home', envDir('HELLO_HOME'));
-const work = root('work', cwd);
-const module = root('module', marker('go.mod'));
+const home = root('home', envDir('HELLO_HOME'), { does: 'holds the files of the test' });
+const work = root('work', cwd, { does: 'holds the files of the test' });
+const module = root('module', marker('go.mod'), { does: 'holds the files of the test' });
 
-const names = async () => (await home.list('friends', '.json')).map(file => file.stem);
+const names = async () =>
+  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(file => file.stem);
 
 const add = effect({
   does: 'remembers a friend',
   input: z.object({ name: id(), about: multiline().default('') }),
   example: { name: 'ada' },
   values: { name: fresh(names) },
-  plan: ({ name, about }, { files }) => files.write(home.file(`friends/${name}.json`), about),
+  plan: ({ name, about }, { files }) =>
+    files.write(home.file(`friends/${name}.json`, { at: 'name', as: 'friend' }), about),
 });
 
 const show = read({
   does: 'shows a file',
-  input: z.object({ file: inFile(home) }),
+  input: z.object({ file: inFile(home, { as: 'file' }) }),
   example: { file: 'friends/ada.json' },
   run: async ({ file }) => ({ file: file.rel, text: await file.text(8) }),
 });
 
 const save = effect({
   does: 'saves a file',
-  input: z.object({ file: outFile(home) }),
+  input: z.object({ file: outFile(home, { as: 'file' }) }),
   example: { file: 'notes/a.txt' },
   plan: ({ file }, { files }) => files.write(file, 'saved'),
 });
@@ -65,7 +78,9 @@ const peek = read({
   input: z.object({ name: z.string() }),
   example: { name: 'ada' },
   run: async ({ name }) => {
-    const listed = (await home.list('friends', '.json')).find(file => file.stem === name);
+    const listed = (await home.list('friends', '.json', { at: home, as: 'friend' })).find(
+      file => file.stem === name,
+    );
     return { text: await listed?.text(8) };
   },
 });
@@ -74,7 +89,9 @@ const ls = read({
   does: 'lists the JSON files of a folder of the data folder',
   input: z.object({ folder: z.string() }),
   example: { folder: 'friends' },
-  run: async ({ folder }) => ({ stems: (await home.list(folder, '.json')).map(f => f.stem) }),
+  run: async ({ folder }) => ({
+    stems: (await home.list(folder, '.json', { at: 'folder', as: 'file' })).map(f => f.stem),
+  }),
 });
 
 const has = read({
@@ -82,14 +99,14 @@ const has = read({
   input: z.object({ rel: z.string() }),
   example: { rel: 'friends/ada.json' },
   run: async ({ rel }) => {
-    const file = home.file(rel);
+    const file = home.file(rel, { at: 'rel', as: 'file' });
     return { exists: file.exists, text: file.exists ? await file.text(8) : null };
   },
 });
 
 const lint = read({
   does: 'reads the Go files of a folder',
-  input: z.object({ dir: dir(module) }),
+  input: z.object({ dir: dir(module, { as: 'folder' }) }),
   example: { dir: '.' },
   run: async ({ dir }) => {
     const texts: string[] = [];
@@ -100,7 +117,7 @@ const lint = read({
 
 const walk = read({
   does: 'lists the Go files of a folder',
-  input: z.object({ dir: dir(module) }),
+  input: z.object({ dir: dir(module, { as: 'folder' }) }),
   example: { dir: '.' },
   run: async ({ dir }) => {
     const found: string[] = [];
@@ -111,7 +128,7 @@ const walk = read({
 
 const here = read({
   does: 'reads a file of the working directory',
-  input: z.object({ file: inFile(work) }),
+  input: z.object({ file: inFile(work, { as: 'file' }) }),
   example: { file: 'a.txt' },
   run: async ({ file }) => ({ text: await file.text(100) }),
 });
@@ -126,15 +143,24 @@ const echo = read({
 const store = effect({
   does: 'stores ada',
   plan: async (_, { files }) => {
-    const written = files.write(home.file('friends/ada.json'), 'Ada');
-    return { ...written, listed: (await home.list('friends', '.json')).length };
+    const written = files.write(home.file('friends/ada.json', { at: home, as: 'friend' }), 'Ada');
+    return {
+      ...written,
+      listed: (await home.list('friends', '.json', { at: home, as: 'friend' })).length,
+    };
   },
-  next: () => [tell(home.file('friends/ada.json').exists ? 'ada is stored' : 'ada is missing')],
+  next: () => [
+    tell(
+      home.file('friends/ada.json', { at: home, as: 'friend' }).exists
+        ? 'ada is stored'
+        : 'ada is missing',
+    ),
+  ],
 });
 
 const slow = read({
   does: 'reads a file after a while',
-  input: z.object({ file: inFile(home) }),
+  input: z.object({ file: inFile(home, { as: 'file' }) }),
   example: { file: 'f' },
   run: async ({ file }) => {
     await delay(20);
@@ -233,10 +259,12 @@ test('two calls at once each read and write in their own data folder', async t =
 
 test('in the test kit a root at an absolute place of its own lies in the scratch folder', async t => {
   const place = join(await folder(t), 'data');
-  const placed = root('placed', envDir('PLACED_HOME', place));
+  const placed = root('placed', envDir('PLACED_HOME', place), {
+    does: 'holds the files of the test',
+  });
   const keep = effect({
     does: 'keeps a note',
-    plan: (_, { files }) => files.write(placed.file('note.txt'), 'x'),
+    plan: (_, { files }) => files.write(placed.file('note.txt', { at: placed, as: 'note' }), 'x'),
   });
   const kit = tool({ name: 'kit', version: '0', does: 'x', roots: [placed], commands: { keep } });
   assert.equal((await run(kit, ['keep'])).exit, 0);
@@ -245,15 +273,17 @@ test('in the test kit a root at an absolute place of its own lies in the scratch
   // made: in the scratch, `roots/<root>` and `~/.<tool>` would climb out of it
   const away = join(tmpdir(), 'adx-climbed');
   t.after(() => rm(away, { recursive: true, force: true }));
-  const climbing = root('../../adx-climbed', envDir('CLIMBING_HOME', place));
-  const dotted = root('home', envDir('DOTTED_HOME'));
+  const climbing = root('../../adx-climbed', envDir('CLIMBING_HOME', place), {
+    does: 'holds the files of the test',
+  });
+  const dotted = root('home', envDir('DOTTED_HOME'), { does: 'holds the files of the test' });
   for (const [name, made] of [
     ['kit', climbing],
     ['./../../adx-climbed', dotted],
   ] as const) {
     const climb = effect({
       does: 'climbs',
-      plan: (_, { files }) => files.write(made.file('note.txt'), 'x'),
+      plan: (_, { files }) => files.write(made.file('note.txt', { at: made, as: 'note' }), 'x'),
     });
     tool({ name, version: '0', does: 'x', roots: [made], commands: { climb } });
     for (const seed of [undefined, SEED]) {
@@ -329,10 +359,11 @@ test('a link or a file on the way of a path is NOT_A_FOLDER, for a read, a list 
   await writeFile(join(data, 'plain'), '');
   const env = { HELLO_HOME: data };
   for (const way of ['inside', 'out', 'ghost', 'a/ghost', 'loop', 'plain']) {
-    const cases: [string[], string | undefined][] = [
+    // a file of root.file() stands at its field, the folder of a list at the root (93, 97)
+    const cases: [string[], string][] = [
       [['show', '--file', `${way}/ada.json`], 'file'],
-      [['has', '--rel', `${way}/ada.json`], undefined],
-      [['ls', '--folder', `${way}/sub`], undefined],
+      [['has', '--rel', `${way}/ada.json`], 'rel'],
+      [['ls', '--folder', `${way}/sub`], 'home'],
       [['save', '--file', `${way}/x.txt`, '--dry-run'], 'file'],
       [['save', '--file', `${way}/x.txt`], 'file'],
     ];
@@ -411,13 +442,13 @@ test('a file to read must exist and be a regular file, never a link, and a file 
   await symlink(join(outside, 'kept'), join(data, 'friends', 'out.json'));
   await writeFile(join(data, 'plain'), '');
   const env = { HELLO_HOME: data };
-  // a refusal of the read inside the handler stands at no field yet
-  const cases: [string[], string, string | undefined][] = [
+  // a refusal of the read inside the handler stands at the field too (decision 93)
+  const cases: [string[], string, string][] = [
     [['show', '--file', 'friends/bob.json'], 'FILE_NOT_FOUND', 'file'],
     [['show', '--file', 'friends'], 'NOT_A_FILE', 'file'],
     [['show', '--file', 'friends/link.json'], 'NOT_A_FILE', 'file'],
     [['show', '--file', 'friends/out.json'], 'NOT_A_FILE', 'file'],
-    [['show', '--file', 'friends/big.txt'], 'INPUT_TOO_LARGE', undefined],
+    [['show', '--file', 'friends/big.txt'], 'INPUT_TOO_LARGE', 'file'],
     [['save', '--file', 'friends'], 'NOT_A_FILE', 'file'],
     [['save', '--file', 'friends', '--replace'], 'NOT_A_FILE', 'file'],
     [['save', '--file', 'plain/a.txt'], 'NOT_A_FOLDER', 'file'],
@@ -779,4 +810,295 @@ test('--version refuses the option of a root as changing nothing, and names --ve
   ];
   assert.deepEqual(await loneIssues(['--home', data, '--version']), [1, [unchanged]]);
   assert.deepEqual(await loneIssues(['--version', `--home=${data}`]), [1, [unchanged]]);
+});
+
+// Decisions 93 and 97: every file names its field and its word, and a root says what it holds
+// and can carry an issue.
+const HOMED = fileURLToPath(new URL('../fixtures/homed.program.ts', import.meta.url));
+
+const cvHome = root('home', envDir('CVS_HOME'), { does: 'holds the CVs' });
+const Cv = z.object({ name: z.string() });
+const CV_BYTES = 1000;
+const noCv = code('NO_CV', 'ask', 'Create a CV first');
+
+const cvFile = (name: string) => cvHome.file(`cvs/${name}.json`, { at: 'cv', as: 'CV' });
+
+const cvShow = read({
+  does: 'shows a CV',
+  input: z.object({ cv: z.string() }),
+  example: { cv: 'jane' },
+  run: async ({ cv }) => cvFile(cv).json(CV_BYTES, Cv),
+});
+
+const cvPeek = read({
+  does: 'shows the first bytes of a CV',
+  input: z.object({ cv: z.string() }),
+  example: { cv: 'jane' },
+  run: async ({ cv }) => ({ text: await cvFile(cv).text(4) }),
+});
+
+const cvHas = read({
+  does: 'says whether a CV is there',
+  input: z.object({ cv: z.string() }),
+  example: { cv: 'jane' },
+  run: ({ cv }) => ({ exists: cvFile(cv).exists }),
+});
+
+const cvSave = effect({
+  does: 'saves a CV',
+  input: z.object({ cv: z.string() }),
+  example: { cv: 'jane' },
+  plan: ({ cv }, { files }) => files.write(cvFile(cv), '{"name":"x"}'),
+});
+
+const cvTouch = effect({
+  does: 'changes a CV',
+  input: z.object({ cv: z.string() }),
+  example: { cv: 'jane' },
+  replace: false,
+  plan: ({ cv }, { files }) => files.update(cvFile(cv), CV_BYTES, old => `${old} `),
+});
+
+const cvOpen = read({
+  does: 'shows a CV the caller names by its path',
+  input: z.object({ file: inFile(cvHome, { as: 'CV' }) }),
+  example: { file: 'cvs/jane.json' },
+  run: async ({ file }) => file.json(CV_BYTES, Cv),
+});
+
+const cvPick = read({
+  does: 'shows the CV of a name, as the list of CVs finds it',
+  input: z.object({ cv: z.string() }),
+  example: { cv: 'jane' },
+  run: async ({ cv }) => {
+    const all = await cvHome.list('cvs', '.json', { at: 'cv', as: 'CV' });
+    return { text: await all.find(file => file.stem === cv)?.text(CV_BYTES) };
+  },
+});
+
+const cvWalk = read({
+  does: 'reads every CV of a folder',
+  input: z.object({ folder: dir(cvHome, { as: 'folder' }) }),
+  example: { folder: 'cvs' },
+  run: async ({ folder }) => {
+    const texts: string[] = [];
+    for await (const file of folder.walk('.json')) texts.push(await file.text(CV_BYTES));
+    return { texts };
+  },
+});
+
+const cvFirst = read({
+  does: 'shows the first CV, or refuses at the data folder',
+  run: async (_, { refuse }) => {
+    const [cv] = await cvHome.list('cvs', '.json', { at: cvHome, as: 'CV' });
+    if (cv === undefined) return refuse(noCv.at(cvHome, 'The data folder holds no CV'));
+    return { text: await cv.text(CV_BYTES) };
+  },
+});
+
+const cvs = tool({
+  name: 'cvs',
+  version: '0.1.0',
+  does: 'keeps CVs',
+  roots: [cvHome, module, work],
+  commands: {
+    show: cvShow,
+    peek: cvPeek,
+    has: cvHas,
+    save: cvSave,
+    touch: cvTouch,
+    open: cvOpen,
+    pick: cvPick,
+    walk: cvWalk,
+    first: cvFirst,
+  },
+});
+
+// A data folder with a CV of each kind of trouble, and one that is fine; the CVs list in the
+// order of their names, so the first is the folder.
+async function cvData(t: TestContext) {
+  const made = await folder(t);
+  await mkdir(join(made, 'cvs', 'folder.json'), { recursive: true });
+  await writeFile(join(made, 'cvs', 'jane.json'), '{');
+  await writeFile(join(made, 'cvs', 'ok.json'), '{"name":"ok"}');
+  await symlink('ok.json', join(made, 'cvs', 'link.json'));
+  await writeFile(join(made, 'cvs', 'sealed.json'), '{}');
+  await chmod(join(made, 'cvs', 'sealed.json'), 0o000);
+  return made;
+}
+
+const cvIssue = async (argv: string[], home: string) => {
+  const ran = await run(cvs, argv, { env: { CVS_HOME: home } });
+  const [issue] = answerIn(ran.out, z.unknown()).issues ?? [];
+  return [issue?.code, issue?.path, issue?.message];
+};
+
+test('every refusal of a file of root.file() stands at its field, and its message names its word', async t => {
+  const data = await cvData(t);
+  const cases: [string[], string, string][] = [
+    [['show', '--cv', 'jane'], 'STORED_INVALID', 'The CV cvs/jane.json holds no JSON'],
+    [
+      ['show', '--cv', 'nobody'],
+      'FILE_NOT_FOUND',
+      'The CV cvs/nobody.json is not in the root home',
+    ],
+    [
+      ['show', '--cv', 'folder'],
+      'NOT_A_FILE',
+      'The CV cvs/folder.json is a folder, not a regular file',
+    ],
+    [['peek', '--cv', 'ok'], 'STORED_INVALID', 'The CV cvs/ok.json holds more than 4 bytes'],
+    [['save', '--cv', 'ok'], 'ALREADY_EXISTS', 'The CV cvs/ok.json exists and holds other bytes'],
+    [['save', '--cv', 'link'], 'ALREADY_EXISTS', 'The CV cvs/link.json is a link'],
+    [['touch', '--cv', 'link'], 'NOT_A_FILE', 'The CV cvs/link.json is a link, not a regular file'],
+    [['pick', '--cv', 'link'], 'NOT_A_FILE', 'The CV cvs/link.json is a link, not a regular file'],
+  ];
+  for (const [argv, code, message] of cases) {
+    assert.deepEqual(await cvIssue(argv, data), [code, 'cv', message], argv.join(' '));
+  }
+  // a system error stands there too, its message as adx builds it from the error
+  assert.deepEqual((await cvIssue(['show', '--cv', 'sealed'], data)).slice(0, 2), [
+    'SYSTEM_REFUSED',
+    'cv',
+  ]);
+  const wall = await folder(t);
+  await writeFile(join(wall, 'cvs'), 'x');
+  assert.deepEqual(await cvIssue(['save', '--cv', 'x'], wall), [
+    'NOT_A_FOLDER',
+    'cv',
+    'The CV cvs/x.json goes through cvs, which is a file, not a folder',
+  ]);
+  assert.deepEqual((await cvIssue(['has', '--cv', 'x'], wall)).slice(0, 2), ['NOT_A_FOLDER', 'cv']);
+});
+
+test('a read of a path field inside the handler stands at the field, and a dir names its word', async t => {
+  const data = await cvData(t);
+  assert.deepEqual(await cvIssue(['open', '--file', 'cvs/jane.json'], data), [
+    'STORED_INVALID',
+    'file',
+    'The CV cvs/jane.json holds no JSON',
+  ]);
+  assert.deepEqual((await cvIssue(['open', '--file', 'cvs/sealed.json'], data)).slice(0, 2), [
+    'SYSTEM_REFUSED',
+    'file',
+  ]);
+  // a walked entry stands at the field of its folder and is named by its path alone
+  const walked = await folder(t);
+  await mkdir(join(walked, 'cvs'));
+  await symlink('ok.json', join(walked, 'cvs', 'link.json'));
+  assert.deepEqual(await cvIssue(['walk', '--folder', 'cvs'], walked), [
+    'NOT_A_FILE',
+    'folder',
+    'cvs/link.json is a link, not a regular file',
+  ]);
+  assert.deepEqual(await cvIssue(['walk', '--folder', 'cvs/link.json'], walked), [
+    'NOT_A_FOLDER',
+    'folder',
+    'The folder cvs/link.json is a link, not a folder',
+  ]);
+});
+
+test('an issue at a root stands at its name, its message ending with the folder of the call', async t => {
+  const empty = await folder(t);
+  assert.deepEqual(await cvIssue(['first'], empty), [
+    'NO_CV',
+    'home',
+    `The data folder holds no CV, in ${empty}`,
+  ]);
+  // a listed entry that no field names stands at the root, and the folder of a list too
+  const data = await cvData(t);
+  assert.deepEqual(await cvIssue(['first'], data), [
+    'NOT_A_FILE',
+    'home',
+    `The CV cvs/folder.json is a folder, not a regular file, in ${data}`,
+  ]);
+  const flat = await folder(t);
+  await writeFile(join(flat, 'cvs'), 'x');
+  assert.deepEqual(await cvIssue(['first'], flat), [
+    'NOT_A_FOLDER',
+    'home',
+    `cvs is a file, not a folder, in ${flat}`,
+  ]);
+  // the folder of the root itself, in its default place outside the test kit
+  const home = await folder(t);
+  await writeFile(join(home, '.homed'), 'x');
+  const ran = await program(HOMED, ['count'], { home });
+  const [issue] = answerIn(ran.out, z.unknown()).issues ?? [];
+  assert.deepEqual(
+    [issue?.code, issue?.path, issue?.message],
+    [
+      'NOT_A_FOLDER',
+      'home',
+      `the folder of the root home is a file, not a folder, in ${join(home, '.homed')}`,
+    ],
+  );
+});
+
+test('root.file() and root.list() without at or as are a DECLARATION error at the call', async t => {
+  const lone = read({
+    does: 'x',
+    // @ts-expect-error a file names its place and its word
+    run: async () => ({ text: await cvHome.file('a.txt').text(10) }),
+  });
+  const listing = read({
+    does: 'x',
+    // @ts-expect-error a list names the place and the word of its entries
+    run: async () => ({ cvs: (await cvHome.list('cvs', '.json', { as: 'CV' })).length }),
+  });
+  const bare = tool({
+    name: 'bare',
+    version: '0',
+    does: 'x',
+    roots: [cvHome],
+    commands: { lone, listing },
+  });
+  const env = { CVS_HOME: await folder(t) };
+  const issueIn = async (command: string) => {
+    const [issue] = answerIn((await run(bare, [command], { env })).out, z.unknown()).issues ?? [];
+    return [issue?.code, issue?.path, issue?.message];
+  };
+  assert.deepEqual(await issueIn('lone'), [
+    'DECLARATION',
+    undefined,
+    'the file a.txt of the root home has no at and as',
+  ]);
+  assert.deepEqual(await issueIn('listing'), [
+    'DECLARATION',
+    undefined,
+    'the list cvs of the root home has no at',
+  ]);
+});
+
+test('schema shows what each root holds and where it lies by default', async () => {
+  const notes = root('notes', envDir('NOTES_HOME', '~/notes'), { does: 'holds the notes' });
+  const shown = tool({
+    name: 'shown',
+    version: '0',
+    does: 'x',
+    roots: [cvHome, notes, module, work],
+    commands: { plain: read({ does: 'x', run: () => ({}) }) },
+  });
+  const { result } = answerIn((await run(shown, ['schema'])).out, z.object({ roots: z.unknown() }));
+  assert.deepEqual(result?.roots, [
+    {
+      root: 'home',
+      does: 'holds the CVs',
+      place: '~/.shown',
+      variable: 'CVS_HOME',
+      option: '--home',
+    },
+    {
+      root: 'notes',
+      does: 'holds the notes',
+      place: '~/notes',
+      variable: 'NOTES_HOME',
+      option: '--notes',
+    },
+    {
+      root: 'module',
+      does: 'holds the files of the test',
+      place: 'the nearest folder from the working directory up that holds go.mod',
+    },
+    { root: 'work', does: 'holds the files of the test', place: 'the working directory' },
+  ]);
 });

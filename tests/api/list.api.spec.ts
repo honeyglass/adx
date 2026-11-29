@@ -224,11 +224,11 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
   t.after(() => rm(project, { recursive: true, force: true }));
   await writeFile(join(project, 'go.mod'), '');
   await mkdir(join(project, 'internal', 'billing'), { recursive: true });
-  const gomod = root('module', marker('go.mod'));
+  const gomod = root('module', marker('go.mod'), { does: 'holds the files of the test' });
   const Finding = z.object({ id: z.string(), rule: z.string(), source: z.string() });
   const findings = list({
     does: 'checks the Go files of a folder',
-    input: z.object({ dir: dir(gomod) }),
+    input: z.object({ dir: dir(gomod, { as: 'folder' }) }),
     item: Finding,
     key: 'id',
     outline: ['rule'],
@@ -244,7 +244,7 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
   });
   const finding = read({
     does: 'shows one finding in full',
-    input: z.object({ dir: dir(gomod), id: z.string() }),
+    input: z.object({ dir: dir(gomod, { as: 'folder' }), id: z.string() }),
     values: { id: detailOf(findings) },
     run: ({ id }) => ({ id }),
   });

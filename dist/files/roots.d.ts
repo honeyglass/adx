@@ -1,17 +1,3 @@
-/**
- * Roots: the folders a tool may use, and where each one lies.
- *
- * envDir, marker, cwd: a folder the person can move, the nearest folder up that holds a file, and
- * the working directory.
- * Place, placeOf: where a root lies, as the call reads it.
- * root: a root under its name.
- * rootOptions: each root of a tool by its name, with the variable that moves it, if any.
- *
- * Nothing is checked when a root is made: a tool makes its roots when its files load, and the
- * call finds each folder. A root answers files at once and reads them only when they are used.
- *
- * @example const home = root('home', envDir('HELLO_HOME'));
- */
 import type { Root, RootOption, RootSource } from '../core/index.ts';
 /** `location` is the folder as the author writes it, absolute or with `~`. */
 export type Place = {
@@ -33,9 +19,23 @@ export declare function marker(file: string): RootSource;
 export declare const cwd: RootSource;
 /**
  * A root from `envDir` also takes an option named after the root, such as `--home`, which wins
- * over the variable. The option cannot be switched off.
+ * over the variable. The option cannot be switched off. `does` is kept as it came: the start
+ * checks refuse a root without one (decision 97).
  */
-export declare function root(name: string, from: RootSource): Root;
+export declare function root(name: string, from: RootSource, options: {
+    does: string;
+}): Root;
+/** @returns what the root holds, or undefined for a root made without it or not by adx */
+export declare const doesOf: (root: Root) => string | undefined;
+/**
+ * `schema` answers the same in every folder, so it shows the place no variable or option moved
+ * (decision 97); a marker and cwd have no fixed folder, so they are said in words.
+ *
+ * @param root - a root of the tool
+ * @param tool - the name of the tool, for the default folder `~/.<tool>`
+ * @returns where the root lies by default, or undefined for a root adx did not make
+ */
+export declare function shownPlace(root: Root, tool: string): string | undefined;
 /**
  * A root from envDir takes an option of its name, which wins over its variable.
  *

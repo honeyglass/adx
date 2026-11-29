@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { effect, envDir, id, read, root, stored, tool } from '@honeyglass/adx';
 
-const home = root('home', envDir('HELLO_HOME'));
+const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
 
 const FriendV1 = z.object({ name: id(), lang: z.string() });
 const FriendV2 = z.object({ name: id(), langs: z.array(z.string()) });
@@ -13,9 +13,10 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 }));
 
 const LIMIT = 65_536; // no friend file of ours is larger than 64 KiB
-const friendFile = (name: string) => home.file(`friends/${name}.json`);
+const friendFile = (name: string) =>
+  home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
 const friendChoices = async () =>
-  (await home.list('friends', '.json')).map(f => ({ value: f.stem }));
+  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => ({ value: f.stem }));
 
 const show = read({
   does: 'shows one friend',

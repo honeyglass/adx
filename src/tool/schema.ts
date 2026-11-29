@@ -6,7 +6,7 @@
  * `schema` knows a name.
  *
  * `schema` alone names every command with its input, the shapes, the options adx gives each kind
- * of command, the roots with their variable and option, the remotes by name and their variables,
+ * of command, the roots with what each holds, its default place, its variable and option, the remotes by name and their variables,
  * never their values, the stored kinds with the format number each is written in, what each kind
  * asks the caller, adx's own codes followed by every other code made in the process, and the
  * limits a call meets. `schema <command>` shows the
@@ -40,7 +40,14 @@ import {
   unknownCommand,
   unknownOption,
 } from '../core/index.ts';
-import { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES, rootOptions } from '../files/index.ts';
+import {
+  CHANGES_BYTES,
+  CHANGES_LIMIT,
+  doesOf,
+  NAME_BYTES,
+  rootOptions,
+  shownPlace,
+} from '../files/index.ts';
 import type { Kind, Step, Token } from '../core/index.ts';
 import {
   ANSWER_BYTES,
@@ -192,10 +199,15 @@ function overviewOf(shell: Shell) {
   const kinds = Object.fromEntries(
     KINDS.map(([kind, does]) => [kind, { exit: exitOf({ ok: false, kind }), does }]),
   );
-  const roots = rootOptions(shell.roots).map(({ name, variable }) => ({
-    root: name,
-    ...(variable === undefined ? {} : { variable, option: `--${name}` }),
-  }));
+  const roots = shell.roots.map(root => {
+    const [{ variable } = {}] = rootOptions([root]);
+    return {
+      root: root.name,
+      does: doesOf(root),
+      place: shownPlace(root, shell.name),
+      ...(variable === undefined ? {} : { variable, option: `--${root.name}` }),
+    };
+  });
   const remotes = shell.remotes.flatMap(remote => nameOf(remote) ?? []);
   const variables = shell.remotes.flatMap(variablesOf);
   const stored = shell.stored.map(({ name, version }) => ({ name, version }));

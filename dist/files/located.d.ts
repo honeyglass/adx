@@ -40,6 +40,15 @@ export declare class Located {
      * @returns one ROOT_NOT_FOUND issue per root the call moved to a folder that is not there
      */
     issues(): Issue[];
+    /**
+     * A handler gets no path of a root, so adx writes the folder where the issue is shown
+     * (decision 97). A root whose folder the call cannot find keeps the message as it came.
+     *
+     * @param issues - the issues of a refusal of the call
+     * @returns each issue at a root with the folder of the root at the end of its message
+     * @throws a bug refusal, DECLARATION, for an issue at a root the tool does not list
+     */
+    placed(issues: readonly Issue[]): Issue[];
     /** @returns each root the call moved, with its folder, for the commands adx names */
     moved(): Moved[];
 }

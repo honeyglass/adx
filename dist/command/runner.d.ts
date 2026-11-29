@@ -121,8 +121,11 @@ export declare class Runner implements Sourced {
      */
     answered(value: unknown, run: Run, writer: Writer | undefined): Promise<Answered>;
     /**
-     * @returns one DECLARATION issue per field named like an option adx gives the command, per
-     * option two fields would share, and per field the global input would replace
+     * An issue can stand at a root by its name (decision 97), so a field of that name would make
+     * its path say two things; a root from envDir also takes an option of its name.
+     *
+     * @returns one DECLARATION issue per field named like an option adx gives the command or like
+     * a root, per option two fields would share, and per field the global input would replace
      */
     clashes(): Issue[];
     /**

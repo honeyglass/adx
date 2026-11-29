@@ -100,13 +100,14 @@ export const move = read({
   run: ({ slot }) => ({ slot }),
 });
 
-export const work = root('work', cwd);
+export const work = root('work', cwd, { does: 'holds the files of the test' });
 
 export const stock = effect({
   does: 'stocks an item and tells the shop',
   input: z.object({ name: z.string() }),
   example: { name: 'pen' },
-  plan: ({ name }, { files }) => files.write(work.file(`${name}.json`), '{}'),
+  plan: ({ name }, { files }) =>
+    files.write(work.file(`${name}.json`, { at: 'name', as: 'item' }), '{}'),
   apply: async ({ name }, { act }) => ({
     item: await act.send('the stock', api.post(['items'], { name }), Item),
   }),

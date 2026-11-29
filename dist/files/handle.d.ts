@@ -1,12 +1,35 @@
 import type { z } from 'zod';
-import type { Dir, File, Root, Stored } from '../core/index.ts';
+import type { Dir, File, Path, Root, Stored } from '../core/index.ts';
 /** What the field of a handle takes; `plain` is a handle the author made, which no field checks. */
 export type Kind = 'plain' | 'in' | 'out' | 'dir';
+/**
+ * Where the refusals of a file or a folder stand, a place of the input or a root, and the word
+ * for it in a message (decision 93). A path field leaves `at` out: the call sets it to the place
+ * of the value in the input.
+ */
+export type Named = {
+    at?: Place;
+    as?: string;
+};
+/** A field with the parts below it, or a root for a file no field names. */
+export type Place = Path<string> | Root;
 export declare class Handle implements File {
+    #private;
     readonly root: Root;
     readonly rel: string;
     readonly kind: Kind;
-    constructor(root: Root, rel: string, kind: Kind);
+    constructor(root: Root, rel: string, kind: Kind, named: Named);
+    /** The file as a message names it, such as "The CV cvs/jane.json". */
+    get name(): string;
+    /** The place of the file in the input of the call, for a handle the input holds. */
+    place(at: Path<string>): void;
+    /**
+     * @param work - a use of the file
+     * @returns what the work answers
+     * @throws its refusal with each issue that stands nowhere at the field of the file, and any
+     * other error as it came
+     */
+    within<T>(work: () => T): T;
     /**
      * Anything stands there, a link, a folder or a special file too, since a write would have to
      * replace it; a read of what is no regular file then refuses it.
@@ -18,33 +41,40 @@ export declare class Handle implements File {
     json<S extends z.ZodType>(limit: number, shape: S): Promise<z.output<S>>;
 }
 export declare class Tree implements Dir {
+    #private;
     readonly root: Root;
     readonly rel: string;
-    constructor(root: Root, rel: string);
+    constructor(root: Root, rel: string, named: Named);
+    /** The folder as a message names it. */
+    get name(): string;
+    /** The place of the folder in the input of the call. */
+    place(at: Path<string>): void;
+    /** Each entry stands where the folder stands: the field that named the folder. */
     walk(suffix?: string): AsyncIterable<File>;
 }
 /** A handle for a path that leaves its root keeps the path as written, so its issue names it. */
-export declare const handle: (root: Root, rel: string, kind: Kind) => Handle;
-export declare const tree: (root: Root, rel: string) => Tree;
+export declare const handle: (root: Root, rel: string, kind: Kind, named: Named) => Handle;
+export declare const tree: (root: Root, rel: string, named: Named) => Tree;
 /**
  * @param root - the root of the folder
  * @param folder - the folder, relative to the root
  * @param suffix - the end of every name listed, such as `.json`
+ * @param named - where the refusals of each entry stand, and the word for an entry
  * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
  * name, with its stem; none when the folder is not there
- * @throws a refusal NOT_A_FOLDER when anything else stands at the folder's place
+ * @throws a refusal NOT_A_FOLDER at the root when anything else stands at the folder's place,
+ * or on its way, since no field names the folder of a list (decision 97)
  */
-export declare function listed(root: Root, folder: string, suffix: string): (Handle & {
+export declare function listed(root: Root, folder: string, suffix: string, named: Named): (Handle & {
     stem: string;
 })[];
 /**
- * @param root - the root of the file
- * @param rel - the file, relative to the root
+ * @param file - the file to read
  * @param limit - the most bytes the file may hold
  * @returns its bytes
  * @throws a refusal FILE_NOT_FOUND, NOT_A_FILE, INPUT_TOO_LARGE, or of a system error
  */
-export declare function readBytes({ root, rel, kind }: Handle, limit: number): Uint8Array<ArrayBufferLike>;
+export declare function readBytes(file: Handle, limit: number): Uint8Array<ArrayBufferLike>;
 /**
  * Bytes that are no UTF-8 are refused, never turned into U+FFFD, so a text written back by
  * files.update holds what the file held.

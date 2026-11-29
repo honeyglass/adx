@@ -137,9 +137,9 @@ test('a listed kind whose numbers do not run from the newest down, or whose sche
   assert.deepEqual(await answerOf(Friend), [0, undefined, undefined]);
 });
 
-const home = root('home', envDir('HELLO_HOME'));
+const home = root('home', envDir('HELLO_HOME'), { does: 'holds the files of the test' });
 const LIMIT = 4096;
-const ada = home.file('friends/ada.json');
+const ada = home.file('friends/ada.json', { at: home, as: 'friend' });
 
 const Broken = stored('friend', 2, FriendV2).from(1, FriendV1, () => {
   throw new TypeError('the step up has a bug');

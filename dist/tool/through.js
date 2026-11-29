@@ -77,7 +77,8 @@ async function answeredIn(shell, call, roots, line) {
         throw error;
     const refused = leftBy(refusedOf(error), [...writtenText(writer), ...line.state()]);
     const look = line.sent() ? lookOf(error) : undefined;
-    const own = look === undefined ? refused.issues : refused.issues.map(i => withCommand(i, look));
+    const placed = roots.placed(refused.issues);
+    const own = look === undefined ? placed : placed.map(i => withCommand(i, look));
     const issues = await refusing(() => helped(shell, call, own, context));
     return answerOfRefused(refused, issues);
 }

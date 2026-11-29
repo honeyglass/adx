@@ -19,7 +19,7 @@ export const create = effect({
   values: { notes: draftChoices },
   replace: false,
   plan: async ({ app, commit, notes }) => {
-    const draft = notes === undefined ? undefined : draftFile(app, notes);
+    const draft = notes === undefined ? undefined : draftFile(app, notes, 'notes');
     return { app, commit, notes: (await draft?.text(FILE_LIMITS.noteBytes)) ?? '' };
   },
   apply: async ({ app }, { act, planned }) => {

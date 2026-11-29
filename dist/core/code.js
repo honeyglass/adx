@@ -1,18 +1,4 @@
-/**
- * A code a tool declares once, with its kind and hint, and raises as issues.
- *
- * Code, code: the declared code, and the function that declares it.
- * factsOf: the name, kind and hint of a code, as `schema` lists them.
- * codesMade: every code code() made in the process, in the order it made them.
- *
- * Nothing is checked when code() is called: a tool declares its codes when its files load. Each
- * code() also registers its code in the one registry of the process, so `schema` lists codes a
- * tool never raised (decision 87). A code is a value of the tool's files and knows no tool, so a
- * test with two tools in one process lists the codes of both in each.
- *
- * @example const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
- */
-import { Issue, issueAnswer, kindOfIssue } from "./issue.js";
+import { atRoot, Issue, issueAnswer, kindOfIssue } from "./issue.js";
 /** The one registry of the process, which code() fills and nothing empties. */
 const made = [];
 export function code(name, kind, hint) {
@@ -26,6 +12,8 @@ export function factsOf(declared) {
     const issue = declared.issue();
     return { code: issue.code, kind: kindOfIssue(issue), hint: issueAnswer(issue).hint };
 }
+// A root is the one object `.at` takes that is no list.
+const isPath = (path) => Array.isArray(path);
 class Declared {
     #name;
     #kind;
@@ -36,8 +24,11 @@ class Declared {
         this.#hint = hint;
     }
     at(path, message) {
-        const parts = typeof path === 'string' ? [path] : path;
-        return new Issue(this.#name, parts, this.#partsOf(message));
+        if (isPath(path))
+            return new Issue(this.#name, path, this.#partsOf(message));
+        if (typeof path === 'string')
+            return new Issue(this.#name, [path], this.#partsOf(message));
+        return atRoot(this.issue(message), path);
     }
     issue(message) {
         return new Issue(this.#name, undefined, this.#partsOf(message));

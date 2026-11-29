@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { effect, envDir, inFile, multiline, outFile, read, root, tool } from '@honeyglass/adx';
 
-const home = root('home', envDir('NOTES_HOME', '~/notes'));
+const home = root('home', envDir('NOTES_HOME', '~/notes'), { does: 'holds the notes' });
 
 type Note = { title: string; text: string };
 const render = (note: Note) => `# ${note.title}\n\n${note.text}\n`;
@@ -13,7 +13,7 @@ declare function indexWith(index: string, note: { title: string }): string;
 
 // Two commands read this schema, so it has a name.
 const NoteIn = z.object({
-  file: outFile(home).describe('where the note goes, such as ideas/q3.md'),
+  file: outFile(home, { as: 'note' }).describe('where the note goes, such as ideas/q3.md'),
   title: z.string().describe("the note's title"),
   text: multiline().describe('the note itself, Markdown'),
 });
@@ -35,7 +35,7 @@ const add = effect({
 const append = effect({
   does: 'adds text to the end of a note',
   input: z.object({
-    file: inFile(home).describe('the note to add to'),
+    file: inFile(home, { as: 'note' }).describe('the note to add to'),
     text: multiline().describe('the text to add, Markdown'),
   }),
   example: { file: 'ideas/q3.md', text: '- ship gift cards' },
@@ -49,7 +49,7 @@ const addIndexed = effect({
   input: NoteIn,
   example: sample,
   plan: async (note, { files }) => {
-    const index = home.file('index.md');
+    const index = home.file('index.md', { at: home, as: 'index' });
     return {
       note: files.write(note.file, render(note)),
       index: index.exists
@@ -63,7 +63,7 @@ const addIndexed = effect({
 // Reading a file the call names. A note can be long, so the answer has a schema.
 const show = read({
   does: 'shows one note',
-  input: z.object({ file: inFile(home).describe('the note to show') }),
+  input: z.object({ file: inFile(home, { as: 'note' }).describe('the note to show') }),
   example: { file: 'ideas/q3.md' },
   output: z.object({
     file: z.string().describe('the note, relative to the folder'),

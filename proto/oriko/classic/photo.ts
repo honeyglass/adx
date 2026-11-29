@@ -8,8 +8,11 @@ import { cv, profile } from '../core/options.ts';
 import { cvChoices, profileChoices } from '../core/sources.ts';
 import { squarePhoto } from './images.ts';
 
-/** The file that names the photo, and where the photo goes: `cvs/NAME.png` or `profiles/NAME.png`. */
-type Owner = { file: File; photo: string };
+/**
+ * The file that names the photo, where the photo goes: `cvs/NAME.png` or `profiles/NAME.png`, and
+ * the field that named the owner, where a refusal of the photo stands.
+ */
+type Owner = { file: File; photo: string; at: 'cv' | 'profile' };
 /** The CV, or the profile when one is named. NO_CV, CV_REQUIRED at `cv`, UNKNOWN_PROFILE at `profile`. */
 declare function ownerOf(
   cv: string | undefined,
@@ -39,7 +42,7 @@ export const set = effect({
       // The first photo is a new file: a new CV names the shared placeholder, and a profile
       // has no photo of its own. A photo is kept data, so a second photo set finds the file
       // and needs --replace (adx decision 70).
-      photo: files.write(home.file(owner.photo), picture),
+      photo: files.write(home.file(owner.photo, { at: owner.at, as: 'photo' }), picture),
       owner: await files.update(owner.file, FILE_LIMITS.inputBytes, old =>
         withPhoto(old, owner.photo),
       ),

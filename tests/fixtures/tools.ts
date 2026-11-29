@@ -32,13 +32,14 @@ import {
   tool,
 } from '@honeyglass/adx';
 
-const home = root('home', envDir('HELLO_HOME'));
+const home = root('home', envDir('HELLO_HOME'), { does: 'holds the files of the test' });
 
 export const api = remote('hello', { url: envUrl('HELLO_URL', 'https://hello.example.com') });
 
 export const routes = { 'GET /user': { login: 'ada' } };
 
-const names = async () => (await home.list('friends', '.json')).map(file => file.stem);
+const names = async () =>
+  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(file => file.stem);
 
 const greet = read({
   does: 'greets one person',
@@ -55,7 +56,8 @@ const add = effect({
   input: z.object({ name: id().describe('a short name'), lang: z.string() }),
   example: { name: 'bob', lang: 'de' },
   values: { name: fresh(names) },
-  plan: ({ name, lang }, { files }) => files.write(home.file(`friends/${name}.json`), lang),
+  plan: ({ name, lang }, { files }) =>
+    files.write(home.file(`friends/${name}.json`, { at: 'name', as: 'friend' }), lang),
   // a quote in the value, so the kit reads the step back through the shell's quoting
   next: (_, { name }) => [greet.step({ name: `${name} O'Hara` })],
 });
