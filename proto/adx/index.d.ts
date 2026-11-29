@@ -37,11 +37,12 @@ export interface CommandStep<
    * For a step that is the command of an issue, as in a `hint`. adx takes each named field from
    * the refused call only when this command would accept the value in a real call: it passes the
    * schema, it stands in the list of the field's source, and with `fresh` the name is not taken.
-   * adx checks the values together, as one call of this command, in the order of its fields: a
-   * value that moves another out of its list, or with which the source of the field the step
-   * `lists` refuses the call, stays out. When adx cannot check a value, the field stays out: a
-   * source that answers `needs`, or one that calls a remote. adx blocks every remote while it
-   * answers a refusal, so no request goes out.
+   * adx checks the values together, as one call of this command, in the order of its fields; a
+   * value that waits for another field is checked once that field is taken. A value that moves
+   * another out of its list stays out, and so does one with which the source of the field the
+   * step `lists` refuses a call it takes without the value. When adx cannot check a value, the
+   * field stays out: a source that answers `needs`, or one that calls a remote. adx blocks every
+   * remote while it answers a refusal, so no request goes out.
    */
   carry(...fields: (keyof I & string)[]): CommandStep<I, L, N>;
   /**

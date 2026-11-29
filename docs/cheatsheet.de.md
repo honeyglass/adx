@@ -271,7 +271,7 @@ Schichten: Argumente, Schema, jeder Wert gegen seine Liste, `check`, Handler.
 - Folgt nichts, gibt `next` keinen Schritt zurück.
 - `after(command, fn)` in `next` des Tools: Schritte nach einem Befehl, die zu einem Befehl eines anderen Ordners führen. `fn` bekommt, was `next` bekommt. Eine Liste von Befehlen statt eines Befehls gibt jedem dieselben Schritte, und `fn` muss zu jedem von ihnen passen.
 - `hint(code, fn)` in `hints` des Tools: der Befehl für jedes Problem eines Codes, wenn er in einem anderen Ordner liegt. `fn` bekommt nichts und antwortet mit einem Schritt zu einem Befehl. Ein `.command(step)` am Problem gewinnt.
-- `.carry('cv')` an einem Schritt: adx nimmt dieses Feld aus dem abgelehnten Aufruf nur, wenn der Zielbefehl den Wert in einem echten Aufruf annehmen würde: Er erfüllt das Schema, er steht in der Liste der Quelle des Feldes, und bei `fresh` ist der Name nicht vergeben. adx prüft die mitgetragenen Werte zusammen, als einen Aufruf, in der Reihenfolge der Felder: Ein Wert, der einen anderen aus dessen Liste schiebt, oder einer, mit dem die Quelle des gelisteten Feldes den Aufruf ablehnt, bleibt weg. Kann adx das nicht prüfen, bleibt das Feld weg: bei einer Quelle, die `needs` antwortet, oder einer, die einen Remote aufruft. adx sperrt jeden Remote, während es eine Ablehnung beantwortet, also sendet eine Ablehnung nie eine Anfrage.
+- `.carry('cv')` an einem Schritt: adx nimmt dieses Feld aus dem abgelehnten Aufruf nur, wenn der Zielbefehl den Wert in einem echten Aufruf annehmen würde: Er erfüllt das Schema, er steht in der Liste der Quelle des Feldes, und bei `fresh` ist der Name nicht vergeben. adx prüft die mitgetragenen Werte zusammen, als einen Aufruf, in der Reihenfolge der Felder; ein Wert, der auf ein anderes Feld wartet, wird geprüft, sobald dieses Feld genommen ist. Ein Wert, der einen anderen aus dessen Liste schiebt, bleibt weg, und ebenso einer, mit dem die Quelle des gelisteten Feldes einen Aufruf ablehnt, den sie ohne den Wert annimmt. Kann adx das nicht prüfen, bleibt das Feld weg: bei einer Quelle, die `needs` antwortet, oder einer, die einen Remote aufruft. adx sperrt jeden Remote, während es eine Ablehnung beantwortet, also sendet eine Ablehnung nie eine Anfrage.
 - `.lists('block')` an einem Schritt: Der Schritt nennt die Option ohne Wert, also listet der Aufruf ihre Werte. Nur für ein Feld mit einer Quelle in `values` des Zielbefehls, also nicht für ein globales Feld und nicht für ein Feld, dem der Schritt einen Wert gab. Das Feld steht nicht in `needs`, und `.needs` und `.lists` für ein Feld kompilieren nicht.
 
 ```ts
@@ -305,7 +305,7 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 ### Der Datenordner
 
 - Verschieben: mit der Variable (`HELLO_HOME`) oder mit der Option des Roots (`--home`). Die Option gewinnt und lässt sich nicht abschalten.
-- Auch das Tool allein aufgerufen nimmt die Option. Eine Gruppe allein aufgerufen und `schema` antworten in jedem Ordner gleich, also lehnen sie sie ab: `UNKNOWN_OPTION`, "leave it out".
+- Auch das allein aufgerufene Tool nimmt die Option. Eine allein aufgerufene Gruppe und `schema` antworten in jedem Ordner gleich, also lehnen sie sie ab: `UNKNOWN_OPTION`, "leave it out".
 - adx trägt den Ordner in jeden Befehl, den es in `next` oder in einem Problem nennt, sobald er nicht der Standard ist.
 - Ein Ordner aus Variable oder Option muss existieren. Ein leerer Wert, ein relativer Pfad, eine Datei oder ein fehlender Ordner: `ROOT_NOT_FOUND`, Art `ask`. adx weicht nie auf den Standard aus.
 - Der Standardordner darf fehlen. Ein Lesebefehl und ein Probelauf legen nichts an. Der erste echte Schreibvorgang legt ihn an.
@@ -570,7 +570,7 @@ Was adx jedem Tool noch gibt:
 - `--dry-run`: an jedem Effekt.
 - `--replace`: an jedem Effekt, außer mit `replace: false` oder `replace: 'always'`. Erlaubt `files.write`, eine Datei zu ersetzen.
 - `--fields`: an jeder Liste und an jedem `read` mit `output`.
-- `--home`: an jedem Befehl eines Tools mit einem solchen Root und am Tool allein aufgerufen.
+- `--home`: an jedem Befehl eines Tools mit einem solchen Root und am allein aufgerufenen Tool.
 - `--help` und `--version`. Die Hilfe kommt aus der Befehlstabelle, einen Hilfetext schreibst du nicht.
 - `hello friends` (eine Gruppe allein): listet ihre Aktionen.
 - `read` und `list` lehnen `--dry-run` ab, wie jede unbekannte Option.
@@ -606,7 +606,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 9. Alles oder nichts: alle Dateien gehen durch `write` und `update` in `plan`. adx schreibt sie am Ende.
 10. Exit-Codes 0, 1, 2: adx setzt sie aus der Art des Codes.
 11. Plan vor der Datei: `plan` ist die Antwort des Probelaufs.
-12. Hinweise, die laufen: adx füllt `command` aus der Quelle des Feldes, für ein Problem am Feld selbst, oder aus einem `hint` des Tools, und trägt den Datenordner hinein.
+12. Hinweise, die laufen: adx füllt `command` aus der Quelle des Feldes, für ein Problem am Feld oder an einem seiner Einträge, oder aus einem `hint` des Tools, und trägt den Datenordner hinein.
 13. Optionen, die listen: jede Quelle in `values` beantwortet auch die leere Option.
 14. Nächste Schritte: `start`, `next`, `after`, Schritte nur aus Befehlen, `needs` abgeleitet.
 15. Nichts geht still durch: adx prüft jedes Argument selbst.

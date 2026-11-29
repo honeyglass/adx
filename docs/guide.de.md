@@ -331,7 +331,7 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.kind, .issues[0].mes
 - Eine Ablehnung, die kein Feld betrifft, etwa ein abgeschaltetes Konto, nutzt `.issue(message)` statt `.at()`. Sie hat keinen `path`. Der [Tracker](#eine-remote-api-einbinden) zeigt eine.
 - Ein Feld, das eine Liste oder ein Objekt hält, lässt sich an einem Teil davon ablehnen. `.at()` nimmt dann eine Liste, die mit dem Feld beginnt. [Eine Eingabe mit Teilen](#eine-eingabe-mit-teilen) zeigt es.
 
-Wird ein Code an einem Feld mit einer Quelle ausgelöst, füllt adx `command` für dich: der Aufruf, der die Werte des Feldes listet. Das tut es nur für ein Problem am Feld selbst, denn die Liste hilft nicht bei einem Teil des Wertes. [Befehle, die adx nennt](#6-was-jedes-tool-bekommt) sagt, was ein solcher Befehl mitträgt.
+Wird ein Code an einem Feld mit einer Quelle ausgelöst, füllt adx `command` für dich: der Aufruf, der die Werte des Feldes listet. Das tut es für ein Problem am Feld selbst und an einem Eintrag eines Feldes, das eine Liste hält, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen: Die Liste hilft dort nicht. [Befehle, die adx nennt](#6-was-jedes-tool-bekommt) sagt, was ein solcher Befehl mitträgt.
 
 Für eine Regel, die das Schema nicht ausdrücken kann, oder eine über mehrere Felder gibst du dem Befehl ein `check`. Es gibt alle Probleme auf einmal zurück. Alle drei Arten von Befehlen nehmen es:
 
@@ -647,7 +647,7 @@ const home = root('home', envDir('HELLO_HOME'));
 
 Der Ordner lässt sich auf zwei Wegen verschieben: mit der Variable, die der Root nennt, hier `HELLO_HOME`, und mit einer Option, die wie der Root heißt, hier `--home`. Jeder Befehl des Tools nimmt die Option, und sie lässt sich nicht abschalten. Sind beide gegeben, gewinnt die Option.
 
-Auch das Tool allein aufgerufen nimmt die Option, denn seine ersten Schritte lesen den Ordner. Eine Gruppe allein aufgerufen und `schema` antworten in jedem Ordner gleich, also ändert die Option dort nichts. Sie lehnen sie mit einem Problem ab, `UNKNOWN_OPTION`, dessen Meldung sagt, sie wegzulassen:
+Auch das allein aufgerufene Tool nimmt die Option, denn seine ersten Schritte lesen den Ordner. Eine allein aufgerufene Gruppe und `schema` antworten in jedem Ordner gleich, also ändert die Option dort nichts. Sie lehnen sie mit einem Problem ab, `UNKNOWN_OPTION`, dessen Meldung sagt, sie wegzulassen:
 
 ```console
 $ hello --home /tmp/h | jq -r '.next[0].command'
@@ -1169,7 +1169,7 @@ hint(unknownBlock, () => show.step().carry('cv', 'profile').lists('block')),
 - Der Wert muss das Schema des Zielbefehls erfüllen. Ein Aufruf mit `--cv jane` antwortet mit `oriko show --cv jane --block`.
 - Hat das Feld im Zielbefehl eine Quelle, muss der Wert auch in ihrer Liste stehen. `oriko profile set --profile initech` nennt ein neues Profil, das `show` nicht listet, also lässt sein Hinweis `--profile` weg.
 - Ist diese Quelle `fresh`, bleibt ein Name weg, der schon vergeben ist, denn der Zielbefehl würde ihn ohne `--replace` ablehnen. Ein freier Name wird übernommen.
-- adx prüft die Werte, die es mitträgt, zusammen, als einen Aufruf des Zielbefehls, in der Reihenfolge seiner Felder. Ein Wert, der einen anderen aus dessen Liste schiebt, bleibt weg, und ebenso einer, mit dem die Quelle des Feldes, das der Schritt listet, den Aufruf ablehnt. `oriko profile set --cv erika --profile acme`, wo acme ein Profil von jane ist, antwortet mit `oriko show --cv erika --block`: Die Quelle von `--block` lehnt erika mit acme ab.
+- adx prüft die Werte, die es mitträgt, zusammen, als einen Aufruf des Zielbefehls, in der Reihenfolge seiner Felder. Ein Wert, der auf ein anderes Feld wartet, wird geprüft, sobald dieses Feld genommen ist, neben jedem bis dahin genommenen Wert. Ein Wert, der einen anderen aus dessen Liste schiebt, bleibt weg, und ebenso einer, mit dem die Quelle des Feldes, das der Schritt listet, einen Aufruf ablehnt, den sie ohne den Wert annimmt. Ein Listen, das auch ohne den Wert ablehnt, etwa eines, dessen Quelle einen Remote liest, hält keinen Wert fern. `oriko profile set --cv erika --profile acme`, wo acme ein Profil von jane ist, antwortet mit `oriko show --cv erika --block`: Die Quelle von `--block` lehnt erika mit acme ab.
 - Eine Quelle, die `needs(...)` antwortet, kann ihre Werte noch nicht listen, also bleibt der Wert weg, außer ein danach genommener Wert gibt das Feld, das sie braucht.
 - adx sperrt jeden Remote, während es eine Ablehnung beantwortet. Eine Quelle, die einen aufruft, sendet keine Anfrage, und der Wert bleibt weg. So sendet eine Ablehnung nie eine Anfrage.
 - Sonst bleibt das Feld aus dem Befehl weg.
@@ -1431,7 +1431,7 @@ $ hello greet-all --json '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada"
 - Die Antwort schreibt den Pfad mit Punkten. Ein Index ist eine Zahl, in der Liste und im Pfad.
 - Der erste Teil wird geprüft wie ein flacher Pfad: `.at(['persons', 2, 'name'])` kompiliert nicht, in `check` und in `refuse`.
 - Die flache Form bleibt. `.at('people')` ist das Problem am Feld selbst.
-- Hat das Feld eine Quelle, bekommt ein Problem darunter keinen Befehl aus dieser Quelle: Die Liste der Werte des Feldes hilft nicht bei einem Teil davon. Ein `hint` für seinen Code oder ein `.command()` am Problem nennt weiter einen.
+- Hat das Feld eine Quelle, bekommt ein Problem an einem Eintrag eines Feldes, das eine Liste hält, etwa `labels.1`, den Befehl, der die Werte listet, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen Befehl aus dieser Quelle: Die Liste hilft dort nicht. Ein `hint` für seinen Code oder ein `.command()` am Problem nennt weiter einen.
 
 **Das Shape in `schema`.** `hello schema` listet die Shapes neben den Befehlen, und `hello schema person` gibt eines als JSON Schema aus:
 
@@ -1795,7 +1795,7 @@ Routing und Hilfe kommen aus der Befehlstabelle von adx, die die `commands` dein
 - `--replace`, an einem `effect` ohne `replace: false` oder `replace: 'always'`: erlaubt `files.write`, eine vorhandene Datei zu ersetzen.
 - `--fields a,b`, an einer `list` und an einem `read` mit `output`: die genannten Felder, jedes ganz. Allein listet es die Felder.
 - `--page <cursor>`, an einer `list`: die Seite, die die vorige Antwort genannt hat.
-- `--home <folder>`, an jedem Befehl eines Tools mit einem solchen Root und am Tool allein aufgerufen: verschiebt den Root. Die Option heißt wie der Root. Eine Gruppe allein aufgerufen und `schema` lehnen sie mit `UNKNOWN_OPTION` ab, da sie dort nichts ändert.
+- `--home <folder>`, an jedem Befehl eines Tools mit einem solchen Root und am allein aufgerufenen Tool: verschiebt den Root. Die Option heißt wie der Root. Eine allein aufgerufene Gruppe und `schema` lehnen sie mit `UNKNOWN_OPTION` ab, da sie dort nichts ändert.
 - `--<option>` allein, für ein Feld mit einer Liste: listet seine Werte oder nennt den Befehl, der das tut.
 
 **Wie adx einen Aufruf liest**
