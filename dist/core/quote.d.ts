@@ -11,12 +11,15 @@
  * as nothing, and marks such as U+034F COMBINING GRAPHEME JOINER: properties, so a character
  * nobody named, such as a new control or a zero-width one, goes as its bytes. A mark shows on
  * the character before it, so a decomposed `ü` or the vowel signs of Devanagari stand as they
- * are; a mark that starts a value lies on the opening quote. U+2800 BRAILLE PATTERN BLANK is a
- * symbol and still shows as blank. A lone surrogate has no bytes, so the text is made well formed
- * first: it becomes U+FFFD, as a shell would pass it. In `$'...'` each byte of such a character stands as `\` and three octal
- * digits: bash, zsh and ksh read those alike, while ksh 93 reads more than two hex digits after
- * `\x`, so `\xaee` would be one character there. A backslash and a single quote stand escaped.
- * Not every shell reads `$'...'`: dash does not. No form holds NUL, which no argument can hold.
+ * are; a mark that starts a value, or follows a character written escaped, lies on the quote or
+ * the escape before it. U+2800 BRAILLE PATTERN BLANK, a symbol, and U+16FE4 KHITAN SMALL SCRIPT
+ * FILLER, a mark, still show as nothing: no property closes them without closing letters or
+ * vowel signs. A lone surrogate has no bytes, so the text is made well formed first: it becomes
+ * U+FFFD, as a shell would pass it. In `$'...'` each byte of such a character stands as `\` and
+ * three octal digits: bash, zsh and ksh read those alike, while ksh 93 reads more than two hex
+ * digits after `\x`, so `\xaee` would be one character there. A backslash and a single quote
+ * stand escaped. Not every shell reads `$'...'`: dash does not. No form holds NUL, which no
+ * argument can hold.
  *
  * @example quoted('bidi\u202eevil'); // $'bidi\342\200\256evil'
  */

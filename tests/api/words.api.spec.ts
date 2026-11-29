@@ -124,9 +124,9 @@ test("a word with a character that does not show goes in $'...' with its bytes, 
   assert.equal(lineOf(['hello', 'a\ud800b']), "hello 'a�b'");
   assert.deepEqual(wordsOf(lineOf(['hello', 'a\ud800b'])), ['hello', 'a�b']);
   // the four Hangul fillers are letters that show as nothing, so they go as bytes
-  const fillers = ['ᅟ', 'ᅠ', 'ㅤ', 'ﾠ'];
+  const fillers = ['\u115f', '\u1160', '\u3164', '\uffa0'];
   for (const filler of fillers) assert.ok(lineOf(['hello', filler]).startsWith("hello $'\\3"));
-  // a letter, a digit, punctuation, a symbol and the plain space show, in any script
+  // letters, numbers, punctuation, symbols and the plain space show, in any script
   assert.equal(lineOf(['hello', 'Zoë 7 – €, 東京!']), "hello 'Zoë 7 – €, 東京!'");
 });
 
