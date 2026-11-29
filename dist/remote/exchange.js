@@ -18,7 +18,7 @@
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { defer, last, lastValueFrom, map, repeat, takeWhile } from 'rxjs';
-import { declaration, factsOf, Held, isRefusing, issueOf, networkFailed, NOTHING_CHANGED, quoted, refusedWith, remoteRefused, saidPart, secondsPart, shows, UNKNOWN_STATE, } from "../core/index.js";
+import { declaration, factsOf, Held, isRefusing, issueOf, networkFailed, NOTHING_CHANGED, quoted, refusedWith, remoteRefused, saidPart, secondsPart, UNKNOWN_STATE, } from "../core/index.js";
 import { lineNow } from "./line.js";
 import { PAUSE_MS, RETRIES } from "./limits.js";
 /** The statuses a read is tried again on; the guide's busy row holds more, but only these wait. */
@@ -117,8 +117,8 @@ function lineReady() {
 }
 // An empty body is no value, as for a 204; the server's other fields are dropped, as Zod does.
 // A 2xx adx cannot read is a failed request too: its message ends as that of a refused status.
-// A problem of the schema names keys of the server, so one with a character that does not show
-// stands quoted.
+// A problem of the schema names keys of the server, so each stands quoted whole, after the
+// seconds: nothing of the server stands outside quotes, where it could pass for a fixed part.
 function checked({ body }, answer, target, ms) {
     const { what } = target;
     const after = secondsPart(ms);
@@ -126,19 +126,19 @@ function checked({ body }, answer, target, ms) {
         throw refused(remoteRefused.issue(`${what} answered too much${after}`));
     if ('utf8' in body)
         throw refused(remoteRefused.issue(`${what} answered no UTF-8 text${after}`));
-    const said = `${after}${saidPart(body.text, target.secrets)}`;
+    const said = saidPart(body.text, target.secrets);
     const json = trySync$(() => (body.text === '' ? undefined : JSON.parse(body.text)));
     if (json.error !== null) {
-        throw refused(remoteRefused.issue(`${what} answered no JSON${said}`), json.error);
+        throw refused(remoteRefused.issue(`${what} answered no JSON${after}${said}`), json.error);
     }
     const parsed = answer.safeParse(json.data);
     if (parsed.success)
         return parsed.data;
     const problems = parsed.error.issues
         .map(issue => `${issue.path.join('.') || 'the answer'}: ${issue.message}`)
-        .map(problem => (shows(problem) ? problem : quoted(problem)))
+        .map(quoted)
         .join('; ');
-    const message = `${what} answered what its schema does not take, ${problems}${said}`;
+    const message = `${what} answered what its schema does not take${after}: ${problems}${said}`;
     throw refused(remoteRefused.issue(message), parsed.error);
 }
 // The status and the seconds first, then what the server said, which a body past the limit or

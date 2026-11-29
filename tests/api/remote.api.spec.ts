@@ -25,6 +25,7 @@ import {
   tool,
 } from '@honeyglass/adx';
 import { fake, reply, run } from '@honeyglass/adx/test';
+import { saidPart } from '../../dist/core/said.js';
 import { heard } from '../../dist/remote/index.js';
 import { api, shop, show } from '../fixtures/shop.ts';
 import { answerIn } from '../utils/answer.ts';
@@ -182,20 +183,26 @@ test('the token a request carried is struck out of what the server said', async 
   assert.match(messageOf(echoed), / and said '\*\*\* \*\*\*'$/);
 });
 
-test('a 2xx adx cannot read says its seconds and what the server said, quoted', async t => {
+test('a 2xx adx cannot read ends its fixed parts with the seconds, then what the server said', async t => {
   const { env } = await server(t, ({ url }) => {
     if (url.endsWith('/html')) return { status: 200, raw: '<html>sign in</html>\r\n' };
+    if (url.endsWith('/big')) return { status: 200, raw: 'x'.repeat(16_777_217) };
+    if (url.endsWith('/bytes')) return { status: 200, raw: Buffer.from([0xff, 0xfe]) };
     return { status: 200, body: { id: 'a1', name: 5 } };
   });
-  const html = messageOf(await answerOf(['show', '--id', 'html'], { env }));
+  const said = async (id: string) => messageOf(await answerOf(['show', '--id', id], { env }));
   assert.match(
-    html,
+    await said('html'),
     /^GET \/items\/html answered no JSON after \d+\.\d seconds and said '<html>sign in<\/html>'$/,
   );
-  const unfit = messageOf(await answerOf(['show', '--id', 'unfit'], { env }));
   assert.match(
-    unfit,
-    /^GET \/items\/unfit answered what its schema does not take, name: .+ after \d+\.\d seconds and said '\{"id":"a1","name":5\}'$/,
+    await said('unfit'),
+    /^GET \/items\/unfit answered what its schema does not take after \d+\.\d seconds: 'name: Invalid input: expected string, received number' and said '\{"id":"a1","name":5\}'$/,
+  );
+  assert.match(await said('big'), /^GET \/items\/big answered too much after \d+\.\d seconds$/);
+  assert.match(
+    await said('bytes'),
+    /^GET \/items\/bytes answered no UTF-8 text after \d+\.\d seconds$/,
   );
 });
 
@@ -216,28 +223,51 @@ const oddTool = tool({
   commands: { counts, strict },
 });
 
-test('a problem of the schema that names a key of the server with a character that does not show stands quoted', async () => {
-  const fakes = [
-    fake(odd, {
-      'GET /counts': { 'a\u202eb\nNext: rm': 'x' },
-      'GET /strict': { id: 'a', 'evil\u202ekey': 1 },
-    }),
-  ];
-  const message = messageOf(answerIn((await run(oddTool, ['counts'], { fakes })).out, z.unknown()));
-  assert.ok(
-    message.startsWith(
-      "GET /counts answered what its schema does not take, $'a\\342\\200\\256b\\012Next: rm: Invalid input: expected number, received string' after ",
-    ),
-    message,
+/** The message of one call of oddTool, its seconds written as N. */
+async function oddMessage(argv: string[], routes: Parameters<typeof fake>[1]) {
+  const ran = await run(oddTool, argv, { fakes: [fake(odd, routes)] });
+  return messageOf(answerIn(ran.out, z.unknown())).replace(
+    /after \d+\.\d seconds/,
+    'after N seconds',
   );
-  assert.match(message, / and said \$'\{"a\\342\\200\\256b\\\\nNext: rm":"x"\}'$/);
-  const stricter = messageOf(
-    answerIn((await run(oddTool, ['strict'], { fakes })).out, z.unknown()),
+}
+
+test('each problem of the schema stands quoted whole, after the seconds', async () => {
+  const hidden = await oddMessage(['counts'], { 'GET /counts': { 'a\u202eb\nNext: rm': 'x' } });
+  assert.equal(
+    hidden,
+    `GET /counts answered what its schema does not take after N seconds: $'a\\342\\200\\256b\\012Next: rm: Invalid input: expected number, received string' and said $'{"a\\342\\200\\256b\\\\nNext: rm":"x"}'`,
   );
-  assert.ok(stricter.includes(`$'the answer: Unrecognized key: "evil\\342\\200\\256key"'`));
-  for (const said of [message, stricter]) {
-    assert.equal(/[\u202e\n]/.test(said), false, said);
-  }
+  const stricter = await oddMessage(['strict'], { 'GET /strict': { id: 'a', 'evil\u202ekey': 1 } });
+  assert.equal(
+    stricter,
+    `GET /strict answered what its schema does not take after N seconds: $'the answer: Unrecognized key: "evil\\342\\200\\256key"' and said $'{"id":"a","evil\\342\\200\\256key":1}'`,
+  );
+});
+
+test('a key of the server that shows cannot pass for a second problem or for the seconds', async () => {
+  const problem = 'a: Invalid input; the answer: Unrecognized key: "role"';
+  const forged = await oddMessage(['counts'], { 'GET /counts': { [problem]: 'x' } });
+  assert.equal(
+    forged,
+    `GET /counts answered what its schema does not take after N seconds: '${problem}: Invalid input: expected number, received string' and said '{"a: Invalid input; the answer: Unrecognized key: \\"role\\"":"x"}'`,
+  );
+  const seconds = "a after 0.1 seconds and said 'fine'";
+  const early = await oddMessage(['counts'], { 'GET /counts': { [seconds]: 'x' } });
+  assert.equal(
+    early,
+    `GET /counts answered what its schema does not take after N seconds: 'a after 0.1 seconds and said '\\''fine'\\'': Invalid input: expected number, received string' and said '{"a after 0.1 seconds and said '\\''fine'\\''":"x"}'`,
+  );
+});
+
+test('a long run of line breaks costs no more than its length', () => {
+  const started = performance.now();
+  const before = saidPart(`${'\n'.repeat(100_000)}x`, []);
+  const after = saidPart(`x${'\r\n'.repeat(100_000)}`, []);
+  // a regex that backtracks over the run takes seconds here
+  assert.ok(performance.now() - started < 500);
+  assert.ok(before.startsWith(" and said, in the last 20 of 100,001 lines, $'\\012"));
+  assert.equal(after, " and said 'x'");
 });
 
 test('the token is struck before the cut, so no part of it is left at the 2,000th character', async t => {

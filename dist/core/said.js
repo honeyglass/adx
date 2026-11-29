@@ -31,7 +31,7 @@ export function saidPart(text, secrets) {
     const struck = secrets
         .filter(secret => secret !== '')
         .reduce((said, secret) => said.replaceAll(secret, STRUCK), text);
-    const lines = struck.replace(/(?:\r?\n)+$/, '').split('\n');
+    const lines = withoutBreaksAtEnd(struck).split('\n');
     if (lines.length === 1 && lines[0] === '')
         return '';
     const kept = lines.slice(-SAID_LINES).join('\n');
@@ -47,3 +47,11 @@ export function saidPart(text, secrets) {
     return ` and said ${quoted(kept)}`;
 }
 const counted = (count) => count.toLocaleString('en-US');
+// By index from the end, LF and a CR before it: a regex such as /(?:\r?\n)+$/ tries every line
+// break of a long run and grows with the square of the text, which a server chooses.
+function withoutBreaksAtEnd(text) {
+    let end = text.length;
+    while (text[end - 1] === '\n')
+        end -= text[end - 2] === '\r' ? 2 : 1;
+    return text.slice(0, end);
+}
