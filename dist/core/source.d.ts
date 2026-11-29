@@ -65,8 +65,11 @@ export interface Sources {
     listed(command: Sourced, field: string, known: Known): Promise<Listed>;
     /** One issue per value outside its list, and per field a list needs first. */
     outside(command: Sourced, known: Known): Promise<Issue[]>;
-    /** Whether the source of the field would take the value, beside the other fields of a call. */
-    accepts(command: Sourced, field: string, value: unknown, beside: Known): Promise<boolean>;
+    /**
+     * The carried values, each past its schema, that the sources take together as one call,
+     * beside the other fields of that call and with the field it lists.
+     */
+    accepts(command: Sourced, carried: Known, beside: Known, listed: string | undefined): Promise<Record<string, unknown>>;
     /** The step that lists the values of the field, carrying the call; undefined without a source. */
     listStep(command: Sourced, field: string, given: Known['given']): Step | undefined;
 }

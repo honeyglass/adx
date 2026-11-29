@@ -12,11 +12,13 @@ import {
   list,
   needs,
   read,
+  Refused,
   tool,
 } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { RefusalError } from '@honeyglass/utils/ts';
+import type { Refusal } from '@honeyglass/utils/ts';
 import { answerIn } from '../utils/answer.ts';
 
 const LANGS = [
@@ -91,11 +93,20 @@ const leave = read({
   run: (_, { refuse }) => refuse(missed.at('city')),
 });
 
+// An issue below a field with a source, at a part of its value, such as a dialect of the language.
+const dialect = read({
+  does: 'greets in a dialect',
+  input: z.object({ lang: z.string(), hinted: z.boolean().default(false) }),
+  values: { lang: () => LANGS },
+  run: ({ hinted }, { refuse }) =>
+    refuse((hinted ? noWhisper : noFormal).at(['lang', 'dialect'], 'no such dialect')),
+});
+
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
   does: 'greets people',
-  commands: { greet, tag, visit, wave, leave, friends: { add } },
+  commands: { greet, tag, visit, wave, leave, dialect, friends: { add } },
   hints: [
     hint(noShout, () => greet.step()),
     hint(noWhisper, () => greet.step()),
@@ -306,6 +317,15 @@ test('an issue at a field with a source names the call that lists its values, un
   ]);
 });
 
+test('an issue below a field with a source names no call that lists the field, and keeps a hint', async () => {
+  assert.deepEqual(await issuesOf(hello, 'dialect', '--lang', 'de'), [
+    ['NO_FORMAL', 'lang.dialect', undefined],
+  ]);
+  assert.deepEqual(await issuesOf(hello, 'dialect', '--lang', 'de', '--hinted'), [
+    ['NO_WHISPER', 'lang.dialect', 'hello greet'],
+  ]);
+});
+
 test('fresh lists the names already taken, and refuses none of them', async () => {
   const listed = await answerOf(hello, 'friends', 'add', '--name');
   assert.deepEqual(listed.result, { option: 'name', taken: ['ada', 'bob'] });
@@ -428,6 +448,90 @@ test('a source that refuses while a refusal carries its field leaves the value o
   // an error that is no refusal is a bug of the source, and flies on
   const bug = await answerOf(strict, 'refused', '--a', 'x', '--b', 'raw');
   assert.deepEqual([bug.exit, bug.issues?.[0]?.code], [2, 'UNKNOWN_ERROR']);
+});
+
+// A CV tool: the profile acme belongs to the CV jane, so the blocks of erika with acme cannot be
+// listed, and the source of --block refuses the call with the issue that says why.
+const noCv = code('NO_CV', 'ask', 'Create a CV first');
+const mismatch = code('CV_MISMATCH', 'fix', 'Name the CV of the profile');
+const unknownBlock = code('UNKNOWN_BLOCK', 'fix', 'Pick a block the CV holds');
+const notStated: Refusal = {
+  kind: 'fix',
+  step: 'block',
+  reason: 'the blocks cannot be listed',
+  next: 'fix the issues and call again',
+  state: 'Nothing was changed.',
+};
+const blocks: Source<{ cv: string; profile: string }> = ({ cv, profile }) => {
+  if (cv === 'nobody') throw new Refused(notStated, [noCv.at('cv', 'The data folder holds no CV')]);
+  if (profile === 'acme' && cv !== undefined && cv !== 'jane') {
+    throw new Refused(notStated, [mismatch.at('cv', `acme is a profile of jane, not of ${cv}`)]);
+  }
+  return [{ value: `${cv ?? 'jane'}-intro` }];
+};
+// The cities of a trip depend on its country.
+const citiesOf: Source<{ country: string }> = ({ country }) => {
+  if (country === undefined) return needs('country');
+  return country === 'uk' ? [{ value: 'london' }] : [{ value: 'london' }, { value: 'paris' }];
+};
+const outline = read({
+  does: 'shows a CV',
+  input: z.object({
+    cv: z.string().optional(),
+    profile: z.string().optional(),
+    block: z.string().optional(),
+  }),
+  values: {
+    cv: () => [{ value: 'erika' }, { value: 'jane' }, { value: 'nobody' }],
+    profile: () => [{ value: 'acme' }],
+    block: blocks,
+  },
+  run: input => input,
+});
+const trip = read({
+  does: 'plans a trip',
+  input: z.object({ city: z.string(), country: z.string().optional() }),
+  values: { city: citiesOf, country: () => [{ value: 'uk' }, { value: 'fr' }] },
+  run: input => input,
+});
+const unknownCity = code('UNKNOWN_CITY', 'fix', 'Pick a city of the trip');
+const set = read({
+  does: 'sets a block',
+  input: z.object({
+    cv: z.string(),
+    profile: z.string(),
+    city: z.string().optional(),
+    country: z.string().optional(),
+  }),
+  run: ({ city }, { refuse }) =>
+    refuse(city === undefined ? unknownBlock.at('cv') : unknownCity.at('city')),
+});
+const cvTool = tool({
+  name: 'oriko',
+  version: '0.1.0',
+  does: 'keeps CVs',
+  commands: { show: outline, trip, set },
+  hints: [
+    hint(unknownBlock, () => outline.step().carry('cv', 'profile').lists('block')),
+    hint(unknownCity, () => trip.step().carry('city', 'country')),
+  ],
+});
+
+test('a step carries the values that fit together, as one call of its command, and leaves out one that does not', async () => {
+  const commandOf = async (...argv: string[]) => (await issuesOf(cvTool, ...argv))?.[0]?.[2];
+  // the source of the listed field refuses erika with acme, so acme stays out
+  assert.equal(
+    await commandOf('set', '--cv', 'erika', '--profile', 'acme'),
+    'oriko show --cv erika --block',
+  );
+  assert.equal(
+    await commandOf('set', '--cv', 'jane', '--profile', 'acme'),
+    'oriko show --cv jane --profile acme --block',
+  );
+  // --city waits for --country, taken after it; paris is no city of uk, so paris stays out
+  const trip = ['set', '--cv', 'jane', '--profile', 'acme', '--country', 'uk', '--city'];
+  assert.equal(await commandOf(...trip, 'paris'), 'oriko trip --country uk');
+  assert.equal(await commandOf(...trip, 'london'), 'oriko trip --city london --country uk');
 });
 
 test('a value goes to the source of another field only once it stands in its own list', async () => {

@@ -10,7 +10,7 @@
  * gets one step instead, the same call for real. An issue keeps the command it names;
  * a SCHEMA issue gets the schema of the shape it lies in, or of the command; any other gets the
  * step of the tool's hint for its code, else, at a field with a source, the call that lists the
- * field's values, and at the cursor of a list, the first page. Each step is written out with the
+ * field's values, never below the field, and at the cursor of a list, the first page. Each step is written out with the
  * input of the call, each path as adx shows it, so it carries the call's global fields, the
  * folders it moved and the fields it carries. A folder the call moved must be
  * there before anything runs (decision 13).
@@ -157,10 +157,12 @@ function stepsAfter(shell, runner, ran) {
 // The command an issue names wins, then the schema a SCHEMA issue lies in, then the tool's hint
 // for its code, then the first page for the cursor of a list, then the source of the field the
 // issue stands at (decisions 72, 73 and 78). A list has no field `page`: adx gives it the option.
+// Only an issue at the field itself gets the list of its values: for one below it, such as at
+// cv.pages, the list of CVs does not help (decision 101).
 function helped(shell, call, issues, context) {
     const { runner } = call;
     return Promise.all(issues.map(async (issue) => {
-        const field = issue.path?.[0];
+        const field = issue.path?.length === 1 ? issue.path[0] : undefined;
         const cursor = runner.kind === 'list' && field === 'page';
         const step = stepOf(issue) ??
             schemaStepOf(shell, runner, issue) ??

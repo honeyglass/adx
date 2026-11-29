@@ -158,21 +158,23 @@ export class Runner {
         return choices === undefined ? undefined : () => choices;
     }
     /**
-     * The one place that decides a value a step carries (decision 79): it passes the schema of
-     * the field, and its source takes it. A command no tool lists has no sources to ask, so the
-     * value stays out.
+     * The one place that decides the values a step carries (decisions 79 and 101): each passes
+     * the schema of its field, and the sources take them together, as one call. A command no tool
+     * lists has no sources to ask, so every value stays out.
      *
-     * @param field - the field the step carries
-     * @param value - the value of the refused call
+     * @param carried - the values of the refused call for the fields the step carries
      * @param beside - the other fields a real call of the step would hold
-     * @returns whether a real call of the command would take the value
+     * @param listed - the field the step lists, whose source gets the values too
+     * @returns the carried values a real call of the command would take
      */
-    async accepts(field, value, beside) {
-        if (acceptsValue(this.input, field, value) === false)
-            return false;
-        const given = Object.fromEntries(Object.entries(beside).filter(([key]) => key !== field));
-        const checked = knownOf(this.input, given).data;
-        return (await this.#sources()?.accepts(this, field, value, { given, checked })) ?? false;
+    async accepts(carried, beside, listed) {
+        const fitting = Object.fromEntries(Object.entries(carried).filter(([field, value]) => acceptsValue(this.input, field, value)));
+        const others = Object.fromEntries(Object.entries(beside).filter(([field]) => Object.hasOwn(fitting, field) === false));
+        const known = (given) => ({
+            given,
+            checked: knownOf(this.input, given).data,
+        });
+        return (await this.#sources()?.accepts(this, known(fitting), known(others), listed)) ?? {};
     }
     /**
      * A step carries a path as adx shows it, cleaned and relative to its root, so

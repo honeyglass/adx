@@ -82,16 +82,16 @@ export declare class Runner implements Sourced {
      */
     sourceOf(field: string): Declared | undefined;
     /**
-     * The one place that decides a value a step carries (decision 79): it passes the schema of
-     * the field, and its source takes it. A command no tool lists has no sources to ask, so the
-     * value stays out.
+     * The one place that decides the values a step carries (decisions 79 and 101): each passes
+     * the schema of its field, and the sources take them together, as one call. A command no tool
+     * lists has no sources to ask, so every value stays out.
      *
-     * @param field - the field the step carries
-     * @param value - the value of the refused call
+     * @param carried - the values of the refused call for the fields the step carries
      * @param beside - the other fields a real call of the step would hold
-     * @returns whether a real call of the command would take the value
+     * @param listed - the field the step lists, whose source gets the values too
+     * @returns the carried values a real call of the command would take
      */
-    accepts(field: string, value: unknown, beside: Readonly<Record<string, unknown>>): Promise<boolean>;
+    accepts(carried: Readonly<Record<string, unknown>>, beside: Readonly<Record<string, unknown>>, listed: string | undefined): Promise<Record<string, unknown>>;
     /**
      * A step carries a path as adx shows it, cleaned and relative to its root, so
      * `./internal/billing/` rides along as `internal/billing`; a field that fails its schema stays

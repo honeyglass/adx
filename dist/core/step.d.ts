@@ -45,10 +45,10 @@ export interface Target {
     readonly call: readonly string[] | undefined;
     fields(): readonly TargetField[];
     /**
-     * Whether a real call of the command would take this value of the field, beside the fields
-     * that call would hold.
+     * The carried values a real call of the command would take together, as one call, beside the
+     * fields that call would hold and the field it lists (decision 101).
      */
-    accepts(field: string, value: unknown, beside: Readonly<Record<string, unknown>>): Promise<boolean>;
+    accepts(carried: Readonly<Record<string, unknown>>, beside: Readonly<Record<string, unknown>>, listed: string | undefined): Promise<Record<string, unknown>>;
 }
 /** An option of adx, without its dashes, such as `replace`, or `page` with its cursor. */
 export type StepOption = {

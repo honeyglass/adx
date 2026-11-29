@@ -5,7 +5,8 @@
  * written out for that call.
  *
  * A step to a command carries the fields it gives, the global fields of the call that the
- * command takes, and each field it carries when the command would take the call's value. The
+ * command takes, and the fields it carries as far as the command would take the call's values
+ * together. The
  * global fields stand first, then the command's own in the order of its schema, then what only
  * --json takes, then each folder the call moved (decision 13); a listed field comes after them,
  * alone, with no value, so the call lists its values, and the options of adx come last. `needs`
@@ -99,47 +100,26 @@ async function commandAnswer(parts: StepParts, context: Context): Promise<NextSt
   return { does: parts.does, command: lineOf(words), ...(needs.length > 0 ? { needs } : {}) };
 }
 
+// The step's own value wins. A global field comes from the call. The carried ones come only as
+// far as the command would take them together in a real call, beside the step's own and global
+// values and with the field it lists (decisions 79 and 101); the others stay out. A listed field
+// stands alone, so the call lists its values: it takes no value.
 async function valuesOf(parts: StepParts, fields: readonly TargetField[], context: Context) {
   const values = new Map<string, unknown>();
-  const beside = besideOf(parts, fields, context);
+  const carried: Record<string, unknown> = {};
   for (const { field, global } of fields) {
-    // A listed field stands alone, so the call lists its values: it takes no value.
     if (field === parts.listed) continue;
-    const value = await valueOf(parts, field, global, context, beside);
-    if (value !== undefined) values.set(field, value);
+    const own = valueIn(parts.given, field);
+    const called = valueIn(context.input, field);
+    if (own !== undefined) values.set(field, own);
+    else if (called !== undefined && global) values.set(field, called);
+    else if (called !== undefined && parts.carried.includes(field)) carried[field] = called;
   }
+  if (Object.keys(carried).length === 0) return values;
+  const beside = Object.fromEntries(values);
+  const taken = await parts.target.accepts(carried, beside, parts.listed);
+  for (const [field, value] of Object.entries(taken)) values.set(field, value);
   return values;
-}
-
-// The step's own value wins. A global field comes from the call; a carried one only when the
-// command would take the value in a real call (decision 79), else it stays out.
-async function valueOf(
-  parts: StepParts,
-  field: string,
-  global: boolean,
-  context: Context,
-  beside: Readonly<Record<string, unknown>>,
-) {
-  const own = valueIn(parts.given, field);
-  if (own !== undefined) return own;
-  const called = valueIn(context.input, field);
-  if (called === undefined || global) return called;
-  const carried = parts.carried.includes(field);
-  if (carried && (await parts.target.accepts(field, called, beside))) return called;
-  return undefined;
-}
-
-// What a real call of the step could hold beside a carried value, for the source that decides
-// it: the step's own fields, and the fields of the call it takes as global or carried ones.
-function besideOf(parts: StepParts, fields: readonly TargetField[], context: Context) {
-  const beside: Record<string, unknown> = {};
-  for (const { field, global } of fields) {
-    const takes = global || parts.carried.includes(field);
-    const value =
-      valueIn(parts.given, field) ?? (takes ? valueIn(context.input, field) : undefined);
-    if (value !== undefined) beside[field] = value;
-  }
-  return beside;
 }
 
 const valueIn = (record: Readonly<Record<string, unknown>>, field: string) =>
