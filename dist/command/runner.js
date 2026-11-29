@@ -124,6 +124,10 @@ export class Runner {
     get does() {
         return this.spec.does;
     }
+    /** The top fields of the input, the global ones among them: the places a file may stand at. */
+    fieldNames() {
+        return fieldsOf(this.input).map(({ field }) => field);
+    }
     get call() {
         const place = this.places[0];
         return place === undefined ? undefined : [place.tool, ...place.words.split(' ')];

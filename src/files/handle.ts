@@ -21,7 +21,7 @@ import {
   aboutFile,
   atField,
   atRoot,
-  Issue,
+  declaration,
   inputTooLarge,
   kindOfIssue,
   NOTHING_CHANGED,
@@ -30,10 +30,12 @@ import {
   refusedWith,
   shownAs,
   storedInvalid,
+  UNKNOWN_STATE,
   unlisted,
 } from '../core/index.ts';
+import type { Issue } from '../core/index.ts';
 import type { Dir, File, Path, Root, Stored } from '../core/index.ts';
-import { cleaned, found, noFile, noFolder, notFound, openedOrThrown } from './paths.ts';
+import { checked, cleaned, found, noFile, noFolder, notFound, openedOrThrown } from './paths.ts';
 import { located } from './located.ts';
 
 /** What the field of a handle takes; `plain` is a handle the author made, which no field checks. */
@@ -62,13 +64,18 @@ export class Handle implements File {
     this.root = root;
     this.rel = cleaned(rel);
     this.kind = kind;
-    this.#named = new Placed(named);
+    this.#named = new Placed(root, `the file ${shown(this.rel)}`, named);
     shownAs(this);
   }
 
-  /** The file as a message names it, such as "The CV cvs/jane.json". */
+  /** The file as a message names it, such as "The CV cvs/jane.json", or by its path alone. */
   get name() {
     return this.#named.name(this.rel);
+  }
+
+  /** The file as a message names it by its word, or undefined for a file without one. */
+  get word() {
+    return this.#named.named(this.rel);
   }
 
   /** The place of the file in the input of the call, for a handle the input holds. */
@@ -84,6 +91,17 @@ export class Handle implements File {
    */
   within<T>(work: () => T): T {
     return this.#named.within(work);
+  }
+
+  /**
+   * For a failure after the plan, such as the commit, whose place was checked at the plan.
+   *
+   * @param error - any error of a use of the file
+   * @returns its refusal with each issue that stands nowhere at the place of the file, or the
+   * error as it came
+   */
+  placed(error: unknown) {
+    return this.#named.placed(error);
   }
 
   /**
@@ -118,7 +136,7 @@ export class Handle implements File {
     // A stored kind reads its own text, converting an older format, and knows no file.
     if (isStored(shape)) {
       const read = trySync$(() => shape.parse(text));
-      if (read.error !== null) throw aboutFile(read.error, this.name);
+      if (read.error !== null) throw aboutFile(read.error, { word: this.word, rel: this.rel });
       return read.data;
     }
     const parsed = trySync$((): unknown => JSON.parse(text));
@@ -139,7 +157,7 @@ export class Tree implements Dir {
   constructor(root: Root, rel: string, named: Named) {
     this.root = root;
     this.rel = cleaned(rel);
-    this.#named = new Placed(named);
+    this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named);
     shownAs(this);
   }
 
@@ -153,11 +171,19 @@ export class Tree implements Dir {
     this.#named.place(at);
   }
 
-  /** Each entry stands where the folder stands: the field that named the folder. */
+  /** @see Handle.within */
+  within<T>(work: () => T): T {
+    return this.#named.within(work);
+  }
+
+  /**
+   * Each entry stands where the folder stands, the field that named the folder, and so does a
+   * refusal met on the way, a system error of a folder below too.
+   */
   async *walk(suffix = ''): AsyncIterable<File> {
     const at = this.#named.within(() => openedOrThrown(found(this.root, this.rel, this.name)));
     if (at.path === undefined) return;
-    yield* walked(this.root, at.rel, at.path, suffix, this.#named.at());
+    yield* walked(this.root, at.rel, at.path, suffix, this.#named);
   }
 }
 
@@ -174,20 +200,24 @@ export const tree = (root: Root, rel: string, named: Named) => new Tree(root, re
  * @param named - where the refusals of each entry stand, and the word for an entry
  * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
  * name, with its stem; none when the folder is not there
- * @throws a refusal NOT_A_FOLDER at the root when anything else stands at the folder's place,
- * or on its way, since no field names the folder of a list (decision 97)
+ * @throws a refusal at the root, since no field names the folder of a list (decisions 93, 97):
+ * NOT_A_FOLDER when anything else stands at the folder's place or on its way, and a system error
  */
 export function listed(root: Root, folder: string, suffix: string, named: Named) {
-  const at = openedOrThrown(atItsRoot(root, found(root, folder, shown(folder))));
-  if (at.path === undefined) return [];
-  if (at.entry !== 'folder') throw refused(atRoot(noFolder(shown(folder), at.entry), root));
-  const { disk } = located();
-  return disk
-    .names(at.path)
+  const list = new Placed(root, `the list ${shown(folder)}`, { at: root });
+  const read = list.within(() => {
+    const at = openedOrThrown(found(root, folder, shown(folder)));
+    if (at.path === undefined) return undefined;
+    if (at.entry !== 'folder') throw refused(noFolder(shown(folder), at.entry));
+    const real = at.path;
+    return { rel: at.rel, names: checked(() => located().disk.names(real)) };
+  });
+  if (read === undefined) return [];
+  return read.names
     .filter(name => name.endsWith(suffix) && name.length > suffix.length)
     .map(name => {
       const stem = name.slice(0, name.length - suffix.length);
-      return Object.assign(handle(root, joined(at.rel, name), 'plain', named), { stem });
+      return Object.assign(handle(root, joined(read.rel, name), 'plain', named), { stem });
     });
 }
 
@@ -232,35 +262,47 @@ const tooLarge = (kind: Kind, message: string) =>
   kind === 'in' ? inputTooLarge.issue(message) : storedInvalid.issue(message);
 
 // Each folder in the order of its names, entered; every other entry with the suffix named, a
-// link to a folder too, which is not entered.
+// link to a folder too, which is not entered. A refusal of a folder on the way stands where the
+// folder of the walk stands.
 async function* walked(
   root: Root,
   rel: string,
   real: string,
   suffix: string,
-  at: Place | undefined,
+  folder: Placed,
 ): AsyncIterable<File> {
-  const { disk } = located();
-  for (const name of disk.names(real)) {
-    const path = disk.join(real, name);
-    const entry = disk.entry(path);
-    if (entry === 'folder') yield* walked(root, joined(rel, name), path, suffix, at);
-    const named = at === undefined ? {} : { at };
+  const entries = folder.within(() =>
+    checked(() => {
+      const { disk } = located();
+      return disk.names(real).map(name => {
+        const path = disk.join(real, name);
+        return { name, path, entry: disk.entry(path) };
+      });
+    }),
+  );
+  const at = folder.at();
+  for (const { name, path, entry } of entries) {
+    if (entry === 'folder') yield* walked(root, joined(rel, name), path, suffix, folder);
     if (entry !== 'folder' && name.endsWith(suffix)) {
-      yield handle(root, joined(rel, name), 'plain', named);
+      yield handle(root, joined(rel, name), 'plain', at === undefined ? {} : { at });
     }
   }
 }
 
 /**
- * The place and the word of a file or a folder. The place is set once: by the author for
- * root.file(), or by the call for a value of the input.
+ * The place and the word of a file, a folder or a list. The place is set once: by the author for
+ * root.file() and root.list(), or by the call for a value of the input.
  */
 class Placed {
+  readonly #root: Root;
+  readonly #of: string;
   readonly #as: string | undefined;
   #at: Place | undefined;
 
-  constructor({ at, as }: Named) {
+  /** `of` names what is placed for the DECLARATION of a wrong place, such as "the file x.json". */
+  constructor(root: Root, of: string, { at, as }: Named) {
+    this.#root = root;
+    this.#of = of;
     this.#at = at;
     this.#as = as;
   }
@@ -273,34 +315,50 @@ class Placed {
     this.#at ??= at;
   }
 
+  named(rel: string) {
+    return this.#as === undefined ? undefined : `The ${this.#as} ${shown(rel)}`;
+  }
+
   name(rel: string) {
-    return this.#as === undefined ? shown(rel) : `The ${this.#as} ${shown(rel)}`;
+    return this.named(rel) ?? shown(rel);
+  }
+
+  /** The place is checked before the work, so a wrong one fails whether the work fails or not. */
+  within<T>(work: () => T): T {
+    this.#allowed();
+    const { data, error } = trySync$(work);
+    if (error === null) return data;
+    throw this.placed(error);
   }
 
   // An issue that already stands somewhere, such as at the root, keeps its place, and so does a
   // bug, which stands at no place.
-  within<T>(work: () => T): T {
-    const { data, error } = trySync$(work);
-    if (error === null) return data;
+  placed(error: unknown) {
     const at = this.#at;
-    if (error instanceof Refused === false || at === undefined) throw error;
+    if (error instanceof Refused === false || at === undefined) return error;
     const placed = (issue: Issue) => (isPath(at) ? atField(issue, at) : atRoot(issue, at));
     // A bug of the tool, such as a stored kind it does not list, is no refusal of the file.
     const ofFile = (issue: Issue) => issue.path === undefined && kindOfIssue(issue) !== 'bug';
     const issues = error.issues.map(issue => (ofFile(issue) ? placed(issue) : issue));
     const [first, ...rest] = issues;
-    if (first === undefined) throw error;
-    throw refusedWith(
+    if (first === undefined) return error;
+    return refusedWith(
       [first, ...rest],
       readRefusal(error.message)?.state ?? NOTHING_CHANGED,
       error,
     );
   }
-}
 
-// An issue of the folder of a list stands at the root; one that stands somewhere keeps its place.
-const atItsRoot = <T>(root: Root, at: T | Issue) =>
-  at instanceof Issue && at.path === undefined ? atRoot(at, root) : at;
+  // An allow-list (decision 93): the file's own root, or a top field of the command that runs.
+  #allowed() {
+    const at = this.#at;
+    if (at === undefined) return;
+    if (isPath(at) ? located().fields.includes(at[0]) : at === this.#root) return;
+    const where = isPath(at) ? `the field ${at.join('.')}` : `the root ${at.name}`;
+    const message = `${this.#of} of the root ${this.#root.name} stands at ${where}, which is neither a field of the command nor its root`;
+    throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
+  }
+}
 
 const joined = (rel: string, name: string) => (rel === '.' ? name : `${rel}/${name}`);
 

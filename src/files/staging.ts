@@ -41,7 +41,9 @@ export type Replace = {
   retry: () => Step;
 };
 
+/** `file` is the handle the plan staged, whose place a failure of the commit stands at. */
 type Staged = {
+  file: Handle;
   rel: string;
   path: string;
   folders: readonly string[];
@@ -86,7 +88,8 @@ class Staging implements Writer {
       value.place(path);
       const kind = value instanceof Tree ? 'dir' : value.kind;
       if (kind === 'plain') continue;
-      const issue = kindIssue(value.root, value.rel, kind, value.name);
+      // A refusal the check meets, such as a system error on the way, stands at the field too.
+      const issue = value.within(() => kindIssue(value.root, value.rel, kind, value.name));
       if (issue !== undefined) issues.push(issue.path === undefined ? atField(issue, path) : issue);
     }
     return issues;
@@ -94,25 +97,33 @@ class Staging implements Writer {
 
   async commit() {
     const made: string[] = [];
-    const failed = (error: unknown) => {
+    // A failure stands at the place of the file it met (decision 93).
+    const failed = (file: Handle, error: unknown) => {
       const left = [...removed(this.#temps), ...unmade(made)];
-      return refusedOf(error, `${NOTHING_CHANGED} ${leftText(left, this.#temps.length)}`);
+      return file.placed(
+        refusedOf(error, `${NOTHING_CHANGED} ${leftText(left, this.#temps.length)}`),
+      );
     };
     const { disk } = located();
     // Only a folder counts as made; at anything else that appeared since the plan, such as a
     // link, the make fails, so no file is moved through it.
-    for (const folder of this.#staged.flatMap(staged => staged.folders)) {
-      if (disk.entry(folder) === 'folder') continue;
-      const making = trySync$(() => disk.makeFolder(folder, FOLDER_MODE));
-      if (making.error !== null) throw failed(making.error);
-      made.push(folder);
+    for (const staged of this.#staged) {
+      for (const folder of staged.folders) {
+        const making = trySync$(() => {
+          if (disk.entry(folder) === 'folder') return false;
+          disk.makeFolder(folder, FOLDER_MODE);
+          return true;
+        });
+        if (making.error !== null) throw failed(staged.file, making.error);
+        if (making.data) made.push(folder);
+      }
     }
     for (const staged of this.#staged) {
       const temp = trySync$(() => disk.stage(staged.path, staged.bytes, staged.mode));
       // The failed one removed its own temporary file, and counts among those removed.
       if (temp.error !== null) {
         this.#temps.push('');
-        throw failed(temp.error);
+        throw failed(staged.file, temp.error);
       }
       this.#temps.push(temp.data);
     }
@@ -120,10 +131,10 @@ class Staging implements Writer {
       const temp = this.#temps[i] ?? '';
       const moved = trySync$(() => disk.move(temp, staged.path));
       if (moved.error === null) continue;
-      if (i === 0) throw failed(moved.error);
+      if (i === 0) throw failed(staged.file, moved.error);
       const rest = this.#temps.slice(i);
       const left = leftText(removed(rest), rest.length);
-      throw refusedOf(moved.error, `${movedText(this.#staged, i)} ${left}`);
+      throw staged.file.placed(refusedOf(moved.error, `${movedText(this.#staged, i)} ${left}`));
     }
     this.#committed = true;
   }
@@ -139,13 +150,13 @@ class Staging implements Writer {
       return { ...written, replaces: false, unchanged: true };
     }
     if (to.entry === undefined) {
-      this.#staged.push({ ...to, bytes, mode: options.mode ?? FILE_MODE });
+      this.#staged.push({ ...to, file: at, bytes, mode: options.mode ?? FILE_MODE });
       return { ...written, replaces: false };
     }
     if (this.#mayReplace() === false) throw this.#taken(at.name, to.rel, to.entry);
     const mode =
       options.mode ?? (to.entry === 'file' ? checked(() => disk.mode(to.path)) : FILE_MODE);
-    this.#staged.push({ ...to, bytes, mode });
+    this.#staged.push({ ...to, file: at, bytes, mode });
     // A link holds no text adx reads, so it changes as a whole.
     const before = to.entry === 'file' ? checked(() => changedText(to.path)) : undefined;
     const changes = changesOf(before, disk.decode(bytes), to.rel);
@@ -159,7 +170,7 @@ class Staging implements Writer {
     const text = textOf(at, old);
     // A stored kind the change reads knows no file, so a refusal of its text is said of it.
     const changed = trySync$(() => change(text));
-    if (changed.error !== null) throw aboutFile(changed.error, at.name);
+    if (changed.error !== null) throw aboutFile(changed.error, { word: at.word, rel: at.rel });
     const next = changed.data;
     const { disk } = located();
     const bytes = disk.encode(next);
@@ -167,7 +178,7 @@ class Staging implements Writer {
     const written = { file: to.rel, bytes: bytes.length };
     if (sameBytes(old, bytes)) return { ...written, replaces: false, unchanged: true };
     const mode = to.entry === 'file' ? checked(() => disk.mode(to.path)) : FILE_MODE;
-    this.#staged.push({ ...to, bytes, mode });
+    this.#staged.push({ ...to, file: at, bytes, mode });
     return { ...written, replaces: true, changes: changesOf(text, next, to.rel) };
   }
 

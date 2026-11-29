@@ -25,12 +25,14 @@ export declare class Located {
     #private;
     readonly disk: Disk;
     readonly scope: Scope;
-    constructor(tool: Tool, around: Surroundings, given: Readonly<Record<string, string>>);
+    /** The top fields of the command that runs, where a file may stand (decision 93). */
+    readonly fields: readonly string[];
+    constructor(tool: Tool, around: Surroundings, given: Readonly<Record<string, string>>, fields: readonly string[]);
     /**
      * @param root - a root of the tool
      * @returns its folder, which a default envDir folder need not have yet
-     * @throws a refusal ROOT_NOT_FOUND for a folder that is not there, DECLARATION for a root the
-     * tool does not list
+     * @throws a refusal ROOT_NOT_FOUND at the root for a folder that is not there, whatever used
+     * the root (decision 97), DECLARATION for a root the tool does not list
      */
     folderOf(root: Root): Where;
     /**

@@ -66,6 +66,8 @@ export declare class Runner implements Sourced {
     constructor(kind: Kind, spec: Spec, global: Shared | undefined);
     get name(): string;
     get does(): string;
+    /** The top fields of the input, the global ones among them: the places a file may stand at. */
+    fieldNames(): string[];
     get call(): string[] | undefined;
     /** @returns each field of the input with its option, the global fields marked */
     fields(): TargetField[];

@@ -23,7 +23,7 @@ export declare function inFile(root: Root, options: {
 export declare function outFile(root: Root, options: {
     as: string;
 }): z.ZodType<File, string>;
-/** @returns whether the schema is a path field made without the word a message names it by */
+/** @returns whether the schema is the transform of a path field made without its word */
 export declare const isUnnamed: (schema: object) => boolean;
 export declare function id(): z.ZodString;
 /** A string that may hold line breaks; a plain z.string() takes one line. */

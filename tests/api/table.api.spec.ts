@@ -12,6 +12,7 @@ import {
   inFile,
   list,
   marker,
+  outFile,
   read,
   remote,
   root,
@@ -212,14 +213,15 @@ test('a field named like an option adx gives the command is a DECLARATION error'
 test('a field named like a root is a DECLARATION error, for a root from envDir or not', async () => {
   const home = root('home', envDir('CLASH_HOME'), { does: 'holds the friends' });
   const module = root('module', marker('go.mod'), { does: 'holds the module' });
+  const here = root('here', cwd, { does: 'holds the work' });
   const takes = (field: string) =>
     read({ does: 'x', input: z.object({ [field]: z.string() }), run: () => ({}) });
   const clash = tool({
     name: 'clash',
     version: '0.1.0',
     does: 'x',
-    roots: [home, module],
-    commands: { one: takes('home'), two: takes('module') },
+    roots: [home, module, here],
+    commands: { one: takes('home'), two: takes('module'), three: takes('here') },
   });
   const { exit, issues } = await answerOf(clash, 'one');
   assert.deepEqual(
@@ -229,14 +231,16 @@ test('a field named like a root is a DECLARATION error, for a root from envDir o
       [
         'one has a field home, and a root of the tool has that name',
         'two has a field module, and a root of the tool has that name',
+        'three has a field here, and a root of the tool has that name',
       ],
     ],
   );
 });
 
-test('a root without does and a path field without as are a DECLARATION error', async () => {
+test('a root without does and a path field without as are a DECLARATION error, in every form of the field', async () => {
   // @ts-expect-error a root says what it holds
   const bare = root('bare', envDir('BARE_HOME'));
+  const blank = root('blank', envDir('BLANK_HOME'), { does: '  ' });
   const home = root('home', envDir('NAMED_HOME'), { does: 'holds the notes' });
   const note = read({
     does: 'x',
@@ -245,6 +249,16 @@ test('a root without does and a path field without as are a DECLARATION error', 
       file: inFile(home),
       // @ts-expect-error a path field names its folder
       parts: z.array(z.object({ folder: dir(home) })),
+      // a clone Zod makes of the field keeps the mark
+      // @ts-expect-error a path field names its file
+      described: inFile(home, {}).describe('the note'),
+      // @ts-expect-error a path field names its file
+      refined: inFile(home, {}).refine(() => true),
+      // @ts-expect-error a path field names its file
+      meta: outFile(home, {}).meta({ description: 'the note' }),
+      // @ts-expect-error a path field names its folder
+      optional: dir(home, {}).describe('the folder').optional(),
+      spaced: inFile(home, { as: '  ' }).describe('the note'),
     }),
     run: () => ({}),
   });
@@ -252,7 +266,7 @@ test('a root without does and a path field without as are a DECLARATION error', 
     name: 'unsaid',
     version: '0.1.0',
     does: 'x',
-    roots: [bare, home],
+    roots: [bare, blank, home],
     commands: { note },
   });
   const { exit, issues } = await answerOf(unsaid, 'note');
@@ -262,8 +276,14 @@ test('a root without does and a path field without as are a DECLARATION error', 
       2,
       [
         'the root bare has no does',
+        'the root blank has no does',
         'unsaid note has a path field at file without as',
         'unsaid note has a path field at parts.*.folder without as',
+        'unsaid note has a path field at described without as',
+        'unsaid note has a path field at refined without as',
+        'unsaid note has a path field at meta without as',
+        'unsaid note has a path field at optional without as',
+        'unsaid note has a path field at spaced without as',
       ],
     ],
   );

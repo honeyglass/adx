@@ -299,7 +299,7 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 - `envDir('NOTES_HOME', '~/notes')`: a location of its own. adx reads no `XDG_*` variable.
 - `root('module', marker('go.mod'), { does })`: the nearest folder with this file. `cwd`: the working directory.
 - `dir(root, { as: 'folder' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: schemas for paths in a folder. `as` is the word for the file in a message; adx knows the field. Every refusal of the file stands at its field.
-- `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`: a file of the tool's own. Every refusal of it stands at `at`, a field or a root, and its message names `as`: "The CV cvs/jane.json holds no JSON". `{ at: home, as: 'index' }` for a file no field names.
+- `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`: a file of the tool's own. Every refusal of it stands at `at`, a field or a root, and its message names `as`: "The CV cvs/jane.json holds no JSON". `{ at: home, as: 'index' }` for a file no field names. Any other `at`, a typo or another root, is `DECLARATION` before the file is used.
 - `home.list('friends', '.json', { at: home, as: 'friend' })`: every entry of a subfolder whose name ends in the suffix, whatever it is. Reading one that is no regular file: `NOT_A_FILE`. A missing folder is an empty list, anything else at its place or on its way `NOT_A_FOLDER`.
 - `File`: `rel`, `exists`, `text(limit)`, `bytes(limit)`, `json(limit, schema)`. `exists` is true for anything that stands there, a link or a folder too.
 - `Dir`: `rel`, `walk(suffix)`: every entry below it whose name ends in the suffix. It enters each folder, names everything else, a link too, and enters no link.

@@ -17,40 +17,36 @@ import type { Dir, File, Root } from '../core/index.ts';
 import { handle, tree } from './handle.ts';
 import { wordOf } from './words.ts';
 
-/** Each path schema made without its word, which the start checks refuse (decision 93). */
+/**
+ * The transform of each path schema made without its word, which the start checks refuse
+ * (decision 93). A clone Zod makes of a schema, by `.describe()`, `.refine()` or `.meta()`, keeps
+ * the same transform on the out side of its pipe, so the mark holds for every form of the field.
+ */
 const unnamed = new WeakSet<object>();
 
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */
 export function dir(root: Root, options: { as: string }): z.ZodType<Dir, string> {
   const as = wordOf(options?.as);
-  return made(
-    as,
-    z.string().transform(rel => tree(root, rel, { as })),
-  );
+  return path(as, rel => tree(root, rel, { as }));
 }
 
 export function inFile(root: Root, options: { as: string }): z.ZodType<File, string> {
   const as = wordOf(options?.as);
-  return made(
-    as,
-    z.string().transform(rel => handle(root, rel, 'in', { as })),
-  );
+  return path(as, rel => handle(root, rel, 'in', { as }));
 }
 
 export function outFile(root: Root, options: { as: string }): z.ZodType<File, string> {
   const as = wordOf(options?.as);
-  return made(
-    as,
-    z.string().transform(rel => handle(root, rel, 'out', { as })),
-  );
+  return path(as, rel => handle(root, rel, 'out', { as }));
 }
 
-/** @returns whether the schema is a path field made without the word a message names it by */
+/** @returns whether the schema is the transform of a path field made without its word */
 export const isUnnamed = (schema: object) => unnamed.has(schema);
 
-function made<T extends object>(as: string | undefined, schema: T) {
-  if (as === undefined) unnamed.add(schema);
-  return schema;
+function path<T>(as: string | undefined, made: (rel: string) => T) {
+  const transform = z.transform(made);
+  if (as === undefined) unnamed.add(transform);
+  return z.string().pipe(transform);
 }
 
 export function id() {

@@ -66,8 +66,7 @@ const files = new WeakMap();
  * file: the person has to find the file to fix it.
  *
  * @param refused - the refusal of the text
- * @param ofFile - the same refusal said of a file, by the name a message gives it, such as
- * "The friend friends/ada.json"
+ * @param ofFile - the same refusal said of a file, by its word, or by its path when it has none
  * @returns the refusal of the text
  */
 export const aboutText = (refused, ofFile) => {
@@ -76,7 +75,7 @@ export const aboutText = (refused, ofFile) => {
 };
 /**
  * @param error - a refusal of a stored text, or any error
- * @param file - the file the text came from, as a message names it
+ * @param file - the file the text came from, its word and its path
  * @returns the refusal said of the file, or the error as it came
  */
 export const aboutFile = (error, file) => (typeof error === 'object' && error !== null ? files.get(error)?.(file) : undefined) ?? error;

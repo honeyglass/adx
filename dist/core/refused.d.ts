@@ -47,19 +47,23 @@ export declare const refuse: <P extends string>(...issues: [Issue<P>, ...Issue<P
 export declare const withLook: (error: object, step: Step) => undefined;
 /** @returns the look kept beside a refusal, or undefined */
 export declare const lookOf: (error: unknown) => Step | undefined;
+/** A file as a refusal names it: by its word when it has one, such as "The friend x.json". */
+export type NamedFile = {
+    word: string | undefined;
+    rel: string;
+};
 /**
  * A stored kind reads a text and knows no file, so the reader of the file says it again of the
  * file: the person has to find the file to fix it.
  *
  * @param refused - the refusal of the text
- * @param ofFile - the same refusal said of a file, by the name a message gives it, such as
- * "The friend friends/ada.json"
+ * @param ofFile - the same refusal said of a file, by its word, or by its path when it has none
  * @returns the refusal of the text
  */
-export declare const aboutText: (refused: Refused, ofFile: (file: string) => Refused) => Refused<string>;
+export declare const aboutText: (refused: Refused, ofFile: (file: NamedFile) => Refused) => Refused<string>;
 /**
  * @param error - a refusal of a stored text, or any error
- * @param file - the file the text came from, as a message names it
+ * @param file - the file the text came from, its word and its path
  * @returns the refusal said of the file, or the error as it came
  */
-export declare const aboutFile: (error: unknown, file: string) => unknown;
+export declare const aboutFile: (error: unknown, file: NamedFile) => unknown;

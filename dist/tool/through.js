@@ -49,7 +49,7 @@ import { knows } from "./schema.js";
  * @throws any error that is no refusal of adx, as it came
  */
 export async function through(shell, call, around) {
-    const roots = new Located(shell, around, call.run.folders);
+    const roots = new Located(shell, around, call.run.folders, call.runner.fieldNames());
     const [missing, ...more] = roots.issues();
     if (missing !== undefined)
         return refused([missing, ...more]);

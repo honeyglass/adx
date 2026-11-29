@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { z } from 'zod';
 import { trySync$ } from '@honeyglass/utils/ts';
-import { effect, envDir, read, Refused, root, stored, tool } from '@honeyglass/adx';
+import { dir, effect, envDir, read, Refused, root, stored, tool } from '@honeyglass/adx';
 import type { Stored } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
@@ -156,13 +156,24 @@ const learn = effect({
     }),
 });
 const broken = read({ does: 'shows ada by a broken step', run: () => ada.json(LIMIT, Broken) });
+// A walked entry has no word of its own, so a refusal names it as a file of its kind.
+const each = read({
+  does: 'shows every friend of a folder',
+  input: z.object({ folder: dir(home, { as: 'folder' }) }),
+  example: { folder: 'friends' },
+  run: async ({ folder }) => {
+    const friends: unknown[] = [];
+    for await (const file of folder.walk('.json')) friends.push(await file.json(LIMIT, Friend));
+    return { friends };
+  },
+});
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
   does: 'greets people',
   roots: [home],
   stored: [Friend, Broken],
-  commands: { show, learn, broken },
+  commands: { show, learn, broken, each },
 });
 
 /** A data folder whose friend ada holds the text. */
@@ -191,6 +202,20 @@ test('a stored file adx cannot read is refused with its path, through file.json 
     for (const command of ['show', 'learn'])
       assert.deepEqual(await called(data, command), [1, 'ask', code, true], `${command} ${code}`);
   }
+  // a file with a word is named by it, one without by its kind
+  const newer = await holding(t, '{"version":3,"name":"ada","langs":[]}');
+  const said = async (argv: string[]) => {
+    const { out } = await run(hello, argv, { env: { HELLO_HOME: newer } });
+    return answerIn(out, z.unknown()).issues?.[0]?.message;
+  };
+  assert.equal(
+    await said(['show']),
+    `The friend friends/ada.json is of format 3, and the tool reads format 2 at most, in ${newer}`,
+  );
+  assert.equal(
+    await said(['each', '--folder', 'friends']),
+    'the friend file friends/ada.json is of format 3, and the tool reads format 2 at most',
+  );
 });
 
 test('a kind left out of stored is refused at the call, through file.json, parse and stringify, as a DECLARATION bug', async t => {

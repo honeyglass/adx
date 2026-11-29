@@ -315,8 +315,9 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
   const update = effect({
     does: 'updates ada',
     replace: false,
+    // no field names ada, so the file stands at the root
     plan: (_, { files }) =>
-      files.update(friendFile('ada'), LIMIT, () =>
+      files.update(home.file('friends/ada.json', { at: home, as: 'friend' }), LIMIT, () =>
         JSON.stringify({ name: 'ada', lang: 'en', langs: ['de', 'en'] }),
       ),
   });

@@ -112,7 +112,8 @@ function inFolders(
   folders: Readonly<Record<string, string>> | undefined,
 ) {
   if (issues.some(issue => namesAlone(issue, shell.name)) === false) return issues;
-  const roots = folders === undefined ? undefined : new Located(shell, around, folders);
+  // No handler runs here, so no file stands at a field.
+  const roots = folders === undefined ? undefined : new Located(shell, around, folders, []);
   const failed = roots?.issues() ?? [];
   const moved = roots !== undefined && failed.length === 0 ? roots.moved() : undefined;
   return [...issues.map(issue => inMoved(issue, shell.name, moved)), ...failed];
@@ -146,7 +147,7 @@ async function startedIn(
   around: Surroundings,
   folders: Readonly<Record<string, string>>,
 ) {
-  const roots = new Located(shell, around, folders);
+  const roots = new Located(shell, around, folders, []);
   const [missing, ...more] = roots.issues();
   if (missing !== undefined) return refused([missing, ...more]);
   const line = new Line(shell, around);

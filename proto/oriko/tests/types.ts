@@ -49,8 +49,11 @@ effect({
   does: 'x',
   input: z.object({ cv }),
   replace: 'always',
-  // @ts-expect-error files.write takes no replaces option
-  plan: (_, { files }) => files.write(work.file('cv.docx'), 'x', { replaces: 'always' }),
+  plan: (_, { files }) => {
+    const docx = work.file('cv.docx', { at: work, as: 'CV' });
+    // @ts-expect-error files.write takes no replaces option
+    return files.write(docx, 'x', { replaces: 'always' });
+  },
 });
 
 // A step carries a field of the refused call, and only a field of its own command.

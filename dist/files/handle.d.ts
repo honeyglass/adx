@@ -19,8 +19,10 @@ export declare class Handle implements File {
     readonly rel: string;
     readonly kind: Kind;
     constructor(root: Root, rel: string, kind: Kind, named: Named);
-    /** The file as a message names it, such as "The CV cvs/jane.json". */
+    /** The file as a message names it, such as "The CV cvs/jane.json", or by its path alone. */
     get name(): string;
+    /** The file as a message names it by its word, or undefined for a file without one. */
+    get word(): string | undefined;
     /** The place of the file in the input of the call, for a handle the input holds. */
     place(at: Path<string>): void;
     /**
@@ -30,6 +32,14 @@ export declare class Handle implements File {
      * other error as it came
      */
     within<T>(work: () => T): T;
+    /**
+     * For a failure after the plan, such as the commit, whose place was checked at the plan.
+     *
+     * @param error - any error of a use of the file
+     * @returns its refusal with each issue that stands nowhere at the place of the file, or the
+     * error as it came
+     */
+    placed(error: unknown): unknown;
     /**
      * Anything stands there, a link, a folder or a special file too, since a write would have to
      * replace it; a read of what is no regular file then refuses it.
@@ -49,7 +59,12 @@ export declare class Tree implements Dir {
     get name(): string;
     /** The place of the folder in the input of the call. */
     place(at: Path<string>): void;
-    /** Each entry stands where the folder stands: the field that named the folder. */
+    /** @see Handle.within */
+    within<T>(work: () => T): T;
+    /**
+     * Each entry stands where the folder stands, the field that named the folder, and so does a
+     * refusal met on the way, a system error of a folder below too.
+     */
     walk(suffix?: string): AsyncIterable<File>;
 }
 /** A handle for a path that leaves its root keeps the path as written, so its issue names it. */
@@ -62,8 +77,8 @@ export declare const tree: (root: Root, rel: string, named: Named) => Tree;
  * @param named - where the refusals of each entry stand, and the word for an entry
  * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
  * name, with its stem; none when the folder is not there
- * @throws a refusal NOT_A_FOLDER at the root when anything else stands at the folder's place,
- * or on its way, since no field names the folder of a list (decision 97)
+ * @throws a refusal at the root, since no field names the folder of a list (decisions 93, 97):
+ * NOT_A_FOLDER when anything else stands at the folder's place or on its way, and a system error
  */
 export declare function listed(root: Root, folder: string, suffix: string, named: Named): (Handle & {
     stem: string;

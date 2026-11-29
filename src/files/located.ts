@@ -9,10 +9,11 @@
  * A handler reads a file through its root alone, such as home.file(...).text(limit), with no call
  * at hand, so each call keeps its roots among the values of the call that runs.
  *
- * @example const issues = new Located(spec, surroundings, { home: '/tmp/h' }).issues();
+ * @example const issues = new Located(spec, surroundings, { home: '/tmp/h' }, ['name']).issues();
  */
 import { shown } from '@honeyglass/utils/ts';
 import {
+  atRoot,
   declaration,
   entered,
   inFolder,
@@ -59,14 +60,22 @@ export function located(): Located {
 export class Located {
   readonly disk: Disk;
   readonly scope: Scope;
+  /** The top fields of the command that runs, where a file may stand (decision 93). */
+  readonly fields: readonly string[];
   readonly #tool: Tool;
   readonly #around: Surroundings;
   /** The value of each root option the call gave, by the name of the root. */
   readonly #given: Readonly<Record<string, string>>;
 
-  constructor(tool: Tool, around: Surroundings, given: Readonly<Record<string, string>>) {
+  constructor(
+    tool: Tool,
+    around: Surroundings,
+    given: Readonly<Record<string, string>>,
+    fields: readonly string[],
+  ) {
     this.disk = around.disk;
     this.scope = around.scope;
+    this.fields = fields;
     this.#tool = tool;
     this.#around = around;
     this.#given = given;
@@ -75,14 +84,15 @@ export class Located {
   /**
    * @param root - a root of the tool
    * @returns its folder, which a default envDir folder need not have yet
-   * @throws a refusal ROOT_NOT_FOUND for a folder that is not there, DECLARATION for a root the
-   * tool does not list
+   * @throws a refusal ROOT_NOT_FOUND at the root for a folder that is not there, whatever used
+   * the root (decision 97), DECLARATION for a root the tool does not list
    */
   folderOf(root: Root): Where {
     const where = this.#whereOf(root);
     if ('folder' in where) return where;
     // A root is found before any file is written, so nothing was changed yet.
-    throw refusedWith([where], NOTHING_CHANGED);
+    const placed = kindOfIssue(where) === 'bug' ? where : atRoot(where, root);
+    throw refusedWith([placed], NOTHING_CHANGED);
   }
 
   /**
@@ -210,7 +220,7 @@ export class Located {
  * @returns the folder of each envDir root that nobody moved
  */
 export function seedFolders(tool: Tool, around: Surroundings) {
-  const call = new Located(tool, { ...around, env: {} }, {});
+  const call = new Located(tool, { ...around, env: {} }, {}, []);
   return tool.roots
     .filter(root => placeOf(root)?.kind === 'env')
     .map(root => call.folderOf(root).folder);

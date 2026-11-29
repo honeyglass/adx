@@ -15,27 +15,32 @@ import { z } from 'zod';
 import { ID, MULTILINE } from "../core/index.js";
 import { handle, tree } from "./handle.js";
 import { wordOf } from "./words.js";
-/** Each path schema made without its word, which the start checks refuse (decision 93). */
+/**
+ * The transform of each path schema made without its word, which the start checks refuse
+ * (decision 93). A clone Zod makes of a schema, by `.describe()`, `.refine()` or `.meta()`, keeps
+ * the same transform on the out side of its pipe, so the mark holds for every form of the field.
+ */
 const unnamed = new WeakSet();
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */
 export function dir(root, options) {
     const as = wordOf(options?.as);
-    return made(as, z.string().transform(rel => tree(root, rel, { as })));
+    return path(as, rel => tree(root, rel, { as }));
 }
 export function inFile(root, options) {
     const as = wordOf(options?.as);
-    return made(as, z.string().transform(rel => handle(root, rel, 'in', { as })));
+    return path(as, rel => handle(root, rel, 'in', { as }));
 }
 export function outFile(root, options) {
     const as = wordOf(options?.as);
-    return made(as, z.string().transform(rel => handle(root, rel, 'out', { as })));
+    return path(as, rel => handle(root, rel, 'out', { as }));
 }
-/** @returns whether the schema is a path field made without the word a message names it by */
+/** @returns whether the schema is the transform of a path field made without its word */
 export const isUnnamed = (schema) => unnamed.has(schema);
-function made(as, schema) {
+function path(as, made) {
+    const transform = z.transform(made);
     if (as === undefined)
-        unnamed.add(schema);
-    return schema;
+        unnamed.add(transform);
+    return z.string().pipe(transform);
 }
 export function id() {
     return z.string().check(ID);

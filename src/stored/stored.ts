@@ -149,8 +149,11 @@ const isNewer = (version: unknown, current: number): version is number =>
 const newer = (of: string, version: number, current: number) =>
   `${of} is of format ${version}, and the tool reads format ${current} at most`;
 
-// The text names no file; the reader of a file says the refusal again of it, by its word.
+// The text names no file; the reader of a file says the refusal again of it, by its word, or
+// as a file of the kind when it has none, such as an entry of a walk.
 function unreadable(name: string, issueOf: (of: string) => Issue, cause?: unknown) {
   const said = (of: string) => refusedWith([issueOf(of)], NOTHING_CHANGED, cause);
-  return aboutText(said(`a stored ${name}`), said);
+  return aboutText(said(`a stored ${name}`), ({ word, rel }) =>
+    said(word ?? `the ${name} file ${shown(rel)}`),
+  );
 }

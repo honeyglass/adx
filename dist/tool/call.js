@@ -93,7 +93,8 @@ async function answered(shell, around, read) {
 function inFolders(shell, around, issues, folders) {
     if (issues.some(issue => namesAlone(issue, shell.name)) === false)
         return issues;
-    const roots = folders === undefined ? undefined : new Located(shell, around, folders);
+    // No handler runs here, so no file stands at a field.
+    const roots = folders === undefined ? undefined : new Located(shell, around, folders, []);
     const failed = roots?.issues() ?? [];
     const moved = roots !== undefined && failed.length === 0 ? roots.moved() : undefined;
     return [...issues.map(issue => inMoved(issue, shell.name, moved)), ...failed];
@@ -118,7 +119,7 @@ async function commandAnswered(shell, routed, around) {
 // The first steps carry a folder the variable or the option moved, as every step does (decisions
 // 13 and 98). `start` may read a server, as any handler may.
 async function startedIn(shell, around, folders) {
-    const roots = new Located(shell, around, folders);
+    const roots = new Located(shell, around, folders, []);
     const [missing, ...more] = roots.issues();
     if (missing !== undefined)
         return refused([missing, ...more]);

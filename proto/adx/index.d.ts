@@ -208,15 +208,16 @@ export interface Dir {
    */
   walk(suffix?: string): AsyncIterable<File>;
 }
-export interface Root {
-  readonly name: string;
+/** `N` is the name of the root, so `at` takes this root and no other. */
+export interface Root<N extends string = string> {
+  readonly name: N;
   /**
    * A file of the root that the handler names. `at` is the field of the call the file belongs
    * to, `as` the word for it in a sentence: `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`.
    * Every refusal of the file stands at `at`, and its message names `as`, such as "The CV
    * cvs/jane.json holds no JSON". A file no field names stands at its root, `{ at: home, as }`.
    */
-  file(rel: string, options: { at: string | Root; as: string }): File;
+  file(rel: string, options: { at: string | Root<N>; as: string }): File;
   /**
    * Every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a
    * link, a special file. A read of one that is no regular file is `NOT_A_FILE`. A missing folder
@@ -227,7 +228,7 @@ export interface Root {
   list(
     folder: string,
     suffix: string,
-    options: { at: string | Root; as: string },
+    options: { at: string | Root<N>; as: string },
   ): Promise<(File & { stem: string })[]>;
 }
 export interface RootSource {}
@@ -244,7 +245,11 @@ export const cwd: RootSource;
  * the `does` of a command; `schema` shows it with the place of the root. A field of a command
  * may not have the name of a root.
  */
-export function root(name: string, from: RootSource, options: { does: string }): Root;
+export function root<N extends string>(
+  name: N,
+  from: RootSource,
+  options: { does: string },
+): Root<N>;
 /**
  * A path of a folder the caller names. `as` is the word for the folder in a message. A walked
  * entry's refusal stands at the field, its message naming the entry by its path.
