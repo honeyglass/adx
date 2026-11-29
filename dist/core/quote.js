@@ -5,21 +5,23 @@
  * quoted: the text in single quotes when it shows, else in `$'...'` with the bytes of every other
  * character.
  *
- * A character shows when its Unicode general category is a letter (L), a decimal digit (Nd), a
- * mark of punctuation (P) or a symbol (S), or when it is the plain space, and it is no
+ * A character shows when its Unicode general category is a letter (L), a mark (M), a number (N),
+ * punctuation (P) or a symbol (S), or when it is the plain space, and it is no
  * Default_Ignorable_Code_Point, which takes out the four Hangul fillers that are letters and show
- * as nothing: properties, so a character nobody named, such as a new control or a zero-width one,
- * goes as its bytes. U+2800 BRAILLE PATTERN BLANK is a symbol and still shows as blank. A lone
- * surrogate has no bytes, so the text is made well formed first: it becomes U+FFFD, as a shell
- * would pass it. In `$'...'` each byte of such a character stands as `\` and three octal
+ * as nothing, and marks such as U+034F COMBINING GRAPHEME JOINER: properties, so a character
+ * nobody named, such as a new control or a zero-width one, goes as its bytes. A mark shows on
+ * the character before it, so a decomposed `ü` or the vowel signs of Devanagari stand as they
+ * are; a mark that starts a value lies on the opening quote. U+2800 BRAILLE PATTERN BLANK is a
+ * symbol and still shows as blank. A lone surrogate has no bytes, so the text is made well formed
+ * first: it becomes U+FFFD, as a shell would pass it. In `$'...'` each byte of such a character stands as `\` and three octal
  * digits: bash, zsh and ksh read those alike, while ksh 93 reads more than two hex digits after
  * `\x`, so `\xaee` would be one character there. A backslash and a single quote stand escaped.
  * Not every shell reads `$'...'`: dash does not. No form holds NUL, which no argument can hold.
  *
  * @example quoted('bidi\u202eevil'); // $'bidi\342\200\256evil'
  */
-/** The characters that show: letters, decimal digits, punctuation, symbols and the plain space. */
-const SHOWING = /^[[\p{L}\p{Nd}\p{P}\p{S} ]--\p{Default_Ignorable_Code_Point}]*$/v;
+/** The characters that show: letters, marks, numbers, punctuation, symbols and the plain space. */
+const SHOWING = /^[[\p{L}\p{M}\p{N}\p{P}\p{S} ]--\p{Default_Ignorable_Code_Point}]*$/v;
 /** @returns whether every character of the text shows as itself */
 export const shows = (text) => SHOWING.test(text);
 /** @returns the text as one shell word in quotes, `'...'` or `$'...'` */

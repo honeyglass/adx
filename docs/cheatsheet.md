@@ -269,7 +269,7 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 - `.needs('style')`: only for an optional field the step still needs.
 - `tell('upload the file')`: a step for the person, without a command.
 - `{ does, command }`: a step by hand; its command must be one plain call of the tool, else a `DECLARATION` error.
-- A value with a character that does not show, such as a line break or U+202E, stands in a command as its bytes in `$'...'`, the data folder too. A letter, a digit, punctuation, a symbol and the plain space show as themselves.
+- A value with a character that does not show, such as a line break or U+202E, stands in a command as its bytes in `$'...'`, the data folder too. A letter, a combining mark, a number, punctuation, a symbol and the plain space show as themselves, so `'Jürgen.png'` keeps a decomposed ü.
 - `schema.step('person')`: a step to adx's own command `schema`, for a shape or a command. A name `schema` does not know is a `DECLARATION` error: at startup in a `hint`, else when a call writes the step.
 - When nothing follows, `next` returns no step.
 - `after(command, fn)` in the `next` of the tool: steps after a command that lead to a command of another folder. `fn` gets what `next` gets. A list of commands in place of one gives each the same steps, and `fn` must fit every one of them.
