@@ -363,6 +363,11 @@ test('every staged file is written, or none: a failed write leaves nothing', asy
     [failed.exit, answer.kind, answer.issues?.[0]?.code, answer.state],
     [1, 'fix', 'PATH_REFUSED', 'Nothing was changed. The temporary files were removed.'],
   );
+  // the temporary file the open met is named by its target, the path the caller passed
+  assert.deepEqual(
+    [answer.issues?.[0]?.path, answer.issues?.[0]?.message],
+    ['second', 'open of b/two.txt failed with EACCES'],
+  );
   assert.deepEqual(await readdir(data), ['b']);
   await chmod(join(data, 'b'), 0o700);
   assert.equal((await call(data, ...pair)).exit, 0);
@@ -418,6 +423,8 @@ test('a rename that fails after the first names the files moved in and those not
     [answer.kind, answer.state],
     ['ask', 'Moved in: x/a/b. Not moved: x/a. The temporary file was removed.'],
   );
+  // the rename names its target, not the temporary file it moves; the code differs by system
+  assert.match(answer.issues?.[0]?.message ?? '', /^rename of x\/a failed with E[A-Z]+$/);
   assert.deepEqual(await readdir(join(data, 'x', 'a')), ['b']);
 });
 

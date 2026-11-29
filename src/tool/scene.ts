@@ -15,7 +15,7 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import type { Scene } from '../command/index.ts';
-import { NOTHING_CHANGED, refusedWith, schemaFailed } from '../core/index.ts';
+import { kindOfIssue, NOTHING_CHANGED, Refused, schemaFailed } from '../core/index.ts';
 import type { Issue, Surroundings } from '../core/index.ts';
 import { followsCwd, seedFolders } from '../files/index.ts';
 import type { Shell } from './tool.ts';
@@ -41,7 +41,7 @@ export async function inScratch<T>(
     ),
     ...followedIssues(shell, seed, scene.cwd),
   ];
-  if (wrong !== undefined) throw refusedWith([wrong, ...more], NOTHING_CHANGED);
+  if (wrong !== undefined) throw seedRefused([wrong, ...more]);
   const node = await import('../node/index.ts');
   const made = node.scratch(scene.cwd);
   const { home, cwd, disk, scope, network } = made;
@@ -82,6 +82,20 @@ export function seedIssues(
   return Object.keys(seed)
     .filter(name => roots.includes(name) === false)
     .map((name): Issue => schemaFailed.at(['seed', name], `the tool has no root ${name}`));
+}
+
+// run() throws it to the test as it is, and invoke() answers its kind, state and issues, so it
+// names the seed of the test, not an answer of the tool.
+function seedRefused(issues: readonly [Issue, ...Issue[]]) {
+  const codes = issues.map(issue => issue.code).join(', ');
+  const refusal = {
+    kind: kindOfIssue(issues[0]),
+    step: 'seed',
+    reason: `the seed of the test was refused with ${codes}`,
+    next: 'fix the seed the test passes, as the issues of this refusal say',
+    state: NOTHING_CHANGED,
+  };
+  return new Refused(refusal, issues);
 }
 
 // A marker and cwd lie in the working directory, which the kit copies into only when it made it.

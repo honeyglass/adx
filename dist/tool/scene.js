@@ -14,7 +14,7 @@
  * @example const ran = await inScratch(shell, { seed: { home: 'seed' } }, around => call(shell, around));
  */
 import { $try } from '@honeyglass/utils/ts';
-import { NOTHING_CHANGED, refusedWith, schemaFailed } from "../core/index.js";
+import { kindOfIssue, NOTHING_CHANGED, Refused, schemaFailed } from "../core/index.js";
 import { followsCwd, seedFolders } from "../files/index.js";
 /**
  * @param shell - what the call reads of the tool
@@ -31,7 +31,7 @@ export async function inScratch(shell, scene, work) {
         ...followedIssues(shell, seed, scene.cwd),
     ];
     if (wrong !== undefined)
-        throw refusedWith([wrong, ...more], NOTHING_CHANGED);
+        throw seedRefused([wrong, ...more]);
     const node = await import("../node/index.js");
     const made = node.scratch(scene.cwd);
     const { home, cwd, disk, scope, network } = made;
@@ -70,6 +70,19 @@ export function seedIssues(seed, roots) {
     return Object.keys(seed)
         .filter(name => roots.includes(name) === false)
         .map((name) => schemaFailed.at(['seed', name], `the tool has no root ${name}`));
+}
+// run() throws it to the test as it is, and invoke() answers its kind, state and issues, so it
+// names the seed of the test, not an answer of the tool.
+function seedRefused(issues) {
+    const codes = issues.map(issue => issue.code).join(', ');
+    const refusal = {
+        kind: kindOfIssue(issues[0]),
+        step: 'seed',
+        reason: `the seed of the test was refused with ${codes}`,
+        next: 'fix the seed the test passes, as the issues of this refusal say',
+        state: NOTHING_CHANGED,
+    };
+    return new Refused(refusal, issues);
 }
 // A marker and cwd lie in the working directory, which the kit copies into only when it made it.
 function followedIssues(shell, seed, cwd) {

@@ -348,7 +348,10 @@ test('a seed of a root the tool does not have is refused before a folder is made
   const seed = await folder(t);
   const refusal = (path: string) => (error: unknown) =>
     error instanceof Refused &&
-    error.issues.map(issue => [issue.code, issue.path?.join('.')]).join() === `SCHEMA,${path}`;
+    error.issues.map(issue => [issue.code, issue.path?.join('.')]).join() === `SCHEMA,${path}` &&
+    // run() has no answer to read: the refusal names the seed of the test
+    error.message.includes('fix the seed the test passes') &&
+    error.message.includes('answer') === false;
   const typo = { seed: { hoem: seed } };
   // @ts-expect-error hello has no root hoem
   const rejected = run(hello, ['add', '--name'], typo);

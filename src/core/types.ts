@@ -61,8 +61,12 @@ export interface Disk {
   makeFolder(path: string, mode: number): void;
   /** Removes an empty folder. */
   removeFolder(path: string): void;
-  /** A temporary file beside the path, whole and on disk; it answers the temporary path. */
+  /**
+   * A temporary file beside the path, whole and on disk; it answers the temporary path. A system
+   * error names the path, never the temporary file.
+   */
   stage(path: string, bytes: Uint8Array, mode: number): string;
+  /** A system error names `to`, the path the caller knows. */
   move(from: string, to: string): void;
   remove(path: string): void;
   /** Text as a file holds it, in UTF-8. */

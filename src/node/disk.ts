@@ -60,8 +60,8 @@ export const disk: Disk = {
   size: path => statSync(path).size,
   makeFolder: (path, mode) => mkdirSync(path, { mode }),
   removeFolder: rmdirSync,
-  stage,
-  move: renameSync,
+  stage: (path, bytes, mode) => namedAt(path, () => stage(path, bytes, mode)),
+  move: (from, to) => namedAt(to, () => renameSync(from, to)),
   remove: path => rmSync(path, { force: true }),
   encode: text => new TextEncoder().encode(text),
   decode,
@@ -116,6 +116,26 @@ function decode(bytes: Uint8Array) {
   );
   return text.error === null ? text.data : undefined;
 }
+
+// The caller knows the target, never the temporary file, so a system error of either names the
+// target: open, write, chmod, sync and rename of the temporary file, and an error on its file
+// descriptor that names no path at all. Its syscall and code stay; the error is the cause.
+function namedAt<T>(path: string, work: () => T) {
+  const { data, error } = trySync$(work);
+  if (error === null) return data;
+  if (isText(error, 'syscall') && isText(error, 'code')) {
+    const { syscall, code } = error;
+    throw Object.assign(new Error(`${code}: ${syscall} of ${path}`, { cause: error }), {
+      syscall,
+      code,
+      path,
+    });
+  }
+  throw error;
+}
+
+const isText = <K extends string>(error: object, key: K): error is Record<K, string> =>
+  typeof Object.getOwnPropertyDescriptor(error, key)?.value === 'string';
 
 // A temporary name no other call picks, hidden beside the target; removed when the write fails.
 // It does not hold the name of the target, so it fits wherever the target's name fits.

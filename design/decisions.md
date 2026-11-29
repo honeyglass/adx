@@ -844,6 +844,8 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       path of a path field.
     - adx decides by a fixed list of POSIX errors, a definition. Every other error, and every
       error at a stored file, stays `SYSTEM_REFUSED`, kind ask.
+    - An entry a walk of a `dir` field found counts as a path the caller chose, since the caller
+      named the folder; a list and `root.file` never do (the coordinator, 2026-11-29).
 95. **adx does not hand out its codes; a tool raises its own** (gap 3; see 87):
     - A tool cannot raise `FILE_NOT_FOUND` or another code of adx: it could give the name another
       meaning. No change. The wish came from reads a tool did itself; with 96 and 99 adx does
@@ -856,6 +858,11 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
     - A path field takes an absolute path whose real place lies inside its root; today it takes a
       relative one only. A path outside is `PATH_OUTSIDE`. The person moves the root by its option
       or its variable (13, 28).
+    - Links are followed only on the way into the root; below the folder of the root no link is
+      followed, as for a relative path (92). So a link below the root to a place outside is
+      `NOT_A_FOLDER`, not `PATH_OUTSIDE`; both refuse (the coordinator, 2026-11-29).
+    - A write into a root that only reads is `DECLARATION`, kind bug, at the write; an `outFile` of
+      it is `DECLARATION` at startup (the coordinator, 2026-11-29).
 97. **A root says what it holds, and an issue can stand at a root** (gap 12; changes 69):
     - `root(name, from, { does })`: `does` is required, the word commands and choices have, such
       as `does: 'holds the CVs, profiles and photos'`. `schema` shows it, and the default place of
@@ -970,6 +977,11 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        names the command.
      - A key that is no root is refused: by the types for a tool, at the start for a program.
      - The probe of `--replace` stays as it is (91): it needs an example that stages a write.
+     - `adxcheck --seed ROOT=folder`, repeatable, as `--env` (the coordinator, 2026-11-29).
+     - The seed of a marker or cwd root goes into the working directory the kit makes; with a
+       `cwd` of the test it is `SCHEMA` at `seed.<root>` (the coordinator, 2026-11-29).
+     - The types: `root()` answers `Root & { name: N }`, and `Tool<N>` carries the names as a
+       brand (the coordinator, 2026-11-29).
 105. **A tool declares a program it runs** (gap 7; see 86 for the closed network of the kit):
      - `program('soffice', { as: 'LibreOffice', paths: [...], seconds: 120, bytes: 20_000_000,
        missing, failed, timeout })`, listed in `tool({ programs: [soffice] })`. Every part is
