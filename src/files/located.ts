@@ -51,6 +51,12 @@ export function within<T>(call: Located, work: () => Promise<T>): Promise<T> {
   return entered(call.scope, Located, call, work);
 }
 
+/** @returns the call of a tool that runs, or undefined while none runs */
+export function running(): Located | undefined {
+  const call = valueOf(Located);
+  return call instanceof Located ? call : undefined;
+}
+
 /** @throws a bug refusal, DECLARATION, for a file used while no call of its tool runs */
 export function located(): Located {
   const call = valueOf(Located);

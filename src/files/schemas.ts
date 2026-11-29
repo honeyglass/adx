@@ -8,7 +8,8 @@
  *
  * This is the one file of files/ that calls Zod. A path schema checks nothing itself: it only
  * makes the handle, and the call checks its path against the disk before plan or run, so the
- * check stands where the file is.
+ * check stands where the file is. The handle names an absolute path inside its root relative to
+ * the root (decision 96).
  *
  * @example const NoteIn = z.object({ file: outFile(home, { as: 'note' }), text: multiline() });
  */

@@ -75,6 +75,18 @@ export declare function openedOrThrown<T>(at: T | Issue): T;
  */
 export declare function checked<T>(work: () => T): T;
 /**
+ * An absolute path the caller chose, as adx names it: relative to its root, as every other path
+ * of the root (decisions 96 and 97). Only naming: the path is checked where it is opened, and
+ * this relative form leads to the same place. It stays as written while no call runs, for a path
+ * outside the root, and when the disk refuses the way, so the check names the refusal.
+ *
+ * @param root - the root of the path
+ * @param rel - the path as the caller wrote it
+ * @param write - whether the path is the target of a write, which follows no link at its end
+ * @returns the path relative to the root, or as written
+ */
+export declare function chosenRel(root: Root, rel: string, write: boolean): string;
+/**
  * @param rel - a path relative to its root
  * @returns the path cleaned, `.` and empty parts left out and `..` taken back, or the path as
  * written when it leaves its root, so its issue names it

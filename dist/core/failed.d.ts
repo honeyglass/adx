@@ -27,6 +27,19 @@ export declare function answerOfRefused(refused: Refused, issues?: readonly Issu
     err: string;
 };
 /**
+ * @param said - the message adx says the error with, its path relative to its root
+ * @param system - the syscall and code of the system error
+ * @param original - the error that held it, kept whole apart from the cause
+ * @returns the cause of the refusal: an error with that message, syscall and code, and no path
+ */
+export declare function saidAnew(said: string, system: {
+    syscall: string;
+    code: string;
+}, original: object): Error & {
+    syscall: string;
+    code: string;
+};
+/**
  * @param error - any thrown value
  * @param state - what the call left; without it, a refusal's own state
  * @returns the refusal of adx for it, of a kind an answer names

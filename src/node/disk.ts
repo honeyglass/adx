@@ -25,6 +25,7 @@ import {
   mkdirSync,
   openSync,
   readdirSync,
+  readlinkSync,
   readSync,
   realpathSync,
   renameSync,
@@ -54,6 +55,7 @@ export const disk: Disk = {
     const stats = missingAsUndefined(() => lstatSync(path));
     return stats === undefined ? undefined : entryOf(stats);
   },
+  readLink: path => readlinkSync(path),
   read,
   names: folder => readdirSync(folder).sort(),
   mode: path => statSync(path).mode & 0o777,

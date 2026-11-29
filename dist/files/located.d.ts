@@ -19,6 +19,8 @@ type Where = {
  * @returns what the work answers; its error is thrown as it came
  */
 export declare function within<T>(call: Located, work: () => Promise<T>): Promise<T>;
+/** @returns the call of a tool that runs, or undefined while none runs */
+export declare function running(): Located | undefined;
 /** @throws a bug refusal, DECLARATION, for a file used while no call of its tool runs */
 export declare function located(): Located;
 export declare class Located {

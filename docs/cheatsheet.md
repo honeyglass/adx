@@ -299,7 +299,7 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 - `envDir('NOTES_HOME', '~/notes')`: a location of its own. adx reads no `XDG_*` variable.
 - `root('module', marker('go.mod'), { does })`: the nearest folder with this file. `cwd`: the working directory.
 - `root('files', envDir('NOTES_FILES', '~'), { does, readOnly: true })`: a root adx stages no write into, for the files the person names. A write or update of one of its files is `DECLARATION`, an `outFile` of it `DECLARATION` at startup.
-- `dir(root, { as: 'folder' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: schemas for paths in a folder, relative or absolute with the real place inside the root; outside is `PATH_OUTSIDE`. `as` is the word for the file in a message; adx knows the field. Every refusal of the file stands at its field.
+- `dir(root, { as: 'folder' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: schemas for paths in a folder, relative, or absolute leading into the root and then named relative to it; outside, or a write at a link outside, is `PATH_OUTSIDE`. `as` is the word for the file in a message; adx knows the field. Every refusal of the file stands at its field.
 - A path the caller chose that the system refuses, for a right, a folder or a read-only place: `PATH_REFUSED`, kind `fix`. Any other system error, and every one at a file of the tool: `SYSTEM_REFUSED`, kind `ask`. The message names the path relative to its root.
 - `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`: a file of the tool's own. Every refusal of it stands at `at`, a field or a root, and its message names `as`: "The CV cvs/jane.json holds no JSON". `{ at: home, as: 'index' }` for a file no field names. Any other `at`, a typo or another root, is `DECLARATION` before the file is used.
 - `home.list('friends', '.json', { at: home, as: 'friend' })`: every entry of a subfolder whose name ends in the suffix, whatever it is. Reading one that is no regular file: `NOT_A_FILE`. A missing folder is an empty list, anything else at its place or on its way `NOT_A_FOLDER`.
@@ -411,7 +411,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 - `conformance`: checks every command against the 15 built-in rules, in-process or as a real program.
 - `fake(api, routes)`, `reply(503)`: a server for the test, as a table of routes.
-- `samples`: `env`, `fakes`, `seed`, `skillFile`. What only you know. `seed: { home: 'tests/seed/home' }`: one folder per root, by its name; a root without one starts empty, another name does not compile.
+- `samples`: `env`, `fakes`, `seed`, `skillFile`. What only you know. `seed: { home: 'tests/seed/home' }`: one folder per root, by its name; a root without one starts empty, another name is refused at the start, and in the samples of a tool does not compile.
 - `tickets.invoke(input, options)`: one command without argv, with typed input. Options: the samples, `dryRun`, `replace`.
 - `run(tool, argv, options)`: one whole call in the process of the test. Answers `{ exit, out, err }`. Options: the samples, `cwd`, `stdin` (a text or `null`), `tty` (text with `true`, JSON with `false`).
 - The test kit splits every named command (in `next` or in an issue) with `unbash` and checks that adx knows it.

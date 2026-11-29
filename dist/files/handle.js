@@ -16,8 +16,8 @@
  * @example const text = await home.file('notes.txt', { at: home, as: 'notes' }).text(4096);
  */
 import { readRefusal, shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, atField, atRoot, declaration, factsOf, inputTooLarge, kindOfIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedOf, refusedWith, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from "../core/index.js";
-import { checked, cleaned, found, noFile, noFolder, notFound, openedOrThrown } from "./paths.js";
+import { aboutFile, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, kindOfIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from "../core/index.js";
+import { checked, chosenRel, cleaned, found, noFile, noFolder, notFound, openedOrThrown, } from "./paths.js";
 import { located } from "./located.js";
 import { systemIssue } from "./system.js";
 // A root is the one place that is no list.
@@ -29,7 +29,7 @@ export class Handle {
     #named;
     constructor(root, rel, kind, named) {
         this.root = root;
-        this.rel = cleaned(rel);
+        this.rel = cleaned(kind === 'plain' ? rel : chosenRel(root, rel, kind === 'out'));
         this.kind = kind;
         this.#named = new Placed(root, `the file ${shown(this.rel)}`, named, this.chosen);
         shownAs(this);
@@ -115,7 +115,7 @@ export class Tree {
     #named;
     constructor(root, rel, named) {
         this.root = root;
-        this.rel = cleaned(rel);
+        this.rel = cleaned(chosenRel(root, rel, false));
         this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named, true);
         shownAs(this);
     }
@@ -281,15 +281,21 @@ class Placed {
     }
     // An issue that already stands somewhere, such as at the root, keeps its place, and so does a
     // bug, which stands at no place. A system error is said anew from its cause, the path relative
-    // to the root, so a handler that takes the refusal reads no path of a root (decision 97).
+    // to the root, so a handler that takes the refusal reads no path of a root (decision 97): not in
+    // an issue, nor in the message or the cause of the refusal, which stands for the error.
     placed(error) {
         const at = this.#at;
         if (error instanceof Refused === false)
             return error;
         const failed = pathErrorOf(error);
-        const own = (issue) => failed !== undefined && issue.code === SYSTEM_REFUSED
-            ? systemIssue(failed, this.#root, this.#chosen)
-            : issue;
+        const resaid = [];
+        const own = (issue) => {
+            if (failed === undefined || issue.code !== SYSTEM_REFUSED)
+                return issue;
+            const said = systemIssue(failed, this.#root, this.#chosen);
+            resaid.push(said);
+            return said;
+        };
         const placed = (issue) => {
             if (issue.path !== undefined || at === undefined)
                 return issue;
@@ -301,7 +307,11 @@ class Placed {
         const [first, ...rest] = issues;
         if (first === undefined)
             return error;
-        return refusedWith([first, ...rest], readRefusal(error.message)?.state ?? NOTHING_CHANGED, error);
+        const [said] = resaid;
+        const cause = said === undefined || failed === undefined
+            ? error
+            : saidAnew(issueAnswer(said).message ?? '', failed, error);
+        return refusedWith([first, ...rest], readRefusal(error.message)?.state ?? NOTHING_CHANGED, cause);
     }
     /**
      * An allow-list (decision 93): the file's own root, or a top field of the command that runs.

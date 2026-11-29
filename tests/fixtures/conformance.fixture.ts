@@ -41,6 +41,9 @@ test('skilled with a bare file', t =>
 test('skilled with no file', t =>
   conformance(t, tools.skilled, { skillFile: join(here, 'skill', 'none.md') }));
 test('escaped as a program', t => conformance(t, program('escaped'), samples));
+// the seed of a root the samples move by its variable would fill no folder the call reads
+test('hello with a seed of a moved root', t =>
+  conformance(t, tools.hello, { ...samples, env: { HELLO_HOME: join(here, 'seed') } }));
 // a file named like a word of the command line is no path, as a word without a slash: the first
 // word comes from PATH, and the value of an option stays as it is
 test('hello as a program beside files named like its words', async t => {

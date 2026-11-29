@@ -863,6 +863,14 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       `NOT_A_FOLDER`, not `PATH_OUTSIDE`; both refuse (the coordinator, 2026-11-29).
     - A write into a root that only reads is `DECLARATION`, kind bug, at the write; an `outFile` of
       it is `DECLARATION` at startup (the coordinator, 2026-11-29).
+    - A write never follows its last part (92), so its target is the link itself: for a path whose
+      last part is a link outside the root, with or without `--replace`, that target lies outside
+      the root, so the write is `PATH_OUTSIDE` and nothing is written. A link inside the root as
+      the last part keeps 92: `ALREADY_EXISTS`, and with `--replace` the link itself is replaced.
+      A read follows a link on the way in (the coordinator, 2026-11-29).
+    - An absolute path inside the root is named relative to its root everywhere adx names it: the
+      `rel` of the `File` a handler gets, every message and the answer, so one path is named one
+      way (97). A path outside stays as the caller wrote it (the coordinator, 2026-11-29).
 97. **A root says what it holds, and an issue can stand at a root** (gap 12; changes 69):
     - `root(name, from, { does })`: `does` is required, the word commands and choices have, such
       as `does: 'holds the CVs, profiles and photos'`. `schema` shows it, and the default place of
@@ -882,6 +890,13 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       and a path field alike. So no list step of a field attaches: another value of the field
       cannot help (the coordinator, 2026-11-29).
     - A handler gets no path of a root; adx writes it where it is shown.
+    - A refusal a handler can catch holds no path of a root anywhere the handler can read it: not
+      in `message`, not in `cause` or any cause below it, not in any field. The cause of a system
+      error is an error rebuilt from the sorted issue, the path relative to its root, with the
+      code and syscall of the original. adx keeps the original whole in a place no handler
+      reaches, and shows it where it shows a cause, the answer of a bug. This bends lean-code's
+      errors rule "Put the original error into `cause`, whole" in where the original stays, not
+      in its content (the person, 2026-11-29).
     - A field may not have the name of a root; `DECLARATION` at load. To measure first whether
       adx refuses this today. Measured on 390fe26: it does, for a root from envDir and a marker
       root alike, through `clashes()` in `src/command/runner.ts`, with a message that named the

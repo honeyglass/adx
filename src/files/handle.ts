@@ -24,12 +24,14 @@ import {
   declaration,
   factsOf,
   inputTooLarge,
+  issueAnswer,
   kindOfIssue,
   NOTHING_CHANGED,
   pathErrorOf,
   Refused,
   refusedOf,
   refusedWith,
+  saidAnew,
   shownAs,
   storedInvalid,
   systemRefused,
@@ -38,7 +40,16 @@ import {
 } from '../core/index.ts';
 import type { Issue } from '../core/index.ts';
 import type { Dir, File, Path, Root, Stored } from '../core/index.ts';
-import { checked, cleaned, found, noFile, noFolder, notFound, openedOrThrown } from './paths.ts';
+import {
+  checked,
+  chosenRel,
+  cleaned,
+  found,
+  noFile,
+  noFolder,
+  notFound,
+  openedOrThrown,
+} from './paths.ts';
 import { located } from './located.ts';
 import { systemIssue } from './system.ts';
 
@@ -69,7 +80,7 @@ export class Handle implements File {
 
   constructor(root: Root, rel: string, kind: Kind, named: Named) {
     this.root = root;
-    this.rel = cleaned(rel);
+    this.rel = cleaned(kind === 'plain' ? rel : chosenRel(root, rel, kind === 'out'));
     this.kind = kind;
     this.#named = new Placed(root, `the file ${shown(this.rel)}`, named, this.chosen);
     shownAs(this);
@@ -168,7 +179,7 @@ export class Tree implements Dir {
 
   constructor(root: Root, rel: string, named: Named) {
     this.root = root;
-    this.rel = cleaned(rel);
+    this.rel = cleaned(chosenRel(root, rel, false));
     this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named, true);
     shownAs(this);
   }
@@ -353,15 +364,19 @@ class Placed {
 
   // An issue that already stands somewhere, such as at the root, keeps its place, and so does a
   // bug, which stands at no place. A system error is said anew from its cause, the path relative
-  // to the root, so a handler that takes the refusal reads no path of a root (decision 97).
+  // to the root, so a handler that takes the refusal reads no path of a root (decision 97): not in
+  // an issue, nor in the message or the cause of the refusal, which stands for the error.
   placed(error: unknown) {
     const at = this.#at;
     if (error instanceof Refused === false) return error;
     const failed = pathErrorOf(error);
-    const own = (issue: Issue) =>
-      failed !== undefined && issue.code === SYSTEM_REFUSED
-        ? systemIssue(failed, this.#root, this.#chosen)
-        : issue;
+    const resaid: Issue[] = [];
+    const own = (issue: Issue) => {
+      if (failed === undefined || issue.code !== SYSTEM_REFUSED) return issue;
+      const said = systemIssue(failed, this.#root, this.#chosen);
+      resaid.push(said);
+      return said;
+    };
     const placed = (issue: Issue) => {
       if (issue.path !== undefined || at === undefined) return issue;
       return isPath(at) ? atField(issue, at) : atRoot(issue, at);
@@ -371,10 +386,15 @@ class Placed {
     const issues = error.issues.map(issue => (ofFile(issue) ? placed(own(issue)) : issue));
     const [first, ...rest] = issues;
     if (first === undefined) return error;
+    const [said] = resaid;
+    const cause =
+      said === undefined || failed === undefined
+        ? error
+        : saidAnew(issueAnswer(said).message ?? '', failed, error);
     return refusedWith(
       [first, ...rest],
       readRefusal(error.message)?.state ?? NOTHING_CHANGED,
-      error,
+      cause,
     );
   }
 

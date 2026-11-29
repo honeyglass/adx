@@ -2,14 +2,28 @@
 // and an absolute path inside its root; with the place and the message of a refusal of a root
 // (decision 97) at the start of a call and in a system error.
 import assert from 'node:assert/strict';
-import { chmod, mkdir, mkdtemp, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import {
+  chmod,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import process from 'node:process';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { z } from 'zod';
 import { dir, effect, envDir, inFile, marker, outFile, read, root, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
+import { $try } from '@honeyglass/utils/ts';
 import { answerIn } from '../utils/answer.ts';
 
 const LIMIT = 4096;
@@ -43,6 +57,17 @@ const count = read({
     let n = 0;
     for await (const _ of folder.walk()) n += 1;
     return { n };
+  },
+});
+
+const texts = read({
+  does: 'reads every file of a folder the caller names',
+  input: z.object({ folder: dir(home, { as: 'folder' }) }),
+  example: { folder: '.' },
+  run: async ({ folder }) => {
+    const all: string[] = [];
+    for await (const file of folder.walk()) all.push(await file.text(LIMIT));
+    return { all };
   },
 });
 
@@ -85,6 +110,47 @@ const listed = effect({
   },
 });
 
+// A handler that takes the refusal of a read of a file and of a listed file, and answers every
+// text the refusals hold.
+const peek = read({
+  does: 'answers what the refusals of two reads hold',
+  run: async () => {
+    const file = await $try(() => home.file('locked/b.txt', { at: home, as: 'note' }).text(LIMIT));
+    const [entry] = await home.list('sub', '.txt', { at: home, as: 'note' });
+    const listed = await $try(async () => entry?.text(LIMIT));
+    return { file: heldText(file.error), listed: heldText(listed.error) };
+  },
+});
+
+// The same read, its refusal thrown on as the cause of a bug, which the answer shows.
+const broke = read({
+  does: 'breaks on a refusal of a read',
+  run: async () => {
+    const file = await $try(() => home.file('locked/b.txt', { at: home, as: 'note' }).text(LIMIT));
+    throw new Error('the tool broke on the note', { cause: file.error });
+  },
+});
+
+// The message and every text field of each error of the cause chain.
+function heldText(error: unknown) {
+  const texts: string[] = [];
+  for (
+    let link = error, depth = 0;
+    typeof link === 'object' && link !== null && depth < 20;
+    depth++
+  ) {
+    const held = link;
+    texts.push(
+      ...Object.getOwnPropertyNames(held).flatMap(name => {
+        const value = Object.getOwnPropertyDescriptor(held, name)?.value;
+        return typeof value === 'string' ? [value] : [];
+      }),
+    );
+    link = 'cause' in held ? held.cause : undefined;
+  }
+  return texts.join('\n');
+}
+
 const free = read({
   does: 'needs no module',
   run: () => ({ ok: true }),
@@ -100,16 +166,30 @@ const paths = tool({
   version: '0.1.0',
   does: 'checks paths',
   roots: [home, files, module],
-  commands: { show, save, count, stored, take, into, changed, listed, free, mod },
+  commands: {
+    show,
+    save,
+    count,
+    texts,
+    stored,
+    take,
+    into,
+    changed,
+    listed,
+    peek,
+    broke,
+    free,
+    mod,
+  },
 });
 
-/** The folders a test took the rights of, given back before its scratch folder is removed. */
-const sealedBy = new WeakMap<TestContext, string[]>();
+/** What gives back the rights a test took, run before its scratch folder is removed. */
+const sealedBy = new WeakMap<TestContext, (() => unknown)[]>();
 
 async function folder(t: TestContext) {
   const made = await realpath(await mkdtemp(join(tmpdir(), 'adx-paths-')));
   t.after(async () => {
-    for (const path of sealedBy.get(t) ?? []) await chmod(path, 0o700);
+    for (const unseal of sealedBy.get(t) ?? []) await unseal();
     await rm(made, { recursive: true, force: true });
   });
   return made;
@@ -117,7 +197,13 @@ async function folder(t: TestContext) {
 
 async function seal(t: TestContext, path: string, mode: number) {
   await chmod(path, mode);
-  sealedBy.set(t, [...(sealedBy.get(t) ?? []), path]);
+  sealedBy.set(t, [...(sealedBy.get(t) ?? []), () => chmod(path, 0o700)]);
+}
+
+// A folder the system lets nobody change, whatever its mode: EPERM, by a flag of macOS.
+function freeze(t: TestContext, path: string) {
+  execFileSync('chflags', ['uchg', path]);
+  sealedBy.set(t, [...(sealedBy.get(t) ?? []), () => execFileSync('chflags', ['nouchg', path])]);
 }
 
 // A data folder and a folder of the person's files, each with a.txt.
@@ -173,6 +259,35 @@ test('a path the caller chose that the system refuses is PATH_REFUSED, kind fix'
   ]);
 });
 
+test('a file a walk of a folder field found is a path the caller chose', async t => {
+  const { data, env } = await folders(t);
+  await mkdir(join(data, 'sub'));
+  await writeFile(join(data, 'sub', 'c.txt'), 'c');
+  await seal(t, join(data, 'sub', 'c.txt'), 0o000);
+  assert.deepEqual((await answered(['texts', '--folder', 'sub'], env)).issue, [
+    'PATH_REFUSED',
+    'fix',
+    'folder',
+    'open of sub/c.txt failed with EACCES',
+  ]);
+});
+
+test(
+  'a folder the system lets nobody change is PATH_REFUSED as a missing right is',
+  { skip: process.platform !== 'darwin' && 'chflags is of macOS' },
+  async t => {
+    const { data, env } = await folders(t);
+    await mkdir(join(data, 'frozen'));
+    freeze(t, join(data, 'frozen'));
+    assert.deepEqual((await answered(['save', '--file', 'frozen/a.txt'], env)).issue, [
+      'PATH_REFUSED',
+      'fix',
+      'file',
+      'open of frozen/a.txt failed with EPERM',
+    ]);
+  },
+);
+
 test('every other error at a path the caller chose stays SYSTEM_REFUSED, kind ask', async t => {
   const { top, env } = await folders(t);
   // a link to itself on the way into the root: ELOOP is no error of the list
@@ -196,6 +311,48 @@ test('a system error at a file of a root never shows the folder of the root to t
     'home',
     `scandir of the folder of the root home failed with EACCES, in ${data}`,
   ]);
+});
+
+test('a root under a link above it names its paths as any other root', async t => {
+  const { top, mine } = await folders(t);
+  await mkdir(join(top, 'w-real', 'data', 'locked'), { recursive: true });
+  await writeFile(join(top, 'w-real', 'data', 'locked', 'b.txt'), 'b');
+  await symlink(join(top, 'w-real'), join(top, 'w'));
+  const data = join(top, 'w', 'data');
+  const env = { PATHS_HOME: data, PATHS_FILES: mine };
+  await seal(t, join(top, 'w-real', 'data', 'locked'), 0o000);
+  const spellings = ['locked/b.txt', join(data, 'locked', 'b.txt')];
+  for (const file of [...spellings, join(top, 'w-real', 'data', 'locked', 'b.txt')]) {
+    assert.deepEqual(
+      (await answered(['show', '--file', file], env)).issue,
+      ['PATH_REFUSED', 'fix', 'file', 'lstat of locked/b.txt failed with EACCES'],
+      file,
+    );
+  }
+});
+
+test('a refusal a handler takes holds no path of the root, in its message or any cause', async t => {
+  const { top, mine } = await folders(t);
+  const real = join(top, 'w-real', 'data');
+  await mkdir(join(real, 'locked'), { recursive: true });
+  await mkdir(join(real, 'sub'));
+  await writeFile(join(real, 'locked', 'b.txt'), 'b');
+  await writeFile(join(real, 'sub', 'c.txt'), 'c');
+  await symlink(join(top, 'w-real'), join(top, 'w'));
+  const env = { PATHS_HOME: join(top, 'w', 'data'), PATHS_FILES: mine };
+  await seal(t, join(real, 'locked'), 0o000);
+  await seal(t, join(real, 'sub', 'c.txt'), 0o000);
+  const held = (await answered(['peek'], env)).result as { file: string; listed: string };
+  assert.match(held.file, /lstat of locked\/b.txt failed with EACCES/);
+  assert.match(held.listed, /open of sub\/c.txt failed with EACCES/);
+  // neither the folder as the call names it, below the link, nor its real place
+  for (const text of [held.file, held.listed]) assert.equal(text.includes(top), false, text);
+  // the error stays whole where adx shows a cause: the answer of a bug
+  const ran = await run(paths, ['broke'], { env });
+  assert.equal(ran.exit, 2);
+  assert.match(ran.err, /EACCES: permission denied, lstat/);
+  assert.equal(ran.err.includes(join(real, 'locked', 'b.txt')), true);
+  assert.equal(ran.out.includes(top), false);
 });
 
 test('a root that only reads takes no write, by any way a plan writes', async t => {
@@ -236,16 +393,81 @@ test('a file to write into a root that only reads, and a readOnly of no boolean,
 
 test('a path field takes an absolute path whose real place lies inside its root', async t => {
   const { top, data, mine, env } = await folders(t);
+  // the handler gets the path relative to its root, as adx names every path of a root
   const shown = await answered(['show', '--file', join(data, 'a.txt')], env);
-  assert.deepEqual(shown.result, { file: join(data, 'a.txt'), text: 'note' });
+  assert.deepEqual(shown.result, { file: 'a.txt', text: 'note' });
   const saved = await answered(['save', '--file', join(data, 'new', 'b.txt')], env);
   assert.deepEqual([saved.exit, (saved.result as { file: string }).file], [0, 'new/b.txt']);
   // a way in from outside counts by its real place
   await symlink(data, join(top, 'into'));
   const entered = await answered(['show', '--file', join(top, 'into', 'a.txt')], env);
-  assert.deepEqual(entered.result, { file: join(top, 'into', 'a.txt'), text: 'note' });
+  assert.deepEqual(entered.result, { file: 'a.txt', text: 'note' });
   const taken = await answered(['take', '--from', join(mine, 'a.txt'), '--file', 'c.txt'], env);
   assert.equal(taken.exit, 0);
+});
+
+test('an absolute path that enters the root through a link follows no link below the root', async t => {
+  const { top, data, env } = await folders(t);
+  const out = join(top, 'out');
+  await mkdir(out);
+  await mkdir(join(data, 'sub'));
+  await writeFile(join(data, 'sub', 's.txt'), 's');
+  await writeFile(join(data, 'target.txt'), 'target');
+  await symlink(join(data, 'a.txt'), join(data, 'inlink.txt'));
+  await symlink(join(data, 'sub'), join(data, 'inlinkdir'));
+  await symlink(join(data, 'inlink.txt'), join(out, 'toInLink'));
+  await symlink(join(data, 'inlinkdir'), join(out, 'toInLinkDir'));
+  await symlink(join(data, 'target.txt'), join(out, 'toTarget'));
+  // a second case: the path a link holds goes on through a link below the root
+  await symlink(join(data, 'inlinkdir', 's.txt'), join(out, 'held'));
+  const through = 'The note inlinkdir/s.txt goes through inlinkdir, which is a link, not a folder';
+  const reads: [string[], unknown[]][] = [
+    [
+      ['show', '--file', join(out, 'toInLink')],
+      ['NOT_A_FILE', 'fix', 'file', 'The note inlink.txt is a link, not a regular file'],
+    ],
+    [
+      ['show', '--file', join(out, 'toInLinkDir', 's.txt')],
+      ['NOT_A_FOLDER', 'fix', 'file', through],
+    ],
+    [
+      ['show', '--file', join(out, 'held')],
+      ['NOT_A_FOLDER', 'fix', 'file', through],
+    ],
+    [
+      ['count', '--folder', join(out, 'toInLinkDir')],
+      ['NOT_A_FOLDER', 'fix', 'folder', 'The folder inlinkdir is a link, not a folder'],
+    ],
+  ];
+  for (const [argv, issue] of reads) {
+    assert.deepEqual((await answered(argv, env)).issue, issue, argv.join(' '));
+  }
+  // a read follows a link outside the root on the way in
+  const entered = await answered(['show', '--file', join(out, 'toTarget')], env);
+  assert.deepEqual(entered.result, { file: 'target.txt', text: 'target' });
+  // a write follows no link at its end, so it would write at the link, outside the root
+  const writes = [
+    ['save', '--file', join(out, 'toInLink'), '--replace'],
+    ['save', '--file', join(out, 'toTarget')],
+    ['save', '--file', join(out, 'toTarget'), '--replace'],
+  ];
+  for (const argv of writes) {
+    assert.equal((await answered(argv, env)).issue[0], 'PATH_OUTSIDE', argv.join(' '));
+  }
+  assert.deepEqual(
+    [await readFile(join(data, 'a.txt'), 'utf8'), await readFile(join(data, 'target.txt'), 'utf8')],
+    ['note', 'target'],
+  );
+  assert.equal((await lstat(join(data, 'inlink.txt'))).isSymbolicLink(), true);
+  assert.equal((await lstat(join(out, 'toTarget'))).isSymbolicLink(), true);
+  // a link inside the root as the last part keeps 92: it exists, and --replace replaces it
+  const inside = join(data, 'inlink.txt');
+  assert.equal((await answered(['save', '--file', inside], env)).issue[0], 'ALREADY_EXISTS');
+  assert.equal((await answered(['save', '--file', inside, '--replace'], env)).exit, 0);
+  assert.deepEqual(
+    [(await lstat(inside)).isFile(), await readFile(join(data, 'a.txt'), 'utf8')],
+    [true, 'note'],
+  );
 });
 
 test('an absolute path outside its root, or through a link below it, is refused as a relative one is', async t => {

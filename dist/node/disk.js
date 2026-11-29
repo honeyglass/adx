@@ -14,7 +14,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import process from 'node:process';
-import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, readSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, writeSync, } from 'node:fs';
+import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, readlinkSync, readSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, writeSync, } from 'node:fs';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { trySync$ } from '@honeyglass/utils/ts';
 export const disk = {
@@ -32,6 +32,7 @@ export const disk = {
         const stats = missingAsUndefined(() => lstatSync(path));
         return stats === undefined ? undefined : entryOf(stats);
     },
+    readLink: path => readlinkSync(path),
     read,
     names: folder => readdirSync(folder).sort(),
     mode: path => statSync(path).mode & 0o777,

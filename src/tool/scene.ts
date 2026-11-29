@@ -16,8 +16,8 @@
 import { $try } from '@honeyglass/utils/ts';
 import type { Scene } from '../command/index.ts';
 import { kindOfIssue, NOTHING_CHANGED, Refused, schemaFailed } from '../core/index.ts';
-import type { Issue, Surroundings } from '../core/index.ts';
-import { followsCwd, seedFolders } from '../files/index.ts';
+import type { Issue, Root, Surroundings } from '../core/index.ts';
+import { followsCwd, rootOptions, seedFolders } from '../files/index.ts';
 import type { Shell } from './tool.ts';
 
 /**
@@ -26,7 +26,7 @@ import type { Shell } from './tool.ts';
  * @param work - the call in these surroundings
  * @returns what the work answers; its error is thrown again once the folders are removed
  * @throws a refusal SCHEMA at `seed` for a seed of a root the tool does not have, and for a seed
- * of a root that follows a working directory the test names, before a folder is made
+ * of a root the test moves, by a working directory or a variable, before a folder is made
  */
 export async function inScratch<T>(
   shell: Shell,
@@ -39,7 +39,7 @@ export async function inScratch<T>(
       seed,
       shell.roots.map(root => root.name),
     ),
-    ...followedIssues(shell, seed, scene.cwd),
+    ...movedIssues(shell, seed, scene),
   ];
   if (wrong !== undefined) throw seedRefused([wrong, ...more]);
   const node = await import('../node/index.ts');
@@ -98,19 +98,29 @@ function seedRefused(issues: readonly [Issue, ...Issue[]]) {
   return new Refused(refusal, issues);
 }
 
-// A marker and cwd lie in the working directory, which the kit copies into only when it made it.
-function followedIssues(
+// A root the test moves lies in a folder the test names, which the kit does not fill.
+function movedIssues(
   shell: Shell,
   seed: { readonly [root: string]: string | undefined },
-  cwd: string | undefined,
+  scene: Scene & { cwd?: string },
 ) {
-  if (cwd === undefined) return [];
   return shell.roots
-    .filter(root => Object.hasOwn(seed, root.name) && followsCwd(root))
-    .map((root): Issue =>
-      schemaFailed.at(
-        ['seed', root.name],
-        `the root ${root.name} lies in the working directory the test names, which the kit does not fill: seed that folder yourself`,
-      ),
-    );
+    .filter(root => Object.hasOwn(seed, root.name))
+    .flatMap((root): Issue[] => {
+      const by = movedBy(root, scene);
+      if (by === undefined) return [];
+      const message = `the root ${root.name} lies in ${by}, which the kit does not fill: seed that folder yourself`;
+      return [schemaFailed.at(['seed', root.name], message)];
+    });
+}
+
+// A marker and cwd move with the working directory, a root from envDir with its variable.
+function movedBy(root: Root, scene: Scene & { cwd?: string }) {
+  if (followsCwd(root)) {
+    return scene.cwd === undefined ? undefined : 'the working directory the test names';
+  }
+  const [{ variable } = {}] = rootOptions([root]);
+  if (variable === undefined || Object.hasOwn(scene.env ?? {}, variable) === false)
+    return undefined;
+  return `the folder the test names by ${variable}`;
 }

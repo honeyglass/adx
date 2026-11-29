@@ -299,7 +299,7 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 - `envDir('NOTES_HOME', '~/notes')`: ein eigener Ort. adx liest keine `XDG_*`-Variable.
 - `root('module', marker('go.mod'), { does })`: der nächste Ordner mit dieser Datei. `cwd`: das Arbeitsverzeichnis.
 - `root('files', envDir('NOTES_FILES', '~'), { does, readOnly: true })`: ein Root, in den adx kein Schreiben vormerkt, für die Dateien, die die Person nennt. Ein Schreiben oder Ändern einer seiner Dateien ist `DECLARATION`, ein `outFile` von ihm `DECLARATION` beim Start.
-- `dir(root, { as: 'folder' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: Schemas für Pfade in einem Ordner, relativ oder absolut mit dem wirklichen Ort im Root; außerhalb ist `PATH_OUTSIDE`. `as` ist das Wort für die Datei in einer Meldung; das Feld kennt adx. Jede Ablehnung der Datei steht an ihrem Feld.
+- `dir(root, { as: 'folder' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: Schemas für Pfade in einem Ordner, relativ, oder absolut in den Root führend und dann relativ zu ihm genannt; außerhalb, oder ein Schreiben an einem Link außerhalb, ist `PATH_OUTSIDE`. `as` ist das Wort für die Datei in einer Meldung; das Feld kennt adx. Jede Ablehnung der Datei steht an ihrem Feld.
 - Ein Pfad, den der Aufrufer gewählt hat und den das System verweigert, wegen eines Rechts, eines Ordners oder eines Orts, der nur gelesen werden kann: `PATH_REFUSED`, Art `fix`. Jeder andere Systemfehler, und jeder an einer Datei des Tools: `SYSTEM_REFUSED`, Art `ask`. Die Meldung nennt den Pfad relativ zu seinem Root.
 - `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`: eine eigene Datei des Tools. Jede Ablehnung steht an `at`, einem Feld oder einem Root, und ihre Meldung nennt `as`: "The CV cvs/jane.json holds no JSON". `{ at: home, as: 'index' }` für eine Datei, die kein Feld nennt. Jedes andere `at`, ein Tippfehler oder ein anderer Root, ist `DECLARATION`, bevor die Datei genutzt wird.
 - `home.list('friends', '.json', { at: home, as: 'friend' })`: jeder Eintrag eines Unterordners, dessen Name auf das Suffix endet, was er auch ist. Das Lesen eines Eintrags, der keine reguläre Datei ist: `NOT_A_FILE`. Ein fehlender Ordner ist eine leere Liste, alles andere an seiner Stelle oder auf seinem Weg `NOT_A_FOLDER`.
@@ -411,7 +411,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 - `conformance`: prüft jeden Befehl gegen die 15 eingebauten Regeln, im Prozess oder als echtes Programm.
 - `fake(api, routes)`, `reply(503)`: ein Server für den Test, als Tabelle von Routen.
-- `samples`: `env`, `fakes`, `seed`, `skillFile`. Das, was nur du weißt. `seed: { home: 'tests/seed/home' }`: ein Ordner pro Root, nach seinem Namen; ein Root ohne beginnt leer, ein anderer Name kompiliert nicht.
+- `samples`: `env`, `fakes`, `seed`, `skillFile`. Das, was nur du weißt. `seed: { home: 'tests/seed/home' }`: ein Ordner pro Root, nach seinem Namen; ein Root ohne beginnt leer, ein anderer Name wird beim Start abgelehnt und kompiliert in den Samples eines Tools nicht.
 - `tickets.invoke(input, options)`: ein Befehl ohne argv, mit typisierter Eingabe. Optionen: die Samples, `dryRun`, `replace`.
 - `run(tool, argv, options)`: ein ganzer Aufruf im Prozess des Tests. Antwortet mit `{ exit, out, err }`. Optionen: die Samples, `cwd`, `stdin` (ein Text oder `null`), `tty` (Text mit `true`, JSON mit `false`).
 - Das Testkit zerlegt jeden genannten Befehl (in `next` oder in einem Problem) mit `unbash` und prüft, dass adx ihn kennt.

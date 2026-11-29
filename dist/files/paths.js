@@ -6,7 +6,7 @@
  * kindIssue: the issue of a path of the input that names the wrong kind of entry.
  * notFound, noFile, noFolder: the issue of a file that is not there, and of an entry that is not
  * the kind a use takes, saying what it is.
- * cleaned: a path as adx shows it, relative to its root.
+ * cleaned, chosenRel: a path as adx shows it, relative to its root, an absolute one too.
  * openedOrThrown: a result, or its issue thrown as a refusal.
  * checked: a read of the disk, its system error answered as a refusal.
  *
@@ -14,16 +14,16 @@
  * found by its real place; below it no part is followed: each is taken as it stands, so a folder
  * on the way must be a folder and a link anywhere is what stands there, for a read and for a write
  * alike. `..` above the root is refused by its form, and no link can lead a path out of the root.
- * An absolute path is refused by its form too, but for a path the caller chose (decision 96): it
- * is taken when its real place lies inside the real folder of its root, and goes on from there as
- * the path below it. A root that is not there yet holds nothing.
+ * An absolute path is refused by its form too, but for a path the caller chose (decision 96): its
+ * way is followed, link by link, until it enters the real folder of its root, and goes on from
+ * there as the path below it. A root that is not there yet holds nothing.
  *
  * @example const at = openedOrThrown(found(home, 'friends/ada.json', 'The friend friends/ada.json'));
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import { atRoot, fileNotFound, Issue, notAFile, notAFolder, NOTHING_CHANGED, pathOutside, Refused, refusedOf, refusedWith, schemaFailed, } from "../core/index.js";
 import { NAME_BYTES } from "./limits.js";
-import { located } from "./located.js";
+import { located, running } from "./located.js";
 /**
  * @param root - the root of the path
  * @param rel - the path as the caller or the author wrote it
@@ -34,7 +34,7 @@ import { located } from "./located.js";
  */
 export function found(root, rel, name, chosen) {
     return checked(() => {
-        const parts = partsIn(root, rel, chosen);
+        const parts = partsIn(root, rel, chosen, false);
         if (parts === undefined)
             return outside(root, name);
         const long = tooLong(name, parts);
@@ -69,7 +69,7 @@ export function found(root, rel, name, chosen) {
  */
 export function target(root, rel, name, chosen) {
     return checked(() => {
-        const parts = partsIn(root, rel, chosen);
+        const parts = partsIn(root, rel, chosen, true);
         if (parts === undefined)
             return outside(root, name);
         if (parts.length === 0)
@@ -197,17 +197,36 @@ function partsOf(rel) {
     return parts;
 }
 /**
- * The way into the root is found by its real place, every link on it followed, so a path that
- * leads in from outside lies inside and a link out of the root leads outside. Below the folder of
- * the root no part is followed, as for a relative path (decision 92): the shortest start of the
- * path whose real place lies inside the root is where the path enters it.
+ * An absolute path the caller chose, as adx names it: relative to its root, as every other path
+ * of the root (decisions 96 and 97). Only naming: the path is checked where it is opened, and
+ * this relative form leads to the same place. It stays as written while no call runs, for a path
+ * outside the root, and when the disk refuses the way, so the check names the refusal.
+ *
+ * @param root - the root of the path
+ * @param rel - the path as the caller wrote it
+ * @param write - whether the path is the target of a write, which follows no link at its end
+ * @returns the path relative to the root, or as written
+ */
+export function chosenRel(root, rel, write) {
+    const call = running();
+    if (call === undefined || call.disk.isAbsolute(rel) === false)
+        return rel;
+    const parts = trySync$(() => partsIn(root, rel, true, write));
+    if (parts.error !== null || parts.data === undefined)
+        return rel;
+    return parts.data.join('/') || '.';
+}
+/**
+ * Below the folder of the root no part is followed, as for a relative path (decision 92). An
+ * absolute path the caller chose finds its way into the root first: see wayIn.
  *
  * @param root - the root of the path
  * @param rel - the path as written, relative to its root, or absolute for a path the caller chose
  * @param chosen - whether the caller chose the path
+ * @param write - whether the path is the target of a write
  * @returns its parts below the real folder of the root, or undefined for a path outside it
  */
-function partsIn(root, rel, chosen) {
+function partsIn(root, rel, chosen, write) {
     const { disk } = located();
     if (chosen === false || disk.isAbsolute(rel) === false || rel.includes('\0')) {
         return partsOf(rel);
@@ -220,17 +239,58 @@ function partsIn(root, rel, chosen) {
         const start = realOf(folder);
         return disk.within(place, start) ? partsOf(disk.relative(start, place)) : undefined;
     }
-    const names = rel.split('/').filter(name => name !== '');
-    for (const [depth] of names.entries()) {
-        const real = disk.real(`/${names.slice(0, depth + 1).join('/')}`);
-        if (real === undefined)
-            return undefined;
-        if (disk.within(real, base)) {
-            const below = [disk.relative(base, real), ...names.slice(depth + 1)];
+    return wayIn(rel, base, write);
+}
+/**
+ * The way in is walked one part at a time from `/`, as the system resolves a path: a folder goes
+ * on, `..` goes up to the parent of the real folder reached, and a link is replaced by the path it
+ * holds, read against its folder. The first folder reached inside the real folder of the root
+ * ends the walk: from there every part is taken as it stands, the parts a link held included, so
+ * no link below the root is followed. A write follows no link at its end (decision 92): that link
+ * stands outside the root, where nothing is written. Each link is resolved by the system first,
+ * so a loop fails with the system's own error, and the walk ends.
+ *
+ * @param rel - an absolute path
+ * @param base - the real folder of the root
+ * @param write - whether the path is the target of a write
+ * @returns its parts below the root, or undefined for a way that does not enter it
+ */
+function wayIn(rel, base, write) {
+    const { disk } = located();
+    const rest = rel.split('/');
+    let at = '/';
+    for (;;) {
+        if (disk.within(at, base)) {
+            const below = [disk.relative(base, at), ...rest];
             return partsOf(below.filter(name => name !== '').join('/'));
         }
+        const name = rest.shift();
+        if (name === undefined)
+            return undefined;
+        if (name === '' || name === '.')
+            continue;
+        if (name === '..') {
+            at = disk.parent(at);
+            continue;
+        }
+        const next = disk.join(at, name);
+        const entry = disk.entry(next);
+        if (entry === undefined)
+            return undefined;
+        // The real place of what is no link: a file system that folds case answers the stored case.
+        if (entry !== 'link') {
+            at = disk.real(next) ?? next;
+            continue;
+        }
+        if (write && rest.every(part => part === '' || part === '.'))
+            return undefined;
+        if (disk.real(next) === undefined)
+            return undefined;
+        const held = disk.readLink(next);
+        if (disk.isAbsolute(held))
+            at = '/';
+        rest.unshift(...held.split('/'));
     }
-    return undefined;
 }
 // Every link followed in the part of the path that stands; the rest as written below it.
 function realOf(path) {

@@ -78,6 +78,8 @@ test('conformance passes a tool that keeps the rules, and fails each broken rule
     'skilled with no file': ['agent skill'],
     // a root that climbs out of the scratch is refused before the kit copies the seed there
     'escaped as a program': ['escaped as a program'],
+    // a seed of a root the samples move by its variable is refused before any probe
+    'hello with a seed of a moved root': ['hello with a seed of a moved root'],
     'hello as a program beside files named like its words': [],
     // a fake no program can reach is refused before a server starts, and none stays open
     'fixed as a program': ['fixed as a program'],

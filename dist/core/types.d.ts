@@ -58,6 +58,8 @@ export interface Disk {
     relative(folder: string, path: string): string;
     /** Undefined when nothing stands there. */
     entry(path: string): Entry | undefined;
+    /** The path a link holds, as it holds it: absolute, or relative to the folder of the link. */
+    readLink(path: string): string;
     /** Opens no link; undefined when the file holds more than `limit` bytes. */
     read(path: string, limit: number): Uint8Array | undefined;
     /** The names in a folder, sorted. */

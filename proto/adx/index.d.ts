@@ -252,14 +252,16 @@ export function root<N extends string>(
   options: { does: string; readOnly?: boolean },
 ): Root & { readonly name: N };
 /**
- * A path of a folder the caller names, relative to the root or absolute with its real place
- * inside the root; anything else is `PATH_OUTSIDE`. `as` is the word for the folder in a message.
+ * A path of a folder the caller names, relative to the root or absolute leading into the root,
+ * which adx then names relative to it; anything else is `PATH_OUTSIDE`. `as` is the word for the
+ * folder in a message.
  * A walked entry's refusal stands at the field, its message naming the entry by its path.
  */
 export function dir(root: Root, options: { as: string }): z.ZodType<Dir, string>;
 /**
  * A path of a file to read, or to write, that the caller names, relative to the root or absolute
- * with its real place inside the root. `as` is the word for the file in a sentence; adx knows the
+ * leading into the root, which adx then names relative to it; a write at a link outside the root
+ * is `PATH_OUTSIDE`. `as` is the word for the file in a sentence; adx knows the
  * field. Every refusal of the file stands at its field, and its message names `as`. A path the
  * system refuses, for a right, a folder or a read-only place, is `PATH_REFUSED`.
  */

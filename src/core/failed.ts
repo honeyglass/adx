@@ -5,6 +5,7 @@
  * failed: the same for an author's effect that is no file and no request.
  * answerOfError, answerOfRefused: the answer of an error or a refusal, and what stderr gets for
  * a bug.
+ * saidAnew: the cause of a refusal that says a system error anew, the original kept apart.
  *
  * A refusal of adx keeps its issues. A RefusalError keeps its kind, and its reason and next
  * become the message and hint of one UNKNOWN_ERROR issue. Any other error gets the issue that
@@ -14,6 +15,7 @@
  */
 import { causeText, readRefusal, RefusalError } from '@honeyglass/utils/ts';
 import { refusalAnswer } from './answer.ts';
+import { firstIn } from './cause.ts';
 import { Issue } from './issue.ts';
 import { kindOf } from './kind.ts';
 import { Refused, refusedWith, UNKNOWN_STATE } from './refused.ts';
@@ -45,8 +47,33 @@ export function answerOfError(error: unknown) {
  * @returns the answer, and for a bug the error chain as text for stderr
  */
 export function answerOfRefused(refused: Refused, issues = refused.issues) {
-  const err = refused.kind === 'bug' ? `${causeText(refused)}\n` : '';
+  const original = firstIn(refused, link => originals.get(link));
+  const kept = original === undefined ? '' : `\nCaused by: ${causeText(original)}`;
+  const err = refused.kind === 'bug' ? `${causeText(refused)}${kept}\n` : '';
   return { answer: refusalAnswer(refused, issues), err };
+}
+
+/**
+ * Each system error adx said anew, by the cause it stands behind. A handler that takes the
+ * refusal reads no path of a root (decision 97), but the error stays whole for the answer of a
+ * bug, the one place adx shows a cause; it is kept here, which no handler reaches.
+ */
+const originals = new WeakMap<object, object>();
+
+/**
+ * @param said - the message adx says the error with, its path relative to its root
+ * @param system - the syscall and code of the system error
+ * @param original - the error that held it, kept whole apart from the cause
+ * @returns the cause of the refusal: an error with that message, syscall and code, and no path
+ */
+export function saidAnew(
+  said: string,
+  system: { syscall: string; code: string },
+  original: object,
+) {
+  const cause = Object.assign(new Error(said), { syscall: system.syscall, code: system.code });
+  originals.set(cause, original);
+  return cause;
 }
 
 /**

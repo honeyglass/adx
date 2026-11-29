@@ -368,6 +368,20 @@ test('a seed of a root the tool does not have is refused before a folder is made
     refusal('seed.work'),
   );
   assert.deepEqual(await readdir(cwd), []);
+  // nor a folder the test names by the variable of a root
+  await assert.rejects(
+    run(hello, ['add', '--name'], { env: { HELLO_HOME: cwd }, seed: { home: seed } }),
+    refusal('seed.home'),
+  );
+  const moved = await add.invoke(
+    { name: 'ada' },
+    { env: { HELLO_HOME: cwd }, seed: { home: seed } },
+  );
+  assert.deepEqual(
+    moved.issues?.map(i => [i.code, i.path]),
+    [['SCHEMA', 'seed.home']],
+  );
+  assert.deepEqual(await readdir(cwd), []);
 });
 
 test('a path that leaves its root by its form is PATH_OUTSIDE', async t => {

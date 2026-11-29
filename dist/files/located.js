@@ -22,6 +22,11 @@ import { followsCwd, placeOf } from "./roots.js";
 export function within(call, work) {
     return entered(call.scope, Located, call, work);
 }
+/** @returns the call of a tool that runs, or undefined while none runs */
+export function running() {
+    const call = valueOf(Located);
+    return call instanceof Located ? call : undefined;
+}
 /** @throws a bug refusal, DECLARATION, for a file used while no call of its tool runs */
 export function located() {
     const call = valueOf(Located);

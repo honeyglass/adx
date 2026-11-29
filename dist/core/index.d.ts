@@ -26,7 +26,7 @@
  * Refused, refusedWith, NOTHING_CHANGED, UNKNOWN_STATE: the refusal of adx, and what it left.
  * withLook, lookOf: the look of `apply`, kept beside a refusal out of it.
  * aboutText, aboutFile: a refusal of a stored text, and the same refusal said of its file.
- * failed, refusedOf, answerOfError, answerOfRefused: any error as a refusal of adx, and as an
+ * failed, refusedOf, answerOfError, answerOfRefused, saidAnew: any error as a refusal of adx, as an
  * answer.
  * isDecimal, escaped, oneLine: the one form of a number, and text escaped for a terminal.
  * Choice, Source, Sources, ...: where the values of a field come from, and the port to them.
@@ -69,7 +69,7 @@ export { isDecimal } from './decimal.ts';
 export { escaped, oneLine } from './escape.ts';
 export { codePointsIn } from './length.ts';
 export type { Listing, Page } from './listing.ts';
-export { answerOfError, answerOfRefused, failed, refusedOf } from './failed.ts';
+export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './failed.ts';
 export type { Path, SchemaPlace } from './issue.ts';
 export { atField, atRoot, inFolder, Issue, issueAnswer, kindOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withCommand, withHint, } from './issue.ts';
 export type { Kind } from './kind.ts';
