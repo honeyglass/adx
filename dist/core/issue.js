@@ -64,6 +64,17 @@ export const atField = (issue, path) => new Issue(issue.code, path, partsOf(issu
  * @returns the issue with its place
  */
 export const placed = (issue, place) => new Issue(issue.code, issue.path, { ...partsOf(issue), place });
+/**
+ * The mark stands on a copy made for the one refusal of the source, never on the issue the author
+ * made: the same object raised by a handler, or in another call, keeps the list of its field.
+ *
+ * @param issue - an issue the source of a field refused with
+ * @param field - the field whose source it is
+ * @returns a copy of the issue with the same code, path and parts, marked with the field
+ */
+export const raisedFrom = (issue, field) => new Issue(issue.code, issue.path, { ...partsOf(issue), raisedBy: field });
+/** @returns the field whose source raised the issue, or undefined for one no source raised */
+export const raisedBy = (issue) => partsOf(issue).raisedBy;
 /** @returns where a SCHEMA issue stands in the schema that failed, or undefined for any other */
 export const placeOf = (issue) => partsOf(issue).place;
 /** @returns the step the issue names, which the answer writes out, or undefined */

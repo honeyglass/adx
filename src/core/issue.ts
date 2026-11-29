@@ -7,6 +7,7 @@
  * withCommand, stepOf: the issue with a command, unless it names one of its own, and its step.
  * withHint: the issue with a hint of its own in place of its code's.
  * atField: the issue at a place of the input, once the field that named it is known.
+ * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * SchemaPlace, placed, placeOf: where a SCHEMA issue stands in the schema that failed.
  *
  * The parts stay in a table beside the issue, not in private fields: an Issue then has the
@@ -31,7 +32,15 @@ export type SchemaPlace = {
   named?: object;
 };
 
-export type Parts = { kind: Kind; message: string; hint: string; step?: Step; place?: SchemaPlace };
+export type Parts = {
+  kind: Kind;
+  message: string;
+  hint: string;
+  step?: Step;
+  place?: SchemaPlace;
+  /** The field whose source refused with the issue, set only on a copy made for that refusal. */
+  raisedBy?: string;
+};
 
 /** The parts of an issue made with no parts, such as `new Issue()`: the maker has a bug. */
 const UNRAISED: Parts = {
@@ -113,6 +122,20 @@ export const atField = (issue: Issue, path: Path<string>) =>
  */
 export const placed = <P extends string>(issue: Issue<P>, place: SchemaPlace) =>
   new Issue<P>(issue.code, issue.path, { ...partsOf(issue), place });
+
+/**
+ * The mark stands on a copy made for the one refusal of the source, never on the issue the author
+ * made: the same object raised by a handler, or in another call, keeps the list of its field.
+ *
+ * @param issue - an issue the source of a field refused with
+ * @param field - the field whose source it is
+ * @returns a copy of the issue with the same code, path and parts, marked with the field
+ */
+export const raisedFrom = <P extends string>(issue: Issue<P>, field: string) =>
+  new Issue<P>(issue.code, issue.path, { ...partsOf(issue), raisedBy: field });
+
+/** @returns the field whose source raised the issue, or undefined for one no source raised */
+export const raisedBy = (issue: Issue) => partsOf(issue).raisedBy;
 
 /** @returns where a SCHEMA issue stands in the schema that failed, or undefined for any other */
 export const placeOf = (issue: Issue) => partsOf(issue).place;

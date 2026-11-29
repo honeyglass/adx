@@ -1,4 +1,4 @@
-import type { AnyList, Choice, Declared, Issue } from '../core/index.ts';
+import type { AnyList, Choice, Declared } from '../core/index.ts';
 export type Asked = {
     kind: 'choices';
     choices: readonly Choice[];
@@ -22,8 +22,3 @@ export type Asked = {
  * @throws a bug refusal, DECLARATION, for an answer of no kind, or a needs() of a field it got
  */
 export declare function asked(field: string, source: Declared | undefined, input: Readonly<Record<string, unknown>>): Promise<Asked>;
-/**
- * @param issue - an issue of a refusal
- * @returns the field whose source raised it, or undefined for an issue no source raised
- */
-export declare const raisedBy: (issue: Issue) => string | undefined;

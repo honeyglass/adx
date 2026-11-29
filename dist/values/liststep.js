@@ -11,8 +11,7 @@
  *
  * @example issue.command(listStep(command, 'lang', known.given));
  */
-import { commandStep } from "../core/index.js";
-import { raisedBy } from "./ask.js";
+import { commandStep, raisedBy } from "../core/index.js";
 import { refOf } from "./ref.js";
 /**
  * @param command - the command whose field it is

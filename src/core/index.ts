@@ -6,6 +6,7 @@
  * Path, Issue, withCommand, withHint, atField, stepOf: an issue, its place, command, hint, field
  * and step.
  * SchemaPlace, placed, placeOf: where a SCHEMA issue stands in the schema that failed.
+ * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * layersOf, baseOf, schemasAlong, failuresOf, unknownKeysIn, keysOf: a Zod schema's layers and
  * parts, the failures of a parse, the keys an object would drop, and those it names; the kinds
  * of schema these walks cannot look into.
@@ -98,6 +99,8 @@ export {
   issueAnswer,
   placed,
   placeOf,
+  raisedBy,
+  raisedFrom,
   stepOf,
   withCommand,
   withHint,

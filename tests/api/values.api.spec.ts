@@ -13,6 +13,7 @@ import {
   list,
   needs,
   read,
+  Refused,
   remote,
   tool,
 } from '@honeyglass/adx';
@@ -471,12 +472,24 @@ const noCv = code('NO_CV', 'ask', 'Create a CV first');
 const mismatch = code('CV_MISMATCH', 'fix', 'Name the CV of the profile');
 const unknownBlock = code('UNKNOWN_BLOCK', 'fix', 'Pick a block the CV holds');
 const noBlocks = code('NO_BLOCKS', 'ask', 'Add a block to the CV first');
+// One issue object, kept as an author may keep a constant, raised by a source and by a handler.
+const EMPTY = noBlocks.at('block', 'The CV holds no block');
+// A refusal of kind fix that holds an issue of kind ask, as its author wrote it.
+const unlisted = {
+  kind: 'fix',
+  step: 'block',
+  reason: 'the blocks cannot be listed',
+  next: 'fix the issues and call again',
+  state: 'Nothing was changed.',
+} as const;
 const blocks: Source<{ cv: string; profile: string; block: string }> = (
   { cv, profile },
   { refuse },
 ) => {
   if (cv === 'nobody') return refuse(noCv.at('cv', 'The data folder holds no CV'));
-  if (cv === 'blank') return refuse(noBlocks.at('block', 'The CV blank holds no block'));
+  if (cv === 'blank') return refuse(EMPTY);
+  if (cv === 'thrown') throw refuse(noBlocks.at('block', 'The CV thrown holds no block'));
+  if (cv === 'held') throw new Refused(unlisted, [noCv.at('cv', 'The CV held is being moved')]);
   if (profile === 'acme' && cv !== undefined && cv !== 'jane') {
     return refuse(mismatch.at('cv', `acme is a profile of jane, not of ${cv}`));
   }
@@ -495,7 +508,7 @@ const outline = read({
     block: z.string().optional(),
   }),
   values: {
-    cv: () => [{ value: 'erika' }, { value: 'jane' }, { value: 'nobody' }, { value: 'blank' }],
+    cv: () => ['erika', 'jane', 'nobody', 'blank', 'thrown', 'held'].map(value => ({ value })),
     profile: () => [{ value: 'acme' }],
     block: blocks,
   },
@@ -548,6 +561,12 @@ const ship = read({
   input: z.object({ project: z.string() }),
   run: (_, { refuse }) => refuse(late.at('project')),
 });
+const pick = read({
+  does: 'picks a block',
+  input: z.object({ block: z.string() }),
+  values: { block: () => [{ value: 'jane-intro' }] },
+  run: (_, { refuse }) => refuse(EMPTY),
+});
 const unknownCity = code('UNKNOWN_CITY', 'fix', 'Pick a city of the trip');
 const set = read({
   does: 'sets a block',
@@ -565,7 +584,7 @@ const cvTool = tool({
   version: '0.1.0',
   does: 'keeps CVs',
   remotes: [api],
-  commands: { show: outline, trip, set, tour, board, stay, drop, ship },
+  commands: { show: outline, trip, set, tour, board, stay, drop, ship, pick },
   hints: [
     hint(unknownBlock, () => outline.step().carry('cv', 'profile').lists('block')),
     hint(unknownCity, () => trip.step().carry('city', 'country')),
@@ -640,6 +659,35 @@ test('a source refuses the call with refuse, of the kind of its first issue, alo
     'ask',
     [['NO_BLOCKS', 'block', undefined]],
   ]);
+});
+
+test('a thrown refusal of a source answers as a returned one, of the kind its author wrote', async () => {
+  const answered = async (...argv: string[]) => {
+    const answer = await answerOf(cvTool, ...argv);
+    return [answer.exit, answer.kind, answer.issues?.map(i => [i.code, i.path, i.command])];
+  };
+  assert.deepEqual(await answered('show', '--cv', 'thrown', '--block'), [
+    1,
+    'ask',
+    [['NO_BLOCKS', 'block', undefined]],
+  ]);
+  // the refusal has kind fix and its issue kind ask: the answer keeps the kind of the refusal
+  assert.deepEqual(await answered('show', '--cv', 'held', '--block'), [
+    1,
+    'fix',
+    [['NO_CV', 'cv', 'oriko show --cv']],
+  ]);
+});
+
+test('only the refusal of a source loses the list of its field, not the same issue raised elsewhere', async () => {
+  const pickIssues = ['pick', '--block', 'jane-intro'];
+  const own = [['NO_BLOCKS', 'block', 'oriko pick --block']];
+  assert.deepEqual(await issuesOf(cvTool, ...pickIssues), own);
+  assert.deepEqual(await issuesOf(cvTool, 'show', '--cv', 'blank', '--block'), [
+    ['NO_BLOCKS', 'block', undefined],
+  ]);
+  // the handler raises the object the source raised, in a later call of the same process
+  assert.deepEqual(await issuesOf(cvTool, ...pickIssues), own);
 });
 
 test('a value goes to the source of another field only once it stands in its own list', async () => {

@@ -7,7 +7,7 @@ export { isDecimal } from "./decimal.js";
 export { escaped, oneLine } from "./escape.js";
 export { codePointsIn } from "./length.js";
 export { answerOfError, answerOfRefused, failed, refusedOf } from "./failed.js";
-export { atField, Issue, issueAnswer, placed, placeOf, stepOf, withCommand, withHint, } from "./issue.js";
+export { atField, Issue, issueAnswer, placed, placeOf, raisedBy, raisedFrom, stepOf, withCommand, withHint, } from "./issue.js";
 export { STDIN_LIMIT } from "./limits.js";
 export { LARGE_ANSWER, largeness, LONG_LIST } from "./large.js";
 export { nameIssue } from "./names.js";

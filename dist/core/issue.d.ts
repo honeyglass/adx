@@ -7,6 +7,7 @@
  * withCommand, stepOf: the issue with a command, unless it names one of its own, and its step.
  * withHint: the issue with a hint of its own in place of its code's.
  * atField: the issue at a place of the input, once the field that named it is known.
+ * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * SchemaPlace, placed, placeOf: where a SCHEMA issue stands in the schema that failed.
  *
  * The parts stay in a table beside the issue, not in private fields: an Issue then has the
@@ -34,6 +35,8 @@ export type Parts = {
     hint: string;
     step?: Step;
     place?: SchemaPlace;
+    /** The field whose source refused with the issue, set only on a copy made for that refusal. */
+    raisedBy?: string;
 };
 export declare class Issue<P extends string = string> {
     readonly code: string;
@@ -86,6 +89,17 @@ export declare const atField: (issue: Issue, path: Path<string>) => Issue<string
  * @returns the issue with its place
  */
 export declare const placed: <P extends string>(issue: Issue<P>, place: SchemaPlace) => Issue<P>;
+/**
+ * The mark stands on a copy made for the one refusal of the source, never on the issue the author
+ * made: the same object raised by a handler, or in another call, keeps the list of its field.
+ *
+ * @param issue - an issue the source of a field refused with
+ * @param field - the field whose source it is
+ * @returns a copy of the issue with the same code, path and parts, marked with the field
+ */
+export declare const raisedFrom: <P extends string>(issue: Issue<P>, field: string) => Issue<P>;
+/** @returns the field whose source raised the issue, or undefined for one no source raised */
+export declare const raisedBy: (issue: Issue) => string | undefined;
 /** @returns where a SCHEMA issue stands in the schema that failed, or undefined for any other */
 export declare const placeOf: (issue: Issue) => SchemaPlace | undefined;
 /** @returns the step the issue names, which the answer writes out, or undefined */
