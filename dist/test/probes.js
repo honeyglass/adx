@@ -251,12 +251,13 @@ async function piped(probing) {
     const findings = probing.calls.flatMap(called => {
         const { answer, beside } = answerIn(called.out);
         const line = probing.line(called);
+        // what the tool wrote to stdout stands quoted, as its stderr does
         if (answer === undefined)
-            return [`${line} answered no JSON document: ${called.out.slice(0, 200)}`];
+            return [`${line} answered no JSON document${saidPart(called.out, [])}`];
         if (beside === '')
             return [];
         const bytes = byteLength(beside);
-        return [`${line} wrote ${bytes} bytes to stdout beside its answer:\n${beside.split('\n')[0]}`];
+        return [`${line} wrote ${bytes} bytes to stdout beside its answer${saidPart(beside, [])}`];
     });
     const text = await probing.alone({ argv: ['schema', '--output', 'text'] });
     if (text.exit !== 0 || answerIn(text.out).answer !== undefined)

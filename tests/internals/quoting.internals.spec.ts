@@ -3,6 +3,7 @@
 // is made from src/, as checksOf is, so both share one adx.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { read, tool } from '../../src/index.ts';
 import { checksOf } from '../../src/test/checks.ts';
@@ -24,6 +25,8 @@ const start = read({
   next: () => [greet.step({ name: 'bidi\u202eevil' })],
 });
 
+const RAW = fileURLToPath(new URL('../fixtures/raw.program.ts', import.meta.url));
+
 const hidden = tool({ name: 'hello', version: '0.1.0', does: 'x', commands: { greet, start } });
 
 test("a named call that breaks stands in the finding as adx wrote it, in $'...'", async t => {
@@ -38,6 +41,29 @@ test("a named call that breaks stands in the finding as adx wrote it, in $'...'"
   assert.match(named ?? '', / and said \$'.*\\012.*'$/);
   assert.ok(
     findings.every(finding => finding.includes('\u202e') === false),
+    findings.join('\n'),
+  );
+});
+
+test('what a tool wrote past adx stands quoted in the findings, its named line too', async t => {
+  const findings: string[] = [];
+  for (const check of await checksOf(t, ['node', RAW], {}))
+    findings.push(...((await check.outcome()).failed?.findings ?? []));
+  const has = (start: string) => findings.find(finding => finding.startsWith(start));
+  assert.equal(
+    has('raw junk'),
+    "raw junk --json '{}' answered no JSON document and said $'ok\\342\\200\\256\\033[31m'",
+  );
+  assert.match(
+    has('raw chat') ?? '',
+    /^raw chat --json '\{\}' wrote \d+ bytes to stdout beside its answer and said \$'note\\342\\200\\256'$/,
+  );
+  assert.equal(
+    has('raw show'),
+    "raw show --json '{}' names 'raw x | cat', which is no plain call of one program",
+  );
+  assert.ok(
+    findings.every(finding => /[\u202e\x1b]/.test(finding) === false),
     findings.join('\n'),
   );
 });

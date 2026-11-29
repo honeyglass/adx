@@ -14,7 +14,7 @@
  *
  * @example const known = await probing.known();
  */
-import { ADX_CODES, factsOf, kitMark, noFakeLead, NOTHING_CHANGED, quoted, refusedWith, schemaFailed, shows, wordsOf, } from "../core/index.js";
+import { ADX_CODES, factsOf, kitMark, noFakeLead, NOTHING_CHANGED, quoted, refusedWith, schemaFailed, wordsOf, } from "../core/index.js";
 import { lineOf } from "../steps/index.js";
 import { answerIn, Facts, keysIn, Overview, resultOf, Started } from "./answer.schema.js";
 /** adx's own codes, so the codes `schema` lists beside them are the tool's. */
@@ -178,8 +178,8 @@ export class Probing {
     }
     // A step without needs runs as it stands; any other named command adx must at least know.
     async #namedFindings(session, called, command, runs) {
-        // a line the tool wrote, which shows as it is, or else stands quoted as one text
-        const said = `${this.line(called)} names ${shows(command) ? command : quoted(command)}`;
+        // the line the tool wrote stands quoted as one text, so where it ends is plain
+        const said = `${this.line(called)} names ${quoted(command)}`;
         const words = wordsOf(command);
         if (words === undefined)
             return [`${said}, which is no plain call of one program`];

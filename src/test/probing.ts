@@ -23,7 +23,6 @@ import {
   quoted,
   refusedWith,
   schemaFailed,
-  shows,
   wordsOf,
 } from '../core/index.ts';
 import { lineOf } from '../steps/index.ts';
@@ -240,8 +239,8 @@ export class Probing {
 
   // A step without needs runs as it stands; any other named command adx must at least know.
   async #namedFindings(session: Session, called: Called, command: string, runs: boolean) {
-    // a line the tool wrote, which shows as it is, or else stands quoted as one text
-    const said = `${this.line(called)} names ${shows(command) ? command : quoted(command)}`;
+    // the line the tool wrote stands quoted as one text, so where it ends is plain
+    const said = `${this.line(called)} names ${quoted(command)}`;
     const words = wordsOf(command);
     if (words === undefined) return [`${said}, which is no plain call of one program`];
     const [program, ...argv] = words;
