@@ -111,6 +111,8 @@ test("a word with a character that does not show goes in $'...' with its bytes, 
     ['tab\tx', "$'tab\\011x'"],
     ['no\u00a0break', "$'no\\302\\240break'"],
     ['e\u0301', "$'e\\314\\201'"],
+    // an astral character that does not show: a tag, four bytes
+    ['tag\u{e0041}', "$'tag\\363\\240\\201\\201'"],
     ["it's\\\n", "$'it\\'s\\\\\\012'"],
   ];
   for (const [value, word] of hidden) {

@@ -34,19 +34,14 @@ function inAnsiC(char) {
         return `\\${char}`;
     if (shows(char))
         return char;
-    return utf8(char.codePointAt(0) ?? 0)
+    return bytesOf(char)
         .map(byte => `\\${byte.toString(8).padStart(3, '0')}`)
         .join('');
 }
-// The bytes of one code point in UTF-8 (RFC 3629), the encoding a shell passes them in. core/
-// has no encoder of the platform: TextEncoder is a name only Node declares here.
-function utf8(point) {
-    const tail = (shift) => 0x80 | ((point >> shift) & 0x3f);
-    if (point < 0x80)
-        return [point];
-    if (point < 0x800)
-        return [0xc0 | (point >> 6), tail(0)];
-    if (point < 0x10000)
-        return [0xe0 | (point >> 12), tail(6), tail(0)];
-    return [0xf0 | (point >> 18), tail(12), tail(6), tail(0)];
-}
+// The bytes of one character in UTF-8, by ECMAScript's own encoder: encodeURIComponent writes
+// each as %XX, and leaves only letters, digits and -_.!~*'() as they are, all of which show, so
+// a character that reaches it is written whole. A well-formed text never makes it throw.
+const bytesOf = (char) => encodeURIComponent(char)
+    .split('%')
+    .slice(1)
+    .map(hex => Number.parseInt(hex, 16));
