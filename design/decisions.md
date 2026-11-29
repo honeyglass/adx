@@ -878,8 +878,11 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        decides, no list of characters. bash, zsh and ksh read `$'...'`; not every shell does.
      - Inside adx only.
 101. **A step and a source say only what holds** (gap 8; changes 79):
-     - adx names the list command of a field only for an issue at the field itself, not for one
-       below it.
+     - adx names the list command of a field only for an issue at the field itself, or at one
+       item of a field that holds a list, since the list says what each item may be; an issue at
+       a deeper part gets none (the coordinator, 2026-11-29). An issue raised by the source of a
+       field gets no list step of that same field, since that is the call that refused (the
+       coordinator, 2026-11-29).
      - A step checks the values it carries together, as one call of its target, and leaves out a
        value that does not fit the others. Today it checks each alone.
      - A source may refuse the call with the issues that keep it from listing. adx does this
