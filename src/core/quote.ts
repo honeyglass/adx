@@ -6,24 +6,28 @@
  * character.
  *
  * A character shows when its Unicode general category is a letter (L), a decimal digit (Nd), a
- * mark of punctuation (P) or a symbol (S), or when it is the plain space: a property, so a
- * character nobody named, such as a new control or a zero-width one, goes as its bytes. In
- * `$'...'` each byte of such a character stands as `\` and three octal digits: bash, zsh and ksh
- * read those alike, while ksh 93 reads more than two hex digits after `\x`, so `\xaee` would be
- * one character there. A backslash and a single quote stand escaped. Not every shell reads
- * `$'...'`: dash does not.
+ * mark of punctuation (P) or a symbol (S), or when it is the plain space, and it is no
+ * Default_Ignorable_Code_Point, which takes out the four Hangul fillers that are letters and show
+ * as nothing: properties, so a character nobody named, such as a new control or a zero-width one,
+ * goes as its bytes. U+2800 BRAILLE PATTERN BLANK is a symbol and still shows as blank. A lone
+ * surrogate has no bytes, so the text is made well formed first: it becomes U+FFFD, as a shell
+ * would pass it. In `$'...'` each byte of such a character stands as `\` and three octal
+ * digits: bash, zsh and ksh read those alike, while ksh 93 reads more than two hex digits after
+ * `\x`, so `\xaee` would be one character there. A backslash and a single quote stand escaped.
+ * Not every shell reads `$'...'`: dash does not. No form holds NUL, which no argument can hold.
  *
  * @example quoted('bidi\u202eevil'); // $'bidi\342\200\256evil'
  */
 
 /** The characters that show: letters, decimal digits, punctuation, symbols and the plain space. */
-const SHOWING = /^[\p{L}\p{Nd}\p{P}\p{S} ]*$/u;
+const SHOWING = /^[[\p{L}\p{Nd}\p{P}\p{S} ]--\p{Default_Ignorable_Code_Point}]*$/v;
 
 /** @returns whether every character of the text shows as itself */
 export const shows = (text: string) => SHOWING.test(text);
 
 /** @returns the text as one shell word in quotes, `'...'` or `$'...'` */
-export function quoted(text: string) {
+export function quoted(given: string) {
+  const text = given.toWellFormed();
   if (shows(text)) return `'${text.replaceAll("'", "'\\''")}'`;
   return `$'${[...text].map(inAnsiC).join('')}'`;
 }
@@ -36,7 +40,8 @@ function inAnsiC(char: string) {
     .join('');
 }
 
-// The bytes of one code point in UTF-8 (RFC 3629), the encoding a shell passes them in.
+// The bytes of one code point in UTF-8 (RFC 3629), the encoding a shell passes them in. core/
+// has no encoder of the platform: TextEncoder is a name only Node declares here.
 function utf8(point: number) {
   const tail = (shift: number) => 0x80 | ((point >> shift) & 0x3f);
   if (point < 0x80) return [point];

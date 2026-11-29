@@ -4,6 +4,9 @@
 // writes out a step written by hand.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { $try } from '@honeyglass/utils/ts';
+import { Issue, issueAnswer } from '../../dist/core/issue.js';
+import { Refused } from '../../dist/core/refused.js';
 import { stepAnswer } from '../../dist/steps/answer.js';
 import { lineOf, optionWords } from '../../dist/steps/line.js';
 import { wordsOf } from '../../dist/core/words.js';
@@ -114,6 +117,12 @@ test("a word with a character that does not show goes in $'...' with its bytes, 
     assert.equal(lineOf(['hello', value]), `hello ${word}`, JSON.stringify(value));
     assert.deepEqual(wordsOf(lineOf(['hello', value])), ['hello', value], JSON.stringify(value));
   }
+  // a lone surrogate has no bytes: it goes as U+FFFD, which shows, as a shell passes it
+  assert.equal(lineOf(['hello', 'a\ud800b']), "hello 'a�b'");
+  assert.deepEqual(wordsOf(lineOf(['hello', 'a\ud800b'])), ['hello', 'a�b']);
+  // the four Hangul fillers are letters that show as nothing, so they go as bytes
+  const fillers = ['ᅟ', 'ᅠ', 'ㅤ', 'ﾠ'];
+  for (const filler of fillers) assert.ok(lineOf(['hello', filler]).startsWith("hello $'\\3"));
   // a letter, a digit, punctuation, a symbol and the plain space show, in any script
   assert.equal(lineOf(['hello', 'Zoë 7 – €, 東京!']), "hello 'Zoë 7 – €, 東京!'");
 });
@@ -137,5 +146,16 @@ test('a step written by hand goes out as written, or written again when a charac
   assert.equal(
     (await stepAnswer(hidden, context)).command,
     "hello greet --name $'bidi\\342\\200\\256evil'",
+  );
+});
+
+test('a refused step written by hand names its command quoted', async () => {
+  const context = { tool: 'hello', input: {}, folders: [], knowsSchema: () => false };
+  const step = { does: 'greets', command: 'hello greet | a\u202eb' };
+  const { error } = await $try(stepAnswer(step, context));
+  assert.ok(error instanceof Refused);
+  assert.match(
+    issueAnswer(error.issues[0] ?? new Issue()).message,
+    /a step names the command \$'hello greet \| a\\342\\200\\256b', which is no plain call of hello/,
   );
 });

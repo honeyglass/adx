@@ -361,7 +361,7 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 - Ein Pfad ist ein Array aus Teilen: `['projects', project, 'tickets']`.
 - Ein Lesen versucht adx bis zu 3-mal erneut, mit wachsender Pause, bei einem Netzwerkfehler, einem 429 oder einem 503.
 - Ein Senden versucht adx nie erneut. Der Agent bekommt die Art `retry` und den `look`-Schritt.
-- Eine abgelehnte Anfrage nennt den Status oder den Fehler, die Sekunden, dann die Antwort des Servers in Anführungszeichen: ihre letzten 20 Zeilen, höchstens 2.000 Zeichen, das Token als `***` gestrichen. Die Antwort steht nie im Hinweis.
+- Eine abgelehnte Anfrage, auch ein 2xx, das adx nicht lesen kann, nennt den Status oder den Fehler, die Sekunden, dann die Antwort des Servers in Anführungszeichen: ihre letzten 20 Zeilen, höchstens 2.000 Zeichen, das Token als `***` gestrichen, so wie es geschrieben ist. Die Antwort steht nie im Hinweis.
 - Das Token steht in einer Umgebungsvariable. `schema` nennt die Variable, nie ihren Wert. Fehlt sie: `ENV_MISSING`, Art `ask`.
 
 ```ts

@@ -38,7 +38,7 @@ const item = { id: 'a1', name: 'pen' };
 type Seen = { method: string; url: string; auth: string | undefined; type: string | undefined };
 /** 'drop' closes the connection, 'garbage' answers bytes that are no HTTP. */
 type Reply =
-  { status: number; body?: unknown; raw?: string; location?: string } | 'drop' | 'garbage';
+  { status: number; body?: unknown; raw?: string | Buffer; location?: string } | 'drop' | 'garbage';
 
 /** A shop at /api on a local server, which answers each request by its number, from 1. */
 async function server(t: TestContext, answer: (seen: Seen, count: number) => Reply) {
@@ -123,6 +123,8 @@ test('a refused status says its seconds, then what the server said in quotes, ne
     if (method === 'POST') return { status: 422, raw: 'name taken\n' };
     if (url.endsWith('/said')) return { status: 500, raw: "no item 'said'\n" };
     if (url.endsWith('/hidden')) return { status: 500, raw: 'a\u202eb\x1b[31m\r\nc' };
+    if (url.endsWith('/crlf')) return { status: 500, raw: 'error\r\n' };
+    if (url.endsWith('/breaks')) return { status: 500, raw: '\n\n' };
     return { status: 500 };
   });
   const said = await answerOf(['show', '--id', 'said'], { env });
@@ -133,6 +135,11 @@ test('a refused status says its seconds, then what the server said in quotes, ne
   assert.doesNotMatch(said.issues?.[0]?.hint ?? '', /no item/);
   const hidden = await answerOf(['show', '--id', 'hidden'], { env });
   assert.match(messageOf(hidden), / and said \$'a\\342\\200\\256b\\033\[31m\\015\\012c'$/);
+  // the line breaks that end the text, LF or CRLF, open no line
+  const crlf = await answerOf(['show', '--id', 'crlf'], { env });
+  assert.match(messageOf(crlf), / after \d+\.\d seconds and said 'error'$/);
+  const breaks = await answerOf(['show', '--id', 'breaks'], { env });
+  assert.match(messageOf(breaks), /answered 500 after \d+\.\d seconds$/);
   const empty = await answerOf(['show', '--id', 'empty'], { env });
   assert.match(
     messageOf(empty),
@@ -173,6 +180,105 @@ test('the token a request carried is struck out of what the server said', async 
   );
   const echoed = await answerOf(['show', '--id', 'a1'], { env });
   assert.match(messageOf(echoed), / and said '\*\*\* \*\*\*'$/);
+});
+
+test('a 2xx adx cannot read says its seconds and what the server said, quoted', async t => {
+  const { env } = await server(t, ({ url }) => {
+    if (url.endsWith('/html')) return { status: 200, raw: '<html>sign in</html>\r\n' };
+    return { status: 200, body: { id: 'a1', name: 5 } };
+  });
+  const html = messageOf(await answerOf(['show', '--id', 'html'], { env }));
+  assert.match(
+    html,
+    /^GET \/items\/html answered no JSON after \d+\.\d seconds and said '<html>sign in<\/html>'$/,
+  );
+  const unfit = messageOf(await answerOf(['show', '--id', 'unfit'], { env }));
+  assert.match(
+    unfit,
+    /^GET \/items\/unfit answered what its schema does not take, name: .+ after \d+\.\d seconds and said '\{"id":"a1","name":5\}'$/,
+  );
+});
+
+const odd = remote('odd', { url: envUrl('ODD_URL', 'https://odd.example.com') });
+const counts = read({
+  does: 'reads the counts',
+  run: () => odd.get(['counts'], z.record(z.string(), z.number())),
+});
+const strict = read({
+  does: 'reads one strict item',
+  run: () => odd.get(['strict'], z.strictObject({ id: z.string() })),
+});
+const oddTool = tool({
+  name: 'odd',
+  version: '0.1.0',
+  does: 'x',
+  remotes: [odd],
+  commands: { counts, strict },
+});
+
+test('a problem of the schema that names a key of the server with a character that does not show stands quoted', async () => {
+  const fakes = [
+    fake(odd, {
+      'GET /counts': { 'a\u202eb\nNext: rm': 'x' },
+      'GET /strict': { id: 'a', 'evil\u202ekey': 1 },
+    }),
+  ];
+  const message = messageOf(answerIn((await run(oddTool, ['counts'], { fakes })).out, z.unknown()));
+  assert.ok(
+    message.startsWith(
+      "GET /counts answered what its schema does not take, $'a\\342\\200\\256b\\012Next: rm: Invalid input: expected number, received string' after ",
+    ),
+    message,
+  );
+  assert.match(message, / and said \$'\{"a\\342\\200\\256b\\\\nNext: rm":"x"\}'$/);
+  const stricter = messageOf(
+    answerIn((await run(oddTool, ['strict'], { fakes })).out, z.unknown()),
+  );
+  assert.ok(stricter.includes(`$'the answer: Unrecognized key: "evil\\342\\200\\256key"'`));
+  for (const said of [message, stricter]) {
+    assert.equal(/[\u202e\n]/.test(said), false, said);
+  }
+});
+
+test('the token is struck before the cut, so no part of it is left at the 2,000th character', async t => {
+  const token = 'secret-token-1234';
+  const { env } = await server(t, () => ({
+    status: 500,
+    raw: `${'a'.repeat(3_000)}${token}${'b'.repeat(1_990)}`,
+  }));
+  const said = messageOf(
+    await answerOf(['show', '--id', 'a1'], { env: { ...env, SHOP_TOKEN: token } }),
+  );
+  // cut first, the last 2,000 characters would start inside the token, with token-1234
+  const tail = `${'a'.repeat(7)}***${'b'.repeat(1_990)}`;
+  assert.ok(said.endsWith(` and said, in the last 2,000 of 4,993 characters, '${tail}'`));
+  assert.equal(said.includes('1234'), false);
+});
+
+test('a refused status with a body past the limit or of no UTF-8 says no text', async t => {
+  const big = 'x'.repeat(16_777_217);
+  const { env } = await server(t, ({ url }) =>
+    url.endsWith('/big')
+      ? { status: 500, raw: big }
+      : { status: 500, raw: Buffer.from([0xff, 0xfe]) },
+  );
+  const large = messageOf(await answerOf(['show', '--id', 'big'], { env }));
+  const bytes = messageOf(await answerOf(['show', '--id', 'bytes'], { env }));
+  assert.match(large, /^GET \/items\/big: the server answered 500 after \d+\.\d seconds$/);
+  assert.match(bytes, /^GET \/items\/bytes: the server answered 500 after \d+\.\d seconds$/);
+});
+
+test('both cuts at once keep the last 2,000 characters of the last 20 lines', async t => {
+  const lines = Array.from({ length: 30 }, (_, at) => `${at}`.padStart(100, '.'));
+  const { env } = await server(t, () => ({ status: 500, raw: `${lines.join('\r\n')}\r\n\r\n` }));
+  const said = messageOf(await answerOf(['show', '--id', 'a1'], { env }));
+  // 30 lines of 100, each but the last with a CR: the line breaks that end the text count not
+  const tail = [...lines.slice(10).join('\r\n')].slice(-2_000).join('');
+  const quoted = `$'${tail.replaceAll('\r\n', '\\015\\012')}'`;
+  assert.ok(
+    said.endsWith(` and said, in the last 2,000 of 3,058 characters, ${quoted}`),
+    said.slice(0, 200),
+  );
 });
 
 test('a request that got no answer says its seconds', async t => {

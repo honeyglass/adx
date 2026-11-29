@@ -19,7 +19,7 @@
  *
  * @example const next = await stepAnswer(greet.step(), { tool: 'hello', input, folders: [] });
  */
-import { declaration, isDecimal, partsOfStep, refusedWith, shows, UNKNOWN_STATE, wordsOf as plainCallOf, } from "../core/index.js";
+import { declaration, isDecimal, partsOfStep, quoted, refusedWith, shows, UNKNOWN_STATE, wordsOf as plainCallOf, } from "../core/index.js";
 import { lineOf, optionWords } from "./line.js";
 import { schemaNameOf } from "./schema.js";
 /**
@@ -46,7 +46,7 @@ export async function stepAnswer(step, context) {
         return { does: step.does };
     const words = plainCallOf(step.command);
     if (words?.[0] !== context.tool) {
-        const message = `a step names the command ${JSON.stringify(step.command)}, which is no plain call of ${context.tool}`;
+        const message = `a step names the command ${quoted(step.command)}, which is no plain call of ${context.tool}`;
         throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
     }
     // A line with a character that does not show is written again, each such one as its bytes.

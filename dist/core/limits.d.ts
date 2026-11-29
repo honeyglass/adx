@@ -14,5 +14,8 @@ export declare const CHAIN_LIMIT = 10;
 export declare const STDIN_LIMIT = 1048576;
 /** Twenty: the last lines of the other side's text hold the error, and a message stays short. */
 export declare const SAID_LINES = 20;
-/** Two thousand characters of those lines, so one long line cannot make a message long. */
+/**
+ * Two thousand characters of those lines, counted in the text before it is quoted, so one long
+ * line keeps only its end; a character written as its bytes takes up to 16 characters in quotes.
+ */
 export declare const SAID_CHARACTERS = 2000;

@@ -6,8 +6,9 @@
  * saidPart: the text of the other side, struck, cut to its end and quoted.
  *
  * Each secret that reached the other side, such as the token of a remote, is struck out first,
- * so no cut leaves a part of one. The text then keeps its last SAID_LINES lines, and of those
- * the last SAID_CHARACTERS characters; a line break that ends the text opens no line of its own.
+ * as it is written, so no cut leaves a part of one; a secret the other side wrote in another form,
+ * such as escaped for JSON, stays. The text then keeps its last SAID_LINES lines, and of those the
+ * last SAID_CHARACTERS characters; the line breaks that end the text, LF or CRLF, open no line.
  * A cut text says what it holds, such as "the last 20 of 340 lines". It goes in quotes by
  * quoted(), so a character that does not show, a line break among them, stands as its bytes and
  * the message keeps to one line. An empty text adds nothing. The text stands in the message
@@ -33,7 +34,7 @@ export function saidPart(text: string, secrets: readonly string[]) {
   const struck = secrets
     .filter(secret => secret !== '')
     .reduce((said, secret) => said.replaceAll(secret, STRUCK), text);
-  const lines = struck.replace(/\n$/, '').split('\n');
+  const lines = struck.replace(/(?:\r?\n)+$/, '').split('\n');
   if (lines.length === 1 && lines[0] === '') return '';
   const kept = lines.slice(-SAID_LINES).join('\n');
   const characters = [...kept];

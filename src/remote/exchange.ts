@@ -11,8 +11,8 @@
  * status outside 2xx keeps the answer of the server as its cause, so status() reads it, and the
  * guide's table of unmapped errors, in unmapped.ts, picks the code; an answer of 2xx that adx
  * cannot read keeps no status, so status() reads no success for a failure. The message of a
- * failed request ends with the seconds of its last try and, for a status, with the text the
- * server answered, quoted, its token struck out (decision 100).
+ * failed request, a status outside 2xx or a 2xx adx cannot read, ends with the seconds of its
+ * last try and with the text the server answered, quoted, its token struck out (decision 100).
  *
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */
@@ -27,10 +27,12 @@ import {
   issueOf,
   networkFailed,
   NOTHING_CHANGED,
+  quoted,
   refusedWith,
   remoteRefused,
   saidPart,
   secondsPart,
+  shows,
   UNKNOWN_STATE,
 } from '../core/index.ts';
 import type { Act, Incoming, Issue, Remote, Request, Unreached } from '../core/index.ts';
@@ -83,7 +85,7 @@ export async function read<S extends z.ZodType, O extends On>(
   if ('unreached' in incoming) throw unreached(incoming, target.what, ms);
   const status: PropertyKey = incoming.status;
   if (on !== undefined && isKey(on, status)) return valueAt(on, status);
-  if (isOk(incoming.status)) return checked(incoming, answer, target.what);
+  if (isOk(incoming.status)) return checked(incoming, answer, target, ms);
   throw refused(statusIssue(incoming, target, ms), incoming);
 }
 
@@ -143,7 +145,7 @@ async function send<S extends z.ZodType>(label: string, made: Request, answer: S
     throw refused(statusIssue(incoming, target, ms), incoming);
   }
   sent.outcome = 'answered';
-  return checked(incoming, answer, target.what);
+  return checked(incoming, answer, target, ms);
 }
 
 function lineReady(): Line {
@@ -153,19 +155,31 @@ function lineReady(): Line {
 }
 
 // An empty body is no value, as for a 204; the server's other fields are dropped, as Zod does.
-function checked<S extends z.ZodType>({ body }: Incoming, answer: S, what: string): z.output<S> {
-  if ('tooLarge' in body) throw refused(remoteRefused.issue(`${what} answered too much`));
-  if ('utf8' in body) throw refused(remoteRefused.issue(`${what} answered no UTF-8 text`));
+// A 2xx adx cannot read is a failed request too: its message ends as that of a refused status.
+// A problem of the schema names keys of the server, so one with a character that does not show
+// stands quoted.
+function checked<S extends z.ZodType>(
+  { body }: Incoming,
+  answer: S,
+  target: Target,
+  ms: number,
+): z.output<S> {
+  const { what } = target;
+  const after = secondsPart(ms);
+  if ('tooLarge' in body) throw refused(remoteRefused.issue(`${what} answered too much${after}`));
+  if ('utf8' in body) throw refused(remoteRefused.issue(`${what} answered no UTF-8 text${after}`));
+  const said = `${after}${saidPart(body.text, target.secrets)}`;
   const json = trySync$((): unknown => (body.text === '' ? undefined : JSON.parse(body.text)));
   if (json.error !== null) {
-    throw refused(remoteRefused.issue(`${what} answered no JSON`), json.error);
+    throw refused(remoteRefused.issue(`${what} answered no JSON${said}`), json.error);
   }
   const parsed = answer.safeParse(json.data);
   if (parsed.success) return parsed.data;
   const problems = parsed.error.issues
     .map(issue => `${issue.path.join('.') || 'the answer'}: ${issue.message}`)
+    .map(problem => (shows(problem) ? problem : quoted(problem)))
     .join('; ');
-  const message = `${what} answered what its schema does not take, ${problems}`;
+  const message = `${what} answered what its schema does not take, ${problems}${said}`;
   throw refused(remoteRefused.issue(message), parsed.error);
 }
 

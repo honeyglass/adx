@@ -361,7 +361,7 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 - A path is an array of parts: `['projects', project, 'tickets']`.
 - adx tries a read again up to 3 times, with a growing pause, on a network error, a 429 or a 503.
 - adx never tries a send again. The agent gets kind `retry` and the `look` step.
-- A refused request says the status or the error, the seconds, then the server's answer in quotes: its last 20 lines, at most 2,000 characters, the token struck out as `***`. The answer never stands in the hint.
+- A refused request, also a 2xx adx cannot read, says the status or the error, the seconds, then the server's answer in quotes: its last 20 lines, at most 2,000 characters, the token struck out as `***` as it is written. The answer never stands in the hint.
 - The token stands in an environment variable. `schema` names the variable, never its value. A missing variable: `ENV_MISSING`, kind `ask`.
 
 ```ts

@@ -11,14 +11,14 @@
  * status outside 2xx keeps the answer of the server as its cause, so status() reads it, and the
  * guide's table of unmapped errors, in unmapped.ts, picks the code; an answer of 2xx that adx
  * cannot read keeps no status, so status() reads no success for a failure. The message of a
- * failed request ends with the seconds of its last try and, for a status, with the text the
- * server answered, quoted, its token struck out (decision 100).
+ * failed request, a status outside 2xx or a 2xx adx cannot read, ends with the seconds of its
+ * last try and with the text the server answered, quoted, its token struck out (decision 100).
  *
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { defer, last, lastValueFrom, map, repeat, takeWhile } from 'rxjs';
-import { declaration, factsOf, Held, isRefusing, issueOf, networkFailed, NOTHING_CHANGED, refusedWith, remoteRefused, saidPart, secondsPart, UNKNOWN_STATE, } from "../core/index.js";
+import { declaration, factsOf, Held, isRefusing, issueOf, networkFailed, NOTHING_CHANGED, quoted, refusedWith, remoteRefused, saidPart, secondsPart, shows, UNKNOWN_STATE, } from "../core/index.js";
 import { lineNow } from "./line.js";
 import { PAUSE_MS, RETRIES } from "./limits.js";
 /** The statuses a read is tried again on; the guide's busy row holds more, but only these wait. */
@@ -54,7 +54,7 @@ export async function read(remote, path, answer, options) {
     if (on !== undefined && isKey(on, status))
         return valueAt(on, status);
     if (isOk(incoming.status))
-        return checked(incoming, answer, target.what);
+        return checked(incoming, answer, target, ms);
     throw refused(statusIssue(incoming, target, ms), incoming);
 }
 /**
@@ -107,7 +107,7 @@ async function send(label, made, answer) {
         throw refused(statusIssue(incoming, target, ms), incoming);
     }
     sent.outcome = 'answered';
-    return checked(incoming, answer, target.what);
+    return checked(incoming, answer, target, ms);
 }
 function lineReady() {
     const line = lineNow();
@@ -116,22 +116,29 @@ function lineReady() {
     return line;
 }
 // An empty body is no value, as for a 204; the server's other fields are dropped, as Zod does.
-function checked({ body }, answer, what) {
+// A 2xx adx cannot read is a failed request too: its message ends as that of a refused status.
+// A problem of the schema names keys of the server, so one with a character that does not show
+// stands quoted.
+function checked({ body }, answer, target, ms) {
+    const { what } = target;
+    const after = secondsPart(ms);
     if ('tooLarge' in body)
-        throw refused(remoteRefused.issue(`${what} answered too much`));
+        throw refused(remoteRefused.issue(`${what} answered too much${after}`));
     if ('utf8' in body)
-        throw refused(remoteRefused.issue(`${what} answered no UTF-8 text`));
+        throw refused(remoteRefused.issue(`${what} answered no UTF-8 text${after}`));
+    const said = `${after}${saidPart(body.text, target.secrets)}`;
     const json = trySync$(() => (body.text === '' ? undefined : JSON.parse(body.text)));
     if (json.error !== null) {
-        throw refused(remoteRefused.issue(`${what} answered no JSON`), json.error);
+        throw refused(remoteRefused.issue(`${what} answered no JSON${said}`), json.error);
     }
     const parsed = answer.safeParse(json.data);
     if (parsed.success)
         return parsed.data;
     const problems = parsed.error.issues
         .map(issue => `${issue.path.join('.') || 'the answer'}: ${issue.message}`)
+        .map(problem => (shows(problem) ? problem : quoted(problem)))
         .join('; ');
-    const message = `${what} answered what its schema does not take, ${problems}`;
+    const message = `${what} answered what its schema does not take, ${problems}${said}`;
     throw refused(remoteRefused.issue(message), parsed.error);
 }
 // The status and the seconds first, then what the server said, which a body past the limit or
