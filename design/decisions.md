@@ -881,7 +881,7 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        decides, no list of characters. bash, zsh and ksh read `$'...'`; not every shell does.
      - Each byte stands as `\` and three octal digits, such as `$'bidi\342\200\256evil'`: ksh
        93u+ reads more than two hex digits after `\x`, so `$'\xaee'` is one character there
-       (measured, 2026-11-29).
+       (the coordinator, 2026-11-29, measured in bash 3.2, zsh 5.9 and ksh 93u+).
      - Inside adx only.
 101. **A step and a source say only what holds** (gap 8; changes 79):
      - adx names the list command of a field only for an issue at the field itself, or at one
