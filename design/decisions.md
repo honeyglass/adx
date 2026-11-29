@@ -814,6 +814,17 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
     - Every refusal of the file stands at its field: broken content, an error of the system, a
       file that exists. A list that goes on past a broken file needs nothing from adx: the tool
       takes the refusal of one read and reads the next.
+    - `at` takes a field or a root, as `.at()` does since 97: a file no field names, such as an
+      index beside a note, stands at its root, `home.file('index.md', { at: home, as: 'index' })`.
+      Both stay required (the coordinator, 2026-11-29).
+    - `root.list(folder, suffix, { at, as })`: both required, `at` a field or a root. Each
+      entry's refusals stand at `at` and name `as`; `NOT_A_FOLDER` of the folder of the list
+      stands at the root (97), whatever `at` is (the coordinator, 2026-11-29).
+    - `dir(root, { as })`: `as` required; it names the folder in adx's issues of the folder. A
+      walked entry's refusals stand at the field of the `dir`, and their message names the entry
+      by its path alone; `walk` takes no `as` (the coordinator, 2026-11-29).
+    - A system error of the file (`SYSTEM_REFUSED`) stands at its field, and its message stays
+      as adx builds it from the error; 94 sorts these errors (the coordinator, 2026-11-29).
 94. **A path the caller chose that the system refuses is `PATH_REFUSED`, kind fix** (gap 4):
     - A new code of adx, `PATH_REFUSED`, kind fix, hint "Pass another path, or ask the person for
       the rights on this one": for a missing right, a missing folder or a read-only place at a
@@ -836,11 +847,20 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
     - `root(name, from, { does })`: `does` is required, the word commands and choices have, such
       as `does: 'holds the CVs, profiles and photos'`. `schema` shows it, and the default place of
       the root, which adx adds itself.
+    - In `schema` they are `roots[].does` and `roots[].place`, for every root: an envDir root
+      as written, such as `'~/.hello'`; a marker root `'the nearest folder from the working
+      directory up that holds go.mod'`; cwd `'the working directory'` (the coordinator,
+      2026-11-29).
     - `.at()` takes a root beside a field: `noCv.at(home, 'The data folder holds no CV')`. adx
       sets the path to the name of the root and ends the message with the place of the root.
+    - The message ends ", in <folder>", the folder of the call as `shown()` writes a path:
+      "The data folder holds no CV, in /Users/jane/.oriko". A root whose folder the call cannot
+      find keeps the message without it (the coordinator, 2026-11-29).
     - A handler gets no path of a root; adx writes it where it is shown.
     - A field may not have the name of a root; `DECLARATION` at load. To measure first whether
-      adx refuses this today.
+      adx refuses this today. Measured on 390fe26: it does, for a root from envDir and a marker
+      root alike, through `clashes()` in `src/command/runner.ts`, with a message that named the
+      option `--module` a marker root does not have (2026-11-29).
 98. **The tool called alone takes the option of a root** (gap 12; see 28):
     - Its answer depends on the folder, so `oriko --home FOLDER` is taken. Today it is refused.
     - A group called alone and `schema` keep refusing the option, since the folder changes nothing
