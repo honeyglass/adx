@@ -433,7 +433,9 @@ class Placed {
       return isPath(at) ? atField(issue, at) : atRoot(issue, at);
     };
     // A bug of the tool, such as a stored kind it does not list, is no refusal of the file. A file
-    // no field chose, in a root at a fixed path, is one the tool ships (decision 96).
+    // no field chose, in a root at a fixed path, is one the tool ships (decision 96). A field's
+    // path is checked at the plan, which places a missing file or a wrong entry at the field; a
+    // refusal of its use, such as a file too large, comes here and keeps its kind.
     const ofFile = (issue: Issue) => issue.path === undefined && kindOfIssue(issue) !== 'bug';
     const shipped = (issue: Issue) => (this.#chosen ? issue : shippedIssue(this.#root, issue));
     const issues = error.issues.map(issue => (ofFile(issue) ? shipped(placed(own(issue))) : issue));

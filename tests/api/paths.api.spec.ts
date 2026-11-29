@@ -1105,6 +1105,8 @@ test('a refusal of a file or folder the tool ships is a bug of its install, and 
     await mkdir(join(top, made), { recursive: true });
   }
   await writeFile(join(real, 'note.md'), 'tpl');
+  await writeFile(join(real, 'big.md'), 'x'.repeat(LIMIT + 1));
+  await writeFile(join(real, 'bad.md'), Buffer.from([0xff, 0xfe, 0xfd]));
   await writeFile(join(top, 'flat'), 'x');
   await symlink(join(top, 'other'), join(real, 'lnk'));
   await seal(t, join(real, 'locked'), 0o000);
@@ -1164,10 +1166,16 @@ test('a refusal of a file or folder the tool ships is a bug of its install, and 
   }
   // a system error stays as decision 94 sorts it
   assert.deepEqual((await kindOf(['locked'])).slice(0, 2), ['ask', 'SYSTEM_REFUSED']);
-  // the caller typed the path of a field, so its refusal stays theirs to fix
-  assert.deepEqual((await kindOf(['pick', '--file', 'pin.png'])).slice(0, 3), [
-    'fix',
-    'FILE_NOT_FOUND',
-    'file',
-  ]);
+  // the caller typed the path of a field, so its refusal keeps its kind: met at the plan (a
+  // missing file, a folder, a link on the way) or at the use (too large, no UTF-8)
+  const typed: [string, unknown[]][] = [
+    ['pin.png', ['fix', 'FILE_NOT_FOUND', 'file']],
+    ['dir.md', ['fix', 'NOT_A_FILE', 'file']],
+    ['lnk/x.md', ['fix', 'NOT_A_FOLDER', 'file']],
+    ['big.md', ['fix', 'INPUT_TOO_LARGE', 'file']],
+    ['bad.md', ['ask', 'STORED_INVALID', 'file']],
+  ];
+  for (const [path, expected] of typed) {
+    assert.deepEqual((await kindOf(['pick', '--file', path])).slice(0, 3), expected, path);
+  }
 });
