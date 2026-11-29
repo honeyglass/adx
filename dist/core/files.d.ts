@@ -49,7 +49,13 @@ export interface Root {
         stem: string;
     })[]>;
 }
+declare const sourceOf: unique symbol;
+/**
+ * Where a root lies, made by envDir, marker or cwd. The brand exists on the type level only, so a
+ * string, the fixed path of a root that only reads, is no source.
+ */
 export interface RootSource {
+    readonly [sourceOf]?: never;
 }
 export interface Changes {
     readonly added: readonly string[];
@@ -70,8 +76,11 @@ export interface Files {
     }): Written;
     update(file: File, limit: number, change: (old: string) => string): Promise<Written>;
 }
-/** Marks a file or folder adx made, so a step writes its path cleaned, relative to its root. */
-export declare const shownAs: (handle: File | Dir) => undefined;
+/**
+ * Marks a file or folder adx made, so a step writes its path as the next call finds it: cleaned
+ * and relative to its root, or, for a root that only reads, where the call found it (decision 96).
+ */
+export declare const shownAs: (handle: File | Dir, path: string) => undefined;
 /** @returns the path of a file or folder adx made, or undefined for any other value */
 export declare const pathOf: (value: unknown) => string | undefined;
 /** A root of the tool; one with a variable the call can also move with an option of its name. */
@@ -102,3 +111,4 @@ export interface Writer {
     /** Each file the commit wrote, by its path in its root; none before it ended. */
     written(): readonly string[];
 }
+export {};

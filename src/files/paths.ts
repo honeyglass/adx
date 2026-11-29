@@ -8,6 +8,7 @@
  * the kind a use takes, saying what it is.
  * cleaned, chosenRel: a path as adx shows it, relative to its root, an absolute one too.
  * writeIssue: the refusal of a write whose path, as written, ends in a link outside its root.
+ * fromCwd: a path of a field of a root that only reads, from the working directory.
  * openedOrThrown: a result, or its issue thrown as a refusal.
  * checked: a read of the disk, its system error answered as a refusal.
  *
@@ -234,6 +235,21 @@ export function chosenRel(root: Root, rel: string, write: boolean) {
   const parts = trySync$(() => partsIn(root, rel, true, write));
   if (parts.error !== null || parts.data === undefined || parts.data === LOOPED) return rel;
   return parts.data.join('/') || '.';
+}
+
+/**
+ * In a root that only reads, a relative path of a path field starts at the working directory
+ * (decision 96, the person's exception to a path relative to its root), so it is made absolute
+ * here, with its parts as written, and then walked as any absolute path. `..` is left to the walk,
+ * which takes it at the real folder reached. While no call runs the path stays as written.
+ *
+ * @param rel - the path as the caller wrote it
+ * @returns the path from the working directory of the call, or as written
+ */
+export function fromCwd(rel: string) {
+  const call = running();
+  if (call === undefined || call.disk.isAbsolute(rel)) return rel;
+  return `${call.cwd}/${rel}`;
 }
 
 /**

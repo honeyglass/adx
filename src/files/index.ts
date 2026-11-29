@@ -4,6 +4,8 @@
  * envDir, marker, cwd, root, rootOptions, doesOf, shownPlace: where a root lies, the root, each
  * root by its name, with the variable that moves it, what a root holds, and its default place.
  * followsCwd: a root that lies where the working directory is.
+ * fixedIssue, isFixed: the DECLARATION of a fixed path that is not absolute or may be written,
+ * and whether a root lies at one.
  * isReadOnly, readOnlyIssue: a root that only reads, and a `readOnly` that is no boolean.
  * dir, inFile, outFile, id, multiline: the field schemas adx gives; isUnnamed, a path field
  * made without its word; writtenRoot, the root an outFile writes into.
@@ -21,7 +23,9 @@ export {
   cwd,
   doesOf,
   envDir,
+  fixedIssue,
   followsCwd,
+  isFixed,
   isReadOnly,
   marker,
   readOnlyIssue,

@@ -203,6 +203,18 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
       ],
       ['SCHEMA'],
     ],
+    // a root at a fixed path lies in a real folder of the tool, which the kit never writes into
+    [
+      [
+        'report',
+        '--seed',
+        'assets=tests/fixtures/seed',
+        '--',
+        'node',
+        'tests/fixtures/assets.program.ts',
+      ],
+      ['SCHEMA'],
+    ],
     [['report', '--env', 'A=1', '--env', 'A=2', '--', 'node', 'x.ts'], ['REPEATED_OPTION']],
     // __proto__ is a name like any other, kept, so a second one is refused too
     [

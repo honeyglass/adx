@@ -28,7 +28,7 @@
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn, } from "../command/index.js";
 import { ADX_CODES, codesMade, declaration, factsOf, isId, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from "../core/index.js";
-import { doesOf, isReadOnly, isUnnamed, readOnlyIssue, rootOptions, writtenRoot, } from "../files/index.js";
+import { doesOf, isReadOnly, isUnnamed, readOnlyIssue, fixedIssue, rootOptions, writtenRoot, } from "../files/index.js";
 import { setupIssuesOf, variablesOf } from "../remote/index.js";
 import { codeOf, schemaNameOf, stepOfHint } from "../steps/index.js";
 import { kindIssues } from "../stored/index.js";
@@ -75,7 +75,8 @@ function readOnlyIssues(shell) {
             declaration.issue(`${shell.name} ${runner.name} has a file to write at ${at} in the root ${root.name}, which only reads`),
         ];
     }));
-    return [...shell.roots.flatMap(root => readOnlyIssue(root) ?? []), ...fields];
+    const roots = shell.roots.flatMap(root => [readOnlyIssue(root), fixedIssue(root)]);
+    return [...roots.filter(issue => issue !== undefined), ...fields];
 }
 // adx names a file by its word in every issue of it, so a path field must have one (decision 93).
 function unnamedPathIssues(shell) {

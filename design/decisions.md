@@ -875,6 +875,20 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
     - An absolute path inside the root is named relative to its root everywhere adx names it: the
       `rel` of the `File` a handler gets, every message and the answer, so one path is named one
       way (97). A path outside stays as the caller wrote it (the coordinator, 2026-11-29).
+    - A root takes a fixed absolute path as its source, with no new name: `root('assets',
+      join(import.meta.dirname, '../assets'), { does, readOnly: true })`. A string that is not
+      absolute is `DECLARATION`, and so is a fixed path without `readOnly: true`, at startup: an
+      allow-list, a fixed path that only reads. It takes no option of its name, since only a root
+      from envDir moves; `schema` shows its `does` and no place. In the test kit it reads the real
+      folder, and a seed of it is `SCHEMA` at `seed.<root>`, since the kit never writes into a
+      real folder. Its path fields, `root.file` and `root.list` work as for any root that only
+      reads (the person, 2026-11-29).
+    - In a root that only reads, a relative path of a path field starts at the working directory
+      and must still lead into the root, else `PATH_OUTSIDE`: the person's exception to "a path
+      field is relative to its root". `root.file` and `root.list` of the author stay relative to
+      the root. The relative path is joined to the working directory and walked as an absolute
+      one, with the same rules for links and for the last part of a write (the person,
+      2026-11-29).
 97. **A root says what it holds, and an issue can stand at a root** (gap 12; changes 69):
     - `root(name, from, { does })`: `does` is required, the word commands and choices have, such
       as `does: 'holds the CVs, profiles and photos'`. `schema` shows it, and the default place of

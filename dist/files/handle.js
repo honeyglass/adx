@@ -35,7 +35,7 @@ export class Handle {
         this.rel = cleaned(kind === 'plain' ? rel : chosenRel(root, rel, kind === 'out'));
         this.kind = kind;
         this.#named = new Placed(root, `the file ${shown(this.rel)}`, named, this.chosen, this.rel);
-        shownAs(this);
+        shownAs(this, this.rel);
     }
     /** Whether the caller chose the path, by a field of the input or a folder above it. */
     get chosen() {
@@ -131,7 +131,7 @@ export class Tree {
         this.root = root;
         this.rel = cleaned(chosenRel(root, rel, false));
         this.#named = new Placed(root, `the folder ${shown(this.rel)}`, named, true, this.rel);
-        shownAs(this);
+        shownAs(this, this.rel);
     }
     /** The folder as a message names it. */
     get name() {

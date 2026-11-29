@@ -1386,6 +1386,19 @@ $ notes take --from /etc/hosts --file ideas/hosts.md | jq -c '.issues[0] | {code
 
 adx stages no write into a root that only reads, by any way: a `files.write` or `files.update` of one of its files is a `DECLARATION` bug of the tool, and an `outFile` of it is a `DECLARATION` error at startup. A path the caller chose that the system refuses, for a missing right, a missing folder or a read-only place, is `PATH_REFUSED`, kind `fix`: another path can help. Its message names the path relative to its root, such as "open of Downloads/q3.md failed with EACCES".
 
+In a root that only reads, a relative path the caller passes starts at the working directory, as the shell reads it, and must still lead into the root: `notes take --from Downloads/q3.md` in the home folder takes `~/Downloads/q3.md`, and the same call in a folder outside the root is `PATH_OUTSIDE`. The way in is the one of an absolute path, with its rules for links. `root.file` and `root.list` stay relative to the root.
+
+**A folder the tool ships.** A root can lie at a fixed absolute path, such as the templates a package ships beside its code:
+
+```ts
+const assets = root('assets', join(import.meta.dirname, '../assets'), {
+  does: 'holds the templates the tool ships',
+  readOnly: true,
+});
+```
+
+Such a root only reads: without `readOnly: true` it does not compile, and a path that is not absolute is a `DECLARATION` error at startup. No call moves it, so it takes no option, and `schema` shows its `does` and no place, since its folder is wherever the tool is installed. A folder that is not there is `ROOT_NOT_FOUND` at the root, at its first use. The test kit reads the real folder; a seed of it is refused with `SCHEMA`, since the kit writes into no real folder.
+
 **Several files.** Every file staged in one `plan` is written with the others, all or none. The command `add-indexed` stores the note and keeps an index, a file of the tool's own. No field names the index, so its `at` is the root, `{ at: home, as: 'index' }`: a refusal of it stands at `home`, as an issue at a root does, with the folder at the end of its message. The index is created by the first note and updated by the later ones, because `update` never creates a file. `indexWith` is your own function: it answers the index text with the line of the note.
 
 ```ts

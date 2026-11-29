@@ -72,6 +72,8 @@ export class Located {
   readonly scope: Scope;
   /** The top fields of the command that runs, where a file may stand (decision 93). */
   readonly fields: readonly string[];
+  /** The working directory of the call, where a path of a root that only reads starts. */
+  readonly cwd: string;
   readonly #tool: Tool;
   readonly #around: Surroundings;
   /** The value of each root option the call gave, by the name of the root. */
@@ -86,6 +88,7 @@ export class Located {
     this.disk = around.disk;
     this.scope = around.scope;
     this.fields = fields;
+    this.cwd = around.cwd;
     this.#tool = tool;
     this.#around = around;
     this.#given = given;
@@ -172,6 +175,7 @@ export class Located {
       return declaration.issue(message);
     }
     if (place.kind === 'cwd') return { folder: this.#around.cwd, moved: false };
+    if (place.kind === 'fixed') return this.#fixedFolder(root, place.path);
     if (place.kind === 'marker') return this.#marked(root, place.file);
     return this.#envFolder(root, place);
   }
@@ -193,6 +197,20 @@ export class Located {
       return refusedBy(entry.error, error => `${said}, and ${failed(error)}`);
     if (entry.data !== 'folder') return rootNotFound.issue(`${said}, and no folder is there`);
     return { folder, moved: true };
+  }
+
+  // A fixed folder is the tool's own, such as one its package ships, so it lies where it is in a
+  // test too; one that is not there is refused at its use, as a moved folder is at the start.
+  #fixedFolder(root: Root, path: string): Where | Issue {
+    const said = `the root ${root.name} lies at ${shown(path)}`;
+    const entry = trySync$(() => {
+      const real = this.disk.real(path);
+      return real === undefined ? undefined : this.disk.entry(real);
+    });
+    if (entry.error !== null)
+      return refusedBy(entry.error, error => `${said}, and ${failed(error)}`);
+    if (entry.data !== 'folder') return rootNotFound.issue(`${said}, and no folder is there`);
+    return { folder: path, moved: false };
   }
 
   // The option wins over the variable; an empty variable names a folder too, and is refused.
@@ -290,14 +308,17 @@ const failed = (error: PathError) => `${error.syscall} failed with ${error.code}
  *
  * @param tool - the name of the tool and its roots
  * @param around - the home folder and the working directory of the call
- * @returns each root with the folder of it that nobody moved
+ * @param seeded - the names of the roots a test seeds
+ * @returns each of those roots with the folder of it that nobody moved
  */
-export function seedFolders(tool: Tool, around: Surroundings) {
+export function seedFolders(tool: Tool, around: Surroundings, seeded: readonly string[]) {
   const call = new Located(tool, { ...around, env: {} }, {}, []);
-  return tool.roots.map(root => ({
-    root,
-    folder: followsCwd(root) ? around.cwd : call.folderOf(root).folder,
-  }));
+  return tool.roots
+    .filter(root => seeded.includes(root.name))
+    .map(root => ({
+      root,
+      folder: followsCwd(root) ? around.cwd : call.folderOf(root).folder,
+    }));
 }
 
 // `~` is the home folder of the call; a path neither absolute nor from `~` has no place.

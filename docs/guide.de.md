@@ -1386,6 +1386,19 @@ $ notes take --from /etc/hosts --file ideas/hosts.md | jq -c '.issues[0] | {code
 
 adx merkt in einen Root, der nur liest, auf keinem Weg ein Schreiben vor: Ein `files.write` oder `files.update` einer seiner Dateien ist ein `DECLARATION`-Fehler des Tools, und ein `outFile` von ihm ist ein `DECLARATION`-Fehler beim Start. Ein Pfad, den der Aufrufer gewählt hat und den das System verweigert, wegen eines fehlenden Rechts, eines fehlenden Ordners oder eines Orts, der nur gelesen werden kann, ist `PATH_REFUSED`, Art `fix`: Ein anderer Pfad kann helfen. Seine Meldung nennt den Pfad relativ zu seinem Root, etwa "open of Downloads/q3.md failed with EACCES".
 
+In einem Root, der nur liest, beginnt ein relativer Pfad, den der Aufrufer übergibt, im Arbeitsverzeichnis, wie die Shell ihn liest, und muss trotzdem in den Root führen: `notes take --from Downloads/q3.md` im Home-Ordner nimmt `~/Downloads/q3.md`, und derselbe Aufruf in einem Ordner außerhalb des Roots ist `PATH_OUTSIDE`. Der Weg hinein ist der eines absoluten Pfads, mit seinen Regeln für Links. `root.file` und `root.list` bleiben relativ zum Root.
+
+**Ein Ordner, den das Tool mitbringt.** Ein Root kann an einem festen absoluten Pfad liegen, etwa die Vorlagen, die ein Paket neben seinem Code mitbringt:
+
+```ts
+const assets = root('assets', join(import.meta.dirname, '../assets'), {
+  does: 'holds the templates the tool ships',
+  readOnly: true,
+});
+```
+
+Ein solcher Root liest nur: Ohne `readOnly: true` kompiliert er nicht, und ein Pfad, der nicht absolut ist, ist beim Start ein `DECLARATION`-Fehler. Kein Aufruf verschiebt ihn, also nimmt er keine Option, und `schema` zeigt sein `does` und keinen Ort, da sein Ordner dort liegt, wo das Tool installiert ist. Ein Ordner, den es nicht gibt, ist bei seiner ersten Nutzung `ROOT_NOT_FOUND` am Root. Das Testkit liest den echten Ordner; ein Seed für ihn wird mit `SCHEMA` abgelehnt, da das Testkit in keinen echten Ordner schreibt.
+
 **Mehrere Dateien.** Jede Datei, die in einem `plan` vorgemerkt ist, wird mit den anderen geschrieben, alle oder keine. Der Befehl `add-indexed` speichert die Notiz und führt einen Index, eine eigene Datei des Tools. Kein Feld nennt den Index, darum ist sein `at` der Root, `{ at: home, as: 'index' }`: Eine Ablehnung steht an `home`, wie ein Problem an einem Root, mit dem Ordner am Ende ihrer Meldung. Die erste Notiz legt den Index an, und die späteren aktualisieren ihn, weil `update` nie eine Datei anlegt. `indexWith` ist deine eigene Funktion: Sie antwortet mit dem Indextext samt der Zeile der Notiz.
 
 ```ts

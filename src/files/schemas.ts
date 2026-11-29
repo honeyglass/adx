@@ -15,8 +15,11 @@
  */
 import { z } from 'zod';
 import { ID, MULTILINE } from '../core/index.ts';
+import { shownAs } from '../core/index.ts';
 import type { Dir, File, Root } from '../core/index.ts';
 import { handle, tree } from './handle.ts';
+import { cleaned, fromCwd } from './paths.ts';
+import { isReadOnly } from './roots.ts';
 import { wordOf } from './words.ts';
 
 /**
@@ -32,17 +35,34 @@ const writes = new WeakMap<object, Root>();
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */
 export function dir(root: Root, options: { as: string }): z.ZodType<Dir, string> {
   const as = wordOf(options?.as);
-  return path(as, rel => tree(root, rel, { as }), undefined);
+  return path(as, rel => fromCwdIn(root, rel, given => tree(root, given, { as })), undefined);
 }
 
 export function inFile(root: Root, options: { as: string }): z.ZodType<File, string> {
   const as = wordOf(options?.as);
-  return path(as, rel => handle(root, rel, 'in', { as }), undefined);
+  return path(
+    as,
+    rel => fromCwdIn(root, rel, given => handle(root, given, 'in', { as })),
+    undefined,
+  );
 }
 
 export function outFile(root: Root, options: { as: string }): z.ZodType<File, string> {
   const as = wordOf(options?.as);
-  return path(as, rel => handle(root, rel, 'out', { as }), root);
+  return path(as, rel => fromCwdIn(root, rel, given => handle(root, given, 'out', { as })), root);
+}
+
+/**
+ * In a root that only reads, the caller's relative path starts at the working directory (decision
+ * 96), so the value is made from the path from there; a step then carries that path, since the
+ * next call reads a relative one from its own working directory.
+ */
+function fromCwdIn<T extends File | Dir>(root: Root, rel: string, made: (given: string) => T): T {
+  if (isReadOnly(root) === false) return made(rel);
+  const given = fromCwd(rel);
+  const value = made(given);
+  shownAs(value, cleaned(given));
+  return value;
 }
 
 /** @returns whether the schema is the transform of a path field made without its word */

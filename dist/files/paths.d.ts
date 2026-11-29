@@ -87,6 +87,16 @@ export declare function checked<T>(work: () => T): T;
  */
 export declare function chosenRel(root: Root, rel: string, write: boolean): string;
 /**
+ * In a root that only reads, a relative path of a path field starts at the working directory
+ * (decision 96, the person's exception to a path relative to its root), so it is made absolute
+ * here, with its parts as written, and then walked as any absolute path. `..` is left to the walk,
+ * which takes it at the real folder reached. While no call runs the path stays as written.
+ *
+ * @param rel - the path as the caller wrote it
+ * @returns the path from the working directory of the call, or as written
+ */
+export declare function fromCwd(rel: string): string;
+/**
  * A write follows no link at its end, whatever field named the file (decision 92), so the path
  * as the caller wrote it is walked again as a write, at the write.
  *

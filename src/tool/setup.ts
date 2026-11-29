@@ -51,6 +51,7 @@ import {
   isReadOnly,
   isUnnamed,
   readOnlyIssue,
+  fixedIssue,
   rootOptions,
   writtenRoot,
 } from '../files/index.ts';
@@ -107,7 +108,8 @@ function readOnlyIssues(shell: Shell) {
       ];
     }),
   );
-  return [...shell.roots.flatMap(root => readOnlyIssue(root) ?? []), ...fields];
+  const roots = shell.roots.flatMap(root => [readOnlyIssue(root), fixedIssue(root)]);
+  return [...roots.filter(issue => issue !== undefined), ...fields];
 }
 
 // adx names a file by its word in every issue of it, so a path field must have one (decision 93).

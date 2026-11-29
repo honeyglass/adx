@@ -57,6 +57,7 @@ export async function programCaller(t, words, samples) {
     const [wrong, ...more] = [
         ...kitVariableIssues(samples.env ?? {}, kitVariables),
         ...seedIssues(samples.seed ?? {}, roots.map(({ root }) => root)),
+        ...fixedSeedIssues(samples.seed ?? {}, roots),
     ];
     if (wrong !== undefined)
         throw refusedWith([wrong, ...more], NOTHING_CHANGED);
@@ -76,6 +77,27 @@ function variableOf(made) {
         return variable;
     const message = 'a fake stands for a remote with a fixed address, so the program cannot reach it: give the remote its address with envUrl';
     throw refusedWith([urlNotAllowed.issue(message)], NOTHING_CHANGED);
+}
+/**
+ * An allow-list: the kit fills the folder of a root with a variable in the scratch, and of a root
+ * with a place but no variable, a marker or cwd, in the working directory. `schema` shows no
+ * place for a root at a fixed path (decision 96), a real folder of the tool, which the kit never
+ * writes into, and so for any root without either.
+ *
+ * @param seed - the folder of each root, by the name of the root
+ * @param roots - the roots `schema` names, with their variable and place
+ * @returns one SCHEMA issue at `seed` per seed of a root the kit does not fill
+ */
+function fixedSeedIssues(seed, roots) {
+    return roots
+        .filter(({ root, variable, place }) => {
+        const filled = variable !== undefined || place !== undefined;
+        return filled === false && Object.hasOwn(seed, root);
+    })
+        .map(({ root }) => {
+        const message = `the root ${root} lies in a folder of the tool, which the kit does not fill: seed that folder yourself`;
+        return schemaFailed.at(['seed', root], message);
+    });
 }
 /** The variables the kit always sets: a definition, from node/program.ts and this file. */
 const KIT_VARIABLES = ['PATH', 'HOME', 'TMPDIR', FAKES_ONLY, FAKE_ORIGINS];

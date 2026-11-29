@@ -29,6 +29,8 @@ export declare class Located {
     readonly scope: Scope;
     /** The top fields of the command that runs, where a file may stand (decision 93). */
     readonly fields: readonly string[];
+    /** The working directory of the call, where a path of a root that only reads starts. */
+    readonly cwd: string;
     constructor(tool: Tool, around: Surroundings, given: Readonly<Record<string, string>>, fields: readonly string[]);
     /**
      * @param root - a root of the tool
@@ -70,9 +72,10 @@ export declare class Located {
  *
  * @param tool - the name of the tool and its roots
  * @param around - the home folder and the working directory of the call
- * @returns each root with the folder of it that nobody moved
+ * @param seeded - the names of the roots a test seeds
+ * @returns each of those roots with the folder of it that nobody moved
  */
-export declare function seedFolders(tool: Tool, around: Surroundings): {
+export declare function seedFolders(tool: Tool, around: Surroundings, seeded: readonly string[]): {
     root: Root;
     folder: string;
 }[];

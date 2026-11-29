@@ -15,7 +15,10 @@
  */
 import { z } from 'zod';
 import { ID, MULTILINE } from "../core/index.js";
+import { shownAs } from "../core/index.js";
 import { handle, tree } from "./handle.js";
+import { cleaned, fromCwd } from "./paths.js";
+import { isReadOnly } from "./roots.js";
 import { wordOf } from "./words.js";
 /**
  * The transform of each path schema made without its word, which the start checks refuse
@@ -28,15 +31,28 @@ const writes = new WeakMap();
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */
 export function dir(root, options) {
     const as = wordOf(options?.as);
-    return path(as, rel => tree(root, rel, { as }), undefined);
+    return path(as, rel => fromCwdIn(root, rel, given => tree(root, given, { as })), undefined);
 }
 export function inFile(root, options) {
     const as = wordOf(options?.as);
-    return path(as, rel => handle(root, rel, 'in', { as }), undefined);
+    return path(as, rel => fromCwdIn(root, rel, given => handle(root, given, 'in', { as })), undefined);
 }
 export function outFile(root, options) {
     const as = wordOf(options?.as);
-    return path(as, rel => handle(root, rel, 'out', { as }), root);
+    return path(as, rel => fromCwdIn(root, rel, given => handle(root, given, 'out', { as })), root);
+}
+/**
+ * In a root that only reads, the caller's relative path starts at the working directory (decision
+ * 96), so the value is made from the path from there; a step then carries that path, since the
+ * next call reads a relative one from its own working directory.
+ */
+function fromCwdIn(root, rel, made) {
+    if (isReadOnly(root) === false)
+        return made(rel);
+    const given = fromCwd(rel);
+    const value = made(given);
+    shownAs(value, cleaned(given));
+    return value;
 }
 /** @returns whether the schema is the transform of a path field made without its word */
 export const isUnnamed = (schema) => unnamed.has(schema);

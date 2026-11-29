@@ -9,13 +9,16 @@
  * isReadOnly, readOnlyIssue: whether a root only reads, and the issue of a `readOnly` that is no
  * boolean (decision 96).
  * rootOptions: each root of a tool by its name, with the variable that moves it, if any.
- * followsCwd: whether a root lies where the working directory is.
+ * followsCwd, isFixed: whether a root lies where the working directory is, or at a fixed path.
+ * fixedIssue: the issue of a root at a fixed path that is not absolute, or that may be written
+ * (decision 96).
  *
  * Nothing is checked when a root is made: a tool makes its roots when its files load, and the
  * call finds each folder. A root answers files at once and reads them only when they are used.
  *
  * @example const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
  * @example const files = root('files', envDir('ORIKO_FILES', '~'), { does, readOnly: true });
+ * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { does, readOnly: true });
  */
 import { shown } from '@honeyglass/utils/ts';
 import { declaration, refusedWith, UNKNOWN_STATE } from '../core/index.ts';
@@ -24,11 +27,15 @@ import type { File, Root, RootOption, RootSource } from '../core/index.ts';
 import { handle, listed } from './handle.ts';
 import { wordOf } from './words.ts';
 
-/** `location` is the folder as the author writes it, absolute or with `~`. */
+/**
+ * `location` is the folder as the author writes it, absolute or with `~`; `path` the fixed folder
+ * of a root that only reads, such as one a package ships.
+ */
 export type Place =
   | { kind: 'env'; variable: string; location: string | undefined }
   | { kind: 'marker'; file: string }
-  | { kind: 'cwd' };
+  | { kind: 'cwd' }
+  | { kind: 'fixed'; path: string };
 
 const places = new WeakMap<object, Place>();
 
@@ -63,16 +70,28 @@ const WRITES: readonly unknown[] = [undefined, false];
  * A root from `envDir` also takes an option named after the root, such as `--home`, which wins
  * over the variable. The option cannot be switched off. `does` and `readOnly` are kept as they
  * came: the start checks refuse a root without `does` (decision 97), and a `readOnly` that is no
- * boolean (decision 96).
+ * boolean (decision 96). A fixed path is a folder no call moves, so it takes no option, and only
+ * a root that only reads takes one: the start checks refuse it otherwise.
  */
 export function root<N extends string>(
   name: N,
   from: RootSource,
   options: { does: string; readOnly?: boolean },
+): Root & { readonly name: N };
+export function root<N extends string>(
+  name: N,
+  from: string,
+  options: { does: string; readOnly: true },
+): Root & { readonly name: N };
+export function root<N extends string>(
+  name: N,
+  from: RootSource | string,
+  options: { does: string; readOnly?: boolean },
 ): Root & { readonly name: N } {
   const made = new Folder(name);
   // A source no function of adx made has no place; the call refuses it when the root is used.
-  const place = places.get(from);
+  const place: Place | undefined =
+    typeof from === 'string' ? { kind: 'fixed', path: from } : places.get(from);
   if (place !== undefined) roots.set(made, place);
   texts.set(made, options?.does);
   reads.set(made, options?.readOnly);
@@ -94,16 +113,39 @@ export function readOnlyIssue(root: Root): Issue | undefined {
   return declaration.issue(`the root ${root.name} has a readOnly that is no boolean`);
 }
 
+/**
+ * An allow-list: a fixed path is taken only when it is absolute, POSIX's pathname that begins
+ * with a slash, and only for a root whose `readOnly` is `true`, since adx writes into no folder
+ * of a package.
+ *
+ * @returns the DECLARATION of a root at a fixed path that is not absolute or may be written
+ */
+export function fixedIssue(root: Root): Issue | undefined {
+  const place = placeOf(root);
+  if (place?.kind !== 'fixed') return undefined;
+  if (place.path.startsWith('/') === false) {
+    return declaration.issue(
+      `the root ${root.name} lies at ${shown(place.path)}, no absolute path`,
+    );
+  }
+  if (reads.get(root) === true) return undefined;
+  return declaration.issue(
+    `the root ${root.name} lies at a fixed path, which only a root with readOnly: true takes`,
+  );
+}
+
 /** @returns what the root holds, or undefined for a root made without it or not by adx */
 export const doesOf = (root: Root) => wordOf(texts.get(root));
 
 /**
  * `schema` answers the same in every folder, so it shows the place no variable or option moved
- * (decision 97); a marker and cwd have no fixed folder, so they are said in words.
+ * (decision 97); a marker and cwd have no fixed folder, so they are said in words. A fixed path
+ * is where the tool is installed, which the answer leaves out (decision 96).
  *
  * @param root - a root of the tool
  * @param tool - the name of the tool, for the default folder `~/.<tool>`
- * @returns where the root lies by default, or undefined for a root adx did not make
+ * @returns where the root lies by default, or undefined for a fixed path and a root adx did not
+ * make
  */
 export function shownPlace(root: Root, tool: string) {
   const place = placeOf(root);
@@ -130,6 +172,9 @@ export const rootOptions = (roots: readonly Root[]) =>
 
 /** @returns where the root lies, or undefined for a value adx did not make */
 export const placeOf = (value: object) => roots.get(value);
+
+/** @returns whether the root lies at a fixed path, a folder of the tool no call moves */
+export const isFixed = (root: Root) => placeOf(root)?.kind === 'fixed';
 
 /** @returns whether the root lies where the working directory is: a marker and cwd */
 export const followsCwd = (root: Root) => {

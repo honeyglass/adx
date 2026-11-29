@@ -230,7 +230,14 @@ export interface Root {
     options: { at: string | Root; as: string },
   ): Promise<(File & { stem: string })[]>;
 }
-export interface RootSource {}
+declare const sourceOf: unique symbol;
+/**
+ * Where a root lies, made by envDir, marker or cwd. The brand exists on the type level only, so a
+ * string, the fixed path of a root that only reads, is no source.
+ */
+export interface RootSource {
+  readonly [sourceOf]?: never;
+}
 /**
  * A folder the person can move with a variable. Without a location, the folder is `~/.<tool name>`,
  * such as `~/.hello`; a second argument sets a location of its own.
@@ -244,12 +251,23 @@ export const cwd: RootSource;
  * the `does` of a command; `schema` shows it with the place of the root. A field of a command
  * may not have the name of a root. `readOnly: true` makes a root adx stages no write into, such
  * as the person's files below a folder: a write or an update of one of its files is a bug of the
- * tool, and an `outFile` of it is `DECLARATION` at startup.
+ * tool, and an `outFile` of it is `DECLARATION` at startup. In such a root a relative path of a
+ * path field starts at the working directory and must lead into the root.
  */
 export function root<N extends string>(
   name: N,
   from: RootSource,
   options: { does: string; readOnly?: boolean },
+): Root & { readonly name: N };
+/**
+ * A root at a fixed absolute path, such as a folder the package ships: it only reads, takes no
+ * option, and `schema` shows no place for it. The test kit reads the real folder and takes no
+ * seed for it. A path that is not absolute is `DECLARATION` at startup.
+ */
+export function root<N extends string>(
+  name: N,
+  from: string,
+  options: { does: string; readOnly: true },
 ): Root & { readonly name: N };
 /**
  * A path of a folder the caller names, relative to the root or absolute leading into the root,

@@ -63,7 +63,8 @@ type Brands =
   | 'needsBrand'
   | 'realRun'
   | 'refBrand'
-  | 'rootsOf';
+  | 'rootsOf'
+  | 'sourceOf';
 type NotBuiltTest = never;
 
 /**
@@ -74,15 +75,19 @@ type NotBuiltTest = never;
  */
 export type ByUse =
   | 'after'
+  | 'cwd'
   | 'detailOf'
   | 'effect'
+  | 'envDir'
   | 'fresh'
   | 'global'
   | 'hint'
   | 'keyOf'
   | 'list'
+  | 'marker'
   | 'needs'
   | 'read'
+  | 'root'
   | 'tool';
 
 /** The values of the test kit whose declared type carries a brand: both take a Checked. */
@@ -117,7 +122,6 @@ type TypePairs = [
   [Built.Remote, Declared.Remote],
   [Built.Request, Declared.Request],
   [Built.Root, Declared.Root],
-  [Built.RootSource, Declared.RootSource],
   [Built.Step, Declared.Step],
   [Built.Stored<Sample['shape'], StepInput>, Declared.Stored<Sample['shape'], StepInput>],
   [Built.Written, Declared.Written],

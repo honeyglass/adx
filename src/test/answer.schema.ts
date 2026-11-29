@@ -50,7 +50,9 @@ export const Started = z.object({ name: z.string(), skill: z.string().nullable()
 export const Overview = z.object({
   commands: z.array(z.object({ command: z.string() })),
   shapes: z.array(z.string()),
-  roots: z.array(z.object({ root: z.string(), variable: z.string().optional() })),
+  roots: z.array(
+    z.object({ root: z.string(), variable: z.string().optional(), place: z.string().optional() }),
+  ),
   remotes: z.array(z.string()).default([]),
   codes: z.array(z.object({ code: z.string() })).default([]),
 });

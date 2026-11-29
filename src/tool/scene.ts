@@ -16,8 +16,8 @@
 import { $try } from '@honeyglass/utils/ts';
 import type { Scene } from '../command/index.ts';
 import { kindOfIssue, NOTHING_CHANGED, Refused, schemaFailed } from '../core/index.ts';
-import type { Issue, Surroundings } from '../core/index.ts';
-import { followsCwd, seedFolders } from '../files/index.ts';
+import type { Issue, Root, Surroundings } from '../core/index.ts';
+import { followsCwd, isFixed, seedFolders } from '../files/index.ts';
 import type { Shell } from './tool.ts';
 
 /**
@@ -25,8 +25,9 @@ import type { Shell } from './tool.ts';
  * @param scene - the variables, the seed and the working directory the test names
  * @param work - the call in these surroundings
  * @returns what the work answers; its error is thrown again once the folders are removed
- * @throws a refusal SCHEMA at `seed` for a seed of a root the tool does not have, and for a seed
- * of a root that follows a working directory the test names, before a folder is made
+ * @throws a refusal SCHEMA at `seed` for a seed of a root the tool does not have, of a root at a
+ * fixed path, and of a root that follows a working directory the test names, before a folder is
+ * made
  */
 export async function inScratch<T>(
   shell: Shell,
@@ -57,7 +58,7 @@ export async function inScratch<T>(
     seeded: Object.keys(seed),
   };
   const { data, error } = await $try(async () => {
-    for (const { root, folder } of seedFolders(shell, around)) {
+    for (const { root, folder } of seedFolders(shell, around, Object.keys(seed))) {
       const from = Object.hasOwn(seed, root.name) ? seed[root.name] : undefined;
       if (from !== undefined) node.seeded(from, folder);
     }
@@ -100,18 +101,27 @@ function seedRefused(issues: readonly [Issue, ...Issue[]]) {
 }
 
 // A marker and cwd lie in the working directory, which the kit fills only when it made it: one
-// the test names stays as the test left it. A root the call moves otherwise, by its variable or
-// its option, the call refuses itself, once it knows its folders (Located.issues).
+// the test names stays as the test left it. A root at a fixed path lies in a real folder of the
+// tool, which the kit never writes into (decision 96). A root the call moves otherwise, by its
+// variable or its option, the call refuses itself, once it knows its folders (Located.issues).
 function movedIssues(
   shell: Shell,
   seed: { readonly [root: string]: string | undefined },
   scene: Scene & { cwd?: string },
 ) {
-  if (scene.cwd === undefined) return [];
   return shell.roots
-    .filter(root => Object.hasOwn(seed, root.name) && followsCwd(root))
-    .map((root): Issue => {
-      const message = `the root ${root.name} lies in the working directory the test names, which the kit does not fill: seed that folder yourself`;
-      return schemaFailed.at(['seed', root.name], message);
+    .filter(root => Object.hasOwn(seed, root.name))
+    .flatMap((root): Issue[] => {
+      const lies = unfilled(root, scene);
+      if (lies === undefined) return [];
+      const message = `the root ${root.name} lies in ${lies}, which the kit does not fill: seed that folder yourself`;
+      return [schemaFailed.at(['seed', root.name], message)];
     });
+}
+
+// Where a seed of the root would go that the kit does not fill, or undefined where it fills it.
+function unfilled(root: Root, scene: Scene & { cwd?: string }) {
+  if (isFixed(root)) return 'a folder of the tool';
+  if (followsCwd(root) && scene.cwd !== undefined) return 'the working directory the test names';
+  return undefined;
 }

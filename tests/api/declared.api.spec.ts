@@ -100,6 +100,7 @@ export type Branded = [
     [Built.ListSpec<Sample, Sample, Sample>, Declared.ListSpec<Sample, Sample, Sample>],
     [Built.Needs<'cv'>, Declared.Needs<'cv'>],
     [Built.ReadSpec<Sample, Sample, Out>, Declared.ReadSpec<Sample, Sample, Out>],
+    [Built.RootSource, Declared.RootSource],
     [Built.Source<StepInput>, Declared.Source<StepInput>],
     [Built.Tool<'home'>, Declared.Tool<'home'>],
     [Built.ToolSpec<Sample, 'home'>, Declared.ToolSpec<Sample, 'home'>],

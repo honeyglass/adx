@@ -54,7 +54,14 @@ export interface Root {
   ): Promise<(File & { stem: string })[]>;
 }
 
-export interface RootSource {}
+declare const sourceOf: unique symbol;
+/**
+ * Where a root lies, made by envDir, marker or cwd. The brand exists on the type level only, so a
+ * string, the fixed path of a root that only reads, is no source.
+ */
+export interface RootSource {
+  readonly [sourceOf]?: never;
+}
 
 export interface Changes {
   readonly added: readonly string[];
@@ -78,8 +85,11 @@ export interface Files {
 
 const paths = new WeakMap<object, string>();
 
-/** Marks a file or folder adx made, so a step writes its path cleaned, relative to its root. */
-export const shownAs = (handle: File | Dir) => void paths.set(handle, handle.rel);
+/**
+ * Marks a file or folder adx made, so a step writes its path as the next call finds it: cleaned
+ * and relative to its root, or, for a root that only reads, where the call found it (decision 96).
+ */
+export const shownAs = (handle: File | Dir, path: string) => void paths.set(handle, path);
 
 /** @returns the path of a file or folder adx made, or undefined for any other value */
 export const pathOf = (value: unknown) =>
