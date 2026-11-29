@@ -751,7 +751,7 @@ $ hello schema friends export | jq -c '.result.replace'
 run: ({ name }) => friendFile(name).json(LIMIT, FriendIn),
 ```
 
-Ein Pfad bleibt in seinem Root, und ein Lesen folgt keinem Link: Das Lesen eines Links, eines Ordners oder einer Pipe wird mit `NOT_A_FILE` abgelehnt. [Dateien](#6-was-jedes-tool-bekommt) in der Referenz hat die Regeln für Links.
+Ein Pfad bleibt in seinem Root, und ein Lesen folgt keinem Link: Das Lesen eines Links, eines Ordners oder einer Spezialdatei, etwa einer Pipe, wird mit `NOT_A_FILE` abgelehnt. `exists` ist wahr für alles, was am Pfad steht. Ein Lesen danach trifft einen solchen Eintrag also mit dieser Ablehnung, nie als fehlende Datei. [Dateien](#6-was-jedes-tool-bekommt) in der Referenz hat die Regeln für Links.
 
 ### Keine Geheimnisse
 
@@ -1172,7 +1172,7 @@ hint(unknownBlock, () => show.step().carry('cv', 'profile').lists('block')),
 `lintkit` prüft die Go-Dateien eines Ordners gegen Hausregeln. Es liest nur, und seine Antwort wächst mit dem Code: 47 Funde in einem Paket sind normal. Zwei neue Teile:
 
 - **Ein Root aus einem Marker**: `marker('go.mod')` ist der nächste Ordner am oder über dem Arbeitsverzeichnis, der eine `go.mod` enthält. Er folgt dem Arbeitsverzeichnis, also hat er keine Variable und keine Option.
-- **Pfad-Schemas**: `dir(root)` ist ein Zod-Schema für einen Ordner in einem Root. Der Aufrufer schreibt einen Pfad, und `run` bekommt ein `Dir`. `walk` besucht jede reguläre Datei darunter in sortierter Reihenfolge, und `text` hört an der Grenze auf, die du angibst.
+- **Pfad-Schemas**: `dir(root)` ist ein Zod-Schema für einen Ordner in einem Root. Der Aufrufer schreibt einen Pfad, und `run` bekommt ein `Dir`. `walk` nennt jeden Eintrag darunter, dessen Name auf das Suffix endet, in sortierter Reihenfolge: Es betritt jeden Ordner und nennt alles andere, auch einen Link oder eine Spezialdatei, und betritt keinen Link. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` abgelehnt, und `text` hört an der Grenze auf, die du angibst.
 
 ```ts
 const gomod = root('module', marker('go.mod'));
@@ -1193,7 +1193,7 @@ async function findAll(folder: Dir, only: readonly string[]) {
 }
 ```
 
-`check` und `RULES` kommen aus `rules.ts`, deinem eigenen Modul. `RULES` ist die Liste der Regelnamen, `as const`, und `check` baut jeden Fund, mit einer id, die aus Regel, Datei und Zeile gehasht ist. Eine zu große Datei oder ein Link, der aus dem Modul hinausführt, lässt `file.text` oder `walk` die eigene Ablehnung von adx werfen, die die Datei schon nennt. Du fängst sie nicht.
+`check` und `RULES` kommen aus `rules.ts`, deinem eigenen Modul. `RULES` ist die Liste der Regelnamen, `as const`, und `check` baut jeden Fund, mit einer id, die aus Regel, Datei und Zeile gehasht ist. Eine zu große Datei oder ein Eintrag, der keine reguläre Datei ist, etwa ein Link, lässt `file.text` die eigene Ablehnung von adx werfen, die die Datei schon nennt. Ein `--dir`, das das Modul verlässt oder kein Ordner ist, der nur über Ordner erreicht wird, wird vor `run` abgelehnt. Du fängst keins von beiden.
 
 Die Liste, mit einer Regel über zwei Felder in `check` und einem eigenen Schritt in `next`:
 
@@ -1846,8 +1846,8 @@ return files.write(file, names, { mode: 0o644 });
 
 - Ein `files.write`, dessen Bytes der vorhandenen Datei gleichen, schreibt nichts und antwortet `replaces: false` und `unchanged: true`. Ebenso ein `files.update`, dessen Funktion den Text antwortet, den die Datei enthält.
 - Ein Schreiben, das nichts schreibt, setzt auch keinen Modus, auch wenn sein `mode` vom Modus der Datei abweicht.
-- adx folgt keinem Link am Ende eines Pfads. Ein Link am Ziel eines `files.write` zählt als Datei, die es gibt, auch einer, der ins Leere oder aus dem Root hinausführt: Ohne `--replace` ist er `ALREADY_EXISTS`, und mit `--replace` ersetzt das Schreiben den Link selbst, nie die Datei, zu der er führt. Ein Lesen und `files.update` lehnen einen Link, einen Ordner oder eine Pipe mit `NOT_A_FILE` ab. Ein Ordner auf dem Weg zur Datei darf ein Link auf einen Ordner im Root sein.
-- `root.list(folder, suffix)` nennt jeden Eintrag des Ordners, dessen Name auf das Suffix endet, was er auch ist: eine Datei, ein Ordner, ein Link, eine Pipe. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` abgelehnt. So fällt ein kaputter Eintrag nie ohne ein Wort weg. Ein fehlender Ordner ist eine leere Liste; eine Datei, ein Link oder eine Pipe an der Stelle des Ordners ist `NOT_A_FOLDER`.
+- adx folgt keinem Link unterhalb des Ordners eines Roots. Jeder Teil eines Pfads wird genommen, wie er steht: Ein Ordner auf dem Weg muss ein Ordner sein, und ein Link, eine Datei oder eine Spezialdatei dort ist `NOT_A_FOLDER`, auch ein Link, der zu einem Ordner im Root oder ins Leere führt. Ein Link am Ziel eines `files.write` zählt als Datei, die es gibt, auch einer, der ins Leere oder aus dem Root hinausführt: Ohne `--replace` ist er `ALREADY_EXISTS`, und mit `--replace` ersetzt das Schreiben den Link selbst, nie die Datei, zu der er führt. Ein Lesen und `files.update` lehnen einen Link, einen Ordner oder eine Spezialdatei (eine Pipe, einen Socket, ein Gerät) mit `NOT_A_FILE` ab. Den Ordner des Roots selbst findet adx über seinen echten Ort, der Root darf also ein Link sein.
+- `root.list(folder, suffix)` nennt jeden Eintrag des Ordners, dessen Name auf das Suffix endet, was er auch ist: eine Datei, ein Ordner, ein Link, eine Spezialdatei. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` abgelehnt. So fällt ein kaputter Eintrag nie ohne ein Wort weg. Ein fehlender Ordner ist eine leere Liste; eine Datei, ein Link oder eine Spezialdatei an der Stelle des Ordners oder auf seinem Weg ist `NOT_A_FOLDER`.
 - Ein echter Lauf, in dem jede Datei unverändert bleibt, antwortet trotzdem `applied: true`, weil die Dateien danach im gewünschten Zustand sind. `unchanged` steht pro Datei, `applied` für den ganzen Aufruf.
 - `files.write` und `files.update` antworten `{ file, bytes, replaces }`. Ersetzt die Datei eine andere, fügt adx `changes` hinzu:
 
@@ -1857,6 +1857,7 @@ $ hello friends edit --name ada --lang en --dry-run | jq -c '.result.changes'
 ```
 
 - Sind der alte und der neue Inhalt beide JSON, halten die Listen JSON-Pfade, etwa `langs.0`. Bei anderem Inhalt halten sie die hinzugefügten und die entfernten Zeilen.
+- Ein Link, den ein Schreiben ersetzt, enthält keinen Text, den adx liest. Er ändert sich also als Ganzes: Sein Name steht in `changed`.
 - Jede Liste hält höchstens 20 Einträge. `more` zählt, was diese Grenze weggelassen hat.
 - Ein Plan, der es in den Worten des Tools sagen kann, gibt sein eigenes `changes` zurück, und adx behält dieses:
 
@@ -1941,7 +1942,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Eine gespeicherte Datei lässt sich über adx nicht löschen.** Ein `files.remove` gibt es noch nicht. Ein Befehl, der löscht, muss in `apply` selbst `fs` von Node aufrufen und `failed` mit einem eigenen Satz werfen. Ein solches Löschen hat keine Prüfung in `plan`, und es gehört nicht zu "alle oder keine" mit anderen Dateien.
 - **Parallele Schreibvorgänge sind nicht abgedeckt.** Zwei Aufrufe, die dieselbe Datei im selben Moment schreiben, werden nicht abgestimmt. Der spätere Schreibvorgang gewinnt, und `files.update` kann eine Änderung verlieren, die zwischen seinem Lesen und seinem Schreiben geschieht.
 - **Ein Handler kann an adx vorbeigehen.** Ein Handler, der selbst `node:fs` oder `fetch` aufruft, kann eine halbe Datei schreiben oder in einem Probelauf senden. adx schützt nur, was durch `files` und einen Remote geht.
-- **Ein Hardlink wird gelesen wie jede Datei.** adx hält einen Pfad über den echten Pfad seiner Ordner in seinem Root und folgt keinem symbolischen Link an seinem Ende, sieht aber keinen Hardlink. Ein Hardlink in einem Root auf eine Datei außerhalb wird gelesen, von jedem Lesen seines `File`, von `files.update` und von einem `files.write` darauf: Das Schreiben vergleicht seine Bytes mit der anderen Datei, seine `changes` zeigen die Pfade oder Zeilen der anderen Datei, und ohne eigenen `mode` bekommt die neue Datei den Modus der anderen Datei. Ein Schreiben ersetzt den Link und lässt die andere Datei, wie sie ist.
+- **Ein Hardlink wird gelesen wie jede Datei.** adx findet den Ordner eines Roots über seinen echten Pfad und folgt keinem symbolischen Link darunter, sieht aber keinen Hardlink. Ein Hardlink in einem Root auf eine Datei außerhalb wird gelesen, von jedem Lesen seines `File`, von `files.update` und von einem `files.write` darauf: Das Schreiben vergleicht seine Bytes mit der anderen Datei, seine `changes` zeigen die Pfade oder Zeilen der anderen Datei, und ohne eigenen `mode` bekommt die neue Datei den Modus der anderen Datei. Ein Schreiben ersetzt den Link und lässt die andere Datei, wie sie ist.
 - **Ein Wert kann das Bild der Textform ändern.** Am Terminal maskiert adx jedes Steuerzeichen außer dem Zeilenumbruch und dem Tab. Ein Zeilenumbruch in einem Wert oder einer Meldung kann den Text wie einen eigenen Block aussehen lassen, etwa `Next:`, und Zeichen, die die Richtung einer Zeile umkehren, gehen unmaskiert durch. Die JSON-Antwort ist nicht betroffen.
 - **Zwei Befehle, die einander nennen, brauchen einen Typ.** Nennt ein Befehl einen zweiten in `next` oder in `.command()`, und der zweite nennt den ersten, hält der Compiler mit "implicitly has type 'any'" an. `(): Step[] =>` an einer der beiden Funktionen behebt es, aber die Meldung sagt das nicht.
 - **Zwei Dateien, die einander beim Laden brauchen, scheitern an der Reihenfolge der Importe.** `detailOf(tickets)` und `keyOf(tickets)` lesen die Liste, wenn ihre Datei lädt. Importiert die Datei der Liste ihrerseits diese Datei, entscheidet die Datei, die zuerst lädt, ob es die Liste rechtzeitig gibt. Ein Befehl, der in einer Funktion genannt wird, etwa in `next`, `look` oder `run`, wird erst gelesen, wenn die Funktion läuft. Die Liste braucht keinen Import ihres Befehls für einen Eintrag: adx leitet diesen Schritt ab.

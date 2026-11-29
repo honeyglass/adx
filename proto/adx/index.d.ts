@@ -167,6 +167,10 @@ export function stored<S extends z.ZodType>(
 // roots and files
 export interface File {
   readonly rel: string;
+  /**
+   * True for anything that stands at the path: a file, a folder, a link wherever it leads, a
+   * special file. A read of what is no regular file is then `NOT_A_FILE`, never a missing file.
+   */
   readonly exists: boolean;
   text(limit: number): Promise<string>;
   bytes(limit: number): Promise<Uint8Array>;
@@ -176,6 +180,10 @@ export interface File {
 }
 export interface Dir {
   readonly rel: string;
+  /**
+   * Every entry below the folder whose name ends in the suffix, in sorted order. It enters each
+   * folder and names everything else, a link too, and enters no link.
+   */
   walk(suffix?: string): AsyncIterable<File>;
 }
 export interface Root {
@@ -183,8 +191,9 @@ export interface Root {
   file(rel: string): File;
   /**
    * Every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a
-   * link, a pipe. A read of one that is no regular file is `NOT_A_FILE`. A missing folder is an
-   * empty list; anything else at the place of the folder is `NOT_A_FOLDER`.
+   * link, a special file. A read of one that is no regular file is `NOT_A_FILE`. A missing folder
+   * is an empty list; anything else at the place of the folder, or on its way, is `NOT_A_FOLDER`.
+   * adx follows no link below the folder of a root.
    */
   list(folder: string, suffix: string): Promise<(File & { stem: string })[]>;
 }

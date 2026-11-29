@@ -751,7 +751,7 @@ $ hello schema friends export | jq -c '.result.replace'
 run: ({ name }) => friendFile(name).json(LIMIT, FriendIn),
 ```
 
-A path stays inside its root, and a read follows no link: reading a link, a folder or a pipe is refused with `NOT_A_FILE`. [Files](#6-what-every-tool-gets) in the reference has the rules for links.
+A path stays inside its root, and a read follows no link: reading a link, a folder or a special file, such as a pipe, is refused with `NOT_A_FILE`. `exists` is true for anything that stands at the path, so a read after it meets such an entry with that refusal, never as a missing file. [Files](#6-what-every-tool-gets) in the reference has the rules for links.
 
 ### No secrets
 
@@ -1172,7 +1172,7 @@ hint(unknownBlock, () => show.step().carry('cv', 'profile').lists('block')),
 `lintkit` checks the Go files of a folder against house rules. It only reads, and its answer grows with the code: 47 findings in one package is normal. Two new parts:
 
 - **A root from a marker**: `marker('go.mod')` is the nearest folder at or above the working directory that holds a `go.mod`. It follows the working directory, so it has no variable and no option.
-- **Path schemas**: `dir(root)` is a Zod schema for a folder inside a root. The caller writes a path, and `run` gets a `Dir`. `walk` visits every regular file below it in sorted order, and `text` stops at the limit you give.
+- **Path schemas**: `dir(root)` is a Zod schema for a folder inside a root. The caller writes a path, and `run` gets a `Dir`. `walk` names every entry below it whose name ends in the suffix, in sorted order: it enters each folder and names everything else, a link or a special file too, and enters no link. Reading an entry that is no regular file is refused with `NOT_A_FILE`, and `text` stops at the limit you give.
 
 ```ts
 const gomod = root('module', marker('go.mod'));
@@ -1193,7 +1193,7 @@ async function findAll(folder: Dir, only: readonly string[]) {
 }
 ```
 
-`check` and `RULES` come from `rules.ts`, your own module. `RULES` is the list of rule names, `as const`, and `check` builds each finding, with an id hashed from rule, file and line. A file that is too large, or a link that leads out of the module, makes `file.text` or `walk` throw adx's own refusal, which already names the file. You do not catch it.
+`check` and `RULES` come from `rules.ts`, your own module. `RULES` is the list of rule names, `as const`, and `check` builds each finding, with an id hashed from rule, file and line. A file that is too large, or an entry that is no regular file, such as a link, makes `file.text` throw adx's own refusal, which already names the file. A `--dir` that leaves the module, or that is no folder reached through folders, is refused before `run`. You do not catch either.
 
 The list, with a rule across two fields in `check` and a step of its own in `next`:
 
@@ -1846,8 +1846,8 @@ return files.write(file, names, { mode: 0o644 });
 
 - A `files.write` whose bytes equal the existing file writes nothing and answers `replaces: false` and `unchanged: true`. So does a `files.update` whose function answers the text the file holds.
 - A write that writes nothing sets no mode either, also when its `mode` differs from the mode of the file.
-- adx follows no link at the end of a path. A link at the target of a `files.write` counts as a file that exists, also one that leads nowhere or out of the root: without `--replace` it is `ALREADY_EXISTS`, and with it the write replaces the link itself, never the file it leads to. A read and `files.update` refuse a link, a folder or a pipe with `NOT_A_FILE`. A folder on the way to the file may be a link to a folder inside the root.
-- `root.list(folder, suffix)` names every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a link, a pipe. The read of one that is no regular file is refused with `NOT_A_FILE`, so a broken entry is never left out without a word. A missing folder is an empty list; a file, a link or a pipe at the place of the folder is `NOT_A_FOLDER`.
+- adx follows no link below the folder of a root. Each part of a path is taken as it stands: a folder on the way must be a folder, and a link, a file or a special file there is `NOT_A_FOLDER`, also a link that leads to a folder inside the root or nowhere. A link at the target of a `files.write` counts as a file that exists, also one that leads nowhere or out of the root: without `--replace` it is `ALREADY_EXISTS`, and with it the write replaces the link itself, never the file it leads to. A read and `files.update` refuse a link, a folder or a special file (a pipe, a socket, a device) with `NOT_A_FILE`. The folder of the root itself is found by its real place, so the root may be a link.
+- `root.list(folder, suffix)` names every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a link, a special file. The read of one that is no regular file is refused with `NOT_A_FILE`, so a broken entry is never left out without a word. A missing folder is an empty list; a file, a link or a special file at the place of the folder, or on its way, is `NOT_A_FOLDER`.
 - A real run in which every file is unchanged still answers `applied: true`, because the files are in the wanted state afterwards. `unchanged` stands per file, and `applied` for the whole call.
 - `files.write` and `files.update` answer `{ file, bytes, replaces }`. When the file replaces one, adx adds `changes`:
 
@@ -1857,6 +1857,7 @@ $ hello friends edit --name ada --lang en --dry-run | jq -c '.result.changes'
 ```
 
 - When the old and the new content are both JSON, the lists hold JSON paths, such as `langs.0`. For other content, they hold the lines added and removed.
+- A link that a write replaces holds no text adx reads, so it changes as a whole: its name stands in `changed`.
 - Each list holds at most 20 entries. `more` counts what that cap left out.
 - A plan that can say it in the tool's own words returns its own `changes`, and adx keeps that one:
 
@@ -1941,7 +1942,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A stored file cannot be deleted through adx.** There is no `files.remove` yet. A command that deletes must call Node's `fs` in `apply` itself and throw `failed` with its own sentence. Such a delete has no check in `plan`, and it is not part of "all or none" with other files.
 - **Parallel writes are not covered.** Two calls that write the same file at the same moment are not coordinated. The later write wins, and `files.update` can lose a change made between its read and its write.
 - **A handler can go around adx.** A handler that calls `node:fs` or `fetch` itself can write half a file or send on a dry run. adx guards only what goes through `files` and a remote.
-- **A hard link is read like any file.** adx keeps a path inside its root by the real path of its folders and follows no symbolic link at its end, but it cannot see a hard link. A hard link inside a root to a file outside it is read, by every read of its `File`, by `files.update` and by a `files.write` to it: the write compares its bytes with the other file, its `changes` show the other file's paths or lines, and without a `mode` of its own the new file takes the other file's mode. A write replaces the link and leaves the other file as it is.
+- **A hard link is read like any file.** adx finds the folder of a root by its real path and follows no symbolic link below it, but it cannot see a hard link. A hard link inside a root to a file outside it is read, by every read of its `File`, by `files.update` and by a `files.write` to it: the write compares its bytes with the other file, its `changes` show the other file's paths or lines, and without a `mode` of its own the new file takes the other file's mode. A write replaces the link and leaves the other file as it is.
 - **A value can change the look of the text form.** At a terminal adx escapes every control character but the line break and the tab. A line break in a value or a message can make the text look like a block of its own, such as `Next:`, and characters that reverse the direction of a line pass unescaped. The JSON answer is not affected.
 - **Two commands that name each other need a type.** If one command names a second in `next` or in `.command()`, and the second names the first, the compiler stops with "implicitly has type 'any'". Writing `(): Step[] =>` on one of the two functions fixes it, but the message does not say so.
 - **Two files that need each other while they load break on the import order.** `detailOf(tickets)` and `keyOf(tickets)` read the list when their file loads. If the file of the list imports that file in turn, the file that loads first decides whether the list exists in time. A command named inside a function, such as `next`, `look` or `run`, is read only when the function runs. The list needs no import of its one-item command: adx derives that step.

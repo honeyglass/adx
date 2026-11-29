@@ -144,7 +144,7 @@ plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${t
 ```
 
 - `files.write(file, data)`: stages a new file. If the file exists already, the call needs `--replace`. If the file holds the same bytes, nothing is written, the call needs no `--replace`, and the answer says `unchanged: true`. A link at the target counts as a file that exists, wherever it leads; `--replace` replaces the link, never its target.
-- `files.update(file, limit, old => next)`: stages a change. adx reads the file itself, up to the limit, and calls the function. Takes no `--replace`. A missing file: `FILE_NOT_FOUND`, kind `fix`. A link, a folder or a pipe: `NOT_A_FILE`. If the function answers the text the file holds, nothing is written, and the answer says `replaces: false` and `unchanged: true`.
+- `files.update(file, limit, old => next)`: stages a change. adx reads the file itself, up to the limit, and calls the function. Takes no `--replace`. A missing file: `FILE_NOT_FOUND`, kind `fix`. A link, a folder or a special file: `NOT_A_FILE`. If the function answers the text the file holds, nothing is written, and the answer says `replaces: false` and `unchanged: true`.
 - A real run that writes nothing still answers `applied: true`. `unchanged` stands per file, `applied` for the whole call. A write that writes nothing sets no mode.
 - Both answer `{ file, bytes, replaces }`, and `changes` too on a replace.
 - adx writes all staged files after `plan`, all or none. On a dry run adx writes nothing.
@@ -297,8 +297,10 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 - `root('module', marker('go.mod'))`: the nearest folder with this file. `cwd`: the working directory.
 - `dir(root)`, `inFile(root)`, `outFile(root)`: schemas for paths in a folder.
 - `home.file('index.md')`: a file of the tool's own.
-- `home.list('friends', '.json')`: every entry of a subfolder whose name ends in the suffix, whatever it is. Reading one that is no regular file: `NOT_A_FILE`. A missing folder is an empty list, anything else at its place `NOT_A_FOLDER`.
-- `File`: `rel`, `exists`, `text(limit)`, `bytes(limit)`, `json(limit, schema)`.
+- `home.list('friends', '.json')`: every entry of a subfolder whose name ends in the suffix, whatever it is. Reading one that is no regular file: `NOT_A_FILE`. A missing folder is an empty list, anything else at its place or on its way `NOT_A_FOLDER`.
+- `File`: `rel`, `exists`, `text(limit)`, `bytes(limit)`, `json(limit, schema)`. `exists` is true for anything that stands there, a link or a folder too.
+- `Dir`: `rel`, `walk(suffix)`: every entry below it whose name ends in the suffix. It enters each folder, names everything else, a link too, and enters no link.
+- adx follows no link below the folder of a root: a link, a file or a special file on the way of a path is `NOT_A_FOLDER`.
 
 ### The data folder
 
