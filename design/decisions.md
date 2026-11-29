@@ -811,6 +811,13 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
     - `as` is the rule for everything adx names in a message to the caller: a program has it
       (105), and a remote gets it, required, `remote('tracker', { as: 'Tracker', url })` (99).
     - A missing `at` or `as` does not compile and is `DECLARATION` at load.
+    - Which form refuses when: a path field without `as` and a root without `does` (97) are
+      `DECLARATION` at load, at the start checks of every call; `root.file` and `root.list`
+      without `at` or `as` are `DECLARATION` at the call that makes the handle, since a handle a
+      handler makes cannot be seen at load (the coordinator, 2026-11-29).
+    - `at` is checked against an allow-list before the file is used, whether the use refuses or
+      not: the file's own root, or a top field of the command that runs. Anything else, a typo,
+      another root, a root of no tool, is `DECLARATION` (the coordinator, 2026-11-29).
     - Every refusal of the file stands at its field: broken content, an error of the system, a
       file that exists. A list that goes on past a broken file needs nothing from adx: the tool
       takes the refusal of one read and reads the next.
@@ -819,10 +826,12 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       Both stay required (the coordinator, 2026-11-29).
     - `root.list(folder, suffix, { at, as })`: both required, `at` a field or a root. Each
       entry's refusals stand at `at` and name `as`; `NOT_A_FOLDER` of the folder of the list
-      stands at the root (97), whatever `at` is (the coordinator, 2026-11-29).
+      stands at the root (97), whatever `at` is, and so does a system error of that folder
+      (the coordinator, 2026-11-29).
     - `dir(root, { as })`: `as` required; it names the folder in adx's issues of the folder. A
-      walked entry's refusals stand at the field of the `dir`, and their message names the entry
-      by its path alone; `walk` takes no `as` (the coordinator, 2026-11-29).
+      walked entry's refusals stand at the field of the `dir`, a system error met inside the walk
+      too, and their message names the entry by its path alone; `walk` takes no `as` (the
+      coordinator, 2026-11-29).
     - A system error of the file (`SYSTEM_REFUSED`) stands at its field, and its message stays
       as adx builds it from the error; 94 sorts these errors (the coordinator, 2026-11-29).
 94. **A path the caller chose that the system refuses is `PATH_REFUSED`, kind fix** (gap 4):
@@ -856,6 +865,11 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
     - The message ends ", in <folder>", the folder of the call as `shown()` writes a path:
       "The data folder holds no CV, in /Users/jane/.oriko". A root whose folder the call cannot
       find keeps the message without it (the coordinator, 2026-11-29).
+    - A refusal of a root itself met at the use of the root stands at the root, whatever used
+      it: `ROOT_NOT_FOUND` of a folder the call cannot find (path the name of the root, no
+      folder in the message) and `NOT_A_FOLDER` of the folder of the root, for `root.file`, a list
+      and a path field alike. So no list step of a field attaches: another value of the field
+      cannot help (the coordinator, 2026-11-29).
     - A handler gets no path of a root; adx writes it where it is shown.
     - A field may not have the name of a root; `DECLARATION` at load. To measure first whether
       adx refuses this today. Measured on 390fe26: it does, for a root from envDir and a marker
