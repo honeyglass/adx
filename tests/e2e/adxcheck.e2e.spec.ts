@@ -131,7 +131,8 @@ test('run refuses one issue per broken rule, with the call in its message, and r
     [answer.kind, answer.issues?.map(i => [i.code, i.command])],
     ['fix', [['RULE_NOT_MET', 'adxcheck run -- node tests/fixtures/leaky.program.ts']]],
   );
-  assert.match(answer.issues?.[0]?.message ?? '', /^Dry runs: hello save --json \{\} --dry-run /);
+  // the call stands quoted as adx quotes a command, so it runs as shown
+  assert.match(answer.issues?.[0]?.message ?? '', /^Dry runs: hello save --json '\{\}' --dry-run /);
 });
 
 test('run exits 0 when every probed rule is met', async t => {

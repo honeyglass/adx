@@ -20,10 +20,13 @@ import {
   kitMark,
   noFakeLead,
   NOTHING_CHANGED,
+  quoted,
   refusedWith,
   schemaFailed,
+  shows,
   wordsOf,
 } from '../core/index.ts';
+import { lineOf } from '../steps/index.ts';
 import { answerIn, Facts, keysIn, Overview, resultOf, Started } from './answer.schema.ts';
 import type { Answer } from './answer.schema.ts';
 import type { Asked, Called, Caller, Session } from './caller.ts';
@@ -210,9 +213,9 @@ export class Probing {
     return this.#caller.watched;
   }
 
-  /** @returns the call as an agent would type it, the tool's name first */
+  /** @returns the call as an agent would type it, the tool's name first, quoted as adx quotes */
   line(called: Asked) {
-    return this.wordsOf(called).join(' ');
+    return lineOf(this.wordsOf(called));
   }
 
   /** @returns the words of the call, the tool's name first */
@@ -237,7 +240,8 @@ export class Probing {
 
   // A step without needs runs as it stands; any other named command adx must at least know.
   async #namedFindings(session: Session, called: Called, command: string, runs: boolean) {
-    const said = `${this.line(called)} names ${command}`;
+    // a line the tool wrote, which shows as it is, or else stands quoted as one text
+    const said = `${this.line(called)} names ${shows(command) ? command : quoted(command)}`;
     const words = wordsOf(command);
     if (words === undefined) return [`${said}, which is no plain call of one program`];
     const [program, ...argv] = words;
@@ -297,7 +301,7 @@ function refusedOf(calls: readonly Called[]) {
     const { answer } = answerIn(called.out);
     return called.exit === 0 && answer?.ok === true
       ? []
-      : [`${called.argv.join(' ')}: ${firstOf(answer)}`];
+      : [`${lineOf(called.argv)}: ${firstOf(answer)}`];
   });
 }
 

@@ -56,7 +56,7 @@ export declare class Probing {
     raised(): Set<string>;
     /** Which folders a call's `changed` covers. */
     get watched(): string;
-    /** @returns the call as an agent would type it, the tool's name first */
+    /** @returns the call as an agent would type it, the tool's name first, quoted as adx quotes */
     line(called: Asked): string;
     /** @returns the words of the call, the tool's name first */
     wordsOf(called: Asked): string[];

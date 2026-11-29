@@ -14,7 +14,8 @@
  *
  * @example const known = await probing.known();
  */
-import { ADX_CODES, factsOf, kitMark, noFakeLead, NOTHING_CHANGED, refusedWith, schemaFailed, wordsOf, } from "../core/index.js";
+import { ADX_CODES, factsOf, kitMark, noFakeLead, NOTHING_CHANGED, quoted, refusedWith, schemaFailed, shows, wordsOf, } from "../core/index.js";
+import { lineOf } from "../steps/index.js";
 import { answerIn, Facts, keysIn, Overview, resultOf, Started } from "./answer.schema.js";
 /** adx's own codes, so the codes `schema` lists beside them are the tool's. */
 const ADX_NAMES = new Set(ADX_CODES.map(made => factsOf(made).code));
@@ -156,9 +157,9 @@ export class Probing {
     get watched() {
         return this.#caller.watched;
     }
-    /** @returns the call as an agent would type it, the tool's name first */
+    /** @returns the call as an agent would type it, the tool's name first, quoted as adx quotes */
     line(called) {
-        return this.wordsOf(called).join(' ');
+        return lineOf(this.wordsOf(called));
     }
     /** @returns the words of the call, the tool's name first */
     wordsOf(called) {
@@ -177,7 +178,8 @@ export class Probing {
     }
     // A step without needs runs as it stands; any other named command adx must at least know.
     async #namedFindings(session, called, command, runs) {
-        const said = `${this.line(called)} names ${command}`;
+        // a line the tool wrote, which shows as it is, or else stands quoted as one text
+        const said = `${this.line(called)} names ${shows(command) ? command : quoted(command)}`;
         const words = wordsOf(command);
         if (words === undefined)
             return [`${said}, which is no plain call of one program`];
@@ -239,7 +241,7 @@ function refusedOf(calls) {
         const { answer } = answerIn(called.out);
         return called.exit === 0 && answer?.ok === true
             ? []
-            : [`${called.argv.join(' ')}: ${firstOf(answer)}`];
+            : [`${lineOf(called.argv)}: ${firstOf(answer)}`];
     });
 }
 /** @returns the first issue of an answer, or what stands in place of one */

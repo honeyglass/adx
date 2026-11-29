@@ -14,7 +14,7 @@
  *
  * @example for (const probe of PROBES) findings.push(...(await probe.findings(probing, known)));
  */
-import { largeness } from '../core/index.ts';
+import { largeness, saidPart } from '../core/index.ts';
 import { byteLength } from '../node/index.ts';
 import { answerIn } from './answer.schema.ts';
 import type { Called } from './caller.ts';
@@ -307,9 +307,10 @@ async function exits(probing: Probing) {
     .flatMap(called => {
       const { answer } = answerIn(called.out);
       const line = probing.line(called);
-      if (called.exit === null) return [`${line} did not end in time`];
+      // what the tool wrote to stderr stands quoted, as adx quotes the other side (decision 100)
+      if (called.exit === null) return [`${line} did not end in time${saidPart(called.err, [])}`];
       if (called.exit === 2)
-        return [`${line} broke: ${firstOf(answer)}\n${called.err.split('\n')[0]}`];
+        return [`${line} broke: ${firstOf(answer)}${saidPart(called.err, [])}`];
       if (answer === undefined) return [];
       const expected = answer.ok ? 0 : answer.kind === 'bug' ? 2 : 1;
       return called.exit === expected
