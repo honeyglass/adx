@@ -27,8 +27,9 @@ export declare const tree: (root: Root, rel: string) => Tree;
  * @param root - the root of the folder
  * @param folder - the folder, relative to the root
  * @param suffix - the end of every name listed, such as `.json`
- * @returns each file directly in the folder whose name ends in the suffix, by name, with its stem;
- * none when the folder is not there
+ * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
+ * name, with its stem; none when the folder is not there
+ * @throws a refusal NOT_A_FOLDER when anything else stands at the folder's place
  */
 export declare function listed(root: Root, folder: string, suffix: string): (Handle & {
     stem: string;

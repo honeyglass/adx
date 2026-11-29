@@ -142,7 +142,7 @@ class Staging implements Writer {
       this.#staged.push({ ...to, bytes, mode: options.mode ?? FILE_MODE });
       return { ...written, replaces: false };
     }
-    if (this.#mayReplace() === false) throw this.#taken(to.rel);
+    if (this.#mayReplace() === false) throw this.#taken(to.rel, to.entry);
     const mode =
       options.mode ?? (to.entry === 'file' ? checked(() => disk.mode(to.path)) : FILE_MODE);
     this.#staged.push({ ...to, bytes, mode });
@@ -186,11 +186,13 @@ class Staging implements Writer {
     return replace === 'always' || (replace === undefined && replacing);
   }
 
-  // The command with --replace --dry-run shows what the replace would lose (decision 31).
-  #taken(rel: string) {
+  // The command with --replace --dry-run shows what the replace would lose (decision 31). A link
+  // at the target is taken as a file is, wherever it leads, and a replace replaces the link.
+  #taken(rel: string, entry: 'file' | 'link') {
     const takes = this.#call.replace === undefined;
     const hint = takes ? `add --replace to overwrite ${rel}` : 'pick another name';
-    const issue = withHint(alreadyExists.issue(`${shown(rel)} exists and holds other bytes`), hint);
+    const stands = entry === 'link' ? 'is a link' : 'exists and holds other bytes';
+    const issue = withHint(alreadyExists.issue(`${shown(rel)} ${stands}`), hint);
     return refusedWith([takes ? issue.command(this.#call.retry()) : issue], NOTHING_CHANGED);
   }
 

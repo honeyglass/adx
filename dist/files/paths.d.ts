@@ -1,19 +1,19 @@
 import { Issue } from '../core/index.ts';
 import type { Entry, Root } from '../core/index.ts';
-/** `real` is undefined when nothing stands at the path. */
+/** `path` is undefined when nothing stands there; it lies in the real folder, its end not followed. */
 export type Found = {
     rel: string;
-    real: string;
+    path: string;
     entry: Entry;
 } | {
     rel: string;
-    real: undefined;
+    path: undefined;
 };
-/** `folders` are the folders the write makes first, from the top down. */
+/** `entry` is what the write replaces; `folders` the folders it makes first, from the top down. */
 export type Target = {
     rel: string;
     path: string;
-    entry: Entry | undefined;
+    entry: 'file' | 'link' | undefined;
     folders: string[];
 };
 /**
@@ -37,6 +37,18 @@ export declare function target(root: Root, rel: string): Target | Issue;
  * @returns the issue of the path, or undefined when it names what the field takes
  */
 export declare function kindIssue(root: Root, rel: string, kind: 'in' | 'out' | 'dir'): Issue<string> | undefined;
+/**
+ * @param rel - the path as the caller or the author wrote it
+ * @param entry - what stands there instead of a regular file
+ * @returns NOT_A_FILE, its message naming what stands there
+ */
+export declare const noFile: (rel: string, entry: Entry) => Issue<never>;
+/**
+ * @param rel - the path as the caller or the author wrote it
+ * @param entry - what stands there instead of a folder
+ * @returns NOT_A_FOLDER, its message naming what stands there
+ */
+export declare const noFolder: (rel: string, entry: Entry) => Issue<never>;
 /**
  * @param at - what a function of this file answered
  * @returns the result

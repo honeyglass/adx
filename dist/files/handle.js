@@ -3,19 +3,20 @@
  *
  * Handle, handle: a file of a root, from root.file(), from a path of the input, or from a walk.
  * Tree, tree: a folder of a root, from a path of the input.
- * listed: the files of one folder of a root whose names end in a suffix, for root.list().
+ * listed: the entries of one folder of a root whose names end in a suffix, for root.list().
  * readBytes, textOf: the bytes of a file, at most a limit, and their text, for a read and for
  * files.update.
  *
  * A handle holds its root and its path, and finds the file only when it is used, inside the call
  * that runs. Every read takes a limit: a file past it is refused, never cut, since a cut text
- * written back by files.update would lose the rest. A walk and a list follow no link.
+ * written back by files.update would lose the rest. No read, walk or list follows a link: a list
+ * names every entry, whatever it is, and a read of one that is no regular file is refused.
  *
  * @example const text = await home.file('notes.txt').text(4096);
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, fileNotFound, inputTooLarge, notAFile, NOTHING_CHANGED, refusedOf, refusedWith, shownAs, storedInvalid, unlisted, } from "../core/index.js";
-import { cleaned, found, openedOrThrown } from "./paths.js";
+import { aboutFile, fileNotFound, inputTooLarge, NOTHING_CHANGED, refusedOf, refusedWith, shownAs, storedInvalid, unlisted, } from "../core/index.js";
+import { cleaned, found, noFile, noFolder, openedOrThrown } from "./paths.js";
 import { located } from "./located.js";
 export class Handle {
     root;
@@ -30,7 +31,7 @@ export class Handle {
     /** A file stands there; a folder, or nothing, is no file. */
     get exists() {
         const at = openedOrThrown(found(this.root, this.rel));
-        return at.real !== undefined && at.entry === 'file';
+        return at.path !== undefined && at.entry === 'file';
     }
     async bytes(limit) {
         return readBytes(this, limit);
@@ -72,9 +73,9 @@ export class Tree {
     }
     async *walk(suffix = '') {
         const at = openedOrThrown(found(this.root, this.rel));
-        if (at.real === undefined)
+        if (at.path === undefined)
             return;
-        yield* walked(this.root, at.rel, at.real, suffix);
+        yield* walked(this.root, at.rel, at.path, suffix);
     }
 }
 /** A handle for a path that leaves its root keeps the path as written, so its issue names it. */
@@ -84,19 +85,20 @@ export const tree = (root, rel) => new Tree(root, rel);
  * @param root - the root of the folder
  * @param folder - the folder, relative to the root
  * @param suffix - the end of every name listed, such as `.json`
- * @returns each file directly in the folder whose name ends in the suffix, by name, with its stem;
- * none when the folder is not there
+ * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
+ * name, with its stem; none when the folder is not there
+ * @throws a refusal NOT_A_FOLDER when anything else stands at the folder's place
  */
 export function listed(root, folder, suffix) {
     const at = openedOrThrown(found(root, folder));
-    if (at.real === undefined || at.entry !== 'folder')
+    if (at.path === undefined)
         return [];
+    if (at.entry !== 'folder')
+        throw refused(noFolder(folder, at.entry));
     const { disk } = located();
-    const real = at.real;
     return disk
-        .names(real)
+        .names(at.path)
         .filter(name => name.endsWith(suffix) && name.length > suffix.length)
-        .filter(name => disk.entry(disk.join(real, name)) === 'file')
         .map(name => {
         const stem = name.slice(0, name.length - suffix.length);
         return Object.assign(handle(root, joined(at.rel, name), 'plain'), { stem });
@@ -112,13 +114,13 @@ export function listed(root, folder, suffix) {
 export function readBytes({ root, rel, kind }, limit) {
     const at = openedOrThrown(found(root, rel));
     const name = shown(rel);
-    if (at.real === undefined)
+    if (at.path === undefined)
         throw refused(fileNotFound.issue(`${name} is not in the root ${root.name}`));
     if (at.entry !== 'file')
-        throw refused(notAFile.issue(`${name} is no file`));
+        throw refused(noFile(rel, at.entry));
     const { disk } = located();
-    const real = at.real;
-    const read = trySync$(() => disk.read(real, limit));
+    const path = at.path;
+    const read = trySync$(() => disk.read(path, limit));
     if (read.error !== null)
         throw refusedOf(read.error, NOTHING_CHANGED);
     if (read.data === undefined)

@@ -1,18 +1,19 @@
 /**
  * Where a path of a root leads, checked where the file is opened: the security boundary of files.
  *
- * Found, found: what a read finds at a path, by its real place inside the root.
+ * Found, found: what a read finds at a path, in a folder whose real place lies inside the root.
  * Target, target: where a write puts a file, and the folders it makes first.
  * kindIssue: the issue of a path of the input that names the wrong kind of entry.
+ * noFile, noFolder: the issue of an entry that is not the kind a use takes, saying what it is.
  * cleaned: a path as adx shows it, relative to its root.
  * openedOrThrown: a result, or its issue thrown as a refusal.
  * checked: a read of the disk, its system error answered as a refusal.
  *
- * A path may open only what lies inside the real folder of its root: the property checked is the
- * real path, every link followed, so `..`, an absolute path and a link out of the root fail
- * alike, whatever their form. A write follows a link at its target only to a file inside the
- * root; any other link the rename replaces, so nothing is written out of the root. A root that is
- * not there yet holds nothing.
+ * A path may open only what lies in a folder inside the real folder of its root: the property
+ * checked is the real path of that folder, its links followed, so `..`, an absolute path and a
+ * folder link out of the root fail alike, whatever their form. The last part of a path is never
+ * followed: a link there is what stands there, for a read and for a write alike, so no read and
+ * no write reaches past it. A root that is not there yet holds nothing.
  *
  * @example const at = openedOrThrown(found(home, 'friends/ada.json'));
  */
@@ -33,11 +34,16 @@ import type { Entry, Root } from '../core/index.ts';
 import { NAME_BYTES } from './limits.ts';
 import { located } from './located.ts';
 
-/** `real` is undefined when nothing stands at the path. */
-export type Found = { rel: string; real: string; entry: Entry } | { rel: string; real: undefined };
+/** `path` is undefined when nothing stands there; it lies in the real folder, its end not followed. */
+export type Found = { rel: string; path: string; entry: Entry } | { rel: string; path: undefined };
 
-/** `folders` are the folders the write makes first, from the top down. */
-export type Target = { rel: string; path: string; entry: Entry | undefined; folders: string[] };
+/** `entry` is what the write replaces; `folders` the folders it makes first, from the top down. */
+export type Target = {
+  rel: string;
+  path: string;
+  entry: 'file' | 'link' | undefined;
+  folders: string[];
+};
 
 /**
  * @param root - the root of the path
@@ -55,10 +61,16 @@ export function found(root: Root, rel: string): Found | Issue {
     const { disk } = located();
     const folder = located().folderOf(root).folder;
     const realRoot = disk.real(folder);
-    const real = realRoot === undefined ? undefined : disk.real(disk.join(folder, at.rel));
-    if (realRoot === undefined || real === undefined) return { ...at, real: undefined };
-    if (disk.within(real, realRoot) === false) return outside(root, rel);
-    return { ...at, real, entry: disk.entry(real) ?? 'other' };
+    const name = parts.at(-1);
+    if (realRoot === undefined) return { ...at, path: undefined };
+    if (name === undefined)
+      return { ...at, path: realRoot, entry: disk.entry(realRoot) ?? 'other' };
+    const parent = disk.real(disk.join(folder, parts.slice(0, -1).join('/')));
+    if (parent === undefined) return { ...at, path: undefined };
+    if (disk.within(parent, realRoot) === false) return outside(root, rel);
+    const path = disk.join(parent, name);
+    const entry = disk.entry(path);
+    return entry === undefined ? { ...at, path: undefined } : { ...at, path, entry };
   });
 }
 
@@ -96,11 +108,7 @@ export function target(root: Root, rel: string): Target | Issue {
     const folders = below(base, parts.slice(depth, -1));
     const path = disk.join(base, parts.slice(depth).join('/'));
     const entry = folders.length === 0 ? disk.entry(path) : undefined;
-    if (entry === 'folder' || entry === 'other') {
-      return notAFile.issue(`${shown(rel)} is a folder, not a file`);
-    }
-    const linked = entry === 'link' ? linkedFile(path, realRoot) : undefined;
-    if (linked !== undefined) return { rel: parts.join('/'), path: linked, entry: 'file', folders };
+    if (entry === 'folder' || entry === 'other') return noFile(rel, entry);
     return { rel: parts.join('/'), path, entry, folders };
   });
 }
@@ -118,12 +126,37 @@ export function kindIssue(root: Root, rel: string, kind: 'in' | 'out' | 'dir') {
   }
   const at = found(root, rel);
   if (at instanceof Issue) return at;
-  const name = shown(rel);
-  if (at.real === undefined) return fileNotFound.issue(`${name} is not in the root ${root.name}`);
-  if (kind === 'dir' && at.entry !== 'folder') return notAFolder.issue(`${name} is no folder`);
-  if (kind === 'in' && at.entry !== 'file') return notAFile.issue(`${name} is no file`);
+  if (at.path === undefined) {
+    return fileNotFound.issue(`${shown(rel)} is not in the root ${root.name}`);
+  }
+  if (kind === 'dir' && at.entry !== 'folder') return noFolder(rel, at.entry);
+  if (kind === 'in' && at.entry !== 'file') return noFile(rel, at.entry);
   return undefined;
 }
+
+/**
+ * @param rel - the path as the caller or the author wrote it
+ * @param entry - what stands there instead of a regular file
+ * @returns NOT_A_FILE, its message naming what stands there
+ */
+export const noFile = (rel: string, entry: Entry) =>
+  notAFile.issue(`${shown(rel)} is ${ENTRIES[entry]}, not a regular file`);
+
+/**
+ * @param rel - the path as the caller or the author wrote it
+ * @param entry - what stands there instead of a folder
+ * @returns NOT_A_FOLDER, its message naming what stands there
+ */
+export const noFolder = (rel: string, entry: Entry) =>
+  notAFolder.issue(`${shown(rel)} is ${ENTRIES[entry]}, not a folder`);
+
+/** What an entry is called in a message; `other` is a pipe, a socket or a device. */
+const ENTRIES: Record<Entry, string> = {
+  file: 'a file',
+  folder: 'a folder',
+  link: 'a link',
+  other: 'a special file',
+};
 
 /**
  * @param at - what a function of this file answered
@@ -186,15 +219,6 @@ function tooLong(rel: string, parts: readonly string[]) {
   const long = parts.find(part => disk.encode(part).length > NAME_BYTES);
   if (long === undefined) return undefined;
   return schemaFailed.issue(`${shown(rel)} holds a name of more than ${NAME_BYTES} bytes`);
-}
-
-// A link inside the root to a file inside it is written through to that file, so the link stays
-// and the file keeps its mode; any other link is replaced by the write.
-function linkedFile(path: string, realRoot: string) {
-  const { disk } = located();
-  const real = disk.real(path);
-  if (real === undefined || disk.within(real, realRoot) === false) return undefined;
-  return disk.entry(real) === 'file' ? real : undefined;
 }
 
 const outside = (root: Root, rel: string) =>

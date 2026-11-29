@@ -110,7 +110,7 @@ class Staging {
             return { ...written, replaces: false };
         }
         if (this.#mayReplace() === false)
-            throw this.#taken(to.rel);
+            throw this.#taken(to.rel, to.entry);
         const mode = options.mode ?? (to.entry === 'file' ? checked(() => disk.mode(to.path)) : FILE_MODE);
         this.#staged.push({ ...to, bytes, mode });
         const before = to.entry === 'file' ? checked(() => changedText(to.path)) : '';
@@ -151,11 +151,13 @@ class Staging {
         const { replace, replacing } = this.#call;
         return replace === 'always' || (replace === undefined && replacing);
     }
-    // The command with --replace --dry-run shows what the replace would lose (decision 31).
-    #taken(rel) {
+    // The command with --replace --dry-run shows what the replace would lose (decision 31). A link
+    // at the target is taken as a file is, wherever it leads, and a replace replaces the link.
+    #taken(rel, entry) {
         const takes = this.#call.replace === undefined;
         const hint = takes ? `add --replace to overwrite ${rel}` : 'pick another name';
-        const issue = withHint(alreadyExists.issue(`${shown(rel)} exists and holds other bytes`), hint);
+        const stands = entry === 'link' ? 'is a link' : 'exists and holds other bytes';
+        const issue = withHint(alreadyExists.issue(`${shown(rel)} ${stands}`), hint);
         return refusedWith([takes ? issue.command(this.#call.retry()) : issue], NOTHING_CHANGED);
     }
     // A refusal of a file the input named stands at its field. Any other error, such as a bug in

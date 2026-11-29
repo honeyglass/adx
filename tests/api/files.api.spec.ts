@@ -424,22 +424,70 @@ test('a stored file past the limit of the tool is STORED_INVALID, for the person
   assert.deepEqual([refused.kind, refused.issues?.[0]?.code], ['ask', 'STORED_INVALID']);
 });
 
-test('a write through a link to a file inside the root writes that file, and the link stays', async t => {
+test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces the link, never what it leads to', async t => {
+  const outside = await folder(t);
+  await writeFile(join(outside, 'kept'), 'kept', { mode: 0o640 });
+  // the file inside holds the bytes of the write, so only a write through the link would pass
+  const leads: [string, string | undefined][] = [
+    ['real.json', '{"name":"ada","lang":"de"}'],
+    ['other.json', 'other'],
+    ['missing.json', undefined],
+    ['ada.json', undefined],
+    [join(outside, 'kept'), undefined],
+  ];
+  for (const [to, bytes] of leads) {
+    const data = await folder(t);
+    await mkdir(join(data, 'friends'));
+    const inside = join(data, 'friends', to);
+    if (bytes !== undefined) await writeFile(inside, bytes, { mode: 0o640 });
+    const link = join(data, 'friends', 'ada.json');
+    await symlink(to, link);
+    const refused = answerIn((await call(data, ...ADA)).out, z.unknown());
+    assert.deepEqual([refused.kind, refused.issues?.[0]?.code], ['fix', 'ALREADY_EXISTS'], to);
+    const dry = answerIn((await call(data, ...ADA, '--replace', '--dry-run')).out, Result);
+    assert.deepEqual([dry.result?.replaces, (await lstat(link)).isSymbolicLink()], [true, true]);
+    assert.equal((await call(data, ...ADA, '--replace')).exit, 0, to);
+    assert.equal((await lstat(link)).isFile(), true);
+    assert.equal(await readFile(link, 'utf8'), '{"name":"ada","lang":"de"}');
+    assert.equal(await modeOf(link), 0o600);
+    if (bytes === undefined) continue;
+    assert.deepEqual([await readFile(inside, 'utf8'), await modeOf(inside)], [bytes, 0o640]);
+  }
+  assert.equal(await readFile(join(outside, 'kept'), 'utf8'), 'kept');
+  assert.equal(await modeOf(join(outside, 'kept')), 0o640);
+});
+
+test('a command that replaces always replaces a link at its target, and leaves what it leads to', async t => {
+  const data = await folder(t);
+  await mkdir(join(data, 'public'));
+  await writeFile(join(data, 'real.txt'), 'real');
+  await symlink('../real.txt', join(data, 'public', 'names.txt'));
+  const ran = await call(
+    data,
+    'export',
+    '--file',
+    'public/names.txt',
+    '--json',
+    '{"names":["ada"]}',
+  );
+  assert.equal(ran.exit, 0);
+  assert.equal((await lstat(join(data, 'public', 'names.txt'))).isFile(), true);
+  assert.equal(await readFile(join(data, 'real.txt'), 'utf8'), 'real');
+});
+
+test('an update at a link is NOT_A_FILE, and the link and what it leads to stay', async t => {
   const data = await folder(t);
   await mkdir(join(data, 'friends'));
   const real = join(data, 'friends', 'real.json');
-  await writeFile(real, '{"name":"ada","lang":"de"}', { mode: 0o640 });
+  await writeFile(real, '{"name":"ada","lang":"de"}');
   await symlink('real.json', join(data, 'friends', 'ada.json'));
-  const edited = await call(data, 'friends', 'edit', '--name', 'ada', '--lang', 'en');
-  assert.equal(edited.exit, 0);
-  assert.equal((await lstat(join(data, 'friends', 'ada.json'))).isSymbolicLink(), true);
-  assert.equal(await readFile(real, 'utf8'), '{"name":"ada","lang":"en"}');
-  assert.equal(await modeOf(real), 0o640);
-  const same = answerIn(
-    (await call(data, 'friends', 'add', '--name', 'ada', '--lang', 'en')).out,
-    Result,
+  const edited = answerIn(
+    (await call(data, 'friends', 'edit', '--name', 'ada', '--lang', 'en')).out,
+    z.unknown(),
   );
-  assert.equal(same.result?.unchanged, true);
+  assert.deepEqual([edited.kind, edited.issues?.[0]?.code], ['fix', 'NOT_A_FILE']);
+  assert.equal((await lstat(join(data, 'friends', 'ada.json'))).isSymbolicLink(), true);
+  assert.equal(await readFile(real, 'utf8'), '{"name":"ada","lang":"de"}');
 });
 
 test('invoke takes the seed, the variables and replace', async () => {
