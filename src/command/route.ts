@@ -29,11 +29,14 @@ import type { Runner } from './runner.ts';
 import { isTable } from './table.ts';
 import type { Table } from './table.ts';
 
-/** `folders` holds the folder each root option of the call gave, by its root. */
+/**
+ * `folders` holds the folder each root option of the call gave, by its root; a refusal holds
+ * none when such an option came twice or without a value, since the call then names no folder.
+ */
 export type Routed =
   | { found: 'command'; runner: Runner; rest: readonly Token[]; before: Issue[] }
   | { found: 'group'; words: string[]; table: Table; folders: Record<string, string> }
-  | { found: 'nothing'; issues: Issue[]; folders: Record<string, string> };
+  | { found: 'nothing'; issues: Issue[]; folders: Record<string, string> | undefined };
 
 /** Two spaces between the longest command and what it does. */
 const GAP = 2;
@@ -73,8 +76,11 @@ export function route(
       return { found: 'command', runner, rest, before: before.map(beforeCommand) };
     }
     if (entry === undefined || isTable(entry) === false) {
-      const issues = [...before.map(beforeCommand), unknownWord(tool, words, token.value)];
-      return { found: 'nothing', issues, folders: foldersOf(rootFolders(tokens, roots, tool)) };
+      const read = rootFolders(tokens, roots, tool);
+      // At the tool alone, whose answer reads the folder, a root option that names none is wrong.
+      const own = words.length === 0 ? read.issues : [];
+      const issues = [...before.map(beforeCommand), unknownWord(tool, words, token.value), ...own];
+      return { found: 'nothing', issues, folders: foldersOf(read) };
     }
     words.push(token.value);
     table = entry;
@@ -137,7 +143,7 @@ function alone(table: Table, before: readonly Before[], read: RootsRead) {
   const others = before.filter(one => one.rooted === false).map(withoutCommand);
   const issues = [...read.issues, ...others];
   if (issues.length > 0) return { found: 'nothing' as const, issues, folders: foldersOf(read) };
-  return { found: 'group' as const, words: [], table, folders: foldersOf(read) };
+  return { found: 'group' as const, words: [], table, folders: foldersOf(read) ?? {} };
 }
 
 type RootsRead = ReturnType<typeof argumentsOf>;
@@ -155,9 +161,9 @@ function rootFolders(tokens: readonly Token[], roots: readonly string[], tool: s
 }
 
 // An option given twice or without a value names no folder the call could carry.
-const foldersOf = (read: RootsRead): Record<string, string> =>
+const foldersOf = (read: RootsRead): Record<string, string> | undefined =>
   read.issues.length > 0
-    ? {}
+    ? undefined
     : Object.fromEntries(Object.entries(read.adx).map(([name, folder]) => [name, `${folder}`]));
 
 const rawOf = (token: Before['token']) => (token.kind === 'option' ? token.rawName : '--');

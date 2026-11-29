@@ -95,19 +95,38 @@ async function answered(
     return startedIn(shell, around, routed.folders);
   }
   if (routed.found === 'group') return listed(routed.table, [shell.name, ...routed.words]);
-  const moved = new Located(shell, around, routed.folders).moved();
-  const [first, ...rest] = routed.issues.map(issue => inFolders(issue, shell.name, moved));
+  const [first, ...rest] = inFolders(shell, around, routed.issues, routed.folders);
   return refused([first, ...rest]);
 }
 
 // The answer of the tool alone depends on the folder, so a step to it keeps each folder the call
-// moved, by option or by variable, as every step does (decisions 13 and 98). A group answers the
-// same in every folder and refuses the option, so a step to it names none.
-function inFolders(issue: Issue, tool: string, moved: readonly Moved[]) {
+// moved, by option or by variable, as every step does (decisions 13 and 98). A folder is checked
+// first, as the tool alone and every command check it: one that is not there stands in the answer
+// as ROOT_NOT_FOUND, and when a folder failed, or a root option named none, the step names no
+// command, so no call lands in another folder. A group answers the same in every folder and
+// refuses the option, so a step to it names none and its folders are not read.
+function inFolders(
+  shell: Shell,
+  around: Surroundings,
+  issues: readonly Issue[],
+  folders: Readonly<Record<string, string>> | undefined,
+) {
+  if (issues.some(issue => namesAlone(issue, shell.name)) === false) return issues;
+  const roots = folders === undefined ? undefined : new Located(shell, around, folders);
+  const failed = roots?.issues() ?? [];
+  const moved = roots !== undefined && failed.length === 0 ? roots.moved() : undefined;
+  return [...issues.map(issue => inMoved(issue, shell.name, moved)), ...failed];
+}
+
+const namesAlone = (issue: Issue, tool: string) => stepOf(issue)?.command === tool;
+
+function inMoved(issue: Issue, tool: string, moved: readonly Moved[] | undefined) {
   const step = stepOf(issue);
-  if (step?.command !== tool || moved.length === 0) return issue;
-  const folders = moved.flatMap(({ option, folder }) => optionWords(option, folder));
-  return issue.command({ does: step.does, command: lineOf([tool, ...folders]) });
+  if (step === undefined || namesAlone(issue, tool) === false) return issue;
+  if (moved === undefined) return issue.command({ does: step.does });
+  if (moved.length === 0) return issue;
+  const words = moved.flatMap(({ option, folder }) => optionWords(option, folder));
+  return issue.command({ does: step.does, command: lineOf([tool, ...words]) });
 }
 
 // Help, --fields alone and a mistake in the arguments end the call before its handler.

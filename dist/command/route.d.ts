@@ -2,7 +2,10 @@ import type { Issue, Token } from '../core/index.ts';
 import type { Answered } from './answered.ts';
 import type { Runner } from './runner.ts';
 import type { Table } from './table.ts';
-/** `folders` holds the folder each root option of the call gave, by its root. */
+/**
+ * `folders` holds the folder each root option of the call gave, by its root; a refusal holds
+ * none when such an option came twice or without a value, since the call then names no folder.
+ */
 export type Routed = {
     found: 'command';
     runner: Runner;
@@ -16,7 +19,7 @@ export type Routed = {
 } | {
     found: 'nothing';
     issues: Issue[];
-    folders: Record<string, string>;
+    folders: Record<string, string> | undefined;
 };
 /**
  * @param root - the command table of the tool

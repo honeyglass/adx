@@ -684,30 +684,73 @@ const loneIssues = async (argv: string[], env: Record<string, string> = {}) => {
 
 test('a step to the tool alone keeps the folder the call moved, by option or by variable', async t => {
   const data = await folder(t);
-  const named = async (argv: string[], env: Record<string, string> = {}) => {
-    const ran = await run(lone, argv, { env });
-    const answer = answerIn(ran.out, z.unknown());
-    return [ran.exit, answer.issues?.map(i => [i.code, i.path, i.command])];
-  };
   // The answer of the tool alone depends on the folder, so its step keeps the folder.
   const alone = `hello --home ${data}`;
-  assert.deepEqual(await named(['paint', '--home', data]), [
+  const paint = ['UNKNOWN_COMMAND', undefined, 'hello has no command paint'];
+  const needs = (option: string) => [
+    'OPTION_BEFORE_COMMAND',
+    option,
+    `--${option} needs a command, and hello names none`,
+  ];
+  assert.deepEqual(await loneIssues(['paint', '--home', data]), [1, [[...paint, alone]]]);
+  assert.deepEqual(await loneIssues(['--home', data, '--color']), [
     1,
-    [['UNKNOWN_COMMAND', undefined, alone]],
+    [[...needs('color'), alone]],
   ]);
-  assert.deepEqual(await named(['--home', data, '--color']), [
-    1,
-    [['OPTION_BEFORE_COMMAND', 'color', alone]],
-  ]);
-  assert.deepEqual(await named(['--home', data, '--help']), [
-    1,
-    [['OPTION_BEFORE_COMMAND', 'help', alone]],
-  ]);
-  assert.deepEqual(await named(['paint'], { HELLO_HOME: data }), [
-    1,
-    [['UNKNOWN_COMMAND', undefined, alone]],
-  ]);
-  assert.deepEqual(await named(['paint']), [1, [['UNKNOWN_COMMAND', undefined, 'hello']]]);
+  assert.deepEqual(await loneIssues(['--home', data, '--help']), [1, [[...needs('help'), alone]]]);
+  assert.deepEqual(await loneIssues(['paint'], { HELLO_HOME: data }), [1, [[...paint, alone]]]);
+  assert.deepEqual(await loneIssues(['paint']), [1, [[...paint, 'hello']]]);
+});
+
+test('a folder that fails is refused beside the mistake, and the step to the tool alone names no command', async t => {
+  const data = await folder(t);
+  const paint = ['UNKNOWN_COMMAND', undefined, 'hello has no command paint', undefined];
+  const missing = (message: string) => ['ROOT_NOT_FOUND', undefined, message, undefined];
+  const nope = join(data, 'nope');
+  const cases: [string[], Record<string, string>, unknown[][]][] = [
+    [
+      ['paint', '--home', nope],
+      {},
+      [paint, missing(`--home names ${nope}, and no folder is there`)],
+    ],
+    [
+      ['paint', '--home', 'relative'],
+      {},
+      [paint, missing('--home names relative, no absolute path')],
+    ],
+    [['paint', '--home='], {}, [paint, missing('--home names "", no absolute path')]],
+    [
+      ['paint'],
+      { HELLO_HOME: nope },
+      [paint, missing(`HELLO_HOME names ${nope}, and no folder is there`)],
+    ],
+    [
+      ['--home', nope, '--color'],
+      {},
+      [
+        [
+          'OPTION_BEFORE_COMMAND',
+          'color',
+          '--color needs a command, and hello names none',
+          undefined,
+        ],
+        missing(`--home names ${nope}, and no folder is there`),
+      ],
+    ],
+    [
+      ['paint', '--home', data, '--home', nope],
+      {},
+      [paint, ['REPEATED_OPTION', 'home', '--home came twice', undefined]],
+    ],
+    [
+      ['paint', '--home'],
+      {},
+      [paint, ['MISSING_VALUE', 'home', '--home came without a value', undefined]],
+    ],
+  ];
+  for (const [argv, env, issues] of cases) {
+    assert.deepEqual(await loneIssues(argv, env), [1, issues], argv.join(' '));
+  }
 });
 
 test('--version refuses the option of a root as changing nothing, and names --version alone', async t => {

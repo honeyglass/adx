@@ -56,8 +56,11 @@ export function route(root, tokens, tool, roots) {
             return { found: 'command', runner, rest, before: before.map(beforeCommand) };
         }
         if (entry === undefined || isTable(entry) === false) {
-            const issues = [...before.map(beforeCommand), unknownWord(tool, words, token.value)];
-            return { found: 'nothing', issues, folders: foldersOf(rootFolders(tokens, roots, tool)) };
+            const read = rootFolders(tokens, roots, tool);
+            // At the tool alone, whose answer reads the folder, a root option that names none is wrong.
+            const own = words.length === 0 ? read.issues : [];
+            const issues = [...before.map(beforeCommand), unknownWord(tool, words, token.value), ...own];
+            return { found: 'nothing', issues, folders: foldersOf(read) };
         }
         words.push(token.value);
         table = entry;
@@ -103,7 +106,7 @@ function alone(table, before, read) {
     const issues = [...read.issues, ...others];
     if (issues.length > 0)
         return { found: 'nothing', issues, folders: foldersOf(read) };
-    return { found: 'group', words: [], table, folders: foldersOf(read) };
+    return { found: 'group', words: [], table, folders: foldersOf(read) ?? {} };
 }
 // Every option of a root in the call, with the word it took, read as a command reads them.
 function rootFolders(tokens, roots, tool) {
@@ -114,7 +117,7 @@ function rootFolders(tokens, roots, tool) {
 }
 // An option given twice or without a value names no folder the call could carry.
 const foldersOf = (read) => read.issues.length > 0
-    ? {}
+    ? undefined
     : Object.fromEntries(Object.entries(read.adx).map(([name, folder]) => [name, `${folder}`]));
 const rawOf = (token) => (token.kind === 'option' ? token.rawName : '--');
 const pathOf = (token) => (token.kind === 'option' ? token.name : '--');
