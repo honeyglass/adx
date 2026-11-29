@@ -111,11 +111,22 @@ const pin = read({
   run: (_, { refuse }) => refuse(noFormal.at(['label', 1], 'the second label is taken')),
 });
 
+// A list whose items go in through --json, and an enum below a field.
+const sort = read({
+  does: 'sorts notes',
+  input: z.object({
+    keys: z.array(z.union([z.string(), z.number()])),
+    pair: z.object({ tone: z.enum(['calm', 'glad']) }).optional(),
+  }),
+  values: { keys: () => [{ value: 'bug' }, { value: 'docs' }] },
+  run: input => input,
+});
+
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
   does: 'greets people',
-  commands: { greet, tag, visit, wave, leave, dialect, pin, friends: { add } },
+  commands: { greet, tag, visit, wave, leave, dialect, pin, sort, friends: { add } },
   hints: [
     hint(noShout, () => greet.step()),
     hint(noWhisper, () => greet.step()),
@@ -340,6 +351,15 @@ test('an issue below a field with a source names no call that lists the field, a
   assert.deepEqual(await issuesOf(hello, 'tag', '--label', 'bug', '--label', 'x'), [
     ['NOT_IN_LIST', 'label.1', 'hello tag --label'],
   ]);
+  // a field of --json has no option, so no call lists its values, at an item or at the field
+  assert.deepEqual(await issuesOf(hello, 'sort', '--json', '{"keys":["bug","x"]}'), [
+    ['NOT_IN_LIST', 'keys.1', undefined],
+  ]);
+  // an enum below a field is no list of the field: the schema refuses it as SCHEMA, at its place
+  assert.deepEqual(
+    await issuesOf(hello, 'sort', '--json', '{"keys":["bug"],"pair":{"tone":"sad"}}'),
+    [['SCHEMA', 'pair.tone', 'hello schema sort']],
+  );
 });
 
 test('fresh lists the names already taken, and refuses none of them', async () => {
