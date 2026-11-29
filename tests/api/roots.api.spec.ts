@@ -666,3 +666,30 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
     assert.deepEqual([refused.exit, refused.issues?.map(issue => issue.code)], [1, codes]);
   }
 });
+
+// A tool with a root and a group, without first steps of its own.
+const lone = tool({
+  name: 'hello',
+  version: '0.1.0',
+  does: 'greets people',
+  roots: [home],
+  commands: { friends: { count: read({ does: 'counts the friends', run: () => ({}) }) } },
+});
+
+const loneIssues = async (argv: string[], env: Record<string, string> = {}) => {
+  const ran = await run(lone, argv, { env });
+  const answer = answerIn(ran.out, z.unknown());
+  return [ran.exit, answer.issues?.map(i => [i.code, i.path, i.message, i.command])];
+};
+
+test('--version refuses the option of a root as changing nothing, and names --version alone', async t => {
+  const data = await folder(t);
+  const unchanged = [
+    'UNKNOWN_OPTION',
+    'home',
+    `--home changes nothing here: hello --version answers the same in every folder, so leave it out (its value was ${data})`,
+    'hello --version',
+  ];
+  assert.deepEqual(await loneIssues(['--home', data, '--version']), [1, [unchanged]]);
+  assert.deepEqual(await loneIssues(['--version', `--home=${data}`]), [1, [unchanged]]);
+});

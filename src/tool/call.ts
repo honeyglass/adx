@@ -33,7 +33,7 @@ import { started } from './start.ts';
 import { textOf } from './text.ts';
 import { through } from './through.ts';
 import type { Shell } from './tool.ts';
-import { namesVersion, versionAnswer } from './version.ts';
+import { besideVersion, namesVersion, versionAnswer } from './version.ts';
 
 /**
  * @param shell - what the call reads of the tool
@@ -82,13 +82,11 @@ async function answered(
   if ('issues' in read) return refused(read.issues);
   const { tokens } = read;
   if (namesVersion(tokens)) return versionAnswer(shell);
+  const roots = movable(rootOptions(shell.roots)).map(({ name }) => name);
+  const [beside, ...besides] = besideVersion(shell.name, tokens, roots);
+  if (beside !== undefined) return refused([beside, ...besides]);
   if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
-  const routed = route(
-    shell.commands,
-    tokens,
-    shell.name,
-    movable(rootOptions(shell.roots)).map(({ name }) => name),
-  );
+  const routed = route(shell.commands, tokens, shell.name, roots);
   if (routed.found === 'command') return commandAnswered(shell, routed, around);
   if (routed.found === 'group' && routed.words.length === 0) {
     return startedIn(shell, around, routed.folders);

@@ -21,7 +21,7 @@ import { setupIssues } from "./setup.js";
 import { started } from "./start.js";
 import { textOf } from "./text.js";
 import { through } from "./through.js";
-import { namesVersion, versionAnswer } from "./version.js";
+import { besideVersion, namesVersion, versionAnswer } from "./version.js";
 /**
  * @param shell - what the call reads of the tool
  * @param around - the tokens of the arguments, and whether stdout is a terminal
@@ -66,9 +66,13 @@ async function answered(shell, around, read) {
     const { tokens } = read;
     if (namesVersion(tokens))
         return versionAnswer(shell);
+    const roots = movable(rootOptions(shell.roots)).map(({ name }) => name);
+    const [beside, ...besides] = besideVersion(shell.name, tokens, roots);
+    if (beside !== undefined)
+        return refused([beside, ...besides]);
     if (namesSchema(shell, tokens))
         return schemaAnswer(shell, tokens);
-    const routed = route(shell.commands, tokens, shell.name, movable(rootOptions(shell.roots)).map(({ name }) => name));
+    const routed = route(shell.commands, tokens, shell.name, roots);
     if (routed.found === 'command')
         return commandAnswered(shell, routed, around);
     if (routed.found === 'group' && routed.words.length === 0) {
