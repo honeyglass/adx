@@ -13,7 +13,7 @@
  * and a walk name every entry, whatever it is, and a read of one that is no regular file is
  * refused, so nothing is passed over in silence.
  *
- * @example const text = await home.file('notes.txt').text(4096);
+ * @example const text = await home.file('notes.txt', { at: home, as: 'notes' }).text(4096);
  */
 import { readRefusal, shown, trySync$ } from '@honeyglass/utils/ts';
 import { aboutFile, atField, atRoot, declaration, inputTooLarge, kindOfIssue, NOTHING_CHANGED, Refused, refusedOf, refusedWith, shownAs, storedInvalid, UNKNOWN_STATE, unlisted, } from "../core/index.js";
@@ -147,11 +147,16 @@ export const tree = (root, rel, named) => new Tree(root, rel, named);
  * @param named - where the refusals of each entry stand, and the word for an entry
  * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
  * name, with its stem; none when the folder is not there
- * @throws a refusal at the root, since no field names the folder of a list (decisions 93, 97):
- * NOT_A_FOLDER when anything else stands at the folder's place or on its way, and a system error
+ * @throws a bug refusal, DECLARATION, for a place of the list the allow-list refuses, before the
+ * folder is read; a refusal at the root, since no field names the folder of a list (decisions
+ * 93, 97): NOT_A_FOLDER when anything else stands at the folder's place or on its way, and a
+ * system error
  */
 export function listed(root, folder, suffix, named) {
-    const list = new Placed(root, `the list ${shown(folder)}`, { at: root });
+    const of = `the list ${shown(folder)}`;
+    // The list's own place is checked here, so a list whose entries are never read checks it too.
+    new Placed(root, of, named).allowed();
+    const list = new Placed(root, of, { at: root });
     const read = list.within(() => {
         const at = openedOrThrown(found(root, folder, shown(folder)));
         if (at.path === undefined)
@@ -214,15 +219,13 @@ const tooLarge = (kind, message) => kind === 'in' ? inputTooLarge.issue(message)
 // link to a folder too, which is not entered. A refusal of a folder on the way stands where the
 // folder of the walk stands.
 async function* walked(root, rel, real, suffix, folder) {
-    const entries = folder.within(() => checked(() => {
-        const { disk } = located();
-        return disk.names(real).map(name => {
-            const path = disk.join(real, name);
-            return { name, path, entry: disk.entry(path) };
-        });
-    }));
+    const { disk } = located();
+    const names = folder.within(() => checked(() => disk.names(real)));
     const at = folder.at();
-    for (const { name, path, entry } of entries) {
+    for (const name of names) {
+        const path = disk.join(real, name);
+        // Each entry is looked at when the walk reaches it, so a walk that stops early costs no more.
+        const entry = folder.within(() => checked(() => disk.entry(path)));
         if (entry === 'folder')
             yield* walked(root, joined(rel, name), path, suffix, folder);
         if (entry !== 'folder' && name.endsWith(suffix)) {
@@ -260,7 +263,7 @@ class Placed {
     }
     /** The place is checked before the work, so a wrong one fails whether the work fails or not. */
     within(work) {
-        this.#allowed();
+        this.allowed();
         const { data, error } = trySync$(work);
         if (error === null)
             return data;
@@ -281,8 +284,12 @@ class Placed {
             return error;
         return refusedWith([first, ...rest], readRefusal(error.message)?.state ?? NOTHING_CHANGED, error);
     }
-    // An allow-list (decision 93): the file's own root, or a top field of the command that runs.
-    #allowed() {
+    /**
+     * An allow-list (decision 93): the file's own root, or a top field of the command that runs.
+     *
+     * @throws a bug refusal, DECLARATION, for any other place
+     */
+    allowed() {
         const at = this.#at;
         if (at === undefined)
             return;

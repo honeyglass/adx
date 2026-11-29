@@ -131,13 +131,10 @@ root('bad13', envDir('HELLO_HOME'), { does: 'x', option: false });
 // @ts-expect-error a root says what it holds
 root('bad14', envDir('HELLO_HOME'));
 const kept = root('kept', envDir('KEPT_HOME'), { does: 'holds the notes' });
-const other = root('other', envDir('OTHER_HOME'), { does: 'holds other notes' });
 // @ts-expect-error a file names its field or its root, and its word
 kept.file('a.txt');
 // @ts-expect-error a file names its word
 kept.file('a.txt', { at: 'name' });
-// @ts-expect-error a file of one root does not stand at another root
-kept.file('a.txt', { at: other, as: 'note' });
 // @ts-expect-error a list names the place and the word of its entries
 kept.list('notes', '.md');
 // @ts-expect-error a path field names its file

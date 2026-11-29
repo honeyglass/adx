@@ -278,12 +278,10 @@ test('in the test kit a root at an absolute place of its own lies in the scratch
     does: 'holds the files of the test',
   });
   const dotted = root('home', envDir('DOTTED_HOME'), { does: 'holds the files of the test' });
-  // a list of roots of several names is a list of plain roots, whose `at` takes any root
-  const climbs: [string, Root][] = [
+  for (const [name, made] of [
     ['kit', climbing],
     ['./../../adx-climbed', dotted],
-  ];
-  for (const [name, made] of climbs) {
+  ] as const) {
     const climb = effect({
       does: 'climbs',
       plan: (_, { files }) => files.write(made.file('note.txt', { at: made, as: 'note' }), 'x'),
@@ -934,7 +932,7 @@ const strayNone = read({
 });
 
 // Each reads cvs/<cv>.json, standing at a place the allow-list refuses, whether the file is there.
-const misplaced = (at: () => string | Root<'home'>) =>
+const misplaced = (at: () => string | Root) =>
   read({
     does: 'reads a CV at a wrong place',
     input: z.object({ cv: z.string() }),
@@ -943,6 +941,39 @@ const misplaced = (at: () => string | Root<'home'>) =>
       text: await cvHome.file(`cvs/${cv}.json`, { at: at(), as: 'CV' }).text(CV_BYTES),
     }),
   });
+
+// Each lists cvs/*.json at a place the allow-list refuses, and reads no entry of the list.
+const miscounted = (at: string | Root) =>
+  read({
+    does: 'counts the CVs at a wrong place',
+    run: async () => ({ n: (await cvHome.list('cvs', '.json', { at, as: 'CV' })).length }),
+  });
+
+const misasked = read({
+  does: 'shows a CV its source offers from a list at a wrong place',
+  input: z.object({ cv: z.string() }),
+  example: { cv: 'ok' },
+  values: {
+    cv: async () =>
+      (await cvHome.list('cvs', '.json', { at: 'cvv', as: 'CV' })).map(f => ({ value: f.stem })),
+  },
+  run: ({ cv }) => ({ cv }),
+});
+
+const cvExport = effect({
+  does: 'writes a CV where the caller names',
+  input: z.object({ out: outFile(cvHome, { as: 'CV' }) }),
+  example: { out: 'cvs/jane.json' },
+  plan: ({ out }, { files }) => files.write(out, '{"name":"x"}'),
+});
+
+const modAt = read({
+  does: 'says whether go.mod is there, at a field with a source',
+  input: z.object({ cv: z.string() }),
+  example: { cv: 'jane' },
+  values: { cv: () => [{ value: 'jane' }] },
+  run: () => ({ exists: module.file('go.mod', { at: 'cv', as: 'module file' }).exists }),
+});
 
 const blankAt = read({
   does: 'reads a CV with a blank at',
@@ -973,12 +1004,15 @@ const cvs = tool({
     'mod-list': modList,
     'mod-path': modPath,
     'mod-none': modNone,
+    'mod-at': modAt,
     'stray-none': strayNone,
     typo: misplaced(() => 'cvv'),
-    // @ts-expect-error a file of the root home does not stand at another root
     elsewhere: misplaced(() => module),
-    // @ts-expect-error nor at a root of no tool
     astray: misplaced(() => stray),
+    'count-typo': miscounted('cvv'),
+    'count-elsewhere': miscounted(module),
+    'ask-typo': misasked,
+    export: cvExport,
     'blank-at': blankAt,
     'blank-as': blankAs,
   },
@@ -1039,6 +1073,24 @@ test('every refusal of a file of root.file() stands at its field, and its messag
     'The CV cvs/x.json goes through cvs, which is a file, not a folder',
   ]);
   assert.deepEqual((await cvIssue(['has', '--cv', 'x'], wall)).slice(0, 2), ['NOT_A_FOLDER', 'cv']);
+  // a system error of the commit too, when the file is written and when its folder is made; the
+  // folder stays empty, so the removal of the scratch folder needs no right in it
+  const shut = await folder(t);
+  await mkdir(join(shut, 'cvs'));
+  await chmod(join(shut, 'cvs'), 0o555);
+  assert.deepEqual((await cvIssue(['save', '--cv', 'x'], shut)).slice(0, 2), [
+    'SYSTEM_REFUSED',
+    'cv',
+  ]);
+  const [code, path, message] = await cvIssue(['save', '--cv', 'sub/x'], shut);
+  assert.deepEqual(
+    [code, path, String(message).startsWith('mkdir of ')],
+    ['SYSTEM_REFUSED', 'cv', true],
+  );
+  assert.deepEqual((await cvIssue(['export', '--out', 'cvs/x.json'], shut)).slice(0, 2), [
+    'SYSTEM_REFUSED',
+    'out',
+  ]);
 });
 
 test('a read of a path field inside the handler stands at the field, and a dir names its word', async t => {
@@ -1199,6 +1251,8 @@ test('a root the call cannot find stands at the root, without its folder, whatev
   assert.deepEqual(await ran(['mod-file']), [...gone, undefined]);
   assert.deepEqual(await ran(['mod-list']), [...gone, undefined]);
   assert.deepEqual(await ran(['mod-path', '--file', 'a.go']), [...gone, undefined]);
+  // a file at a field with a source: no list step of the field attaches
+  assert.deepEqual(await ran(['mod-at', '--cv', 'jane']), [...gone, undefined]);
   // an issue the tool raises at such a root keeps its message without a folder
   assert.deepEqual(await ran(['mod-none']), [
     'NO_MODULE',
@@ -1243,6 +1297,25 @@ test('at stands at the root of the file or a field of the command, else DECLARAT
       [code, path, said],
       ['DECLARATION', undefined, message.replace('ok.json', 'nobody.json')],
     );
+  }
+  // a list checks its place at the call, so a list whose entries are never read checks it too,
+  // with entries, with an empty folder, and through a source asked by an empty option
+  const listed = (where: string) =>
+    `the list cvs of the root home stands at ${where}, which is neither a field of the command nor its root`;
+  const bare = await folder(t);
+  await mkdir(join(bare, 'cvs'));
+  for (const home of [data, bare]) {
+    for (const [argv, message] of [
+      [['count-typo'], listed('the field cvv')],
+      [['count-elsewhere'], listed('the root module')],
+      [['ask-typo', '--cv'], listed('the field cvv')],
+    ] as const) {
+      assert.deepEqual(
+        await cvIssue([...argv], home),
+        ['DECLARATION', undefined, message],
+        argv.join(' '),
+      );
+    }
   }
   assert.deepEqual(await cvIssue(['stray-none'], data), [
     'DECLARATION',

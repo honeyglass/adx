@@ -44,14 +44,13 @@ export interface Dir {
   walk(suffix?: string): AsyncIterable<File>;
 }
 
-/** `N` is the name of the root, so the type checker refuses another root as `at`. */
-export interface Root<N extends string = string> {
-  readonly name: N;
-  file(rel: string, options: { at: string | Root<N>; as: string }): File;
+export interface Root {
+  readonly name: string;
+  file(rel: string, options: { at: string | Root; as: string }): File;
   list(
     folder: string,
     suffix: string,
-    options: { at: string | Root<N>; as: string },
+    options: { at: string | Root; as: string },
   ): Promise<(File & { stem: string })[]>;
 }
 

@@ -55,11 +55,7 @@ const texts = new WeakMap<object, unknown>();
  * over the variable. The option cannot be switched off. `does` is kept as it came: the start
  * checks refuse a root without one (decision 97).
  */
-export function root<N extends string>(
-  name: N,
-  from: RootSource,
-  options: { does: string },
-): Root<N> {
+export function root(name: string, from: RootSource, options: { does: string }): Root {
   const made = new Folder(name);
   // A source no function of adx made has no place; the call refuses it when the root is used.
   const place = places.get(from);
@@ -127,15 +123,15 @@ function named(of: string, root: Root, options: { at: unknown; as: unknown } | u
   throw refusedWith([issue], UNKNOWN_STATE);
 }
 
-class Folder<N extends string = string> implements Root<N> {
-  readonly name: N;
+class Folder implements Root {
+  readonly name: string;
 
-  constructor(name: N) {
+  constructor(name: string) {
     this.name = name;
   }
 
   /** @throws a bug refusal, DECLARATION, for a file without its place or its word (decision 93) */
-  file(rel: string, options: { at: string | Root<N>; as: string }): File {
+  file(rel: string, options: { at: string | Root; as: string }): File {
     return handle(this, rel, 'plain', named(`the file ${shown(rel)}`, this, options));
   }
 
@@ -143,7 +139,7 @@ class Folder<N extends string = string> implements Root<N> {
   async list(
     folder: string,
     suffix: string,
-    options: { at: string | Root<N>; as: string },
+    options: { at: string | Root; as: string },
   ): Promise<(File & { stem: string })[]> {
     return listed(this, folder, suffix, named(`the list ${shown(folder)}`, this, options));
   }

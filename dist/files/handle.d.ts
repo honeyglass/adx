@@ -77,8 +77,10 @@ export declare const tree: (root: Root, rel: string, named: Named) => Tree;
  * @param named - where the refusals of each entry stand, and the word for an entry
  * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
  * name, with its stem; none when the folder is not there
- * @throws a refusal at the root, since no field names the folder of a list (decisions 93, 97):
- * NOT_A_FOLDER when anything else stands at the folder's place or on its way, and a system error
+ * @throws a bug refusal, DECLARATION, for a place of the list the allow-list refuses, before the
+ * folder is read; a refusal at the root, since no field names the folder of a list (decisions
+ * 93, 97): NOT_A_FOLDER when anything else stands at the folder's place or on its way, and a
+ * system error
  */
 export declare function listed(root: Root, folder: string, suffix: string, named: Named): (Handle & {
     stem: string;

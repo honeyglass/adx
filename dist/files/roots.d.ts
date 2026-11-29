@@ -22,9 +22,9 @@ export declare const cwd: RootSource;
  * over the variable. The option cannot be switched off. `does` is kept as it came: the start
  * checks refuse a root without one (decision 97).
  */
-export declare function root<N extends string>(name: N, from: RootSource, options: {
+export declare function root(name: string, from: RootSource, options: {
     does: string;
-}): Root<N>;
+}): Root;
 /** @returns what the root holds, or undefined for a root made without it or not by adx */
 export declare const doesOf: (root: Root) => string | undefined;
 /**
