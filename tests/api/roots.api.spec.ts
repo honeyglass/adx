@@ -585,3 +585,80 @@ test('every command takes --home, and a field named like a root is a DECLARATION
   const ran = answerIn((await run(broken, ['clash', '--work', 'a'])).out, z.unknown());
   assert.equal(codeOf(ran), 'DECLARATION');
 });
+
+test('the tool called alone takes --home; a group alone and schema refuse it as changing nothing', async t => {
+  const count = read({
+    does: 'counts the friends',
+    run: async () => ({ count: (await names()).length }),
+  });
+  const greet = read({ does: 'greets the friends', run: () => ({}) });
+  const friendly = tool({
+    name: 'hello',
+    version: '0.1.0',
+    does: 'greets people',
+    roots: [home],
+    commands: { friends: { count, greet } },
+    start: async () => ((await names()).length === 0 ? [greet.step()] : [count.step()]),
+  });
+  const called = async (argv: string[], env: Record<string, string> = {}) => {
+    const ran = await run(friendly, argv, { env });
+    return { exit: ran.exit, out: ran.out, ...answerIn(ran.out, z.unknown()) };
+  };
+  const empty = await folder(t);
+  const data = await folder(t);
+  await mkdir(join(data, 'friends'));
+  await writeFile(join(data, 'friends/ada.json'), '{}');
+  // The answer of the tool alone depends on the folder; those of a group and of schema do not.
+  const started = await called(['--home', data]);
+  assert.deepEqual(
+    [started.exit, started.next?.map(step => step.command)],
+    [0, [`hello friends count --home ${data}`]],
+  );
+  const fresh = await called(['--home', empty]);
+  assert.equal(fresh.next?.[0]?.command, `hello friends greet --home ${empty}`);
+  for (const argv of [['friends'], ['schema']]) {
+    const there = await called(argv, { HELLO_HOME: data });
+    const here = await called(argv, { HELLO_HOME: empty });
+    assert.equal(there.out, here.out);
+  }
+  for (const [argv, place] of [
+    [['friends', '--home', data], 'hello friends'],
+    [['--home', data, 'friends'], 'hello friends'],
+    [['schema', '--home', data], 'hello schema'],
+  ] as const) {
+    const refused = await called([...argv]);
+    assert.deepEqual(
+      [
+        refused.exit,
+        refused.issues?.map(issue => [issue.code, issue.path, issue.message, issue.command]),
+      ],
+      [
+        1,
+        [
+          [
+            'UNKNOWN_OPTION',
+            'home',
+            `--home changes nothing here: ${place} answers the same in every folder, so leave it out`,
+            place,
+          ],
+        ],
+      ],
+    );
+  }
+  // The folder is the value of --home, never a command word, also before a command.
+  const before = await called(['--home', data, 'friends', 'count']);
+  assert.deepEqual(
+    before.issues?.map(issue => issue.code),
+    ['OPTION_BEFORE_COMMAND'],
+  );
+  const cases: [string[], string[]][] = [
+    [['--home', join(data, 'nope')], ['ROOT_NOT_FOUND']],
+    [['--home'], ['MISSING_VALUE']],
+    [['--home', data, '--home', empty], ['REPEATED_OPTION']],
+    [['--home', data, '--strict'], ['OPTION_BEFORE_COMMAND']],
+  ];
+  for (const [argv, codes] of cases) {
+    const refused = await called(argv);
+    assert.deepEqual([refused.exit, refused.issues?.map(issue => issue.code)], [1, codes]);
+  }
+});

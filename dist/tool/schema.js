@@ -13,11 +13,12 @@
  * input as JSON Schema with what --help shows, and of a list its item, key, outline and page
  * size; `schema <shape>` shows the shape. Each prints the JSON Schema of the same Zod schema adx
  * checks with, so the two never differ. `schema` comes before the command table, and takes no
- * option.
+ * option: it answers the same in every folder, so the option of a root changes nothing here and
+ * is refused as such (decision 98).
  *
  * @example if (namesSchema(tokens)) return schemaAnswer(shell, tokens);
  */
-import { PAGE_SIZE, refused, runnersIn, SHARED_OPTIONS } from "../command/index.js";
+import { PAGE_SIZE, refused, runnersIn, SHARED_OPTIONS, unchangedBy } from "../command/index.js";
 import { ADX_CODES, codesMade, exitOf, factsOf, LARGE_ANSWER, LONG_LIST, STDIN_LIMIT, unknownCommand, unknownOption, } from "../core/index.js";
 import { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES, rootOptions } from "../files/index.js";
 import { ANSWER_BYTES, nameOf, PAUSE_MS, RETRIES, TIMEOUT_MS, variablesOf, } from "../remote/index.js";
@@ -112,7 +113,8 @@ export function schemaAnswer(shell, tokens) {
         does: 'shows every command and its input',
         command: `${shell.name} schema`,
     };
-    const [option, ...more] = optionIssues(tokens, every);
+    const roots = rootOptions(shell.roots).flatMap(({ name, variable }) => variable === undefined ? [] : [name]);
+    const [option, ...more] = optionIssues(tokens, every, roots);
     if (option !== undefined)
         return refused([option, ...more]);
     const name = wordsAfter(tokens).join(' ');
@@ -192,9 +194,15 @@ function commandSchemaOf(runner) {
 const answer = (result) => ({ answer: { ok: true, result } });
 // The words after `schema`, which name a shape or a command.
 const wordsAfter = (tokens) => tokens.flatMap(token => (token.kind === 'positional' ? [token.value] : [])).slice(1);
-const optionIssues = (tokens, every) => tokens
+// `schema` answers the same in every folder, so the option of a root changes nothing here.
+const optionIssues = (tokens, every, roots) => tokens
     .filter(token => token.kind !== 'positional')
-    .map(token => unknownOption.at(pathOf(token), `schema takes no option ${rawOf(token)}`).command(every));
+    .map(token => {
+    const issue = roots.includes(pathOf(token))
+        ? unchangedBy(pathOf(token), rawOf(token), `${every.command}`)
+        : unknownOption.at(pathOf(token), `schema takes no option ${rawOf(token)}`);
+    return issue.command(every);
+});
 const unknownName = (name, every) => unknownCommand
     .issue(`${every.command} knows no ${name}: it shows a command or a shape`)
     .command(every);

@@ -24,7 +24,7 @@ import {
   unknownError,
 } from '../core/index.ts';
 import type { Around, Issue, Ran, Surroundings, Token } from '../core/index.ts';
-import { Located, within } from '../files/index.ts';
+import { Located, rootOptions, within } from '../files/index.ts';
 import { Line } from '../remote/index.ts';
 import { namesSchema, schemaAnswer } from './schema.ts';
 import { setupIssues } from './setup.ts';
@@ -82,9 +82,11 @@ async function answered(
   const { tokens } = read;
   if (namesVersion(tokens)) return versionAnswer(shell);
   if (namesSchema(tokens)) return schemaAnswer(shell, tokens);
-  const routed = route(shell.commands, tokens, shell.name);
+  const routed = route(shell.commands, tokens, shell.name, movable(shell));
   if (routed.found === 'command') return commandAnswered(shell, routed, around);
-  if (routed.found === 'group' && routed.words.length === 0) return startedIn(shell, around);
+  if (routed.found === 'group' && routed.words.length === 0) {
+    return startedIn(shell, around, routed.folders);
+  }
   if (routed.found === 'group') return listed(routed.table, [shell.name, ...routed.words]);
   const [first, ...rest] = routed.issues;
   return refused([first, ...rest]);
@@ -100,10 +102,18 @@ async function commandAnswered(
   return 'answer' in read ? read : through(shell, { runner: routed.runner, ...read }, around);
 }
 
-// The first steps carry a folder the variable moved, as every step does (decision 13). `start`
-// may read a server, as any handler may.
-async function startedIn(shell: Shell, around: Surroundings) {
-  const roots = new Located(shell, around, {});
+// A root from envDir is the one a call can move, by its variable or its option.
+const movable = (shell: Shell) =>
+  rootOptions(shell.roots).flatMap(({ name, variable }) => (variable === undefined ? [] : [name]));
+
+// The first steps carry a folder the variable or the option moved, as every step does (decisions
+// 13 and 98). `start` may read a server, as any handler may.
+async function startedIn(
+  shell: Shell,
+  around: Surroundings,
+  folders: Readonly<Record<string, string>>,
+) {
+  const roots = new Located(shell, around, folders);
   const [missing, ...more] = roots.issues();
   if (missing !== undefined) return refused([missing, ...more]);
   const line = new Line(shell, around);

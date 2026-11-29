@@ -5,13 +5,19 @@
  * or the word the table does not hold.
  * listed: the answer of a group called alone: every command below it.
  * commandsIn: every command below a table, with its words and what it does.
+ * unchangedBy: the refusal of a root's option on a call whose answer no folder changes.
  *
  * Command words come first, options after. An option before the command words is refused, and
- * reading goes on, so the answer also names the mistakes after it.
+ * reading goes on, so the answer also names the mistakes after it. The option of a root takes
+ * the word after it as its value, as on a command, so a folder is never read as a command word.
+ * The tool called alone takes the options of its roots, since its first steps read the folders
+ * (decision 98). A group called alone answers the same in every folder, so such an option
+ * changes nothing there and is refused as unknown (rule 15).
  *
- * @example const routed = route(spec.commands, tokens, spec.name);
+ * @example const routed = route(spec.commands, tokens, spec.name, ['home']);
  */
-import { optionBeforeCommand, unknownCommand } from "../core/index.js";
+import { optionBeforeCommand, unknownCommand, unknownOption } from "../core/index.js";
+import { argumentsOf } from "./argv.js";
 import { runnerOf } from "./command.js";
 import { isTable } from "./table.js";
 /** Two spaces between the longest command and what it does. */
@@ -20,16 +26,26 @@ const GAP = 2;
  * @param root - the command table of the tool
  * @param tokens - every token of the call
  * @param tool - the name of the tool, the first word of every command it names
+ * @param roots - the option of each root a call can move, without its dashes
  * @returns the command with the tokens after it and the issues before it, the group the words
  * end at, or the issues when there is no command; such a list holds at least one
  */
-export function route(root, tokens, tool) {
+export function route(root, tokens, tool, roots) {
     const before = [];
     const words = [];
     let table = root;
+    let valued = false;
     for (const [index, token] of tokens.entries()) {
+        if (valued) {
+            valued = false;
+            continue;
+        }
         if (token.kind !== 'positional') {
-            before.push({ token, place: [tool, ...words].join(' ') });
+            const next = tokens[index + 1];
+            const rooted = token.kind === 'option' && roots.includes(token.name);
+            valued = rooted && token.inlineValue !== true && next?.kind === 'positional';
+            const taken = valued && next !== undefined ? [token, next] : [token];
+            before.push({ token, place: [tool, ...words].join(' '), rooted, taken });
             continue;
         }
         // A key the table holds as its own, so a word such as toString finds no command.
@@ -46,9 +62,26 @@ export function route(root, tokens, tool) {
         words.push(token.value);
         table = entry;
     }
-    if (before.length > 0)
-        return { found: 'nothing', issues: before.map(withoutCommand) };
-    return { found: 'group', words, table };
+    if (words.length === 0)
+        return alone(table, before, tool, roots);
+    const group = [tool, ...words].join(' ');
+    const issues = before.map(one => (one.rooted ? unchanged(one, group) : withoutCommand(one)));
+    if (issues.length > 0)
+        return { found: 'nothing', issues };
+    return { found: 'group', words, table, folders: {} };
+}
+// The tool called alone reads the options of its roots as a command reads them, so a missing
+// value or a second one is refused alike; any other option needs a command.
+function alone(table, before, tool, roots) {
+    const options = new Map(roots.map(name => [name, { name, takes: 'text', repeats: false }]));
+    const taken = before.filter(one => one.rooted).flatMap(one => one.taken);
+    const read = argumentsOf(taken, options, { command: tool, listable: new Set() });
+    const others = before.filter(one => one.rooted === false).map(withoutCommand);
+    const issues = [...read.issues, ...others];
+    if (issues.length > 0)
+        return { found: 'nothing', issues };
+    const folders = Object.fromEntries(Object.entries(read.adx).map(([name, folder]) => [name, `${folder}`]));
+    return { found: 'group', words: [], table, folders };
 }
 const rawOf = (token) => (token.kind === 'option' ? token.rawName : '--');
 const pathOf = (token) => (token.kind === 'option' ? token.name : '--');
@@ -59,6 +92,19 @@ const beforeCommand = ({ token }) => optionBeforeCommand.at(pathOf(token), `${ra
 const withoutCommand = ({ token, place }) => optionBeforeCommand
     .at(pathOf(token), `${rawOf(token)} needs a command, and ${place} names none`)
     .command({ does: 'lists the commands', command: place });
+// A group answers the same in every folder, so the option of a root changes nothing there,
+// wherever it stood among the words of the group.
+const unchanged = ({ token }, group) => unchangedBy(pathOf(token), rawOf(token), group).command({
+    does: 'lists the commands',
+    command: group,
+});
+/**
+ * @param option - the option, without its dashes
+ * @param raw - the option as the call wrote it
+ * @param place - the call whose answer no folder changes, such as `hello friends`
+ * @returns UNKNOWN_OPTION for the option of a root on that call, which says to leave it out
+ */
+export const unchangedBy = (option, raw, place) => unknownOption.at(option, `${raw} changes nothing here: ${place} answers the same in every folder, so leave it out`);
 function unknownWord(tool, words, word) {
     const place = [tool, ...words].join(' ');
     return unknownCommand

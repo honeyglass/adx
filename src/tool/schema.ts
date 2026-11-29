@@ -13,11 +13,12 @@
  * input as JSON Schema with what --help shows, and of a list its item, key, outline and page
  * size; `schema <shape>` shows the shape. Each prints the JSON Schema of the same Zod schema adx
  * checks with, so the two never differ. `schema` comes before the command table, and takes no
- * option.
+ * option: it answers the same in every folder, so the option of a root changes nothing here and
+ * is refused as such (decision 98).
  *
  * @example if (namesSchema(tokens)) return schemaAnswer(shell, tokens);
  */
-import { PAGE_SIZE, refused, runnersIn, SHARED_OPTIONS } from '../command/index.ts';
+import { PAGE_SIZE, refused, runnersIn, SHARED_OPTIONS, unchangedBy } from '../command/index.ts';
 import type { Answered, Runner } from '../command/index.ts';
 import {
   ADX_CODES,
@@ -138,7 +139,10 @@ export function schemaAnswer(shell: Shell, tokens: readonly Token[]): Answered {
     does: 'shows every command and its input',
     command: `${shell.name} schema`,
   };
-  const [option, ...more] = optionIssues(tokens, every);
+  const roots = rootOptions(shell.roots).flatMap(({ name, variable }) =>
+    variable === undefined ? [] : [name],
+  );
+  const [option, ...more] = optionIssues(tokens, every, roots);
   if (option !== undefined) return refused([option, ...more]);
   const name = wordsAfter(tokens).join(' ');
   if (name === '') return answer(overviewOf(shell));
@@ -224,12 +228,16 @@ const answer = (result: unknown): Answered => ({ answer: { ok: true, result } })
 const wordsAfter = (tokens: readonly Token[]) =>
   tokens.flatMap(token => (token.kind === 'positional' ? [token.value] : [])).slice(1);
 
-const optionIssues = (tokens: readonly Token[], every: Step) =>
+// `schema` answers the same in every folder, so the option of a root changes nothing here.
+const optionIssues = (tokens: readonly Token[], every: Step, roots: readonly string[]) =>
   tokens
     .filter(token => token.kind !== 'positional')
-    .map(token =>
-      unknownOption.at(pathOf(token), `schema takes no option ${rawOf(token)}`).command(every),
-    );
+    .map(token => {
+      const issue = roots.includes(pathOf(token))
+        ? unchangedBy(pathOf(token), rawOf(token), `${every.command}`)
+        : unknownOption.at(pathOf(token), `schema takes no option ${rawOf(token)}`);
+      return issue.command(every);
+    });
 
 const unknownName = (name: string, every: Step) =>
   unknownCommand
