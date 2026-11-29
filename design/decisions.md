@@ -847,6 +847,9 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       there and rule 15 refuses an option without effect. The refusal becomes one issue,
       `UNKNOWN_OPTION`, whose message says that the option changes nothing here and to leave it
       out. Today a group answers `OPTION_BEFORE_COMMAND` and reads the folder as a command.
+    - A step adx names for the tool alone keeps each folder the call moved, by option or by
+      variable (13); a step to a group names none. `--version` answers the same in every folder,
+      so beside the option of a root it is refused the same way (the coordinator, 2026-11-29).
 99. **A remote can stand for the open web, and every remote takes limits and a name** (gap 5;
     changes 89, see 6):
     - `remote('web', { as, public: true, redirects: 5, seconds: 20, bytes: 10_000_000 })`:
