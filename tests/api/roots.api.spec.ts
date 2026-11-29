@@ -621,10 +621,18 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
     const here = await called(argv, { HELLO_HOME: empty });
     assert.equal(there.out, here.out);
   }
+  const unchanged = (place: string, value: string) => [
+    'UNKNOWN_OPTION',
+    'home',
+    `--home changes nothing here: ${place} answers the same in every folder, so leave it out (its value was ${value})`,
+    place,
+  ];
   for (const [argv, place] of [
     [['friends', '--home', data], 'hello friends'],
     [['--home', data, 'friends'], 'hello friends'],
     [['schema', '--home', data], 'hello schema'],
+    [['--home', data, 'schema'], 'hello schema'],
+    [['schema', `--home=${data}`], 'hello schema'],
   ] as const) {
     const refused = await called([...argv]);
     assert.deepEqual(
@@ -632,19 +640,15 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
         refused.exit,
         refused.issues?.map(issue => [issue.code, issue.path, issue.message, issue.command]),
       ],
-      [
-        1,
-        [
-          [
-            'UNKNOWN_OPTION',
-            'home',
-            `--home changes nothing here: ${place} answers the same in every folder, so leave it out`,
-            place,
-          ],
-        ],
-      ],
+      [1, [unchanged(place, data)]],
     );
   }
+  // Each option is one issue that names its value, as a command answers an option it lacks.
+  const twice = await called(['friends', '--home', data, `--home=${empty}`]);
+  assert.deepEqual(
+    twice.issues?.map(issue => [issue.code, issue.path, issue.message, issue.command]),
+    [unchanged('hello friends', data), unchanged('hello friends', empty)],
+  );
   // The folder is the value of --home, never a command word, also before a command.
   const before = await called(['--home', data, 'friends', 'count']);
   assert.deepEqual(

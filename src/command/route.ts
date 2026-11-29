@@ -6,6 +6,7 @@
  * listed: the answer of a group called alone: every command below it.
  * commandsIn: every command below a table, with its words and what it does.
  * unchangedBy: the refusal of a root's option on a call whose answer no folder changes.
+ * rootValues, wordsOf: the one reading of the words before a command, which `schema` shares.
  *
  * Command words come first, options after. An option before the command words is refused, and
  * reading goes on, so the answer also names the mistakes after it. The option of a root takes
@@ -51,18 +52,14 @@ export function route(
 ): Routed {
   const before: Before[] = [];
   const words: string[] = [];
+  const values = rootValues(tokens, roots);
   let table = root;
-  let valued = false;
   for (const [index, token] of tokens.entries()) {
-    if (valued) {
-      valued = false;
-      continue;
-    }
+    if (values.has(index)) continue;
     if (token.kind !== 'positional') {
-      const next = tokens[index + 1];
       const rooted = token.kind === 'option' && roots.includes(token.name);
-      valued = rooted && token.inlineValue !== true && next?.kind === 'positional';
-      const taken = valued && next !== undefined ? [token, next] : [token];
+      const value = values.has(index + 1) ? tokens[index + 1] : undefined;
+      const taken = value === undefined ? [token] : [token, value];
       before.push({ token, place: [tool, ...words].join(' '), rooted, taken });
       continue;
     }
@@ -86,6 +83,39 @@ export function route(
   if (issues.length > 0) return { found: 'nothing', issues };
   return { found: 'group', words, table, folders: {} };
 }
+
+/**
+ * The one reading of the words before a command: the option of a root without `=` takes the
+ * word after it as its value, so that word is no command word.
+ *
+ * @param tokens - every token of the call
+ * @param roots - the option of each root a call can move, without its dashes
+ * @returns the index of each token that is the value of a root option
+ */
+export function rootValues(tokens: readonly Token[], roots: readonly string[]): Set<number> {
+  return new Set(
+    tokens.flatMap((token, index) =>
+      token.kind === 'option' &&
+      roots.includes(token.name) &&
+      token.inlineValue !== true &&
+      tokens[index + 1]?.kind === 'positional'
+        ? [index + 1]
+        : [],
+    ),
+  );
+}
+
+/**
+ * @param tokens - every token of the call
+ * @param roots - the option of each root a call can move, without its dashes
+ * @returns the command words of the call, in their order, without the values of root options
+ */
+export const wordsOf = (tokens: readonly Token[], roots: readonly string[]) => {
+  const values = rootValues(tokens, roots);
+  return tokens.flatMap((token, index) =>
+    token.kind === 'positional' && values.has(index) === false ? [token.value] : [],
+  );
+};
 
 /**
  * An option before the command words, the words of the level it stood at, whether it is the
@@ -132,23 +162,34 @@ const withoutCommand = ({ token, place }: Before) =>
 
 // A group answers the same in every folder, so the option of a root changes nothing there,
 // wherever it stood among the words of the group.
-const unchanged = ({ token }: Before, group: string) =>
-  unchangedBy(pathOf(token), rawOf(token), group).command({
-    does: 'lists the commands',
-    command: group,
-  });
+const unchanged = ({ token, taken }: Before, group: string) =>
+  unchangedBy(token, taken[1], group).command({ does: 'lists the commands', command: group });
 
 /**
- * @param option - the option, without its dashes
- * @param raw - the option as the call wrote it
+ * One issue per option, each naming its value, as a command answers an option it does not take.
+ *
+ * @param token - the option of a root, as the call wrote it
+ * @param after - the word it took as its value, if any
  * @param place - the call whose answer no folder changes, such as `hello friends`
  * @returns UNKNOWN_OPTION for the option of a root on that call, which says to leave it out
  */
-export const unchangedBy = (option: string, raw: string, place: string) =>
-  unknownOption.at(
-    option,
-    `${raw} changes nothing here: ${place} answers the same in every folder, so leave it out`,
+export function unchangedBy(
+  token: Exclude<Token, { kind: 'positional' }>,
+  after: Token | undefined,
+  place: string,
+) {
+  const value =
+    after?.kind === 'positional'
+      ? after.value
+      : token.kind === 'option' && token.inlineValue === true
+        ? token.value
+        : undefined;
+  const was = value === undefined ? '' : ` (its value was ${value})`;
+  return unknownOption.at(
+    pathOf(token),
+    `${rawOf(token)} changes nothing here: ${place} answers the same in every folder, so leave it out${was}`,
   );
+}
 
 function unknownWord(tool: string, words: readonly string[], word: string) {
   const place = [tool, ...words].join(' ');

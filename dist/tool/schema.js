@@ -16,11 +16,11 @@
  * option: it answers the same in every folder, so the option of a root changes nothing here and
  * is refused as such (decision 98).
  *
- * @example if (namesSchema(tokens)) return schemaAnswer(shell, tokens);
+ * @example if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
  */
-import { PAGE_SIZE, refused, runnersIn, SHARED_OPTIONS, unchangedBy } from "../command/index.js";
+import { PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, wordsOf, } from "../command/index.js";
 import { ADX_CODES, codesMade, exitOf, factsOf, LARGE_ANSWER, LONG_LIST, STDIN_LIMIT, unknownCommand, unknownOption, } from "../core/index.js";
-import { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES, rootOptions } from "../files/index.js";
+import { CHANGES_BYTES, CHANGES_LIMIT, movable, NAME_BYTES, rootOptions } from "../files/index.js";
 import { ANSWER_BYTES, nameOf, PAUSE_MS, RETRIES, TIMEOUT_MS, variablesOf, } from "../remote/index.js";
 import { jsonSchemaOf } from "../shapes/index.js";
 /** The word of adx's own command. */
@@ -101,8 +101,12 @@ const LIMITS = [
         does: 'the pause before the first try again; each further pause is twice the one before',
     },
 ];
-/** @returns whether the first word of the call is `schema` */
-export const namesSchema = (tokens) => tokens.find(token => token.kind === 'positional')?.value === SCHEMA;
+/**
+ * The words are read as `route` reads them, so the value of a root option is no word.
+ *
+ * @returns whether the first word of the call is `schema`
+ */
+export const namesSchema = (shell, tokens) => wordsOf(tokens, movable(shell.roots))[0] === SCHEMA;
 /**
  * @param shell - what the call reads of the tool
  * @param tokens - every token of the call
@@ -113,11 +117,11 @@ export function schemaAnswer(shell, tokens) {
         does: 'shows every command and its input',
         command: `${shell.name} schema`,
     };
-    const roots = rootOptions(shell.roots).flatMap(({ name, variable }) => variable === undefined ? [] : [name]);
+    const roots = movable(shell.roots);
     const [option, ...more] = optionIssues(tokens, every, roots);
     if (option !== undefined)
         return refused([option, ...more]);
-    const name = wordsAfter(tokens).join(' ');
+    const name = wordsOf(tokens, roots).slice(1).join(' ');
     if (name === '')
         return answer(overviewOf(shell));
     const target = schemaTargetOf(shell, name);
@@ -192,17 +196,19 @@ function commandSchemaOf(runner) {
     };
 }
 const answer = (result) => ({ answer: { ok: true, result } });
-// The words after `schema`, which name a shape or a command.
-const wordsAfter = (tokens) => tokens.flatMap(token => (token.kind === 'positional' ? [token.value] : [])).slice(1);
 // `schema` answers the same in every folder, so the option of a root changes nothing here.
-const optionIssues = (tokens, every, roots) => tokens
-    .filter(token => token.kind !== 'positional')
-    .map(token => {
-    const issue = roots.includes(pathOf(token))
-        ? unchangedBy(pathOf(token), rawOf(token), `${every.command}`)
-        : unknownOption.at(pathOf(token), `schema takes no option ${rawOf(token)}`);
-    return issue.command(every);
-});
+function optionIssues(tokens, every, roots) {
+    const values = rootValues(tokens, roots);
+    return tokens.flatMap((token, index) => {
+        if (token.kind === 'positional')
+            return [];
+        const value = values.has(index + 1) ? tokens[index + 1] : undefined;
+        const issue = roots.includes(pathOf(token))
+            ? unchangedBy(token, value, `${every.command}`)
+            : unknownOption.at(pathOf(token), `schema takes no option ${rawOf(token)}`);
+        return [issue.command(every)];
+    });
+}
 const unknownName = (name, every) => unknownCommand
     .issue(`${every.command} knows no ${name}: it shows a command or a shape`)
     .command(every);

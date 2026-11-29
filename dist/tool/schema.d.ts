@@ -3,8 +3,12 @@ import type { Token } from '../core/index.ts';
 import type { Shell } from './tool.ts';
 /** The word of adx's own command. */
 export declare const SCHEMA = "schema";
-/** @returns whether the first word of the call is `schema` */
-export declare const namesSchema: (tokens: readonly Token[]) => boolean;
+/**
+ * The words are read as `route` reads them, so the value of a root option is no word.
+ *
+ * @returns whether the first word of the call is `schema`
+ */
+export declare const namesSchema: (shell: Shell, tokens: readonly Token[]) => boolean;
 /**
  * @param shell - what the call reads of the tool
  * @param tokens - every token of the call

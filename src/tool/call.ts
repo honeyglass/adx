@@ -24,7 +24,7 @@ import {
   unknownError,
 } from '../core/index.ts';
 import type { Around, Issue, Ran, Surroundings, Token } from '../core/index.ts';
-import { Located, rootOptions, within } from '../files/index.ts';
+import { Located, movable, within } from '../files/index.ts';
 import { Line } from '../remote/index.ts';
 import { namesSchema, schemaAnswer } from './schema.ts';
 import { setupIssues } from './setup.ts';
@@ -81,8 +81,8 @@ async function answered(
   if ('issues' in read) return refused(read.issues);
   const { tokens } = read;
   if (namesVersion(tokens)) return versionAnswer(shell);
-  if (namesSchema(tokens)) return schemaAnswer(shell, tokens);
-  const routed = route(shell.commands, tokens, shell.name, movable(shell));
+  if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
+  const routed = route(shell.commands, tokens, shell.name, movable(shell.roots));
   if (routed.found === 'command') return commandAnswered(shell, routed, around);
   if (routed.found === 'group' && routed.words.length === 0) {
     return startedIn(shell, around, routed.folders);
@@ -101,10 +101,6 @@ async function commandAnswered(
   const read = await routed.runner.read(routed.rest, routed.before, around.stdin);
   return 'answer' in read ? read : through(shell, { runner: routed.runner, ...read }, around);
 }
-
-// A root from envDir is the one a call can move, by its variable or its option.
-const movable = (shell: Shell) =>
-  rootOptions(shell.roots).flatMap(({ name, variable }) => (variable === undefined ? [] : [name]));
 
 // The first steps carry a folder the variable or the option moved, as every step does (decisions
 // 13 and 98). `start` may read a server, as any handler may.

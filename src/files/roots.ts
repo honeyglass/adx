@@ -6,6 +6,7 @@
  * Place, placeOf: where a root lies, as the call reads it.
  * root: a root under its name.
  * rootOptions: each root of a tool by its name, with the variable that moves it, if any.
+ * movable: the option of each root a call can move.
  *
  * Nothing is checked when a root is made: a tool makes its roots when its files load, and the
  * call finds each folder. A root answers files at once and reads them only when they are used.
@@ -70,6 +71,13 @@ export const rootOptions = (roots: readonly Root[]) =>
       ? { name: root.name, variable: place.variable }
       : { name: root.name };
   });
+
+/**
+ * @param roots - the roots of a tool
+ * @returns the option of each root a call can move, without its dashes: a root from envDir
+ */
+export const movable = (roots: readonly Root[]) =>
+  rootOptions(roots).flatMap(({ name, variable }) => (variable === undefined ? [] : [name]));
 
 /** @returns where the root lies, or undefined for a value adx did not make */
 export const placeOf = (value: object) => roots.get(value);

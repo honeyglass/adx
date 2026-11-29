@@ -27,12 +27,31 @@ export type Routed = {
  */
 export declare function route(root: Table, tokens: readonly Token[], tool: string, roots: readonly string[]): Routed;
 /**
- * @param option - the option, without its dashes
- * @param raw - the option as the call wrote it
+ * The one reading of the words before a command: the option of a root without `=` takes the
+ * word after it as its value, so that word is no command word.
+ *
+ * @param tokens - every token of the call
+ * @param roots - the option of each root a call can move, without its dashes
+ * @returns the index of each token that is the value of a root option
+ */
+export declare function rootValues(tokens: readonly Token[], roots: readonly string[]): Set<number>;
+/**
+ * @param tokens - every token of the call
+ * @param roots - the option of each root a call can move, without its dashes
+ * @returns the command words of the call, in their order, without the values of root options
+ */
+export declare const wordsOf: (tokens: readonly Token[], roots: readonly string[]) => string[];
+/**
+ * One issue per option, each naming its value, as a command answers an option it does not take.
+ *
+ * @param token - the option of a root, as the call wrote it
+ * @param after - the word it took as its value, if any
  * @param place - the call whose answer no folder changes, such as `hello friends`
  * @returns UNKNOWN_OPTION for the option of a root on that call, which says to leave it out
  */
-export declare const unchangedBy: (option: string, raw: string, place: string) => Issue<string>;
+export declare function unchangedBy(token: Exclude<Token, {
+    kind: 'positional';
+}>, after: Token | undefined, place: string): Issue<string>;
 /**
  * @param table - the table of the group, the whole table for the tool alone
  * @param words - the words of the group, the tool's name first

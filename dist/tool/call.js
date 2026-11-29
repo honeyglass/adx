@@ -14,7 +14,7 @@
 import { $try } from '@honeyglass/utils/ts';
 import { formOf, listed, refused, route } from "../command/index.js";
 import { answerOfError, answerOfRefused, exitOf, listing, refusedWith, UNKNOWN_STATE, unknownError, } from "../core/index.js";
-import { Located, rootOptions, within } from "../files/index.js";
+import { Located, movable, within } from "../files/index.js";
 import { Line } from "../remote/index.js";
 import { namesSchema, schemaAnswer } from "./schema.js";
 import { setupIssues } from "./setup.js";
@@ -66,9 +66,9 @@ async function answered(shell, around, read) {
     const { tokens } = read;
     if (namesVersion(tokens))
         return versionAnswer(shell);
-    if (namesSchema(tokens))
+    if (namesSchema(shell, tokens))
         return schemaAnswer(shell, tokens);
-    const routed = route(shell.commands, tokens, shell.name, movable(shell));
+    const routed = route(shell.commands, tokens, shell.name, movable(shell.roots));
     if (routed.found === 'command')
         return commandAnswered(shell, routed, around);
     if (routed.found === 'group' && routed.words.length === 0) {
@@ -84,8 +84,6 @@ async function commandAnswered(shell, routed, around) {
     const read = await routed.runner.read(routed.rest, routed.before, around.stdin);
     return 'answer' in read ? read : through(shell, { runner: routed.runner, ...read }, around);
 }
-// A root from envDir is the one a call can move, by its variable or its option.
-const movable = (shell) => rootOptions(shell.roots).flatMap(({ name, variable }) => (variable === undefined ? [] : [name]));
 // The first steps carry a folder the variable or the option moved, as every step does (decisions
 // 13 and 98). `start` may read a server, as any handler may.
 async function startedIn(shell, around, folders) {

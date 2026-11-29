@@ -1,7 +1,8 @@
 /**
  * Roots and files: the folders a tool may use, the paths a call names, and the writes of a plan.
  *
- * envDir, marker, cwd, root, rootOptions: where a root lies, the root, and the option of each.
+ * envDir, marker, cwd, root, rootOptions, movable: where a root lies, the root, the option of
+ * each, and the options a call can move a root by.
  * dir, inFile, outFile, id, multiline: the field schemas adx gives.
  * Located, Moved, within, seedFolders: the roots of one call, the call a handler reads in, and
  * the folders the test kit seeds.
@@ -12,7 +13,7 @@
  * @example import { root, envDir, staging } from '../files/index.ts';
  */
 export { Located, seedFolders, within } from "./located.js";
-export { cwd, envDir, marker, root, rootOptions } from "./roots.js";
+export { cwd, envDir, marker, movable, root, rootOptions } from "./roots.js";
 export { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES } from "./limits.js";
 export { dir, id, inFile, multiline, outFile } from "./schemas.js";
 export { staging } from "./staging.js";

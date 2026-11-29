@@ -41,6 +41,11 @@ export const rootOptions = (roots) => roots.map(root => {
         ? { name: root.name, variable: place.variable }
         : { name: root.name };
 });
+/**
+ * @param roots - the roots of a tool
+ * @returns the option of each root a call can move, without its dashes: a root from envDir
+ */
+export const movable = (roots) => rootOptions(roots).flatMap(({ name, variable }) => (variable === undefined ? [] : [name]));
 /** @returns where the root lies, or undefined for a value adx did not make */
 export const placeOf = (value) => roots.get(value);
 class Folder {
