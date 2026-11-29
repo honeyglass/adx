@@ -3,7 +3,7 @@
  *
  * Answer, exitOf, refusalAnswer: the answer and the exit code it ends with.
  * Kind: who acts after a refusal.
- * Path, Issue, withCommand, withHint, atField, stepOf: an issue, its place, command, hint, field
+ * Path, Issue, withCommand, withHint, asBug, atField, stepOf: an issue, its place, command, hint, field
  * and step.
  * atRoot, rootOf, inFolder, kindOfIssue: an issue at a root, its root, its message with the
  * folder of the root, and the kind of an issue.
@@ -71,7 +71,7 @@ export { codePointsIn } from './length.ts';
 export type { Listing, Page } from './listing.ts';
 export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './failed.ts';
 export type { Path, SchemaPlace } from './issue.ts';
-export { atField, atRoot, inFolder, Issue, issueAnswer, kindOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withCommand, withHint, } from './issue.ts';
+export { atField, atRoot, inFolder, Issue, issueAnswer, kindOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withCommand, withHint, asBug, } from './issue.ts';
 export type { Kind } from './kind.ts';
 export { STDIN_LIMIT } from './limits.ts';
 export { LARGE_ANSWER, largeness, LONG_LIST } from './large.ts';

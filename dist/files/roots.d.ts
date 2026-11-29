@@ -95,5 +95,16 @@ export declare function shownPlace(root: Root, tool: string): string | undefined
 export declare const rootOptions: (roots: readonly Root[]) => RootOption[];
 /** @returns where the root lies, or undefined for a value adx did not make */
 export declare const placeOf: (value: object) => Place | undefined;
+/**
+ * A property (decision 96): the files of a root at a fixed path are the tool's own, so a refusal
+ * of one no field chose, or of the folder itself, says the install is broken, which no call can
+ * fix. A system error stays as decision 94 sorts it, and an issue that is a bug already keeps its
+ * hint.
+ *
+ * @param root - the root of the file or folder
+ * @param issue - the issue of the refusal
+ * @returns the issue of kind bug for a root at a fixed path, else as it came
+ */
+export declare function shippedIssue(root: Root, issue: Issue): Issue<string>;
 /** @returns whether the root lies where the working directory is: a marker and cwd */
 export declare const followsCwd: (root: Root) => boolean;

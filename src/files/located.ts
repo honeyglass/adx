@@ -33,7 +33,7 @@ import {
   valueOf,
 } from '../core/index.ts';
 import type { Disk, Issue, PathError, Root, Scope, Surroundings } from '../core/index.ts';
-import { followsCwd, placeOf } from './roots.ts';
+import { followsCwd, placeOf, shippedIssue } from './roots.ts';
 import type { Place } from './roots.ts';
 
 export type Moved = { option: string; folder: string };
@@ -102,8 +102,9 @@ export class Located {
   folderOf(root: Root): Where {
     const where = this.#whereOf(root);
     if ('folder' in where) return where;
-    // A root is found before any file is written, so nothing was changed yet.
-    const placed = kindOfIssue(where) === 'bug' ? where : atRoot(where, root);
+    // A root is found before any file is written, so nothing was changed yet. The folder of a
+    // root at a fixed path is the tool's own, whatever use meets it.
+    const placed = kindOfIssue(where) === 'bug' ? where : shippedIssue(root, atRoot(where, root));
     throw refusedWith([placed], NOTHING_CHANGED, systemCauses.get(where));
   }
 

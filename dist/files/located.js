@@ -13,7 +13,7 @@
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import { atRoot, declaration, entered, factsOf, inFolder, kindOfIssue, nameIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedWith, rootNotFound, saidAnew, rootOf, schemaFailed, systemRefused, UNKNOWN_STATE, valueOf, } from "../core/index.js";
-import { followsCwd, placeOf } from "./roots.js";
+import { followsCwd, placeOf, shippedIssue } from "./roots.js";
 /**
  * @param call - the roots of the call
  * @param work - the call, which reads and writes files through its roots
@@ -62,8 +62,9 @@ export class Located {
         const where = this.#whereOf(root);
         if ('folder' in where)
             return where;
-        // A root is found before any file is written, so nothing was changed yet.
-        const placed = kindOfIssue(where) === 'bug' ? where : atRoot(where, root);
+        // A root is found before any file is written, so nothing was changed yet. The folder of a
+        // root at a fixed path is the tool's own, whatever use meets it.
+        const placed = kindOfIssue(where) === 'bug' ? where : shippedIssue(root, atRoot(where, root));
         throw refusedWith([placed], NOTHING_CHANGED, systemCauses.get(where));
     }
     /**

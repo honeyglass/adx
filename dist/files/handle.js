@@ -19,6 +19,7 @@ import { readRefusal, shown, trySync$ } from '@honeyglass/utils/ts';
 import { aboutFile, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, kindOfIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from "../core/index.js";
 import { checked, chosenRel, cleaned, found, noFile, noFolder, notFound, openedOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
+import { placeOf, shippedIssue } from "./roots.js";
 import { systemIssue } from "./system.js";
 // A root is the one place that is no list.
 const isPath = (at) => Array.isArray(at);
@@ -189,6 +190,9 @@ export function listed(root, folder, suffix, named) {
     const list = new Placed(root, of, { at: root }, false, undefined);
     const read = list.within(() => {
         const at = openedOrThrown(found(root, folder, shown(folder), false));
+        // the folders of a root at a fixed path are the tool's own, so a missing one is refused
+        if (at.path === undefined && placeOf(root)?.kind === 'fixed')
+            throw refused(notFound(root, of));
         if (at.path === undefined)
             return undefined;
         if (at.entry !== 'folder')
@@ -329,9 +333,11 @@ class Placed {
                 return issue;
             return isPath(at) ? atField(issue, at) : atRoot(issue, at);
         };
-        // A bug of the tool, such as a stored kind it does not list, is no refusal of the file.
+        // A bug of the tool, such as a stored kind it does not list, is no refusal of the file. A file
+        // no field chose, in a root at a fixed path, is one the tool ships (decision 96).
         const ofFile = (issue) => issue.path === undefined && kindOfIssue(issue) !== 'bug';
-        const issues = error.issues.map(issue => (ofFile(issue) ? placed(own(issue)) : issue));
+        const shipped = (issue) => (this.#chosen ? issue : shippedIssue(this.#root, issue));
+        const issues = error.issues.map(issue => (ofFile(issue) ? shipped(placed(own(issue))) : issue));
         const [first, ...rest] = issues;
         if (first === undefined)
             return error;

@@ -49,6 +49,14 @@ export const withCommand = (issue, step) => partsOf(issue).step === undefined ? 
  */
 export const withHint = (issue, hint) => new Issue(issue.code, issue.path, { ...partsOf(issue), hint });
 /**
+ * For an issue no call can fix, such as one of a file the tool ships.
+ *
+ * @param issue - an issue of a refusal
+ * @param hint - what the agent does next
+ * @returns the issue of kind bug, with that hint
+ */
+export const asBug = (issue, hint) => new Issue(issue.code, issue.path, { ...partsOf(issue), kind: 'bug', hint });
+/**
  * For an issue of a value that came from a field, such as a file whose path the input named.
  *
  * @param issue - an issue at no field

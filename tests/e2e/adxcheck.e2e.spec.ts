@@ -1,7 +1,7 @@
 // The program adxcheck, as package.json names it under bin, against proto/tracker and the
 // fixture programs, with the answers of the guide's "Testing your tool".
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -138,6 +138,25 @@ test('run refuses one issue per broken rule, with the call in its message, and r
 test('run exits 0 when every probed rule is met', async t => {
   const { exit, out } = await adxcheck(t, 'run', '--', 'node', 'tests/fixtures/hello.program.ts');
   assert.deepEqual([exit, answerIn(out, Rules).ok], [0, true]);
+});
+
+// a file the tool ships that is missing is a bug of its install, in the program and under
+// adxcheck, which reads the real folder (decision 96)
+test('a missing file the tool ships answers kind bug, and adxcheck finds the broken call', async t => {
+  const shipless = ['node', 'tests/fixtures/shipless.program.ts'];
+  const ran = spawnSync(process.execPath, [shipless[1] ?? '', 'icon'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  const answer = answerIn(ran.stdout, z.unknown());
+  assert.deepEqual(
+    [ran.status, answer.kind, answer.issues?.map(issue => [issue.code, issue.path])],
+    [2, 'bug', [['FILE_NOT_FOUND', 'assets']]],
+  );
+  const { out } = await adxcheck(t, 'report', '--', ...shipless);
+  const rules = answerIn(out, Rules).result?.rules ?? [];
+  const raw = rules.find(rule => rule.rule === 'Raw JSON input');
+  assert.equal(raw?.status, 'failed');
 });
 
 // a relative example of a field from the working directory passes, since the seed of `here`

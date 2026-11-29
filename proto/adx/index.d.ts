@@ -220,7 +220,8 @@ export interface Root {
   /**
    * Every entry of the folder whose name ends in the suffix, whatever it is: a file, a folder, a
    * link, a special file. A read of one that is no regular file is `NOT_A_FILE`. A missing folder
-   * is an empty list; anything else at the place of the folder, or on its way, is `NOT_A_FOLDER`.
+   * is an empty list, in a root at a fixed path a refusal of kind `bug`; anything else at the
+   * place of the folder, or on its way, is `NOT_A_FOLDER`.
    * adx follows no link below the folder of a root. `at` and `as` are those of `file`, for every
    * entry; the refusal of the folder itself stands at the root.
    */
@@ -261,7 +262,9 @@ export function root<N extends string>(
 /**
  * A root at a fixed absolute path, such as a folder the package ships: it only reads, takes no
  * option, and `schema` shows no place for it. The test kit reads the real folder and takes no
- * seed for it. A path that is not absolute is `DECLARATION` at startup.
+ * seed for it. A path that is not absolute is `DECLARATION` at startup. A refusal of a file the
+ * tool names there, by `file` or `list`, and of the folder itself, is kind `bug`: the install is
+ * broken. A path field over it keeps its kinds.
  */
 export function root<N extends string>(
   name: N,

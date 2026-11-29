@@ -52,6 +52,7 @@ import {
   writeIssue,
 } from './paths.ts';
 import { located } from './located.ts';
+import { placeOf, shippedIssue } from './roots.ts';
 import { systemIssue } from './system.ts';
 
 /**
@@ -276,6 +277,8 @@ export function listed(root: Root, folder: string, suffix: string, named: Named)
   const list = new Placed(root, of, { at: root }, false, undefined);
   const read = list.within(() => {
     const at = openedOrThrown(found(root, folder, shown(folder), false));
+    // the folders of a root at a fixed path are the tool's own, so a missing one is refused
+    if (at.path === undefined && placeOf(root)?.kind === 'fixed') throw refused(notFound(root, of));
     if (at.path === undefined) return undefined;
     if (at.entry !== 'folder') throw refused(noFolder(shown(folder), at.entry));
     const real = at.path;
@@ -429,9 +432,11 @@ class Placed {
       if (issue.path !== undefined || at === undefined) return issue;
       return isPath(at) ? atField(issue, at) : atRoot(issue, at);
     };
-    // A bug of the tool, such as a stored kind it does not list, is no refusal of the file.
+    // A bug of the tool, such as a stored kind it does not list, is no refusal of the file. A file
+    // no field chose, in a root at a fixed path, is one the tool ships (decision 96).
     const ofFile = (issue: Issue) => issue.path === undefined && kindOfIssue(issue) !== 'bug';
-    const issues = error.issues.map(issue => (ofFile(issue) ? placed(own(issue)) : issue));
+    const shipped = (issue: Issue) => (this.#chosen ? issue : shippedIssue(this.#root, issue));
+    const issues = error.issues.map(issue => (ofFile(issue) ? shipped(placed(own(issue))) : issue));
     const [first, ...rest] = issues;
     if (first === undefined) return error;
     const [said] = resaid;

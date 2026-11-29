@@ -900,6 +900,13 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       exactly as typed. `rel` is relative to the root the path lies in, and `File` names no root; a
       step names the path from `/`. `outFile` keeps one root, and a listed root the tool does
       not have is `DECLARATION` at startup (the coordinator, 2026-11-29).
+    - A refusal met at a root at a fixed path for a file or folder no field of the call chose is
+      kind `bug`, with the hint that the files the tool ships are missing or wrong, so its
+      install is broken: `root.file`, `root.list` (a missing folder there is refused, never an
+      empty list) and any other use by the author, and the folder of the root itself, for every
+      use. A path field over such a root keeps its kinds, since the caller typed the path. A
+      system error there stays as 94 sorts it, `SYSTEM_REFUSED` of kind `ask` (the coordinator,
+      2026-11-29).
 97. **A root says what it holds, and an issue can stand at a root** (gap 12; changes 69):
     - `root(name, from, { does })`: `does` is required, the word commands and choices have, such
       as `does: 'holds the CVs, profiles and photos'`. `schema` shows it, and the default place of

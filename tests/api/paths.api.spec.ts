@@ -35,6 +35,7 @@ import {
   root,
   tool,
 } from '@honeyglass/adx';
+import type { Root } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { $try, shown, trySync$ } from '@honeyglass/utils/ts';
 import { answerIn } from '../utils/answer.ts';
@@ -1095,4 +1096,78 @@ test('the kit copies no seed through a link an earlier seed brought', async t =>
     });
   }
   assert.deepEqual(await readdir(outside), []);
+});
+
+test('a refusal of a file or folder the tool ships is a bug of its install, and a path field keeps its kinds', async t => {
+  const top = await folder(t);
+  const real = join(top, 'assets');
+  for (const made of ['assets/sub', 'assets/dir.md', 'assets/locked', 'other']) {
+    await mkdir(join(top, made), { recursive: true });
+  }
+  await writeFile(join(real, 'note.md'), 'tpl');
+  await writeFile(join(top, 'flat'), 'x');
+  await symlink(join(top, 'other'), join(real, 'lnk'));
+  await seal(t, join(real, 'locked'), 0o000);
+  const assets = root('assets', real, { does: 'holds the templates', readOnly: true });
+  const gone = root('gone', join(top, 'gone'), { does: 'holds nothing', readOnly: true });
+  const flat = root('flat', join(top, 'flat'), { does: 'holds nothing', readOnly: true });
+  const shipped = (of: Root, rel: string) =>
+    read({
+      does: `reads ${rel} the tool ships`,
+      run: async () => ({ text: await of.file(rel, { at: of, as: 'icon' }).text(LIMIT) }),
+    });
+  const kit = tool({
+    name: 'kit',
+    version: '0',
+    does: 'x',
+    roots: [assets, gone, flat],
+    commands: {
+      missing: shipped(assets, 'pin.png'),
+      folder: shipped(assets, 'dir.md'),
+      linked: shipped(assets, 'lnk/x.md'),
+      locked: shipped(assets, 'locked/x.md'),
+      unthere: shipped(gone, 'a.md'),
+      file: shipped(flat, 'a.md'),
+      listed: read({
+        does: 'lists a folder the tool ships',
+        run: async () => ({
+          n: (await assets.list('icons', '.png', { at: assets, as: 'icon' })).length,
+        }),
+      }),
+      pick: read({
+        does: 'reads a template the caller names',
+        input: z.object({ file: inFile(assets, { as: 'template' }) }),
+        example: { file: 'note.md' },
+        run: async ({ file }) => ({ text: await file.text(LIMIT) }),
+      }),
+    },
+  });
+  const kindOf = async (argv: string[]) => {
+    const answer = answerIn((await run(kit, argv)).out, z.unknown());
+    const [issue] = answer.issues ?? [];
+    return [answer.kind, issue?.code, issue?.path, issue?.hint];
+  };
+  const broken =
+    'Stop and tell the person: the files the tool ships are missing or wrong, so its install is broken';
+  const cases: [string[], unknown[]][] = [
+    [['missing'], ['bug', 'FILE_NOT_FOUND', 'assets', broken]],
+    // second cases of the same cause: a folder where the file should be, a link below the root,
+    // a missing folder of a list, and the folder of the root itself, missing or a file
+    [['folder'], ['bug', 'NOT_A_FILE', 'assets', broken]],
+    [['linked'], ['bug', 'NOT_A_FOLDER', 'assets', broken]],
+    [['listed'], ['bug', 'FILE_NOT_FOUND', 'assets', broken]],
+    [['unthere'], ['bug', 'ROOT_NOT_FOUND', 'gone', broken]],
+    [['file'], ['bug', 'ROOT_NOT_FOUND', 'flat', broken]],
+  ];
+  for (const [argv, expected] of cases) {
+    assert.deepEqual(await kindOf(argv), expected, argv.join(' '));
+  }
+  // a system error stays as decision 94 sorts it
+  assert.deepEqual((await kindOf(['locked'])).slice(0, 2), ['ask', 'SYSTEM_REFUSED']);
+  // the caller typed the path of a field, so its refusal stays theirs to fix
+  assert.deepEqual((await kindOf(['pick', '--file', 'pin.png'])).slice(0, 3), [
+    'fix',
+    'FILE_NOT_FOUND',
+    'file',
+  ]);
 });

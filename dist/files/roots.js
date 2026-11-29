@@ -13,6 +13,7 @@
  * fixedIssue: the issue of a root at a fixed path that is not absolute, or that may be written
  * (decision 96).
  * markerIssue, locationIssue: the issue of a root whose marker or location holds a NUL.
+ * shippedIssue: a refusal of a file of a root at a fixed path, as a bug of the install.
  *
  * Nothing is checked when a root is made: a tool makes its roots when its files load, and the
  * call finds each folder. A root answers files at once and reads them only when they are used.
@@ -22,7 +23,7 @@
  * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { does, readOnly: true });
  */
 import { shown } from '@honeyglass/utils/ts';
-import { declaration, refusedWith, UNKNOWN_STATE } from "../core/index.js";
+import { asBug, declaration, factsOf, kindOfIssue, refusedWith, systemRefused, UNKNOWN_STATE, } from "../core/index.js";
 import { handle, listed } from "./handle.js";
 import { wordOf } from "./words.js";
 const places = new WeakMap();
@@ -147,6 +148,24 @@ export const rootOptions = (roots) => roots.map((root) => {
 });
 /** @returns where the root lies, or undefined for a value adx did not make */
 export const placeOf = (value) => roots.get(value);
+const SYSTEM_REFUSED = factsOf(systemRefused).code;
+/**
+ * A property (decision 96): the files of a root at a fixed path are the tool's own, so a refusal
+ * of one no field chose, or of the folder itself, says the install is broken, which no call can
+ * fix. A system error stays as decision 94 sorts it, and an issue that is a bug already keeps its
+ * hint.
+ *
+ * @param root - the root of the file or folder
+ * @param issue - the issue of the refusal
+ * @returns the issue of kind bug for a root at a fixed path, else as it came
+ */
+export function shippedIssue(root, issue) {
+    const kept = placeOf(root)?.kind !== 'fixed' || issue.code === SYSTEM_REFUSED;
+    if (kept || kindOfIssue(issue) === 'bug')
+        return issue;
+    return asBug(issue, SHIPPED_HINT);
+}
+const SHIPPED_HINT = 'Stop and tell the person: the files the tool ships are missing or wrong, so its install is broken';
 /** @returns whether the root lies where the working directory is: a marker and cwd */
 export const followsCwd = (root) => {
     const kind = placeOf(root)?.kind;

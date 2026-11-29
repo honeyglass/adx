@@ -5,7 +5,7 @@
  * Issue, Parts: what a code raises, and what it holds beside its code and path.
  * issueAnswer: the issue as the answer writes it.
  * withCommand, stepOf: the issue with a command, unless it names one of its own, and its step.
- * withHint: the issue with a hint of its own in place of its code's.
+ * withHint, asBug: the issue with a hint of its own in place of its code's, and as a bug.
  * atField: the issue at a place of the input, once the field that named it is known.
  * atRoot, rootOf, inFolder: the issue at a root, the root it stands at, and its message ended
  * with the folder of that root.
@@ -78,6 +78,14 @@ export declare const withCommand: (issue: Issue, step: Step) => Issue<string>;
  * @returns the issue with that hint
  */
 export declare const withHint: (issue: Issue, hint: string) => Issue<string>;
+/**
+ * For an issue no call can fix, such as one of a file the tool ships.
+ *
+ * @param issue - an issue of a refusal
+ * @param hint - what the agent does next
+ * @returns the issue of kind bug, with that hint
+ */
+export declare const asBug: (issue: Issue, hint: string) => Issue<string>;
 /**
  * For an issue of a value that came from a field, such as a file whose path the input named.
  *
