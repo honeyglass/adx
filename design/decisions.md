@@ -926,7 +926,10 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        mark (M), a number (N), punctuation (P), a symbol (S) or the plain space, and no
        Default_Ignorable_Code_Point. This replaces "a digit", which was read as `Nd`, so a
        decomposed `ü`, the vowel signs of Devanagari, `½` and `Ⅳ` stand as themselves, as oriko's
-       old shell had them (the person, 2026-11-29).
+       old shell had them (the person, 2026-11-29). U+16FE4 KHITAN SMALL SCRIPT FILLER is a mark
+       and shows as nothing; no property closes it without closing the vowel signs, so it stands
+       as itself and is named in the known limits (the coordinator, 2026-11-29), as the person
+       ruled for U+2800.
      - Each byte stands as `\` and three octal digits, such as `$'bidi\342\200\256evil'`: ksh
        93u+ reads more than two hex digits after `\x`, so `$'\xaee'` is one character there
        (the coordinator, 2026-11-29, measured in bash 3.2, zsh 5.9 and ksh 93u+).
