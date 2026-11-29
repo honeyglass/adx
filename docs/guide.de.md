@@ -656,7 +656,7 @@ const home = root('home', envDir('HELLO_HOME'));
 
 Der Ordner lässt sich auf zwei Wegen verschieben: mit der Variable, die der Root nennt, hier `HELLO_HOME`, und mit einer Option, die wie der Root heißt, hier `--home`. Jeder Befehl des Tools nimmt die Option, und sie lässt sich nicht abschalten. Sind beide gegeben, gewinnt die Option.
 
-Auch das allein aufgerufene Tool nimmt die Option, denn seine ersten Schritte lesen den Ordner. Eine allein aufgerufene Gruppe und `schema` antworten in jedem Ordner gleich, also ändert die Option dort nichts. Sie lehnen sie mit einem Problem ab, `UNKNOWN_OPTION`, dessen Meldung sagt, sie wegzulassen:
+Auch das allein aufgerufene Tool nimmt die Option, denn seine ersten Schritte lesen den Ordner. Eine allein aufgerufene Gruppe, `schema` und `--version` antworten in jedem Ordner gleich, also ändert die Option dort nichts. Sie lehnen sie mit einem Problem ab, `UNKNOWN_OPTION`, dessen Meldung sagt, sie wegzulassen:
 
 ```console
 $ hello --home /tmp/h | jq -r '.next[0].command'
@@ -1804,7 +1804,7 @@ Routing und Hilfe kommen aus der Befehlstabelle von adx, die die `commands` dein
 - `--replace`, an einem `effect` ohne `replace: false` oder `replace: 'always'`: erlaubt `files.write`, eine vorhandene Datei zu ersetzen.
 - `--fields a,b`, an einer `list` und an einem `read` mit `output`: die genannten Felder, jedes ganz. Allein listet es die Felder.
 - `--page <cursor>`, an einer `list`: die Seite, die die vorige Antwort genannt hat.
-- `--home <folder>`, an jedem Befehl eines Tools mit einem solchen Root und am allein aufgerufenen Tool: verschiebt den Root. Die Option heißt wie der Root. Eine allein aufgerufene Gruppe und `schema` lehnen sie mit `UNKNOWN_OPTION` ab, da sie dort nichts ändert.
+- `--home <folder>`, an jedem Befehl eines Tools mit einem solchen Root und am allein aufgerufenen Tool: verschiebt den Root. Die Option heißt wie der Root. Eine allein aufgerufene Gruppe, `schema` und `--version` lehnen sie mit `UNKNOWN_OPTION` ab, da sie dort nichts ändert.
 - `--<option>` allein, für ein Feld mit einer Liste: listet seine Werte oder nennt den Befehl, der das tut.
 
 **Wie adx einen Aufruf liest**

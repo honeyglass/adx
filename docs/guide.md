@@ -656,7 +656,7 @@ const home = root('home', envDir('HELLO_HOME'));
 
 The folder can be moved in two ways: by the variable the root names, here `HELLO_HOME`, and by an option named after the root, here `--home`. Every command of the tool takes the option, and it cannot be switched off. If both are given, the option wins.
 
-The tool called alone takes the option too, since its first steps read the folder. A group called alone and `schema` answer the same in every folder, so the option changes nothing there. They refuse it with one issue, `UNKNOWN_OPTION`, whose message says to leave it out:
+The tool called alone takes the option too, since its first steps read the folder. A group called alone, `schema` and `--version` answer the same in every folder, so the option changes nothing there. They refuse it with one issue, `UNKNOWN_OPTION`, whose message says to leave it out:
 
 ```console
 $ hello --home /tmp/h | jq -r '.next[0].command'
@@ -1804,7 +1804,7 @@ Routing and help come from adx's own command table, which the `commands` of your
 - `--replace`, on an `effect` without `replace: false` or `replace: 'always'`: allows `files.write` to replace an existing file.
 - `--fields a,b`, on a `list` and on a `read` with `output`: the named fields, each whole. Alone, it lists the fields.
 - `--page <cursor>`, on a `list`: the page the previous answer named.
-- `--home <folder>`, on every command of a tool with such a root, and on the tool called alone: moves the root. The option has the name of the root. A group called alone and `schema` refuse it with `UNKNOWN_OPTION`, since it changes nothing there.
+- `--home <folder>`, on every command of a tool with such a root, and on the tool called alone: moves the root. The option has the name of the root. A group called alone, `schema` and `--version` refuse it with `UNKNOWN_OPTION`, since it changes nothing there.
 - `--<option>` alone, for a field with a list: lists its values, or names the command that does.
 
 **How adx reads a call**

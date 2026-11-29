@@ -306,7 +306,7 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 ### Der Datenordner
 
 - Verschieben: mit der Variable (`HELLO_HOME`) oder mit der Option des Roots (`--home`). Die Option gewinnt und lässt sich nicht abschalten.
-- Auch das allein aufgerufene Tool nimmt die Option. Eine allein aufgerufene Gruppe und `schema` antworten in jedem Ordner gleich, also lehnen sie sie ab: `UNKNOWN_OPTION`, "leave it out".
+- Auch das allein aufgerufene Tool nimmt die Option. Eine allein aufgerufene Gruppe, `schema` und `--version` antworten in jedem Ordner gleich, also lehnen sie sie ab: `UNKNOWN_OPTION`, "leave it out".
 - adx trägt den Ordner in jeden Befehl, den es in `next` oder in einem Problem nennt, sobald er nicht der Standard ist.
 - Ein Ordner aus Variable oder Option muss existieren. Ein leerer Wert, ein relativer Pfad, eine Datei oder ein fehlender Ordner: `ROOT_NOT_FOUND`, Art `ask`. adx weicht nie auf den Standard aus.
 - Der Standardordner darf fehlen. Ein Lesebefehl und ein Probelauf legen nichts an. Der erste echte Schreibvorgang legt ihn an.
