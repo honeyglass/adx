@@ -7,17 +7,18 @@
  * A word stays bare only when each of its characters stands in an allow-list that a POSIX shell
  * reads as plain text, and `=` does not open it, which zsh expands to a program's path. Any other
  * word goes in single quotes, inside which the shell reads every character as text; a single
- * quote in it ends the quotes, stands escaped, and opens them again.
+ * quote in it ends the quotes, stands escaped, and opens them again. A word with a character
+ * that does not show, such as a line break or U+202E, goes in `$'...'` with that character's
+ * bytes, so the line shows what runs (decision 100).
  *
  * @example lineOf(['hello', 'greet', '--name', "Ada O'Hara"]); // hello greet --name 'Ada O'\''Hara'
  */
 
-import { BARE } from '../core/index.ts';
+import { BARE, quoted } from '../core/index.ts';
 
-/** @returns the words as one line, each bare or in single quotes */
-export const lineOf = (words: readonly string[]) => words.map(quoted).join(' ');
-
-const quoted = (word: string) => (BARE.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
+/** @returns the words as one line, each bare or in quotes */
+export const lineOf = (words: readonly string[]) =>
+  words.map(word => (BARE.test(word) ? word : quoted(word))).join(' ');
 
 /**
  * A value that starts with a dash would read as an option of its own, so it follows `=`.

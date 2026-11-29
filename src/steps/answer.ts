@@ -14,7 +14,8 @@
  * A step to `schema` names a shape or a command the tool's `schema` knows (decision 77); a step
  * made in a function, such as in `next`, is checked here, where the answer writes it out. A
  * command written by hand goes out only when the test kit's reader reads it as one plain call of
- * the tool, so a value pasted into it never runs as a second command.
+ * the tool, so a value pasted into it never runs as a second command; one with a character that
+ * does not show goes out written again from its words, as adx writes a line (decision 100).
  *
  * @example const next = await stepAnswer(greet.step(), { tool: 'hello', input, folders: [] });
  */
@@ -23,6 +24,7 @@ import {
   isDecimal,
   partsOfStep,
   refusedWith,
+  shows,
   UNKNOWN_STATE,
   wordsOf as plainCallOf,
 } from '../core/index.ts';
@@ -64,11 +66,13 @@ export async function stepAnswer(step: Step, context: Context): Promise<NextStep
     return { does: step.does, command: lineOf([context.tool, 'schema', ...words]) };
   }
   if (step.command === undefined) return { does: step.does };
-  if (plainCallOf(step.command)?.[0] !== context.tool) {
+  const words = plainCallOf(step.command);
+  if (words?.[0] !== context.tool) {
     const message = `a step names the command ${JSON.stringify(step.command)}, which is no plain call of ${context.tool}`;
     throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
   }
-  return { does: step.does, command: step.command };
+  // A line with a character that does not show is written again, each such one as its bytes.
+  return { does: step.does, command: shows(step.command) ? step.command : lineOf(words) };
 }
 
 async function commandAnswer(parts: StepParts, context: Context): Promise<NextStep> {

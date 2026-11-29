@@ -36,10 +36,11 @@ const NETWORK_CODES = new Set([
 /**
  * @param error - any thrown value that is no refusal
  * @param about - what failed, such as the request `GET /apps`, which the message names first
+ * @param after - what the message ends with, after its fixed parts, such as the seconds
  * @returns the issue of the first known error of its chain, or UNKNOWN_ERROR of kind bug
  */
-export function issueOf(error, about) {
-    const said = (text) => (about === undefined ? text : `${about}: ${text}`);
+export function issueOf(error, about, after = '') {
+    const said = (text) => `${about === undefined ? '' : `${about}: `}${text}${after}`;
     const known = firstIn(error, link => knownIssue(link, said));
     return known ?? unknownError.issue(said('the tool broke on an error it did not expect'));
 }

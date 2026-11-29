@@ -541,7 +541,7 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 
 - adx derives `needs`: the required fields of `greet` that the step leaves open.
 - You write `.needs('style')` only for an optional field the step still needs. It takes fields of the target command: `.needs('nmae')` does not compile.
-- adx quotes every value for the shell. A step you write by hand, `{ does, command }`, must be one plain call of the tool, as the test kit reads one: no pipe, `;`, expansion or `~`, else a `DECLARATION` error when the answer writes it.
+- adx quotes every value for the shell. A step you write by hand, `{ does, command }`, must be one plain call of the tool, as the test kit reads one: no pipe, `;`, expansion or `~`, else a `DECLARATION` error when the answer writes it. A step by hand with a character that does not show goes out written again by adx, as the next list says.
 - `next` runs only after a real run. A dry run answers the step that runs the same call for real.
 
 Let the steps follow the facts of the answer, and return none when nothing follows. A step for the person, such as an upload by hand, is `tell('upload the file in the web console')`: it has a `does` and no `command`.
@@ -1830,7 +1830,7 @@ Every command in a step or in an issue is complete, so an agent can run it word 
 - A step you write carries the fields you gave it. As the command of an issue, it also carries the fields it takes from the refused call with `.carry`. With `.lists` it names the option of one field without a value.
 - A command adx derives carries the fields of the call that the named command has under the same name. Derived commands are the list of a field's values, the following page and the one-item command of a list.
 - Every named command carries the global fields the target takes, and the data folder when it is not the default one.
-- Every value is quoted for the shell.
+- Every value is quoted for the shell. A character shows as itself only when it is a letter, a digit, a mark of punctuation, a symbol or the plain space, by its Unicode category. A value with any other character, such as a line break, ESC, a zero-width space or U+202E, which turns the rest of a line around, stands in `$'...'` with that character's bytes: `--name $'bidi\342\200\256evil'`. The same holds for the data folder. bash, zsh and ksh read `$'...'`; not every shell does, dash among them.
 
 **The answer**
 
@@ -1914,6 +1914,8 @@ plan: async ({ name, lang }, { files }) => {
 
 A read is tried again up to 3 times before it is refused, with a growing pause, on a network error, a 429 or a 503. A send is never tried again by adx: the agent gets kind `retry` and the `look` step. Every refusal keeps the error that led to it as its `cause`.
 
+The message of a refused request names the request, the status or the error, and the seconds of its last try. After them comes what the server answered, in quotes: its last 20 lines and at most 2,000 characters, with a note when it was cut, such as "in the last 20 of 340 lines". The token of the remote is struck out as `***`, and a character that does not show stands as its bytes in `$'...'`, so the message keeps to one line: `GET /tickets/CW-132: the server answered 500 after 0.4 seconds and said 'database down'`. What the server answered stands in the message only. The hint of a code stays the same for every issue of it.
+
 adx handles each of these errors inside itself, where the error starts. So a handler writes no `try` for anything that goes through adx: `api.get` answers a value, `files.update` hands over the text, and a failure ends the call with adx's refusal.
 
 Your own code can fail in a way you expect too: a status of a send, a file you read yourself, a parser that throws. Take such an error as a value, with `$try` for a promise and `trySync$` for a synchronous call that can throw. Both are imports from `@honeyglass/utils/ts`. Check the error on the next line, answer with `refuse`, and throw on what you did not expect. `ticket close` of the tracker expects a 409 while someone else works on the ticket, and refuses with its code `STILL_OPEN`:
@@ -1962,7 +1964,8 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **Parallel writes are not covered.** Two calls that write the same file at the same moment are not coordinated. The later write wins, and `files.update` can lose a change made between its read and its write.
 - **A handler can go around adx.** A handler that calls `node:fs` or `fetch` itself can write half a file or send on a dry run. adx guards only what goes through `files` and a remote.
 - **A hard link is read like any file.** adx finds the folder of a root by its real path and follows no symbolic link below it, but it cannot see a hard link. A hard link inside a root to a file outside it is read, by every read of its `File`, by `files.update` and by a `files.write` to it: the write compares its bytes with the other file, its `changes` show the other file's paths or lines, and without a `mode` of its own the new file takes the other file's mode. A write replaces the link and leaves the other file as it is.
-- **A value can change the look of the text form.** At a terminal adx escapes every control character but the line break and the tab. A line break in a value or a message can make the text look like a block of its own, such as `Next:`, and characters that reverse the direction of a line pass unescaped. The JSON answer is not affected.
+- **A value can change the look of the text form.** At a terminal adx escapes every control character but the line break and the tab. A line break in a value or a message can make the text look like a block of its own, such as `Next:`, and characters that reverse the direction of a line pass unescaped. The JSON answer is not affected. A command adx names and the quoted answer of a server are not affected either: they write such a character as its bytes.
+- **A few blank characters count as letters.** Unicode puts some characters that show as blank space among the letters or symbols, such as U+3164 HANGUL FILLER and U+2800 BRAILLE PATTERN BLANK. A command adx names writes them as themselves, so such a value can look like another one.
 - **Two commands that name each other need a type.** If one command names a second in `next` or in `.command()`, and the second names the first, the compiler stops with "implicitly has type 'any'". Writing `(): Step[] =>` on one of the two functions fixes it, but the message does not say so.
 - **Two files that need each other while they load break on the import order.** `detailOf(tickets)` and `keyOf(tickets)` read the list when their file loads. If the file of the list imports that file in turn, the file that loads first decides whether the list exists in time. A command named inside a function, such as `next`, `look` or `run`, is read only when the function runs. The list needs no import of its one-item command: adx derives that step.
 - **A `look` names a command of its own folder.** `after` moves a `next` across folders to the tool, and `hint` moves the command of an issue there. The `look` of an effect stands in the handler. Under a rule that features do not import each other, it cannot name a command of another feature.

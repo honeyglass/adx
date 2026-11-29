@@ -40,8 +40,17 @@ import { ANSWER_BYTES, FAKE_ORIGINS, FAKES_ONLY, KIT_ORIGIN, TIMEOUT_MS } from '
 
 type Query = Readonly<Record<string, string | number | undefined>>;
 
-/** A request ready to leave: what the network sends, and the path a fake matches. */
-export type Target = { remote: Remote; outgoing: Outgoing; rel: string; what: string };
+/**
+ * A request ready to leave: what the network sends, the path a fake matches, and the tokens a
+ * message of its failure strikes out.
+ */
+export type Target = {
+  remote: Remote;
+  outgoing: Outgoing;
+  rel: string;
+  what: string;
+  secrets: readonly string[];
+};
 
 type Sent = { label: string; outcome: 'answered' | 'refused' | 'unanswered' };
 
@@ -112,7 +121,9 @@ export class Line {
       timeout: TIMEOUT_MS,
       limit: ANSWER_BYTES,
     };
-    return { remote, outgoing, rel, what: `${method} ${rel}` };
+    // the token of the variable, and the one the request carried, which differs under the kit
+    const secrets = [given, token].filter(secret => secret !== undefined);
+    return { remote, outgoing, rel, what: `${method} ${rel}`, secrets };
   }
 
   /** Cold, as the network: a remote with a fake of the test answers from it, in the process. */

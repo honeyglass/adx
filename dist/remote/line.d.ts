@@ -1,12 +1,16 @@
 import type { Observable } from 'rxjs';
 import type { Incoming, Outgoing, Remote, Surroundings, Unreached } from '../core/index.ts';
 type Query = Readonly<Record<string, string | number | undefined>>;
-/** A request ready to leave: what the network sends, and the path a fake matches. */
+/**
+ * A request ready to leave: what the network sends, the path a fake matches, and the tokens a
+ * message of its failure strikes out.
+ */
 export type Target = {
     remote: Remote;
     outgoing: Outgoing;
     rel: string;
     what: string;
+    secrets: readonly string[];
 };
 type Sent = {
     label: string;

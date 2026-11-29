@@ -82,7 +82,9 @@ export class Line {
             timeout: TIMEOUT_MS,
             limit: ANSWER_BYTES,
         };
-        return { remote, outgoing, rel, what: `${method} ${rel}` };
+        // the token of the variable, and the one the request carried, which differs under the kit
+        const secrets = [given, token].filter(secret => secret !== undefined);
+        return { remote, outgoing, rel, what: `${method} ${rel}`, secrets };
     }
     /** Cold, as the network: a remote with a fake of the test answers from it, in the process. */
     exchange(target) {

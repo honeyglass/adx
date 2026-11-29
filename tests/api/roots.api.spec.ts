@@ -192,6 +192,22 @@ test('a moved folder is carried into every command adx names, the default one is
   assert.equal(stayed.next?.[0]?.command, 'hello add --name ada');
 });
 
+test('a moved folder with a character that does not show stands in a command as its bytes', async t => {
+  const data = await folder(t);
+  const cases = [
+    [join(data, 'line\nbreak'), `$'${data}/line\\012break'`],
+    [join(data, 'esc\x1bx'), `$'${data}/esc\\033x'`],
+    [join(data, 'bidi\u202eevil'), `$'${data}/bidi\\342\\200\\256evil'`],
+  ];
+  for (const [moved, word] of cases) {
+    await mkdir(moved);
+    const added = await answer(['add', '--name', 'ada', '--dry-run'], {
+      env: { HELLO_HOME: moved },
+    });
+    assert.equal(added.next?.[0]?.command, `hello add --name ada --home ${word}`);
+  }
+});
+
 test('the default folder may be missing: it counts as empty, and only a real write creates it', async () => {
   const listed = await answer(['add', '--name']);
   assert.deepEqual(listed.result, { option: 'name', taken: [] });

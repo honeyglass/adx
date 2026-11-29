@@ -48,6 +48,10 @@
  * nameIssue: the issue of a name a tool gives that has not the form of its kind.
  * wordsOf, BARE: the words of one plain call of a command line, read as a shell reads them, and
  * the form of a word that stays bare.
+ * shows, quoted: whether a text shows only characters that show, and a text in quotes for the
+ * shell that does.
+ * saidPart, secondsPart: what the other side of a failed run or request said, quoted, and how long
+ * it took, as the end of its message.
  *
  * @example import { code, Refused } from '../core/index.ts';
  */
@@ -70,6 +74,8 @@ export { STDIN_LIMIT } from './limits.ts';
 export { LARGE_ANSWER, largeness, LONG_LIST } from './large.ts';
 export { nameIssue } from './names.ts';
 export { BARE, wordsOf } from './words.ts';
+export { quoted, shows } from './quote.ts';
+export { saidPart, secondsPart } from './said.ts';
 export { aboutFile, aboutText, lookOf, NOTHING_CHANGED, Refused, refuse, refusedWith, UNKNOWN_STATE, withLook, } from './refused.ts';
 export type { Failure } from './shape.ts';
 export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, unknownKeysIn, unknownKindsIn, } from './shape.ts';

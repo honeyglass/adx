@@ -10,13 +10,15 @@
  * answer is NETWORK_FAILED, whatever the network raised, with that error whole as its cause. A
  * status outside 2xx keeps the answer of the server as its cause, so status() reads it, and the
  * guide's table of unmapped errors, in unmapped.ts, picks the code; an answer of 2xx that adx
- * cannot read keeps no status, so status() reads no success for a failure.
+ * cannot read keeps no status, so status() reads no success for a failure. The message of a
+ * failed request ends with the seconds of its last try and, for a status, with the text the
+ * server answered, quoted, its token struck out (decision 100).
  *
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { last, lastValueFrom, repeat, takeWhile } from 'rxjs';
-import { declaration, factsOf, Held, isRefusing, issueOf, networkFailed, NOTHING_CHANGED, refusedWith, remoteRefused, UNKNOWN_STATE, } from "../core/index.js";
+import { defer, last, lastValueFrom, map, repeat, takeWhile } from 'rxjs';
+import { declaration, factsOf, Held, isRefusing, issueOf, networkFailed, NOTHING_CHANGED, refusedWith, remoteRefused, saidPart, secondsPart, UNKNOWN_STATE, } from "../core/index.js";
 import { lineNow } from "./line.js";
 import { PAUSE_MS, RETRIES } from "./limits.js";
 /** The statuses a read is tried again on; the guide's busy row holds more, but only these wait. */
@@ -45,15 +47,15 @@ export async function read(remote, path, answer, options) {
     const line = lineReady();
     const target = line.target(remote, 'GET', path, { query: options.query });
     const { on } = options;
-    const incoming = await lastValueFrom(tried(line, target, on));
+    const { answer: incoming, ms } = await lastValueFrom(tried(line, target, on));
     if ('unreached' in incoming)
-        throw unreached(incoming, target.what);
+        throw unreached(incoming, target.what, ms);
     const status = incoming.status;
     if (on !== undefined && isKey(on, status))
         return valueAt(on, status);
     if (isOk(incoming.status))
         return checked(incoming, answer, target.what);
-    throw refused(issueOf(incoming, target.what), incoming);
+    throw refused(statusIssue(incoming, target, ms), incoming);
 }
 /**
  * The first answer that is not busy, or the last one, after RETRIES more tries.
@@ -63,8 +65,13 @@ export async function read(remote, path, answer, options) {
  */
 function tried(line, target, on) {
     const pause = (count) => line.pause(target.remote, PAUSE_MS * 2 ** (count - 1));
-    return line.exchange(target).pipe(repeat({ count: RETRIES + 1, delay: pause }), takeWhile(incoming => isBusy(incoming, on), true), last());
+    return timed(line, target).pipe(repeat({ count: RETRIES + 1, delay: pause }), takeWhile(({ answer }) => isBusy(answer, on), true), last());
 }
+/** Each subscription is one try: its answer, or none, and the milliseconds from its start. */
+const timed = (line, target) => defer(() => {
+    const started = Date.now();
+    return line.exchange(target).pipe(map(answer => ({ answer, ms: Date.now() - started })));
+});
 function isBusy(incoming, on) {
     if ('unreached' in incoming)
         return true;
@@ -92,12 +99,12 @@ async function send(label, made, answer) {
     const body = parts.body === undefined ? {} : { body: JSON.stringify(parts.body) };
     const target = line.target(parts.remote, made.method, parts.path, body);
     const sent = line.sending(label);
-    const incoming = await lastValueFrom(line.exchange(target));
+    const { answer: incoming, ms } = await lastValueFrom(timed(line, target));
     if ('unreached' in incoming)
-        throw unreached(incoming, target.what);
+        throw unreached(incoming, target.what, ms);
     if (isOk(incoming.status) === false) {
         sent.outcome = 'refused';
-        throw refused(issueOf(incoming, target.what), incoming);
+        throw refused(statusIssue(incoming, target, ms), incoming);
     }
     sent.outcome = 'answered';
     return checked(incoming, answer, target.what);
@@ -127,10 +134,19 @@ function checked({ body }, answer, what) {
     const message = `${what} answered what its schema does not take, ${problems}`;
     throw refused(remoteRefused.issue(message), parsed.error);
 }
+// The status and the seconds first, then what the server said, which a body past the limit or
+// of no UTF-8 does not give.
+function statusIssue(incoming, target, ms) {
+    const { body } = incoming;
+    const said = 'text' in body ? saidPart(body.text, target.secrets) : '';
+    return issueOf(incoming, target.what, `${secondsPart(ms)}${said}`);
+}
 // A known cause names itself, such as ECONNREFUSED; any other still got no whole answer.
-function unreached({ unreached: error }, what) {
-    const known = issueOf(error, what);
-    const issue = known.code === NETWORK_FAILED ? known : networkFailed.issue(`${what}: no whole answer came`);
+function unreached({ unreached: error }, what, ms) {
+    const known = issueOf(error, what, secondsPart(ms));
+    const issue = known.code === NETWORK_FAILED
+        ? known
+        : networkFailed.issue(`${what}: no whole answer came${secondsPart(ms)}`);
     return refused(issue, error);
 }
 const isOk = (status) => status >= 200 && status <= 299;

@@ -13,12 +13,14 @@
  * runs any other line word for word would run something else than one call of the tool. A line
  * whose words differ between common shells is no plain call either: one with a control character
  * outside quotes, or with a backslash at its end, which dash and bash 5 keep and bash 3.2 and zsh
- * drop.
+ * drop. A word in `$'...'` counts only in the one form adx writes, quoted() of its value: bash,
+ * zsh and ksh read that form alike, and differ on other escapes (decision 100).
  *
  * @example wordsOf("hello greet --name 'Ada O'\\''Hara'"); // ['hello', 'greet', '--name', "Ada O'Hara"]
  */
 import { parse } from 'unbash';
 import type { CommandArgument, Redirection, Word, WordPart } from 'unbash';
+import { quoted } from './quote.ts';
 
 /** The controls of ASCII but the tab, which parts words, and the line feed, which parts lines. */
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
@@ -67,6 +69,7 @@ function commandWords(line: string) {
 function isText(word: CommandArgument | Redirection): word is Word {
   if (word.type !== 'Word') return false;
   const parts = word.parts ?? [];
+  if (parts.some(part => part.type === 'AnsiCQuoted')) return quoted(word.value) === word.text;
   const read =
     parts.length === 0
       ? escapedAsQuoted(word.text)
@@ -84,9 +87,11 @@ function isTextPart(part: WordPart) {
 
 // The characters of the line that stand in no quotes, by the code units unbash counts in.
 function outsideQuotes(line: string, words: readonly Word[]) {
-  const quoted = words.flatMap(word => (word.parts ?? []).filter(part => part.type !== 'Literal'));
+  const inQuotes = words.flatMap(word =>
+    (word.parts ?? []).filter(part => part.type !== 'Literal'),
+  );
   return [...line.split('').entries()]
-    .filter(([at]) => quoted.every(part => at < part.pos || at >= part.end))
+    .filter(([at]) => inQuotes.every(part => at < part.pos || at >= part.end))
     .map(([, char]) => char)
     .join('');
 }

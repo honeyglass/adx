@@ -191,9 +191,9 @@ test('invoke answers the steps the tool prints', async () => {
   assert.equal(answer.next?.length, 4);
 });
 
-test('a line break in a step at a terminal is escaped, so each step keeps one line', async () => {
+test('a line break in a step at a terminal stands as its bytes, so each step keeps one line and runs as shown', async () => {
   const { out } = await run(hello, ['note', '--text', 'A\nB'], { tty: true });
-  assert.ok(out.includes("  hello greet --name 'A\\u{a}B'   greets one person; needs style\n"));
+  assert.ok(out.includes("  hello greet --name $'A\\012B'   greets one person; needs style\n"));
 });
 
 test('a success at a terminal prints its next steps below the result', async () => {

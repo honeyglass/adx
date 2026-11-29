@@ -12,6 +12,8 @@ export { STDIN_LIMIT } from "./limits.js";
 export { LARGE_ANSWER, largeness, LONG_LIST } from "./large.js";
 export { nameIssue } from "./names.js";
 export { BARE, wordsOf } from "./words.js";
+export { quoted, shows } from "./quote.js";
+export { saidPart, secondsPart } from "./said.js";
 export { aboutFile, aboutText, lookOf, NOTHING_CHANGED, Refused, refuse, refusedWith, UNKNOWN_STATE, withLook, } from "./refused.js";
 export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, unknownKeysIn, unknownKindsIn, } from "./shape.js";
 export { builtFor, realRun } from "./command.js";

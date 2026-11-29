@@ -1,8 +1,10 @@
 // The kit reads a command a tool names with wordsOf, and a refused line is "no plain call of one
 // program" in conformance. No public call hands the kit a line by itself, so this test opens
-// wordsOf in dist/, and lineOf, with which adx writes the command of a step.
+// wordsOf in dist/, and lineOf, with which adx writes the command of a step, and stepAnswer, which
+// writes out a step written by hand.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { stepAnswer } from '../../dist/steps/answer.js';
 import { lineOf, optionWords } from '../../dist/steps/line.js';
 import { wordsOf } from '../../dist/core/words.js';
 
@@ -94,4 +96,46 @@ test('every line adx writes for a step reads back as its words', () => {
     assert.deepEqual(wordsOf(lineOf(words)), words, JSON.stringify(value));
   }
   assert.deepEqual(optionWords('name', '-x'), ['--name=-x']);
+});
+
+test("a word with a character that does not show goes in $'...' with its bytes, and reads back", () => {
+  // each byte as three octal digits, which bash, zsh and ksh 93 read alike
+  const hidden: [string, string][] = [
+    ['bidi\u202eevil', "$'bidi\\342\\200\\256evil'"],
+    ['zero\u200bwidth', "$'zero\\342\\200\\213width'"],
+    ['line\nbreak', "$'line\\012break'"],
+    ['esc\x1bx', "$'esc\\033x'"],
+    ['tab\tx', "$'tab\\011x'"],
+    ['no\u00a0break', "$'no\\302\\240break'"],
+    ['e\u0301', "$'e\\314\\201'"],
+    ["it's\\\n", "$'it\\'s\\\\\\012'"],
+  ];
+  for (const [value, word] of hidden) {
+    assert.equal(lineOf(['hello', value]), `hello ${word}`, JSON.stringify(value));
+    assert.deepEqual(wordsOf(lineOf(['hello', value])), ['hello', value], JSON.stringify(value));
+  }
+  // a letter, a digit, punctuation, a symbol and the plain space show, in any script
+  assert.equal(lineOf(['hello', 'Zoë 7 – €, 東京!']), "hello 'Zoë 7 – €, 東京!'");
+});
+
+test("a word in $'...' is a plain call only in the form adx writes", () => {
+  const lines = [
+    "hello $'a'",
+    "hello $'\\x41'",
+    "hello $'\\e'",
+    "hello x$'\\012'",
+    "hello $'\\12'",
+  ];
+  for (const line of lines) assert.equal(wordsOf(line), undefined, JSON.stringify(line));
+});
+
+test('a step written by hand goes out as written, or written again when a character does not show', async () => {
+  const context = { tool: 'hello', input: {}, folders: [], knowsSchema: () => false };
+  const shown = { does: 'greets', command: 'hello greet --name "Ada"' };
+  assert.equal((await stepAnswer(shown, context)).command, 'hello greet --name "Ada"');
+  const hidden = { does: 'greets', command: "hello greet --name 'bidi\u202eevil'" };
+  assert.equal(
+    (await stepAnswer(hidden, context)).command,
+    "hello greet --name $'bidi\\342\\200\\256evil'",
+  );
 });

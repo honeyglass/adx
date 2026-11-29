@@ -116,6 +116,72 @@ test('a status named in on answers its value, and any other is refused by its ki
   assert.equal(seen.length, 3);
 });
 
+const messageOf = (answer: { issues?: { message: string }[] }) => answer.issues?.[0]?.message ?? '';
+
+test('a refused status says its seconds, then what the server said in quotes, never in the hint', async t => {
+  const { env } = await server(t, ({ url, method }) => {
+    if (method === 'POST') return { status: 422, raw: 'name taken\n' };
+    if (url.endsWith('/said')) return { status: 500, raw: "no item 'said'\n" };
+    if (url.endsWith('/hidden')) return { status: 500, raw: 'a\u202eb\x1b[31m\r\nc' };
+    return { status: 500 };
+  });
+  const said = await answerOf(['show', '--id', 'said'], { env });
+  assert.match(
+    messageOf(said),
+    /^GET \/items\/said: the server answered 500 after \d+\.\d seconds and said 'no item '\\''said'\\'''$/,
+  );
+  assert.doesNotMatch(said.issues?.[0]?.hint ?? '', /no item/);
+  const hidden = await answerOf(['show', '--id', 'hidden'], { env });
+  assert.match(messageOf(hidden), / and said \$'a\\342\\200\\256b\\033\[31m\\015\\012c'$/);
+  const empty = await answerOf(['show', '--id', 'empty'], { env });
+  assert.match(
+    messageOf(empty),
+    /^GET \/items\/empty: the server answered 500 after \d+\.\d seconds$/,
+  );
+  const sent = await answerOf(['create', '--name', 'pen'], { env });
+  assert.match(
+    messageOf(sent),
+    /^POST \/items: the server answered 422 after \d+\.\d seconds and said 'name taken'$/,
+  );
+});
+
+test('what the server said keeps its last 20 lines and 2,000 characters, and says when it was cut', async t => {
+  const long = Array.from({ length: 340 }, (_, at) => `line ${at + 1}`).join('\n');
+  const { env } = await server(t, ({ url }) => {
+    if (url.endsWith('/long')) return { status: 500, raw: `${long}\n` };
+    return { status: 500, raw: `${'a'.repeat(3_000)}${'b'.repeat(2_000)}` };
+  });
+  const lines = messageOf(await answerOf(['show', '--id', 'long'], { env }));
+  const last = Array.from({ length: 20 }, (_, at) => `line ${at + 321}`).join('\\012');
+  assert.ok(lines.endsWith(` and said, in the last 20 of 340 lines, $'${last}'`), lines);
+  const wide = messageOf(await answerOf(['show', '--id', 'wide'], { env }));
+  assert.ok(
+    wide.endsWith(` and said, in the last 2,000 of 5,000 characters, '${'b'.repeat(2_000)}'`),
+  );
+});
+
+test('the token a request carried is struck out of what the server said', async t => {
+  const { env } = await server(t, ({ url }) => {
+    if (url.endsWith('/locked')) return { status: 401, raw: 'the key tok is no longer valid' };
+    return { status: 500, raw: 'tok tok' };
+  });
+  const locked = await answerOf(['show', '--id', 'locked'], { env });
+  assert.deepEqual(codesOf(locked), ['ACCESS_REFUSED']);
+  assert.match(
+    messageOf(locked),
+    /refused access with 401 after \d+\.\d seconds and said 'the key \*\*\* is no longer valid'$/,
+  );
+  const echoed = await answerOf(['show', '--id', 'a1'], { env });
+  assert.match(messageOf(echoed), / and said '\*\*\* \*\*\*'$/);
+});
+
+test('a request that got no answer says its seconds', async t => {
+  const { env } = await server(t, () => 'drop');
+  const answer = await answerOf(['show', '--id', 'a1'], { env });
+  assert.deepEqual(codesOf(answer), ['NETWORK_FAILED']);
+  assert.match(messageOf(answer), /^GET \/items\/a1: .+ after \d+\.\d seconds$/);
+});
+
 test('a read is tried again up to 3 times on a 503, a 429 or a network error', async t => {
   const replies: Reply[] = [{ status: 503 }, { status: 429 }, 'drop', { status: 200, body: item }];
   const { env, seen } = await server(t, (_, count) => replies[count - 1] ?? { status: 503 });
