@@ -99,15 +99,9 @@ async function answered(work) {
             return undefined;
         case 'bug':
             throw error;
-        default: {
-            const unknown = error.kind;
-            throw new RefusalError({
-                kind: 'bug',
-                step: 'carry',
-                reason: `a source refused with the kind ${String(unknown)}, which adx does not know`,
-                next: 'report the bug to the maintainer of adx',
-            });
-        }
+        default:
+            error.kind;
+            throw error;
     }
 }
 // The fields beside it reach the source only once they stand in their own lists.

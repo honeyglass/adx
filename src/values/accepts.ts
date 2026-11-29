@@ -107,15 +107,9 @@ async function answered<T>(work: () => Promise<T>): Promise<T | undefined> {
       return undefined;
     case 'bug':
       throw error;
-    default: {
-      const unknown: never = error.kind;
-      throw new RefusalError({
-        kind: 'bug',
-        step: 'carry',
-        reason: `a source refused with the kind ${String(unknown)}, which adx does not know`,
-        next: 'report the bug to the maintainer of adx',
-      });
-    }
+    default:
+      error.kind satisfies never;
+      throw error;
   }
 }
 

@@ -18,7 +18,7 @@
  *
  * @example if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
  */
-import { PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, commandWords, } from "../command/index.js";
+import { commandWords, PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, } from "../command/index.js";
 import { ADX_CODES, codesMade, exitOf, factsOf, LARGE_ANSWER, LONG_LIST, movable, STDIN_LIMIT, unknownCommand, unknownOption, } from "../core/index.js";
 import { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES, rootOptions } from "../files/index.js";
 import { ANSWER_BYTES, nameOf, PAUSE_MS, RETRIES, TIMEOUT_MS, variablesOf, } from "../remote/index.js";

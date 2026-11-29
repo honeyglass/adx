@@ -19,13 +19,13 @@
  * @example if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
  */
 import {
+  commandWords,
   PAGE_SIZE,
   refused,
   rootValues,
   runnersIn,
   SHARED_OPTIONS,
   unchangedBy,
-  commandWords,
 } from '../command/index.ts';
 import type { Answered, Runner } from '../command/index.ts';
 import {
