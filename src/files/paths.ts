@@ -1,7 +1,7 @@
 /**
  * Where a path of a root leads, checked where the file is opened: the security boundary of files.
  *
- * Found, found: what a read finds at a path, in a folder whose real place lies inside the root.
+ * Found, found: what a read finds at a path, every part below the root taken as it stands.
  * Target, target: where a write puts a file, and the folders it makes first.
  * kindIssue: the issue of a path of the input that names the wrong kind of entry.
  * noFile, noFolder: the issue of an entry that is not the kind a use takes, saying what it is.
@@ -9,11 +9,11 @@
  * openedOrThrown: a result, or its issue thrown as a refusal.
  * checked: a read of the disk, its system error answered as a refusal.
  *
- * A path may open only what lies in a folder inside the real folder of its root: the property
- * checked is the real path of that folder, its links followed, so `..`, an absolute path and a
- * folder link out of the root fail alike, whatever their form. The last part of a path is never
- * followed: a link there is what stands there, for a read and for a write alike, so no read and
- * no write reaches past it. A root that is not there yet holds nothing.
+ * A path may open only what lies below the real folder of its root. The folder of the root is
+ * found by its real place; below it no part is followed: each is taken as it stands, so a folder
+ * on the way must be a folder and a link anywhere is what stands there, for a read and for a write
+ * alike. `..` and an absolute path are refused by their form, and no link can lead a path out of
+ * the root. A root that is not there yet holds nothing.
  *
  * @example const at = openedOrThrown(found(home, 'friends/ada.json'));
  */
@@ -48,7 +48,7 @@ export type Target = {
 /**
  * @param root - the root of the path
  * @param rel - the path as the caller or the author wrote it
- * @returns what stands there, or PATH_OUTSIDE
+ * @returns what stands there, or PATH_OUTSIDE, or NOT_A_FOLDER for a way through what is no folder
  * @throws a refusal of a root that is not there, or of a system error
  */
 export function found(root: Root, rel: string): Found | Issue {
@@ -65,10 +65,10 @@ export function found(root: Root, rel: string): Found | Issue {
     if (realRoot === undefined) return { ...at, path: undefined };
     if (name === undefined)
       return { ...at, path: realRoot, entry: disk.entry(realRoot) ?? 'other' };
-    const parent = disk.real(disk.join(folder, parts.slice(0, -1).join('/')));
-    if (parent === undefined) return { ...at, path: undefined };
-    if (disk.within(parent, realRoot) === false) return outside(root, rel);
-    const path = disk.join(parent, name);
+    const way = wayOf(root, rel, realRoot, parts);
+    if (way instanceof Issue) return way;
+    if (way.depth < parts.length - 1) return { ...at, path: undefined };
+    const path = disk.join(way.base, name);
     const entry = disk.entry(path);
     return entry === undefined ? { ...at, path: undefined } : { ...at, path, entry };
   });
@@ -99,14 +99,10 @@ export function target(root: Root, rel: string): Target | Issue {
         folders,
       };
     }
-    const { base, depth } = deepest(folder, realRoot, parts);
-    if (disk.within(base, realRoot) === false) return outside(root, rel);
-    if (disk.entry(base) !== 'folder') {
-      const stands = shown(parts.slice(0, depth).join('/'));
-      return notAFolder.issue(`${shown(rel)} goes through ${stands}, which is no folder`);
-    }
-    const folders = below(base, parts.slice(depth, -1));
-    const path = disk.join(base, parts.slice(depth).join('/'));
+    const way = wayOf(root, rel, realRoot, parts);
+    if (way instanceof Issue) return way;
+    const folders = below(way.base, parts.slice(way.depth, -1));
+    const path = disk.join(way.base, parts.slice(way.depth).join('/'));
     const entry = folders.length === 0 ? disk.entry(path) : undefined;
     if (entry === 'folder' || entry === 'other') return noFile(rel, entry);
     return { rel: parts.join('/'), path, entry, folders };
@@ -224,15 +220,39 @@ function tooLong(rel: string, parts: readonly string[]) {
 const outside = (root: Root, rel: string) =>
   pathOutside.issue(`${shown(rel)} leads out of the root ${root.name}`);
 
-// The deepest folder of the path that stands, its links followed, and how many parts lead to it.
-function deepest(folder: string, realRoot: string, parts: readonly string[]) {
+/**
+ * Each folder on the way is taken as it stands, from the real folder of the root down, and never
+ * followed: a folder goes on, nothing ends the way, and anything else is no folder, a link too,
+ * wherever it leads. So a path that passes leads to no place outside the root.
+ *
+ * @param root - the root of the path
+ * @param rel - the path as the caller or the author wrote it
+ * @param realRoot - the real folder of the root
+ * @param parts - the parts of the path, at least one
+ * @returns the deepest folder of the way that stands, and how many parts lead to it; or
+ * NOT_A_FOLDER for an entry on the way that is no folder
+ */
+function wayOf(root: Root, rel: string, realRoot: string, parts: readonly string[]) {
   const { disk } = located();
-  for (let depth = parts.length - 1; depth > 0; depth -= 1) {
-    const base = disk.real(disk.join(folder, parts.slice(0, depth).join('/')));
-    if (base !== undefined) return { base, depth };
+  const top = disk.entry(realRoot) ?? 'other';
+  if (top !== 'folder') {
+    return notAFolder.issue(`the folder of the root ${root.name} is ${ENTRIES[top]}, not a folder`);
   }
-  return { base: realRoot, depth: 0 };
+  let base = realRoot;
+  for (const [depth, part] of parts.slice(0, -1).entries()) {
+    const next = disk.join(base, part);
+    const entry = disk.entry(next);
+    if (entry === undefined) return { base, depth };
+    if (entry !== 'folder') return through(rel, parts.slice(0, depth + 1), entry);
+    base = next;
+  }
+  return { base, depth: parts.length - 1 };
 }
+
+const through = (rel: string, way: readonly string[], entry: Entry) =>
+  notAFolder.issue(
+    `${shown(rel)} goes through ${shown(way.join('/'))}, which is ${ENTRIES[entry]}, not a folder`,
+  );
 
 // The folders of the path below a folder, each one deeper, from the top down.
 function below(folder: string, parts: readonly string[]) {

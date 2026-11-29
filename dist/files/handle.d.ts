@@ -7,7 +7,10 @@ export declare class Handle implements File {
     readonly rel: string;
     readonly kind: Kind;
     constructor(root: Root, rel: string, kind: Kind);
-    /** A file stands there; a folder, or nothing, is no file. */
+    /**
+     * Anything stands there, a link, a folder or a special file too, since a write would have to
+     * replace it; a read of what is no regular file then refuses it.
+     */
     get exists(): boolean;
     bytes(limit: number): Promise<Uint8Array<ArrayBufferLike>>;
     text(limit: number): Promise<string>;

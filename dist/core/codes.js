@@ -45,8 +45,12 @@ export const notInList = code('NOT_IN_LIST', 'fix', 'Use a value the list answer
 export const notInListAt = (path, value) => notInList.at(path, `${JSON.stringify(value)} is not in the list of ${path[0]}`);
 export const pathOutside = code('PATH_OUTSIDE', 'fix', 'Name a path inside the folder of the root');
 export const fileNotFound = code('FILE_NOT_FOUND', 'fix', 'Name a file that exists');
-export const notAFile = code('NOT_A_FILE', 'fix', 'Name a file, not a folder');
-export const notAFolder = code('NOT_A_FOLDER', 'fix', 'Name a folder, not a file');
+/**
+ * Both stand for a path the caller names and for an entry the tool keeps. One code keeps one kind,
+ * so the kind is that of the caller's path, and the hint names the person for the tool's entry.
+ */
+export const notAFile = code('NOT_A_FILE', 'fix', 'Name a regular file; a link, a folder or a special file the tool keeps there is for the person to replace');
+export const notAFolder = code('NOT_A_FOLDER', 'fix', 'Name a folder reached through folders only; a link, a file or a special file the tool keeps where a folder must be is for the person to replace');
 /** Its issues say per file whether --replace helps, since a command may not take it. */
 export const alreadyExists = code('ALREADY_EXISTS', 'fix', 'Add --replace to overwrite the file, or pick another name');
 export const urlNotAllowed = code('URL_NOT_ALLOWED', 'fix', 'Give a value that names one item, and an http or https address for the server');

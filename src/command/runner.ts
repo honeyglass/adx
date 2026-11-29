@@ -174,7 +174,7 @@ const SHARED: readonly (AdxOption & {
   {
     option: '--replace',
     takes: 'switch',
-    does: 'lets a write replace a file that holds other bytes',
+    does: 'lets a write replace a file that holds other bytes, or a link',
     for: 'every effect without replace: false or always',
     given: ({ kind, replace }) => kind === 'effect' && replace === undefined,
     everywhere: true,

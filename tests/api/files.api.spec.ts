@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import {
   chmod,
   lstat,
@@ -354,6 +354,43 @@ test('every staged file is written, or none: a failed write leaves nothing', asy
   );
 });
 
+test('a plan that writes a link and the file it leads to writes two places: the link is replaced', async t => {
+  const data = await folder(t);
+  await mkdir(join(data, 'a'));
+  await writeFile(join(data, 'a', 'real.txt'), 'real');
+  await symlink('real.txt', join(data, 'a', 'link.txt'));
+  const pairs = ['pair', '--first', 'a/link.txt', '--second', 'a/real.txt', '--replace'];
+  assert.equal((await call(data, ...pairs)).exit, 0);
+  assert.equal((await lstat(join(data, 'a', 'link.txt'))).isFile(), true);
+  assert.deepEqual(
+    [
+      await readFile(join(data, 'a', 'link.txt'), 'utf8'),
+      await readFile(join(data, 'a', 'real.txt'), 'utf8'),
+    ],
+    ['one', 'two'],
+  );
+});
+
+test('a link that stands at the place of a folder by the commit is never taken as the folder', async t => {
+  const data = await folder(t);
+  const outside = await folder(t);
+  // the plan stands in for another program that places a link after adx read the path
+  const racy = effect({
+    does: 'writes a file while a link appears at its folder',
+    plan: (_, { files }) => {
+      const written = files.write(home.file('late/x.txt'), 'x');
+      mkdirSync(join(outside, 'newdir'));
+      symlinkSync(join(outside, 'newdir'), join(data, 'late'));
+      return written;
+    },
+  });
+  const kit = tool({ name: 'hello', version: '0', does: 'x', roots: [home], commands: { racy } });
+  const ran = await run(kit, ['racy'], { env: { HELLO_HOME: data } });
+  const answer = answerIn(ran.out, z.unknown());
+  assert.deepEqual([ran.exit, answer.kind, answer.issues?.[0]?.code], [1, 'ask', 'SYSTEM_REFUSED']);
+  assert.deepEqual(await readdir(join(outside, 'newdir')), []);
+});
+
 test('a rename that fails after the first names the files moved in and those not', async t => {
   const data = await folder(t);
   // The second file goes where the first one's folder stands by then, so its rename fails.
@@ -446,6 +483,13 @@ test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces 
     assert.deepEqual([refused.kind, refused.issues?.[0]?.code], ['fix', 'ALREADY_EXISTS'], to);
     const dry = answerIn((await call(data, ...ADA, '--replace', '--dry-run')).out, Result);
     assert.deepEqual([dry.result?.replaces, (await lstat(link)).isSymbolicLink()], [true, true]);
+    // a link holds no text adx reads, so it changes as a whole
+    assert.deepEqual(dry.result?.changes, {
+      added: [],
+      changed: ['friends/ada.json'],
+      removed: [],
+      more: 0,
+    });
     assert.equal((await call(data, ...ADA, '--replace')).exit, 0, to);
     assert.equal((await lstat(link)).isFile(), true);
     assert.equal(await readFile(link, 'utf8'), '{"name":"ada","lang":"de"}');

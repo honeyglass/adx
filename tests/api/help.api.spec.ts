@@ -67,7 +67,7 @@ test('--help answers the fields, the options of adx and the example, and runs no
       {
         option: '--replace',
         takes: 'switch',
-        does: 'lets a write replace a file that holds other bytes',
+        does: 'lets a write replace a file that holds other bytes, or a link',
       },
     ],
     // the example of the whole input, with the global fields of the global example
@@ -97,7 +97,7 @@ test('--help at a terminal is text for people', async () => {
       '  --output <text>   the form of the answer, text or json, in place of the one stdout picks',
       '  --help            shows what the command takes',
       '  --dry-run         runs plan only and changes nothing',
-      '  --replace         lets a write replace a file that holds other bytes',
+      '  --replace         lets a write replace a file that holds other bytes, or a link',
       '',
       'example  {"project":"web","name":"ada"}',
       '',

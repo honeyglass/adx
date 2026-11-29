@@ -19,7 +19,7 @@ export type Target = {
 /**
  * @param root - the root of the path
  * @param rel - the path as the caller or the author wrote it
- * @returns what stands there, or PATH_OUTSIDE
+ * @returns what stands there, or PATH_OUTSIDE, or NOT_A_FOLDER for a way through what is no folder
  * @throws a refusal of a root that is not there, or of a system error
  */
 export declare function found(root: Root, rel: string): Found | Issue;

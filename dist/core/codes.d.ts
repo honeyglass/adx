@@ -21,6 +21,10 @@ export declare const notInList: import("./code.ts").Code;
 export declare const notInListAt: (path: Path<string>, value: unknown) => import("./issue.ts").Issue<string>;
 export declare const pathOutside: import("./code.ts").Code;
 export declare const fileNotFound: import("./code.ts").Code;
+/**
+ * Both stand for a path the caller names and for an entry the tool keeps. One code keeps one kind,
+ * so the kind is that of the caller's path, and the hint names the person for the tool's entry.
+ */
 export declare const notAFile: import("./code.ts").Code;
 export declare const notAFolder: import("./code.ts").Code;
 /** Its issues say per file whether --replace helps, since a command may not take it. */

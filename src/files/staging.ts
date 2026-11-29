@@ -101,8 +101,10 @@ class Staging implements Writer {
       return refusedOf(error, `${NOTHING_CHANGED} ${leftText(left, this.#temps.length)}`);
     };
     const { disk } = located();
+    // Only a folder counts as made; at anything else that appeared since the plan, such as a
+    // link, the make fails, so no file is moved through it.
     for (const folder of this.#staged.flatMap(staged => staged.folders)) {
-      if (disk.entry(folder) !== undefined) continue;
+      if (disk.entry(folder) === 'folder') continue;
       const making = trySync$(() => disk.makeFolder(folder, FOLDER_MODE));
       if (making.error !== null) throw failed(making.error);
       made.push(folder);
@@ -146,7 +148,8 @@ class Staging implements Writer {
     const mode =
       options.mode ?? (to.entry === 'file' ? checked(() => disk.mode(to.path)) : FILE_MODE);
     this.#staged.push({ ...to, bytes, mode });
-    const before = to.entry === 'file' ? checked(() => changedText(to.path)) : '';
+    // A link holds no text adx reads, so it changes as a whole.
+    const before = to.entry === 'file' ? checked(() => changedText(to.path)) : undefined;
     const changes = changesOf(before, disk.decode(bytes), to.rel);
     return { ...written, replaces: true, changes };
   }

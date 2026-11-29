@@ -10,7 +10,8 @@
  * A handle holds its root and its path, and finds the file only when it is used, inside the call
  * that runs. Every read takes a limit: a file past it is refused, never cut, since a cut text
  * written back by files.update would lose the rest. No read, walk or list follows a link: a list
- * names every entry, whatever it is, and a read of one that is no regular file is refused.
+ * and a walk name every entry, whatever it is, and a read of one that is no regular file is
+ * refused, so nothing is passed over in silence.
  *
  * @example const text = await home.file('notes.txt').text(4096);
  */
@@ -28,10 +29,12 @@ export class Handle {
         this.kind = kind;
         shownAs(this);
     }
-    /** A file stands there; a folder, or nothing, is no file. */
+    /**
+     * Anything stands there, a link, a folder or a special file too, since a write would have to
+     * replace it; a read of what is no regular file then refuses it.
+     */
     get exists() {
-        const at = openedOrThrown(found(this.root, this.rel));
-        return at.path !== undefined && at.entry === 'file';
+        return openedOrThrown(found(this.root, this.rel)).path !== undefined;
     }
     async bytes(limit) {
         return readBytes(this, limit);
@@ -145,7 +148,8 @@ export function textOf(file, bytes) {
 // A file the caller named is the caller's input; any other file is the tool's, which only the
 // person can make smaller.
 const tooLarge = (kind, message) => kind === 'in' ? inputTooLarge.issue(message) : storedInvalid.issue(message);
-// Each folder in the order of its names, its files before nothing, and no link followed.
+// Each folder in the order of its names, entered; every other entry with the suffix named, a
+// link to a folder too, which is not entered.
 async function* walked(root, rel, real, suffix) {
     const { disk } = located();
     for (const name of disk.names(real)) {
@@ -153,7 +157,7 @@ async function* walked(root, rel, real, suffix) {
         const entry = disk.entry(path);
         if (entry === 'folder')
             yield* walked(root, joined(rel, name), path, suffix);
-        if (entry === 'file' && name.endsWith(suffix))
+        if (entry !== 'folder' && name.endsWith(suffix))
             yield handle(root, joined(rel, name), 'plain');
     }
 }

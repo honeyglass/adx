@@ -70,6 +70,34 @@ const peek = read({
   },
 });
 
+const ls = read({
+  does: 'lists the JSON files of a folder of the data folder',
+  input: z.object({ folder: z.string() }),
+  example: { folder: 'friends' },
+  run: async ({ folder }) => ({ stems: (await home.list(folder, '.json')).map(f => f.stem) }),
+});
+
+const has = read({
+  does: 'reads a file of the data folder when it exists',
+  input: z.object({ rel: z.string() }),
+  example: { rel: 'friends/ada.json' },
+  run: async ({ rel }) => {
+    const file = home.file(rel);
+    return { exists: file.exists, text: file.exists ? await file.text(8) : null };
+  },
+});
+
+const lint = read({
+  does: 'reads the Go files of a folder',
+  input: z.object({ dir: dir(module) }),
+  example: { dir: '.' },
+  run: async ({ dir }) => {
+    const texts: string[] = [];
+    for await (const file of dir.walk('.go')) texts.push(await file.text(100));
+    return { texts };
+  },
+});
+
 const walk = read({
   does: 'lists the Go files of a folder',
   input: z.object({ dir: dir(module) }),
@@ -119,7 +147,7 @@ const hello = tool({
   version: '0.1.0',
   does: 'greets people',
   roots: [home, work, module],
-  commands: { add, show, save, peek, walk, here, echo, store, slow },
+  commands: { add, show, save, peek, ls, has, lint, walk, here, echo, store, slow },
 });
 
 async function folder(t: TestContext) {
@@ -258,22 +286,102 @@ test('the seed is copied into the data folder of the call', async t => {
   assert.deepEqual(shown.result, { file: 'friends/ada.json', text: 'Ada' });
 });
 
-test('a path that leaves its root is PATH_OUTSIDE, also through a link', async t => {
+test('a path that leaves its root by its form is PATH_OUTSIDE', async t => {
   const data = await folder(t);
-  const outside = await folder(t);
-  await writeFile(join(outside, 'secret'), 'x');
-  await symlink(outside, join(data, 'out'));
   const env = { HELLO_HOME: data };
-  for (const file of ['../secret', '/etc/hosts', 'out/secret', 'a/../../secret']) {
+  for (const file of ['../secret', '/etc/hosts', 'a/../../secret']) {
     const refused = await answer(['show', '--file', file], { env });
     assert.deepEqual([codeOf(refused), refused.issues?.[0]?.path], ['PATH_OUTSIDE', 'file']);
   }
-  const written = await answer(['save', '--file', 'out/new.txt'], { env });
-  assert.equal(codeOf(written), 'PATH_OUTSIDE');
-  assert.deepEqual(await readdir(outside), ['secret']);
   // a backslash is a sign of a name, as POSIX reads one
   assert.equal((await answer(['save', '--file', 'a\\b.txt'], { env })).exit, 0);
-  assert.deepEqual((await readdir(data)).sort(), ['a\\b.txt', 'out']);
+  assert.deepEqual(await readdir(data), ['a\\b.txt']);
+});
+
+test('a link or a file on the way of a path is NOT_A_FOLDER, for a read, a list and a write, in the dry run and the real run', async t => {
+  const data = await folder(t);
+  const outside = await folder(t);
+  await writeFile(join(outside, 'secret'), 'x');
+  await mkdir(join(data, 'real', 'sub'), { recursive: true });
+  await writeFile(join(data, 'real', 'ada.json'), 'Ada');
+  await mkdir(join(data, 'a'));
+  await symlink('real', join(data, 'inside'));
+  await symlink(outside, join(data, 'out'));
+  await symlink(join(outside, 'newdir'), join(data, 'ghost'));
+  await symlink(join(outside, 'newdir'), join(data, 'a', 'ghost'));
+  await symlink('loop', join(data, 'loop'));
+  await writeFile(join(data, 'plain'), '');
+  const env = { HELLO_HOME: data };
+  for (const way of ['inside', 'out', 'ghost', 'a/ghost', 'loop', 'plain']) {
+    const cases: [string[], string | undefined][] = [
+      [['show', '--file', `${way}/ada.json`], 'file'],
+      [['has', '--rel', `${way}/ada.json`], undefined],
+      [['ls', '--folder', `${way}/sub`], undefined],
+      [['save', '--file', `${way}/x.txt`, '--dry-run'], 'file'],
+      [['save', '--file', `${way}/x.txt`], 'file'],
+    ];
+    for (const [argv, path] of cases) {
+      const refused = await answer(argv, { env });
+      assert.deepEqual(
+        [refused.kind, codeOf(refused), refused.issues?.[0]?.path],
+        ['fix', 'NOT_A_FOLDER', path],
+        argv.join(' '),
+      );
+    }
+  }
+  assert.deepEqual(await readdir(outside), ['secret']);
+  assert.deepEqual(await readdir(join(data, 'real')), ['ada.json', 'sub']);
+});
+
+test('exists is true for every entry that stands at the place, and a read after it refuses what is no regular file', async t => {
+  const data = await folder(t);
+  const outside = await folder(t);
+  await writeFile(join(outside, 'kept'), 'kept');
+  const friends = join(data, 'friends');
+  await mkdir(join(friends, 'folder.json'), { recursive: true });
+  await writeFile(join(friends, 'ada.json'), 'Ada');
+  await symlink('ada.json', join(friends, 'inside.json'));
+  await symlink('missing.json', join(friends, 'dangling.json'));
+  await symlink('self.json', join(friends, 'self.json'));
+  await symlink(join(outside, 'kept'), join(friends, 'out.json'));
+  await symlink('folder.json', join(friends, 'dir.json'));
+  assert.equal(spawnSync('mkfifo', [join(friends, 'pipe.json')]).status, 0);
+  const env = { HELLO_HOME: data };
+  const found = async (name: string) => answer(['has', '--rel', `friends/${name}.json`], { env });
+  assert.deepEqual((await found('ada')).result, { exists: true, text: 'Ada' });
+  assert.deepEqual((await found('bob')).result, { exists: false, text: null });
+  for (const name of ['inside', 'dangling', 'self', 'out', 'dir', 'folder', 'pipe']) {
+    const refused = await found(name);
+    assert.deepEqual([refused.kind, codeOf(refused)], ['fix', 'NOT_A_FILE'], name);
+  }
+});
+
+test('a walk names every entry with the suffix, enters only folders, and the read of one that is no regular file is NOT_A_FILE', async t => {
+  const project = await folder(t);
+  await writeFile(join(project, 'go.mod'), '');
+  await mkdir(join(project, 'pkg', 'sub'), { recursive: true });
+  await mkdir(join(project, 'other'));
+  await writeFile(join(project, 'other', 'c.go'), 'c');
+  await writeFile(join(project, 'pkg', 'b.go'), 'b');
+  await writeFile(join(project, 'pkg', 'sub', 'a.go'), 'a');
+  await symlink('b.go', join(project, 'pkg', 'link.go'));
+  await symlink('../other', join(project, 'pkg', 'dir.go'));
+  await symlink('../other', join(project, 'pkg', 'linked'));
+  assert.equal(spawnSync('mkfifo', [join(project, 'pkg', 'pipe.go')]).status, 0);
+  const walked = await answer(['walk', '--dir', 'pkg'], { cwd: project });
+  assert.deepEqual(walked.result, {
+    dir: 'pkg',
+    found: ['pkg/b.go', 'pkg/dir.go', 'pkg/link.go', 'pkg/pipe.go', 'pkg/sub/a.go'],
+  });
+  const read = await answer(['lint', '--dir', 'pkg'], { cwd: project });
+  assert.deepEqual([read.kind, codeOf(read)], ['fix', 'NOT_A_FILE']);
+  const plain = await answer(['lint', '--dir', 'pkg/sub'], { cwd: project });
+  assert.deepEqual(plain.result, { texts: ['a'] });
+  // a dir field is a folder reached through folders only
+  for (const dir of ['pkg/linked', 'pkg/linked/x', 'pkg/b.go/x']) {
+    const refused = await answer(['walk', '--dir', dir], { cwd: project });
+    assert.deepEqual([codeOf(refused), refused.issues?.[0]?.path], ['NOT_A_FOLDER', 'dir'], dir);
+  }
 });
 
 test('a file to read must exist and be a regular file, never a link, and a file to write must not be a folder', async t => {
@@ -397,7 +505,7 @@ test('a marker root is the nearest folder up from the working directory, and und
   const walked = await answer(['walk', '--dir', './pkg/'], { cwd: project });
   assert.deepEqual(walked.result, found);
   assert.equal(codeOf(await answer(['walk', '--dir', 'go.mod'], { cwd: project })), 'NOT_A_FOLDER');
-  // a link to a folder is no folder: adx follows no link at the end of a path
+  // a link to a folder is no folder: adx follows no link below the root
   await symlink('pkg', join(project, 'linked'));
   assert.equal(codeOf(await answer(['walk', '--dir', 'linked'], { cwd: project })), 'NOT_A_FOLDER');
   // the kit reads no folder above the one the test named
