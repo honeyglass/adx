@@ -818,6 +818,10 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
     - `at` is checked against an allow-list before the file is used, whether the use refuses or
       not: the file's own root, or a top field of the command that runs. Anything else, a typo,
       another root, a root of no tool, is `DECLARATION` (the coordinator, 2026-11-29).
+    - The check is at run time, the one rule: `Root` takes no name parameter, so a list or a
+      choice of roots stays typed as before. A list's `at` is checked once at the list call,
+      before its folder is read, so a list read for its stems alone, or an empty one, refuses a
+      wrong `at` too (the coordinator, 2026-11-29).
     - Every refusal of the file stands at its field: broken content, an error of the system, a
       file that exists. A list that goes on past a broken file needs nothing from adx: the tool
       takes the refusal of one read and reads the next.
