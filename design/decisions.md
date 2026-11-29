@@ -883,7 +883,11 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
      - A step checks the values it carries together, as one call of its target, and leaves out a
        value that does not fit the others. Today it checks each alone.
      - A source may refuse the call with the issues that keep it from listing. adx does this
-       today; it becomes a promise, with a paragraph in the guide and a test.
+       today, through a `Refused` the source throws; it becomes a promise, with a paragraph in
+       the guide and a test. Its form: a source gets `refuse` as a handler gets it,
+       `(input, { refuse })`, and returns `refuse(...issues)`; the answer takes its kind from the
+       issues, so `NO_CV` of kind ask answers ask (the person, 2026-11-29). A thrown `Refused`
+       takes the kind its author wrote, which can differ from that of its issues.
      - That one source lists and checks a field stays (rule 13): what a list shows is what a call
        may give.
 102. **A pure function can make an issue of adx** (gaps 9 and 10; one code keeps one
