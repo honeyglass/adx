@@ -27,6 +27,7 @@ import {
   issueAnswer,
   largeness,
   NOTHING_CHANGED,
+  movable,
   notInList,
   oneLine,
   pathOf,
@@ -45,6 +46,7 @@ import type {
   Fake,
   Issue,
   Known,
+  RootOption,
   Sourced,
   Sources,
   Stdin,
@@ -109,9 +111,6 @@ export type Through = (call: {
   run: Run;
   scene: Scene;
 }) => Promise<Answered>;
-
-/** A root of the tool; one with a variable the call can also move with an option of its name. */
-export type RootOption = { name: string; variable?: string };
 
 /**
  * `tool` is the name of the tool, `words` the words of the command in its table, `sources` the
@@ -604,11 +603,11 @@ export class Runner implements Sourced {
   }
 
   #adxOptions() {
-    const roots = this.#roots().flatMap(({ name, variable }): AdxOption[] => {
-      if (variable === undefined) return [];
-      const does = `the folder of the root ${name}, in place of ${variable}`;
-      return [{ option: `--${name}`, takes: 'text', does }];
-    });
+    const roots = movable(this.#roots()).map(({ name, variable }): AdxOption => ({
+      option: `--${name}`,
+      takes: 'text',
+      does: `the folder of the root ${name}, in place of ${variable}`,
+    }));
     const taker = this.#taker();
     const given = SHARED.filter(shared => shared.given(taker)).map(
       ({ option, takes, does }): AdxOption => ({ option, takes, does }),

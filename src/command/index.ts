@@ -34,7 +34,7 @@ export { effect, list, read } from './kinds.ts';
 export { commandsIn, listed, rootValues, route, unchangedBy, commandWords } from './route.ts';
 export { PAGE_SIZE } from './limits.ts';
 export { ADX_OPTIONS, SHARED_OPTIONS } from './runner.ts';
-export type { Ready, RootOption, Run, Runner, Scene } from './runner.ts';
+export type { Ready, Run, Runner, Scene } from './runner.ts';
 export { declarationIssues, isWord, placeAll, runnersIn } from './table.ts';
 export type { Table } from './table.ts';
 export type { Command, Entry, ListCommand } from './command.ts';

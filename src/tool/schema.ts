@@ -35,11 +35,12 @@ import {
   factsOf,
   LARGE_ANSWER,
   LONG_LIST,
+  movable,
   STDIN_LIMIT,
   unknownCommand,
   unknownOption,
 } from '../core/index.ts';
-import { CHANGES_BYTES, CHANGES_LIMIT, movable, NAME_BYTES, rootOptions } from '../files/index.ts';
+import { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES, rootOptions } from '../files/index.ts';
 import type { Kind, Step, Token } from '../core/index.ts';
 import {
   ANSWER_BYTES,
@@ -139,7 +140,10 @@ const LIMITS = [
  * @returns whether the first word of the call is `schema`
  */
 export const namesSchema = (shell: Shell, tokens: readonly Token[]) =>
-  commandWords(tokens, movable(shell.roots))[0] === SCHEMA;
+  commandWords(
+    tokens,
+    movable(rootOptions(shell.roots)).map(({ name }) => name),
+  )[0] === SCHEMA;
 
 /**
  * @param shell - what the call reads of the tool
@@ -151,7 +155,7 @@ export function schemaAnswer(shell: Shell, tokens: readonly Token[]): Answered {
     does: 'shows every command and its input',
     command: `${shell.name} schema`,
   };
-  const roots = movable(shell.roots);
+  const roots = movable(rootOptions(shell.roots)).map(({ name }) => name);
   const [option, ...more] = optionIssues(tokens, every, roots);
   if (option !== undefined) return refused([option, ...more]);
   const name = commandWords(tokens, roots).slice(1).join(' ');

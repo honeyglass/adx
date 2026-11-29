@@ -40,6 +40,7 @@
  * File, Dir, Root, RootSource, Stored, Changes, Written, Files, Writer: roots and files, and the
  * writes of one call.
  * shownAs, pathOf: a file or folder adx made, and its path as adx shows it.
+ * RootOption, movable: a root of the tool by its name, and the roots a call can move.
  * pathOutside, fileNotFound, notAFile, notAFolder, alreadyExists, rootNotFound, storedInvalid,
  * newerVersion: the codes of roots and files.
  * STDIN_LIMIT: how many characters of stdin `--json -` takes.
@@ -83,5 +84,5 @@ export { issueOf } from './unmapped.ts';
 export type { CommandStep, Step, StepOption, StepParts, Target, TargetField } from './step.ts';
 export { commandStep, partsOfStep } from './step.ts';
 export type { Around, Disk, Entry, Piped, Ran, Scope, Stdin, Surroundings, Token, } from './types.ts';
-export type { Changes, Dir, File, Files, Root, RootSource, Stored, Writer, Written, } from './files.ts';
-export { pathOf, shownAs } from './files.ts';
+export type { Changes, Dir, File, Files, Root, RootOption, RootSource, Stored, Writer, Written, } from './files.ts';
+export { movable, pathOf, shownAs } from './files.ts';

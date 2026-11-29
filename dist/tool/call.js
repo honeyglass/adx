@@ -13,8 +13,8 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { formOf, listed, refused, route } from "../command/index.js";
-import { answerOfError, answerOfRefused, exitOf, listing, refusedWith, UNKNOWN_STATE, unknownError, } from "../core/index.js";
-import { Located, movable, within } from "../files/index.js";
+import { answerOfError, answerOfRefused, exitOf, listing, movable, refusedWith, UNKNOWN_STATE, unknownError, } from "../core/index.js";
+import { Located, rootOptions, within } from "../files/index.js";
 import { Line } from "../remote/index.js";
 import { namesSchema, schemaAnswer } from "./schema.js";
 import { setupIssues } from "./setup.js";
@@ -68,7 +68,7 @@ async function answered(shell, around, read) {
         return versionAnswer(shell);
     if (namesSchema(shell, tokens))
         return schemaAnswer(shell, tokens);
-    const routed = route(shell.commands, tokens, shell.name, movable(shell.roots));
+    const routed = route(shell.commands, tokens, shell.name, movable(rootOptions(shell.roots)).map(({ name }) => name));
     if (routed.found === 'command')
         return commandAnswered(shell, routed, around);
     if (routed.found === 'group' && routed.words.length === 0) {

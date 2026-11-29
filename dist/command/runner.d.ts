@@ -1,4 +1,4 @@
-import type { Act, Declared, Fake, Issue, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '../core/index.ts';
+import type { Act, Declared, Fake, Issue, RootOption, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '../core/index.ts';
 import type { Answered } from './answered.ts';
 import type { AdxOption } from './help.ts';
 import type { Obj, Shared, Spec } from './types.ts';
@@ -34,11 +34,6 @@ export type Through = (call: {
     run: Run;
     scene: Scene;
 }) => Promise<Answered>;
-/** A root of the tool; one with a variable the call can also move with an option of its name. */
-export type RootOption = {
-    name: string;
-    variable?: string;
-};
 /**
  * `tool` is the name of the tool, `words` the words of the command in its table, `sources` the
  * port through which the command asks the sources of its fields, `roots` the tool's roots, and

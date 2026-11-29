@@ -20,4 +20,4 @@ export { KIT_TOKEN, kitMark, noFakeLead } from "./remote.js";
 export { status } from "./status.js";
 export { issueOf } from "./unmapped.js";
 export { commandStep, partsOfStep } from "./step.js";
-export { pathOf, shownAs } from "./files.js";
+export { movable, pathOf, shownAs } from "./files.js";

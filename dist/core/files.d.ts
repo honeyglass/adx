@@ -7,9 +7,11 @@
  * Writer: the writes of one call, which the tool hands a command: the check of the paths its
  * input names, the files of its plan, and the commit after it.
  * shownAs, pathOf: a file or folder adx made, by its path as adx shows it, and that path.
+ * RootOption, movable: a root of the tool by its name, and the roots a call can move.
  *
  * The types stand in core/, since command/ types the plan of an effect with Files, and files/
- * makes the values.
+ * makes the values. movable stands here too, since command/ gives each command the option of a
+ * root and tool/ reads the tokens by them.
  *
  * @example const written: Written = files.write(file, text);
  */
@@ -66,6 +68,21 @@ export interface Files {
 export declare const shownAs: (handle: File | Dir) => undefined;
 /** @returns the path of a file or folder adx made, or undefined for any other value */
 export declare const pathOf: (value: unknown) => string | undefined;
+/** A root of the tool; one with a variable the call can also move with an option of its name. */
+export type RootOption = {
+    name: string;
+    variable?: string;
+};
+/**
+ * A root from envDir has a variable, and only such a root takes an option of its name.
+ *
+ * @param roots - each root of a tool by its name, with its variable when it has one
+ * @returns each root a call can move, with its variable
+ */
+export declare const movable: (roots: readonly RootOption[]) => {
+    name: string;
+    variable: string;
+}[];
 export interface Writer {
     /** One issue per path of the input that leaves its root or names the wrong kind of entry. */
     paths(input: unknown): Promise<Issue[]>;

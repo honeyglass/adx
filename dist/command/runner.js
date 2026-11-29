@@ -22,7 +22,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { declaration, issueAnswer, largeness, NOTHING_CHANGED, notInList, oneLine, pathOf, placeOf, Refused, refuse, refusedWith, UNKNOWN_STATE, unknownOption, withCommand, withLook, } from "../core/index.js";
+import { declaration, issueAnswer, largeness, NOTHING_CHANGED, movable, notInList, oneLine, pathOf, placeOf, Refused, refuse, refusedWith, UNKNOWN_STATE, unknownOption, withCommand, withLook, } from "../core/index.js";
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { itemsOf, namesOf, picked, pickedItems } from "./fields.js";
@@ -476,12 +476,11 @@ export class Runner {
         return options;
     }
     #adxOptions() {
-        const roots = this.#roots().flatMap(({ name, variable }) => {
-            if (variable === undefined)
-                return [];
-            const does = `the folder of the root ${name}, in place of ${variable}`;
-            return [{ option: `--${name}`, takes: 'text', does }];
-        });
+        const roots = movable(this.#roots()).map(({ name, variable }) => ({
+            option: `--${name}`,
+            takes: 'text',
+            does: `the folder of the root ${name}, in place of ${variable}`,
+        }));
         const taker = this.#taker();
         const given = SHARED.filter(shared => shared.given(taker)).map(({ option, takes, does }) => ({ option, takes, does }));
         return [...given, ...roots];

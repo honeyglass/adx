@@ -19,12 +19,13 @@ import {
   answerOfRefused,
   exitOf,
   listing,
+  movable,
   refusedWith,
   UNKNOWN_STATE,
   unknownError,
 } from '../core/index.ts';
 import type { Around, Issue, Ran, Surroundings, Token } from '../core/index.ts';
-import { Located, movable, within } from '../files/index.ts';
+import { Located, rootOptions, within } from '../files/index.ts';
 import { Line } from '../remote/index.ts';
 import { namesSchema, schemaAnswer } from './schema.ts';
 import { setupIssues } from './setup.ts';
@@ -82,7 +83,12 @@ async function answered(
   const { tokens } = read;
   if (namesVersion(tokens)) return versionAnswer(shell);
   if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
-  const routed = route(shell.commands, tokens, shell.name, movable(shell.roots));
+  const routed = route(
+    shell.commands,
+    tokens,
+    shell.name,
+    movable(rootOptions(shell.roots)).map(({ name }) => name),
+  );
   if (routed.found === 'command') return commandAnswered(shell, routed, around);
   if (routed.found === 'group' && routed.words.length === 0) {
     return startedIn(shell, around, routed.folders);

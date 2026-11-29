@@ -17,8 +17,8 @@
 import { declaration } from '../core/index.ts';
 import type { Issue } from '../core/index.ts';
 import { runnerOf } from './command.ts';
-import type { Act, Sources } from '../core/index.ts';
-import type { RootOption, Runner, Through } from './runner.ts';
+import type { Act, RootOption, Sources } from '../core/index.ts';
+import type { Runner, Through } from './runner.ts';
 
 export type Table = { readonly [word: string]: object };
 
