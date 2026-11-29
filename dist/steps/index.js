@@ -13,6 +13,6 @@
  */
 export { stepAnswer } from "./answer.js";
 export { codeOf, hint, hintFor, stepOfHint } from "./hint.js";
-export { lineOf } from "./line.js";
+export { lineOf, optionWords } from "./line.js";
 export { everySchema, schema, schemaNameOf } from "./schema.js";
 export { tell } from "./tell.js";

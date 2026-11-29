@@ -13,7 +13,9 @@
  * the word after it as its value, as on a command, so a folder is never read as a command word.
  * The tool called alone takes the options of its roots, since its first steps read the folders
  * (decision 98). A group called alone answers the same in every folder, so such an option
- * changes nothing there and is refused as unknown (rule 15).
+ * changes nothing there and is refused as unknown (rule 15). A refusal holds the folders the
+ * options of the call named, read as the tool alone reads them, so the tool can carry them into
+ * a step to the tool alone (decision 13).
  *
  * @example const routed = route(spec.commands, tokens, spec.name, ['home']);
  */
@@ -27,11 +29,11 @@ import type { Runner } from './runner.ts';
 import { isTable } from './table.ts';
 import type { Table } from './table.ts';
 
-/** `folders` holds the folder each root option of the tool called alone gave, by its root. */
+/** `folders` holds the folder each root option of the call gave, by its root. */
 export type Routed =
   | { found: 'command'; runner: Runner; rest: readonly Token[]; before: Issue[] }
   | { found: 'group'; words: string[]; table: Table; folders: Record<string, string> }
-  | { found: 'nothing'; issues: Issue[] };
+  | { found: 'nothing'; issues: Issue[]; folders: Record<string, string> };
 
 /** Two spaces between the longest command and what it does. */
 const GAP = 2;
@@ -72,15 +74,16 @@ export function route(
     }
     if (entry === undefined || isTable(entry) === false) {
       const issues = [...before.map(beforeCommand), unknownWord(tool, words, token.value)];
-      return { found: 'nothing', issues };
+      return { found: 'nothing', issues, folders: foldersOf(rootFolders(tokens, roots, tool)) };
     }
     words.push(token.value);
     table = entry;
   }
-  if (words.length === 0) return alone(table, before, tool, roots);
+  const read = rootFolders(tokens, roots, tool);
+  if (words.length === 0) return alone(table, before, read);
   const group = [tool, ...words].join(' ');
   const issues = before.map(one => (one.rooted ? unchanged(one, group) : withoutCommand(one)));
-  if (issues.length > 0) return { found: 'nothing', issues };
+  if (issues.length > 0) return { found: 'nothing', issues, folders: foldersOf(read) };
   return { found: 'group', words, table, folders: {} };
 }
 
@@ -130,20 +133,32 @@ type Before = {
 
 // The tool called alone reads the options of its roots as a command reads them, so a missing
 // value or a second one is refused alike; any other option needs a command.
-function alone(table: Table, before: readonly Before[], tool: string, roots: readonly string[]) {
+function alone(table: Table, before: readonly Before[], read: RootsRead) {
+  const others = before.filter(one => one.rooted === false).map(withoutCommand);
+  const issues = [...read.issues, ...others];
+  if (issues.length > 0) return { found: 'nothing' as const, issues, folders: foldersOf(read) };
+  return { found: 'group' as const, words: [], table, folders: foldersOf(read) };
+}
+
+type RootsRead = ReturnType<typeof argumentsOf>;
+
+// Every option of a root in the call, with the word it took, read as a command reads them.
+function rootFolders(tokens: readonly Token[], roots: readonly string[], tool: string) {
+  const values = rootValues(tokens, roots);
+  const taken = tokens.filter(
+    (token, index) => values.has(index) || (token.kind === 'option' && roots.includes(token.name)),
+  );
   const options = new Map<string, Option>(
     roots.map(name => [name, { name, takes: 'text', repeats: false }]),
   );
-  const taken = before.filter(one => one.rooted).flatMap(one => one.taken);
-  const read = argumentsOf(taken, options, { command: tool, listable: new Set() });
-  const others = before.filter(one => one.rooted === false).map(withoutCommand);
-  const issues = [...read.issues, ...others];
-  if (issues.length > 0) return { found: 'nothing' as const, issues };
-  const folders = Object.fromEntries(
-    Object.entries(read.adx).map(([name, folder]) => [name, `${folder}`]),
-  );
-  return { found: 'group' as const, words: [], table, folders };
+  return argumentsOf(taken, options, { command: tool, listable: new Set() });
 }
+
+// An option given twice or without a value names no folder the call could carry.
+const foldersOf = (read: RootsRead): Record<string, string> =>
+  read.issues.length > 0
+    ? {}
+    : Object.fromEntries(Object.entries(read.adx).map(([name, folder]) => [name, `${folder}`]));
 
 const rawOf = (token: Before['token']) => (token.kind === 'option' ? token.rawName : '--');
 

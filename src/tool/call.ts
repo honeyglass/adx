@@ -21,12 +21,15 @@ import {
   listing,
   movable,
   refusedWith,
+  stepOf,
   UNKNOWN_STATE,
   unknownError,
 } from '../core/index.ts';
 import type { Around, Issue, Ran, Surroundings, Token } from '../core/index.ts';
 import { Located, rootOptions, within } from '../files/index.ts';
+import type { Moved } from '../files/index.ts';
 import { Line } from '../remote/index.ts';
+import { lineOf, optionWords } from '../steps/index.ts';
 import { namesSchema, schemaAnswer } from './schema.ts';
 import { setupIssues } from './setup.ts';
 import { started } from './start.ts';
@@ -92,8 +95,19 @@ async function answered(
     return startedIn(shell, around, routed.folders);
   }
   if (routed.found === 'group') return listed(routed.table, [shell.name, ...routed.words]);
-  const [first, ...rest] = routed.issues;
+  const moved = new Located(shell, around, routed.folders).moved();
+  const [first, ...rest] = routed.issues.map(issue => inFolders(issue, shell.name, moved));
   return refused([first, ...rest]);
+}
+
+// The answer of the tool alone depends on the folder, so a step to it keeps each folder the call
+// moved, by option or by variable, as every step does (decisions 13 and 98). A group answers the
+// same in every folder and refuses the option, so a step to it names none.
+function inFolders(issue: Issue, tool: string, moved: readonly Moved[]) {
+  const step = stepOf(issue);
+  if (step?.command !== tool || moved.length === 0) return issue;
+  const folders = moved.flatMap(({ option, folder }) => optionWords(option, folder));
+  return issue.command({ does: step.does, command: lineOf([tool, ...folders]) });
 }
 
 // Help, --fields alone and a mistake in the arguments end the call before its handler.

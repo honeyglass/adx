@@ -13,9 +13,10 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { formOf, listed, refused, route } from "../command/index.js";
-import { answerOfError, answerOfRefused, exitOf, listing, movable, refusedWith, UNKNOWN_STATE, unknownError, } from "../core/index.js";
+import { answerOfError, answerOfRefused, exitOf, listing, movable, refusedWith, stepOf, UNKNOWN_STATE, unknownError, } from "../core/index.js";
 import { Located, rootOptions, within } from "../files/index.js";
 import { Line } from "../remote/index.js";
+import { lineOf, optionWords } from "../steps/index.js";
 import { namesSchema, schemaAnswer } from "./schema.js";
 import { setupIssues } from "./setup.js";
 import { started } from "./start.js";
@@ -80,8 +81,19 @@ async function answered(shell, around, read) {
     }
     if (routed.found === 'group')
         return listed(routed.table, [shell.name, ...routed.words]);
-    const [first, ...rest] = routed.issues;
+    const moved = new Located(shell, around, routed.folders).moved();
+    const [first, ...rest] = routed.issues.map(issue => inFolders(issue, shell.name, moved));
     return refused([first, ...rest]);
+}
+// The answer of the tool alone depends on the folder, so a step to it keeps each folder the call
+// moved, by option or by variable, as every step does (decisions 13 and 98). A group answers the
+// same in every folder and refuses the option, so a step to it names none.
+function inFolders(issue, tool, moved) {
+    const step = stepOf(issue);
+    if (step?.command !== tool || moved.length === 0)
+        return issue;
+    const folders = moved.flatMap(({ option, folder }) => optionWords(option, folder));
+    return issue.command({ does: step.does, command: lineOf([tool, ...folders]) });
 }
 // Help, --fields alone and a mistake in the arguments end the call before its handler.
 async function commandAnswered(shell, routed, around) {

@@ -682,6 +682,34 @@ const loneIssues = async (argv: string[], env: Record<string, string> = {}) => {
   return [ran.exit, answer.issues?.map(i => [i.code, i.path, i.message, i.command])];
 };
 
+test('a step to the tool alone keeps the folder the call moved, by option or by variable', async t => {
+  const data = await folder(t);
+  const named = async (argv: string[], env: Record<string, string> = {}) => {
+    const ran = await run(lone, argv, { env });
+    const answer = answerIn(ran.out, z.unknown());
+    return [ran.exit, answer.issues?.map(i => [i.code, i.path, i.command])];
+  };
+  // The answer of the tool alone depends on the folder, so its step keeps the folder.
+  const alone = `hello --home ${data}`;
+  assert.deepEqual(await named(['paint', '--home', data]), [
+    1,
+    [['UNKNOWN_COMMAND', undefined, alone]],
+  ]);
+  assert.deepEqual(await named(['--home', data, '--color']), [
+    1,
+    [['OPTION_BEFORE_COMMAND', 'color', alone]],
+  ]);
+  assert.deepEqual(await named(['--home', data, '--help']), [
+    1,
+    [['OPTION_BEFORE_COMMAND', 'help', alone]],
+  ]);
+  assert.deepEqual(await named(['paint'], { HELLO_HOME: data }), [
+    1,
+    [['UNKNOWN_COMMAND', undefined, alone]],
+  ]);
+  assert.deepEqual(await named(['paint']), [1, [['UNKNOWN_COMMAND', undefined, 'hello']]]);
+});
+
 test('--version refuses the option of a root as changing nothing, and names --version alone', async t => {
   const data = await folder(t);
   const unchanged = [
