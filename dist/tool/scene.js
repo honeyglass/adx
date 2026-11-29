@@ -15,22 +15,18 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { kindOfIssue, NOTHING_CHANGED, Refused, schemaFailed } from "../core/index.js";
-import { followsCwd, isFixed, seedFolders } from "../files/index.js";
+import { seedFolders } from "../files/index.js";
 /**
  * @param shell - what the call reads of the tool
  * @param scene - the variables, the seed and the working directory the test names
  * @param work - the call in these surroundings
  * @returns what the work answers; its error is thrown again once the folders are removed
- * @throws a refusal SCHEMA at `seed` for a seed of a root the tool does not have, of a root at a
- * fixed path, and of a root that follows a working directory the test names, before a folder is
- * made
+ * @throws a refusal SCHEMA at `seed` for a seed of a root the tool does not have, before a folder
+ * is made, and for one whose folder lies outside the scratch folder, before a seed is copied
  */
 export async function inScratch(shell, scene, work) {
     const seed = scene.seed ?? {};
-    const [wrong, ...more] = [
-        ...seedIssues(seed, shell.roots.map(root => root.name)),
-        ...movedIssues(shell, seed, scene),
-    ];
+    const [wrong, ...more] = seedIssues(seed, shell.roots.map(root => root.name));
     if (wrong !== undefined)
         throw seedRefused([wrong, ...more]);
     const node = await import("../node/index.js");
@@ -48,9 +44,13 @@ export async function inScratch(shell, scene, work) {
         seeded: Object.keys(seed),
     };
     const { data, error } = await $try(async () => {
-        for (const { root, folder } of seedFolders(shell, around, Object.keys(seed))) {
+        const folders = seedFolders(shell, around, Object.keys(seed));
+        const [outside, ...beside] = unfilledIssues(folders, made.folder, disk);
+        if (outside !== undefined)
+            throw seedRefused([outside, ...beside]);
+        for (const { root, folder } of folders) {
             const from = Object.hasOwn(seed, root.name) ? seed[root.name] : undefined;
-            if (from !== undefined)
+            if (from !== undefined && folder !== undefined)
                 node.seeded(from, folder);
         }
         return work(around);
@@ -86,26 +86,16 @@ function seedRefused(issues) {
     };
     return new Refused(refusal, issues);
 }
-// A marker and cwd lie in the working directory, which the kit fills only when it made it: one
-// the test names stays as the test left it. A root at a fixed path lies in a real folder of the
-// tool, which the kit never writes into (decision 96). A root the call moves otherwise, by its
-// variable or its option, the call refuses itself, once it knows its folders (Located.issues).
-function movedIssues(shell, seed, scene) {
-    return shell.roots
-        .filter(root => Object.hasOwn(seed, root.name))
-        .flatMap((root) => {
-        const lies = unfilled(root, scene);
-        if (lies === undefined)
-            return [];
-        const message = `the root ${root.name} lies in ${lies}, which the kit does not fill: seed that folder yourself`;
-        return [schemaFailed.at(['seed', root.name], message)];
+// A property: the kit copies a seed only into a folder inside its scratch folder, its home or a
+// working directory it made, so it writes into no folder of the person nor of the tool, whatever
+// kind of place a root has. A working directory the test names, a root at a fixed path and one
+// whose folder is not there all lie outside. A root the call moves, by its variable or its
+// option, the call refuses itself, once it knows its folders (Located.issues).
+function unfilledIssues(folders, scratch, disk) {
+    return folders
+        .filter(({ folder }) => folder === undefined || disk.within(folder, scratch) === false)
+        .map(({ root }) => {
+        const message = `the root ${root.name} lies outside the scratch folder of the kit, which fills no other folder: seed that folder yourself`;
+        return schemaFailed.at(['seed', root.name], message);
     });
-}
-// Where a seed of the root would go that the kit does not fill, or undefined where it fills it.
-function unfilled(root, scene) {
-    if (isFixed(root))
-        return 'a folder of the tool';
-    if (followsCwd(root) && scene.cwd !== undefined)
-        return 'the working directory the test names';
-    return undefined;
 }

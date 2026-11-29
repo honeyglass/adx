@@ -87,15 +87,27 @@ export declare function checked<T>(work: () => T): T;
  */
 export declare function chosenRel(root: Root, rel: string, write: boolean): string;
 /**
- * In a root that only reads, a relative path of a path field starts at the working directory
- * (decision 96, the person's exception to a path relative to its root), so it is made absolute
- * here, with its parts as written, and then walked as any absolute path. `..` is left to the walk,
- * which takes it at the real folder reached. While no call runs the path stays as written.
+ * A field of several roots (decision 96): a relative path counts from the first root, as for a
+ * field of one, and one whose `..` leads out of it is taken from its folder, as an absolute path,
+ * so it may lead into a later root. An absolute path belongs to the first root its way leads
+ * into, by the walk every absolute path takes, with its rules for links. While no call runs, or
+ * when the path lies in none, the first root takes it, whose use then refuses it.
  *
+ * @param roots - the roots of the field, in their order
  * @param rel - the path as the caller wrote it
- * @returns the path from the working directory of the call, or as written
+ * @returns the root the path lies in, with the path for it, or undefined for a path in none
  */
-export declare function fromCwd(rel: string): string;
+export declare function rootIn(roots: readonly [Root, ...Root[]], rel: string): {
+    root: Root;
+    path: string;
+} | undefined;
+/**
+ * @param root - the root of the path
+ * @param rel - the path relative to the root
+ * @returns the path from `/` through the folder of the root, or undefined while no call runs or
+ * when the call cannot find the folder
+ */
+export declare function absoluteIn(root: Root, rel: string): string | undefined;
 /**
  * A write follows no link at its end, whatever field named the file (decision 92), so the path
  * as the caller wrote it is walked again as a write, at the write.

@@ -28,7 +28,7 @@
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn, } from "../command/index.js";
 import { ADX_CODES, codesMade, declaration, factsOf, isId, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from "../core/index.js";
-import { doesOf, isReadOnly, isUnnamed, readOnlyIssue, fixedIssue, rootOptions, writtenRoot, } from "../files/index.js";
+import { doesOf, fixedIssue, isReadOnly, isUnnamed, markerIssue, readOnlyIssue, rootOptions, rootsOf, writtenRoot, } from "../files/index.js";
 import { setupIssuesOf, variablesOf } from "../remote/index.js";
 import { codeOf, schemaNameOf, stepOfHint } from "../steps/index.js";
 import { kindIssues } from "../stored/index.js";
@@ -61,7 +61,21 @@ export function setupIssues(shell, network) {
         ...schemaKindIssues(shell),
         ...unnamedPathIssues(shell),
         ...readOnlyIssues(shell),
+        ...unlistedRootIssues(shell),
     ];
+}
+// An allow-list: a field of several roots takes only roots of the tool. The path lies in one of
+// them, so each must have a folder; one root of a field is refused where it is used (decision 96).
+function unlistedRootIssues(shell) {
+    return [...runnersIn(shell.commands)].flatMap(runner => schemasIn(runner.input).flatMap(({ schema, below }) => {
+        const roots = rootsOf(schema);
+        if (roots.length < 2)
+            return [];
+        const at = below.join('.') || 'its top';
+        return roots
+            .filter(root => shell.roots.includes(root) === false)
+            .map(root => declaration.issue(`${shell.name} ${runner.name} has a path field at ${at} in the root ${root.name}, which is not in the roots of ${shell.name}`));
+    }));
 }
 // A root that only reads takes no write, so a field that names a file to write there could
 // never pass; the plan refuses such a write too, for a file the handler names (decision 96).
@@ -75,7 +89,11 @@ function readOnlyIssues(shell) {
             declaration.issue(`${shell.name} ${runner.name} has a file to write at ${at} in the root ${root.name}, which only reads`),
         ];
     }));
-    const roots = shell.roots.flatMap(root => [readOnlyIssue(root), fixedIssue(root)]);
+    const roots = shell.roots.flatMap(root => [
+        readOnlyIssue(root),
+        fixedIssue(root),
+        markerIssue(root),
+    ]);
     return [...roots.filter(issue => issue !== undefined), ...fields];
 }
 // adx names a file by its word in every issue of it, so a path field must have one (decision 93).

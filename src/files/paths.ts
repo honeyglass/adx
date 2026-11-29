@@ -8,7 +8,8 @@
  * the kind a use takes, saying what it is.
  * cleaned, chosenRel: a path as adx shows it, relative to its root, an absolute one too.
  * writeIssue: the refusal of a write whose path, as written, ends in a link outside its root.
- * fromCwd: a path of a field of a root that only reads, from the working directory.
+ * rootIn, absoluteIn: the root of a field of several roots that a path lies in, and a path of a
+ * root from `/`, as a step names one.
  * openedOrThrown: a result, or its issue thrown as a refusal.
  * checked: a read of the disk, its system error answered as a refusal.
  *
@@ -238,18 +239,49 @@ export function chosenRel(root: Root, rel: string, write: boolean) {
 }
 
 /**
- * In a root that only reads, a relative path of a path field starts at the working directory
- * (decision 96, the person's exception to a path relative to its root), so it is made absolute
- * here, with its parts as written, and then walked as any absolute path. `..` is left to the walk,
- * which takes it at the real folder reached. While no call runs the path stays as written.
+ * A field of several roots (decision 96): a relative path counts from the first root, as for a
+ * field of one, and one whose `..` leads out of it is taken from its folder, as an absolute path,
+ * so it may lead into a later root. An absolute path belongs to the first root its way leads
+ * into, by the walk every absolute path takes, with its rules for links. While no call runs, or
+ * when the path lies in none, the first root takes it, whose use then refuses it.
  *
+ * @param roots - the roots of the field, in their order
  * @param rel - the path as the caller wrote it
- * @returns the path from the working directory of the call, or as written
+ * @returns the root the path lies in, with the path for it, or undefined for a path in none
  */
-export function fromCwd(rel: string) {
+export function rootIn(roots: readonly [Root, ...Root[]], rel: string) {
   const call = running();
-  if (call === undefined || call.disk.isAbsolute(rel)) return rel;
-  return `${call.cwd}/${rel}`;
+  const [first, ...later] = roots;
+  if (call === undefined) return { root: first, path: rel };
+  if (call.disk.isAbsolute(rel)) return foundIn(roots, rel);
+  if (isIn(first, rel)) return { root: first, path: rel };
+  const folder = trySync$(() => call.folderOf(first).folder);
+  // the parts as written, so the walk takes `..` at the real folder it reached
+  return folder.error === null ? foundIn(later, `${folder.data}/${rel}`) : undefined;
+}
+
+const foundIn = (roots: readonly Root[], path: string) => {
+  const root = roots.find(each => isIn(each, path));
+  return root === undefined ? undefined : { root, path };
+};
+
+// A root whose folder the call cannot read takes no path here: its own use names why.
+function isIn(root: Root, rel: string) {
+  const parts = trySync$(() => partsIn(root, rel, true, false));
+  return parts.error === null && Array.isArray(parts.data);
+}
+
+/**
+ * @param root - the root of the path
+ * @param rel - the path relative to the root
+ * @returns the path from `/` through the folder of the root, or undefined while no call runs or
+ * when the call cannot find the folder
+ */
+export function absoluteIn(root: Root, rel: string) {
+  const call = running();
+  if (call === undefined) return undefined;
+  const folder = trySync$(() => call.folderOf(root).folder);
+  return folder.error === null ? call.disk.join(folder.data, rel) : undefined;
 }
 
 /**

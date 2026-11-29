@@ -1354,9 +1354,13 @@ $ notes append --file ideas/q3.md --text='- ship gift cards' --dry-run | jq -c '
 
 `outFile`, `inFile` und `home.file(...)` antworten mit einem Typ, `File`. So lässt sich jeder Datei-Handle mit einer Grenze lesen und vormerken.
 
-**Eine Datei, die die Person irgendwo nennt.** `notes take` speichert eine Markdown-Datei, die die Person nennt, wo sie auch unter dem Home-Ordner liegt. Ein zweiter Root hält solche Dateien, und `readOnly: true` sagt, dass notes sie nur liest:
+**Eine Datei, die die Person irgendwo nennt.** `notes take` speichert eine Markdown-Datei, die die Person nennt, wo sie auch unter dem Home-Ordner liegt. Ein zweiter Root hält solche Dateien, und `readOnly: true` sagt, dass notes sie nur liest. Ein dritter, `here`, ist das Arbeitsverzeichnis, so nimmt ein Feld einen Pfad von dort, wie die Shell ihn liest:
 
 ```ts
+const here = root('here', cwd, {
+  does: 'holds the files the person names from the working directory',
+  readOnly: true,
+});
 const named = root('files', envDir('NOTES_FILES', '~'), {
   does: 'holds the files the person names, which notes only reads',
   readOnly: true,
@@ -1367,7 +1371,9 @@ const named = root('files', envDir('NOTES_FILES', '~'), {
 const take = effect({
   does: 'stores a Markdown file the person names as a note',
   input: z.object({
-    from: inFile(named, { as: 'file' }).describe('the file to take, such as ~/Downloads/q3.md'),
+    from: inFile([here, named], { as: 'file' }).describe(
+      'the file to take, such as ~/Downloads/q3.md',
+    ),
     file: outFile(home, { as: 'note' }).describe('where the note goes'),
   }),
   example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
@@ -1375,7 +1381,7 @@ const take = effect({
 });
 ```
 
-Die Shell macht aus `~/Downloads/q3.md` einen absoluten Pfad, der in den Root führt, also wird er genommen, und der Handler bekommt ihn als `Downloads/q3.md`. Ein Pfad außerhalb des Roots, etwa `/etc/hosts`, ist `PATH_OUTSIDE`; die Person verschiebt den Root mit `--files` oder `NOTES_FILES`:
+Ein relativer Pfad zählt ab dem ersten Root, `here`: `notes take --from q3.md` in `~/Downloads` nimmt diese Datei, und der Handler bekommt sie als `q3.md`, relativ zu `here`. Die Shell macht aus `~/Downloads/q3.md` einen absoluten Pfad, der zum ersten Root gehört, in den sein Weg führt: `here` in `~/Downloads`, `files` überall sonst, wo der Handler ihn als `Downloads/q3.md` bekommt. Ein `..`, das aus dem Arbeitsverzeichnis führt, ist `PATH_OUTSIDE`, außer es führt in `files`. Ein Pfad in keinem der Roots, etwa `/etc/hosts`, ist `PATH_OUTSIDE`, benannt, wie er getippt wurde; die Person verschiebt `files` mit `--files` oder `NOTES_FILES`. Ein Schritt nennt eine solche Datei ab `/`, so gilt er in jedem Ordner. Im Test-Kit ist `here` das Arbeitsverzeichnis, das das Kit anlegt, also landet ein Seed von `here` dort, und das Beispiel besteht `conformance` und `adxcheck`:
 
 ```console
 $ notes take --from ~/Downloads/q3.md --file ideas/q3.md | jq -c '.result | {file, replaces}'
@@ -1385,8 +1391,6 @@ $ notes take --from /etc/hosts --file ideas/hosts.md | jq -c '.issues[0] | {code
 ```
 
 adx merkt in einen Root, der nur liest, auf keinem Weg ein Schreiben vor: Ein `files.write` oder `files.update` einer seiner Dateien ist ein `DECLARATION`-Fehler des Tools, und ein `outFile` von ihm ist ein `DECLARATION`-Fehler beim Start. Ein Pfad, den der Aufrufer gewählt hat und den das System verweigert, wegen eines fehlenden Rechts, eines fehlenden Ordners oder eines Orts, der nur gelesen werden kann, ist `PATH_REFUSED`, Art `fix`: Ein anderer Pfad kann helfen. Seine Meldung nennt den Pfad relativ zu seinem Root, etwa "open of Downloads/q3.md failed with EACCES".
-
-In einem Root, der nur liest, beginnt ein relativer Pfad, den der Aufrufer übergibt, im Arbeitsverzeichnis, wie die Shell ihn liest, und muss trotzdem in den Root führen: `notes take --from Downloads/q3.md` im Home-Ordner nimmt `~/Downloads/q3.md`, und derselbe Aufruf in einem Ordner außerhalb des Roots ist `PATH_OUTSIDE`, benannt, wie der Aufrufer ihn getippt hat: "The file Downloads/q3.md leads out of the root files". Der Weg hinein ist der eines absoluten Pfads, mit seinen Regeln für Links. `root.file` und `root.list` bleiben relativ zum Root.
 
 **Ein Ordner, den das Tool mitbringt.** Ein Root kann an einem festen absoluten Pfad liegen, etwa die Vorlagen, die ein Paket neben seinem Code mitbringt:
 

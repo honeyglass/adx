@@ -12,7 +12,7 @@
  * @example const issues = new Located(spec, surroundings, { home: '/tmp/h' }, ['name']).issues();
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, declaration, entered, inFolder, kindOfIssue, nameIssue, NOTHING_CHANGED, pathErrorOf, refusedWith, rootNotFound, saidAnew, rootOf, schemaFailed, systemRefused, UNKNOWN_STATE, valueOf, } from "../core/index.js";
+import { atRoot, declaration, entered, factsOf, inFolder, kindOfIssue, nameIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedWith, rootNotFound, saidAnew, rootOf, schemaFailed, systemRefused, UNKNOWN_STATE, valueOf, } from "../core/index.js";
 import { followsCwd, placeOf } from "./roots.js";
 /**
  * @param call - the roots of the call
@@ -40,8 +40,6 @@ export class Located {
     scope;
     /** The top fields of the command that runs, where a file may stand (decision 93). */
     fields;
-    /** The working directory of the call, where a path of a root that only reads starts. */
-    cwd;
     #tool;
     #around;
     /** The value of each root option the call gave, by the name of the root. */
@@ -50,7 +48,6 @@ export class Located {
         this.disk = around.disk;
         this.scope = around.scope;
         this.fields = fields;
-        this.cwd = around.cwd;
         this.#tool = tool;
         this.#around = around;
         this.#given = given;
@@ -262,22 +259,32 @@ const systemCauses = new WeakMap();
 const failed = (error) => `${error.syscall} failed with ${error.code}`;
 /**
  * A marker and cwd follow the working directory, so their seed lies there; a root from envDir
- * lies in the scratch folder of the call.
+ * lies in the scratch folder of the call, and one at a fixed path where it is.
  *
  * @param tool - the name of the tool and its roots
  * @param around - the home folder and the working directory of the call
  * @param seeded - the names of the roots a test seeds
- * @returns each of those roots with the folder of it that nobody moved
+ * @returns each of those roots with the folder of it that nobody moved, undefined for one that
+ * is not there
+ * @throws any other refusal of a folder, such as DECLARATION for a location with no place
  */
 export function seedFolders(tool, around, seeded) {
     const call = new Located(tool, { ...around, env: {} }, {}, []);
     return tool.roots
         .filter(root => seeded.includes(root.name))
-        .map(root => ({
-        root,
-        folder: followsCwd(root) ? around.cwd : call.folderOf(root).folder,
-    }));
+        .map(root => ({ root, folder: followsCwd(root) ? around.cwd : foundIn(call, root) }));
 }
+const ROOT_NOT_FOUND = factsOf(rootNotFound).code;
+function foundIn(call, root) {
+    const found = trySync$(() => call.folderOf(root).folder);
+    if (found.error === null)
+        return found.data;
+    const missing = found.error instanceof Refused && found.error.issues.every(isMissing);
+    if (missing)
+        return undefined;
+    throw found.error;
+}
+const isMissing = (issue) => issue.code === ROOT_NOT_FOUND;
 // `~` is the home folder of the call; a path neither absolute nor from `~` has no place.
 function absoluteOf(path, around) {
     if (path === '~')

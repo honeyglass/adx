@@ -23,9 +23,20 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { z } from 'zod';
-import { dir, effect, envDir, inFile, marker, outFile, read, root, tool } from '@honeyglass/adx';
+import {
+  cwd as workingDir,
+  dir,
+  effect,
+  envDir,
+  inFile,
+  marker,
+  outFile,
+  read,
+  root,
+  tool,
+} from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
-import { $try, trySync$ } from '@honeyglass/utils/ts';
+import { $try, shown, trySync$ } from '@honeyglass/utils/ts';
 import { answerIn } from '../utils/answer.ts';
 
 const LIMIT = 4096;
@@ -104,24 +115,6 @@ const take = effect({
   input: z.object({ from: inFile(files, { as: 'file' }), file: outFile(home, { as: 'note' }) }),
   example: { from: 'a.txt', file: 'a.txt' },
   plan: async ({ from, file }, { files: writes }) => writes.write(file, await from.text(LIMIT)),
-});
-
-// A file of the root that only reads, named by the author, relative to the root.
-const own = read({
-  does: 'reads a file of the root that only reads by its own path',
-  run: async () => ({ text: await files.file('a.txt', { at: files, as: 'file' }).text(LIMIT) }),
-});
-
-// A folder of the root that only reads, named by the caller from the working directory.
-const shelf = read({
-  does: 'counts the files of a folder of the root that only reads',
-  input: z.object({ folder: dir(files, { as: 'shelf' }) }),
-  example: { folder: '.' },
-  run: async ({ folder }) => {
-    let n = 0;
-    for await (const _ of folder.walk()) n += 1;
-    return { n };
-  },
 });
 
 // Each tries to change a file of the root that only reads, by every way a plan writes.
@@ -221,7 +214,6 @@ const paths = tool({
   does: 'checks paths',
   roots: [home, files, module],
   commands: {
-    shelf,
     show,
     save,
     append,
@@ -230,7 +222,6 @@ const paths = tool({
     texts,
     stored,
     take,
-    own,
     into,
     changed,
     listed,
@@ -265,6 +256,37 @@ function freeze(t: TestContext, path: string) {
   execFileSync('chflags', ['uchg', path]);
   sealedBy.set(t, [...(sealedBy.get(t) ?? []), () => execFileSync('chflags', ['nouchg', path])]);
 }
+
+// A field of two roots (decision 96): the working directory first, then the person's files.
+const here = root('here', workingDir, { does: 'holds the files from here', readOnly: true });
+const look = read({
+  does: 'shows where a file the caller names lies',
+  input: z.object({ from: inFile([here, files], { as: 'file' }) }),
+  example: { from: 'a.txt' },
+  run: async ({ from }) => ({ rel: from.rel, text: await from.text(LIMIT) }),
+});
+const glance = read({
+  does: 'shows where a folder the caller names lies',
+  input: z.object({ folder: dir([here, files], { as: 'folder' }) }),
+  example: { folder: '.' },
+  run: async ({ folder }) => ({ rel: folder.rel }),
+});
+const keep = effect({
+  does: 'copies a file the caller names into the notes',
+  input: z.object({
+    from: inFile([here, files], { as: 'file' }),
+    file: outFile(home, { as: 'note' }),
+  }),
+  example: { from: 'a.txt', file: 'b.txt' },
+  plan: async ({ from, file }, { files: writes }) => writes.write(file, await from.text(LIMIT)),
+});
+const several = tool({
+  name: 'several',
+  version: '0',
+  does: 'reads files from here and from the files',
+  roots: [home, here, files],
+  commands: { look, glance, keep },
+});
 
 // A data folder and a folder of the person's files, each with a.txt.
 async function folders(t: TestContext) {
@@ -444,129 +466,6 @@ test('a start check a handler meets keeps its system error for the answer of a b
   assert.equal(ran.err.includes(join(blind, 'go.mod')), true);
 });
 
-test('in a root that only reads, a relative path of a field starts at the working directory', async t => {
-  const { top, mine, env } = await folders(t);
-  const other = join(top, 'other');
-  await mkdir(other);
-  await symlink(join('..', 'mine'), join(other, 'toMine'));
-  const took = async (from: string, cwd: string) => {
-    const ran = await answered(['take', '--from', from, '--file', 'b.txt', '--dry-run'], env, cwd);
-    return ran.exit === 0 ? 'taken' : ran.issue.slice(0, 3);
-  };
-  const outside = ['PATH_OUTSIDE', 'fix', 'from'];
-  const cases: [string, string, unknown][] = [
-    ['a.txt', mine, 'taken'],
-    // a second case each: `..` from the working directory into the root, a working directory
-    // outside the root, and a link in the working directory
-    [join('..', 'mine', 'a.txt'), other, 'taken'],
-    ['a.txt', top, outside],
-    [join('mine', 'a.txt'), top, 'taken'],
-    [join('toMine', 'a.txt'), other, 'taken'],
-    ['a.txt', other, outside],
-  ];
-  for (const [from, cwd, expected] of cases) {
-    assert.deepEqual(await took(from, cwd), expected, `${from} in ${cwd}`);
-  }
-  // a path that leads out is named as the caller typed it, a folder and one with `..` too
-  const outOf = async (argv: string[], cwd: string) => (await answered(argv, env, cwd)).issue[3];
-  const typed: [string[], string, string][] = [
-    [['take', '--from', 'a.txt', '--file', 'b.txt'], other, 'The file a.txt'],
-    [['take', '--from', '../a.txt', '--file', 'b.txt'], mine, 'The file ../a.txt'],
-    [['shelf', '--folder', '../other'], mine, 'The shelf ../other'],
-  ];
-  for (const [argv, cwd, name] of typed) {
-    assert.equal(await outOf(argv, cwd), `${name} leads out of the root files`, argv.join(' '));
-  }
-  // a file the author names stays relative to the root, wherever the call runs
-  assert.deepEqual((await answered(['own'], env, top)).result, { text: 'mine' });
-});
-
-test('a root at a fixed path reads its real folder, takes no option and no seed', async t => {
-  const top = await folder(t);
-  const real = join(top, 'assets-real');
-  await mkdir(real);
-  await writeFile(join(real, 'note.md'), 'tpl');
-  // a second case: the fixed path goes through a link
-  await symlink(real, join(top, 'assets'));
-  const assets = root('assets', join(top, 'assets'), {
-    does: 'holds the templates',
-    readOnly: true,
-  });
-  const tpl = read({
-    does: 'shows the template',
-    run: async () => ({
-      text: await assets.file('note.md', { at: assets, as: 'template' }).text(LIMIT),
-    }),
-  });
-  const pick = read({
-    does: 'shows a template the caller names',
-    input: z.object({ file: inFile(assets, { as: 'template' }) }),
-    example: { file: 'note.md' },
-    run: async ({ file }) => ({ file: file.rel, text: await file.text(LIMIT) }),
-  });
-  const kit = tool({
-    name: 'kit',
-    version: '0',
-    does: 'x',
-    roots: [assets],
-    commands: { tpl, pick },
-  });
-  const answer = async (argv: string[], options: Parameters<typeof run>[2] = {}) =>
-    answerIn((await run(kit, argv, options)).out, z.unknown());
-  assert.deepEqual((await answer(['tpl'])).result, { text: 'tpl' });
-  assert.deepEqual((await answer(['pick', '--file', 'note.md'], { cwd: real })).result, {
-    file: 'note.md',
-    text: 'tpl',
-  });
-  // no call moves it, so it takes no option, and schema shows no place for it
-  assert.equal((await answer(['tpl', '--assets', top])).issues?.[0]?.code, 'UNKNOWN_OPTION');
-  const overview = (await answer(['schema'])).result as { roots: unknown[] };
-  assert.deepEqual(overview.roots, [{ root: 'assets', does: 'holds the templates' }]);
-  // the kit writes into no real folder
-  await assert.rejects(run(kit, ['tpl'], { seed: { assets: real } }), (error: unknown) => {
-    const issues = (error as { issues?: { code: string; path?: string[] }[] }).issues ?? [];
-    return issues.map(i => [i.code, i.path?.join('.')]).join() === 'SCHEMA,seed.assets';
-  });
-  assert.deepEqual(await readdir(real), ['note.md']);
-});
-
-test('a fixed path that is not absolute, or that may be written, is DECLARATION, and one not there is ROOT_NOT_FOUND', async t => {
-  const top = await folder(t);
-  const idle = read({ does: 'needs no root', run: () => ({ ok: true }) });
-  const declared = async (made: Parameters<typeof tool>[0]['roots']) => {
-    const kit = tool({
-      name: 'kit',
-      version: '0',
-      does: 'x',
-      roots: made ?? [],
-      commands: { idle },
-    });
-    const ran = await run(kit, ['idle']);
-    return [ran.exit, answerIn(ran.out, z.unknown()).issues?.map(issue => issue.message)];
-  };
-  const loose = root('loose', 'assets', { does: 'x', readOnly: true });
-  const open = root('open', top, { does: 'x' } as { does: string; readOnly: true });
-  assert.deepEqual(await declared([loose, open]), [
-    2,
-    [
-      'the root loose lies at assets, no absolute path',
-      'the root open lies at a fixed path, which only a root with readOnly: true takes',
-    ],
-  ]);
-  // a second case: a fixed path that does not exist is refused at its use, at the root
-  const gone = root('gone', join(top, 'gone'), { does: 'x', readOnly: true });
-  const use = read({
-    does: 'reads a file of a root that is not there',
-    run: async () => ({ text: await gone.file('a.txt', { at: gone, as: 'file' }).text(LIMIT) }),
-  });
-  const kit = tool({ name: 'kit', version: '0', does: 'x', roots: [gone], commands: { use } });
-  const ran = answerIn((await run(kit, ['use'])).out, z.unknown());
-  assert.deepEqual(
-    ran.issues?.map(issue => [issue.code, issue.path]),
-    [['ROOT_NOT_FOUND', 'gone']],
-  );
-});
-
 test('a root that only reads takes no write, by any way a plan writes', async t => {
   const { mine, env } = await folders(t);
   for (const command of ['into', 'changed', 'listed']) {
@@ -576,8 +475,8 @@ test('a root that only reads takes no write, by any way a plan writes', async t 
     assert.match(String(issue[3]), /into the root files, which only reads$/, command);
   }
   assert.deepEqual(await readdir(mine), ['a.txt']);
-  // reading from it is what it is for, a relative path from the working directory
-  const taken = await answered(['take', '--from', 'a.txt', '--file', 'b.txt'], env, mine);
+  // reading from it is what it is for
+  const taken = await answered(['take', '--from', 'a.txt', '--file', 'b.txt'], env);
   assert.equal(taken.exit, 0);
 });
 
@@ -830,4 +729,197 @@ test('a refusal of a moved root at the start stands at the root, and no marker i
     'module',
     `lstat failed with EACCES at ${blind}, on the way from ${blind} up to a folder that holds go.mod`,
   ]);
+});
+
+test('a root at a fixed path reads its real folder, takes no option and no seed', async t => {
+  const top = await folder(t);
+  const real = join(top, 'assets-real');
+  await mkdir(real);
+  await writeFile(join(real, 'note.md'), 'tpl');
+  // a second case: the fixed path goes through a link
+  await symlink(real, join(top, 'assets'));
+  const assets = root('assets', join(top, 'assets'), {
+    does: 'holds the templates',
+    readOnly: true,
+  });
+  const tpl = read({
+    does: 'shows the template',
+    run: async () => ({
+      text: await assets.file('note.md', { at: assets, as: 'template' }).text(LIMIT),
+    }),
+  });
+  const pick = read({
+    does: 'shows a template the caller names',
+    input: z.object({ file: inFile(assets, { as: 'template' }) }),
+    example: { file: 'note.md' },
+    run: async ({ file }) => ({ file: file.rel, text: await file.text(LIMIT) }),
+  });
+  const kit = tool({
+    name: 'kit',
+    version: '0',
+    does: 'x',
+    roots: [assets],
+    commands: { tpl, pick },
+  });
+  const answer = async (argv: string[], options: Parameters<typeof run>[2] = {}) =>
+    answerIn((await run(kit, argv, options)).out, z.unknown());
+  assert.deepEqual((await answer(['tpl'])).result, { text: 'tpl' });
+  assert.deepEqual((await answer(['pick', '--file', 'note.md'])).result, {
+    file: 'note.md',
+    text: 'tpl',
+  });
+  // no call moves it, so it takes no option, and schema shows no place for it
+  assert.equal((await answer(['tpl', '--assets', top])).issues?.[0]?.code, 'UNKNOWN_OPTION');
+  const overview = (await answer(['schema'])).result as { roots: unknown[] };
+  assert.deepEqual(overview.roots, [{ root: 'assets', does: 'holds the templates' }]);
+  // the kit writes into no real folder
+  await assert.rejects(run(kit, ['tpl'], { seed: { assets: real } }), (error: unknown) => {
+    const issues = (error as { issues?: { code: string; path?: string[] }[] }).issues ?? [];
+    return issues.map(i => [i.code, i.path?.join('.')]).join() === 'SCHEMA,seed.assets';
+  });
+  assert.deepEqual(await readdir(real), ['note.md']);
+});
+
+test('a fixed path that is not absolute, or that may be written, is DECLARATION, and one not there is ROOT_NOT_FOUND', async t => {
+  const top = await folder(t);
+  const idle = read({ does: 'needs no root', run: () => ({ ok: true }) });
+  const declared = async (made: Parameters<typeof tool>[0]['roots']) => {
+    const kit = tool({
+      name: 'kit',
+      version: '0',
+      does: 'x',
+      roots: made ?? [],
+      commands: { idle },
+    });
+    const ran = await run(kit, ['idle']);
+    return [ran.exit, answerIn(ran.out, z.unknown()).issues?.map(issue => issue.message)];
+  };
+  const loose = root('loose', 'assets', { does: 'x', readOnly: true });
+  const open = root('open', top, { does: 'x' } as { does: string; readOnly: true });
+  // a NUL ends every POSIX path, so a path that holds one is no absolute path, and a marker that
+  // holds one names no file
+  const nul = root('nul', `${top}/a\0b`, { does: 'x', readOnly: true });
+  const marked = root('marked', marker('go\0.mod'), { does: 'x' });
+  assert.deepEqual(await declared([loose, open, nul, marked]), [
+    2,
+    [
+      'the root loose lies at assets, no absolute path',
+      'the root open lies at a fixed path, which only a root with readOnly: true takes',
+      `the root nul lies at ${shown(`${top}/a\0b`)}, no absolute path`,
+      `the root marked looks for ${shown('go\0.mod')}, no file name`,
+    ],
+  ]);
+  // a second case: a fixed path that does not exist is refused at its use, at the root
+  const gone = root('gone', join(top, 'gone'), { does: 'x', readOnly: true });
+  const use = read({
+    does: 'reads a file of a root that is not there',
+    run: async () => ({ text: await gone.file('a.txt', { at: gone, as: 'file' }).text(LIMIT) }),
+  });
+  // and so is one where a file stands
+  await writeFile(join(top, 'flat'), 'x');
+  const flat = root('flat', join(top, 'flat'), { does: 'x', readOnly: true });
+  const lay = read({
+    does: 'reads a file of a root that is a file',
+    run: async () => ({ text: await flat.file('a.txt', { at: flat, as: 'file' }).text(LIMIT) }),
+  });
+  const kit = tool({
+    name: 'kit',
+    version: '0',
+    does: 'x',
+    roots: [gone, flat],
+    commands: { use, lay },
+  });
+  for (const [command, at] of [
+    ['use', 'gone'],
+    ['lay', 'flat'],
+  ]) {
+    const ran = answerIn((await run(kit, [command])).out, z.unknown());
+    assert.deepEqual(
+      ran.issues?.map(issue => [issue.code, issue.path]),
+      [['ROOT_NOT_FOUND', at]],
+    );
+  }
+});
+
+test('a field of several roots takes a relative path in the first and an absolute one in the first it leads into', async t => {
+  const { top, data, mine, env } = await folders(t);
+  const work = join(top, 'work');
+  await mkdir(work);
+  await writeFile(join(work, 'w.txt'), 'here');
+  const deep = join(mine, 'deep');
+  await mkdir(deep);
+  await writeFile(join(deep, 'd.txt'), 'deep');
+  // a link on the way into the files, and one below the working directory
+  await symlink(mine, join(top, 'toMine'));
+  await symlink(mine, join(work, 'toMine'));
+  const at = async (argv: string[], cwd: string) => {
+    const answer = answerIn((await run(several, argv, { env, cwd })).out, z.unknown());
+    const [issue] = answer.issues ?? [];
+    return issue === undefined ? answer.result : [issue.code, issue.message];
+  };
+  const cases: [string, string, unknown][] = [
+    // a relative path from the working directory
+    ['w.txt', work, { rel: 'w.txt', text: 'here' }],
+    // an absolute path under the files, outside the working directory
+    [join(mine, 'a.txt'), work, { rel: 'a.txt', text: 'mine' }],
+    // an absolute path inside both belongs to the first
+    [join(deep, 'd.txt'), deep, { rel: 'd.txt', text: 'deep' }],
+    // `..` out of the working directory into a later root, and into none, named as typed
+    ['../a.txt', deep, { rel: 'a.txt', text: 'mine' }],
+    [
+      '../elsewhere/./x.txt',
+      work,
+      ['PATH_OUTSIDE', 'The file ../elsewhere/./x.txt leads out of the root here'],
+    ],
+    [
+      join(top, 'x.txt'),
+      work,
+      ['PATH_OUTSIDE', `The file ${join(top, 'x.txt')} leads out of the root here`],
+    ],
+    // a link on the way into a root is followed, one below a root is not
+    [join(top, 'toMine', 'a.txt'), work, { rel: 'a.txt', text: 'mine' }],
+    [
+      'toMine/a.txt',
+      work,
+      ['NOT_A_FOLDER', 'The file toMine/a.txt goes through toMine, which is a link, not a folder'],
+    ],
+  ];
+  for (const [from, cwd, expected] of cases) {
+    assert.deepEqual(await at(['look', '--from', from], cwd), expected, `${from} in ${cwd}`);
+  }
+  // a folder field the same way
+  assert.deepEqual(await at(['glance', '--folder', '../deep'], join(mine, 'deep')), {
+    rel: 'deep',
+  });
+  // a step names the path from `/`, so it holds from any working directory
+  const dry = await run(several, ['keep', '--from', 'w.txt', '--file', 'b.txt', '--dry-run'], {
+    env,
+    cwd: work,
+  });
+  const [step] = answerIn(dry.out, z.unknown()).next ?? [];
+  assert.match(String(step?.command), new RegExp(` --from ${join(work, 'w.txt')} `));
+  assert.deepEqual(await readdir(data), ['a.txt']);
+});
+
+test('a field of several roots takes only roots of the tool, at startup', async () => {
+  const stray = root('stray', envDir('STRAY_HOME'), { does: 'holds nothing', readOnly: true });
+  const near = root('near', workingDir, { does: 'holds the files from here', readOnly: true });
+  const both = read({
+    does: 'reads a file of two roots',
+    input: z.object({ from: inFile([near, stray], { as: 'file' }) }),
+    example: { from: 'a.txt' },
+    run: () => ({}),
+  });
+  const kit = tool({ name: 'kit', version: '0', does: 'x', roots: [near], commands: { both } });
+  const ran = await run(kit, ['schema']);
+  assert.equal(ran.exit, 2);
+  assert.deepEqual(
+    answerIn(ran.out, z.unknown()).issues?.map(issue => [issue.code, issue.message]),
+    [
+      [
+        'DECLARATION',
+        'kit both has a path field at from in the root stray, which is not in the roots of kit',
+      ],
+    ],
+  );
 });

@@ -92,6 +92,8 @@ test('conformance passes a tool that keeps the rules, and fails each broken rule
     // a fake no program can reach is refused before a server starts, and none stays open
     'fixed as a program': ['fixed as a program'],
     'hello as a program beside a local server': [],
+    taking: [],
+    shipped: [],
   });
   assert.equal(existsSync(escaped), false);
 });

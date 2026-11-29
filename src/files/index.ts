@@ -4,11 +4,12 @@
  * envDir, marker, cwd, root, rootOptions, doesOf, shownPlace: where a root lies, the root, each
  * root by its name, with the variable that moves it, what a root holds, and its default place.
  * followsCwd: a root that lies where the working directory is.
- * fixedIssue, isFixed: the DECLARATION of a fixed path that is not absolute or may be written,
- * and whether a root lies at one.
+ * fixedIssue: the DECLARATION of a fixed path that is not absolute or may be written.
+ * markerIssue: the DECLARATION of a marker that holds a NUL.
  * isReadOnly, readOnlyIssue: a root that only reads, and a `readOnly` that is no boolean.
  * dir, inFile, outFile, id, multiline: the field schemas adx gives; isUnnamed, a path field
- * made without its word; writtenRoot, the root an outFile writes into.
+ * made without its word; writtenRoot, the root an outFile writes into; rootsOf, the roots of
+ * any path field; Roots, the root or roots a field takes.
  * Located, Moved, within, seedFolders: the roots of one call, the call a handler reads in, and
  * the folders the test kit seeds.
  * staging, Replace: the writes of one call, which the tool hands its command.
@@ -25,15 +26,16 @@ export {
   envDir,
   fixedIssue,
   followsCwd,
-  isFixed,
   isReadOnly,
   marker,
+  markerIssue,
   readOnlyIssue,
   root,
   rootOptions,
   shownPlace,
 } from './roots.ts';
 export { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES } from './limits.ts';
-export { dir, id, inFile, isUnnamed, multiline, outFile, writtenRoot } from './schemas.ts';
+export { dir, id, inFile, isUnnamed, multiline, outFile, rootsOf, writtenRoot } from './schemas.ts';
+export type { Roots } from './schemas.ts';
 export { staging } from './staging.ts';
 export type { Replace } from './staging.ts';

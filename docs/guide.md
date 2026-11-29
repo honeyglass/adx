@@ -1354,9 +1354,13 @@ $ notes append --file ideas/q3.md --text='- ship gift cards' --dry-run | jq -c '
 
 `outFile`, `inFile` and `home.file(...)` answer one type, `File`. So any file handle can be read with a limit, and staged.
 
-**A file the person names anywhere.** `notes take` stores a Markdown file the person names, wherever it lies below the home folder. A second root holds such files, and `readOnly: true` says that notes only reads them:
+**A file the person names anywhere.** `notes take` stores a Markdown file the person names, wherever it lies below the home folder. A second root holds such files, and `readOnly: true` says that notes only reads them. A third, `here`, is the working directory, so one field takes a path from there as the shell reads it:
 
 ```ts
+const here = root('here', cwd, {
+  does: 'holds the files the person names from the working directory',
+  readOnly: true,
+});
 const named = root('files', envDir('NOTES_FILES', '~'), {
   does: 'holds the files the person names, which notes only reads',
   readOnly: true,
@@ -1367,7 +1371,9 @@ const named = root('files', envDir('NOTES_FILES', '~'), {
 const take = effect({
   does: 'stores a Markdown file the person names as a note',
   input: z.object({
-    from: inFile(named, { as: 'file' }).describe('the file to take, such as ~/Downloads/q3.md'),
+    from: inFile([here, named], { as: 'file' }).describe(
+      'the file to take, such as ~/Downloads/q3.md',
+    ),
     file: outFile(home, { as: 'note' }).describe('where the note goes'),
   }),
   example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
@@ -1375,7 +1381,7 @@ const take = effect({
 });
 ```
 
-The shell turns `~/Downloads/q3.md` into an absolute path, which leads into the root, so it is taken, and the handler gets it as `Downloads/q3.md`. A path outside the root, such as `/etc/hosts`, is `PATH_OUTSIDE`; the person moves the root with `--files` or `NOTES_FILES`:
+A relative path counts from the first root, `here`: `notes take --from q3.md` in `~/Downloads` takes that file, and the handler gets it as `q3.md`, relative to `here`. The shell turns `~/Downloads/q3.md` into an absolute path, which belongs to the first root its way leads into: `here` in `~/Downloads`, `files` anywhere else, where the handler gets it as `Downloads/q3.md`. A `..` that leads out of the working directory is `PATH_OUTSIDE` unless it leads into `files`. A path in neither root, such as `/etc/hosts`, is `PATH_OUTSIDE`, named as typed; the person moves `files` with `--files` or `NOTES_FILES`. A step names such a file from `/`, so it holds in any folder. In the test kit `here` is the working directory the kit makes, so a seed of `here` lands there and the example passes `conformance` and `adxcheck`:
 
 ```console
 $ notes take --from ~/Downloads/q3.md --file ideas/q3.md | jq -c '.result | {file, replaces}'
@@ -1385,8 +1391,6 @@ $ notes take --from /etc/hosts --file ideas/hosts.md | jq -c '.issues[0] | {code
 ```
 
 adx stages no write into a root that only reads, by any way: a `files.write` or `files.update` of one of its files is a `DECLARATION` bug of the tool, and an `outFile` of it is a `DECLARATION` error at startup. A path the caller chose that the system refuses, for a missing right, a missing folder or a read-only place, is `PATH_REFUSED`, kind `fix`: another path can help. Its message names the path relative to its root, such as "open of Downloads/q3.md failed with EACCES".
-
-In a root that only reads, a relative path the caller passes starts at the working directory, as the shell reads it, and must still lead into the root: `notes take --from Downloads/q3.md` in the home folder takes `~/Downloads/q3.md`, and the same call in a folder outside the root is `PATH_OUTSIDE`, named as the caller typed it: "The file Downloads/q3.md leads out of the root files". The way in is the one of an absolute path, with its rules for links. `root.file` and `root.list` stay relative to the root.
 
 **A folder the tool ships.** A root can lie at a fixed absolute path, such as the templates a package ships beside its code:
 

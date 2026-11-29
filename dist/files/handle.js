@@ -29,7 +29,7 @@ export class Handle {
     #named;
     /** The path as the caller wrote it, which a write walks again (decision 92). */
     #given;
-    /** The path as the caller typed it, which a message of the write names. */
+    /** The path as the caller typed it, for one in none of the roots of its field. */
     #typed;
     /** The path as messages name it. */
     #shown;
@@ -38,8 +38,8 @@ export class Handle {
         this.#given = rel;
         this.rel = cleaned(kind === 'plain' ? rel : chosenRel(root, rel, kind === 'out'));
         this.kind = kind;
-        this.#typed = named.typed ?? rel;
-        this.#shown = shownOf(this.rel, rel, named.typed);
+        this.#typed = named.typed;
+        this.#shown = named.typed ?? this.rel;
         this.#named = new Placed(root, `the file ${shown(this.#shown)}`, named, this.chosen, this.#shown);
         shownAs(this, this.rel);
     }
@@ -56,7 +56,7 @@ export class Handle {
     writeIssue() {
         if (this.chosen === false)
             return undefined;
-        return writeIssue(this.root, this.#given, this.#named.name(cleaned(this.#typed)));
+        return writeIssue(this.root, this.#given, this.#named.name(this.#typed ?? cleaned(this.#given)));
     }
     /** The file as a message names it, such as "The CV cvs/jane.json", or by its path alone. */
     get name() {
@@ -137,7 +137,7 @@ export class Tree {
     constructor(root, rel, named) {
         this.root = root;
         this.rel = cleaned(chosenRel(root, rel, false));
-        this.#shown = shownOf(this.rel, rel, named.typed);
+        this.#shown = named.typed ?? this.rel;
         this.#named = new Placed(root, `the folder ${shown(this.#shown)}`, named, true, this.#shown);
         shownAs(this, this.rel);
     }
@@ -164,16 +164,6 @@ export class Tree {
         yield* walked(this.root, at.rel, at.path, suffix, this.#named);
     }
 }
-/**
- * A path that leads out of its root is named as the caller typed it (decision 96), since adx
- * names a path of a root relative to it and none other: the path the walk takes for it, such as
- * one from the working directory, is no form the caller wrote.
- *
- * @param rel - the path as adx names it, relative to its root, or as written for one outside
- * @param given - the path the walk takes
- * @param typed - the path as the caller typed it, where it differs from the one walked
- */
-const shownOf = (rel, given, typed) => typed !== undefined && rel === cleaned(given) ? cleaned(typed) : rel;
 /** A handle for a path that leaves its root keeps the path as written, so its issue names it. */
 export const handle = (root, rel, kind, named) => new Handle(root, rel, kind, named);
 export const tree = (root, rel, named) => new Tree(root, rel, named);

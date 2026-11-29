@@ -251,8 +251,7 @@ export const cwd: RootSource;
  * the `does` of a command; `schema` shows it with the place of the root. A field of a command
  * may not have the name of a root. `readOnly: true` makes a root adx stages no write into, such
  * as the person's files below a folder: a write or an update of one of its files is a bug of the
- * tool, and an `outFile` of it is `DECLARATION` at startup. In such a root a relative path of a
- * path field starts at the working directory and must lead into the root.
+ * tool, and an `outFile` of it is `DECLARATION` at startup.
  */
 export function root<N extends string>(
   name: N,
@@ -274,16 +273,31 @@ export function root<N extends string>(
  * which adx then names relative to it; anything else is `PATH_OUTSIDE`. `as` is the word for the
  * folder in a message.
  * A walked entry's refusal stands at the field, its message naming the entry by its path.
+ * With a list of roots, the folder lies in the first root the path leads into: see `inFile`.
  */
-export function dir(root: Root, options: { as: string }): z.ZodType<Dir, string>;
+export function dir(
+  roots: Root | readonly [Root, ...Root[]],
+  options: { as: string },
+): z.ZodType<Dir, string>;
 /**
- * A path of a file to read, or to write, that the caller names, relative to the root or absolute
- * leading into the root, which adx then names relative to it; a write at a link outside the root
- * is `PATH_OUTSIDE`. `as` is the word for the file in a sentence; adx knows the
- * field. Every refusal of the file stands at its field, and its message names `as`. A path the
- * system refuses, for a right, a folder or a read-only place, is `PATH_REFUSED`.
+ * A path of a file to read that the caller names, relative to the root or absolute leading into
+ * the root, which adx then names relative to it; anything else is `PATH_OUTSIDE`. `as` is the
+ * word for the file in a sentence; adx knows the field. Every refusal of the file stands at its
+ * field, and its message names `as`. A path the system refuses, for a right, a folder or a
+ * read-only place, is `PATH_REFUSED`.
+ * With a list of roots, a relative path counts from the first, and one whose `..` leads out of it
+ * may lead into a later one; an absolute path belongs to the first root its way leads into. The
+ * file's `rel` is relative to that root; a step names it from `/`. A path in
+ * none is `PATH_OUTSIDE`, named as typed. A listed root the tool does not have is `DECLARATION`.
  */
-export function inFile(root: Root, options: { as: string }): z.ZodType<File, string>;
+export function inFile(
+  roots: Root | readonly [Root, ...Root[]],
+  options: { as: string },
+): z.ZodType<File, string>;
+/**
+ * A path of a file to write that the caller names, in one root, as `inFile` reads one; a write
+ * at a link outside the root is `PATH_OUTSIDE`.
+ */
 export function outFile(root: Root, options: { as: string }): z.ZodType<File, string>;
 export function id(): z.ZodString;
 /** A string that may hold line breaks. */

@@ -2,7 +2,9 @@
  * The field schemas adx gives: paths inside a root, a safe name, and text with line breaks.
  *
  * dir, inFile, outFile: a path the caller writes, which a handler gets as a Dir or a File.
- * isUnnamed, writtenRoot: a path field made without its word, and the root of a file to write.
+ * Roots: the root of a field, or its roots in their order.
+ * isUnnamed, writtenRoot, rootsOf: a path field made without its word, the root of a file to
+ * write, and the roots of any path field.
  * id: a name of letters, digits, `-` and `_`, safe in a path and in a URL.
  * multiline: a string that may hold line breaks and tabs, and no other control character.
  *
@@ -15,11 +17,13 @@
  */
 import { z } from 'zod';
 import type { Dir, File, Root } from '../core/index.ts';
+/** The root of a field, or its roots in their order, the first one first (decision 96). */
+export type Roots = Root | readonly [Root, ...Root[]];
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */
-export declare function dir(root: Root, options: {
+export declare function dir(roots: Roots, options: {
     as: string;
 }): z.ZodType<Dir, string>;
-export declare function inFile(root: Root, options: {
+export declare function inFile(roots: Roots, options: {
     as: string;
 }): z.ZodType<File, string>;
 export declare function outFile(root: Root, options: {
@@ -29,6 +33,8 @@ export declare function outFile(root: Root, options: {
 export declare const isUnnamed: (schema: object) => boolean;
 /** @returns the root an outFile writes into, for the transform of one, else undefined */
 export declare const writtenRoot: (schema: object) => Root | undefined;
+/** @returns the roots of a path field, for the transform of one, else none */
+export declare const rootsOf: (schema: object) => readonly Root[];
 export declare function id(): z.ZodString;
 /** A string that may hold line breaks; a plain z.string() takes one line. */
 export declare function multiline(): z.ZodString;

@@ -71,3 +71,7 @@ test('hello as a program beside a local server', async t => {
   await conformance(t, program('hello'), { env: { HELLO_URL: `http://127.0.0.1:${port}` } });
   assert.equal(requests, 0);
 });
+// a relative path of a field from the working directory, whose seed lands there (decision 96)
+test('taking', t => conformance(t, tools.taking, { seed: { here: join(here, 'taken') } }));
+// a root at a fixed path, which the kit reads as it is
+test('shipped', t => conformance(t, tools.shipped));

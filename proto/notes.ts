@@ -1,10 +1,15 @@
 // Guide, "Files the call names".
 import { z } from 'zod';
-import { effect, envDir, inFile, multiline, outFile, read, root, tool } from '@honeyglass/adx';
+import { cwd, effect, envDir, inFile, multiline, outFile, read, root, tool } from '@honeyglass/adx';
 
 const home = root('home', envDir('NOTES_HOME', '~/notes'), { does: 'holds the notes' });
 
-// The files the person names anywhere below the home folder, which notes only reads.
+// The files the person names from the working directory, and anywhere below the home folder,
+// which notes only reads.
+const here = root('here', cwd, {
+  does: 'holds the files the person names from the working directory',
+  readOnly: true,
+});
 const named = root('files', envDir('NOTES_FILES', '~'), {
   does: 'holds the files the person names, which notes only reads',
   readOnly: true,
@@ -70,7 +75,9 @@ const addIndexed = effect({
 const take = effect({
   does: 'stores a Markdown file the person names as a note',
   input: z.object({
-    from: inFile(named, { as: 'file' }).describe('the file to take, such as ~/Downloads/q3.md'),
+    from: inFile([here, named], { as: 'file' }).describe(
+      'the file to take, such as ~/Downloads/q3.md',
+    ),
     file: outFile(home, { as: 'note' }).describe('where the note goes'),
   }),
   example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
@@ -93,7 +100,7 @@ export const notes = tool({
   name: 'notes',
   version: '0.2.0',
   does: 'keeps Markdown notes in a folder',
-  roots: [home, named],
+  roots: [home, here, named],
   commands: { add, 'add-indexed': addIndexed, append, show, take },
 });
 

@@ -889,6 +889,17 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       the root. The relative path is joined to the working directory and walked as an absolute
       one, with the same rules for links and for the last part of a write (the person,
       2026-11-29).
+    - Withdrawn by the person, 2026-11-29: a relative path counts from the working directory
+      through a root of its own on `cwd` that only reads, so every path field stays relative to
+      its root.
+    - `inFile` and `dir` take one root or a list of roots, such as `inFile([here, files], { as
+      })`, so one field takes a path from the working directory and one under `~`: a relative
+      path counts from the first root, and one whose `..` leads out of it is `PATH_OUTSIDE`
+      unless it leads into a later root; an absolute path belongs to the first root its way
+      leads into, by the walk of an absolute path. A path in none is `PATH_OUTSIDE`, named
+      exactly as typed. `rel` is relative to the root the path lies in, and `File` names no root; a
+      step names the path from `/`. `outFile` keeps one root, and a listed root the tool does
+      not have is `DECLARATION` at startup (the coordinator, 2026-11-29).
 97. **A root says what it holds, and an issue can stand at a root** (gap 12; changes 69):
     - `root(name, from, { does })`: `does` is required, the word commands and choices have, such
       as `does: 'holds the CVs, profiles and photos'`. `schema` shows it, and the default place of

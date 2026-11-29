@@ -54,12 +54,19 @@ export declare const isReadOnly: (root: Root) => boolean;
 export declare function readOnlyIssue(root: Root): Issue | undefined;
 /**
  * An allow-list: a fixed path is taken only when it is absolute, POSIX's pathname that begins
- * with a slash, and only for a root whose `readOnly` is `true`, since adx writes into no folder
- * of a package.
+ * with a slash and holds no NUL, and only for a root whose `readOnly` is `true`, since adx writes
+ * into no folder of a package.
  *
  * @returns the DECLARATION of a root at a fixed path that is not absolute or may be written
  */
 export declare function fixedIssue(root: Root): Issue | undefined;
+/**
+ * A definition, from POSIX: NUL ends every path, so a marker that holds one names no file the
+ * search could find.
+ *
+ * @returns the DECLARATION of a root whose marker holds a NUL
+ */
+export declare function markerIssue(root: Root): Issue | undefined;
 /** @returns what the root holds, or undefined for a root made without it or not by adx */
 export declare const doesOf: (root: Root) => string | undefined;
 /**
@@ -82,7 +89,5 @@ export declare function shownPlace(root: Root, tool: string): string | undefined
 export declare const rootOptions: (roots: readonly Root[]) => RootOption[];
 /** @returns where the root lies, or undefined for a value adx did not make */
 export declare const placeOf: (value: object) => Place | undefined;
-/** @returns whether the root lies at a fixed path, a folder of the tool no call moves */
-export declare const isFixed: (root: Root) => boolean;
 /** @returns whether the root lies where the working directory is: a marker and cwd */
 export declare const followsCwd: (root: Root) => boolean;

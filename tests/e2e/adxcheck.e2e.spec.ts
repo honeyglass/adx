@@ -140,6 +140,21 @@ test('run exits 0 when every probed rule is met', async t => {
   assert.deepEqual([exit, answerIn(out, Rules).ok], [0, true]);
 });
 
+// a relative example of a field from the working directory passes, since the seed of `here`
+// lands in the working directory the kit makes (decision 96)
+test('run exits 0 for a relative example of a root on cwd, with its seed', async t => {
+  const taking = ['node', 'tests/fixtures/taking.program.ts'];
+  const { exit, out } = await adxcheck(
+    t,
+    'run',
+    '--seed',
+    'here=tests/fixtures/taken',
+    '--',
+    ...taking,
+  );
+  assert.deepEqual([exit, answerIn(out, Rules).ok], [0, true]);
+});
+
 test('the skill is checked with --skill-file only, never from the home', async t => {
   const skilled = ['--', 'node', 'tests/fixtures/skilled.program.ts'];
   const lineOf = async (...file: string[]) => {

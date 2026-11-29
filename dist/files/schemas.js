@@ -2,7 +2,9 @@
  * The field schemas adx gives: paths inside a root, a safe name, and text with line breaks.
  *
  * dir, inFile, outFile: a path the caller writes, which a handler gets as a Dir or a File.
- * isUnnamed, writtenRoot: a path field made without its word, and the root of a file to write.
+ * Roots: the root of a field, or its roots in their order.
+ * isUnnamed, writtenRoot, rootsOf: a path field made without its word, the root of a file to
+ * write, and the roots of any path field.
  * id: a name of letters, digits, `-` and `_`, safe in a path and in a URL.
  * multiline: a string that may hold line breaks and tabs, and no other control character.
  *
@@ -14,11 +16,9 @@
  * @example const NoteIn = z.object({ file: outFile(home, { as: 'note' }), text: multiline() });
  */
 import { z } from 'zod';
-import { ID, MULTILINE } from "../core/index.js";
-import { shownAs } from "../core/index.js";
+import { ID, MULTILINE, shownAs } from "../core/index.js";
 import { handle, tree } from "./handle.js";
-import { cleaned, fromCwd } from "./paths.js";
-import { isReadOnly } from "./roots.js";
+import { absoluteIn, rootIn } from "./paths.js";
 import { wordOf } from "./words.js";
 /**
  * The transform of each path schema made without its word, which the start checks refuse
@@ -26,45 +26,64 @@ import { wordOf } from "./words.js";
  * the same transform on the out side of its pipe, so the mark holds for every form of the field.
  */
 const unnamed = new WeakSet();
-/** The transform of each outFile, by the root it writes into, for the start checks (decision 96). */
-const writes = new WeakMap();
+/**
+ * The transform of each path field, by its roots and whether it is a file to write, for the start
+ * checks: an outFile of a root that only reads, and a root the tool does not list (decision 96).
+ */
+const fields = new WeakMap();
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */
-export function dir(root, options) {
+export function dir(roots, options) {
     const as = wordOf(options?.as);
-    return path(as, rel => fromCwdIn(root, rel, (given, typed) => tree(root, given, { as, typed })), undefined);
+    const all = listOf(roots);
+    return path(as, rel => placed(all, rel, (root, given, named) => tree(root, given, { as, ...named })), {
+        roots: all,
+        writes: false,
+    });
 }
-export function inFile(root, options) {
+export function inFile(roots, options) {
     const as = wordOf(options?.as);
-    return path(as, rel => fromCwdIn(root, rel, (given, typed) => handle(root, given, 'in', { as, typed })), undefined);
+    const all = listOf(roots);
+    return path(as, rel => placed(all, rel, (root, given, named) => handle(root, given, 'in', { as, ...named })), { roots: all, writes: false });
 }
 export function outFile(root, options) {
     const as = wordOf(options?.as);
-    return path(as, rel => fromCwdIn(root, rel, (given, typed) => handle(root, given, 'out', { as, typed })), root);
+    return path(as, rel => handle(root, rel, 'out', { as }), { roots: [root], writes: true });
 }
+const listOf = (roots) => (isList(roots) ? roots : [roots]);
+const isList = (roots) => Array.isArray(roots);
 /**
- * In a root that only reads, the caller's relative path starts at the working directory (decision
- * 96), so the value is made from the path from there; a step then carries that path, since the
- * next call reads a relative one from its own working directory. A message names a path that
- * leads out of the root as the caller typed it.
+ * A field of one root takes the path as it is. One of several takes it in the root it lies in
+ * (decision 96): the handler's `rel` is relative to that root, and a step
+ * names the path from `/`, so it holds from any working directory. A path in none stays with the
+ * first root, named exactly as the caller typed it.
  */
-function fromCwdIn(root, rel, made) {
-    if (isReadOnly(root) === false)
-        return made(rel, rel);
-    const given = fromCwd(rel);
-    const value = made(given, rel);
-    shownAs(value, cleaned(given));
+function placed(roots, rel, made) {
+    const [first] = roots;
+    if (roots.length === 1)
+        return made(first, rel, {});
+    const at = rootIn(roots, rel);
+    if (at === undefined)
+        return made(first, rel, { typed: rel });
+    const value = made(at.root, at.path, {});
+    const absolute = absoluteIn(at.root, value.rel);
+    if (absolute !== undefined)
+        shownAs(value, absolute);
     return value;
 }
 /** @returns whether the schema is the transform of a path field made without its word */
 export const isUnnamed = (schema) => unnamed.has(schema);
 /** @returns the root an outFile writes into, for the transform of one, else undefined */
-export const writtenRoot = (schema) => writes.get(schema);
-function path(as, made, written) {
+export const writtenRoot = (schema) => {
+    const field = fields.get(schema);
+    return field?.writes === true ? field.roots[0] : undefined;
+};
+/** @returns the roots of a path field, for the transform of one, else none */
+export const rootsOf = (schema) => fields.get(schema)?.roots ?? [];
+function path(as, made, field) {
     const transform = z.transform(made);
     if (as === undefined)
         unnamed.add(transform);
-    if (written !== undefined)
-        writes.set(transform, written);
+    fields.set(transform, field);
     return z.string().pipe(transform);
 }
 export function id() {

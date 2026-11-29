@@ -9,9 +9,10 @@
  * isReadOnly, readOnlyIssue: whether a root only reads, and the issue of a `readOnly` that is no
  * boolean (decision 96).
  * rootOptions: each root of a tool by its name, with the variable that moves it, if any.
- * followsCwd, isFixed: whether a root lies where the working directory is, or at a fixed path.
+ * followsCwd: whether a root lies where the working directory is.
  * fixedIssue: the issue of a root at a fixed path that is not absolute, or that may be written
  * (decision 96).
+ * markerIssue: the issue of a root whose marker holds a NUL.
  *
  * Nothing is checked when a root is made: a tool makes its roots when its files load, and the
  * call finds each folder. A root answers files at once and reads them only when they are used.
@@ -72,8 +73,8 @@ export function readOnlyIssue(root) {
 }
 /**
  * An allow-list: a fixed path is taken only when it is absolute, POSIX's pathname that begins
- * with a slash, and only for a root whose `readOnly` is `true`, since adx writes into no folder
- * of a package.
+ * with a slash and holds no NUL, and only for a root whose `readOnly` is `true`, since adx writes
+ * into no folder of a package.
  *
  * @returns the DECLARATION of a root at a fixed path that is not absolute or may be written
  */
@@ -81,12 +82,24 @@ export function fixedIssue(root) {
     const place = placeOf(root);
     if (place?.kind !== 'fixed')
         return undefined;
-    if (place.path.startsWith('/') === false) {
+    if (place.path.startsWith('/') === false || place.path.includes('\0')) {
         return declaration.issue(`the root ${root.name} lies at ${shown(place.path)}, no absolute path`);
     }
     if (reads.get(root) === true)
         return undefined;
     return declaration.issue(`the root ${root.name} lies at a fixed path, which only a root with readOnly: true takes`);
+}
+/**
+ * A definition, from POSIX: NUL ends every path, so a marker that holds one names no file the
+ * search could find.
+ *
+ * @returns the DECLARATION of a root whose marker holds a NUL
+ */
+export function markerIssue(root) {
+    const place = placeOf(root);
+    if (place?.kind !== 'marker' || place.file.includes('\0') === false)
+        return undefined;
+    return declaration.issue(`the root ${root.name} looks for ${shown(place.file)}, no file name`);
 }
 /** @returns what the root holds, or undefined for a root made without it or not by adx */
 export const doesOf = (root) => wordOf(texts.get(root));
@@ -123,8 +136,6 @@ export const rootOptions = (roots) => roots.map((root) => {
 });
 /** @returns where the root lies, or undefined for a value adx did not make */
 export const placeOf = (value) => roots.get(value);
-/** @returns whether the root lies at a fixed path, a folder of the tool no call moves */
-export const isFixed = (root) => placeOf(root)?.kind === 'fixed';
 /** @returns whether the root lies where the working directory is: a marker and cwd */
 export const followsCwd = (root) => {
     const kind = placeOf(root)?.kind;

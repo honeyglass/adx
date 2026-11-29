@@ -9,14 +9,21 @@
  * each.
  * fixed: a remote with a fixed address, whose fake no program can reach.
  * skilled: a tool that names its skill, which keeps the rules when its test names a skill file.
+ * taking: a tool whose field takes a path from the working directory and one under the home
+ * folder, which keeps the rules with a seed of its working directory.
+ * shipped: a tool with a root at a fixed path, which keeps the rules.
  */
 import { writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { RefusalError } from '@honeyglass/utils/ts';
 import { z } from 'zod';
+import { join } from 'node:path';
 import {
+  cwd,
   effect,
   failed,
+  inFile,
+  outFile,
   keyOf,
   tell,
   code,
@@ -300,3 +307,49 @@ export const quoting = exactly([
 export const unquoted = exactly(['hello exact --value a|b']);
 
 export const fixed = remote('fixed', { url: 'https://fixed.example.com' });
+
+// The guide's take: one field reads a path from the working directory and one under the home
+// folder (decision 96); the seed of `here` lands in the working directory the kit makes.
+const here = root('here', cwd, { does: 'holds the files from here', readOnly: true });
+const named = root('files', envDir('TAKING_FILES', '~'), {
+  does: 'holds the files the person names',
+  readOnly: true,
+});
+const notes = root('notes', envDir('TAKING_HOME', '~/notes'), { does: 'holds the notes' });
+export const taking = tool({
+  name: 'taking',
+  version: '0.1.0',
+  does: 'keeps notes',
+  roots: [notes, here, named],
+  commands: {
+    take: effect({
+      does: 'stores a file the person names as a note',
+      input: z.object({
+        from: inFile([here, named], { as: 'file' }),
+        file: outFile(notes, { as: 'note' }),
+      }),
+      example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
+      plan: async ({ from, file }, { files }) => files.write(file, await from.text(1000)),
+    }),
+  },
+});
+
+// A third: a root at a fixed path, the seed folder of the fixtures, which the kit reads as it is.
+const fixedShelf = root('shipped', join(import.meta.dirname, 'seed'), {
+  does: 'holds the friends the tool ships',
+  readOnly: true,
+});
+export const shipped = tool({
+  name: 'shipped',
+  version: '0.1.0',
+  does: 'shows friends',
+  roots: [fixedShelf],
+  commands: {
+    show: read({
+      does: 'shows a friend the person names',
+      input: z.object({ file: inFile(fixedShelf, { as: 'friend' }) }),
+      example: { file: 'friends/ada.json' },
+      run: async ({ file }) => ({ text: await file.text(1000) }),
+    }),
+  },
+});
