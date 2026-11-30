@@ -59,12 +59,12 @@ class Server implements Remote<false> {
   }
 }
 
-// The four sends are `never` on its type, so no call of one compiles, and none exists to run.
+// The four sends are `unknown` on its type, so no call of one compiles, and none exists to run.
 class Web implements Remote<true> {
-  declare readonly post: never;
-  declare readonly put: never;
-  declare readonly patch: never;
-  declare readonly delete: never;
+  declare readonly post: unknown;
+  declare readonly put: unknown;
+  declare readonly patch: unknown;
+  declare readonly delete: unknown;
 
   get(address: string, answer: 'bytes', options: { at: string }): Promise<Uint8Array>;
   get(address: string, answer: 'text', options: { at: string }): Promise<string>;

@@ -123,7 +123,7 @@ async function startedIn(shell, around, folders) {
     const [missing, ...more] = roots.issues();
     if (missing !== undefined)
         return refused([missing, ...more]);
-    const line = new Line(shell, around);
+    const line = new Line(shell, around, []);
     const work = () => line.run(() => started(shell, roots.moved()));
     return within(roots, () => listing(around.scope, shell, work));
 }

@@ -1,7 +1,8 @@
 /**
  * The network of the call, as Node's URL parser and its http and https modules give it, on RxJS.
  *
- * network: the port remote/ reaches a server through.
+ * network, networkWith: the port remote/ reaches a server through, and the same port with the
+ * resolver of a test in place of the system's, so a test reaches the lookup of a public request.
  *
  * A request follows no redirect: a 3xx is answered as it came, so no request goes to an address
  * adx did not build. Nor does it go through a proxy the environment names (decision 22): fetch
@@ -33,6 +34,7 @@ import { catchError, Observable, of, timeout } from 'rxjs';
 import type { Subscriber } from 'rxjs';
 import type { Incoming, Network, NotPublic, Outgoing, Unreached } from '../core/index.ts';
 import { isPublic, NoPublicAddress, publicLookup, resolveAll } from './public.ts';
+import type { Resolve } from './public.ts';
 
 /**
  * Agents made with no proxy, unlike Node's global ones, which read the environment for one, and
@@ -48,7 +50,8 @@ const DECODERS = new Map([
   ['br', createBrotliDecompress],
 ]);
 
-export const network: Network = {
+/** @param resolve - every address of a name, from the system or from a test */
+export const networkWith = (resolve: Resolve): Network => ({
   parse: (url, base) => {
     if (URL.canParse(url, base) === false) return undefined;
     const { href, protocol, origin, host, hostname, username, password, pathname, search, hash } =
@@ -61,17 +64,21 @@ export const network: Network = {
     return text.error === null ? text.data : undefined;
   },
   encode: text => new TextEncoder().encode(text),
-  send,
-};
+  send: request => send(request, resolve),
+});
+
+export const network = networkWith(resolveAll);
 
 // The timeout unsubscribes, which destroys the request; its error and every other becomes
-// unreached. Node looks up no host that is an address, so a public request checks such a host
-// here, before any connect, and its lookup checks a name.
-function send(request: Outgoing): Observable<Incoming | Unreached | NotPublic> {
-  const { hostname } = new URL(request.url);
-  if (request.public && isPublic(hostname) === false) return of({ notPublic: hostname });
-  const answer = new Observable<Incoming>(subscriber => {
+// unreached, a url that is no address too. Node looks up no host that is an address, so a public
+// request checks such a host here, before any connect, and its lookup checks a name.
+function send(request: Outgoing, resolve: Resolve): Observable<Incoming | Unreached | NotPublic> {
+  const answer = new Observable<Incoming | NotPublic>(subscriber => {
     const url = new URL(request.url);
+    if (request.public && isPublic(url.hostname) === false) {
+      subscriber.next({ notPublic: url.hostname });
+      return subscriber.complete();
+    }
     const https = url.protocol === 'https:';
     const length =
       request.body === undefined ? {} : { 'content-length': `${Buffer.byteLength(request.body)}` };
@@ -83,7 +90,7 @@ function send(request: Outgoing): Observable<Incoming | Unreached | NotPublic> {
         ...length,
       },
       agent: https ? HTTPS : HTTP,
-      ...(request.public ? { lookup: publicLookup(resolveAll) } : {}),
+      ...(request.public ? { lookup: publicLookup(resolve) } : {}),
     };
     const call = https ? httpsRequest : httpRequest;
     const sent = call(url, options, response => void answerTo(subscriber, response, request.limit));
@@ -101,7 +108,7 @@ function send(request: Outgoing): Observable<Incoming | Unreached | NotPublic> {
 
 // Started with void, so every error of the body goes to the subscriber, whole.
 async function answerTo(
-  subscriber: Subscriber<Incoming>,
+  subscriber: Subscriber<Incoming | NotPublic>,
   response: IncomingMessage,
   limit: number,
 ) {

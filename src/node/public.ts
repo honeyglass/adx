@@ -88,7 +88,7 @@ export class NoPublicAddress extends Error {
 }
 
 type Done = Parameters<LookupFunction>[2];
-type Resolve = (host: string) => Promise<LookupAddress[]>;
+export type Resolve = (host: string) => Promise<LookupAddress[]>;
 
 /** Every address of a name, in the order the system gives them. */
 export const resolveAll: Resolve = host => lookup(host, { all: true, verbatim: true });
@@ -107,14 +107,21 @@ export const publicLookup =
   (host, options, done) =>
     void lookedUp(resolve, host, options.all === true, done);
 
-// Started with void, so every error of the resolver reaches the request through done.
+// Started with void, so every error reaches the request through done: one of the resolver, and
+// one of reading its answer, such as an entry with no address or an answer that is no list.
 async function lookedUp(resolve: Resolve, host: string, all: boolean, done: Done) {
-  const found = await $try(() => resolve(host));
+  const found = await $try(async () => firstPublic(await resolve(host), host));
   if (found.error !== null) return done(found.error, '');
-  const address = found.data.find(entry => isPublic(entry.address) === true);
-  if (address === undefined) return done(new NoPublicAddress(host), '');
+  const address = found.data;
   if (all) return done(null, [address]);
   done(null, address.address, address.family);
+}
+
+/** @throws NoPublicAddress when no address of the name is public */
+function firstPublic(entries: LookupAddress[], host: string) {
+  const address = entries.find(entry => isPublic(entry.address) === true);
+  if (address === undefined) throw new NoPublicAddress(host);
+  return address;
 }
 
 function blocksOf(blocks: readonly string[], family: 'ipv4' | 'ipv6') {

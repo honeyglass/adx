@@ -967,8 +967,9 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       ...", and that of any other remote its path: "GET /tickets/7 of the tracker: ..."; a
       message to the author keeps the key (the coordinator, 2026-11-30).
     - `remote()` with `public: true` answers `Remote<true>`, which has `get` only: post, put,
-      patch and delete are `never` on it, so a call does not compile. `Remote` alone is either,
-      as `tool({ remotes })` and `fake()` take it, and nothing can be called on it: each form
+      patch and delete are `unknown` on it, so nothing can be called on it, even where it meets
+      a server remote in a union or is handed on as a function. `Remote` alone is either, as
+      `tool({ remotes })` and `fake()` take it, and nothing can be called on it: each form
       passes for `Remote`, and `Remote` passes for neither (the coordinator, 2026-11-30).
     - Which IPv4 addresses are not public is a definition: every block of the IANA IPv4
       Special-Purpose Address Registry, and 224.0.0.0/4 of the IANA IPv4 Multicast Address Space
@@ -991,6 +992,13 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       refuses a public request to a host that is an address and not public before it connects.
       `get` with an answer other than `'bytes'` or `'text'`, no field, or an address that is no
       text is `DECLARATION`.
+    - After the second review (the coordinator, 2026-11-30): `at` is checked as 93 checks the
+      `at` of a list, once at the call and before anything is read, against the top fields of
+      the command that runs; any other name is `DECLARATION`. Each form is checked where it is
+      used: `get` of a public remote called on a server remote, or a request of a server remote
+      on a public one, is `DECLARATION`, and nothing is sent. A try whose seconds ran out before
+      a hop names only the first address, since no request went to the next one. `reply` writes
+      each header name in lower case, as the network does.
     - A fake of such a remote has routes by the whole address,
       `fake(web, { 'GET https://jobs.example.com/1': 'text' })`: a string answers as text, bytes
       as bytes. `reply` takes the headers of its answer as a third argument, so a fake can lead

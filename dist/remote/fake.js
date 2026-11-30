@@ -2,9 +2,11 @@ import { serverOf } from "./address.js";
 const replies = new WeakMap();
 const tables = new WeakMap();
 const hearers = new WeakMap();
+/** Each header name in lower case, as the network writes it, which is how adx reads it. */
 export function reply(status, body, headers = {}) {
     const made = { status };
-    replies.set(made, { body, headers });
+    const named = Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]);
+    replies.set(made, { body, headers: Object.fromEntries(named) });
     return made;
 }
 export function fake(remote, routes) {

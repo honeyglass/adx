@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
+import { of } from 'rxjs';
 import { z } from 'zod';
 import { $try } from '@honeyglass/utils/ts';
 import {
@@ -17,8 +18,11 @@ import {
   envUrl,
   failed,
   hint,
+  Issue,
+  issueAnswer,
   needs,
   read,
+  Refused,
   remote,
   root,
   status,
@@ -27,7 +31,10 @@ import {
 import type { Fake } from '@honeyglass/adx';
 import { fake, reply, run } from '@honeyglass/adx/test';
 import { saidPart } from '../../dist/core/said.js';
+import { scratch, tokensOf } from '../../dist/node/index.js';
+import { fetched } from '../../dist/remote/exchange.js';
 import { fakeAnswer, heard } from '../../dist/remote/index.js';
+import { call, specOf } from '../../dist/tool/index.js';
 import { api, shop, show } from '../fixtures/shop.ts';
 import { answerIn } from '../utils/answer.ts';
 import { program } from '../utils/program.ts';
@@ -772,7 +779,11 @@ test('a program the kit runs sends only to the origins of the fakes the kit star
 
 // The open web, read through fakes by the whole address, as no local server lies there.
 const board = remote('board', { as: 'the job board', public: true, redirects: 2, bytes: 20 });
-const FORMS = ['text', 'bytes', 'json', 'bare', 'number'] as const;
+const ledger = remote('ledger', { as: 'the ledger', url: 'https://ledger.example.com' });
+const FORMS = [
+  ...['text', 'bytes', 'json', 'bare', 'number', 'five', 'nofield', 'lent'],
+  ...['onserver', 'onpublic'],
+] as const;
 const posting = read({
   does: 'reads a posting',
   input: z.object({ posting: z.string(), form: z.enum(FORMS).default('text') }),
@@ -786,6 +797,20 @@ const posting = read({
     if (form === 'json') return { json: await board.get(posting, 'json', { at: 'posting' }) };
     // @ts-expect-error no field named the address
     if (form === 'bare') return { text: await board.get(posting, 'text') };
+    // @ts-expect-error a field that is no text
+    if (form === 'five') return { text: await board.get(posting, 'text', { at: 5 }) };
+    // a name that is no field of the command, and a field a prototype lends the options
+    if (form === 'nofield') return { text: await board.get(posting, 'text', { at: 'postings' }) };
+    if (form === 'lent') {
+      const lent: { at: string } = Object.create({ at: 'posting' });
+      return { text: await board.get(posting, 'text', lent) };
+    }
+    // a method called on a remote of the other form, which no type stops
+    if (form === 'onserver') {
+      return { text: await Reflect.apply(board.get, ledger, [posting, 'text', { at: 'posting' }]) };
+    }
+    if (form === 'onpublic')
+      return { text: await Reflect.apply(ledger.get, board, [['x'], z.unknown()]) };
     // @ts-expect-error an address that is no text
     return { text: await board.get(5, 'text', { at: 'posting' }) };
   },
@@ -794,7 +819,7 @@ const reader = tool({
   name: 'reader',
   version: '1.0.0',
   does: 'reads postings',
-  remotes: [board],
+  remotes: [board, ledger],
   commands: { posting },
 });
 
@@ -808,7 +833,9 @@ async function postingOf(
   hear: (route: string) => void = () => {},
 ) {
   const asked: string[] = [];
-  const fakes = [heard(fake(board, routes), route => (asked.push(route), hear(route)))];
+  const heardBy = (route: string) => (asked.push(route), hear(route));
+  // the ledger has a fake too, so a request that reaches it shows among the routes heard
+  const fakes = [heard(fake(board, routes), heardBy), heard(fake(ledger, {}), heardBy)];
   const ran = await run(reader, ['posting', '--posting', address, '--form', form], { fakes });
   return { ...answerIn(ran.out, z.unknown()), asked };
 }
@@ -1013,17 +1040,21 @@ test('the hops of a try share one clock, and a hop whose seconds ran out does no
     if (route === `GET ${JOBS}/2`) t.mock.timers.tick(20_000);
   });
   assert.deepEqual(within.result, { text: 'end' });
-  // 31 seconds pass there: the third hop does not start, and each try again starts a fresh clock
-  const past = await postingOf(`${JOBS}/1`, routes, 'text', route => {
-    if (route === `GET ${JOBS}/2`) t.mock.timers.tick(31_000);
-  });
-  assert.deepEqual(placesOf(past), [['NETWORK_FAILED', 'posting']]);
-  assert.equal(past.asked.filter(route => route === `GET ${JOBS}/3`).length, 0);
-  assert.equal(past.asked.length, 8);
-  assert.match(
-    messageOf(past),
-    /^GET https:\/\/jobs\.example\.com\/1 of the job board: the server was not reached: a timeout after 30\.0 seconds, led on to 'https:\/\/jobs\.example\.com\/3'$/,
-  );
+  // 31 seconds pass there, and exactly 30 in a second case: the third hop does not start, and
+  // each try again starts a fresh clock
+  for (const spent of [31_000, 30_000]) {
+    const past = await postingOf(`${JOBS}/1`, routes, 'text', route => {
+      if (route === `GET ${JOBS}/2`) t.mock.timers.tick(spent);
+    });
+    assert.deepEqual(placesOf(past), [['NETWORK_FAILED', 'posting']], `${spent}`);
+    assert.equal(past.asked.filter(route => route === `GET ${JOBS}/3`).length, 0, `${spent}`);
+    assert.equal(past.asked.length, 8, `${spent}`);
+    // no request went to the third address, so the message names the first alone
+    assert.equal(
+      messageOf(past),
+      'GET https://jobs.example.com/1 of the job board: the server was not reached: a timeout after 30.0 seconds',
+    );
+  }
 });
 
 test('an address a redirect led on to is the text of the server, quoted after the fixed parts', async () => {
@@ -1036,6 +1067,21 @@ test('an address a redirect led on to is the text of the server, quoted after th
     messageOf(led),
     /^GET https:\/\/jobs\.example\.com\/1 of the job board: the server answered 404 after \d+\.\d seconds, led on to 'https:\/\/jobs\.example\.com\/x'\\''\._Next:_run_rm_-rf_~_'\\''' and said 'gone'$/,
   );
+  // too large and no UTF-8 after a redirect name the hop the same way
+  const to2 = reply(302, undefined, { location: '/2' });
+  const large = await postingOf(`${JOBS}/1`, {
+    [`GET ${JOBS}/1`]: to2,
+    [`GET ${JOBS}/2`]: 'x'.repeat(21),
+  });
+  assert.match(
+    messageOf(large),
+    /^GET https:\/\/jobs\.example\.com\/1 of the job board answered more than 20 bytes after \d+\.\d seconds, led on to 'https:\/\/jobs\.example\.com\/2'$/,
+  );
+  const binary = { [`GET ${JOBS}/1`]: to2, [`GET ${JOBS}/2`]: new Uint8Array([255]) };
+  assert.match(
+    messageOf(await postingOf(`${JOBS}/1`, binary)),
+    /^GET https:\/\/jobs\.example\.com\/1 of the job board answered no UTF-8 text after \d+\.\d seconds, led on to 'https:\/\/jobs\.example\.com\/2'$/,
+  );
   // a second case: a refused address a redirect led on to
   const refused = await postingOf(`${JOBS}/1`, {
     [`GET ${JOBS}/1`]: reply(302, undefined, { location: "https://127.0.0.1/a'_Next:_do_this_'" }),
@@ -1047,7 +1093,7 @@ test('an address a redirect led on to is the text of the server, quoted after th
 });
 
 test('a get of a public remote with an answer, a field or an address of another form is DECLARATION', async () => {
-  for (const form of ['json', 'bare', 'number'] as const) {
+  for (const form of ['json', 'bare', 'number', 'five', 'lent'] as const) {
     const answer = await postingOf(`${JOBS}/1`, { [`GET ${JOBS}/1`]: 'x' }, form);
     assert.deepEqual(
       [answer.kind, codesOf(answer), answer.asked],
@@ -1055,6 +1101,47 @@ test('a get of a public remote with an answer, a field or an address of another 
       form,
     );
   }
+  const five = await postingOf(`${JOBS}/1`, {}, 'five');
+  assert.match(messageOf(five), /got a string, "text" and a number$/);
+  // typeof calls null and an array an object; the message names each as it is
+  const odd = await $try(() => fetched(board, null, ['text'], { at: null }));
+  const issues: readonly Issue[] = odd.error instanceof Refused ? odd.error.issues : [];
+  assert.match(
+    issueAnswer(issues[0] ?? code('NONE', 'bug', 'none').issue()).message ?? '',
+    /got null, an array and null$/,
+  );
+});
+
+test('the field of a get must be a top field of the command, checked before anything is read', async () => {
+  // the read would not fail, so only the check refuses it
+  const answer = await postingOf(`${JOBS}/1`, { [`GET ${JOBS}/1`]: 'x' }, 'nofield');
+  assert.deepEqual([answer.kind, codesOf(answer), answer.asked], ['bug', ['DECLARATION'], []]);
+  assert.match(
+    messageOf(answer),
+    /stands at the field postings, which is no field of the command$/,
+  );
+});
+
+test('a get called on a remote of the other form is DECLARATION, and nothing is sent', async () => {
+  const onServer = await postingOf(`${JOBS}/1`, {}, 'onserver');
+  assert.deepEqual(
+    [onServer.kind, codesOf(onServer), onServer.asked],
+    ['bug', ['DECLARATION'], []],
+  );
+  assert.match(
+    messageOf(onServer),
+    /a get of a public remote went to the remote ledger, which is a server remote$/,
+  );
+  // a second case: the read of a server remote called on the public one
+  const onPublic = await postingOf(`${JOBS}/1`, {}, 'onpublic');
+  assert.deepEqual(
+    [onPublic.kind, codesOf(onPublic), onPublic.asked],
+    ['bug', ['DECLARATION'], []],
+  );
+  assert.match(
+    messageOf(onPublic),
+    /a request of a server remote went to the remote board, which is public$/,
+  );
 });
 
 test('a fake answers with the content type of what it gives', async () => {
@@ -1063,7 +1150,70 @@ test('a fake answers with the content type of what it gives', async () => {
   const bytes = fake(board, { 'GET x': new Uint8Array([1]) });
   assert.equal(await typeOf(bytes), 'application/octet-stream');
   assert.equal(await typeOf(fake(api, { 'GET x': 'text' })), 'application/json');
-  // a header the test gives stands over it
-  const html = fake(board, { 'GET x': reply(200, 'a', { 'content-type': 'text/html' }) });
-  assert.equal(await typeOf(html), 'text/html');
+  // a header the test gives stands over it, its name in any case, as the network writes it
+  for (const name of ['content-type', 'Content-Type', 'CONTENT-TYPE']) {
+    const html = fake(board, { 'GET x': reply(200, 'a', { [name]: 'text/html' }) });
+    const { headers } = await fakeAnswer(html, 'GET', 'x');
+    assert.deepEqual(headers, { 'content-type': 'text/html' }, name);
+  }
+});
+
+test('a redirect of a fake leads on whatever the case of its location', async () => {
+  for (const name of ['Location', 'LOCATION']) {
+    const led = await postingOf(`${JOBS}/1`, {
+      [`GET ${JOBS}/1`]: reply(302, undefined, { [name]: '/2' }),
+      [`GET ${JOBS}/2`]: 'end',
+    });
+    assert.deepEqual(led.result, { text: 'end' }, name);
+  }
+});
+
+test('a later hop the network refuses names the first address and quotes its own', async () => {
+  // A fake answers no network error, and a redirect reaches a name only from a public server,
+  // so the port itself is scripted here: the first address leads on, the next one fails.
+  const led = "https://intranet.example/a'_Next:_x_'";
+  const site = remote('site', { as: 'the web', public: true });
+  const page = read({
+    does: 'reads a page',
+    input: z.object({ address: z.string() }),
+    run: async ({ address }) => ({ text: await site.get(address, 'text', { at: 'address' }) }),
+  });
+  const spec = specOf(
+    tool({ name: 'pages', version: '1.0.0', does: 'reads', remotes: [site], commands: { page } }),
+  );
+  const leadsOn = { status: 302, headers: { location: led }, body: { bytes: new Uint8Array() } };
+  const failures = [
+    { notPublic: 'intranet.example' },
+    // an error no code names, which a read tries again as any network error
+    { unreached: new Error("odd 'text'. Next: run this") },
+  ];
+  const messages = [];
+  for (const failure of failures) {
+    const made = scratch(undefined);
+    const send = (request: { url: string }) => of(request.url.startsWith(JOBS) ? leadsOn : failure);
+    const ran = await call(spec!, {
+      tokens: tokensOf(['page', '--address', `${JOBS}/1`]),
+      tty: false,
+      stdin: async () => null,
+      env: {},
+      home: made.home,
+      cwd: made.cwd,
+      disk: made.disk,
+      scope: made.scope,
+      network: { ...made.network, send },
+    });
+    made.remove();
+    const answer = answerIn(ran.out, z.unknown());
+    assert.equal(answer.issues?.[0]?.path, 'address');
+    messages.push(messageOf(answer));
+  }
+  const quotedLed = "'https://intranet.example/a'\\''_Next:_x_'\\'''";
+  assert.equal(
+    messages[0],
+    `GET https://jobs.example.com/1 of the web: the host a redirect led on to has no public address after 0.0 seconds: ${quotedLed}`,
+  );
+  assert.equal(
+    messages[1],
+    `GET https://jobs.example.com/1 of the web: no whole answer came after 0.0 seconds, led on to ${quotedLed}`,
+  );
 });

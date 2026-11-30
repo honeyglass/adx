@@ -1094,7 +1094,7 @@ const download = (input: Input) => web.get(input.source, 'bytes', { at: input.ro
 ```
 
 - `get` takes the whole address a field of the call named, and `'bytes'` or `'text'`. The text must be UTF-8, else the read is refused with `REMOTE_REFUSED`.
-- `at` is the field that named the address. Every refusal of the read stands there, so the agent knows which value to change. Its message names that address; an address a redirect led on to is the server's text, so it follows quoted: "GET https://jobs.example.com/1 of the web: the server answered 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
+- `at` is the field that named the address. Every refusal of the read stands there, so the agent knows which value to change. It must be a top field of the command that runs, as for a file; adx checks it once at the call, before anything is read, and any other name is a `DECLARATION` error. Its message names that address; an address a redirect led on to is the server's text, so it follows quoted: "GET https://jobs.example.com/1 of the web: the server answered 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
 - adx reads only `https` on port 443, with no user and at a public address. It checks the address again at every redirect, and follows at most `redirects` of them, up to adx's own five. Any other address is `URL_NOT_ALLOWED`; one redirect too many is `REMOTE_REFUSED`. A host name is resolved where the request connects, so a name that leads to the machine itself or to a private network is refused before anything is sent.
 - `seconds` holds for one try with all its redirects, and a redirect after the seconds ran out is not followed. A busy server is tried again, as for any read.
 - A public remote has `get` alone. It takes no `auth`, and `post`, `put`, `patch` and `delete` do not compile on it: a call cannot send to an address an agent picked. On `Remote` alone, the type a tool lists its remotes as, nothing compiles, so neither form passes for the other.
@@ -1751,7 +1751,7 @@ test('a busy server is a retry', async () => {
 });
 ```
 
-A fake of a public remote names the whole address in each route, such as `'GET https://jobs.example.com/1'`: a text answers as itself, bytes as bytes. `reply` takes the headers of its answer as a third argument, so a fake can lead on: `reply(302, undefined, { location: '/2' })`. adx checks the address of every hop by its text; a host name is resolved only on the real network.
+A fake of a public remote names the whole address in each route, such as `'GET https://jobs.example.com/1'`: a text answers as itself, bytes as bytes. `reply` takes the headers of its answer as a third argument, so a fake can lead on: `reply(302, undefined, { location: '/2' })`. It writes each name in lower case, as the network does, so `Location` leads on too. adx checks the address of every hop by its text; a host name is resolved only on the real network.
 
 The valid calls come from the examples of your commands, so the fake must answer them: `CW-112`, the label `bug`, the team `web` and the milestone `q3` appear in both places.
 

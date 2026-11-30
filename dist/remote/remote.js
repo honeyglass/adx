@@ -23,7 +23,7 @@ class Server {
         return request('DELETE', { remote: this, path, body: undefined });
     }
 }
-// The four sends are `never` on its type, so no call of one compiles, and none exists to run.
+// The four sends are `unknown` on its type, so no call of one compiles, and none exists to run.
 class Web {
     get(address, answer, options) {
         return fetched(this, address, answer, options);

@@ -1094,7 +1094,7 @@ const download = (input: Input) => web.get(input.source, 'bytes', { at: input.ro
 ```
 
 - `get` nimmt die ganze Adresse, die ein Feld des Aufrufs nannte, und `'bytes'` oder `'text'`. Der Text muss UTF-8 sein, sonst wird das Lesen mit `REMOTE_REFUSED` abgelehnt.
-- `at` ist das Feld, das die Adresse nannte. Jede Ablehnung des Lesens steht dort, so weiß der Agent, welchen Wert er ändern muss. Ihre Meldung nennt diese Adresse; eine Adresse, zu der eine Weiterleitung führte, ist Text des Servers und folgt darum in Anführungszeichen: "GET https://jobs.example.com/1 of the web: the server answered 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
+- `at` ist das Feld, das die Adresse nannte. Jede Ablehnung des Lesens steht dort, so weiß der Agent, welchen Wert er ändern muss. Es muss ein oberstes Feld des laufenden Befehls sein, wie bei einer Datei; adx prüft es einmal beim Aufruf, bevor etwas gelesen wird, und jeder andere Name ist ein `DECLARATION`-Fehler. Ihre Meldung nennt diese Adresse; eine Adresse, zu der eine Weiterleitung führte, ist Text des Servers und folgt darum in Anführungszeichen: "GET https://jobs.example.com/1 of the web: the server answered 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
 - adx liest nur `https` auf Port 443, ohne Benutzer und an einer öffentlichen Adresse. Es prüft die Adresse bei jeder Weiterleitung neu und folgt höchstens `redirects` davon, bis zu adx' eigenen fünf. Jede andere Adresse ist `URL_NOT_ALLOWED`; eine Weiterleitung zu viel ist `REMOTE_REFUSED`. Ein Hostname wird dort aufgelöst, wo die Anfrage sich verbindet, also wird ein Name, der zum Rechner selbst oder in ein privates Netz führt, abgelehnt, bevor etwas gesendet wird.
 - `seconds` gilt für einen Versuch mit allen seinen Weiterleitungen, und einer Weiterleitung nach Ablauf der Sekunden folgt adx nicht mehr. Ein beschäftigter Server wird erneut versucht, wie bei jedem Lesen.
 - Ein öffentlicher Remote hat nur `get`. Er nimmt kein `auth`, und `post`, `put`, `patch` und `delete` kompilieren auf ihm nicht: ein Aufruf kann nicht an eine Adresse senden, die ein Agent gewählt hat. Auf `Remote` allein, dem Typ, als den ein Tool seine Remotes aufzählt, kompiliert nichts, also gilt keine Form als die andere.
@@ -1751,7 +1751,7 @@ test('a busy server is a retry', async () => {
 });
 ```
 
-Ein Fake eines öffentlichen Remotes nennt in jeder Route die ganze Adresse, etwa `'GET https://jobs.example.com/1'`: ein Text antwortet als er selbst, Bytes als Bytes. `reply` nimmt als drittes Argument die Header seiner Antwort, so kann ein Fake weiterleiten: `reply(302, undefined, { location: '/2' })`. adx prüft die Adresse jedes Sprungs an ihrem Text; ein Hostname wird nur im echten Netz aufgelöst.
+Ein Fake eines öffentlichen Remotes nennt in jeder Route die ganze Adresse, etwa `'GET https://jobs.example.com/1'`: ein Text antwortet als er selbst, Bytes als Bytes. `reply` nimmt als drittes Argument die Header seiner Antwort, so kann ein Fake weiterleiten: `reply(302, undefined, { location: '/2' })`. Es schreibt jeden Namen klein, wie das Netz, also leitet auch `Location` weiter. adx prüft die Adresse jedes Sprungs an ihrem Text; ein Hostname wird nur im echten Netz aufgelöst.
 
 Die gültigen Aufrufe kommen aus den Beispielen deiner Befehle. Der Fake muss sie also beantworten: `CW-112`, das Label `bug`, das Team `web` und der Meilenstein `q3` stehen an beiden Stellen.
 

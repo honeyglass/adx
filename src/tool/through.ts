@@ -68,10 +68,11 @@ type Call = { runner: Runner; input: unknown; run: Run };
  * @throws any error that is no refusal of adx, as it came
  */
 export async function through(shell: Shell, call: Call, around: Surroundings): Promise<Answered> {
-  const roots = new Located(shell, around, call.run.folders, call.runner.fieldNames());
+  const fields = call.runner.fieldNames();
+  const roots = new Located(shell, around, call.run.folders, fields);
   const [missing, ...more] = roots.issues();
   if (missing !== undefined) return refused([missing, ...more]);
-  const line = new Line(shell, around);
+  const line = new Line(shell, around, fields);
   const work = () => line.run(() => answeredIn(shell, call, roots, line));
   return within(roots, () => listing(around.scope, shell, work));
 }

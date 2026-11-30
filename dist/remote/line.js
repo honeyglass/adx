@@ -18,7 +18,7 @@
  * this check stands in for the hosts an address from a variable may name. Any caller can set
  * ADX_FAKES_ONLY, so under it a request carries KIT_TOKEN, never the token of the variable.
  *
- * @example return new Line(shell, around).run(() => answeredIn(shell, call));
+ * @example return new Line(shell, around, fields).run(() => answeredIn(shell, call));
  */
 import { UNSAFE_RUN } from '@honeyglass/utils/ts';
 import { defer, of, timer } from 'rxjs';
@@ -35,10 +35,13 @@ const OUTCOMES = [
 export class Line {
     #tool;
     #around;
+    /** The top fields of the command that runs, where a read of a public remote may stand. */
+    #fields;
     #sent = [];
-    constructor(tool, around) {
+    constructor(tool, around, fields) {
         this.#tool = tool;
         this.#around = around;
+        this.#fields = fields;
     }
     run(work) {
         return entered(this.#around.scope, Line, this, work);
@@ -49,11 +52,11 @@ export class Line {
      * @param path - the parts of the path below the address of the server
      * @param more - the query, and the body as JSON
      * @returns the request, ready to leave
-     * @throws a refusal DECLARATION for a remote the tool does not list, URL_NOT_ALLOWED and
-     * ENV_MISSING as addressOf and tokenOf say
+     * @throws a refusal DECLARATION for a remote the tool does not list or that is public,
+     * URL_NOT_ALLOWED and ENV_MISSING as addressOf and tokenOf say
      */
     target(remote, method, path, more) {
-        const server = this.#listed(remote);
+        const server = this.#formed(remote, false);
         const { env, network } = this.#around;
         const { url, rel } = addressOf(server, env, network, path, more.query ?? {}, this.#underKit());
         this.#kept(remote, server, url);
@@ -76,7 +79,8 @@ export class Line {
         };
         // the token of the variable, and the one the request carried, which differs under the kit
         const secrets = [given, token].filter(secret => secret !== undefined);
-        return { remote, outgoing, rel, what: `${method} ${rel} of ${server.as}`, secrets };
+        const what = `${method} ${rel} of ${server.as}`;
+        return { remote, outgoing, rel, what, secrets, led: undefined };
     }
     /**
      * One hop of a read of a public remote: a request with no token, to the whole address, which
@@ -86,13 +90,14 @@ export class Line {
      * @param address - the address a field named, or one a redirect led to
      * @param timeout - the milliseconds left of the try, which all its hops share
      * @param at - the field that named the address, where a refused address stands
-     * @param first - the address of the first hop, for every hop a redirect led on to
+     * @param first - the address of the first hop, for every hop a redirect led on to, else
+     * undefined; required, so no later hop is built without it
      * @returns the request, ready to leave; its message names the first address
-     * @throws a refusal DECLARATION for a remote the tool does not list, URL_NOT_ALLOWED as
-     * publicAddressOf says
+     * @throws a refusal DECLARATION for a remote the tool does not list or that is no public one,
+     * URL_NOT_ALLOWED as publicAddressOf says
      */
     hop(remote, address, timeout, at, first) {
-        const server = this.#listed(remote);
+        const server = this.#formed(remote, true);
         const from = first === undefined ? undefined : `GET ${first} of ${server.as}`;
         const url = publicAddressOf(address, this.#around.network, { at, from });
         this.#kept(remote, server, url);
@@ -111,8 +116,19 @@ export class Line {
             rel: url,
             what,
             secrets: [],
-            ...(first === undefined ? {} : { led: url }),
+            led: first === undefined ? undefined : url,
         };
+    }
+    /**
+     * An allow-list (decision 93): the top fields of the command that runs, checked once at the
+     * call, before anything is read, so a read that would not fail refuses a wrong `at` too.
+     *
+     * @throws a bug refusal, DECLARATION, for any other name
+     */
+    standsAt(at) {
+        if (this.#fields.includes(at))
+            return;
+        throw bug(`a get of a public remote stands at the field ${at}, which is no field of the command`);
     }
     /** @returns the text of a body, or undefined for bytes that are no UTF-8 */
     text(body) {
@@ -176,6 +192,16 @@ export class Line {
             const labels = this.#sent.filter(sent => sent.outcome === outcome).map(sent => sent.label);
             return labels.length === 0 ? [] : [`${words}: ${labels.join(', ')}.`];
         });
+    }
+    // Each form is checked where it is used: a method called on a remote of the other form, such
+    // as `web.get.call(api, …)`, sends nothing.
+    #formed(remote, open) {
+        const server = this.#listed(remote);
+        if (server.public === open)
+            return server;
+        const asked = open ? 'a get of a public remote' : 'a request of a server remote';
+        const is = server.public ? 'public' : 'a server remote';
+        throw bug(`${asked} went to the remote ${server.name}, which is ${is}`);
     }
     #listed(remote) {
         const server = serverOf(remote);

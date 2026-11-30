@@ -72,17 +72,23 @@ export const resolveAll = host => lookup(host, { all: true, verbatim: true });
  * @returns the lookup Node calls where the request connects
  */
 export const publicLookup = (resolve) => (host, options, done) => void lookedUp(resolve, host, options.all === true, done);
-// Started with void, so every error of the resolver reaches the request through done.
+// Started with void, so every error reaches the request through done: one of the resolver, and
+// one of reading its answer, such as an entry with no address or an answer that is no list.
 async function lookedUp(resolve, host, all, done) {
-    const found = await $try(() => resolve(host));
+    const found = await $try(async () => firstPublic(await resolve(host), host));
     if (found.error !== null)
         return done(found.error, '');
-    const address = found.data.find(entry => isPublic(entry.address) === true);
-    if (address === undefined)
-        return done(new NoPublicAddress(host), '');
+    const address = found.data;
     if (all)
         return done(null, [address]);
     done(null, address.address, address.family);
+}
+/** @throws NoPublicAddress when no address of the name is public */
+function firstPublic(entries, host) {
+    const address = entries.find(entry => isPublic(entry.address) === true);
+    if (address === undefined)
+        throw new NoPublicAddress(host);
+    return address;
 }
 function blocksOf(blocks, family) {
     const list = new BlockList();

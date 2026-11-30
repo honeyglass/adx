@@ -1,10 +1,10 @@
 // What must not compile of the public remote in sources.ts. The typecheck reads it, nothing runs it.
 import { z } from 'zod';
 import { bearer, remote } from '@honeyglass/adx';
-import type { Remote } from '@honeyglass/adx';
+import type { Remote, Request } from '@honeyglass/adx';
 import { web } from './sources.ts';
 
-// @ts-expect-error a public remote sends nothing: post, put, patch and delete are never
+// @ts-expect-error a public remote sends nothing: post, put, patch and delete are unknown
 web.post(['jobs'], {});
 // @ts-expect-error the read of an address names the field that named it
 void web.get('https://jobs.example.com/1', 'bytes');
@@ -30,3 +30,29 @@ const server: Remote<false> = either;
 // @ts-expect-error a server remote does not pass for a public one through Remote
 const open: Remote<true> = tracker as Remote;
 void [server, open];
+
+// Where the two forms meet, in a union or as a function handed on, a public send stays unknown.
+declare const flag: boolean;
+// @ts-expect-error a ternary of the two forms has no send
+(flag ? web : tracker).post(['jobs'], {});
+// @ts-expect-error nor has an array of them
+for (const each of [web, tracker]) each.delete(['jobs']);
+// @ts-expect-error a public send is no function
+const send: (path: readonly string[], body: unknown) => Request = web.post;
+const sends = [tracker.post, web.post];
+// @ts-expect-error a list of sends of both forms holds one that is no function
+sends[1]?.(['jobs'], {});
+function patched<R extends Remote<true> | Remote<false>>(either: R) {
+  // @ts-expect-error a remote bound by both forms has no send
+  return either.patch(['jobs'], {});
+}
+const handed = <F extends (...args: never[]) => unknown>(f: F) => f;
+// @ts-expect-error a public send passes for no function a helper takes
+handed(web.post);
+// @ts-expect-error nor for one Reflect.apply calls
+Reflect.apply(web.post, web, [['jobs'], {}]);
+// @ts-expect-error a read of both forms takes the arguments of neither
+void (flag ? web : tracker).get(['jobs'], z.unknown());
+// @ts-expect-error nor an address
+void (flag ? web : tracker).get('https://jobs.example.com/1', 'text', { at: 'source' });
+void [send, patched];

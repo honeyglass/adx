@@ -31,9 +31,11 @@ const replies = new WeakMap<object, { body: Json | undefined; headers: Headers }
 const tables = new WeakMap<Fake, Record<string, Route>>();
 const hearers = new WeakMap<Fake, (route: string) => void>();
 
+/** Each header name in lower case, as the network writes it, which is how adx reads it. */
 export function reply(status: number, body?: Json, headers: Headers = {}): Reply {
   const made = { status };
-  replies.set(made, { body, headers });
+  const named = Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]);
+  replies.set(made, { body, headers: Object.fromEntries(named) });
   return made;
 }
 

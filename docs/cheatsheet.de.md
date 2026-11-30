@@ -361,7 +361,7 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 
 - `remote('tracker', { as: 'the tracker', url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`. `as` ist Pflicht: eine Meldung nennt den Remote damit, "GET /tickets/7 of the tracker: ...".
 - `seconds`, `bytes`: ein Versuch einer Anfrage, und die größte Antwort, gezählt aus dem Netz und entpackt. Eine ganze Zahl bis zu adx' 30 Sekunden und 16 MiB, die gelten, wenn sie fehlen; eine höhere ist `DECLARATION`.
-- `remote('web', { as: 'the web', public: true, redirects: 5 })`: das offene Web, an Stelle von `url`. `web.get(address, 'bytes' | 'text', { at: 'posting' })` liest die ganze Adresse, die das Feld nannte: https auf Port 443 an einer öffentlichen Adresse, neu geprüft bei jeder von höchstens `redirects` Weiterleitungen, sonst `URL_NOT_ALLOWED` am Feld. Kein `auth`, kein `post`: beides kompiliert nicht, und nichts auf `Remote` allein. Eine Meldung setzt eine Adresse, zu der eine Weiterleitung führte, in Anführungszeichen.
+- `remote('web', { as: 'the web', public: true, redirects: 5 })`: das offene Web, an Stelle von `url`. `web.get(address, 'bytes' | 'text', { at: 'posting' })` liest die ganze Adresse, die das Feld nannte, ein oberstes Feld des Befehls, sonst `DECLARATION`: https auf Port 443 an einer öffentlichen Adresse, neu geprüft bei jeder von höchstens `redirects` Weiterleitungen, sonst `URL_NOT_ALLOWED` am Feld. Kein `auth`, kein `post`: beides kompiliert nicht, und nichts auf `Remote` allein. Eine Meldung setzt eine Adresse, zu der eine Weiterleitung führte, in Anführungszeichen.
 - `envUrl('TRACKER_URL', fallback, ['staging.tracker.example.com'])`: die Variable darf nur den Host des Fallbacks oder einen aufgezählten nennen, sonst `URL_NOT_ALLOWED`. Kein Proxy der Umgebung wird benutzt. Unter dem Testkit bekommt ein Fake das Token `adx-kit-token`, nie das der Variable.
 - `api.get(path, schema, { query, on })`: liest. Jede Antwort läuft durch ihr Schema.
 - `on: { 404: undefined }`: Bei diesem Status antwortet `get` mit dem Wert, hier `undefined`. Jeder andere Status geht auch, etwa ein 409.
@@ -415,7 +415,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 ```
 
 - `conformance`: prüft jeden Befehl gegen die 15 eingebauten Regeln, im Prozess oder als echtes Programm.
-- `fake(api, routes)`, `reply(503)`: ein Server für den Test, als Tabelle von Routen. `reply(302, undefined, { location })` leitet weiter. Ein Fake eines öffentlichen Remotes nennt die ganze Adresse: `'GET https://jobs.example.com/1': 'text'`.
+- `fake(api, routes)`, `reply(503)`: ein Server für den Test, als Tabelle von Routen. `reply(302, undefined, { location })` leitet weiter; Header-Namen zählen in jeder Schreibweise. Ein Fake eines öffentlichen Remotes nennt die ganze Adresse: `'GET https://jobs.example.com/1': 'text'`.
 - `samples`: `env`, `fakes`, `seed`, `skillFile`. Das, was nur du weißt. `seed: { home: 'tests/seed/home' }`: ein Ordner pro Root, nach seinem Namen; ein Root ohne beginnt leer, ein anderer Name wird beim Start abgelehnt und kompiliert in den Samples eines Tools nicht.
 - `tickets.invoke(input, options)`: ein Befehl ohne argv, mit typisierter Eingabe. Optionen: die Samples, `dryRun`, `replace`.
 - `run(tool, argv, options)`: ein ganzer Aufruf im Prozess des Tests. Antwortet mit `{ exit, out, err }`. Optionen: die Samples, `cwd`, `stdin` (ein Text oder `null`), `tty` (Text mit `true`, JSON mit `false`).

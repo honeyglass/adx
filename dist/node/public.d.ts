@@ -27,7 +27,7 @@ export declare class NoPublicAddress extends Error {
     readonly host: string;
     constructor(host: string);
 }
-type Resolve = (host: string) => Promise<LookupAddress[]>;
+export type Resolve = (host: string) => Promise<LookupAddress[]>;
 /** Every address of a name, in the order the system gives them. */
 export declare const resolveAll: Resolve;
 /**
@@ -40,4 +40,3 @@ export declare const resolveAll: Resolve;
  * @returns the lookup Node calls where the request connects
  */
 export declare const publicLookup: (resolve: Resolve) => LookupFunction;
-export {};

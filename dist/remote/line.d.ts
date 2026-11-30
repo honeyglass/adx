@@ -12,7 +12,7 @@ export type Target = {
     rel: string;
     what: string;
     secrets: readonly string[];
-    led?: string;
+    led: string | undefined;
 };
 type Sent = {
     label: string;
@@ -23,7 +23,7 @@ export declare class Line {
     constructor(tool: {
         name: string;
         remotes: readonly Remote[];
-    }, around: Surroundings);
+    }, around: Surroundings, fields: readonly string[]);
     run<T>(work: () => Promise<T>): Promise<T>;
     /**
      * @param remote - the remote that sends
@@ -31,8 +31,8 @@ export declare class Line {
      * @param path - the parts of the path below the address of the server
      * @param more - the query, and the body as JSON
      * @returns the request, ready to leave
-     * @throws a refusal DECLARATION for a remote the tool does not list, URL_NOT_ALLOWED and
-     * ENV_MISSING as addressOf and tokenOf say
+     * @throws a refusal DECLARATION for a remote the tool does not list or that is public,
+     * URL_NOT_ALLOWED and ENV_MISSING as addressOf and tokenOf say
      */
     target(remote: Remote, method: string, path: readonly (string | number)[], more: {
         query?: Query;
@@ -46,12 +46,20 @@ export declare class Line {
      * @param address - the address a field named, or one a redirect led to
      * @param timeout - the milliseconds left of the try, which all its hops share
      * @param at - the field that named the address, where a refused address stands
-     * @param first - the address of the first hop, for every hop a redirect led on to
+     * @param first - the address of the first hop, for every hop a redirect led on to, else
+     * undefined; required, so no later hop is built without it
      * @returns the request, ready to leave; its message names the first address
-     * @throws a refusal DECLARATION for a remote the tool does not list, URL_NOT_ALLOWED as
-     * publicAddressOf says
+     * @throws a refusal DECLARATION for a remote the tool does not list or that is no public one,
+     * URL_NOT_ALLOWED as publicAddressOf says
      */
-    hop(remote: Remote, address: string, timeout: number, at: string, first?: string): Target;
+    hop(remote: Remote, address: string, timeout: number, at: string, first: string | undefined): Target;
+    /**
+     * An allow-list (decision 93): the top fields of the command that runs, checked once at the
+     * call, before anything is read, so a read that would not fail refuses a wrong `at` too.
+     *
+     * @throws a bug refusal, DECLARATION, for any other name
+     */
+    standsAt(at: string): void;
     /** @returns the text of a body, or undefined for bytes that are no UTF-8 */
     text(body: {
         bytes: Uint8Array;

@@ -41,14 +41,13 @@ interface AddressGet {
 }
 
 /**
- * A send of a server remote; `never` on a public one; `unknown` on `Remote` alone, which may be
- * either, so nothing is called on it. The brackets keep `boolean` from splitting into its two.
+ * A send of a server remote; `unknown` on a public one and on `Remote` alone, which may be either,
+ * so nothing is called on it. Not `never`: it vanishes in a union with a server remote's send and
+ * passes for any function. The brackets keep `boolean` from splitting into its two.
  */
 type Send<Public extends boolean, Args extends unknown[]> = [Public] extends [false]
   ? (...args: Args) => Request
-  : [Public] extends [true]
-    ? never
-    : unknown;
+  : unknown;
 
 /**
  * `out`: each form passes for `Remote`, and `Remote` passes for neither, which the compiler cannot

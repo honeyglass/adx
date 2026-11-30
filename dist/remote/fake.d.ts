@@ -23,6 +23,7 @@ export interface Reply {
     readonly status: number;
 }
 type Headers = Readonly<Record<string, string>>;
+/** Each header name in lower case, as the network writes it, which is how adx reads it. */
 export declare function reply(status: number, body?: Json, headers?: Headers): Reply;
 export declare function fake(remote: Remote<false>, routes: Record<string, Json | Reply>): Fake;
 export declare function fake(remote: Remote<true>, routes: Record<string, string | Uint8Array | Reply>): Fake;

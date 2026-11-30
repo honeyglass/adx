@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
 import { lastValueFrom } from 'rxjs';
 import { network } from '@honeyglass/adx/node';
+import { networkWith } from '../../dist/node/network.js';
 import { NoPublicAddress, publicLookup } from '../../dist/node/public.js';
 import { listen } from '../utils/server.ts';
 
@@ -201,6 +202,42 @@ test('a public request to a host that is no public address answers not public, a
   assert.equal(requests, 0);
 });
 
+test('a public request to a name asks the resolver, and goes nowhere when no address is public', async t => {
+  let requests = 0;
+  const url = await listen(t, (_, response) => {
+    requests += 1;
+    response.end('{}');
+  });
+  const asked: string[] = [];
+  const local = networkWith(async host => {
+    asked.push(host);
+    return [
+      { address: '10.0.0.1', family: 4 },
+      { address: '127.0.0.1', family: 4 },
+    ];
+  });
+  // a name passes the check of a host that is an address, so the lookup checks it
+  const named = { ...request(url.replace('127.0.0.1', 'jobs.example'), 1_000, 100), public: true };
+  assert.deepEqual(await lastValueFrom(local.send(named)), { notPublic: 'jobs.example' });
+  assert.deepEqual([asked, requests], [['jobs.example'], 0]);
+  // a second case: an error of the resolver is the request's, unreached, not a refused address
+  const failed = new Error('getaddrinfo ENOTFOUND jobs.example');
+  const broken = networkWith(async () => {
+    throw failed;
+  });
+  assert.deepEqual(await lastValueFrom(broken.send(named)), { unreached: failed });
+  assert.equal(requests, 0);
+});
+
+test('a url that is no address is unreached, public or not, and throws nothing', async () => {
+  for (const open of [false, true]) {
+    const answer = await lastValueFrom(
+      network.send({ ...request('no address', 1_000, 100), public: open }),
+    );
+    assert.ok('unreached' in answer && answer.unreached instanceof TypeError, `${open}`);
+  }
+});
+
 test('the lookup of a public request hands on only the public addresses of a name', async () => {
   const mixed = async () => [
     { address: '127.0.0.1', family: 4 },
@@ -222,6 +259,29 @@ test('the lookup of a public request hands on only the public addresses of a nam
     { address: '::1', family: 6 },
   ];
   assert.ok((await looked({ all: true }, local)) instanceof NoPublicAddress);
+  // only an address that is surely public passes: a name, or an address in another notation, not
+  const odd = async () =>
+    ['localhost', '0x7f.1', '127.1', '010.0.0.1'].map(address => ({ address, family: 4 }));
+  for (const all of [true, false])
+    assert.ok((await looked({ all }, odd)) instanceof NoPublicAddress);
+});
+
+test("every error of the lookup reaches the request, the resolver's and one of reading its answer", async () => {
+  const failed = new Error('getaddrinfo ENOTFOUND jobs.example.com');
+  const answers = new Map<string, () => Promise<unknown>>([
+    ['rejects', async () => Promise.reject(failed)],
+    ['an entry with no address', async () => [{ family: 4 }]],
+    ['no list', async () => undefined],
+  ]);
+  for (const [name, resolve] of answers) {
+    for (const all of [true, false]) {
+      const error = await new Promise(done =>
+        publicLookup(resolve as never)('jobs.example.com', { all }, found => done(found)),
+      );
+      if (name === 'rejects') assert.equal(error, failed, name);
+      else assert.ok(error instanceof TypeError, `${name} ${all}`);
+    }
+  }
 });
 
 test('the limit counts the bytes off the network too, so an answer that decodes to nothing stops at it', async t => {

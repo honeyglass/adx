@@ -5,7 +5,7 @@ type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export interface Reply {
   readonly status: number;
 }
-/** An answer with a status, and headers such as the `location` of a redirect. */
+/** An answer with a status, and headers such as the `location` of a redirect, named in any case. */
 export function reply(
   status: number,
   body?: Json,

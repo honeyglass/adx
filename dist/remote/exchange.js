@@ -137,6 +137,7 @@ export async function fetched(remote, address, answer, options) {
     const asked = askedOf(address, answer, options);
     const line = lineReady();
     const { at } = asked;
+    line.standsAt(at);
     const reading = { line, remote, at, ...line.limits(remote) };
     const once = defer(() => hopsFrom(reading, asked.address, Date.now(), undefined));
     const { answer: incoming, target, ms, } = await lastValueFrom(again(line, remote, once, undefined));
@@ -164,13 +165,16 @@ export async function fetched(remote, address, answer, options) {
     return text;
 }
 // One try: the first hop, then one per redirect, each with what is left of the seconds. A hop
-// whose seconds ran out does not start: the try ends as a request past its time does.
+// whose seconds ran out does not start: the try ends as a request past its time does, and its
+// message names the first address alone, since no request went to the next one.
 function hopsFrom(reading, address, started, first) {
     const { line, remote, at, seconds, redirects } = reading;
     const left = seconds * 1_000 - (Date.now() - started);
     const target = line.hop(remote, address, left, at, first?.url);
-    if (left <= 0)
-        return of({ answer: { unreached: new TimeoutError() }, target, ms: seconds * 1_000 });
+    if (left <= 0) {
+        const spent = { ...target, led: undefined };
+        return of({ answer: { unreached: new TimeoutError() }, target: spent, ms: seconds * 1_000 });
+    }
     const count = first?.count ?? 0;
     return line.exchange(target).pipe(mergeMap(answer => {
         const ms = Date.now() - started;
@@ -187,17 +191,27 @@ function hopsFrom(reading, address, started, first) {
 }
 /** The two forms a public read answers in: an allow-list, which only the person widens. */
 const ANSWERS = new Set(['bytes', 'text']);
-// A tool without types can give anything; what no call can fix is the tool's bug.
+// A tool without types can give anything; what no call can fix is the tool's bug. `at` counts
+// only as the options' own key, not one a prototype lends them.
 function askedOf(address, answer, options) {
-    const at = typeof options === 'object' && options !== null && 'at' in options ? options.at : '';
+    const own = typeof options === 'object' && options !== null && Object.hasOwn(options, 'at');
+    const at = own ? Reflect.get(options, 'at') : '';
     const read = { address, answer, at };
     if (isAsked(read))
         return read;
-    const message = `a get of a public remote takes an address, 'bytes' or 'text', and { at } with a field, and got a ${typeof address}, ${shown(answer)} and ${shown(at)}`;
+    const message = `a get of a public remote takes an address, 'bytes' or 'text', and { at } with a field, and got ${kindOf(address)}, ${shown(answer)} and ${shown(at)}`;
     throw refused(declaration.issue(message));
 }
-// The address is the caller's, so only its type shows; the answer and the field are the tool's.
-const shown = (value) => typeof value === 'string' ? JSON.stringify(value) : `a ${typeof value}`;
+// The address is the caller's, so only its kind shows; the answer and the field are the tool's.
+const shown = (value) => typeof value === 'string' ? JSON.stringify(value) : kindOf(value);
+// The kind of a value as a sentence names it: typeof calls null and an array an object.
+const kindOf = (value) => {
+    if (value === null || value === undefined)
+        return `${value}`;
+    if (Array.isArray(value))
+        return 'an array';
+    return typeof value === 'object' ? 'an object' : `a ${typeof value}`;
+};
 const isAsked = (read) => typeof read.address === 'string' &&
     typeof read.answer === 'string' &&
     ANSWERS.has(read.answer) &&
