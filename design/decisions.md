@@ -1227,20 +1227,23 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        listens for SIGINT, SIGTERM and SIGHUP, the allow-list of the signals it handles: it ends the
        process group of the program, removes the folder and takes its listeners away. Its listener
        runs before every listener of the tool, so it is gone before any of them looks, and they are
-       all there when adx counts them (the coordinator, 2026-11-30); a listener the tool itself puts
-       first with `once` during a run escapes that, under Known limits. A tool with no listener of
-       its own for the signal is sent the same signal again, so it ends as it would have without
-       adx. A tool with one heard the signal already and is sent nothing; it goes on, and its next
-       run is watched like the first, since whether a run is live has one source, the set of the
-       live runs. Left when the tool itself is killed hard, or ended by any other signal, such as
-       SIGQUIT: the folder in the temp folder; the program, which leads its own group and runs to
-       its own end, the kit's timeout included; and for LibreOffice its socket in `/tmp`. The guide
-       names the three under Known limits.
-     - A run ends when the program ends or when `seconds` are over, whatever a descendant does
-       (the coordinator, 2026-11-30): adx ends the process group of the program then, waits a
-       tenth of a second for what was written, and reads the output no further. A child that
-       left the group, such as a daemon, is not stopped and may hold the output open: it runs
-       on, and the guide names it under Known limits.
+       all there when adx counts them (the coordinator, 2026-11-30), and it stays first while a run
+       is live, whenever the tool adds a listener, put first or not: adx puts its own first again
+       once the new one stands (the coordinator, 2026-11-30). A tool that takes adx's listener away
+       itself, such as with `removeAllListeners`, loses the cleanup, as a hard kill does, under
+       Known limits. A tool with no listener of its own for the signal is sent the same signal
+       again, so it ends as it would have without adx. A tool with one heard the signal already and
+       is sent nothing; it goes on, and its next run is watched like the first, since whether a run
+       is live has one source, the set of the live runs. Left when the tool itself is killed hard,
+       or ended by any other signal, such as SIGQUIT: the folder in the temp folder; the program,
+       which leads its own group and runs to its own end, the kit's timeout included; and for
+       LibreOffice its socket in `/tmp`. The guide names the three under Known limits.
+     - A run ends when the program ends or when `seconds` are over, whatever a descendant does (the
+       coordinator, 2026-11-30): adx ends the process group of the program then, waits a tenth of a
+       second for what was written, and reads the output no further. A child that left the group,
+       such as a daemon, is not stopped and may hold the output open: it runs on. What it writes
+       into the folder of the run while adx removes it keeps the folder, and the run answers
+       `SYSTEM_REFUSED` (the coordinator, 2026-11-30). The guide names both under Known limits.
      - The keys of `put` are checked together before anything is written (the coordinator,
        2026-11-30): each is a place inside the folder, and a key that lies below another, such
        as `a/b` beside `a`, is `DECLARATION` whatever the order of the keys.

@@ -161,9 +161,10 @@ export type RunEnded = {
  * the folder where it has one, with the code of the error. `outside`: a place that is no place
  * inside the folder of the run. `below`: a place that lies below another place, `above`, so one
  * of the two would be a file and a folder at once. Both are of the call, or with `fake` of the
- * files a fake leaves; a file of a fake at a folder of `put` names that folder as both. `unfit`: the temp folder of the system lies at a path adx does not write
- * into an argument (decision 105). `original` is the error whole, for the answer of a bug only,
- * since it may hold the path of the folder.
+ * files a fake leaves; a file of a fake at a folder of `put` names that folder as both. `unfit`:
+ * the temp folder of the system lies at a path adx does not write into an argument (decision
+ * 105). `original` is the error whole, for the answer of a bug only, since it may hold the path
+ * of the folder.
  */
 export type RunBroken = {
     readonly unstarted: string;

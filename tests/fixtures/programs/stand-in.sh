@@ -71,6 +71,26 @@ case "$1" in
       i=$((i + 1))
     done
     ;;
+  # leaves a file, goes down until its folder lies just short of the longest path the system
+  # takes, and there makes folders their owner cannot write, each with a file, between folders
+  # whose names reach past that path, so the walk of adx meets both in one folder
+  beside)
+    printf 'x' >out.txt
+    longest=$(/usr/bin/getconf PATH_MAX /)
+    step=dddddddddddddddddddddddddddddddddddddddddddddddddd
+    here=$(pwd)
+    while [ $((${#here} + 71)) -lt "$longest" ]; do
+      /bin/mkdir "$step" && cd "$step" || exit 1
+      here=$(pwd)
+    done
+    long=$step$step$step$step
+    for i in 0 1 2 3 4; do
+      /bin/mkdir "z$i"
+      printf 'y' >"z$i/file.txt"
+      /bin/chmod 500 "z$i"
+      if [ "$i" -lt 4 ]; then /bin/mkdir "l$i$long"; fi
+    done
+    ;;
   # ends itself by a signal
   die) kill -TERM "$$" ;;
   # leaves a link in place of a folder, and a link in place of a file

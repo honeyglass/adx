@@ -10,12 +10,13 @@
  * Only adxcheck calls endOnSignals: a test runner owns the signals of its own process. watched is
  * for the run of a declared program (decision 105), in a tool and in a test alike: it listens
  * only while such a run is live, for SIGINT, SIGTERM and SIGHUP, closes what is held and takes
- * its listeners away. Its listener is called before every listener of the process. A process
- * with no listener of its own for the signal gets the same signal again, so it ends as it would
- * have without adx; one with a listener hears the signal once and goes on, and its next run is
- * watched like the first. An exit of the process while a run is
+ * its listeners away. Its listener stays before every listener of the process, whenever the
+ * process adds one. A process with no listener of its own for the signal gets the same signal
+ * again, so it ends as it would have without adx; one with a listener hears the signal once and
+ * goes on, and its next run is watched like the first. An exit of the process while a run is
  * live, such as that of a bug no call awaited, closes everything held too. Nothing closes on
- * SIGKILL, which no process sees, nor on a signal outside the three.
+ * SIGKILL, which no process sees, nor on a signal outside the three, nor once the process takes
+ * the listener of adx away itself.
  *
  * @example const release = hold(() => rmSync(folder, { recursive: true, force: true }));
  */
@@ -68,22 +69,43 @@ export function watched(close) {
 // The listener of adx stands before every listener the process has, so it is gone before any of
 // them looks at the listeners of the signal, and they are all still there when adx counts them:
 // a listener added with `once`, which is taken away as it is called, and one that sends the
-// signal again when it is the only one left.
+// signal again when it is the only one left. A listener the process adds while a run is live,
+// one it puts first included, stands behind that of adx again before any signal comes.
 function listen() {
     for (const signal of INTERRUPTS)
         process.prependListener(signal, interrupted);
+    process.on('newListener', added);
     process.on('exit', closeHeld);
 }
 function unlisten() {
     for (const signal of INTERRUPTS)
         process.off(signal, interrupted);
+    process.off('newListener', added);
     process.off('exit', closeHeld);
+}
+// A callback the runtime calls before it adds a listener. The listener of adx is put first again
+// in a microtask, once the new one stands; a signal comes in a task of its own, so never between.
+function added(event, listener) {
+    if (listener === interrupted)
+        return;
+    for (const signal of INTERRUPTS)
+        if (event === signal)
+            queueMicrotask(() => putFirst(signal));
+}
+// Only while it stands behind another: so the signal always has a listener while it moves, and a
+// run that ended meanwhile, which took it away, gets none back.
+function putFirst(signal) {
+    const listeners = process.listeners(signal);
+    if (listeners[0] === interrupted || listeners.includes(interrupted) === false)
+        return;
+    process.off(signal, interrupted);
+    process.prependListener(signal, interrupted);
 }
 // A callback the runtime calls. With the listeners of adx gone, a process without a listener of
 // its own for the signal gets it again and ends as it would have without adx. A listener of the
-// process's own hears this signal itself, so it is not sent a second time. One case escapes: a
-// listener the process puts before that of adx during a run, with `prependOnceListener`, is
-// called first and gone when adx counts, so the signal is sent again.
+// process's own hears this signal itself, so it is not sent a second time. A process that takes
+// the listener of adx away itself, such as with `removeAllListeners`, loses what adx closes, as
+// a hard kill does.
 function interrupted(signal) {
     live.clear();
     unlisten();

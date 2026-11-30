@@ -687,7 +687,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 - Two calls that write the same file at the same moment are not coordinated. The later one wins.
 - A handler that calls `node:fs` or `fetch` itself is outside the rules.
 - A hard kill of the tool, or any signal other than SIGINT, SIGTERM and SIGHUP that ends it, such as SIGQUIT, leaves the folder of a live run, the program it started, and what that program keeps elsewhere. adx cannot shut a program in.
-- A child that leaves the program's process group, such as a daemon, runs on after the run. A file flag such as `chflags uchg` keeps the folder of a run, and so does a folder the program locks deeper than the longest path the system takes. A listener the tool adds with `prependOnceListener` during a run is gone when adx counts the listeners, so the tool gets the signal again. A program that writes the folder's path in another form keeps it in a message.
+- A child that leaves the program's process group, such as a daemon, runs on after the run, and what it writes into the folder of the run while adx removes it keeps the folder: the run answers `SYSTEM_REFUSED`. A file flag such as `chflags uchg` keeps the folder of a run, and so does a folder the program locks deeper than the longest path the system takes. A tool that takes adx's listener for an interrupt away itself, such as with `removeAllListeners`, leaves on an interrupt what a hard kill leaves. A program that writes the folder's path in another form keeps it in a message.
 - The skill is not checked against the tool.
 - `on` exists for `get` only. You take the error of a send with `$try` and read its status with `status(error)`.
 - Two files that need each other while they load (`detailOf`, `keyOf`) break on the import order.

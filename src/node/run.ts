@@ -112,8 +112,8 @@ const OWNER = 0o700;
  */
 function owned(path: string) {
   trySync$(() => {
-    const stats = lstatSync(path, { throwIfNoEntry: false });
-    if (stats?.isDirectory() !== true) return;
+    const stats = lstatSync(path);
+    if (stats.isDirectory() === false) return;
     if ((stats.mode & OWNER) !== OWNER) chmodSync(path, (stats.mode & 0o7777) | OWNER);
     for (const name of readdirSync(path)) owned(join(path, name));
   });

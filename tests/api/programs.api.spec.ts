@@ -284,6 +284,7 @@ test('a run leaves nothing in the temp folder, whichever way it ends', async t =
     ['a folder below nobody enters', call([['lock'], ['000'], ['deep/er']], { put }), true],
     // an entry adx cannot walk ends alone, and the folders beside it get their rights
     ['locked folders beside a branch deeper than any path', call([['deep']], { put }), true],
+    ['locked folders beside names past any path, in one folder', call([['beside']], { put }), true],
   ];
   for (const [way, given, left] of ways) {
     const ran = await programs.run(given);
@@ -396,34 +397,54 @@ for (const [way, signal, code] of [
   });
 }
 
-for (const [listener, when, ended] of [
-  ['once', 'before', [0, null]],
-  ['once', 'during', [0, null]],
-  ['alone', 'before', [null, 'SIGINT']],
-  ['alone', 'during', [null, 'SIGINT']],
+for (const [listener, when, how, signal] of [
+  ['once', 'before', 'add', 'SIGINT'],
+  ['once', 'during', 'add', 'SIGINT'],
+  ['alone', 'before', 'add', 'SIGINT'],
+  ['alone', 'during', 'add', 'SIGINT'],
+  ['once', 'before', 'add', 'SIGTERM'],
+  ['once', 'during', 'prepend', 'SIGINT'],
+  ['once', 'between', 'prepend', 'SIGINT'],
+  ['alone', 'during', 'prepend', 'SIGINT'],
+  ['alone', 'between', 'prepend', 'SIGINT'],
 ] as const) {
   // `once` cleans up and ends by itself; `alone` sends the signal again when it is the only one
-  test(`a tool with the listener ${listener}, added ${when} the run, ends as it would without adx`, async t => {
-    const temp = scratch(t);
-    const mark = join(temp, 'mark');
-    const child = spawn(process.execPath, [LISTENING, mark, listener, when], {
-      stdio: 'ignore',
-      env: { ...process.env, TMPDIR: temp },
-    });
-    await until(() => existsSync(mark) && readFileSync(mark, 'utf8').endsWith('\n'));
-    const [folder = '', leader, sleeper] = readFileSync(mark, 'utf8').trim().split(' ');
-    t.after(() => {
-      for (const pid of [leader, sleeper]) trySync$(() => process.kill(Number(pid), 'SIGKILL'));
-      child.kill('SIGKILL');
-    });
-    child.kill('SIGINT');
-    assert.deepEqual(await once(child, 'exit'), ended);
-    // the tool heard the interrupt once, and its own cleanup came to its end
-    assert.equal(readFileSync(`${mark}.heard`, 'utf8'), 'x');
-    assert.equal(existsSync(`${mark}.cleaned`), listener === 'once');
-    assert.equal(existsSync(folder), false);
-    await until(() => alive(Number(leader)) === false && alive(Number(sleeper)) === false);
-  });
+  const ended = listener === 'once' ? [0, null] : [null, signal];
+  // between: the listener is added after the first run began and before the second
+  const marks = when === 'between' ? ['', '2'] : [''];
+  const added = `${how === 'add' ? 'added' : 'put first'} ${when} ${marks.length === 1 ? 'the run' : 'two runs'}`;
+  test(
+    `a tool with the listener ${listener}, ${added}, ends on ${signal} as it would without adx`,
+    { timeout: 20_000 },
+    async t => {
+      const temp = scratch(t);
+      const mark = join(temp, 'mark');
+      const child = spawn(process.execPath, [LISTENING, mark, listener, when, how, signal], {
+        stdio: 'ignore',
+        env: { ...process.env, TMPDIR: temp },
+      });
+      const pids: number[] = [];
+      t.after(() => {
+        for (const pid of pids) trySync$(() => process.kill(pid, 'SIGKILL'));
+        child.kill('SIGKILL');
+      });
+      const folders: string[] = [];
+      for (const end of marks) {
+        const file = `${mark}${end}`;
+        await until(() => existsSync(file) && readFileSync(file, 'utf8').endsWith('\n'));
+        const [folder = '', leader, sleeper] = readFileSync(file, 'utf8').trim().split(' ');
+        folders.push(folder);
+        pids.push(Number(leader), Number(sleeper));
+      }
+      child.kill(signal);
+      assert.deepEqual(await once(child, 'exit'), ended);
+      // the tool heard the signal once, and its own cleanup came to its end
+      assert.equal(readFileSync(`${mark}.heard`, 'utf8'), 'x');
+      assert.equal(existsSync(`${mark}.cleaned`), listener === 'once');
+      for (const folder of folders) assert.equal(existsSync(folder), false);
+      await until(() => pids.every(pid => alive(pid) === false));
+    },
+  );
 }
 
 for (const first of [1, 2]) {
