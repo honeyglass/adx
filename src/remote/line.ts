@@ -33,10 +33,18 @@ import {
   UNKNOWN_STATE,
   valueOf,
 } from '../core/index.ts';
-import type { Incoming, Outgoing, Remote, Surroundings, Unreached } from '../core/index.ts';
-import { addressOf, ready, serverOf, tokenOf } from './address.ts';
+import type {
+  Incoming,
+  NotPublic,
+  Outgoing,
+  Remote,
+  Surroundings,
+  Unreached,
+} from '../core/index.ts';
+import { addressOf, publicAddressOf, ready, serverOf, tokenOf } from './address.ts';
+import type { Server } from './address.ts';
 import { fakeAnswer } from './fake.ts';
-import { ANSWER_BYTES, FAKE_ORIGINS, FAKES_ONLY, KIT_ORIGIN, TIMEOUT_MS } from './limits.ts';
+import { FAKE_ORIGINS, FAKES_ONLY, KIT_ORIGIN } from './limits.ts';
 
 type Query = Readonly<Record<string, string | number | undefined>>;
 
@@ -90,21 +98,10 @@ export class Line {
     path: readonly (string | number)[],
     more: { query?: Query; body?: string },
   ): Target {
-    const server = serverOf(remote);
-    if (server === undefined || this.#tool.remotes.includes(remote) === false) {
-      const name = server?.name ?? 'that no remote() made';
-      throw bug(`a request goes to the remote ${name}, and ${this.#tool.name} does not list it`);
-    }
+    const server = this.#listed(remote);
     const { env, network } = this.#around;
     const { url, rel } = addressOf(server, env, network, path, more.query ?? {}, this.#underKit());
-    const origin = network.parse(url)?.origin ?? url;
-    if (this.#leaves(remote, origin)) {
-      const token = env[FAKES_ONLY] ?? '';
-      const mark = token === '' ? '' : kitMark(token);
-      throw bug(
-        `${noFakeLead(server.name)}, and the test kit sends only to its fakes, not to ${origin}: add a fake of ${server.name} to the samples${mark}`,
-      );
-    }
+    this.#kept(remote, server, url);
     // the variable must hold a token, as in a real call, and under the kit none of it leaves
     const given = tokenOf(server, env);
     const token = given === undefined || (env[FAKES_ONLY] ?? '') === '' ? given : KIT_TOKEN;
@@ -118,19 +115,76 @@ export class Line {
       method,
       headers,
       body: more.body,
-      timeout: TIMEOUT_MS,
-      limit: ANSWER_BYTES,
+      timeout: server.seconds * 1_000,
+      limit: server.bytes,
+      public: false,
     };
     // the token of the variable, and the one the request carried, which differs under the kit
     const secrets = [given, token].filter(secret => secret !== undefined);
-    return { remote, outgoing, rel, what: `${method} ${rel}`, secrets };
+    return { remote, outgoing, rel, what: `${method} ${rel} of ${server.as}`, secrets };
   }
 
-  /** Cold, as the network: a remote with a fake of the test answers from it, in the process. */
-  exchange(target: Target): Observable<Incoming | Unreached> {
+  /**
+   * One hop of a read of a public remote: a request with no token, to the whole address, which
+   * a fake matches whole too.
+   *
+   * @param remote - the public remote that reads
+   * @param address - the address a field named, or one a redirect led to
+   * @param timeout - the milliseconds left of the try, which all its hops share
+   * @param at - the field that named the address, where a refused address stands
+   * @returns the request, ready to leave
+   * @throws a refusal DECLARATION for a remote the tool does not list, URL_NOT_ALLOWED as
+   * publicAddressOf says
+   */
+  hop(remote: Remote, address: string, timeout: number, at: string): Target {
+    const server = this.#listed(remote);
+    const url = publicAddressOf(address, this.#around.network, at);
+    this.#kept(remote, server, url);
+    const outgoing = {
+      url,
+      method: 'GET',
+      headers: { accept: '*/*' },
+      timeout,
+      limit: server.bytes,
+      public: true,
+    };
+    return { remote, outgoing, rel: url, what: `GET ${url} of ${server.as}`, secrets: [] };
+  }
+
+  /** @returns the text of a body, or undefined for bytes that are no UTF-8 */
+  text(body: { bytes: Uint8Array } | { text: string }) {
+    return 'text' in body ? body.text : this.#around.network.decode(body.bytes);
+  }
+
+  /** @returns the bytes of a body, a text of a fake as UTF-8 */
+  bytes(body: { bytes: Uint8Array } | { text: string }) {
+    return 'bytes' in body ? body.bytes : this.#around.network.encode(body.text);
+  }
+
+  /** @returns the address a location leads to, read against the one it came from */
+  leadsTo(location: string, from: string) {
+    return this.#around.network.parse(location, from)?.href;
+  }
+
+  /** @returns the limits of the remote, which the tool lists */
+  limits(remote: Remote) {
+    const { seconds, bytes, redirects } = this.#listed(remote);
+    return { seconds, bytes, redirects };
+  }
+
+  /**
+   * Cold, as the network: a remote with a fake of the test answers from it, in the process, and
+   * its body counts against the limit of the request as the network counts it.
+   */
+  exchange(target: Target): Observable<Incoming | Unreached | NotPublic> {
     const fake = this.#fakeOf(target.remote);
     if (fake === undefined) return this.#around.network.send(target.outgoing);
-    return defer(() => fakeAnswer(fake, target.outgoing.method, target.rel));
+    return defer(async () => {
+      const answer = await fakeAnswer(fake, target.outgoing.method, target.rel);
+      if ('tooLarge' in answer.body) return answer;
+      const large = this.bytes(answer.body).length > target.outgoing.limit;
+      return large ? { ...answer, body: { tooLarge: true as const } } : answer;
+    });
   }
 
   /** A fake answers at once and starts no timer, so a test of a busy server waits for nothing. */
@@ -166,6 +220,25 @@ export class Line {
       const labels = this.#sent.filter(sent => sent.outcome === outcome).map(sent => sent.label);
       return labels.length === 0 ? [] : [`${words}: ${labels.join(', ')}.`];
     });
+  }
+
+  #listed(remote: Remote) {
+    const server = serverOf(remote);
+    if (server !== undefined && this.#tool.remotes.includes(remote)) return server;
+    const name = server?.name ?? 'that no remote() made';
+    throw bug(`a request goes to the remote ${name}, and ${this.#tool.name} does not list it`);
+  }
+
+  // Under the test kit the request goes only to a fake; a message to the author names the key.
+  #kept(remote: Remote, server: Server, url: string) {
+    const { env, network } = this.#around;
+    const origin = network.parse(url)?.origin ?? url;
+    if (this.#leaves(remote, origin) === false) return;
+    const token = env[FAKES_ONLY] ?? '';
+    const mark = token === '' ? '' : kitMark(token);
+    throw bug(
+      `${noFakeLead(server.name)}, and the test kit sends only to its fakes, not to ${origin}: add a fake of ${server.name} to the samples${mark}`,
+    );
   }
 
   // The one check of the kit's network: in the process only a fake answers, and a program the

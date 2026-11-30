@@ -7,8 +7,11 @@
  *
  * A route is a method and a path below the address of the remote, such as `GET /apps/shop-web`,
  * each part as the request encodes it; the query is no part of it. A JSON value answers 200, a
- * reply its status and body, and a route the table lacks 404, as a server does for a path it
- * does not know. Nothing is checked when a fake is made: a test makes it before the call runs.
+ * reply its status, body and headers, and a route the table lacks 404, as a server does for a
+ * path it does not know. A public remote has no address of its own, so its routes name the whole
+ * address, query and all, as `GET https://jobs.example.com/1`; a text answers as itself and bytes
+ * as bytes, since such a remote reads no JSON (decision 99). Nothing is checked when a fake is
+ * made: a test makes it before the call runs.
  *
  * @example const busy = fake(api, { [`GET ${project}/tickets`]: reply(503) });
  */
@@ -19,8 +22,10 @@ export type Json = null | boolean | number | string | Json[] | {
 export interface Reply {
     readonly status: number;
 }
-export declare function reply(status: number, body?: Json): Reply;
-export declare function fake(remote: Remote, routes: Record<string, Json | Reply>): Fake;
+type Headers = Readonly<Record<string, string>>;
+export declare function reply(status: number, body?: Json, headers?: Headers): Reply;
+export declare function fake(remote: Remote<false>, routes: Record<string, Json | Reply>): Fake;
+export declare function fake(remote: Remote<true>, routes: Record<string, string | Uint8Array | Reply>): Fake;
 /**
  * The test kit sees through it which requests a call sent, such as a POST in a dry run.
  *
@@ -32,7 +37,8 @@ export declare function heard(made: Fake, hear: (route: string) => void): Fake;
 /**
  * @param made - the fake of the remote the request goes to
  * @param method - the method of the request
- * @param rel - the path below the address of the remote
+ * @param rel - the path below the address of the remote, or the whole address of a public one
  * @returns the answer of its route
  */
 export declare function fakeAnswer(made: Fake, method: string, rel: string): Promise<Incoming>;
+export {};

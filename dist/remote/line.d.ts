@@ -1,5 +1,5 @@
 import type { Observable } from 'rxjs';
-import type { Incoming, Outgoing, Remote, Surroundings, Unreached } from '../core/index.ts';
+import type { Incoming, NotPublic, Outgoing, Remote, Surroundings, Unreached } from '../core/index.ts';
 type Query = Readonly<Record<string, string | number | undefined>>;
 /**
  * A request ready to leave: what the network sends, the path a fake matches, and the tokens a
@@ -36,8 +36,44 @@ export declare class Line {
         query?: Query;
         body?: string;
     }): Target;
-    /** Cold, as the network: a remote with a fake of the test answers from it, in the process. */
-    exchange(target: Target): Observable<Incoming | Unreached>;
+    /**
+     * One hop of a read of a public remote: a request with no token, to the whole address, which
+     * a fake matches whole too.
+     *
+     * @param remote - the public remote that reads
+     * @param address - the address a field named, or one a redirect led to
+     * @param timeout - the milliseconds left of the try, which all its hops share
+     * @param at - the field that named the address, where a refused address stands
+     * @returns the request, ready to leave
+     * @throws a refusal DECLARATION for a remote the tool does not list, URL_NOT_ALLOWED as
+     * publicAddressOf says
+     */
+    hop(remote: Remote, address: string, timeout: number, at: string): Target;
+    /** @returns the text of a body, or undefined for bytes that are no UTF-8 */
+    text(body: {
+        bytes: Uint8Array;
+    } | {
+        text: string;
+    }): string | undefined;
+    /** @returns the bytes of a body, a text of a fake as UTF-8 */
+    bytes(body: {
+        bytes: Uint8Array;
+    } | {
+        text: string;
+    }): Uint8Array<ArrayBufferLike>;
+    /** @returns the address a location leads to, read against the one it came from */
+    leadsTo(location: string, from: string): string | undefined;
+    /** @returns the limits of the remote, which the tool lists */
+    limits(remote: Remote): {
+        seconds: number;
+        bytes: number;
+        redirects: number;
+    };
+    /**
+     * Cold, as the network: a remote with a fake of the test answers from it, in the process, and
+     * its body counts against the limit of the request as the network counts it.
+     */
+    exchange(target: Target): Observable<Incoming | Unreached | NotPublic>;
     /** A fake answers at once and starts no timer, so a test of a busy server waits for nothing. */
     pause(remote: Remote, ms: number): Observable<number>;
     /** @returns the send, which counts as without an answer until its answer comes */

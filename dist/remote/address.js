@@ -3,9 +3,9 @@
  *
  * envUrl, bearer: the address from a variable with a fallback and the hosts it may name, and the
  * token from a variable.
- * Server, made, serverOf: what a remote is, as adx reads it.
- * addressOf, tokenOf, ready: the address of one request, the token of its server, and both
- * checked before a call writes a file.
+ * Server, Given, made, serverOf: what a remote is, as adx reads it from what the tool gave.
+ * addressOf, publicAddressOf, tokenOf, ready: the address of one request to a server or to the
+ * open web, the token of its server, and both checked before a call writes a file.
  * setupIssuesOf: what the tool declared of a remote that no call can fix, checked at every start.
  * variablesOf: the variables a remote reads, which `schema` names, never their values.
  * urlVariableOf: the variable that moves the address of a remote, so the test kit points a
@@ -23,11 +23,15 @@
  * token goes with every request, so the address from a variable names the host of the fallback
  * or one the tool lists, an allow-list by the host as the parser writes it, port and all
  * (decision 89). Under the test kit, its own check stands in its place: a request reaches only a
- * fake the kit started (decision 86).
+ * fake the kit started (decision 86). A public remote reads only https on port 443, with no user,
+ * at an address that is public (decision 99): an address the host writes is checked here, by its
+ * text, and a name where node/network.ts connects, so no answer of a resolver gets past it. Each
+ * limit of a remote is a positive whole number up to adx's own, which holds when it is left out.
  *
  * @example const { url, rel } = addressOf(server, env, network, ['tickets', id], {});
  */
-import { declaration, envMissing, NOTHING_CHANGED, refusedWith, urlNotAllowed, } from "../core/index.js";
+import { atField, declaration, envMissing, NOTHING_CHANGED, refusedWith, urlNotAllowed, } from "../core/index.js";
+import { ANSWER_BYTES, REDIRECTS, TIMEOUT_MS } from "./limits.js";
 /** The schemes adx sends to: an allow-list, which only the person widens. */
 const SCHEMES = new Set(['http:', 'https:']);
 /**
@@ -37,6 +41,8 @@ const SCHEMES = new Set(['http:', 'https:']);
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 /** Visible ASCII, what a header value may hold (RFC 9110, field-vchar without obs-text). */
 const TOKEN = /^[\x21-\x7e]+$/;
+/** adx's highest value of each limit, which a tool may only lower (decision 99). */
+const HIGHEST = { seconds: TIMEOUT_MS / 1_000, bytes: ANSWER_BYTES, redirects: REDIRECTS };
 const envUrls = new Map();
 const tokens = new WeakMap();
 const servers = new WeakMap();
@@ -51,12 +57,24 @@ export function bearer(variable) {
     return auth;
 }
 /** Keeps what a remote is beside it, so the remote has the members its declaration names. */
-export const made = (remote, server) => void servers.set(remote, server);
+export function made(remote, name, given) {
+    servers.set(remote, {
+        name,
+        as: typeof given.as === 'string' ? given.as : name,
+        url: typeof given.url === 'string' ? given.url : '',
+        auth: isAuth(given.auth) ? given.auth : undefined,
+        public: given.public === true,
+        seconds: limitOf(given.seconds, HIGHEST.seconds),
+        bytes: limitOf(given.bytes, HIGHEST.bytes),
+        redirects: limitOf(given.redirects, HIGHEST.redirects),
+        given,
+    });
+}
 export const serverOf = (remote) => servers.get(remote);
 /** @returns each variable of the remote, with what it holds */
 export function variablesOf(remote) {
     const server = servers.get(remote);
-    if (server === undefined)
+    if (server === undefined || server.public)
         return [];
     const url = envUrls.get(server.url);
     const token = server.auth === undefined ? undefined : tokens.get(server.auth);
@@ -132,9 +150,16 @@ export function setupIssuesOf(remote, network) {
     const server = servers.get(remote);
     if (server === undefined)
         return [declaration.issue('a remote of the tool was not made by remote()')];
+    const shape = [...nameIssues(server), ...limitIssues(server)];
+    if (server.public)
+        return [...shape, ...openIssues(server)];
     const auth = server.auth;
     const base = declaredBase(server, network);
     return [
+        ...shape,
+        ...(server.given.redirects === undefined
+            ? []
+            : [declaration.issue(`${server.name} has redirects, which only a public remote follows`)]),
         ...(base === undefined ? [declaration.issue(notAddress(server))] : []),
         ...(base !== undefined && exposes(server, base) ? [declaration.issue(exposed(server))] : []),
         ...(envUrls.get(server.url)?.hosts ?? [])
@@ -145,12 +170,84 @@ export function setupIssuesOf(remote, network) {
             : [declaration.issue(`the auth of ${server.name} was not made by bearer()`)]),
     ];
 }
+// `as` is the word in a sentence to the caller (decision 93), so it is required; `public` is
+// true or left out, since false would read as a remote of either form.
+const nameIssues = ({ name, given }) => [
+    ...(typeof given.as === 'string' && given.as !== ''
+        ? []
+        : [declaration.issue(`${name} has no as, the words a message names it by`)]),
+    ...(given.public === undefined || given.public === true
+        ? []
+        : [declaration.issue(`${name} has public, which is true or left out`)]),
+];
+// A public remote reads what any address holds, so it carries no token and has no address.
+function openIssues(server) {
+    const { url, auth } = server.given;
+    return [
+        ...(url === undefined
+            ? []
+            : [declaration.issue(`${server.name} is public and has a url: it takes the whole address`)]),
+        ...(auth === undefined
+            ? []
+            : [declaration.issue(`${server.name} is public and has an auth: it sends no token`)]),
+    ];
+}
+// The checked keys only: redirects of a remote that is not public is refused on its own.
+function limitIssues(server) {
+    const keys = server.public ? LIMITS : LIMITS.filter(key => key !== 'redirects');
+    return keys.flatMap(key => {
+        const value = server.given[key];
+        if (value === undefined || isLimit(value, HIGHEST[key]))
+            return [];
+        const said = typeof value === 'number' ? `${value}` : `a ${typeof value}`;
+        const message = `${server.name} has ${key} ${said}, and adx takes a whole number from 1 to ${HIGHEST[key]}`;
+        return [declaration.issue(message)];
+    });
+}
+const LIMITS = ['seconds', 'bytes', 'redirects'];
+const isLimit = (value, highest) => Number.isSafeInteger(value) && typeof value === 'number' && value >= 1 && value <= highest;
+// A limit the start refuses never reaches a call, so here it only stands in for adx's own.
+const limitOf = (value, highest) => (isLimit(value, highest) ? value : highest);
+const isAuth = (value) => typeof value === 'object' && value !== null;
+/**
+ * The address of one hop of a public remote, checked by its text: the address the host writes
+ * cannot change, while a name is checked where the request connects.
+ *
+ * @param address - the whole address a field of the call named, or one a redirect led to
+ * @param network - the parser of the call, and its definition of a public address
+ * @param at - the field that named the address, where the refusal stands
+ * @returns the address as the parser writes it, without its fragment, which is never sent
+ * @throws a refusal URL_NOT_ALLOWED at the field for an address a public remote does not read
+ */
+export function publicAddressOf(address, network, at) {
+    const parsed = address.isWellFormed() ? network.parse(address) : undefined;
+    const url = parsed?.href.slice(0, parsed.href.length - parsed.hash.length);
+    const problem = parsed === undefined ? 'is no address' : publicProblem(parsed, network);
+    if (problem === undefined && url !== undefined)
+        return url;
+    const message = `${url ?? JSON.stringify(address)} ${problem}`;
+    throw refused(atField(urlNotAllowed.issue(message), [at]));
+}
+// An allow-list of one of each: https, its own port, no user, and a public address.
+function publicProblem(address, network) {
+    if (address.protocol !== 'https:')
+        return 'is no https address';
+    if (address.host !== address.hostname)
+        return 'names a port other than 443';
+    if (address.username !== '' || address.password !== '')
+        return 'holds a user or a password';
+    if (network.isPublic(address.hostname) === false)
+        return 'is no public address';
+    return undefined;
+}
 /**
  * The check of a call before it writes a file, so a send that cannot leave refuses first.
  *
  * @throws as addressOf and tokenOf do for the address and the token of the server
  */
 export function ready(server, env, network, kit) {
+    if (server.public)
+        return;
     baseOf(server, env, network, kit);
     tokenOf(server, env);
 }

@@ -120,6 +120,8 @@ type TypePairs = [
   [Built.Page, Declared.Page],
   [Built.Refused, Declared.Refused],
   [Built.Remote, Declared.Remote],
+  [Built.Remote<true>, Declared.Remote<true>],
+  [Built.Remote<false>, Declared.Remote<false>],
   [Built.Request, Declared.Request],
   [Built.Root, Declared.Root],
   [Built.Step, Declared.Step],

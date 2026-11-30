@@ -17,6 +17,7 @@ const request = (url: string, timeout: number, limit: number) => ({
   headers: { accept: 'application/json' },
   timeout,
   limit,
+  public: false,
 });
 
 test('a body that stalls after its headers ends at the timeout, unreached', async t => {
@@ -34,7 +35,7 @@ test('a body past the limit of the request is not read on', async t => {
   const past = await lastValueFrom(network.send(request(url, 1_000, 10)));
   const within = await lastValueFrom(network.send(request(url, 1_000, 11)));
   assert.deepEqual('body' in past ? past.body : past, { tooLarge: true });
-  assert.deepEqual('body' in within ? within.body : within, { text: '12345678901' });
+  assert.deepEqual('body' in within ? within.body : within, { bytes: Buffer.from('12345678901') });
 });
 
 test('an answer that is no HTTP is unreached, whatever its error is named', async t => {
@@ -59,7 +60,11 @@ test('an answer in gzip, deflate or br is decoded, and the limit counts the deco
   });
   for (const encoding of ['deflate', 'br']) {
     const answer = await lastValueFrom(network.send(request(`${url}/${encoding}`, 1_000, 100)));
-    assert.deepEqual('body' in answer ? answer.body : answer, { text: '{"a":1}' }, encoding);
+    assert.deepEqual(
+      'body' in answer ? answer.body : answer,
+      { bytes: Buffer.from('{"a":1}') },
+      encoding,
+    );
   }
   // ten thousand bytes once decoded, far fewer as sent
   const bomb = await lastValueFrom(network.send(request(`${url}/gzip`, 1_000, 100)));
@@ -107,4 +112,43 @@ test('a certificate is checked even when NODE_TLS_REJECT_UNAUTHORIZED turns it o
     network.send(request(`https://127.0.0.1:${port}`, 2_000, 100)),
   );
   assert.deepEqual(['unreached' in answer, requests], [true, 0]);
+});
+
+test('a public address is IPv6 global unicast outside the special blocks, or IPv4 outside the special registry', () => {
+  const answers = [
+    ['8.8.8.8', true],
+    ['93.184.215.14', true],
+    ['[2606:4700::1111]', true],
+    ['10.0.0.1', false],
+    ['100.64.0.1', false],
+    ['127.0.0.1', false],
+    ['169.254.169.254', false],
+    ['192.168.1.1', false],
+    ['224.0.0.1', false],
+    ['255.255.255.255', false],
+    ['[::1]', false],
+    ['[::ffff:7f00:1]', false],
+    ['[64:ff9b::a00:1]', false],
+    ['[fd00::1]', false],
+    ['[fe80::1]', false],
+    ['[2001:db8::1]', false],
+    ['[2002:a00:1::]', false],
+    ['jobs.example.com', undefined],
+  ] as const;
+  assert.deepEqual(
+    answers.map(([host]) => [host, network.isPublic(host)]),
+    answers,
+  );
+});
+
+test('a public request to a name with no public address is answered as not public, and goes nowhere', async t => {
+  let requests = 0;
+  const url = await listen(t, (_, response) => {
+    requests += 1;
+    response.end('{}');
+  });
+  // localhost resolves to the machine itself; the port of the local server shows nothing was sent
+  const local = url.replace('127.0.0.1', 'localhost');
+  const answer = await lastValueFrom(network.send({ ...request(local, 1_000, 100), public: true }));
+  assert.deepEqual([answer, requests], [{ notPublic: 'localhost' }, 0]);
 });

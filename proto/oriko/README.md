@@ -56,7 +56,7 @@ oriko/
 │   └── issues.ts             NOTHING_TO_DO, BOTH_ANCHORS, OTHER_COLUMN, INDEX_OUT_OF_RANGE
 ├── read/
 │   ├── documents.ts          read, as far as adx carries it
-│   ├── sources.ts            how a source becomes text: oriko's own code
+│   ├── sources.ts            how a source becomes text: the download through adx, the rest oriko's
 │   ├── issues.ts             the codes of read
 │   └── limits.ts             the limits of a Word file and a download
 ├── classic/
@@ -247,14 +247,14 @@ From what adx gives every tool:
 
 ## What does not fit yet
 
-- **`read` reads what adx cannot** (adx TODO #6). A source is a file the person names, anywhere
-  on the disk, or an https address the person names. adx reads a file only inside a root and
-  talks only to a server the tool declares. So `read/sources.ts` stays oriko's own code: the
-  file through `node:fs`, the download with its checks, and the text of a PDF, a Word file or an
-  HTML page. What adx carries of `read` is in `read/documents.ts`: the input, the two checks,
-  where the posting and the notes go, `--replace` for a stored posting, and the answer. Until
-  adx can read such a source, the test kit cannot fake the download, and adx cannot promise that
-  a dry run of `read` sends nothing. `read` migrates last.
+- **`read` reads a file adx cannot** (adx TODO #6). A source is a file the person names,
+  anywhere on the disk, or an https address the person names. adx reads a file only inside a
+  root, so `read/sources.ts` keeps the file through `node:fs` and the text of a PDF, a Word file
+  or an HTML page as oriko's own code. The address goes through `web`, a public remote of adx
+  (decision 99): adx checks https, port 443 and a public address at every redirect, holds the
+  limits, and the test kit fakes it by the whole address. What adx carries of `read` is in
+  `read/documents.ts`: the input, the two checks, where the posting and the notes go,
+  `--replace` for a stored posting, and the answer. `read` migrates last.
 - **`photo set` has the same gap.** The picture may lie anywhere on the disk, as today. adx
   reads a file only inside a root, so `--file` is a plain path, and `classic/images.ts` stays
   oriko's own code that reads and squares the picture, as `read/sources.ts` does for `read`. It

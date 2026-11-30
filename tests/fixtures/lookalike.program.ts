@@ -3,7 +3,10 @@
 import process from 'node:process';
 import { envUrl, read, remote, tool } from '@honeyglass/adx';
 
-const api = remote('tracker', { url: envUrl('TRACKER_URL', 'https://tracker.example.com') });
+const api = remote('tracker', {
+  as: 'the tracker',
+  url: envUrl('TRACKER_URL', 'https://tracker.example.com'),
+});
 
 const lookalike = {
   ok: false,

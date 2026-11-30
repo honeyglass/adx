@@ -41,5 +41,12 @@ async function respond(answer: Answer, request: IncomingMessage, response: Serve
     return;
   }
   response.writeHead(data.status, data.headers);
-  response.end('text' in data.body ? data.body.text : '');
+  response.end(bodyOf(data.body));
+}
+
+// A fake answers text, or the bytes a public remote reads; a body past a limit it never answers.
+function bodyOf(body: Incoming['body']) {
+  if ('text' in body) return body.text;
+  if ('bytes' in body) return Buffer.from(body.bytes);
+  return '';
 }

@@ -340,6 +340,8 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.kind, .issues[0].mes
 - A refusal that concerns no field, such as an account that is switched off, uses `.issue(message)` in place of `.at()`. It has no `path`. The [tracker](#wrapping-a-remote-api) shows one.
 - A refusal of a folder that no field names, such as a data folder that holds no friend, stands at its root: `.at(home, 'The data folder holds no friend')`. Its `path` is the name of the root, `home`. A handler gets no path of a root, so adx ends the message with the folder of the call: "The data folder holds no friend, in /Users/ada/.hello".
 - A field that holds a list or an object can be refused at one part of it. `.at()` then takes a list that starts with the field. [Input that has parts](#input-that-has-parts) shows it.
+- A pure function that knows no field, such as the check of a stored file, raises its issue with `.issue()`, or at a place inside the file. The handler places it once it knows the field: `atField(issue, ['profile', ...(issue.path ?? [])])` answers the issue at `profile.blocks.nobody`, as `.at()` would have made it. Any path the issue had is replaced, and an issue at a root then stands at the field alone.
+- `issueAnswer(issue)` answers an issue as the answer writes it, `{ code, path, message, hint, command }`, for a tool that shows issues inside a successful answer, such as the findings of a linter.
 
 When a code is raised at a field that has a source, adx fills in `command` for you: the call that lists the field's values. It does so for an issue at the field itself, and at one item of a field that holds a list, since the list says what each item may be. An issue at a deeper part gets none: the list does not help with it. [Commands adx names](#6-what-every-tool-gets) says what such a command carries.
 
@@ -798,7 +800,7 @@ Each use case below is a whole tool, shown piece by piece.
 
 Four new parts appear:
 
-- **A remote**: `remote()` binds the tool to one host. Your code reads through it with `get`, and each answer passes a Zod schema before your code sees it. A request that changes something is built with `post` and sent only by `act.send` in `apply`, so a dry run cannot send it.
+- **A remote**: `remote()` binds the tool to one host. Your code reads through it with `get`, and each answer passes a Zod schema before your code sees it. A request that changes something is built with `post` and sent only by `act.send` in `apply`, so a dry run cannot send it. A remote for the open web reads an address the call names; [Reading the open web](#wrapping-a-remote-api) below shows it.
 - **A global input**: `global()` declares input that every command shares, such as the project. adx carries it into every command it names.
 - **A long list as a source**: `detailOf` and `keyOf` point a field at `ticket list`, since ticket keys are too many to print.
 - **Folders**: `tracker` has seven commands, too many to read in one file. It is cut by feature, and one file holds the tool.
@@ -822,10 +824,11 @@ tracker/
 └── tests/tracker.test.ts   the tests
 ```
 
-**What the features share** lies in `core/tracker.ts`. First the remote, with the variable for its address and the variable for its token:
+**What the features share** lies in `core/tracker.ts`. First the remote, with the words a message names it by, the variable for its address and the variable for its token:
 
 ```ts
 export const api = remote('tracker', {
+  as: 'the tracker',
   url: envUrl('TRACKER_URL', 'https://tracker.example.com/api'),
   auth: bearer('TRACKER_TOKEN'),
 });
@@ -1069,6 +1072,32 @@ The label you gave `act.send`, "the new ticket", is how `state` names the reques
 **A server that answers something else.** If the server drops a field, or sends `"state": "archived"`, the answer fails the `Ticket` schema. adx refuses with `REMOTE_REFUSED`, kind `ask`, and the schema's issues in the message. Your code never sees the bad value.
 
 **No token.** Without `TRACKER_TOKEN`, every call that reaches the server is refused with `ENV_MISSING`, kind `ask`.
+
+**What a message names.** The first argument of `remote()` is its key: `schema` lists it, and so does a message to you, the author, such as a remote no fake answers in a test. `as` is required and names the remote in a message to the caller: "GET /tickets/CW-112 of the tracker: the server answered 503 after 1.4 seconds".
+
+**Limits.** Every remote takes `seconds`, the longest one try of a request may take with its answer, and `bytes`, the largest answer adx reads. Each is a whole number up to adx's own, 30 seconds and 16 MiB, which holds when you leave it out. You can only lower a limit: a higher one, or one that is no whole number from 1, is a `DECLARATION` error at the start.
+
+**Reading the open web.** Some tools read a page the person names, such as a job posting at any address. A remote with `public: true` in place of `url` stands for the open web. oriko's `read` loads its posting through one, in `read/sources.ts`:
+
+```ts
+export const web = remote('web', {
+  as: 'the web',
+  public: true,
+  redirects: READ_LIMITS.redirects,
+  seconds: READ_LIMITS.downloadSeconds,
+  bytes: 10_000_000,
+});
+```
+
+```ts
+const download = (input: Input) => web.get(input.source, 'bytes', { at: input.role });
+```
+
+- `get` takes the whole address a field of the call named, and `'bytes'` or `'text'`. The text must be UTF-8, else the read is refused with `REMOTE_REFUSED`.
+- `at` is the field that named the address. Every refusal of the read stands there, so the agent knows which value to change.
+- adx reads only `https` on port 443, with no user and at a public address. It checks the address again at every redirect, and follows at most `redirects` of them, up to adx's own five. Any other address is `URL_NOT_ALLOWED`; one redirect too many is `REMOTE_REFUSED`. A host name is resolved where the request connects, so a name that leads to the machine itself or to a private network is refused before anything is sent.
+- `seconds` holds for one try with all its redirects. A busy server is tried again, as for any read.
+- A public remote has `get` alone. It takes no `auth`, and `post`, `put`, `patch` and `delete` do not compile on it: a call cannot send to an address an agent picked.
 
 **A list that needs two fields.** The milestones of `tracker` belong to a team of a project. Their source stands in `tickets/schedule.ts`. It has a name, so it says which fields it reads, with adx's type `Source`. It names every field that is surely missing at that point:
 
@@ -1722,6 +1751,8 @@ test('a busy server is a retry', async () => {
 });
 ```
 
+A fake of a public remote names the whole address in each route, such as `'GET https://jobs.example.com/1'`: a text answers as itself, bytes as bytes. `reply` takes the headers of its answer as a third argument, so a fake can lead on: `reply(302, undefined, { location: '/2' })`. adx checks the address of every hop by its text; a host name is resolved only on the real network.
+
 The valid calls come from the examples of your commands, so the fake must answer them: `CW-112`, the label `bug`, the team `web` and the milestone `q3` appear in both places.
 
 ```console
@@ -2019,6 +2050,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A stored file cannot be deleted through adx.** There is no `files.remove` yet. A command that deletes must call Node's `fs` in `apply` itself and throw `failed` with its own sentence. Such a delete has no check in `plan`, and it is not part of "all or none" with other files.
 - **Parallel writes are not covered.** Two calls that write the same file at the same moment are not coordinated. The later write wins, and `files.update` can lose a change made between its read and its write.
 - **A handler can go around adx.** A handler that calls `node:fs` or `fetch` itself can write half a file or send on a dry run. adx guards only what goes through `files` and a remote.
+- **A public remote has no fake in a program.** A fake of it answers in the process of the test, in `run`, `invoke` and `conformance` of a tool value. A tool the kit runs as a program reads every address from the field, so the kit cannot point it at a fake, and refuses such a fake with `URL_NOT_ALLOWED`.
 - **A hard link is read like any file.** adx finds the folder of a root by its real path and follows no symbolic link below it, but it cannot see a hard link. A hard link inside a root to a file outside it is read, by every read of its `File`, by `files.update` and by a `files.write` to it: the write compares its bytes with the other file, its `changes` show the other file's paths or lines, and without a `mode` of its own the new file takes the other file's mode. A write replaces the link and leaves the other file as it is.
 - **A value can change the look of the text form.** At a terminal adx escapes every control character but the line break and the tab. A line break in a value or a message can make the text look like a block of its own, such as `Next:`, and characters that reverse the direction of a line pass unescaped. The JSON answer is not affected. A command adx names and the quoted answer of a server are not affected either: they write such a character as its bytes.
 - **Some characters still pass as they are.** U+2800 BRAILLE PATTERN BLANK is a symbol that shows as blank space, and U+16FE4 KHITAN SMALL SCRIPT FILLER is a mark that shows as nothing. No property closes either without closing letters or vowel signs, so a command adx names writes them as themselves, and a value with one can look like another one. NUL has no form: no argument holds it, so a value with NUL, which only `--json` can give, cannot stand in a command that runs. A combining mark that starts a value, or follows a character written escaped, lies on the quote or the escape before it, as in `'́a'` (U+0301 before an a). Script joiners and selectors, such as U+2D7F TIFINAGH CONSONANT JOINER, change how the next or the previous glyph is drawn, and stacked marks draw on one cell; neither hides or reorders text. Outside a named command and the quoted answer of a server, such as in a value or a message at a terminal, a character that does not show passes as the entry above says.

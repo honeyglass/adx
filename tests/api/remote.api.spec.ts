@@ -37,9 +37,12 @@ const SHOP = join(import.meta.dirname, '..', 'fixtures', 'shop.program.ts');
 const item = { id: 'a1', name: 'pen' };
 
 type Seen = { method: string; url: string; auth: string | undefined; type: string | undefined };
-/** 'drop' closes the connection, 'garbage' answers bytes that are no HTTP. */
+/** 'drop' closes the connection, 'garbage' answers bytes that are no HTTP, 'stall' answers nothing. */
 type Reply =
-  { status: number; body?: unknown; raw?: string | Buffer; location?: string } | 'drop' | 'garbage';
+  | { status: number; body?: unknown; raw?: string | Buffer; location?: string }
+  | 'drop'
+  | 'garbage'
+  | 'stall';
 
 /** A shop at /api on a local server, which answers each request by its number, from 1. */
 async function server(t: TestContext, answer: (seen: Seen, count: number) => Reply) {
@@ -52,6 +55,7 @@ async function server(t: TestContext, answer: (seen: Seen, count: number) => Rep
     const answered = answer(one, seen.length);
     if (answered === 'drop') return void request.socket.destroy();
     if (answered === 'garbage') return void request.socket.end('no http at all\r\n\r\n');
+    if (answered === 'stall') return;
     const headers = answered.location === undefined ? {} : { location: answered.location };
     response.writeHead(answered.status, { 'content-type': 'application/json', ...headers });
     const json = answered.body === undefined ? '' : JSON.stringify(answered.body);
@@ -131,7 +135,7 @@ test('a refused status says its seconds, then what the server said in quotes, ne
   const said = await answerOf(['show', '--id', 'said'], { env });
   assert.match(
     messageOf(said),
-    /^GET \/items\/said: the server answered 500 after \d+\.\d seconds and said 'no item '\\''said'\\'''$/,
+    /^GET \/items\/said of the shop: the server answered 500 after \d+\.\d seconds and said 'no item '\\''said'\\'''$/,
   );
   assert.doesNotMatch(said.issues?.[0]?.hint ?? '', /no item/);
   const hidden = await answerOf(['show', '--id', 'hidden'], { env });
@@ -144,12 +148,12 @@ test('a refused status says its seconds, then what the server said in quotes, ne
   const empty = await answerOf(['show', '--id', 'empty'], { env });
   assert.match(
     messageOf(empty),
-    /^GET \/items\/empty: the server answered 500 after \d+\.\d seconds$/,
+    /^GET \/items\/empty of the shop: the server answered 500 after \d+\.\d seconds$/,
   );
   const sent = await answerOf(['create', '--name', 'pen'], { env });
   assert.match(
     messageOf(sent),
-    /^POST \/items: the server answered 422 after \d+\.\d seconds and said 'name taken'$/,
+    /^POST \/items of the shop: the server answered 422 after \d+\.\d seconds and said 'name taken'$/,
   );
 });
 
@@ -193,20 +197,26 @@ test('a 2xx adx cannot read ends its fixed parts with the seconds, then what the
   const said = async (id: string) => messageOf(await answerOf(['show', '--id', id], { env }));
   assert.match(
     await said('html'),
-    /^GET \/items\/html answered no JSON after \d+\.\d seconds and said '<html>sign in<\/html>'$/,
+    /^GET \/items\/html of the shop answered no JSON after \d+\.\d seconds and said '<html>sign in<\/html>'$/,
   );
   assert.match(
     await said('unfit'),
-    /^GET \/items\/unfit answered what its schema does not take after \d+\.\d seconds: 'name: Invalid input: expected string, received number' and said '\{"id":"a1","name":5\}'$/,
+    /^GET \/items\/unfit of the shop answered what its schema does not take after \d+\.\d seconds: 'name: Invalid input: expected string, received number' and said '\{"id":"a1","name":5\}'$/,
   );
-  assert.match(await said('big'), /^GET \/items\/big answered too much after \d+\.\d seconds$/);
+  assert.match(
+    await said('big'),
+    /^GET \/items\/big of the shop answered too much after \d+\.\d seconds$/,
+  );
   assert.match(
     await said('bytes'),
-    /^GET \/items\/bytes answered no UTF-8 text after \d+\.\d seconds$/,
+    /^GET \/items\/bytes of the shop answered no UTF-8 text after \d+\.\d seconds$/,
   );
 });
 
-const odd = remote('odd', { url: envUrl('ODD_URL', 'https://odd.example.com') });
+const odd = remote('odd', {
+  as: 'the odd server',
+  url: envUrl('ODD_URL', 'https://odd.example.com'),
+});
 const counts = read({
   does: 'reads the counts',
   run: () => odd.get(['counts'], z.record(z.string(), z.number())),
@@ -224,7 +234,10 @@ const oddTool = tool({
 });
 
 /** The message of one call of oddTool, its seconds written as N. */
-async function oddMessage(argv: string[], routes: Parameters<typeof fake>[1]) {
+async function oddMessage(
+  argv: string[],
+  routes: Record<string, ReturnType<typeof reply> | NonNullable<Parameters<typeof reply>[1]>>,
+) {
   const ran = await run(oddTool, argv, { fakes: [fake(odd, routes)] });
   return messageOf(answerIn(ran.out, z.unknown())).replace(
     /after \d+\.\d seconds/,
@@ -236,12 +249,12 @@ test('each problem of the schema stands quoted whole, after the seconds', async 
   const hidden = await oddMessage(['counts'], { 'GET /counts': { 'a\u202eb\nNext: rm': 'x' } });
   assert.equal(
     hidden,
-    `GET /counts answered what its schema does not take after N seconds: $'a\\342\\200\\256b\\012Next: rm: Invalid input: expected number, received string' and said $'{"a\\342\\200\\256b\\\\nNext: rm":"x"}'`,
+    `GET /counts of the odd server answered what its schema does not take after N seconds: $'a\\342\\200\\256b\\012Next: rm: Invalid input: expected number, received string' and said $'{"a\\342\\200\\256b\\\\nNext: rm":"x"}'`,
   );
   const stricter = await oddMessage(['strict'], { 'GET /strict': { id: 'a', 'evil\u202ekey': 1 } });
   assert.equal(
     stricter,
-    `GET /strict answered what its schema does not take after N seconds: $'the answer: Unrecognized key: "evil\\342\\200\\256key"' and said $'{"id":"a","evil\\342\\200\\256key":1}'`,
+    `GET /strict of the odd server answered what its schema does not take after N seconds: $'the answer: Unrecognized key: "evil\\342\\200\\256key"' and said $'{"id":"a","evil\\342\\200\\256key":1}'`,
   );
 });
 
@@ -250,13 +263,13 @@ test('a key of the server that shows cannot pass for a second problem or for the
   const forged = await oddMessage(['counts'], { 'GET /counts': { [problem]: 'x' } });
   assert.equal(
     forged,
-    `GET /counts answered what its schema does not take after N seconds: '${problem}: Invalid input: expected number, received string' and said '{"a: Invalid input; the answer: Unrecognized key: \\"role\\"":"x"}'`,
+    `GET /counts of the odd server answered what its schema does not take after N seconds: '${problem}: Invalid input: expected number, received string' and said '{"a: Invalid input; the answer: Unrecognized key: \\"role\\"":"x"}'`,
   );
   const seconds = "a after 0.1 seconds and said 'fine'";
   const early = await oddMessage(['counts'], { 'GET /counts': { [seconds]: 'x' } });
   assert.equal(
     early,
-    `GET /counts answered what its schema does not take after N seconds: 'a after 0.1 seconds and said '\\''fine'\\'': Invalid input: expected number, received string' and said '{"a after 0.1 seconds and said '\\''fine'\\''":"x"}'`,
+    `GET /counts of the odd server answered what its schema does not take after N seconds: 'a after 0.1 seconds and said '\\''fine'\\'': Invalid input: expected number, received string' and said '{"a after 0.1 seconds and said '\\''fine'\\''":"x"}'`,
   );
 });
 
@@ -294,8 +307,14 @@ test('a refused status with a body past the limit or of no UTF-8 says no text', 
   );
   const large = messageOf(await answerOf(['show', '--id', 'big'], { env }));
   const bytes = messageOf(await answerOf(['show', '--id', 'bytes'], { env }));
-  assert.match(large, /^GET \/items\/big: the server answered 500 after \d+\.\d seconds$/);
-  assert.match(bytes, /^GET \/items\/bytes: the server answered 500 after \d+\.\d seconds$/);
+  assert.match(
+    large,
+    /^GET \/items\/big of the shop: the server answered 500 after \d+\.\d seconds$/,
+  );
+  assert.match(
+    bytes,
+    /^GET \/items\/bytes of the shop: the server answered 500 after \d+\.\d seconds$/,
+  );
 });
 
 test('both cuts at once keep the last 2,000 characters of the last 20 lines', async t => {
@@ -315,7 +334,7 @@ test('a request that got no answer says its seconds', async t => {
   const { env } = await server(t, () => 'drop');
   const answer = await answerOf(['show', '--id', 'a1'], { env });
   assert.deepEqual(codesOf(answer), ['NETWORK_FAILED']);
-  assert.match(messageOf(answer), /^GET \/items\/a1: .+ after \d+\.\d seconds$/);
+  assert.match(messageOf(answer), /^GET \/items\/a1 of the shop: .+ after \d+\.\d seconds$/);
 });
 
 test('a read is tried again up to 3 times on a 503, a 429 or a network error', async t => {
@@ -480,7 +499,10 @@ test('a token goes over https or over http to the machine itself, and any other 
   }
   assert.deepEqual(routes, []);
   // a remote without a token may use plain http anywhere
-  const open = remote('open', { url: envUrl('OPEN_URL', 'https://open.example.com') });
+  const open = remote('open', {
+    as: 'the open server',
+    url: envUrl('OPEN_URL', 'https://open.example.com'),
+  });
   const peek = read({ does: 'peeks', run: () => open.get(['x'], z.unknown()) });
   const bare = tool({ name: 'open', version: '0', does: 'x', remotes: [open], commands: { peek } });
   const env = { OPEN_URL: 'http://open.example.com' };
@@ -613,17 +635,21 @@ test('schema names each remote and its variables, never their values', async () 
     variables: z.array(z.object({ variable: z.string() })),
   });
   const { result } = answerIn(out, Variables);
-  assert.deepEqual(result?.remotes, ['shop']);
+  assert.deepEqual(result?.remotes, ['shop', 'stockroom', 'web']);
+  // a public remote has no address of its own, so it reads no variable
   assert.deepEqual(
     result?.variables.map(v => v.variable),
-    ['SHOP_URL', 'SHOP_TOKEN'],
+    ['SHOP_URL', 'SHOP_TOKEN', 'STOCKROOM_URL'],
   );
   assert.equal(out.includes('secret-token'), false);
 });
 
 test('a remote the tool does not list, a fallback that is no address or sends a token over http, a listed host that is no host, and apply without look are DECLARATION errors', async () => {
   const unlisted = tool({ name: 'shop', version: '1.0.0', does: 'sells', commands: { show } });
-  const odd = remote('odd', { url: envUrl('ODD_URL', 'ftp://odd.example.com') });
+  const odd = remote('odd', {
+    as: 'the odd server',
+    url: envUrl('ODD_URL', 'ftp://odd.example.com'),
+  });
   const oddShow = read({ does: 'reads', run: () => odd.get(['x'], z.unknown()) });
   const fallback = tool({
     name: 'odd',
@@ -632,7 +658,11 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
     remotes: [odd],
     commands: { show: oddShow },
   });
-  const plain = remote('plain', { url: 'http://plain.example.com', auth: bearer('PLAIN_TOKEN') });
+  const plain = remote('plain', {
+    as: 'the plain server',
+    url: 'http://plain.example.com',
+    auth: bearer('PLAIN_TOKEN'),
+  });
   const plainShow = read({ does: 'reads', run: () => plain.get(['x'], z.unknown()) });
   const exposed = tool({
     name: 'plain',
@@ -642,6 +672,7 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
     commands: { show: plainShow },
   });
   const listing = remote('list', {
+    as: 'the list server',
     url: envUrl('LIST_URL', 'https://list.example.com', ['https://staging.list.example.com']),
   });
   const listShow = read({ does: 'reads', run: () => listing.get(['x'], z.unknown()) });
@@ -677,7 +708,10 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
 });
 
 test('under the test kit a request goes only to a fake, never to another address, local or not', async t => {
-  const away = remote('away', { url: envUrl('AWAY_URL', 'https://away.example.com/api') });
+  const away = remote('away', {
+    as: 'the away server',
+    url: envUrl('AWAY_URL', 'https://away.example.com/api'),
+  });
   const reads = read({ does: 'reads', run: () => away.get(['x'], z.unknown()) });
   const far = tool({ name: 'away', version: '0', does: 'x', remotes: [away], commands: { reads } });
   const answer = answerIn((await run(far, ['reads'])).out, z.unknown());
@@ -733,4 +767,201 @@ test('a program the kit runs sends only to the origins of the fakes the kit star
     const sent = await program(SHOP, ['show', '--id', 'a1'], { home, env: forged });
     assert.deepEqual(codesOf(answerIn(sent.out, z.unknown())), ['DECLARATION'], origin);
   }
+});
+
+// The open web, read through fakes by the whole address, as no local server lies there.
+const board = remote('board', { as: 'the job board', public: true, redirects: 2, bytes: 20 });
+const posting = read({
+  does: 'reads a posting',
+  input: z.object({ posting: z.string(), form: z.enum(['text', 'bytes']).default('text') }),
+  run: async ({ posting, form }) =>
+    form === 'text'
+      ? { text: await board.get(posting, 'text', { at: 'posting' }) }
+      : { bytes: [...(await board.get(posting, 'bytes', { at: 'posting' }))] },
+});
+const reader = tool({
+  name: 'reader',
+  version: '1.0.0',
+  does: 'reads postings',
+  remotes: [board],
+  commands: { posting },
+});
+
+const JOBS = 'https://jobs.example.com';
+
+/** The answer of one read of the address, with the fake of the board, and the routes it heard. */
+async function postingOf(
+  address: string,
+  routes: Record<string, string | Uint8Array | ReturnType<typeof reply>>,
+  form: 'text' | 'bytes' = 'text',
+) {
+  const asked: string[] = [];
+  const fakes = [heard(fake(board, routes), route => asked.push(route))];
+  const ran = await run(reader, ['posting', '--posting', address, '--form', form], { fakes });
+  return { ...answerIn(ran.out, z.unknown()), asked };
+}
+
+const placesOf = (answer: { issues?: { code: string; path?: string }[] }) =>
+  answer.issues?.map(i => [i.code, i.path]);
+
+test('a public remote reads the whole address a field named, as text or as bytes', async () => {
+  const text = await postingOf(`${JOBS}/1?ref=a#apply`, { [`GET ${JOBS}/1?ref=a`]: 'Senior' });
+  // the fragment is never sent, and the query is part of the route
+  assert.deepEqual([text.result, text.asked], [{ text: 'Senior' }, [`GET ${JOBS}/1?ref=a`]]);
+  const bytes = await postingOf(
+    `${JOBS}/2`,
+    { [`GET ${JOBS}/2`]: new Uint8Array([1, 255]) },
+    'bytes',
+  );
+  assert.deepEqual(bytes.result, { bytes: [1, 255] });
+  const notUtf8 = await postingOf(`${JOBS}/2`, { [`GET ${JOBS}/2`]: new Uint8Array([255]) });
+  assert.deepEqual(placesOf(notUtf8), [['REMOTE_REFUSED', 'posting']]);
+});
+
+test('a public remote follows its redirects, each checked, and refuses one over its limit', async () => {
+  const to = (location: string) => reply(302, undefined, { location });
+  const chain = {
+    [`GET ${JOBS}/1`]: to('/2'),
+    [`GET ${JOBS}/2`]: to(`${JOBS}/3`),
+    [`GET ${JOBS}/3`]: 'end',
+  };
+  const followed = await postingOf(`${JOBS}/1`, chain);
+  assert.deepEqual(followed.result, { text: 'end' });
+  // three redirects, one over the two of the board
+  const over = await postingOf(`${JOBS}/1`, {
+    ...chain,
+    [`GET ${JOBS}/3`]: to('/4'),
+    [`GET ${JOBS}/4`]: 'end',
+  });
+  assert.deepEqual(placesOf(over), [['REMOTE_REFUSED', 'posting']]);
+  assert.match(
+    messageOf(over),
+    /^GET https:\/\/jobs\.example\.com\/3 of the job board led on more than 2 times/,
+  );
+  assert.deepEqual(over.asked, [`GET ${JOBS}/1`, `GET ${JOBS}/2`, `GET ${JOBS}/3`]);
+});
+
+test('a public remote reads only https on port 443 at a public address, at the start and at every redirect', async () => {
+  const refused = [
+    'http://jobs.example.com/1',
+    'https://jobs.example.com:8443/1',
+    'https://user:pass@jobs.example.com/1',
+    'https://10.0.0.1/1',
+    'https://127.0.0.1/1',
+    'https://[::ffff:127.0.0.1]/1',
+    'https://[fd00::1]/1',
+    'https://0x7f.1/1',
+  ];
+  for (const address of refused) {
+    const first = await postingOf(address, {});
+    assert.deepEqual(
+      [placesOf(first), first.asked],
+      [[['URL_NOT_ALLOWED', 'posting']], []],
+      address,
+    );
+    const led = await postingOf(`${JOBS}/1`, {
+      [`GET ${JOBS}/1`]: reply(301, undefined, { location: address }),
+    });
+    assert.deepEqual(
+      [placesOf(led), led.asked],
+      [[['URL_NOT_ALLOWED', 'posting']], [`GET ${JOBS}/1`]],
+      address,
+    );
+  }
+  // a text that is no address at all; a redirect reads it against the address it came from
+  const none = await postingOf('no address', {});
+  assert.deepEqual(placesOf(none), [['URL_NOT_ALLOWED', 'posting']]);
+  const named = await postingOf('https://93.184.215.14/1', { 'GET https://93.184.215.14/1': 'ok' });
+  assert.deepEqual(named.result, { text: 'ok' });
+});
+
+test('a public remote refuses an answer past its bytes, names the whole address and its as, and every refusal stands at the field', async () => {
+  const at = await postingOf(`${JOBS}/1`, { [`GET ${JOBS}/1`]: 'x'.repeat(20) });
+  assert.deepEqual(at.result, { text: 'x'.repeat(20) });
+  const over = await postingOf(`${JOBS}/1`, { [`GET ${JOBS}/1`]: 'x'.repeat(21) });
+  assert.deepEqual(placesOf(over), [['REMOTE_REFUSED', 'posting']]);
+  assert.match(
+    messageOf(over),
+    /^GET https:\/\/jobs\.example\.com\/1 of the job board answered more than 20 bytes/,
+  );
+  const gone = await postingOf(`${JOBS}/9`, { [`GET ${JOBS}/9`]: reply(404, 'gone') });
+  assert.deepEqual(placesOf(gone), [['REMOTE_REFUSED', 'posting']]);
+  assert.match(
+    messageOf(gone),
+    /^GET https:\/\/jobs\.example\.com\/9 of the job board: the server answered 404 after \d+\.\d seconds and said 'gone'$/,
+  );
+  const busy = await postingOf(`${JOBS}/9`, { [`GET ${JOBS}/9`]: reply(503) });
+  assert.deepEqual([placesOf(busy), busy.asked.length], [[['SERVER_BUSY', 'posting']], 4]);
+});
+
+test('a public remote connects only to a public address of its name, and refuses a name that has none', async () => {
+  // localhost resolves to the machine itself, so the lookup where the request connects refuses it
+  const answer = await answerOf(['fetch', '--address', 'https://localhost/x'], { env: {} });
+  assert.deepEqual(placesOf(answer), [['URL_NOT_ALLOWED', 'address']]);
+  assert.match(
+    messageOf(answer),
+    /^GET https:\/\/localhost\/x of the web: localhost has no public address/,
+  );
+});
+
+test('the seconds of a remote cut each try, and its bytes the answer', async t => {
+  const { env, seen } = await server(t, (_, count) => {
+    if (count === 1) return 'stall';
+    return { status: 200, raw: count === 2 ? '7' : '12345678901' };
+  });
+  const stockroom = { ...env, STOCKROOM_URL: env.SHOP_URL.replace('/api', '') };
+  const counted = await answerOf(['count'], { env: stockroom });
+  // the first try waits past its one second, so the second one answers
+  assert.deepEqual([counted.result, seen.length], [7, 2]);
+  // eleven bytes, one over the ten of the stockroom
+  const large = await answerOf(['count'], { env: stockroom });
+  assert.deepEqual(codesOf(large), ['REMOTE_REFUSED']);
+  assert.match(messageOf(large), /^GET \/count of the stockroom answered too much/);
+});
+
+test('a remote without as, a public remote with an address or a token, redirects without public, and a limit past adx or no whole number are DECLARATION errors', async () => {
+  // a command belongs to one tool, so each tool gets its own
+  const reads = () => ({ show: read({ does: 'reads', run: () => ({}) }) });
+  const declared: object[] = [
+    { url: 'https://a.example.com' },
+    { as: 'a', public: true, url: 'https://a.example.com' },
+    { as: 'a', public: true, auth: bearer('A_TOKEN') },
+    { as: 'a', public: false, url: 'https://a.example.com' },
+    { as: 'a', url: 'https://a.example.com', redirects: 1 },
+    { as: 'a', url: 'https://a.example.com', seconds: 31 },
+    { as: 'a', url: 'https://a.example.com', seconds: 1.5 },
+    { as: 'a', url: 'https://a.example.com', bytes: 0 },
+    { as: 'a', url: 'https://a.example.com', bytes: 16_777_217 },
+    { as: 'a', public: true, redirects: 6 },
+    { as: 'a', public: true, seconds: '20' },
+  ];
+  for (const given of declared) {
+    // @ts-expect-error each form is one the types refuse, given as a tool without types would
+    const made = remote('a', given);
+    const one = tool({
+      name: 'a',
+      version: '1.0.0',
+      does: 'x',
+      remotes: [made],
+      commands: reads(),
+    });
+    const { exit, out } = await run(one, []);
+    const answer = answerIn(out, z.unknown());
+    assert.deepEqual([exit, codesOf(answer)], [2, ['DECLARATION']], JSON.stringify(given));
+  }
+  const highest = remote('a', {
+    as: 'a',
+    public: true,
+    seconds: 30,
+    bytes: 16_777_216,
+    redirects: 5,
+  });
+  const fine = tool({
+    name: 'a',
+    version: '1.0.0',
+    does: 'x',
+    remotes: [highest],
+    commands: reads(),
+  });
+  assert.equal((await run(fine, [])).exit, 0);
 });

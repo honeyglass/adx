@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { z } from 'zod';
+import { atField, code, envDir, issueAnswer, read, root, tool } from '@honeyglass/adx';
+import { run } from '@honeyglass/adx/test';
+import { answerIn } from '../utils/answer.ts';
+
+const unknownBlock = code('UNKNOWN_BLOCK', 'fix', 'Pass a block id the profile has');
+const home = root('home', envDir('BLOCKS_HOME'), { does: 'holds the files of the test' });
+
+// A pure function knows the block, not the field of the call that named the profile.
+const blockIssue = () => unknownBlock.at(['blocks', 'nobody'], 'the profile has no block nobody');
+
+const show = read({
+  does: 'shows a profile',
+  input: z.object({
+    profile: z.string(),
+    label: z.array(z.string()).default([]),
+    place: z.enum(['below', 'made', 'item', 'root']).default('below'),
+  }),
+  values: { profile: () => [{ value: 'acme' }], label: () => [{ value: 'bug' }] },
+  run: ({ place }, { refuse }) => {
+    const found = blockIssue();
+    if (place === 'below') return refuse(atField(found, ['profile', ...(found.path ?? [])]));
+    if (place === 'made') return refuse(unknownBlock.at(['profile', 'blocks', 'nobody'], 'x'));
+    if (place === 'item') return refuse(atField(unknownBlock.issue('taken'), ['label', 0]));
+    return refuse(atField(unknownBlock.at(home, 'the data folder holds no CV'), ['profile']));
+  },
+});
+
+const blocks = tool({
+  name: 'blocks',
+  version: '1.0.0',
+  does: 'shows profiles',
+  roots: [home],
+  commands: { show },
+});
+
+async function issuesOf(...argv: string[]) {
+  const folder = mkdtempSync(join(tmpdir(), 'adx-blocks-'));
+  const ran = await run(blocks, ['show', '--profile', 'acme', ...argv], {
+    env: { BLOCKS_HOME: folder },
+  });
+  rmSync(folder, { recursive: true, force: true });
+  return answerIn(ran.out, z.unknown()).issues ?? [];
+}
+
+test('an issue placed below a field answers what an issue made there answers', async () => {
+  const [placed] = await issuesOf('--place', 'below');
+  assert.deepEqual(placed, {
+    code: 'UNKNOWN_BLOCK',
+    path: 'profile.blocks.nobody',
+    message: 'the profile has no block nobody',
+    hint: 'Pass a block id the profile has',
+  });
+  const [made] = await issuesOf('--place', 'made');
+  // no list step below a field with a source, either way (decision 101)
+  assert.deepEqual([made?.path, made?.command], ['profile.blocks.nobody', undefined]);
+});
+
+test('an issue placed at one item of a field with a source names the call that lists the field', async () => {
+  const [placed] = await issuesOf('--label', 'bug', '--place', 'item');
+  assert.equal(placed?.path, 'label.0');
+  assert.match(placed?.command ?? '', /^blocks show .*--label$/);
+});
+
+test('an issue at a root placed at a field stands at the field alone, its message without the folder', async () => {
+  const [placed] = await issuesOf('--place', 'root');
+  assert.deepEqual([placed?.path, placed?.message], ['profile', 'the data folder holds no CV']);
+});
+
+test('issueAnswer answers an issue as the answer writes it, its path with dots', () => {
+  const found = blockIssue().command({ does: 'lists the blocks', command: 'blocks list' });
+  assert.deepEqual(issueAnswer(atField(found, ['profile', 'blocks', 'nobody'])), {
+    code: 'UNKNOWN_BLOCK',
+    path: 'profile.blocks.nobody',
+    message: 'the profile has no block nobody',
+    hint: 'Pass a block id the profile has',
+    command: 'blocks list',
+  });
+  assert.deepEqual(issueAnswer(unknownBlock.issue()), {
+    code: 'UNKNOWN_BLOCK',
+    message: 'Pass a block id the profile has',
+    hint: 'Pass a block id the profile has',
+  });
+});

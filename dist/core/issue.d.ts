@@ -17,6 +17,7 @@
  *
  * @example const issue = new Issue('SCHEMA', ['name'], { kind: 'fix', message, hint });
  */
+import type { Answer } from './answer.ts';
 import type { Root } from './files.ts';
 import type { Kind } from './kind.ts';
 import type { Step } from './step.ts';
@@ -54,13 +55,7 @@ export declare class Issue<P extends string = string> {
  * @param issue - an issue of a refusal
  * @returns its code, its path with dots, its message and hint, and the command of its step
  */
-export declare function issueAnswer(issue: Issue): {
-    command?: string | undefined;
-    message: string;
-    hint: string;
-    path?: string | undefined;
-    code: string;
-};
+export declare function issueAnswer(issue: Issue): NonNullable<Answer<unknown>['issues']>[number];
 /**
  * A command the issue already names, such as the list call of its field, says more than one
  * adx names for every issue, so it stays.
@@ -89,11 +84,14 @@ export declare const asBug: (issue: Issue, hint: string) => Issue<string>;
 /**
  * For an issue of a value that came from a field, such as a file whose path the input named.
  *
- * @param issue - an issue at no field
+ * An issue at a root leaves the root behind, so its message does not end with the folder of a
+ * root it no longer stands at (decision 102).
+ *
+ * @param issue - an issue at no field, at a root, or at a place it is moved from
  * @param path - the field, and the place below it
  * @returns the issue at that place
  */
-export declare const atField: (issue: Issue, path: Path<string>) => Issue<string>;
+export declare function atField<const P extends string>(issue: Issue, path: Path<P>): Issue<P>;
 /**
  * A handler gets no path of a root, so the issue holds the root, and the call ends its message
  * with the folder of the root where the answer is written.

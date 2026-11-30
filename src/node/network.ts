@@ -15,7 +15,8 @@
  * without end costs no more than the limit. Every error raised before a whole answer came,
  * whatever its name, such as no connection, a timeout, a server that speaks no HTTP or a broken
  * body, is answered as unreached, with the error whole: the request may have reached the server,
- * and no answer came back.
+ * and no answer came back. A public request resolves its name through publicLookup, so it
+ * connects only to a public address; a name with none is answered as not public, unsent.
  *
  * @example const answer = await lastValueFrom(network.send({ url, method: 'GET', headers, timeout, limit }));
  */
@@ -27,7 +28,8 @@ import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
 import { catchError, Observable, of, timeout } from 'rxjs';
 import type { Subscriber } from 'rxjs';
-import type { Incoming, Network, Outgoing, Unreached } from '../core/index.ts';
+import type { Incoming, Network, NotPublic, Outgoing, Unreached } from '../core/index.ts';
+import { isPublic, NoPublicAddress, publicLookup } from './public.ts';
 
 /**
  * Agents made with no proxy, unlike Node's global ones, which read the environment for one, and
@@ -44,18 +46,24 @@ const DECODERS = new Map([
 ]);
 
 export const network: Network = {
-  parse: url => {
-    if (URL.canParse(url) === false) return undefined;
+  parse: (url, base) => {
+    if (URL.canParse(url, base) === false) return undefined;
     const { href, protocol, origin, host, hostname, username, password, pathname, search, hash } =
-      new URL(url);
+      new URL(url, base);
     return { href, protocol, origin, host, hostname, username, password, pathname, search, hash };
   },
+  isPublic,
+  decode: bytes => {
+    const text = trySync$(() => new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    return text.error === null ? text.data : undefined;
+  },
+  encode: text => new TextEncoder().encode(text),
   send,
 };
 
 // The timeout unsubscribes, which destroys the request; its error and every other becomes
 // unreached.
-function send(request: Outgoing): Observable<Incoming | Unreached> {
+function send(request: Outgoing): Observable<Incoming | Unreached | NotPublic> {
   const answer = new Observable<Incoming>(subscriber => {
     const url = new URL(request.url);
     const https = url.protocol === 'https:';
@@ -69,6 +77,7 @@ function send(request: Outgoing): Observable<Incoming | Unreached> {
         ...length,
       },
       agent: https ? HTTPS : HTTP,
+      ...(request.public ? { lookup: publicLookup } : {}),
     };
     const call = https ? httpsRequest : httpRequest;
     const sent = call(url, options, response => void answerTo(subscriber, response, request.limit));
@@ -78,7 +87,9 @@ function send(request: Outgoing): Observable<Incoming | Unreached> {
   });
   return answer.pipe(
     timeout({ first: request.timeout }),
-    catchError((error: unknown) => of({ unreached: error })),
+    catchError((error: unknown) =>
+      of(error instanceof NoPublicAddress ? { notPublic: error.host } : { unreached: error }),
+    ),
   );
 }
 
@@ -117,7 +128,5 @@ async function bodyOf(response: IncomingMessage, limit: number): Promise<Incomin
     if (length > limit) return { tooLarge: true };
     chunks.push(chunk);
   }
-  const decoder = new TextDecoder('utf-8', { fatal: true });
-  const text = trySync$(() => decoder.decode(Buffer.concat(chunks)));
-  return text.error === null ? { text: text.data } : { utf8: false };
+  return { bytes: Buffer.concat(chunks) };
 }

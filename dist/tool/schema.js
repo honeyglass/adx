@@ -21,7 +21,7 @@
 import { commandWords, PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, } from "../command/index.js";
 import { ADX_CODES, codesMade, exitOf, factsOf, LARGE_ANSWER, LONG_LIST, movable, STDIN_LIMIT, unknownCommand, unknownOption, } from "../core/index.js";
 import { CHANGES_BYTES, CHANGES_LIMIT, doesOf, NAME_BYTES, rootOptions, shownPlace, } from "../files/index.js";
-import { ANSWER_BYTES, nameOf, PAUSE_MS, RETRIES, TIMEOUT_MS, variablesOf, } from "../remote/index.js";
+import { ANSWER_BYTES, nameOf, PAUSE_MS, REDIRECTS, RETRIES, TIMEOUT_MS, variablesOf, } from "../remote/index.js";
 import { jsonSchemaOf } from "../shapes/index.js";
 /** The word of adx's own command. */
 export const SCHEMA = 'schema';
@@ -87,6 +87,12 @@ const LIMITS = [
         most: TIMEOUT_MS,
         unit: 'milliseconds',
         does: 'one attempt of a request to a server and its answer',
+    },
+    {
+        limit: 'server redirects',
+        most: REDIRECTS,
+        unit: 'redirects',
+        does: 'the redirects a public remote follows in one try',
     },
     {
         limit: 'server retries',

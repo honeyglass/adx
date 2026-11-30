@@ -960,6 +960,32 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       limit is left out; a higher one is `DECLARATION`.
     - `as` is required on every remote (93).
     - No new function: the read of an address the call names is `get` of a remote.
+    - Its form: `web.get(address, 'bytes', { at: 'posting' })` answers the bytes,
+      `web.get(address, 'text', { at })` the text, which is UTF-8, else `REMOTE_REFUSED`. `at`,
+      the field that named the address, is required, and every refusal of the get stands there.
+      Its message names the whole address and `as`: "GET https://jobs.example.com/1 of the web:
+      ...", and that of any other remote its path: "GET /tickets/7 of the tracker: ..."; a
+      message to the author keeps the key (the coordinator, 2026-11-30).
+    - `remote()` with `public: true` answers `Remote<true>`, which has `get` only: post, put,
+      patch and delete are `never` on it, so a call does not compile. `Remote` alone is either,
+      as `tool({ remotes })` and `fake()` take it (the coordinator, 2026-11-30).
+    - Which IPv4 addresses are not public is a definition: every block of the IANA IPv4
+      Special-Purpose Address Registry, and 224.0.0.0/4 of the IANA IPv4 Multicast Address Space
+      Registry. IPv6 is an allow-list: 2000::/3, minus the blocks of the IANA IPv6
+      Special-Purpose Address Registry inside it. A name is resolved where the request connects:
+      adx connects to its first public address, and refuses with `URL_NOT_ALLOWED` when none is
+      public. Every refused address is `URL_NOT_ALLOWED`, more redirects than `redirects` is
+      `REMOTE_REFUSED`; no new code (the coordinator, 2026-11-30).
+    - `seconds` is one clock per try, from the first connect to the last byte, redirects
+      included; a try again starts a fresh clock. A limit that is no positive whole number is
+      `DECLARATION` too, and so are `redirects` without `public: true` and `auth` with it, which
+      do not compile (the coordinator, 2026-11-30).
+    - A fake of such a remote has routes by the whole address,
+      `fake(web, { 'GET https://jobs.example.com/1': 'text' })`: a string answers as text, bytes
+      as bytes. `reply` takes the headers of its answer as a third argument, so a fake can lead
+      on: `reply(302, undefined, { location })`. The kit checks the address of every hop by its
+      text; the name of a host is resolved only on the real network (the coordinator,
+      2026-11-30).
 100. **What a program or a server said stands in the message, quoted; a command shows only
      characters that show** (gaps 7 and 14):
      - A message about a failed run or request holds fixed parts first (the name from `as`, the
@@ -1012,7 +1038,13 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
      kind, one hint and one next step):
      - adx exports `issueAnswer`, an issue as data, and `atField`, an issue placed at a field
        after it is made. Both exist inside (`src/core/issue.ts`) and are not in the public index.
-     - To measure first: `atField` with a place below the field.
+     - To measure first: `atField` with a place below the field. Measured (the coordinator,
+       2026-11-30): such an issue answers what `code.at` with the same path answers, its list
+       step included.
+     - Their form: `atField<const P extends string>(issue: Issue, path: readonly [P, ...(string |
+       number)[]]): Issue<P>` takes any issue and replaces its path; an issue at a root loses the
+       root, so its message ends without the folder. `issueAnswer(issue)` answers one entry of
+       `Answer.issues` (the coordinator, 2026-11-30).
 103. **Left as it is, on purpose** (gaps 11 and 12):
      - `--replace` on a call that stages no write stays refused (47; rule 15).
      - The key order of an answer stays adx's.

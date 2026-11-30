@@ -1,11 +1,12 @@
 /**
  * The types of remotes, as proto/adx/index.d.ts declares them, and the port to the network.
  *
- * Remote, Request, Auth: a server a tool talks to, a request that changes something, its token.
+ * Remote, Request, Auth: a server a tool talks to, or the open web, a request that changes
+ * something, its token.
  * Act, Fake: the send of `apply`, and a fake server of a test.
- * Network, Address, Outgoing, Incoming, Unreached: the port a remote reaches a server through,
- * an address as it reads one, a request as it leaves the program, the answer of the server, and
- * a request that got no whole answer.
+ * Network, Address, Outgoing, Incoming, Unreached, NotPublic: the port a remote reaches a server
+ * through, an address as it reads one, a request as it leaves the program, the answer of the
+ * server, a request that got no whole answer, and one to a name with no public address.
  * noFakeLead, kitMark: how the refusal of a request the test kit's closed network stops begins,
  * and how it ends, with the kit's token, so the kit tells it from a refusal a program prints.
  * KIT_TOKEN: the token a request carries under the kit, whatever the variable holds.
@@ -28,16 +29,27 @@ export interface Request {
   readonly method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 }
 
-export interface Remote {
-  get<S extends z.ZodType, const O extends On = {}>(
-    path: Path,
-    answer: S,
-    options?: { query?: Query; on?: O },
-  ): Promise<z.output<S> | O[keyof O]>;
-  post(path: Path, body: unknown): Request;
-  put(path: Path, body: unknown): Request;
-  patch(path: Path, body: unknown): Request;
-  delete(path: Path): Request;
+type PathGet = <S extends z.ZodType, const O extends On = {}>(
+  path: Path,
+  answer: S,
+  options?: { query?: Query; on?: O },
+) => Promise<z.output<S> | O[keyof O]>;
+
+interface AddressGet {
+  (address: string, answer: 'bytes', options: { at: string }): Promise<Uint8Array>;
+  (address: string, answer: 'text', options: { at: string }): Promise<string>;
+}
+
+type Send<Public extends boolean, Args extends unknown[]> = Public extends true
+  ? never
+  : (...args: Args) => Request;
+
+export interface Remote<Public extends boolean = boolean> {
+  get: Public extends true ? AddressGet : PathGet;
+  post: Send<Public, [path: Path, body: unknown]>;
+  put: Send<Public, [path: Path, body: unknown]>;
+  patch: Send<Public, [path: Path, body: unknown]>;
+  delete: Send<Public, [path: Path]>;
 }
 
 export interface Auth {}
@@ -65,7 +77,10 @@ export type Address = {
   readonly hash: string;
 };
 
-/** `limit` is the most bytes of answer the request reads; `timeout` is in milliseconds. */
+/**
+ * `limit` is the most bytes of answer the request reads; `timeout` is in milliseconds. A request
+ * that is `public` connects only to a public address its host resolves to.
+ */
 export type Outgoing = {
   readonly url: string;
   readonly method: string;
@@ -73,24 +88,34 @@ export type Outgoing = {
   readonly body?: string;
   readonly timeout: number;
   readonly limit: number;
+  readonly public: boolean;
 };
 
-/** The body: its text, or past the limit of the request, or bytes that are no UTF-8. */
+/** The body: its bytes as the network read them, a text a fake gave, or past the limit. */
 export type Incoming = {
   readonly status: number;
   readonly headers: Readonly<Record<string, string>>;
-  readonly body: { text: string } | { tooLarge: true } | { utf8: false };
+  readonly body: { bytes: Uint8Array } | { text: string } | { tooLarge: true };
 };
 
 /** Any error the network raised before a whole answer came, kept whole as it was raised. */
 export type Unreached = { readonly unreached: unknown };
 
+/** A public request to a host none of whose addresses is public: nothing was sent. */
+export type NotPublic = { readonly notPublic: string };
+
 /** A redirect is answered, never followed. */
 export interface Network {
-  /** Undefined for a text that is no address. */
-  parse(url: string): Address | undefined;
+  /** Undefined for a text that is no address, read against `base` when it is relative. */
+  parse(url: string, base?: string): Address | undefined;
+  /** Undefined for a host that is a name, not an address, as the parser writes the host. */
+  isPublic(host: string): boolean | undefined;
+  /** The text of UTF-8 bytes, or undefined for bytes that are no UTF-8. */
+  decode(bytes: Uint8Array): string | undefined;
+  /** The UTF-8 bytes of a text. */
+  encode(text: string): Uint8Array;
   /** Cold: each subscription sends once, and an unsubscribe before the answer aborts the request. */
-  send(request: Outgoing): Observable<Incoming | Unreached>;
+  send(request: Outgoing): Observable<Incoming | Unreached | NotPublic>;
 }
 
 /** @returns the start of the message of a request to the remote that no fake answers */

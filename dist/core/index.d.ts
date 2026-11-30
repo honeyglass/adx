@@ -33,8 +33,8 @@
  * status: the HTTP status of a failed send.
  * issueOf: the issue of an error nobody mapped, as the guide's table sorts it.
  * PathError, pathErrorOf: a system error on a path, and the first one along a chain.
- * Remote, Request, Auth, Act, Fake, Network, Address, Outgoing, Incoming, Unreached: remotes,
- * and the port to the network; KIT_TOKEN, the token a request carries under the test kit.
+ * Remote, Request, Auth, Act, Fake, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
+ * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit.
  * entered, valueOf, refusing, isRefusing, isHeld, Held: the values of the call that runs, and the
  * block of every remote while a refusal is answered.
  * listing, unlisted: the stored kinds of the call that runs, and the refusal of one it lacks.
@@ -86,7 +86,7 @@ export { builtFor, realRun } from './command.ts';
 export type { AnyList, Command, Empty, Given, In, InvokeOptions, ListCommand, Obj, Use, UseGiven, } from './command.ts';
 export type { Choice, Declared, Fresh, Known, Listed, ListRef, Needs, Source, Sourced, Sources, } from './source.ts';
 export { freshBrand, needsBrand, refBrand } from './source.ts';
-export type { Act, Address, Auth, Fake, Incoming, Network, Outgoing, Remote, Request, Unreached, } from './remote.ts';
+export type { Act, Address, Auth, Fake, Incoming, Network, NotPublic, Outgoing, Remote, Request, Unreached, } from './remote.ts';
 export { KIT_TOKEN, kitMark, noFakeLead } from './remote.ts';
 export { status } from './status.ts';
 export { issueOf, pathErrorOf } from './unmapped.ts';

@@ -5,8 +5,22 @@ type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export interface Reply {
   readonly status: number;
 }
-export function reply(status: number, body?: Json): Reply;
-export function fake(remote: Remote, routes: Record<string, Json | Reply>): Fake;
+/** An answer with a status, and headers such as the `location` of a redirect. */
+export function reply(
+  status: number,
+  body?: Json,
+  headers?: Readonly<Record<string, string>>,
+): Reply;
+/** Routes by the method and the path below the address of the remote, such as `GET /tickets`. */
+export function fake(remote: Remote<false>, routes: Record<string, Json | Reply>): Fake;
+/**
+ * Routes of a public remote by the whole address, such as `GET https://jobs.example.com/1`. A
+ * text answers as itself, bytes as bytes.
+ */
+export function fake(
+  remote: Remote<true>,
+  routes: Record<string, string | Uint8Array | Reply>,
+): Fake;
 export interface Samples<N extends string = string> {
   fakes?: Fake[];
   env?: Record<string, string>;

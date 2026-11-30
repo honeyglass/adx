@@ -41,7 +41,10 @@ import {
 
 const home = root('home', envDir('HELLO_HOME'), { does: 'holds the files of the test' });
 
-export const api = remote('hello', { url: envUrl('HELLO_URL', 'https://hello.example.com') });
+export const api = remote('hello', {
+  as: 'the hello server',
+  url: envUrl('HELLO_URL', 'https://hello.example.com'),
+});
 
 export const routes = { 'GET /user': { login: 'ada' } };
 
@@ -306,7 +309,7 @@ export const quoting = exactly([
 // adx refuses as a DECLARATION error where it writes the step.
 export const unquoted = exactly(['hello exact --value a|b']);
 
-export const fixed = remote('fixed', { url: 'https://fixed.example.com' });
+export const fixed = remote('fixed', { as: 'the fixed server', url: 'https://fixed.example.com' });
 
 // The guide's take: one field reads a path from the working directory and one under the home
 // folder (decision 96); the seed of `here` lands in the working directory the kit makes.

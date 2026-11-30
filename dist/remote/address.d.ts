@@ -1,15 +1,26 @@
 import type { Auth, Issue, Network, Remote } from '../core/index.ts';
 type Env = Readonly<Record<string, string | undefined>>;
 type Query = Readonly<Record<string, string | number | undefined>>;
+/** Every key a tool may give, read as given, so the start refuses a mix of the two forms. */
+export type Given = {
+    [K in 'as' | 'url' | 'auth' | 'public' | 'redirects' | 'seconds' | 'bytes']?: unknown;
+};
+/** `url` is '' for a public remote; a limit left out holds adx's own. */
 export type Server = {
     name: string;
+    as: string;
     url: string;
     auth: Auth | undefined;
+    public: boolean;
+    seconds: number;
+    bytes: number;
+    redirects: number;
+    given: Given;
 };
 export declare function envUrl(variable: string, fallback: string, hosts?: readonly string[]): string;
 export declare function bearer(variable: string): Auth;
 /** Keeps what a remote is beside it, so the remote has the members its declaration names. */
-export declare const made: (remote: Remote, server: Server) => undefined;
+export declare function made(remote: Remote, name: string, given: Given): void;
 export declare const serverOf: (remote: Remote) => Server | undefined;
 /** @returns each variable of the remote, with what it holds */
 export declare function variablesOf(remote: Remote): {
@@ -48,6 +59,17 @@ export declare function tokenOf(server: Server, env: Env): string | undefined;
  * a listed host that is no host as the parser writes it, and an auth no bearer() made
  */
 export declare function setupIssuesOf(remote: Remote, network: Network): Issue[];
+/**
+ * The address of one hop of a public remote, checked by its text: the address the host writes
+ * cannot change, while a name is checked where the request connects.
+ *
+ * @param address - the whole address a field of the call named, or one a redirect led to
+ * @param network - the parser of the call, and its definition of a public address
+ * @param at - the field that named the address, where the refusal stands
+ * @returns the address as the parser writes it, without its fragment, which is never sent
+ * @throws a refusal URL_NOT_ALLOWED at the field for an address a public remote does not read
+ */
+export declare function publicAddressOf(address: string, network: Network, at: string): string;
 /**
  * The check of a call before it writes a file, so a send that cannot leave refuses first.
  *

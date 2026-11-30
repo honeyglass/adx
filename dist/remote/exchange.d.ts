@@ -29,4 +29,13 @@ export declare function read<S extends z.ZodType, O extends On>(remote: Remote, 
     on?: O;
 }): Promise<z.output<S> | O[keyof O]>;
 export declare const act: Act;
+/**
+ * @param remote - the public remote that reads
+ * @param address - the whole address a field of the call named
+ * @param answer - whether the call reads the bytes, or the text, which must be UTF-8
+ * @param at - that field, where every refusal of the read stands
+ * @returns the bytes or the text of the last answer, after its redirects
+ * @throws a refusal of the read at the field, kind by the guide's table, after the last try
+ */
+export declare function fetched(remote: Remote, address: string, answer: 'bytes' | 'text', at: string): Promise<Uint8Array | string>;
 export {};

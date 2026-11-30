@@ -1,6 +1,7 @@
 // The tool \`shop\` of remote.api.spec.ts: a remote with a token, and commands that read and send.
 // Its tests run it as a program, outside the test kit, so it reaches a local server. The hosts
 // its address may name come from SHOP_HOSTS, so a test lists its server; a real tool writes them.
+// \`stockroom\` has limits of its own, and \`web\` reads the open web, where no local server lies.
 import { $try } from '@honeyglass/utils/ts';
 import { z } from 'zod';
 import {
@@ -20,6 +21,7 @@ import {
 } from '@honeyglass/adx';
 
 export const api = remote('shop', {
+  as: 'the shop',
   url: envUrl(
     'SHOP_URL',
     'https://shop.example.com/api',
@@ -27,6 +29,17 @@ export const api = remote('shop', {
   ),
   auth: bearer('SHOP_TOKEN'),
 });
+
+const hosts = (process.env.SHOP_HOSTS ?? '').split(',').filter(host => host !== '');
+
+export const stockroom = remote('stockroom', {
+  as: 'the stockroom',
+  url: envUrl('STOCKROOM_URL', 'https://stockroom.example.com', hosts),
+  seconds: 1,
+  bytes: 10,
+});
+
+export const web = remote('web', { as: 'the web', public: true });
 
 export const Item = z.object({ id: z.string(), name: z.string() });
 
@@ -146,12 +159,37 @@ export const weigh = effect({
   look: () => search.step({ q: 'weight' }),
 });
 
+export const count = read({
+  does: 'counts the stock',
+  run: () => stockroom.get(['count'], z.unknown()),
+});
+
+export const fetch = read({
+  does: 'reads a page of the web',
+  input: z.object({ address: z.string() }),
+  example: { address: 'https://shop.example.com/' },
+  run: async ({ address }) => ({ text: await web.get(address, 'text', { at: 'address' }) }),
+});
+
 export const shop = tool({
   name: 'shop',
   version: '1.0.0',
   does: 'sells things',
   roots: [work],
-  remotes: [api],
-  commands: { show, search, create, close, pick, move, stock, migrate, reserve, weigh },
+  remotes: [api, stockroom, web],
+  commands: {
+    show,
+    search,
+    create,
+    close,
+    pick,
+    move,
+    stock,
+    migrate,
+    reserve,
+    weigh,
+    count,
+    fetch,
+  },
   hints: [hint(noItem, () => pick.step().carry('id'))],
 });

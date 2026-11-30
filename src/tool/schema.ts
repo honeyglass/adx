@@ -53,6 +53,7 @@ import {
   ANSWER_BYTES,
   nameOf,
   PAUSE_MS,
+  REDIRECTS,
   RETRIES,
   TIMEOUT_MS,
   variablesOf,
@@ -126,6 +127,12 @@ const LIMITS = [
     most: TIMEOUT_MS,
     unit: 'milliseconds',
     does: 'one attempt of a request to a server and its answer',
+  },
+  {
+    limit: 'server redirects',
+    most: REDIRECTS,
+    unit: 'redirects',
+    does: 'the redirects a public remote follows in one try',
   },
   {
     limit: 'server retries',

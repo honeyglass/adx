@@ -31,9 +31,9 @@ import { changedIn, fakedBy } from "./caller.js";
  * @param t - what closes the servers of the fakes when the check ends
  * @param words - the command line that starts the tool
  * @param samples - the variables, the seed and the fakes of every call
- * @throws a refusal URL_NOT_ALLOWED for a fake whose remote has a fixed address, SCHEMA at
- * `env` for a variable of the samples the kit sets itself, and SCHEMA at `seed` for a seed of a
- * root the program does not have
+ * @throws a refusal URL_NOT_ALLOWED for a fake whose remote has a fixed address or is public,
+ * SCHEMA at `env` for a variable of the samples the kit sets itself, and SCHEMA at `seed` for a
+ * seed of a root the program does not have
  */
 export async function programCaller(t, words, samples) {
     const sent = [];
@@ -70,12 +70,13 @@ export async function programCaller(t, words, samples) {
     };
 }
 // The address of the remote is the one value of its fake the program reads, from its variable.
-// Every fake is checked before the first server starts.
+// A public remote reads every address from a field, so it has none either. Every fake is
+// checked before the first server starts.
 function variableOf(made) {
     const variable = urlVariableOf(made.remote);
     if (variable !== undefined)
         return variable;
-    const message = 'a fake stands for a remote with a fixed address, so the program cannot reach it: give the remote its address with envUrl';
+    const message = 'a fake stands for a remote with a fixed address or a public one, so the program cannot reach it: give a server its address with envUrl, and fake a public remote in the process of the test';
     throw refusedWith([urlNotAllowed.issue(message)], NOTHING_CHANGED);
 }
 /**

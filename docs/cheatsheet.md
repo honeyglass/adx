@@ -220,6 +220,7 @@ Every `id()` field needs a source. Otherwise the tool does not start.
 - `.at(['people', 2, 'name'], 'message')`: an issue at a place below a field. The list starts with a field of the input, then a key or an index per level. The answer writes `people.2.name`.
 - `.at(home, 'message')`: an issue at a root, for a folder no field names. Its `path` is the name of the root, and adx ends the message with the folder of the call: a handler gets no path of a root.
 - `.issue('message')`: an issue that concerns no field. It has no `path`.
+- `atField(issue, ['profile', 'blocks', id])`: the issue of a pure function, placed once the field is known; its old path is replaced. `issueAnswer(issue)`: the issue as the answer writes it.
 - `.command(step)`: adds a command that helps.
 - `shapes: { person: Person }` in the tool: `schema` lists the shape, `schema person` prints it, and a `SCHEMA` issue inside it names that call.
 - `check(shape, value, path)`: checks a part in the handler, such as one whose shape stored data picks. It answers `{ data, issues }`. The issues have the code `SCHEMA` and stand at the path, a list as for `.at`. For a shape in `shapes`, their command is `schema <name>`. A fourth argument `{ as: Item }` names a shape of `shapes` whose command the issues show in place of the checked one.
@@ -358,7 +359,9 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 
 ### Servers
 
-- `remote('tracker', { url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`.
+- `remote('tracker', { as: 'the tracker', url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`. `as` is required: a message names the remote by it, "GET /tickets/7 of the tracker: ...".
+- `seconds`, `bytes`: one try of a request, and the largest answer. A whole number up to adx's 30 seconds and 16 MiB, which hold when left out; a higher one is `DECLARATION`.
+- `remote('web', { as: 'the web', public: true, redirects: 5 })`: the open web, in place of `url`. `web.get(address, 'bytes' | 'text', { at: 'posting' })` reads the whole address the field named: https on port 443 at a public address, checked again at each of at most `redirects` redirects, else `URL_NOT_ALLOWED` at the field. No `auth`, no `post`: neither compiles.
 - `envUrl('TRACKER_URL', fallback, ['staging.tracker.example.com'])`: the variable may name only the host of the fallback or a listed one, else `URL_NOT_ALLOWED`. No proxy of the environment is used. Under the test kit a fake receives the token `adx-kit-token`, never the one of the variable.
 - `api.get(path, schema, { query, on })`: reads. Every answer passes its schema.
 - `on: { 404: undefined }`: on this status `get` answers the value, here `undefined`. Any other status works too, such as a 409.
@@ -412,7 +415,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 ```
 
 - `conformance`: checks every command against the 15 built-in rules, in-process or as a real program.
-- `fake(api, routes)`, `reply(503)`: a server for the test, as a table of routes.
+- `fake(api, routes)`, `reply(503)`: a server for the test, as a table of routes. `reply(302, undefined, { location })` leads on. A fake of a public remote names the whole address: `'GET https://jobs.example.com/1': 'text'`.
 - `samples`: `env`, `fakes`, `seed`, `skillFile`. What only you know. `seed: { home: 'tests/seed/home' }`: one folder per root, by its name; a root without one starts empty, another name is refused at the start, and in the samples of a tool does not compile.
 - `tickets.invoke(input, options)`: one command without argv, with typed input. Options: the samples, `dryRun`, `replace`.
 - `run(tool, argv, options)`: one whole call in the process of the test. Answers `{ exit, out, err }`. Options: the samples, `cwd`, `stdin` (a text or `null`), `tty` (text with `true`, JSON with `false`).

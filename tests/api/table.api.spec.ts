@@ -120,7 +120,7 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
       ...parts,
     });
   const at = (url: string, variable = 'HELLO_TOKEN') =>
-    remote('hello', { url, auth: bearer(variable) });
+    remote('hello', { as: 'the hello server', url, auth: bearer(variable) });
   const broken: [string, Parts][] = [
     ...['my tool;id', '../x', 'Hello', '-x', '', 'a'.repeat(65)].map((name): [string, Parts] => [
       name,
@@ -139,7 +139,17 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
     ],
     ['a/b', { stored: [stored('a/b', 1, z.object({ n: z.number() }))] }],
     ['A;B', { remotes: [at('https://hello.example.com', 'A;B')] }],
-    ['X-Y', { remotes: [remote('hello', { url: envUrl('X-Y', 'https://hello.example.com') })] }],
+    [
+      'X-Y',
+      {
+        remotes: [
+          remote('hello', {
+            as: 'the hello server',
+            url: envUrl('X-Y', 'https://hello.example.com'),
+          }),
+        ],
+      },
+    ],
   ];
   for (const [name, parts] of broken) {
     const { exit, issues } = await answerOf(made(parts), 'greet');

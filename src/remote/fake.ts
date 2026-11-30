@@ -7,12 +7,16 @@
  *
  * A route is a method and a path below the address of the remote, such as `GET /apps/shop-web`,
  * each part as the request encodes it; the query is no part of it. A JSON value answers 200, a
- * reply its status and body, and a route the table lacks 404, as a server does for a path it
- * does not know. Nothing is checked when a fake is made: a test makes it before the call runs.
+ * reply its status, body and headers, and a route the table lacks 404, as a server does for a
+ * path it does not know. A public remote has no address of its own, so its routes name the whole
+ * address, query and all, as `GET https://jobs.example.com/1`; a text answers as itself and bytes
+ * as bytes, since such a remote reads no JSON (decision 99). Nothing is checked when a fake is
+ * made: a test makes it before the call runs.
  *
  * @example const busy = fake(api, { [`GET ${project}/tickets`]: reply(503) });
  */
 import type { Fake, Incoming, Remote } from '../core/index.ts';
+import { serverOf } from './address.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -20,17 +24,25 @@ export interface Reply {
   readonly status: number;
 }
 
-const bodies = new WeakMap<object, Json | undefined>();
-const tables = new WeakMap<Fake, Record<string, Json | Reply>>();
+type Headers = Readonly<Record<string, string>>;
+type Route = Json | Uint8Array | Reply;
+
+const replies = new WeakMap<object, { body: Json | undefined; headers: Headers }>();
+const tables = new WeakMap<Fake, Record<string, Route>>();
 const hearers = new WeakMap<Fake, (route: string) => void>();
 
-export function reply(status: number, body?: Json): Reply {
+export function reply(status: number, body?: Json, headers: Headers = {}): Reply {
   const made = { status };
-  bodies.set(made, body);
+  replies.set(made, { body, headers });
   return made;
 }
 
-export function fake(remote: Remote, routes: Record<string, Json | Reply>): Fake {
+export function fake(remote: Remote<false>, routes: Record<string, Json | Reply>): Fake;
+export function fake(
+  remote: Remote<true>,
+  routes: Record<string, string | Uint8Array | Reply>,
+): Fake;
+export function fake(remote: Remote, routes: Record<string, Route>): Fake {
   const made = { remote };
   tables.set(made, routes);
   return made;
@@ -53,24 +65,39 @@ export function heard(made: Fake, hear: (route: string) => void): Fake {
 /**
  * @param made - the fake of the remote the request goes to
  * @param method - the method of the request
- * @param rel - the path below the address of the remote
+ * @param rel - the path below the address of the remote, or the whole address of a public one
  * @returns the answer of its route
  */
 export async function fakeAnswer(made: Fake, method: string, rel: string): Promise<Incoming> {
   const routes = tables.get(made) ?? {};
   const route = `${method} ${rel}`;
+  const open = serverOf(made.remote)?.public === true;
   hearers.get(made)?.(route);
-  if (Object.hasOwn(routes, route) === false) return answer(404, { error: `no route ${route}` });
+  if (Object.hasOwn(routes, route) === false) {
+    return answer(404, bodyOf({ error: `no route ${route}` }, open), {});
+  }
   const value = routes[route];
-  if (isReply(value)) return answer(value.status, bodies.get(value));
-  return answer(200, value ?? null);
+  if (isReply(value)) {
+    const { body, headers } = replies.get(value) ?? { body: undefined, headers: {} };
+    return answer(value.status, bodyOf(body, open), headers);
+  }
+  return answer(200, isBytes(value) ? { bytes: value } : bodyOf(value ?? null, open), {});
 }
 
-const isReply = (value: unknown): value is Reply =>
-  typeof value === 'object' && value !== null && bodies.has(value);
+// The one form of route that is no JSON: Uint8Array is a name of the language, not of Node.
+const isBytes = (value: unknown): value is Uint8Array => value instanceof Uint8Array;
 
-const answer = (status: number, body: Json | undefined): Incoming => ({
+const isReply = (value: unknown): value is Reply =>
+  typeof value === 'object' && value !== null && replies.has(value);
+
+// A public remote reads text as it came; a server answers JSON, and no body is no value.
+function bodyOf(body: Json | undefined, open: boolean) {
+  if (body === undefined) return { text: '' };
+  return { text: open && typeof body === 'string' ? body : JSON.stringify(body) };
+}
+
+const answer = (status: number, body: Incoming['body'], headers: Headers): Incoming => ({
   status,
-  headers: { 'content-type': 'application/json' },
-  body: { text: body === undefined ? '' : JSON.stringify(body) },
+  headers: { 'content-type': 'application/json', ...headers },
+  body,
 });

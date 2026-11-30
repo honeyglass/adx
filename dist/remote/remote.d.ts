@@ -1,5 +1,18 @@
 import type { Auth, Remote } from '../core/index.ts';
-export declare function remote(name: string, at: {
+type Limits = {
+    seconds?: number;
+    bytes?: number;
+};
+type AtServer = {
+    as: string;
     url: string;
     auth?: Auth;
-}): Remote;
+} & Limits;
+type Open = {
+    as: string;
+    public: true;
+    redirects?: number;
+} & Limits;
+export declare function remote(name: string, at: AtServer): Remote<false>;
+export declare function remote(name: string, at: Open): Remote<true>;
+export {};

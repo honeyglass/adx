@@ -220,6 +220,7 @@ Jedes `id()`-Feld braucht eine Quelle. Sonst startet das Tool nicht.
 - `.at(['people', 2, 'name'], 'message')`: ein Problem an einer Stelle unterhalb eines Feldes. Die Liste beginnt mit einem Feld der Eingabe, dann folgt ein Schlüssel oder ein Index pro Ebene. Die Antwort schreibt `people.2.name`.
 - `.at(home, 'message')`: ein Problem an einem Root, für einen Ordner, den kein Feld nennt. Sein `path` ist der Name des Roots, und adx beendet die Meldung mit dem Ordner des Aufrufs: Ein Handler bekommt keinen Pfad eines Roots.
 - `.issue('message')`: ein Problem, das kein Feld betrifft. Es hat keinen `path`.
+- `atField(issue, ['profile', 'blocks', id])`: das Problem einer reinen Funktion, gesetzt, sobald das Feld bekannt ist; sein alter Pfad wird ersetzt. `issueAnswer(issue)`: das Problem so, wie die Antwort es schreibt.
 - `.command(step)`: hängt einen Befehl an, der weiterhilft.
 - `shapes: { person: Person }` im Tool: `schema` listet das Shape, `schema person` gibt es aus, und ein `SCHEMA`-Problem darin nennt diesen Aufruf.
 - `check(shape, value, path)`: prüft einen Teil im Handler, etwa einen, dessen Form gespeicherte Daten bestimmen. Es antwortet `{ data, issues }`. Die Probleme haben den Code `SCHEMA` und stehen am Pfad, einer Liste wie bei `.at`. Bei einem Shape aus `shapes` ist ihr Befehl `schema <name>`. Ein viertes Argument `{ as: Item }` nennt ein Shape aus `shapes`, dessen Befehl die Probleme statt des geprüften zeigen.
@@ -358,7 +359,9 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 
 ### Server
 
-- `remote('tracker', { url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`.
+- `remote('tracker', { as: 'the tracker', url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`. `as` ist Pflicht: eine Meldung nennt den Remote damit, "GET /tickets/7 of the tracker: ...".
+- `seconds`, `bytes`: ein Versuch einer Anfrage, und die größte Antwort. Eine ganze Zahl bis zu adx' 30 Sekunden und 16 MiB, die gelten, wenn sie fehlen; eine höhere ist `DECLARATION`.
+- `remote('web', { as: 'the web', public: true, redirects: 5 })`: das offene Web, an Stelle von `url`. `web.get(address, 'bytes' | 'text', { at: 'posting' })` liest die ganze Adresse, die das Feld nannte: https auf Port 443 an einer öffentlichen Adresse, neu geprüft bei jeder von höchstens `redirects` Weiterleitungen, sonst `URL_NOT_ALLOWED` am Feld. Kein `auth`, kein `post`: beides kompiliert nicht.
 - `envUrl('TRACKER_URL', fallback, ['staging.tracker.example.com'])`: die Variable darf nur den Host des Fallbacks oder einen aufgezählten nennen, sonst `URL_NOT_ALLOWED`. Kein Proxy der Umgebung wird benutzt. Unter dem Testkit bekommt ein Fake das Token `adx-kit-token`, nie das der Variable.
 - `api.get(path, schema, { query, on })`: liest. Jede Antwort läuft durch ihr Schema.
 - `on: { 404: undefined }`: Bei diesem Status antwortet `get` mit dem Wert, hier `undefined`. Jeder andere Status geht auch, etwa ein 409.
@@ -412,7 +415,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 ```
 
 - `conformance`: prüft jeden Befehl gegen die 15 eingebauten Regeln, im Prozess oder als echtes Programm.
-- `fake(api, routes)`, `reply(503)`: ein Server für den Test, als Tabelle von Routen.
+- `fake(api, routes)`, `reply(503)`: ein Server für den Test, als Tabelle von Routen. `reply(302, undefined, { location })` leitet weiter. Ein Fake eines öffentlichen Remotes nennt die ganze Adresse: `'GET https://jobs.example.com/1': 'text'`.
 - `samples`: `env`, `fakes`, `seed`, `skillFile`. Das, was nur du weißt. `seed: { home: 'tests/seed/home' }`: ein Ordner pro Root, nach seinem Namen; ein Root ohne beginnt leer, ein anderer Name wird beim Start abgelehnt und kompiliert in den Samples eines Tools nicht.
 - `tickets.invoke(input, options)`: ein Befehl ohne argv, mit typisierter Eingabe. Optionen: die Samples, `dryRun`, `replace`.
 - `run(tool, argv, options)`: ein ganzer Aufruf im Prozess des Tests. Antwortet mit `{ exit, out, err }`. Optionen: die Samples, `cwd`, `stdin` (ein Text oder `null`), `tty` (Text mit `true`, JSON mit `false`).

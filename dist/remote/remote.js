@@ -1,8 +1,9 @@
 import { made } from "./address.js";
-import { read, request } from "./exchange.js";
+import { fetched, read, request } from "./exchange.js";
 export function remote(name, at) {
-    const server = new Server();
-    made(server, { name, url: at.url, auth: at.auth });
+    const given = at;
+    const server = given.public === true ? new Web() : new Server();
+    made(server, name, given);
     return server;
 }
 class Server {
@@ -20,5 +21,11 @@ class Server {
     }
     delete(path) {
         return request('DELETE', { remote: this, path, body: undefined });
+    }
+}
+// The four sends are `never` on its type, so no call of one compiles, and none exists to run.
+class Web {
+    get(address, answer, options) {
+        return fetched(this, address, answer, options.at);
     }
 }

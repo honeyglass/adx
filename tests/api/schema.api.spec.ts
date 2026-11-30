@@ -166,6 +166,7 @@ test('schema alone names the options adx gives each kind of command, and the lim
       ['name', 255, 'bytes'],
       ['server answer', 16_777_216, 'bytes'],
       ['server time', 30_000, 'milliseconds'],
+      ['server redirects', 5, 'redirects'],
       ['server retries', 3, 'tries'],
       ['server pause', 200, 'milliseconds'],
     ],

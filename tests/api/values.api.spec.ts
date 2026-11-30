@@ -552,7 +552,7 @@ const tour = read({
   run: input => input,
 });
 // The milestones of a board lie on a server, which adx blocks while it answers a refusal.
-const api = remote('api', { url: envUrl('API_URL', 'https://api.example.com') });
+const api = remote('api', { as: 'the api', url: envUrl('API_URL', 'https://api.example.com') });
 const board = read({
   does: 'shows a board',
   input: z.object({ project: z.string().optional(), milestone: z.string().optional() }),

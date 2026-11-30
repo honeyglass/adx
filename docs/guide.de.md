@@ -340,6 +340,8 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.kind, .issues[0].mes
 - Eine Ablehnung, die kein Feld betrifft, etwa ein abgeschaltetes Konto, nutzt `.issue(message)` statt `.at()`. Sie hat keinen `path`. Der [Tracker](#eine-remote-api-einbinden) zeigt eine.
 - Eine Ablehnung eines Ordners, den kein Feld nennt, etwa eines Datenordners ohne Freund, steht an seinem Root: `.at(home, 'The data folder holds no friend')`. Ihr `path` ist der Name des Roots, `home`. Ein Handler bekommt keinen Pfad eines Roots, darum beendet adx die Meldung mit dem Ordner des Aufrufs: "The data folder holds no friend, in /Users/ada/.hello".
 - Ein Feld, das eine Liste oder ein Objekt hält, lässt sich an einem Teil davon ablehnen. `.at()` nimmt dann eine Liste, die mit dem Feld beginnt. [Eine Eingabe mit Teilen](#eine-eingabe-mit-teilen) zeigt es.
+- Eine reine Funktion, die kein Feld kennt, etwa die Prüfung einer gespeicherten Datei, erhebt ihr Problem mit `.issue()` oder an einer Stelle in der Datei. Der Handler setzt es, sobald er das Feld kennt: `atField(issue, ['profile', ...(issue.path ?? [])])` antwortet das Problem an `profile.blocks.nobody`, so wie `.at()` es gemacht hätte. Ein Pfad, den das Problem hatte, wird ersetzt, und ein Problem an einem Root steht dann allein am Feld.
+- `issueAnswer(issue)` antwortet ein Problem so, wie die Antwort es schreibt, `{ code, path, message, hint, command }`, für ein Tool, das Probleme in einer erfolgreichen Antwort zeigt, etwa die Funde eines Linters.
 
 Wird ein Code an einem Feld mit einer Quelle ausgelöst, füllt adx `command` für dich: der Aufruf, der die Werte des Feldes listet. Das tut es für ein Problem am Feld selbst und an einem Eintrag eines Feldes, das eine Liste hält, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen: Die Liste hilft dort nicht. [Befehle, die adx nennt](#6-was-jedes-tool-bekommt) sagt, was ein solcher Befehl mitträgt.
 
@@ -798,7 +800,7 @@ Jeder Anwendungsfall unten ist ein ganzes Tool, Stück für Stück gezeigt.
 
 Vier neue Teile kommen dazu:
 
-- **Ein Remote**: `remote()` bindet das Tool an einen Host. Dein Code liest darüber mit `get`, und jede Antwort läuft durch ein Zod-Schema, bevor dein Code sie sieht. Eine Anfrage, die etwas ändert, wird mit `post` gebaut und nur von `act.send` in `apply` gesendet. Ein Probelauf kann sie also nicht senden.
+- **Ein Remote**: `remote()` bindet das Tool an einen Host. Dein Code liest darüber mit `get`, und jede Antwort läuft durch ein Zod-Schema, bevor dein Code sie sieht. Eine Anfrage, die etwas ändert, wird mit `post` gebaut und nur von `act.send` in `apply` gesendet. Ein Probelauf kann sie also nicht senden. Ein Remote für das offene Web liest eine Adresse, die der Aufruf nennt; [Das offene Web lesen](#eine-remote-api-einbinden) weiter unten zeigt ihn.
 - **Eine globale Eingabe**: `global()` deklariert Eingabe, die jeder Befehl teilt, etwa das Projekt. adx trägt sie in jeden Befehl, den es nennt.
 - **Eine lange Liste als Quelle**: `detailOf` und `keyOf` richten ein Feld auf `ticket list`, weil es zu viele Ticket-Schlüssel zum Ausgeben gibt.
 - **Ordner**: `tracker` hat sieben Befehle, zu viele, um sie in einer Datei zu lesen. Es ist nach Features geschnitten, und eine Datei hält das Tool.
@@ -822,10 +824,11 @@ tracker/
 └── tests/tracker.test.ts   the tests
 ```
 
-**Was die Features teilen**, liegt in `core/tracker.ts`. Zuerst der Remote, mit der Variable für seine Adresse und der Variable für sein Token:
+**Was die Features teilen**, liegt in `core/tracker.ts`. Zuerst der Remote, mit den Worten, mit denen eine Meldung ihn nennt, der Variable für seine Adresse und der Variable für sein Token:
 
 ```ts
 export const api = remote('tracker', {
+  as: 'the tracker',
   url: envUrl('TRACKER_URL', 'https://tracker.example.com/api'),
   auth: bearer('TRACKER_TOKEN'),
 });
@@ -1069,6 +1072,32 @@ Mit dem Label, das du `act.send` gegeben hast, "the new ticket", benennt `state`
 **Ein Server, der etwas anderes antwortet.** Lässt der Server ein Feld weg oder sendet er `"state": "archived"`, erfüllt die Antwort das Schema `Ticket` nicht. adx lehnt mit `REMOTE_REFUSED` ab, Art `ask`, mit den Problemen des Schemas in der Meldung. Dein Code sieht den falschen Wert nie.
 
 **Kein Token.** Ohne `TRACKER_TOKEN` wird jeder Aufruf, der den Server erreicht, mit `ENV_MISSING` abgelehnt, Art `ask`.
+
+**Was eine Meldung nennt.** Das erste Argument von `remote()` ist sein Schlüssel: `schema` listet ihn, und eine Meldung an dich, den Autor, nennt ihn auch, etwa für einen Remote, den in einem Test kein Fake beantwortet. `as` ist Pflicht und nennt den Remote in einer Meldung an den Aufrufer: "GET /tickets/CW-112 of the tracker: the server answered 503 after 1.4 seconds".
+
+**Grenzen.** Jeder Remote nimmt `seconds`, die längste Dauer eines Versuchs einer Anfrage mit seiner Antwort, und `bytes`, die größte Antwort, die adx liest. Jede ist eine ganze Zahl bis zu adx' eigenem Wert, 30 Sekunden und 16 MiB, der gilt, wenn du sie weglässt. Du kannst eine Grenze nur senken: eine höhere, oder eine, die keine ganze Zahl ab 1 ist, ist beim Start ein `DECLARATION`-Fehler.
+
+**Das offene Web lesen.** Manche Tools lesen eine Seite, die die Person nennt, etwa eine Stellenanzeige an beliebiger Adresse. Ein Remote mit `public: true` an Stelle von `url` steht für das offene Web. orikos `read` lädt seine Anzeige über einen, in `read/sources.ts`:
+
+```ts
+export const web = remote('web', {
+  as: 'the web',
+  public: true,
+  redirects: READ_LIMITS.redirects,
+  seconds: READ_LIMITS.downloadSeconds,
+  bytes: 10_000_000,
+});
+```
+
+```ts
+const download = (input: Input) => web.get(input.source, 'bytes', { at: input.role });
+```
+
+- `get` nimmt die ganze Adresse, die ein Feld des Aufrufs nannte, und `'bytes'` oder `'text'`. Der Text muss UTF-8 sein, sonst wird das Lesen mit `REMOTE_REFUSED` abgelehnt.
+- `at` ist das Feld, das die Adresse nannte. Jede Ablehnung des Lesens steht dort, so weiß der Agent, welchen Wert er ändern muss.
+- adx liest nur `https` auf Port 443, ohne Benutzer und an einer öffentlichen Adresse. Es prüft die Adresse bei jeder Weiterleitung neu und folgt höchstens `redirects` davon, bis zu adx' eigenen fünf. Jede andere Adresse ist `URL_NOT_ALLOWED`; eine Weiterleitung zu viel ist `REMOTE_REFUSED`. Ein Hostname wird dort aufgelöst, wo die Anfrage sich verbindet, also wird ein Name, der zum Rechner selbst oder in ein privates Netz führt, abgelehnt, bevor etwas gesendet wird.
+- `seconds` gilt für einen Versuch mit allen seinen Weiterleitungen. Ein beschäftigter Server wird erneut versucht, wie bei jedem Lesen.
+- Ein öffentlicher Remote hat nur `get`. Er nimmt kein `auth`, und `post`, `put`, `patch` und `delete` kompilieren auf ihm nicht: ein Aufruf kann nicht an eine Adresse senden, die ein Agent gewählt hat.
 
 **Eine Liste, die zwei Felder braucht.** Die Meilensteine von `tracker` gehören zu einem Team eines Projekts. Ihre Quelle steht in `tickets/schedule.ts`. Sie hat einen Namen, also sagt sie mit dem Typ `Source` von adx, welche Felder sie liest. Sie nennt jedes Feld, das an dieser Stelle sicher fehlt:
 
@@ -1722,6 +1751,8 @@ test('a busy server is a retry', async () => {
 });
 ```
 
+Ein Fake eines öffentlichen Remotes nennt in jeder Route die ganze Adresse, etwa `'GET https://jobs.example.com/1'`: ein Text antwortet als er selbst, Bytes als Bytes. `reply` nimmt als drittes Argument die Header seiner Antwort, so kann ein Fake weiterleiten: `reply(302, undefined, { location: '/2' })`. adx prüft die Adresse jedes Sprungs an ihrem Text; ein Hostname wird nur im echten Netz aufgelöst.
+
 Die gültigen Aufrufe kommen aus den Beispielen deiner Befehle. Der Fake muss sie also beantworten: `CW-112`, das Label `bug`, das Team `web` und der Meilenstein `q3` stehen an beiden Stellen.
 
 ```console
@@ -2019,6 +2050,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Eine gespeicherte Datei lässt sich über adx nicht löschen.** Ein `files.remove` gibt es noch nicht. Ein Befehl, der löscht, muss in `apply` selbst `fs` von Node aufrufen und `failed` mit einem eigenen Satz werfen. Ein solches Löschen hat keine Prüfung in `plan`, und es gehört nicht zu "alle oder keine" mit anderen Dateien.
 - **Parallele Schreibvorgänge sind nicht abgedeckt.** Zwei Aufrufe, die dieselbe Datei im selben Moment schreiben, werden nicht abgestimmt. Der spätere Schreibvorgang gewinnt, und `files.update` kann eine Änderung verlieren, die zwischen seinem Lesen und seinem Schreiben geschieht.
 - **Ein Handler kann an adx vorbeigehen.** Ein Handler, der selbst `node:fs` oder `fetch` aufruft, kann eine halbe Datei schreiben oder in einem Probelauf senden. adx schützt nur, was durch `files` und einen Remote geht.
+- **Ein öffentlicher Remote hat in einem Programm keinen Fake.** Ein Fake davon antwortet im Prozess des Tests, in `run`, `invoke` und `conformance` eines Tool-Werts. Ein Tool, das das Kit als Programm startet, liest jede Adresse aus dem Feld, also kann das Kit es nicht auf einen Fake lenken, und lehnt einen solchen Fake mit `URL_NOT_ALLOWED` ab.
 - **Ein Hardlink wird gelesen wie jede Datei.** adx findet den Ordner eines Roots über seinen echten Pfad und folgt keinem symbolischen Link darunter, sieht aber keinen Hardlink. Ein Hardlink in einem Root auf eine Datei außerhalb wird gelesen, von jedem Lesen seines `File`, von `files.update` und von einem `files.write` darauf: Das Schreiben vergleicht seine Bytes mit der anderen Datei, seine `changes` zeigen die Pfade oder Zeilen der anderen Datei, und ohne eigenen `mode` bekommt die neue Datei den Modus der anderen Datei. Ein Schreiben ersetzt den Link und lässt die andere Datei, wie sie ist.
 - **Ein Wert kann das Bild der Textform ändern.** Am Terminal maskiert adx jedes Steuerzeichen außer dem Zeilenumbruch und dem Tab. Ein Zeilenumbruch in einem Wert oder einer Meldung kann den Text wie einen eigenen Block aussehen lassen, etwa `Next:`, und Zeichen, die die Richtung einer Zeile umkehren, gehen unmaskiert durch. Die JSON-Antwort ist nicht betroffen. Ein Befehl, den adx nennt, und die zitierte Antwort eines Servers sind auch nicht betroffen: Sie schreiben ein solches Zeichen als seine Bytes.
 - **Manche Zeichen gehen noch durch, wie sie sind.** U+2800 BRAILLE PATTERN BLANK ist ein Symbol, das sich als Leerraum zeigt, und U+16FE4 KHITAN SMALL SCRIPT FILLER ein kombinierendes Zeichen, das sich als nichts zeigt. Keine Eigenschaft schließt sie aus, ohne Buchstaben oder Vokalzeichen auszuschließen, also schreibt ein Befehl, den adx nennt, sie als sie selbst, und ein Wert mit einem davon kann wie ein anderer aussehen. NUL hat keine Form: Kein Argument kann es halten, also kann ein Wert mit NUL, den nur `--json` geben kann, in keinem Befehl stehen, der läuft. Ein kombinierendes Zeichen am Anfang eines Werts oder nach einem maskiert geschriebenen Zeichen liegt auf dem Anführungszeichen oder der Maskierung davor, wie in `'́a'` (U+0301 vor einem a). Verbinder und Auswahlzeichen einer Schrift, etwa U+2D7F TIFINAGH CONSONANT JOINER, ändern, wie die nächste oder die vorige Glyphe gezeichnet wird, und gestapelte kombinierende Zeichen stehen auf einer Zelle; keines davon verbirgt Text oder stellt ihn um. Außerhalb eines genannten Befehls und der zitierten Antwort eines Servers, etwa in einem Wert oder einer Meldung am Terminal, geht ein Zeichen, das sich nicht zeigt, durch, wie der Eintrag darüber sagt.

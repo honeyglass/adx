@@ -5,9 +5,9 @@ import type { Samples } from './run.ts';
  * @param t - what closes the servers of the fakes when the check ends
  * @param words - the command line that starts the tool
  * @param samples - the variables, the seed and the fakes of every call
- * @throws a refusal URL_NOT_ALLOWED for a fake whose remote has a fixed address, SCHEMA at
- * `env` for a variable of the samples the kit sets itself, and SCHEMA at `seed` for a seed of a
- * root the program does not have
+ * @throws a refusal URL_NOT_ALLOWED for a fake whose remote has a fixed address or is public,
+ * SCHEMA at `env` for a variable of the samples the kit sets itself, and SCHEMA at `seed` for a
+ * seed of a root the program does not have
  */
 export declare function programCaller(t: Cleanup, words: readonly string[], samples: Samples): Promise<Caller>;
 /**

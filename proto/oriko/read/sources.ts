@@ -1,22 +1,21 @@
-// STAYS ORIKO'S OWN CODE. adx cannot do this yet (adx TODO #6), so read migrates last.
+// PARTLY ORIKO'S OWN CODE. adx cannot read the file yet (adx TODO #6), so read migrates last.
 //
 // A source of read is a file the person names, anywhere on the disk, or an https address the
-// person names. adx reads a file only inside a root (`inFile(root)`) and talks only to a server
-// the tool declares (`remote(...)`), so neither fits:
+// person names. adx reads a file only inside a root (`inFile(root)`), so the file does not fit:
 // - the file: read through node:fs, up to FILE_LIMITS.readBytes, relative to the working directory
-// - the address: https only, no port, user or password, a public address after every redirect,
-//   at most READ_LIMITS.redirects redirects and READ_LIMITS.downloadSeconds seconds
+// - the address: a public remote of adx (decision 99) checks https, port 443 and a public
+//   address at every redirect, and the limits; the test kit fakes it by the whole address
 // - the text: a PDF, a Word file, an HTML page or UTF-8 text, cleaned to Markdown
-// What follows from it: the test kit cannot fake the download, and adx cannot promise that a
-// dry run of read sends nothing. oriko's own tests keep both, with its fake web.
+// What follows from it: adx cannot promise that a dry run of read reads no file outside a root.
 //
 // What goes through adx needs no try. This code goes around adx, so it handles its expected
 // errors itself, with $try and no try block (adx decision 76).
 import { readFile } from 'node:fs/promises';
-import { failed } from '@honeyglass/adx';
+import { failed, remote } from '@honeyglass/adx';
 import { $try } from '@honeyglass/utils/ts';
 import type { Issues } from '../core/issues.ts';
 import * as issue from './issues.ts';
+import { READ_LIMITS } from './limits.ts';
 
 export type Role = 'posting' | 'notes' | 'resume';
 type Input = { role: Role; source: string };
@@ -31,8 +30,16 @@ export type Document = Input & Read;
 
 const isMissing = (error: Error) => 'code' in error && error.code === 'ENOENT';
 
-/** The download of an https address, with its checks. Its issues stand at the option of the source. */
-declare function download(input: Input): Promise<Uint8Array | Issues<Role>>;
+export const web = remote('web', {
+  as: 'the web',
+  public: true,
+  redirects: READ_LIMITS.redirects,
+  seconds: READ_LIMITS.downloadSeconds,
+  bytes: 10_000_000,
+});
+
+// Every refusal of the download stands at the option that named the address.
+const download = (input: Input) => web.get(input.source, 'bytes', { at: input.role });
 /** The text of a PDF, a Word file, an HTML page or UTF-8 text. A parser throws for a broken document. */
 declare function textOf(bytes: Uint8Array): Promise<Read>;
 

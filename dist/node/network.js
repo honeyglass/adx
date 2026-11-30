@@ -15,7 +15,8 @@
  * without end costs no more than the limit. Every error raised before a whole answer came,
  * whatever its name, such as no connection, a timeout, a server that speaks no HTTP or a broken
  * body, is answered as unreached, with the error whole: the request may have reached the server,
- * and no answer came back.
+ * and no answer came back. A public request resolves its name through publicLookup, so it
+ * connects only to a public address; a name with none is answered as not public, unsent.
  *
  * @example const answer = await lastValueFrom(network.send({ url, method: 'GET', headers, timeout, limit }));
  */
@@ -25,6 +26,7 @@ import { pipeline } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
 import { catchError, Observable, of, timeout } from 'rxjs';
+import { isPublic, NoPublicAddress, publicLookup } from "./public.js";
 /**
  * Agents made with no proxy, unlike Node's global ones, which read the environment for one, and
  * one that checks every certificate, which NODE_TLS_REJECT_UNAUTHORIZED cannot switch off.
@@ -38,12 +40,18 @@ const DECODERS = new Map([
     ['br', createBrotliDecompress],
 ]);
 export const network = {
-    parse: url => {
-        if (URL.canParse(url) === false)
+    parse: (url, base) => {
+        if (URL.canParse(url, base) === false)
             return undefined;
-        const { href, protocol, origin, host, hostname, username, password, pathname, search, hash } = new URL(url);
+        const { href, protocol, origin, host, hostname, username, password, pathname, search, hash } = new URL(url, base);
         return { href, protocol, origin, host, hostname, username, password, pathname, search, hash };
     },
+    isPublic,
+    decode: bytes => {
+        const text = trySync$(() => new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+        return text.error === null ? text.data : undefined;
+    },
+    encode: text => new TextEncoder().encode(text),
     send,
 };
 // The timeout unsubscribes, which destroys the request; its error and every other becomes
@@ -61,6 +69,7 @@ function send(request) {
                 ...length,
             },
             agent: https ? HTTPS : HTTP,
+            ...(request.public ? { lookup: publicLookup } : {}),
         };
         const call = https ? httpsRequest : httpRequest;
         const sent = call(url, options, response => void answerTo(subscriber, response, request.limit));
@@ -68,7 +77,7 @@ function send(request) {
         sent.end(request.body);
         return () => sent.destroy();
     });
-    return answer.pipe(timeout({ first: request.timeout }), catchError((error) => of({ unreached: error })));
+    return answer.pipe(timeout({ first: request.timeout }), catchError((error) => of(error instanceof NoPublicAddress ? { notPublic: error.host } : { unreached: error })));
 }
 // Started with void, so every error of the body goes to the subscriber, whole.
 async function answerTo(subscriber, response, limit) {
@@ -97,7 +106,5 @@ async function bodyOf(response, limit) {
             return { tooLarge: true };
         chunks.push(chunk);
     }
-    const decoder = new TextDecoder('utf-8', { fatal: true });
-    const text = trySync$(() => decoder.decode(Buffer.concat(chunks)));
-    return text.error === null ? { text: text.data } : { utf8: false };
+    return { bytes: Buffer.concat(chunks) };
 }

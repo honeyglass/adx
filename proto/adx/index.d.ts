@@ -99,6 +99,17 @@ export interface Code {
   issue(message?: string): Issue<never>;
 }
 export function code(name: string, kind: Kind, hint: string): Code;
+/** An issue as the answer writes it, for a tool that shows issues in a successful answer. */
+export function issueAnswer(issue: Issue): NonNullable<Answer<unknown>['issues']>[number];
+/**
+ * The issue at a place of the input, for an issue a pure function made before the field that
+ * named its value was known: the field first, then the place below it. Any path the issue had
+ * is replaced, and an issue at a root stands at the field alone, its message without the folder.
+ */
+export function atField<const P extends string>(
+  issue: Issue,
+  path: readonly [P, ...(string | number)[]],
+): Issue<P>;
 /** For an effect that is no file and no request: `state` says what the failed call left. */
 export function failed(state: string, cause: unknown): Refused;
 /** The HTTP status of a failed send, to map it yourself. A read maps a status with `on`. */
@@ -314,20 +325,39 @@ type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
 /** Maps a status to the value `get` answers for it, such as `{ 404: undefined }`. */
 type On = { readonly [status: number]: unknown };
-export interface Remote {
-  /**
-   * Reads, and checks the answer against the schema. A status named in `on` answers the value
-   * given there, so `{ on: { 404: undefined } }` answers `T | undefined`.
-   */
-  get<S extends z.ZodType, const O extends On = {}>(
-    path: Path,
-    answer: S,
-    options?: { query?: Query; on?: O },
-  ): Promise<z.output<S> | O[keyof O]>;
-  post(path: Path, body: unknown): Request;
-  put(path: Path, body: unknown): Request;
-  patch(path: Path, body: unknown): Request;
-  delete(path: Path): Request;
+/**
+ * Reads, and checks the answer against the schema. A status named in `on` answers the value
+ * given there, so `{ on: { 404: undefined } }` answers `T | undefined`.
+ */
+type PathGet = <S extends z.ZodType, const O extends On = {}>(
+  path: Path,
+  answer: S,
+  options?: { query?: Query; on?: O },
+) => Promise<z.output<S> | O[keyof O]>;
+/**
+ * Reads the whole address a field of the call named, after at most `redirects` redirects: its
+ * bytes, or its text, which must be UTF-8. Every address is https on port 443, with no user, at
+ * a public address, checked again at every redirect; any other is `URL_NOT_ALLOWED`. Every
+ * refusal of the read stands at `at`, the field that named the address.
+ */
+interface AddressGet {
+  (address: string, answer: 'bytes', options: { at: string }): Promise<Uint8Array>;
+  (address: string, answer: 'text', options: { at: string }): Promise<string>;
+}
+type Send<Public extends boolean, Args extends unknown[]> = Public extends true
+  ? never
+  : (...args: Args) => Request;
+/**
+ * A server the tool talks to, or with `Public` true the open web. A public remote has `get`
+ * alone: post, put, patch and delete are `never` on it, so a call of one does not compile.
+ * `Remote` alone is either, as a tool lists its remotes.
+ */
+export interface Remote<Public extends boolean = boolean> {
+  get: Public extends true ? AddressGet : PathGet;
+  post: Send<Public, [path: Path, body: unknown]>;
+  put: Send<Public, [path: Path, body: unknown]>;
+  patch: Send<Public, [path: Path, body: unknown]>;
+  delete: Send<Public, [path: Path]>;
 }
 export interface Auth {}
 export function bearer(variable: string): Auth;
@@ -337,7 +367,28 @@ export function bearer(variable: string): Auth;
  * `staging.tracker.example.com` or `127.0.0.1:8080`; any other is `URL_NOT_ALLOWED`.
  */
 export function envUrl(variable: string, fallback: string, hosts?: readonly string[]): string;
-export function remote(name: string, at: { url: string; auth?: Auth }): Remote;
+/**
+ * `seconds`: the longest one try of a request takes, its answer and, for a public remote, its
+ * redirects included. `bytes`: the largest answer adx reads. Each is a whole number up to adx's
+ * own, 30 seconds and 16 MiB, which holds when it is left out; a higher one is `DECLARATION`.
+ */
+type Limits = { seconds?: number; bytes?: number };
+/**
+ * A remote under its key, which `schema` and messages to the author name, and `as`, the words a
+ * message to the caller names it by, such as "GET /tickets/7 of the tracker".
+ */
+export function remote(
+  name: string,
+  at: { as: string; url: string; auth?: Auth } & Limits,
+): Remote<false>;
+/**
+ * A remote for the open web: `public: true` stands in place of `url`. It takes no `auth`, and
+ * follows at most `redirects` redirects, up to adx's own five, which holds when it is left out.
+ */
+export function remote(
+  name: string,
+  at: { as: string; public: true; redirects?: number } & Limits,
+): Remote<true>;
 
 // lists
 export interface Page {
