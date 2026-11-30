@@ -7,8 +7,8 @@
  * ones it may reach.
  * KIT_ORIGIN, kitOrigins: the form of an origin the kit serves, and the origins of a call that
  * have it.
- * PROGRAM_ROUTE: the kit's own route on every origin it serves, where a tool reads the fake of
- * a program by the name of the program (decision 106).
+ * PROGRAM_ROUTE: the kit's own route, on the origin of its own that it names first, where a
+ * tool reads the fake of a program by the name of the program (decision 106).
  * noProgramLead: how the refusal of a program the kit keeps closed begins.
  *
  * They stand in core/, since remote/ closes the network by them and program/ the programs.
@@ -31,8 +31,8 @@ export declare const KIT_ORIGIN: RegExp;
 /** @returns each origin the variable names that has the form the kit serves at, in its order */
 export declare const kitOrigins: (env: Readonly<Record<string, string | undefined>>) => string[];
 /**
- * The path every origin of the kit answers before the routes of its fake, followed by the name of
- * the program, which has the form of a key (decision 90), so it is one part of a path.
+ * The path the kit's own origin answers, and no server of a remote's fake, followed by the name
+ * of the program, which has the form of a key (decision 90), so it is one part of a path.
  */
 export declare const PROGRAM_ROUTE = "/adx-kit/program/";
 /** @returns the start of the message of a run of a program that no fake stands for */

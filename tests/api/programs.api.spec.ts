@@ -28,6 +28,7 @@ const STAND_IN = fileURLToPath(new URL('../fixtures/programs/stand-in.sh', impor
 const RUNNING = fileURLToPath(new URL('../fixtures/running.program.ts', import.meta.url));
 const CAUGHT = fileURLToPath(new URL('../fixtures/caught.program.ts', import.meta.url));
 const LEAVING = fileURLToPath(new URL('../fixtures/leaving.program.ts', import.meta.url));
+const LISTENING = fileURLToPath(new URL('../fixtures/listening.program.ts', import.meta.url));
 const TEMP = realpathSync(tmpdir());
 
 type Call = Parameters<typeof programs.run>[0];
@@ -141,8 +142,16 @@ test('nothing is written or read through a folder the call linked in or a link t
   const at = await programs.run(
     call([], { put: [fonts], play: { leaves: [{ rel: 'fonts', bytes: text('x') }] } }),
   );
-  assert.deepEqual(at, { outside: 'fonts', fake: true });
+  assert.deepEqual(at, { below: 'fonts', above: 'fonts', fake: true });
   assert.deepEqual(readdirSync(linked), []);
+  // an empty folder of put, as a folder beside a faked program is laid, is a folder too
+  const empty = await programs.run(
+    call([], {
+      put: [{ rel: 'own', empty: true }],
+      play: { leaves: [{ rel: 'own', bytes: text('x') }] },
+    }),
+  );
+  assert.deepEqual(empty, { below: 'own', above: 'own', fake: true });
   // the program leaves `out` as a link to /etc and `linked.txt` as a link to /etc/hosts
   for (const take of ['out/hosts', 'linked.txt']) {
     const ran = await programs.run(call([['links']], { take }));
@@ -169,6 +178,20 @@ test('no place of put or of a fake lies below another, whatever the order', asyn
     );
     assert.deepEqual(both, { below: 'a/b', above: 'a', fake: true });
   }
+  // a place that only begins with another lies beside it, and both are written
+  const beside = [
+    { rel: 'in', bytes: text('x') },
+    { rel: 'in.txt', bytes: text('CV') },
+    { rel: 'input/in.txt', bytes: text('x') },
+  ];
+  const copied = await programs.run(call([['copy'], ['in.txt'], ['out.txt']], { put: beside }));
+  assert.ok('exit' in copied && copied.taken instanceof Uint8Array);
+  assert.equal(new TextDecoder().decode(copied.taken), 'CV');
+  // a place that is none is said as that, before it is weighed against the others
+  const none = await programs.run(
+    call([['say'], ['x'], ['y'], ['0']], { put: [file, { rel: 'a/../b', bytes: text('x') }] }),
+  );
+  assert.deepEqual(none, { outside: 'a/../b' });
   // a fake writes a file of put anew, as a program does
   const anew = await programs.run(
     call([], { put: [file], take: 'a', play: { leaves: [{ rel: 'a', bytes: text('new') }] } }),
@@ -259,6 +282,8 @@ test('a run leaves nothing in the temp folder, whichever way it ends', async t =
     ['a folder its owner cannot write', call([['lock'], ['500'], ['.']], { put }), true],
     ['a folder below with that mode', call([['lock'], ['500'], ['deep']], { put }), true],
     ['a folder below nobody enters', call([['lock'], ['000'], ['deep/er']], { put }), true],
+    // an entry adx cannot walk ends alone, and the folders beside it get their rights
+    ['locked folders beside a branch deeper than any path', call([['deep']], { put }), true],
   ];
   for (const [way, given, left] of ways) {
     const ran = await programs.run(given);
@@ -366,6 +391,36 @@ for (const [way, signal, code] of [
     const ended = await once(child, 'exit');
     // the process ends as the signal ends it, with no exit code of adx in its place
     assert.deepEqual(ended, [code, signal]);
+    assert.equal(existsSync(folder), false);
+    await until(() => alive(Number(leader)) === false && alive(Number(sleeper)) === false);
+  });
+}
+
+for (const [listener, when, ended] of [
+  ['once', 'before', [0, null]],
+  ['once', 'during', [0, null]],
+  ['alone', 'before', [null, 'SIGINT']],
+  ['alone', 'during', [null, 'SIGINT']],
+] as const) {
+  // `once` cleans up and ends by itself; `alone` sends the signal again when it is the only one
+  test(`a tool with the listener ${listener}, added ${when} the run, ends as it would without adx`, async t => {
+    const temp = scratch(t);
+    const mark = join(temp, 'mark');
+    const child = spawn(process.execPath, [LISTENING, mark, listener, when], {
+      stdio: 'ignore',
+      env: { ...process.env, TMPDIR: temp },
+    });
+    await until(() => existsSync(mark) && readFileSync(mark, 'utf8').endsWith('\n'));
+    const [folder = '', leader, sleeper] = readFileSync(mark, 'utf8').trim().split(' ');
+    t.after(() => {
+      for (const pid of [leader, sleeper]) trySync$(() => process.kill(Number(pid), 'SIGKILL'));
+      child.kill('SIGKILL');
+    });
+    child.kill('SIGINT');
+    assert.deepEqual(await once(child, 'exit'), ended);
+    // the tool heard the interrupt once, and its own cleanup came to its end
+    assert.equal(readFileSync(`${mark}.heard`, 'utf8'), 'x');
+    assert.equal(existsSync(`${mark}.cleaned`), listener === 'once');
     assert.equal(existsSync(folder), false);
     await until(() => alive(Number(leader)) === false && alive(Number(sleeper)) === false);
   });

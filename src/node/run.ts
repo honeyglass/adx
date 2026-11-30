@@ -91,10 +91,12 @@ async function run(call: RunCall): Promise<RunResult> {
 /**
  * The removal of the folder of a run, whatever modes the program gave the folders in it: a
  * program decides those inside its own folder, and a folder its owner cannot write or search
- * cannot be emptied. A file flag that forbids the removal, such as `uchg`, stays.
+ * cannot be emptied. A file flag that forbids the removal, such as `uchg`, stays, and so does a
+ * folder the program locked deeper than the longest path the system takes, which no call by a
+ * path reaches.
  */
 function cleared(folder: string) {
-  trySync$(() => owned(folder));
+  owned(folder);
   rmSync(folder, { recursive: true, force: true });
 }
 
@@ -104,15 +106,17 @@ const OWNER = 0o700;
 /**
  * Gives the owner those rights on the folder and on each folder below it. A property: only what
  * `lstat` calls a folder is entered and changed, so no link is followed out of the tree, and a
- * folder that has the rights is left as it is.
+ * folder that has the rights is left as it is. An error at one entry ends that entry alone,
+ * such as one a child of the program removed meanwhile or one deeper than the longest path the
+ * system takes, so every other folder still gets its rights and the removal is still tried.
  */
-function owned(folder: string) {
-  const { mode } = lstatSync(folder);
-  if ((mode & OWNER) !== OWNER) chmodSync(folder, (mode & 0o7777) | OWNER);
-  for (const name of readdirSync(folder)) {
-    const path = join(folder, name);
-    if (lstatSync(path).isDirectory()) owned(path);
-  }
+function owned(path: string) {
+  trySync$(() => {
+    const stats = lstatSync(path, { throwIfNoEntry: false });
+    if (stats?.isDirectory() !== true) return;
+    if ((stats.mode & OWNER) !== OWNER) chmodSync(path, (stats.mode & 0o7777) | OWNER);
+    for (const name of readdirSync(path)) owned(join(path, name));
+  });
 }
 
 /**
@@ -182,11 +186,11 @@ async function playedIn(
     // The files a fake leaves pass the checks of `put`, with it: a fake may write a file of
     // `put` anew, as a program does, and nothing below one, nor at or below a folder of `put`.
     const left = play.leaves.map(entry => entry.rel);
-    const folders = call.put.filter(entry => 'bytes' in entry === false).map(entry => entry.rel);
-    const outside = left.find(
-      rel => placeIn(folder, rel, false) === undefined || folders.includes(rel),
-    );
+    const outside = left.find(rel => placeIn(folder, rel, false) === undefined);
     if (outside !== undefined) return { outside, fake: true };
+    const folders = call.put.filter(entry => 'bytes' in entry === false).map(entry => entry.rel);
+    const taken = left.find(rel => folders.includes(rel));
+    if (taken !== undefined) return { below: taken, above: taken, fake: true };
     const shared = nested([...new Set([...call.put.map(entry => entry.rel), ...left])]);
     if (shared !== undefined) return { ...shared, fake: true };
     for (const entry of play.leaves) {

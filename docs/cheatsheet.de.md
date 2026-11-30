@@ -687,7 +687,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Zwei Aufrufe, die dieselbe Datei im selben Moment schreiben, werden nicht abgestimmt. Der spätere gewinnt.
 - Ein Handler, der selbst `node:fs` oder `fetch` aufruft, steht außerhalb der Regeln.
 - Ein hartes Beenden des Tools, oder jedes andere Signal als SIGINT, SIGTERM und SIGHUP, das es beendet, etwa SIGQUIT, lässt den Ordner eines laufenden Laufs zurück, das Programm, das er gestartet hat, und was dieses Programm anderswo hält. adx kann ein Programm nicht einsperren.
-- Ein Kind, das die Prozessgruppe des Programms verlässt, etwa ein Daemon, läuft nach dem Lauf weiter. Ein Datei-Flag wie `chflags uchg` hält den Ordner eines Laufs. Ein Programm, das den Pfad des Ordners in anderer Form schreibt, behält ihn in einer Meldung.
+- Ein Kind, das die Prozessgruppe des Programms verlässt, etwa ein Daemon, läuft nach dem Lauf weiter. Ein Datei-Flag wie `chflags uchg` hält den Ordner eines Laufs, ebenso ein Ordner, den das Programm tiefer sperrt als der längste Pfad, den das System annimmt. Ein Listener, den das Tool während eines Laufs mit `prependOnceListener` hinzufügt, ist weg, wenn adx die Listener zählt, also bekommt das Tool das Signal erneut. Ein Programm, das den Pfad des Ordners in anderer Form schreibt, behält ihn in einer Meldung.
 - Der Skill wird nicht gegen das Tool geprüft.
 - `on` gibt es nur für `get`. Den Fehler eines Sendens nimmst du mit `$try` und liest seinen Status mit `status(error)`.
 - Zwei Dateien, die einander beim Laden brauchen (`detailOf`, `keyOf`), scheitern an der Reihenfolge der Importe.

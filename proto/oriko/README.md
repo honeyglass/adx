@@ -233,6 +233,10 @@ From what adx gives every tool:
   in `read` and `NO_PICTURE` in `photo set` (today `FILE_NOT_FOUND`), `CONVERSION_FAILED` for
   LibreOffice (today `SYSTEM_REFUSED`). `photo set` without a file is adx's own refusal for a
   missing field.
+- **The files oriko ships lie in a root of their own** (96). `assets` is a root at a fixed path
+  that only reads. `init` copies `assets/placeholder.png` through it, and `build` links its
+  fonts into the run of LibreOffice; oriko itself reads the icons of the classic look through it
+  too, for which this prototype has no code. A file missing there is a bug of the install.
 - **No `try` block** (76). What goes through adx needs none. oriko's own code in
   `read/sources.ts` and `classic/images.ts` takes an error it expects with `$try` or `trySync$`:
   a missing file becomes an issue, any other error of the read is thrown on with `failed`, and
@@ -268,9 +272,6 @@ From what adx gives every tool:
 - **A path cannot point into a stored file on its own.** It starts with a field of the call
   (69). That works where a field names the file, as `--profile` does. `cvs` and `profiles` have
   no field, so `NO_CV` is raised with `.issue()` and has no path, where it has `home` today.
-- **The files oriko ships lie in a root of their own.** `assets` is a root at a fixed path that
-  only reads (adx decision 96). `init` copies `assets/placeholder.png` through it, and `build`
-  links its fonts into the run of LibreOffice. A file missing there is a bug of the install.
 - **adx runs LibreOffice.** `pdf/convert.ts` declares the program `soffice` with its paths, its
   limits and its three codes, and `build` runs it in `plan`, so a dry run answers the bytes the
   real run writes, as today. adx makes the folder of the run, writes the .docx and the font

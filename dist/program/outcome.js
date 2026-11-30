@@ -66,6 +66,9 @@ function broken(declared, at, result) {
             : `a run of ${name} names`;
         return bug(`${who} ${quoted(result.outside)}, no place inside the folder of the run: a place is a relative path of names, without . and .., through no folder the run links in`);
     }
+    if ('below' in result && result.below === result.above) {
+        return bug(`the fake of the program ${name} leaves a file that lies at the folder ${quoted(result.above)} of put: a fake writes no file where the run has a folder`);
+    }
     if ('below' in result) {
         const [below, above] = [quoted(result.below), quoted(result.above)];
         const who = 'fake' in result

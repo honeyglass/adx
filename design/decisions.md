@@ -1135,14 +1135,14 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
      - Measured (2026-11-30; oriko `adx-workarounds.md` D29, D30): LibreOffice aborts with every
        relative `-env:UserInstallation` and with a relative `HOME`, so its profile needs the
        absolute folder of the run in an argument. fontconfig reads a `fonts.conf` whose folders
-       carry `prefix="cwd"` from the folder of the run, with `FONTCONFIG_PATH` and
-       `FONTCONFIG_FILE` relative (`.` and `fonts.conf`; D29, D30); a relative `FONTCONFIG_FILE`
-       alone is not found. With both absolute, as the build writes them (`[runDir()]` and
-       `[runDir('fonts.conf')]`), it reads the same file: measured by the worker of this package
-       (2026-11-30: fontconfig finds the fonts of both folders, and the real LibreOffice converts
-       through the built `run` to a PDF that embeds them) and again by the review of that build. LibreOffice converts in a closed environment of these
-       two variables, and leaves nothing outside its folder but a socket in `/tmp` when a run
-       aborts.
+       carry `prefix="cwd"` from the folder of the run, with `FONTCONFIG_PATH` and `FONTCONFIG_FILE`
+       relative (`.` and `fonts.conf`; D29, D30); a relative `FONTCONFIG_FILE` alone is not found.
+       With both absolute, as the build writes them (`[runDir()]` and `[runDir('fonts.conf')]`), it
+       reads the same file: measured by the worker of this package (2026-11-30: fontconfig finds the
+       fonts of both folders, and the real LibreOffice converts through the built `run` to a PDF
+       that embeds them) and again by the review of that build. LibreOffice converts in a closed
+       environment of these two variables, and leaves nothing outside its folder but a socket in
+       `/tmp` when a run aborts.
      - adx writes the folder of a run into an argument itself, through a placeholder a handler
        names and cannot read, `runDir` (the person, 2026-11-30):
        `args: ['--headless', ['-env:UserInstallation=file://', runDir('profile')]]`. An argument
@@ -1216,21 +1216,26 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        at its end or on its way; anything else counts as no file. The folder of a run is
        `adx-run-…`, mode 0700, in the real temp folder of the system, under the test kit too
        (the coordinator, 2026-11-30).
-     - The folder of a run is removed on every way out (the coordinator, 2026-11-30): after the
-       run, after a failed run, a timeout, a refusal or a bug in between, and on a signal,
-       whatever modes the program gave the folders in it: before the removal adx gives the
-       owner the rights to list, write and search each folder of the tree, walked by `lstat`,
-       so no link is followed. A file flag the system honours, such as `chflags uchg`, keeps
-       the folder; the guide names it under Known limits. While a run is live, and only then,
-       adx listens for SIGINT, SIGTERM and SIGHUP, the allow-list of the signals it handles: it
-       ends the process group of the program, removes the folder and takes its listeners away.
-       A tool with no listener of its own for the signal is sent the same signal again, so it
-       ends as it would have without adx. A tool with one heard the signal already and is sent
-       nothing; it goes on, and its next run is watched like the first, since whether a run is
-       live has one source, the set of the live runs. Left when the tool itself is killed hard,
-       or ended by any other signal, such as SIGQUIT: the folder in the temp folder; the
-       program, which leads its own group and runs to its own end, the kit's timeout included;
-       and for LibreOffice its socket in `/tmp`. The guide names the three under Known limits.
+     - The folder of a run is removed on every way out (the coordinator, 2026-11-30): after the run,
+       after a failed run, a timeout, a refusal or a bug in between, and on a signal, whatever modes
+       the program gave the folders in it: before the removal adx gives the owner the rights to
+       list, write and search each folder of the tree, walked by `lstat`, so no link is followed,
+       and an error at one entry ends that entry alone. A file flag the system honours, such as
+       `chflags uchg`, keeps the folder, and so does a folder the program locks deeper than the
+       longest path the system takes, which a walk by path does not reach (the coordinator,
+       2026-11-30); the guide names both under Known limits. While a run is live, and only then, adx
+       listens for SIGINT, SIGTERM and SIGHUP, the allow-list of the signals it handles: it ends the
+       process group of the program, removes the folder and takes its listeners away. Its listener
+       runs before every listener of the tool, so it is gone before any of them looks, and they are
+       all there when adx counts them (the coordinator, 2026-11-30); a listener the tool itself puts
+       first with `once` during a run escapes that, under Known limits. A tool with no listener of
+       its own for the signal is sent the same signal again, so it ends as it would have without
+       adx. A tool with one heard the signal already and is sent nothing; it goes on, and its next
+       run is watched like the first, since whether a run is live has one source, the set of the
+       live runs. Left when the tool itself is killed hard, or ended by any other signal, such as
+       SIGQUIT: the folder in the temp folder; the program, which leads its own group and runs to
+       its own end, the kit's timeout included; and for LibreOffice its socket in `/tmp`. The guide
+       names the three under Known limits.
      - A run ends when the program ends or when `seconds` are over, whatever a descendant does
        (the coordinator, 2026-11-30): adx ends the process group of the program then, waits a
        tenth of a second for what was written, and reads the output no further. A child that
@@ -1258,25 +1263,25 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        without one is "not probed". A test may name the programs that really run,
        `run(tool, argv, { programs: [soffice] })`, for a check against the real program. The
        probes of `conformance` do not use it.
-     - The forms (the coordinator, 2026-11-30): `fake(program, leaves)` takes the files the
-       program leaves as bytes by their place in the folder of the run, or `exit(code, text)`,
-       `'missing'` or `'timeout'`. `Fake` is now the fake of a remote or of a program, and each
-       `fake` answers the form it made, `{ remote }` or `{ program }`, so what takes the fake
-       of a remote takes the kit's as it comes. `exit` answers an `Exit`, as `reply` answers a `Reply`, and `program()` a
-       `Program`, as `remote()` a `Remote`: the two type names are new and public. `programs`
-       stands in the options of `run` only.
+     - The forms (the coordinator, 2026-11-30): `fake(program, leaves)` takes the files the program
+       leaves as bytes by their place in the folder of the run, or `exit(code, text)`, `'missing'`
+       or `'timeout'`. `Fake` is now the fake of a remote or of a program, and each `fake` answers
+       the form it made, `{ remote }` or `{ program }`, so what takes the fake of a remote takes the
+       kit's as it comes. `exit` answers an `Exit`, as `reply` answers a `Reply`, and `program()` a
+       `Program`, as `remote()` a `Remote`: the two type names are new and public. `programs` stands
+       in the options of `run` only.
      - With a fake adx still makes the folder, writes `put` and its links, lays the files of the
        fake in place of the start and reads `take` back, so a wrong `put`, or a fake that lacks
        `take`, shows in a test as it would for real. `exit(1, 'text')` plays a run that ended
        with that code and wrote that text as its error output; `'timeout'` plays a run adx
        stopped, without waiting; `'missing'` a program at none of its paths.
-     - The files a fake leaves are places of the folder of the run, typed and checked as the
-       keys of `put` (the coordinator, 2026-11-30): a literal that names none does not compile,
-       and at the run a file outside the folder, below another file of the fake or of `put`,
-       or at a folder of `put`, is `DECLARATION` in a message that names the fake of the test,
-       not the run of the tool. A fake may write a file of `put` anew, as a program does.
-       `exit` takes a whole number from 0 to 255, the exit codes a process has, and so does the
-       answer the kit serves; any other is no fake.
+     - The files a fake leaves are places of the folder of the run, typed and checked as the keys of
+       `put` (the coordinator, 2026-11-30): a literal that names none does not compile, and at the
+       run a file outside the folder, below another file of the fake or of `put`, or at a folder of
+       `put`, is `DECLARATION` in a message that names the fake of the test, not the run of the
+       tool, and says which of the three it is. A fake may write a file of `put` anew, as a program
+       does. `exit` takes a whole number from 0 to 255, the exit codes a process has, and so does
+       the answer the kit serves; any other is no fake.
      - A fake stands for the whole program, its own folder too: under a fake, a folder of
        `program.dir` is laid as an empty folder, since the program need not be installed where
        the test runs. A folder of `root.dir` is linked in as for real (the coordinator,
@@ -1285,14 +1290,15 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        refused, `DECLARATION` with the kit's mark: "the program soffice has no fake in this
        test, and the test kit runs only its fakes: add a fake of soffice to the samples". The
        probes count such a call as "not probed", as for a remote.
-     - A fake reaches a tool that runs as a program with no variable of its own: the kit serves
-       an origin of its own for the fakes of programs, names it first in `ADX_FAKE_ORIGINS`, and
-       answers there the route `POST /adx-kit/program/<name>` and nothing else, so the kit's
-       route and the routes of the fake of a remote never share a server. That origin stands
-       whenever the kit runs a tool as a program, with no fake of a program too, so the first
-       origin of the list is always the kit's own and the tool asks no other. The tool posts the arguments of the run and reads what the
-       fake leaves; the origin passes `KIT_ORIGIN`, as for a remote, and the answer a schema.
-       The kit hears each run there, which is its record (the coordinator, 2026-11-30).
+     - A fake reaches a tool that runs as a program with no variable of its own: the kit serves an
+       origin of its own for the fakes of programs, names it first in `ADX_FAKE_ORIGINS`, and
+       answers there the route `POST /adx-kit/program/<name>` and nothing else, so the kit's route
+       and the routes of the fake of a remote never share a server. That origin stands whenever the
+       kit runs a tool as a program, with no fake of a program too, so the first origin of the list
+       is always the kit's own and the tool asks no other. The tool posts the arguments of the run
+       and reads what the fake leaves; the origin passes `KIT_ORIGIN`, as for a remote, and the
+       answer a schema. The kit hears each run there, which is its record (the coordinator,
+       2026-11-30).
      - The record is read as the requests of a remote are, by `conformance` alone: one line per
        run a fake answered, the key of the program and its arguments as one command line, a
        place of the folder of the run by its name in it. No public function gives a test the

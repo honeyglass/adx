@@ -161,17 +161,18 @@ test('the program is looked for at its paths, in order, and nowhere else', async
 });
 
 test('only the variables of env reach the program, and a place in a value is its path', async () => {
-  const vars = join(OUTSIDE, 'vars');
-  let folder = '';
-  await answer(async () => {
-    const where = await converter.run({
+  const [where, vars] = [join(OUTSIDE, 'where'), join(OUTSIDE, 'vars')];
+  // the program says its folder in a file outside: `take` holds no more than its 100 bytes,
+  // and the path of a temp folder may be longer
+  await answer(() =>
+    converter.run({
       ...base,
-      args: ['where', 'out.txt', vars],
+      args: ['where', where, vars],
+      put: { 'out.txt': bytes('x') },
       env: { ONLY: 'one', WORK: [runDir()], FILE: ['x=', runDir('a/b.txt')] },
-    });
-    folder = text(where).trim();
-    return where;
-  });
+    }),
+  );
+  const folder = readFileSync(where, 'utf8').trim();
   assert.match(folder, new RegExp(`^${TEMP}/adx-run-[A-Za-z0-9]+$`));
   assert.equal(existsSync(folder), false);
   const given = Object.fromEntries(
@@ -560,6 +561,19 @@ test('with a fake adx still writes put, and a folder beside the program is an em
     "the fake of the program converter leaves a file where 'seed/own.txt' lies below 'seed': no place of put or of a fake lies below another",
   );
   assert.equal(existsSync(join(SEED, 'own.txt')), false);
+  // a file of a fake at a folder of put says that, for a linked folder and for an empty one
+  for (const [of, put] of [
+    [converter, { seed: assets.dir('.') }],
+    [absent, { seed: absent.dir('share') }],
+  ] as const) {
+    const at = await refusal(() => of.run({ ...base, put }), {
+      fakes: [fake(of, { seed: bytes('x') })],
+    });
+    assert.match(
+      at.message,
+      /^the fake of the program \w+ leaves a file that lies at the folder 'seed' of put: a fake writes no file where the run has a folder$/,
+    );
+  }
   // a place of a fake that is none is a mistake of the fake, and the message says so
   const left = await refusal(() => converter.run(base), {
     fakes: [fake(converter, { ['../x' as string]: bytes('x') })],

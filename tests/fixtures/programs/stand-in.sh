@@ -52,6 +52,25 @@ case "$1" in
     printf 'y' >deep/er/file.txt
     /bin/chmod "$2" "$3"
     ;;
+  # leaves a file, folders their owner cannot write, each with a file, and beside them a branch
+  # of folders deeper than the longest path a system takes: forty names of 128 letters
+  deep)
+    printf 'x' >out.txt
+    for name in a0 a1 a2 a3 a4 z0 z1 z2 z3 z4; do
+      /bin/mkdir "$name"
+      printf 'y' >"$name/file.txt"
+      /bin/chmod 500 "$name"
+    done
+    long=d
+    for _ in 1 2 3 4 5 6 7; do long="$long$long"; done
+    /bin/mkdir deep
+    cd deep || exit 1
+    i=0
+    while [ "$i" -lt 40 ]; do
+      /bin/mkdir "$long" && cd "$long" || exit 1
+      i=$((i + 1))
+    done
+    ;;
   # ends itself by a signal
   die) kill -TERM "$$" ;;
   # leaves a link in place of a folder, and a link in place of a file

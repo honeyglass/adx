@@ -10,9 +10,10 @@
  * Only adxcheck calls endOnSignals: a test runner owns the signals of its own process. watched is
  * for the run of a declared program (decision 105), in a tool and in a test alike: it listens
  * only while such a run is live, for SIGINT, SIGTERM and SIGHUP, closes what is held and takes
- * its listeners away. A process with no listener of its own for the signal gets the same signal
- * again, so it ends as it would have without adx; one with a listener heard the signal once and
- * goes on, and its next run is watched like the first. An exit of the process while a run is
+ * its listeners away. Its listener is called before every listener of the process. A process
+ * with no listener of its own for the signal gets the same signal again, so it ends as it would
+ * have without adx; one with a listener hears the signal once and goes on, and its next run is
+ * watched like the first. An exit of the process while a run is
  * live, such as that of a bug no call awaited, closes everything held too. Nothing closes on
  * SIGKILL, which no process sees, nor on a signal outside the three.
  *
@@ -68,8 +69,12 @@ export function watched(close: () => void) {
   return done;
 }
 
+// The listener of adx stands before every listener the process has, so it is gone before any of
+// them looks at the listeners of the signal, and they are all still there when adx counts them:
+// a listener added with `once`, which is taken away as it is called, and one that sends the
+// signal again when it is the only one left.
 function listen() {
-  for (const signal of INTERRUPTS) process.on(signal, interrupted);
+  for (const signal of INTERRUPTS) process.prependListener(signal, interrupted);
   process.on('exit', closeHeld);
 }
 
@@ -80,7 +85,9 @@ function unlisten() {
 
 // A callback the runtime calls. With the listeners of adx gone, a process without a listener of
 // its own for the signal gets it again and ends as it would have without adx. A listener of the
-// process's own heard this signal already, so it is not sent a second time.
+// process's own hears this signal itself, so it is not sent a second time. One case escapes: a
+// listener the process puts before that of adx during a run, with `prependOnceListener`, is
+// called first and gone when adx counts, so the signal is sent again.
 function interrupted(signal: NodeJS.Signals) {
   live.clear();
   unlisten();
