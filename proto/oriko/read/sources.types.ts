@@ -56,3 +56,15 @@ void (flag ? web : tracker).get(['jobs'], z.unknown());
 // @ts-expect-error nor an address
 void (flag ? web : tracker).get('https://jobs.example.com/1', 'text', { at: 'source' });
 void [send, patched];
+
+// The keys of the other form are refused from an object that is no literal too, which TypeScript
+// checks for no excess key.
+const both = { as: 'the web', url: 'https://jobs.example.com', public: true as const };
+// @ts-expect-error an address and public together are neither form, so nothing is sent through it
+remote('jobs', both).post(['jobs'], {});
+const tokened = { as: 'the web', public: true as const, auth: bearer('WEB_TOKEN') };
+// @ts-expect-error a public remote takes no token, from a variable too
+remote('web', tokened);
+const redirected = { as: 'the tracker', url: 'https://tracker.example.com', redirects: 3 };
+// @ts-expect-error only a public remote follows redirects, from a variable too
+remote('tracker', redirected);

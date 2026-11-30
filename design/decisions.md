@@ -973,8 +973,8 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
     - `remote()` with `public: true` answers `Remote<true>`, which has `get` only: post, put,
       patch and delete are `unknown` on it, so nothing can be called on it, even where it meets
       a server remote in a union or is handed on as a function. `Remote` alone is either, as
-      `tool({ remotes })` and `fake()` take it, and nothing can be called on it: each form
-      passes for `Remote`, and `Remote` passes for neither (the coordinator, 2026-11-30).
+      `tool({ remotes })` takes it, and nothing can be called on it: each form passes for
+      `Remote`, and `Remote` passes for neither (the coordinator, 2026-11-30).
     - Which IPv4 addresses are not public is a definition: every block of the IANA IPv4
       Special-Purpose Address Registry, and 224.0.0.0/4 of the IANA IPv4 Multicast Address Space
       Registry. IPv6 is an allow-list: 2000::/3, minus the blocks of the IANA IPv6
@@ -1009,6 +1009,15 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       100 quotes the server, and is not tried again (the coordinator, 2026-11-30).
     - Every request of every remote sends `user-agent: <name>/<version>` of the tool, the product
       form of RFC 9110 section 10.1.5; nothing to declare (the coordinator, 2026-11-30).
+    - `fake()` takes each form of `Remote`, `Remote<false>` with JSON routes and `Remote<true>`
+      with routes of text or bytes, not `Remote` alone, since the routes differ by form (the
+      coordinator, 2026-11-30).
+    - An answer that holds no content, a 204, a 304 or `content-length: 0`, is read as empty in
+      any encoding, a list too: there is no byte to decode (the coordinator, 2026-11-30).
+    - `bytes` bounds two counts: the answer once decoded, and every byte adx reads off the network
+      for the request, its head, a 1xx answer, the chunk framing and the trailers included, which
+      may pass `bytes` only by the head Node bounds itself (16 KiB by default) (the coordinator,
+      2026-11-30).
     - A fake of such a remote has routes by the whole address,
       `fake(web, { 'GET https://jobs.example.com/1': 'text' })`: a string answers as text, bytes
       as bytes. `reply` takes the headers of its answer as a third argument, so a fake can lead

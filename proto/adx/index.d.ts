@@ -392,7 +392,8 @@ export function envUrl(variable: string, fallback: string, hosts?: readonly stri
  * `seconds`: the longest one try of a request takes, its answer and, for a public remote, its
  * redirects included. `bytes`: the largest answer adx reads, counted as it comes off the network
  * and once decoded. Each is a whole number up to adx's own, 30 seconds and 16 MiB, which holds
- * when it is left out; a higher one is `DECLARATION`. An answer in an encoding adx does not read,
+ * when it is left out; a higher one is `DECLARATION`. Off the network adx reads at most `bytes`
+ * and the 16 KiB a head may take, framing included. An answer in an encoding adx does not read,
  * neither none, `identity`, gzip, deflate nor br, is `REMOTE_REFUSED`.
  */
 type Limits = { seconds?: number; bytes?: number };
@@ -403,7 +404,7 @@ type Limits = { seconds?: number; bytes?: number };
  */
 export function remote(
   name: string,
-  at: { as: string; url: string; auth?: Auth } & Limits,
+  at: { as: string; url: string; auth?: Auth; public?: never; redirects?: never } & Limits,
 ): Remote<false>;
 /**
  * A remote for the open web: `public: true` stands in place of `url`. It takes no `auth`, and
@@ -411,7 +412,7 @@ export function remote(
  */
 export function remote(
   name: string,
-  at: { as: string; public: true; redirects?: number } & Limits,
+  at: { as: string; public: true; redirects?: number; url?: never; auth?: never } & Limits,
 ): Remote<true>;
 
 // programs

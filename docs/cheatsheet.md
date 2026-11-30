@@ -361,7 +361,7 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 ### Servers
 
 - `remote('tracker', { as: 'the tracker', url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`. `as` is required: a message names the remote by it, "GET /tickets/7 of the tracker: ...".
-- `seconds`, `bytes`: one try of a request, and the largest answer, counted off the network and decoded. A whole number up to adx's 30 seconds and 16 MiB, which hold when left out; a higher one is `DECLARATION`.
+- `seconds`, `bytes`: one try of a request, and the largest answer, counted off the network and decoded. A whole number up to adx's 30 seconds and 16 MiB, which hold when left out; a higher one is `DECLARATION`. Off the network adx reads at most `bytes` and 16 KiB of head, framing included.
 - Every request sends `user-agent: <name>/<version>` of the tool. An answer in an encoding other than none, `identity`, gzip, deflate or br is `REMOTE_REFUSED`.
 - `remote('web', { as: 'the web', public: true, redirects: 5 })`: the open web, in place of `url`. `web.get(address, 'bytes' | 'text', { at: 'posting' })` reads the whole address the field named, a top field of the command, else `DECLARATION`: https on port 443 at a public address, checked again at each of at most `redirects` redirects, else `URL_NOT_ALLOWED` at the field. No `auth`, no `post`: neither compiles, nor anything on `Remote` alone. A message quotes an address a redirect led on to.
 - `envUrl('TRACKER_URL', fallback, ['staging.tracker.example.com'])`: the variable may name only the host of the fallback or a listed one, else `URL_NOT_ALLOWED`. No proxy of the environment is used. Under the test kit a fake receives the token `adx-kit-token`, never the one of the variable.

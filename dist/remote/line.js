@@ -241,11 +241,12 @@ export class Line {
 }
 // The tool's name and version, in the product form RFC 9110 section 10.1.5 gives `user-agent`.
 // The start checks refuse a name or a version outside its form (decision 90); a call of the
-// kit's invoke() skips them, so the version is refused here too, where the header is built.
+// kit's invoke() skips them, so both are refused here too, where the header is built of them.
 function agentOf({ name, version }) {
-    const wrong = nameIssue('version', version);
-    if (wrong !== undefined)
-        throw refusedWith([wrong], UNKNOWN_STATE);
+    const wrong = [nameIssue('tool', name), nameIssue('version', version)].filter(issue => issue !== undefined);
+    const [first, ...more] = wrong;
+    if (first !== undefined)
+        throw refusedWith([first, ...more], UNKNOWN_STATE);
     return `${name}/${version}`;
 }
 /** @throws a bug refusal, DECLARATION, for a remote used while no call of its tool runs */

@@ -1112,6 +1112,9 @@ test('a get of a public remote with an answer, a field or an address of another 
   }
   const five = await postingOf(`${JOBS}/1`, {}, 'five');
   assert.match(messageOf(five), /got a string, "text" and a number$/);
+  // no field, or an empty one, is the missing field the message names, before any field is read
+  const bare = await postingOf(`${JOBS}/1`, {}, 'bare');
+  assert.match(messageOf(bare), /and \{ at \} with a field, and got a string, "text" and ""$/);
   // typeof calls null and an array an object; the message names each as it is
   const odd = await $try(() => fetched(board, null, ['text'], { at: null }));
   const issues: readonly Issue[] = odd.error instanceof Refused ? odd.error.issues : [];
@@ -1183,8 +1186,13 @@ test('a redirect of a fake leads on whatever the case of its location', async ()
 type Sent = { url: string; headers: Readonly<Record<string, string>> };
 
 /** The answer of `pages page` on the address, its requests sent through `send`. */
-async function scripted(version: string, address: string, send: (request: Sent) => unknown) {
-  const site = remote('site', { as: 'the web', public: true });
+async function scripted(
+  version: string,
+  address: string,
+  send: (request: Sent) => unknown,
+  seconds = 30,
+) {
+  const site = remote('site', { as: 'the web', public: true, seconds });
   const page = read({
     does: 'reads a page',
     input: z.object({ address: z.string() }),
@@ -1265,19 +1273,45 @@ test('every request names the tool and its version in user-agent, the product fo
   assert.deepEqual(heardAgents, ['pages/2.1.0-rc.1', 'pages/2.1.0-rc.1']);
 });
 
-test('a version that skipped the start checks is refused where user-agent is built', async () => {
+test('a name or a version that skipped the start checks is refused where user-agent is built', async () => {
   // invoke() of the kit runs one command without the start checks of a call
-  const ledger = remote('ledger', { as: 'the ledger', url: 'https://ledger.example.com' });
-  const look = read({
-    does: 'reads the ledger',
-    run: async () => ({ value: await ledger.get(['x'], z.unknown()) }),
-  });
-  tool({ name: 'loose', version: '1.0 beta', does: 'x', remotes: [ledger], commands: { look } });
-  const asked: string[] = [];
-  const fakes = [heard(fake(ledger, { 'GET /x': 1 }), route => asked.push(route))];
-  const answer = await look.invoke({}, { fakes });
-  assert.deepEqual([answer.kind, codesOf(answer), asked], ['bug', ['DECLARATION'], []]);
-  assert.match(messageOf(answer), /^the version "1\.0 beta" is no token of RFC 9110/);
+  const cases: [name: string, version: string, starts: string[]][] = [
+    ['loose', '1.0 beta', ['the version "1.0 beta" is no token of RFC 9110']],
+    ['Loose Tool', '1.0', ['the tool name "Loose Tool" is no name of']],
+    ['Loose Tool', '1.0 beta', ['the tool name "Loose Tool"', 'the version "1.0 beta"']],
+  ];
+  for (const [name, version, starts] of cases) {
+    const ledger = remote('ledger', { as: 'the ledger', url: 'https://ledger.example.com' });
+    const look = read({
+      does: 'reads the ledger',
+      run: async () => ({ value: await ledger.get(['x'], z.unknown()) }),
+    });
+    tool({ name, version, does: 'x', remotes: [ledger], commands: { look } });
+    const asked: string[] = [];
+    const fakes = [heard(fake(ledger, { 'GET /x': 1 }), route => asked.push(route))];
+    const answer = await look.invoke({}, { fakes });
+    const codes = starts.map(() => 'DECLARATION');
+    assert.deepEqual([answer.kind, codesOf(answer), asked], ['bug', codes, []], name);
+    const messages = answer.issues?.map(issue => issue.message) ?? [];
+    for (const [at, start] of starts.entries()) {
+      assert.ok(messages[at]?.startsWith(start), `${name}: ${messages[at]}`);
+    }
+  }
+});
+
+test('each hop gets the seconds left of its try as its timeout, the first hop all of them', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 0 });
+  const timeouts: number[] = [];
+  const leadsOn = { status: 302, headers: { location: '/2' }, body: { bytes: new Uint8Array() } };
+  const page = { status: 200, headers: {}, body: { text: 'end' } };
+  const send = (request: Sent & { timeout: number }) => {
+    timeouts.push(request.timeout);
+    // three of the seven seconds pass at the first hop
+    t.mock.timers.tick(3_000);
+    return of(request.url.endsWith('/1') ? leadsOn : page);
+  };
+  const answer = await scripted('1.0.0', `${JOBS}/1`, send as (request: Sent) => unknown, 7);
+  assert.deepEqual([answer.result, timeouts], [{ text: 'end' }, [7_000, 4_000]]);
 });
 
 test('an answer in an encoding adx does not read is REMOTE_REFUSED, its name quoted, and not tried again', async t => {

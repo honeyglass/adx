@@ -21,8 +21,16 @@ type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
 type On = { readonly [status: number]: unknown };
 type Limits = { seconds?: number; bytes?: number };
-type AtServer = { as: string; url: string; auth?: Auth } & Limits;
-type Open = { as: string; public: true; redirects?: number } & Limits;
+// Each form refuses the other's keys, from an object that is no literal too, where TypeScript
+// checks no excess key; the same pattern as UseGiven of proto/adx/index.d.ts.
+type AtServer = {
+  as: string;
+  url: string;
+  auth?: Auth;
+  public?: never;
+  redirects?: never;
+} & Limits;
+type Open = { as: string; public: true; redirects?: number; url?: never; auth?: never } & Limits;
 
 export function remote(name: string, at: AtServer): Remote<false>;
 export function remote(name: string, at: Open): Remote<true>;

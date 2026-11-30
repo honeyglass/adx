@@ -186,7 +186,9 @@ test('a version that is no token of RFC 9110 is a DECLARATION error, as user-age
       `the version ${JSON.stringify(version)} is no token of RFC 9110: letters, digits and !#$%&'*+-.^_\`|~`,
     );
   }
-  for (const version of ['1.0.0', '2.1.0-rc.1', '1.0.0+build.5']) {
+  // and every sign of a token, one at a time
+  const signs = [..."!#$%&'*+-.^_`|~"].map(sign => `1.0${sign}1`);
+  for (const version of ['1.0.0', '2.1.0-rc.1', '1.0.0+build.5', ...signs]) {
     assert.equal((await answerOf(made(version), 'greet')).exit, 0, version);
   }
 });
