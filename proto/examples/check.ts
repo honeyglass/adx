@@ -1,6 +1,21 @@
-// Guide, "Input that has parts": a part only the handler can check, and a step to schema.
+// Guide, "Input that has parts": a part only the handler can check, a shape it names with as, and a
+// step to schema; "Refusing bad input with a hint": a hint that carries a field of the refused call.
 import { z } from 'zod';
-import { check, effect, envDir, fresh, id, root, schema, tool } from '@honeyglass/adx';
+import {
+  check,
+  code,
+  effect,
+  envDir,
+  fresh,
+  hint,
+  id,
+  needs,
+  read,
+  root,
+  schema,
+  tool,
+} from '@honeyglass/adx';
+import type { Source } from '@honeyglass/adx';
 
 const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
 
@@ -24,6 +39,25 @@ const Friend = z.object({
   kind: z.enum(['colleague', 'relative']).describe('how you know the friend'),
 });
 
+// The friends of one kind, so a call that names the kind lists only those.
+const friendsOf: Source<{ kind: z.output<typeof Friend>['kind'] }> = async ({ kind }) => {
+  if (kind === undefined) return needs('kind');
+  const friends = await Promise.all(
+    (await friendNames()).map(name => friendFile(name).json(LIMIT, Friend)),
+  );
+  return friends.filter(f => f.kind === kind).map(f => ({ value: f.name }));
+};
+
+// What a card to a friend says, by the kind of friend: a colleague gets a short one.
+const CARD = {
+  colleague: z.object({ text: z.string().max(80).describe('what the card says') }),
+  relative: z.object({ text: z.string().max(400).describe('what the card says') }),
+};
+// The card the tool lists: it shows every kind, up to the longest text.
+const Card = z.object({
+  text: z.string().max(400).describe('what the card says, at most 80 characters to a colleague'),
+});
+
 const describe = effect({
   does: 'says more about a friend',
   input: z.object({
@@ -43,6 +77,51 @@ const describe = effect({
   },
 });
 
+const card = effect({
+  does: 'writes a card to a friend',
+  input: z.object({
+    name: id().describe("the friend's short name"),
+    card: z.unknown().describe('the card, as long as the kind of the friend allows'),
+  }),
+  example: { name: 'ada', card: { text: 'Happy birthday!' } },
+  values: { name: friendChoices },
+  plan: async ({ name, card }, { files, refuse }) => {
+    const friend = await friendFile(name).json(LIMIT, Friend);
+    const said = check(CARD[friend.kind], card, ['card'], { as: Card });
+    if (said.issues !== null) return refuse(...said.issues);
+    const cardFile = home.file(`cards/${name}.txt`, { at: 'name', as: 'card' });
+    return files.write(cardFile, `${said.data.text}\n`);
+  },
+});
+
+const show = read({
+  does: 'shows one friend of a kind',
+  input: z.object({
+    kind: Friend.shape.kind,
+    name: id().describe("the friend's short name"),
+  }),
+  example: { kind: 'colleague', name: 'ada' },
+  values: { name: friendsOf },
+  run: ({ name }) => friendFile(name).json(LIMIT, Friend),
+});
+
+const wrongKind = code('WRONG_KIND', 'fix', 'Greet a friend of the kind you name');
+
+const greet = read({
+  does: 'greets a friend as a colleague or as a relative',
+  input: z.object({
+    kind: Friend.shape.kind,
+    name: id().describe("the friend's short name"),
+  }),
+  example: { kind: 'colleague', name: 'ada' },
+  values: { name: friendChoices },
+  run: async ({ kind, name }, { refuse }) => {
+    const friend = await friendFile(name).json(LIMIT, Friend);
+    if (friend.kind !== kind) return refuse(wrongKind.at('name', `${name} is a ${friend.kind}`));
+    return { greeting: kind === 'colleague' ? `Hi ${name}!` : `Dear ${name}!` };
+  },
+});
+
 const add = effect({
   does: 'remembers a friend',
   input: Friend,
@@ -57,9 +136,13 @@ export const hello = tool({
   version: '0.1.0',
   does: 'greets people',
   roots: [home],
-  shapes: { colleague: Colleague, relative: Relative },
-  commands: { friends: { add, describe } },
+  shapes: { colleague: Colleague, relative: Relative, card: Card },
+  commands: { friends: { add, card, describe, greet, show } },
+  hints: [
+    // the friends of the kind the refused call named
+    hint(wrongKind, () => show.step().carry('kind').lists('name')),
+  ],
 });
 
-export { Colleague }; // for check.types.ts
+export { Colleague, show, wrongKind }; // for check.types.ts
 if (import.meta.main) await hello.main();

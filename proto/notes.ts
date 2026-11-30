@@ -1,6 +1,17 @@
-// Guide, "Files the call names".
+// Guide, "Files the call names", and "Reading the open web" for clip.
 import { z } from 'zod';
-import { cwd, effect, envDir, inFile, multiline, outFile, read, root, tool } from '@honeyglass/adx';
+import {
+  cwd,
+  effect,
+  envDir,
+  inFile,
+  multiline,
+  outFile,
+  read,
+  remote,
+  root,
+  tool,
+} from '@honeyglass/adx';
 
 const home = root('home', envDir('NOTES_HOME', '~/notes'), { does: 'holds the notes' });
 
@@ -84,6 +95,27 @@ const take = effect({
   plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
 });
 
+// The open web: any page the person names, read only, never sent to.
+const web = remote('web', {
+  as: 'the web',
+  public: true,
+  redirects: 3,
+  seconds: 20,
+  bytes: LIMIT,
+});
+
+// A page the person names, stored as a note.
+const clip = effect({
+  does: 'stores a page the person names as a note',
+  input: z.object({
+    url: z.string().describe('the page, such as https://jobs.example.com/1'),
+    file: outFile(home, { as: 'note' }).describe('where the note goes'),
+  }),
+  example: { url: 'https://jobs.example.com/1', file: 'jobs/1.md' },
+  plan: async ({ url, file }, { files }) =>
+    files.write(file, await web.get(url, 'text', { at: 'url' })),
+});
+
 // Reading a file the call names. A note can be long, so the answer has a schema.
 const show = read({
   does: 'shows one note',
@@ -101,7 +133,8 @@ export const notes = tool({
   version: '0.2.0',
   does: 'keeps Markdown notes in a folder',
   roots: [home, here, named],
-  commands: { add, 'add-indexed': addIndexed, append, show, take },
+  remotes: [web],
+  commands: { add, 'add-indexed': addIndexed, append, clip, show, take },
 });
 
 if (import.meta.main) await notes.main();

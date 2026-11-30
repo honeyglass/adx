@@ -1,14 +1,18 @@
 import { z } from 'zod';
-import { id, keyOf, needs } from '@honeyglass/adx';
+import { code, id, keyOf, needs } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
 import { api, effect, Named } from '../core/tracker.ts';
 import { tickets } from './list.ts';
 import { show } from './show.ts';
 import { Ticket } from './ticket.schema.ts';
 
-const teams: Source<{ project: string }> = async ({ project }) => {
+const archived = code('PROJECT_ARCHIVED', 'ask', 'Ask an admin to restore the project');
+
+// The server answers 410 for an archived project, which has no teams to list.
+const teams: Source<{ project: string }> = async ({ project }, { refuse }) => {
   if (project === undefined) return needs('project');
-  const all = await api.get(['projects', project, 'teams'], Named);
+  const all = await api.get(['projects', project, 'teams'], Named, { on: { 410: undefined } });
+  if (all === undefined) return refuse(archived.at('project', `${project} is archived`));
   return all.map(t => ({ value: t.name, does: t.description }));
 };
 

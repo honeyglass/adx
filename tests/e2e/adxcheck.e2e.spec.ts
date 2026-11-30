@@ -97,7 +97,7 @@ test('report prints one line per rule of the tracker, and no request reaches a l
       'All or nothing           not probed   no probe makes a write fail halfway',
       'Exit codes 0, 1, 2       not probed   31 calls reached "tracker", which no fake stands for, so their exit codes show nothing',
       'Plan before the file     not probed   no probe compares a plan with the file it writes',
-      'Hints that run           not probed   12 calls reached "tracker", which no fake stands for; TICKET_NOT_FOUND, STILL_OPEN, USER_INACTIVE were never raised; 3 calls reached "tracker", which no fake stands for',
+      'Hints that run           not probed   12 calls reached "tracker", which no fake stands for; TICKET_NOT_FOUND, STILL_OPEN, PROJECT_ARCHIVED, USER_INACTIVE were never raised; 3 calls reached "tracker", which no fake stands for',
       'Options that list        not probed   6 calls reached "tracker", which no fake stands for',
       'Next steps               met',
       'Nothing passes silently  met',

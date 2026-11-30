@@ -272,11 +272,11 @@ values: { lang: languageChoices },
 
 The keys of `values` are fields of the input. `values: { lnag: languageChoices }` does not compile. A source gets the input of the call, as far as it is known, so a list can depend on another field. The [tracker](#wrapping-a-remote-api) shows that.
 
-A source may refuse the call with the issues that keep it from listing. It gets `refuse` as its second argument, as a handler does, and returns `refuse(...issues)`. adx answers that refusal as the refusal of the call, for the option given alone and for a value it checks, of the kind of its first issue. oriko, a CV tool, lists the blocks of the CV a call names, and refuses with what keeps that CV from being read, such as `NO_CV`:
+A source may refuse the call with the issues that keep it from listing. It gets `refuse` as its second argument, as a handler does, and returns `refuse(...issues)`. adx answers that refusal as the refusal of the call, for the option given alone and for a value it checks, of the kind of its first issue. The teams of `tracker` belong to the project a call names, and their source refuses with what keeps that project from listing them, such as `PROJECT_ARCHIVED`:
 
 ```ts
-const master = await checked(cv, profile);
-if (Array.isArray(master)) return refuse(...master);
+const all = await api.get(['projects', project, 'teams'], Named, { on: { 410: undefined } });
+if (all === undefined) return refuse(archived.at('project', `${project} is archived`));
 ```
 
 Such an issue at the field whose source refused names no call that lists that field, since that call would refuse again.
@@ -1079,20 +1079,21 @@ The label you gave `act.send`, "the new ticket", is how `state` names the reques
 
 **What a request sends and reads.** Every request of every remote sends `user-agent: <name>/<version>` of your tool, such as `user-agent: tracker/1.2.0`, since many servers refuse a request without one. adx reads an answer with no encoding, `identity`, gzip, deflate or br, the name in any case. Any other encoding, a list of several too, is `REMOTE_REFUSED` before adx reads the body: the bytes would not be the answer.
 
-**Reading the open web.** Some tools read a page the person names, such as a job posting at any address. A remote with `public: true` in place of `url` stands for the open web. oriko's `read` loads its posting through one, in `read/sources.ts`:
+**Reading the open web.** Some tools read a page the person names, such as a job posting at any address. A remote with `public: true` in place of `url` stands for the open web. `notes clip` stores such a page as a note, and loads it through one:
 
 ```ts
-export const web = remote('web', {
+const web = remote('web', {
   as: 'the web',
   public: true,
-  redirects: READ_LIMITS.redirects,
-  seconds: READ_LIMITS.downloadSeconds,
-  bytes: 10_000_000,
+  redirects: 3,
+  seconds: 20,
+  bytes: LIMIT,
 });
 ```
 
 ```ts
-const download = (input: Input) => web.get(input.source, 'bytes', { at: input.role });
+plan: async ({ url, file }, { files }) =>
+  files.write(file, await web.get(url, 'text', { at: 'url' })),
 ```
 
 - `get` takes the whole address a field of the call named, and `'bytes'` or `'text'`. The text must be UTF-8, else the read is refused with `REMOTE_REFUSED`.
@@ -1205,23 +1206,23 @@ The tool takes the list as `hints`, beside `next`.
 - The function gets nothing, so adx calls it at startup. A hint for a command the tool does not list is a `DECLARATION` error, and so is a second hint for one code.
 - A step from `tell` does not compile here: the `command` of an issue is a command.
 
-The command that helps often needs to know what the refused call worked on. oriko, a CV tool, refuses an unknown block with one code from `core/`, and the command that helps lists the blocks of the CV that call named. The step takes the CV and the profile from the refused call, with `.carry`, and names `--block` without a value, with `.lists`:
+The command that helps often needs to know what the refused call worked on. `hello friends greet` greets a friend as a colleague or as a relative, and refuses a friend of the other kind with `WRONG_KIND`. The command that helps lists the friends of the kind that call named. The step takes the kind from the refused call, with `.carry`, and names `--name` without a value, with `.lists`:
 
 ```ts
-hint(unknownBlock, () => show.step().carry('cv', 'profile').lists('block')),
+hint(wrongKind, () => show.step().carry('kind').lists('name')),
 ```
 
-- `.carry` takes fields of the target command: `.carry('cvs')` does not compile.
+- `.carry` takes fields of the target command: `.carry('kinds')` does not compile.
 - adx takes the value of the field of the same name from the refused call only when the target command would accept it in a real call. When adx cannot check that, the value stays out.
-- The value must pass the schema of the target command. A call with `--cv jane` answers `oriko show --cv jane --block`.
-- Where the field has a source in the target command, the value must also stand in its list. `oriko profile set --profile initech` names a new profile, which `show` does not list, so its hint leaves `--profile` out.
+- The value must pass the schema of the target command. A call with `--kind colleague` answers `hello friends show --kind colleague --name`.
+- Where the field has a source in the target command, the value must also stand in its list.
 - Where that source is `fresh`, a name that is already taken stays out, since the target command would refuse it without `--replace`. A free name is taken over.
-- adx checks the values it carries together, as one call of the target command, in the order of its fields. A value that waits for another field is checked once that field is taken, beside every value taken by then. A value that moves another out of its list stays out, and so does one with which the source of the field the step lists refuses a call it takes without the value. A listing that refuses also without the value, such as one whose source reads a remote, keeps no value out. `oriko profile set --cv erika --profile acme`, where acme is a profile of jane, answers `oriko show --cv erika --block`: the source of `--block` refuses erika with acme.
+- adx checks the values it carries together, as one call of the target command, in the order of its fields. A value that waits for another field is checked once that field is taken, beside every value taken by then. A value that moves another out of its list stays out, and so does one with which the source of the field the step lists refuses a call it takes without the value. A listing that refuses also without the value, such as one whose source reads a remote, keeps no value out.
 - A source that answers `needs(...)` cannot list its values yet, so the value stays out, unless a value taken after it gives the field it needs.
 - adx blocks every remote while it answers a refusal. A source that calls one sends no request, and the value stays out. So a refusal never sends a request.
 - Otherwise the field stays out of the command.
-- `.lists` names the option of one field without a value, so the call lists the values the field takes. It compiles only for a field that has a source in the `values` of the target command, as `block` has in `show`.
-- A field the step lists does not stand in its `needs`: the step lists the values, and the agent picks one. A step that gives the field a value cannot also list it, so `show.step({ block: 'x' }).lists('block')` does not compile. Neither does a step that names one field in `.needs` and in `.lists`, in either order.
+- `.lists` names the option of one field without a value, so the call lists the values the field takes. It compiles only for a field that has a source in the `values` of the target command, as `name` has in `friends show`.
+- A field the step lists does not stand in its `needs`: the step lists the values, and the agent picks one. A step that gives the field a value cannot also list it, so `show.step({ name: 'ada' }).lists('name')` does not compile. Neither does a step that names one field in `.needs` and in `.lists`, in either order.
 - A global field cannot be listed with `.lists`: its source stands in `global`, not in the `values` of the command.
 
 ### A checker over a codebase
@@ -1451,7 +1452,7 @@ plan: async (note, { files }) => {
 The table of `notes` lists both commands. `add` is a command, so it cannot be a group as well: the second command is one word, `add-indexed`. A key with a dash stands in quotes:
 
 ```ts
-commands: { add, 'add-indexed': addIndexed, append, show, take },
+commands: { add, 'add-indexed': addIndexed, append, clip, show, take },
 ```
 
 adx writes every file whole beside its place, then renames them one after another. A crash or a full disk never leaves half a note. Two renames are not one atomic step, so if a later rename fails, `state` names the files already moved:
@@ -1711,15 +1712,14 @@ $ hello friends describe --name ada --json '{"about":{"team":7}}' | jq -c '.issu
 - The tool lists `colleague` and `relative` in `shapes`, so the command of the issue shows the shape. For a shape the tool does not list, the command shows the input of the command that ran.
 - `check` refuses nothing. The handler returns `refuse(...)`, and one `refuse` takes the issues of several checks.
 
-A checked shape the tool does not list can name a listed one, with a fourth argument. oriko checks an item against the shape the kind of its block takes. The tool lists no shape per kind, but it lists `item`, which shows all of them:
+A checked shape the tool does not list can name a listed one, with a fourth argument. `friends card` checks a card against the shape the kind of the friend takes: a colleague gets 80 characters, a relative 400. The tool lists no card per kind, but it lists `card`, which shows both:
 
 ```ts
-export const itemOf = (block: Block, value: unknown) =>
-  check(ITEM[block.kind], value, ['value'], { as: Item });
+const said = check(CARD[friend.kind], card, ['card'], { as: Card });
 ```
 
 - `as` takes a shape the tool lists in `shapes`, the value itself and not its name.
-- The command of every issue then shows that shape: here `oriko schema item`.
+- The command of every issue then shows that shape: here `hello schema card`.
 - `as` changes the command only. The value is still checked against the first argument.
 
 **A step to `schema`.** A step comes from a command, and `schema` is adx's own command. `schema.step(name)` is the step to it. `friends add` first names the shape the next call takes, and then that call:
@@ -2005,7 +2005,7 @@ Errors with a hint       not probed   no probe judges whether a hint says what t
 All or nothing           not probed   no probe makes a write fail halfway
 Exit codes 0, 1, 2       not probed   31 calls reached "tracker", which no fake stands for, so their exit codes show nothing
 Plan before the file     not probed   no probe compares a plan with the file it writes
-Hints that run           not probed   12 calls reached "tracker", which no fake stands for; TICKET_NOT_FOUND, STILL_OPEN, USER_INACTIVE were never raised; 3 calls reached "tracker", which no fake stands for
+Hints that run           not probed   12 calls reached "tracker", which no fake stands for; TICKET_NOT_FOUND, STILL_OPEN, PROJECT_ARCHIVED, USER_INACTIVE were never raised; 3 calls reached "tracker", which no fake stands for
 Options that list        not probed   6 calls reached "tracker", which no fake stands for
 Next steps               met
 Nothing passes silently  met

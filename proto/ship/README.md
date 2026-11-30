@@ -329,8 +329,8 @@ because a feature imports no other feature. Such steps stand in `cli/next.ts`, t
 
 ```ts
 export const next = [
-  // releases/ to env/: after a promotion, the environments show what is live where
-  after(promote, () => [envs.step()]),
+  // releases/ to env/: after a promotion or a rollback, the environments show what is live where
+  after([promote, rollback], () => [envs.step()]),
   // env/ to releases/: a changed variable takes effect with the next promotion
   after(set, (_, { env }) => [promote.step({ env })]),
 ];

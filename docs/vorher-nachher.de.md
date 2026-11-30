@@ -856,7 +856,7 @@ commands: {
 ```
 
 ```ts
-commands: { add, 'add-indexed': addIndexed, append, show, take },
+commands: { add, 'add-indexed': addIndexed, append, clip, show, take },
 ```
 
 ## 37. `global()` deklariert die globale Eingabe
@@ -1168,19 +1168,19 @@ Die Funktion eines `hint` bekommt nichts, damit adx sie beim Start aufrufen kann
 Vorher:
 
 ```console
-$ oriko block remove --cv jane --json '{"id":"nobody"}' | jq -r '.issues[0].command'
-oriko show
+$ hello friends greet --kind colleague --name bob | jq -r '.issues[0].command'
+hello friends show
 ```
 
 Nachher:
 
 ```ts
-hint(unknownBlock, () => show.step().carry('cv', 'profile').lists('block')),
+hint(wrongKind, () => show.step().carry('kind').lists('name')),
 ```
 
 ```console
-$ oriko block remove --cv jane --json '{"id":"nobody"}' | jq -r '.issues[0].command'
-oriko show --cv jane --block
+$ hello friends greet --kind colleague --name bob | jq -r '.issues[0].command'
+hello friends show --kind colleague --name
 ```
 
 ## 50. `after` nimmt auch eine Liste von Befehlen
@@ -1190,19 +1190,19 @@ oriko show --cv jane --block
 Vorher:
 
 ```ts
-after(block.add, fitted),
-after(block.move, fitted),
+after(promote, live),
+after(rollback, live),
 ```
 
 Nachher:
 
 ```ts
-after([block.add, block.move], (out, { cv }) => (out.fits ? [build.step({ cv })] : []));
+after([promote, rollback], () => [envs.step()]),
 ```
 
 ```ts
-// @ts-expect-error init answers no fits, so the function does not fit every command
-after([block.add, init], out => (out.fits ? [build.step()] : []));
+// @ts-expect-error create takes no env, so the function does not fit every command
+after([promote, create], (_, { env }) => [rollback.step({ env })]);
 ```
 
 ## 51. Ein `files.write` mit denselben Bytes schreibt nichts

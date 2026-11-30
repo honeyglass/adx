@@ -259,7 +259,7 @@ if (said.issues !== null) return refuse(...said.issues);
 ```
 
 ```ts
-check(ITEM[block.kind], value, ['value'], { as: Item });
+check(CARD[friend.kind], card, ['card'], { as: Card });
 ```
 
 Layers: the arguments, the schema, each value against its list, `check`, the handler.
@@ -276,8 +276,8 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 - When nothing follows, `next` returns no step.
 - `after(command, fn)` in the `next` of the tool: steps after a command that lead to a command of another folder. `fn` gets what `next` gets. A list of commands in place of one gives each the same steps, and `fn` must fit every one of them.
 - `hint(code, fn)` in the `hints` of the tool: the command for every issue of a code, when it lies in another folder. `fn` gets nothing and answers one step to a command. A `.command(step)` at the issue wins.
-- `.carry('cv')` on a step: adx takes that field from the refused call only when the target command would accept the value in a real call: it passes the schema, it stands in the list of the field's source, and with `fresh` the name is not taken. adx checks the carried values together, as one call, in the order of the fields; a value that waits for another field is checked once that field is taken. A value that moves another out of its list stays out, and so does one with which the source of the listed field refuses a call it takes without the value. When adx cannot check that, the field stays out: a source that answers `needs`, or one that calls a remote. adx blocks every remote while it answers a refusal, so a refusal never sends a request.
-- `.lists('block')` on a step: the step names the option without a value, so the call lists its values. Only for a field with a source in the `values` of the target command, so not for a global field, and not for a field the step gave a value. The field stays out of `needs`, and `.needs` and `.lists` of one field do not compile.
+- `.carry('kind')` on a step: adx takes that field from the refused call only when the target command would accept the value in a real call: it passes the schema, it stands in the list of the field's source, and with `fresh` the name is not taken. adx checks the carried values together, as one call, in the order of the fields; a value that waits for another field is checked once that field is taken. A value that moves another out of its list stays out, and so does one with which the source of the listed field refuses a call it takes without the value. When adx cannot check that, the field stays out: a source that answers `needs`, or one that calls a remote. adx blocks every remote while it answers a refusal, so a refusal never sends a request.
+- `.lists('name')` on a step: the step names the option without a value, so the call lists its values. Only for a field with a source in the `values` of the target command, so not for a global field, and not for a field the step gave a value. The field stays out of `needs`, and `.needs` and `.lists` of one field do not compile.
 
 ```ts
 next: [after(whoami, () => [tickets.step()])],
@@ -288,7 +288,7 @@ hint(frozen, () => envs.step()),
 ```
 
 ```ts
-hint(unknownBlock, () => show.step().carry('cv', 'profile').lists('block')),
+hint(wrongKind, () => show.step().carry('kind').lists('name')),
 ```
 
 ```ts

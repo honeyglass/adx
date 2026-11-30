@@ -1,7 +1,7 @@
 // What must not compile in check.ts. The typecheck reads this file, and nothing runs it.
 import { z } from 'zod';
-import { check, effect, schema } from '@honeyglass/adx';
-import { Colleague } from './check.ts';
+import { check, effect, hint, schema } from '@honeyglass/adx';
+import { Colleague, show, wrongKind } from './check.ts';
 
 // ---- what must NOT compile ----
 effect({
@@ -28,3 +28,7 @@ check(Colleague, {}, []);
 check(Colleague, {}, ['about'], { as: 'colleague' });
 // @ts-expect-error a step to schema names the shape or the command to show
 schema.step();
+// @ts-expect-error show has no field kinds
+hint(wrongKind, () => show.step().carry('kinds'));
+// @ts-expect-error a step that gives name a value cannot also list it
+hint(wrongKind, () => show.step({ name: 'ada' }).lists('name'));

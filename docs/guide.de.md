@@ -272,11 +272,11 @@ values: { lang: languageChoices },
 
 Die Schlüssel von `values` sind Felder der Eingabe. `values: { lnag: languageChoices }` kompiliert nicht. Eine Quelle bekommt die Eingabe des Aufrufs, soweit sie bekannt ist. So kann eine Liste von einem anderen Feld abhängen. Der [Tracker](#eine-remote-api-einbinden) zeigt das.
 
-Eine Quelle darf den Aufruf mit den Problemen ablehnen, die sie am Listen hindern. Sie bekommt `refuse` als zweites Argument, wie ein Handler, und gibt `refuse(...issues)` zurück. adx beantwortet diese Ablehnung als Ablehnung des Aufrufs, für die Option ohne Wert und für einen Wert, den es prüft, mit der Art ihres ersten Problems. oriko, ein CV-Tool, listet die Blöcke des CVs, den ein Aufruf nennt, und lehnt mit dem ab, was das Lesen dieses CVs verhindert, etwa `NO_CV`:
+Eine Quelle darf den Aufruf mit den Problemen ablehnen, die sie am Listen hindern. Sie bekommt `refuse` als zweites Argument, wie ein Handler, und gibt `refuse(...issues)` zurück. adx beantwortet diese Ablehnung als Ablehnung des Aufrufs, für die Option ohne Wert und für einen Wert, den es prüft, mit der Art ihres ersten Problems. Die Teams von `tracker` gehören zu dem Projekt, das ein Aufruf nennt, und ihre Quelle lehnt mit dem ab, was das Listen für dieses Projekt verhindert, etwa `PROJECT_ARCHIVED`:
 
 ```ts
-const master = await checked(cv, profile);
-if (Array.isArray(master)) return refuse(...master);
+const all = await api.get(['projects', project, 'teams'], Named, { on: { 410: undefined } });
+if (all === undefined) return refuse(archived.at('project', `${project} is archived`));
 ```
 
 Ein solches Problem am Feld, dessen Quelle abgelehnt hat, nennt keinen Aufruf, der dieses Feld listet, denn dieser Aufruf würde wieder ablehnen.
@@ -1079,20 +1079,21 @@ Mit dem Label, das du `act.send` gegeben hast, "the new ticket", benennt `state`
 
 **Was eine Anfrage sendet und liest.** Jede Anfrage jedes Remotes sendet `user-agent: <name>/<version>` deines Tools, etwa `user-agent: tracker/1.2.0`, denn viele Server lehnen eine Anfrage ohne ab. adx liest eine Antwort ohne Kodierung, mit `identity`, gzip, deflate oder br, den Namen in jeder Schreibweise. Jede andere Kodierung, auch eine Liste mehrerer, ist `REMOTE_REFUSED`, bevor adx den Body liest: Die Bytes wären nicht die Antwort.
 
-**Das offene Web lesen.** Manche Tools lesen eine Seite, die die Person nennt, etwa eine Stellenanzeige an beliebiger Adresse. Ein Remote mit `public: true` an Stelle von `url` steht für das offene Web. orikos `read` lädt seine Anzeige über einen, in `read/sources.ts`:
+**Das offene Web lesen.** Manche Tools lesen eine Seite, die die Person nennt, etwa eine Stellenanzeige an beliebiger Adresse. Ein Remote mit `public: true` an Stelle von `url` steht für das offene Web. `notes clip` speichert eine solche Seite als Notiz und lädt sie über einen:
 
 ```ts
-export const web = remote('web', {
+const web = remote('web', {
   as: 'the web',
   public: true,
-  redirects: READ_LIMITS.redirects,
-  seconds: READ_LIMITS.downloadSeconds,
-  bytes: 10_000_000,
+  redirects: 3,
+  seconds: 20,
+  bytes: LIMIT,
 });
 ```
 
 ```ts
-const download = (input: Input) => web.get(input.source, 'bytes', { at: input.role });
+plan: async ({ url, file }, { files }) =>
+  files.write(file, await web.get(url, 'text', { at: 'url' })),
 ```
 
 - `get` nimmt die ganze Adresse, die ein Feld des Aufrufs nannte, und `'bytes'` oder `'text'`. Der Text muss UTF-8 sein, sonst wird das Lesen mit `REMOTE_REFUSED` abgelehnt.
@@ -1205,23 +1206,23 @@ Das Tool nimmt die Liste als `hints`, neben `next`.
 - Die Funktion bekommt nichts, also ruft adx sie beim Start auf. Ein Hinweis für einen Befehl, den das Tool nicht listet, ist ein `DECLARATION`-Fehler, und ein zweiter Hinweis für einen Code auch.
 - Ein Schritt aus `tell` kompiliert hier nicht: Der `command` eines Problems ist ein Befehl.
 
-Der Befehl, der hilft, muss oft wissen, woran der abgelehnte Aufruf gearbeitet hat. oriko, ein CV-Tool, lehnt einen unbekannten Block mit einem Code aus `core/` ab, und der Befehl, der hilft, listet die Blöcke des CVs, den dieser Aufruf genannt hat. Der Schritt nimmt den CV und das Profil aus dem abgelehnten Aufruf, mit `.carry`, und nennt `--block` ohne Wert, mit `.lists`:
+Der Befehl, der hilft, muss oft wissen, woran der abgelehnte Aufruf gearbeitet hat. `hello friends greet` grüßt einen Freund als Kollegen oder als Verwandten und lehnt einen Freund der anderen Art mit `WRONG_KIND` ab. Der Befehl, der hilft, listet die Freunde der Art, die dieser Aufruf genannt hat. Der Schritt nimmt die Art aus dem abgelehnten Aufruf, mit `.carry`, und nennt `--name` ohne Wert, mit `.lists`:
 
 ```ts
-hint(unknownBlock, () => show.step().carry('cv', 'profile').lists('block')),
+hint(wrongKind, () => show.step().carry('kind').lists('name')),
 ```
 
-- `.carry` nimmt Felder des Zielbefehls: `.carry('cvs')` kompiliert nicht.
+- `.carry` nimmt Felder des Zielbefehls: `.carry('kinds')` kompiliert nicht.
 - adx nimmt den Wert des gleichnamigen Feldes aus dem abgelehnten Aufruf nur, wenn der Zielbefehl ihn in einem echten Aufruf annehmen würde. Kann adx das nicht prüfen, bleibt der Wert weg.
-- Der Wert muss das Schema des Zielbefehls erfüllen. Ein Aufruf mit `--cv jane` antwortet mit `oriko show --cv jane --block`.
-- Hat das Feld im Zielbefehl eine Quelle, muss der Wert auch in ihrer Liste stehen. `oriko profile set --profile initech` nennt ein neues Profil, das `show` nicht listet, also lässt sein Hinweis `--profile` weg.
+- Der Wert muss das Schema des Zielbefehls erfüllen. Ein Aufruf mit `--kind colleague` antwortet mit `hello friends show --kind colleague --name`.
+- Hat das Feld im Zielbefehl eine Quelle, muss der Wert auch in ihrer Liste stehen.
 - Ist diese Quelle `fresh`, bleibt ein Name weg, der schon vergeben ist, denn der Zielbefehl würde ihn ohne `--replace` ablehnen. Ein freier Name wird übernommen.
-- adx prüft die Werte, die es mitträgt, zusammen, als einen Aufruf des Zielbefehls, in der Reihenfolge seiner Felder. Ein Wert, der auf ein anderes Feld wartet, wird geprüft, sobald dieses Feld genommen ist, neben jedem bis dahin genommenen Wert. Ein Wert, der einen anderen aus dessen Liste schiebt, bleibt weg, und ebenso einer, mit dem die Quelle des Feldes, das der Schritt listet, einen Aufruf ablehnt, den sie ohne den Wert annimmt. Eine Auflistung, die auch ohne den Wert ablehnt, etwa eine, deren Quelle einen Remote liest, hält keinen Wert fern. `oriko profile set --cv erika --profile acme`, wo acme ein Profil von jane ist, antwortet mit `oriko show --cv erika --block`: Die Quelle von `--block` lehnt erika mit acme ab.
+- adx prüft die Werte, die es mitträgt, zusammen, als einen Aufruf des Zielbefehls, in der Reihenfolge seiner Felder. Ein Wert, der auf ein anderes Feld wartet, wird geprüft, sobald dieses Feld genommen ist, neben jedem bis dahin genommenen Wert. Ein Wert, der einen anderen aus dessen Liste schiebt, bleibt weg, und ebenso einer, mit dem die Quelle des Feldes, das der Schritt listet, einen Aufruf ablehnt, den sie ohne den Wert annimmt. Eine Auflistung, die auch ohne den Wert ablehnt, etwa eine, deren Quelle einen Remote liest, hält keinen Wert fern.
 - Eine Quelle, die `needs(...)` antwortet, kann ihre Werte noch nicht listen, also bleibt der Wert weg, außer ein danach genommener Wert gibt das Feld, das sie braucht.
 - adx sperrt jeden Remote, während es eine Ablehnung beantwortet. Eine Quelle, die einen aufruft, sendet keine Anfrage, und der Wert bleibt weg. So sendet eine Ablehnung nie eine Anfrage.
 - Sonst bleibt das Feld aus dem Befehl weg.
-- `.lists` nennt die Option eines Feldes ohne Wert, also listet der Aufruf die Werte, die das Feld nimmt. Es kompiliert nur für ein Feld, das in `values` des Zielbefehls eine Quelle hat, wie `block` in `show`.
-- Ein Feld, das der Schritt listet, steht nicht in seinem `needs`: Der Schritt listet die Werte, und der Agent wählt einen. Ein Schritt, der dem Feld einen Wert gibt, kann es nicht auch listen, also kompiliert `show.step({ block: 'x' }).lists('block')` nicht. Ebenso wenig ein Schritt, der ein Feld in `.needs` und in `.lists` nennt, in beiden Reihenfolgen.
+- `.lists` nennt die Option eines Feldes ohne Wert, also listet der Aufruf die Werte, die das Feld nimmt. Es kompiliert nur für ein Feld, das in `values` des Zielbefehls eine Quelle hat, wie `name` in `friends show`.
+- Ein Feld, das der Schritt listet, steht nicht in seinem `needs`: Der Schritt listet die Werte, und der Agent wählt einen. Ein Schritt, der dem Feld einen Wert gibt, kann es nicht auch listen, also kompiliert `show.step({ name: 'ada' }).lists('name')` nicht. Ebenso wenig ein Schritt, der ein Feld in `.needs` und in `.lists` nennt, in beiden Reihenfolgen.
 - Ein globales Feld lässt sich nicht mit `.lists` listen: Seine Quelle steht in `global`, nicht in `values` des Befehls.
 
 ### Ein Checker für eine Codebasis
@@ -1451,7 +1452,7 @@ plan: async (note, { files }) => {
 Die Tabelle von `notes` listet beide Befehle. `add` ist ein Befehl, also kann es nicht zugleich eine Gruppe sein: Der zweite Befehl ist ein Wort, `add-indexed`. Ein Schlüssel mit Bindestrich steht in Anführungszeichen:
 
 ```ts
-commands: { add, 'add-indexed': addIndexed, append, show, take },
+commands: { add, 'add-indexed': addIndexed, append, clip, show, take },
 ```
 
 adx schreibt jede Datei ganz neben ihren Platz und benennt sie dann nacheinander um. Ein Absturz oder eine volle Platte hinterlässt nie eine halbe Notiz. Zwei Umbenennungen sind kein atomarer Schritt. Scheitert eine spätere, nennt `state` die Dateien, die schon verschoben sind:
@@ -1711,15 +1712,14 @@ $ hello friends describe --name ada --json '{"about":{"team":7}}' | jq -c '.issu
 - Das Tool listet `colleague` und `relative` in `shapes`, also zeigt der Befehl des Problems das Shape. Bei einem Shape, das das Tool nicht listet, zeigt der Befehl die Eingabe des Befehls, der lief.
 - `check` lehnt nichts ab. Der Handler gibt `refuse(...)` zurück, und ein `refuse` nimmt die Probleme mehrerer Prüfungen.
 
-Ein geprüftes Shape, das das Tool nicht listet, kann ein gelistetes nennen, mit einem vierten Argument. oriko prüft einen Eintrag gegen das Shape, das die Art seines Blocks nimmt. Das Tool listet kein Shape pro Art, aber es listet `item`, das alle zeigt:
+Ein geprüftes Shape, das das Tool nicht listet, kann ein gelistetes nennen, mit einem vierten Argument. `friends card` prüft eine Karte gegen das Shape, das die Art des Freundes nimmt: Ein Kollege bekommt 80 Zeichen, ein Verwandter 400. Das Tool listet keine Karte pro Art, aber es listet `card`, das beide zeigt:
 
 ```ts
-export const itemOf = (block: Block, value: unknown) =>
-  check(ITEM[block.kind], value, ['value'], { as: Item });
+const said = check(CARD[friend.kind], card, ['card'], { as: Card });
 ```
 
 - `as` nimmt ein Shape, das das Tool in `shapes` listet, den Wert selbst und nicht seinen Namen.
-- Der Befehl jedes Problems zeigt dann dieses Shape: hier `oriko schema item`.
+- Der Befehl jedes Problems zeigt dann dieses Shape: hier `hello schema card`.
 - `as` ändert nur den Befehl. Der Wert wird weiter gegen das erste Argument geprüft.
 
 **Ein Schritt zu `schema`.** Ein Schritt kommt aus einem Befehl, und `schema` ist adx' eigener Befehl. `schema.step(name)` ist der Schritt dorthin. `friends add` nennt zuerst das Shape, das der nächste Aufruf nimmt, und dann diesen Aufruf:
@@ -2005,7 +2005,7 @@ Errors with a hint       not probed   no probe judges whether a hint says what t
 All or nothing           not probed   no probe makes a write fail halfway
 Exit codes 0, 1, 2       not probed   31 calls reached "tracker", which no fake stands for, so their exit codes show nothing
 Plan before the file     not probed   no probe compares a plan with the file it writes
-Hints that run           not probed   12 calls reached "tracker", which no fake stands for; TICKET_NOT_FOUND, STILL_OPEN, USER_INACTIVE were never raised; 3 calls reached "tracker", which no fake stands for
+Hints that run           not probed   12 calls reached "tracker", which no fake stands for; TICKET_NOT_FOUND, STILL_OPEN, PROJECT_ARCHIVED, USER_INACTIVE were never raised; 3 calls reached "tracker", which no fake stands for
 Options that list        not probed   6 calls reached "tracker", which no fake stands for
 Next steps               met
 Nothing passes silently  met
