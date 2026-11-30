@@ -349,7 +349,7 @@ test('a skill whose name has not the form Claude Code gives one is a DECLARATION
     const { exit, issues } = await answerOf(named(skill), 'greet');
     assert.deepEqual([exit, issues?.map(i => i.code)], [2, ['DECLARATION']], skill);
   }
-  for (const skill of ['oriko', '9-lives', 'a'.repeat(64)]) {
+  for (const skill of ['cookbook', '9-lives', 'a'.repeat(64)]) {
     assert.equal((await answerOf(named(skill), 'greet')).exit, 0, skill);
   }
 });

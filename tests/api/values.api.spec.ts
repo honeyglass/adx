@@ -486,34 +486,35 @@ test('a source that refuses while a refusal carries its field leaves the value o
   assert.deepEqual([bug.exit, bug.issues?.[0]?.code], [2, 'UNKNOWN_ERROR']);
 });
 
-// A CV tool: the profile acme belongs to the CV jane, so the blocks of erika with acme cannot be
-// listed, and the source of --block refuses the call with the issue that says why.
-const noCv = code('NO_CV', 'ask', 'Create a CV first');
-const mismatch = code('CV_MISMATCH', 'fix', 'Name the CV of the profile');
-const unknownBlock = code('UNKNOWN_BLOCK', 'fix', 'Pick a block the CV holds');
-const noBlocks = code('NO_BLOCKS', 'ask', 'Add a block to the CV first');
+// A cookbook tool: the menu brunch belongs to the book baking, so the recipes of grill with brunch
+// cannot be listed, and the source of --recipe refuses the call with the issue that says why.
+const noBook = code('NO_BOOK', 'ask', 'Create a book first');
+const mismatch = code('BOOK_MISMATCH', 'fix', 'Name the book of the menu');
+const unknownRecipe = code('UNKNOWN_RECIPE', 'fix', 'Pick a recipe the book holds');
+const noRecipes = code('NO_RECIPES', 'ask', 'Add a recipe to the book first');
 // One issue object, kept as an author may keep a constant, raised by a source and by a handler.
-const EMPTY = noBlocks.at('block', 'The CV holds no block');
+const EMPTY = noRecipes.at('recipe', 'The book holds no recipe');
 // A refusal of kind fix that holds an issue of kind ask, as its author wrote it.
 const unlisted = {
   kind: 'fix',
-  step: 'block',
-  reason: 'the blocks cannot be listed',
+  step: 'recipe',
+  reason: 'the recipes cannot be listed',
   next: 'fix the issues and call again',
   state: 'Nothing was changed.',
 } as const;
-const blocks: Source<{ cv: string; profile: string; block: string }> = (
-  { cv, profile },
+const recipes: Source<{ book: string; menu: string; recipe: string }> = (
+  { book, menu },
   { refuse },
 ) => {
-  if (cv === 'nobody') return refuse(noCv.at('cv', 'The data folder holds no CV'));
-  if (cv === 'blank') return refuse(EMPTY);
-  if (cv === 'thrown') throw refuse(noBlocks.at('block', 'The CV thrown holds no block'));
-  if (cv === 'held') throw new Refused(unlisted, [noCv.at('cv', 'The CV held is being moved')]);
-  if (profile === 'acme' && cv !== undefined && cv !== 'jane') {
-    return refuse(mismatch.at('cv', `acme is a profile of jane, not of ${cv}`));
+  if (book === 'nobody') return refuse(noBook.at('book', 'The data folder holds no book'));
+  if (book === 'blank') return refuse(EMPTY);
+  if (book === 'thrown') throw refuse(noRecipes.at('recipe', 'The book thrown holds no recipe'));
+  if (book === 'held')
+    throw new Refused(unlisted, [noBook.at('book', 'The book held is being moved')]);
+  if (menu === 'brunch' && book !== undefined && book !== 'baking') {
+    return refuse(mismatch.at('book', `brunch is a menu of baking, not of ${book}`));
   }
-  return [{ value: `${cv ?? 'jane'}-intro` }];
+  return [{ value: `${book ?? 'baking'}-intro` }];
 };
 // The cities of a trip depend on its country.
 const citiesOf: Source<{ country: string }> = ({ country }) => {
@@ -521,16 +522,16 @@ const citiesOf: Source<{ country: string }> = ({ country }) => {
   return country === 'uk' ? [{ value: 'london' }] : [{ value: 'london' }, { value: 'paris' }];
 };
 const outline = read({
-  does: 'shows a CV',
+  does: 'shows a book',
   input: z.object({
-    cv: z.string().optional(),
-    profile: z.string().optional(),
-    block: z.string().optional(),
+    book: z.string().optional(),
+    menu: z.string().optional(),
+    recipe: z.string().optional(),
   }),
   values: {
-    cv: () => ['erika', 'jane', 'nobody', 'blank', 'thrown', 'held'].map(value => ({ value })),
-    profile: () => [{ value: 'acme' }],
-    block: blocks,
+    book: () => ['grill', 'baking', 'nobody', 'blank', 'thrown', 'held'].map(value => ({ value })),
+    menu: () => [{ value: 'brunch' }],
+    recipe: recipes,
   },
   run: input => input,
 });
@@ -564,7 +565,7 @@ const board = read({
   run: input => input,
 });
 const closed = code('CLOSED', 'fix', 'Pick another city');
-const lost = code('LOST', 'fix', 'Pick another profile');
+const lost = code('LOST', 'fix', 'Pick another menu');
 const late = code('LATE', 'fix', 'Pick another milestone');
 const stay = read({
   does: 'stays in a city',
@@ -572,9 +573,9 @@ const stay = read({
   run: (_, { refuse }) => refuse(closed.at('city')),
 });
 const drop = read({
-  does: 'drops a profile',
-  input: z.object({ profile: z.string() }),
-  run: (_, { refuse }) => refuse(lost.at('profile')),
+  does: 'drops a menu',
+  input: z.object({ menu: z.string() }),
+  run: (_, { refuse }) => refuse(lost.at('menu')),
 });
 const ship = read({
   does: 'ships a project',
@@ -582,132 +583,132 @@ const ship = read({
   run: (_, { refuse }) => refuse(late.at('project')),
 });
 const pick = read({
-  does: 'picks a block',
-  input: z.object({ block: z.string() }),
-  values: { block: () => [{ value: 'jane-intro' }] },
+  does: 'picks a recipe',
+  input: z.object({ recipe: z.string() }),
+  values: { recipe: () => [{ value: 'baking-intro' }] },
   run: (_, { refuse }) => refuse(EMPTY),
 });
 const unknownCity = code('UNKNOWN_CITY', 'fix', 'Pick a city of the trip');
 const set = read({
-  does: 'sets a block',
+  does: 'sets a recipe',
   input: z.object({
-    cv: z.string(),
-    profile: z.string(),
+    book: z.string(),
+    menu: z.string(),
     city: z.string().optional(),
     country: z.string().optional(),
   }),
   run: ({ city }, { refuse }) =>
-    refuse(city === undefined ? unknownBlock.at('cv') : unknownCity.at('city')),
+    refuse(city === undefined ? unknownRecipe.at('book') : unknownCity.at('city')),
 });
-const cvTool = tool({
-  name: 'oriko',
+const bookTool = tool({
+  name: 'cookbook',
   version: '0.1.0',
-  does: 'keeps CVs',
+  does: 'keeps recipes',
   remotes: [api],
   commands: { show: outline, trip, set, tour, board, stay, drop, ship, pick },
   hints: [
-    hint(unknownBlock, () => outline.step().carry('cv', 'profile').lists('block')),
+    hint(unknownRecipe, () => outline.step().carry('book', 'menu').lists('recipe')),
     hint(unknownCity, () => trip.step().carry('city', 'country')),
     hint(closed, () => tour.step({ country: 'uk' }).carry('city')),
-    hint(lost, () => outline.step({ cv: 'nobody' }).carry('profile').lists('block')),
+    hint(lost, () => outline.step({ book: 'nobody' }).carry('menu').lists('recipe')),
     hint(late, () => board.step().carry('project').lists('milestone')),
   ],
 });
 
 test('a step carries the values that fit together, as one call of its command, and leaves out one that does not', async () => {
-  const commandOf = async (...argv: string[]) => (await issuesOf(cvTool, ...argv))?.[0]?.[2];
-  // the source of the listed field refuses erika with acme, so acme stays out
+  const commandOf = async (...argv: string[]) => (await issuesOf(bookTool, ...argv))?.[0]?.[2];
+  // the source of the listed field refuses grill with brunch, so brunch stays out
   assert.equal(
-    await commandOf('set', '--cv', 'erika', '--profile', 'acme'),
-    'oriko show --cv erika --block',
+    await commandOf('set', '--book', 'grill', '--menu', 'brunch'),
+    'cookbook show --book grill --recipe',
   );
   assert.equal(
-    await commandOf('set', '--cv', 'jane', '--profile', 'acme'),
-    'oriko show --cv jane --profile acme --block',
+    await commandOf('set', '--book', 'baking', '--menu', 'brunch'),
+    'cookbook show --book baking --menu brunch --recipe',
   );
   // --city waits for --country, taken after it; paris is no city of uk, so paris stays out
-  const trip = ['set', '--cv', 'jane', '--profile', 'acme', '--country', 'uk', '--city'];
-  assert.equal(await commandOf(...trip, 'paris'), 'oriko trip --country uk');
-  assert.equal(await commandOf(...trip, 'london'), 'oriko trip --city london --country uk');
+  const trip = ['set', '--book', 'baking', '--menu', 'brunch', '--country', 'uk', '--city'];
+  assert.equal(await commandOf(...trip, 'paris'), 'cookbook trip --country uk');
+  assert.equal(await commandOf(...trip, 'london'), 'cookbook trip --city london --country uk');
   // paris moves the step's own uk out of its list, so paris stays out
-  assert.equal(await commandOf('stay', '--city', 'paris'), 'oriko tour --country uk');
+  assert.equal(await commandOf('stay', '--city', 'paris'), 'cookbook tour --country uk');
   assert.equal(
     await commandOf('stay', '--city', 'london'),
-    'oriko tour --city london --country uk',
+    'cookbook tour --city london --country uk',
   );
 });
 
 test('a listing counts against a carried value only when it takes the call without the value', async () => {
-  const commandOf = async (...argv: string[]) => (await issuesOf(cvTool, ...argv))?.[0]?.[2];
-  // the step's own cv nobody makes the listing refuse without any carried value
+  const commandOf = async (...argv: string[]) => (await issuesOf(bookTool, ...argv))?.[0]?.[2];
+  // the step's own book nobody makes the listing refuse without any carried value
   assert.equal(
-    await commandOf('drop', '--profile', 'acme'),
-    'oriko show --cv nobody --profile acme --block',
+    await commandOf('drop', '--menu', 'brunch'),
+    'cookbook show --book nobody --menu brunch --recipe',
   );
   // the source of --milestone reads a blocked remote, so it refuses whatever the step carries
   assert.equal(
     await commandOf('ship', '--project', 'blog'),
-    'oriko board --project blog --milestone',
+    'cookbook board --project blog --milestone',
   );
 });
 
 test('a source refuses the call with refuse, of the kind of its first issue, alone and when it checks a value', async () => {
   const answered = async (...argv: string[]) => {
-    const answer = await answerOf(cvTool, ...argv);
+    const answer = await answerOf(bookTool, ...argv);
     return [answer.exit, answer.kind, answer.issues?.map(i => [i.code, i.path, i.command])];
   };
-  const erika = ['show', '--cv', 'erika', '--profile', 'acme', '--block'];
-  assert.deepEqual(await answered(...erika), [
+  const grill = ['show', '--book', 'grill', '--menu', 'brunch', '--recipe'];
+  assert.deepEqual(await answered(...grill), [
     1,
     'fix',
-    [['CV_MISMATCH', 'cv', 'oriko show --profile acme --cv']],
+    [['BOOK_MISMATCH', 'book', 'cookbook show --menu brunch --book']],
   ]);
-  assert.deepEqual(await answered(...erika, 'erika-intro'), [
+  assert.deepEqual(await answered(...grill, 'grill-intro'), [
     1,
     'fix',
-    [['CV_MISMATCH', 'cv', 'oriko show --profile acme --block erika-intro --cv']],
+    [['BOOK_MISMATCH', 'book', 'cookbook show --menu brunch --recipe grill-intro --book']],
   ]);
-  // NO_CV has kind ask, so the call answers ask
-  assert.deepEqual(await answered('show', '--cv', 'nobody', '--block'), [
+  // NO_BOOK has kind ask, so the call answers ask
+  assert.deepEqual(await answered('show', '--book', 'nobody', '--recipe'), [
     1,
     'ask',
-    [['NO_CV', 'cv', 'oriko show --cv']],
+    [['NO_BOOK', 'book', 'cookbook show --book']],
   ]);
   // an issue at the field whose source refused names no call that lists it: that call refused
-  assert.deepEqual(await answered('show', '--cv', 'blank', '--block'), [
+  assert.deepEqual(await answered('show', '--book', 'blank', '--recipe'), [
     1,
     'ask',
-    [['NO_BLOCKS', 'block', undefined]],
+    [['NO_RECIPES', 'recipe', undefined]],
   ]);
 });
 
 test('a thrown refusal of a source answers as a returned one, of the kind its author wrote', async () => {
   const answered = async (...argv: string[]) => {
-    const answer = await answerOf(cvTool, ...argv);
+    const answer = await answerOf(bookTool, ...argv);
     return [answer.exit, answer.kind, answer.issues?.map(i => [i.code, i.path, i.command])];
   };
-  assert.deepEqual(await answered('show', '--cv', 'thrown', '--block'), [
+  assert.deepEqual(await answered('show', '--book', 'thrown', '--recipe'), [
     1,
     'ask',
-    [['NO_BLOCKS', 'block', undefined]],
+    [['NO_RECIPES', 'recipe', undefined]],
   ]);
   // the refusal has kind fix and its issue kind ask: the answer keeps the kind of the refusal
-  assert.deepEqual(await answered('show', '--cv', 'held', '--block'), [
+  assert.deepEqual(await answered('show', '--book', 'held', '--recipe'), [
     1,
     'fix',
-    [['NO_CV', 'cv', 'oriko show --cv']],
+    [['NO_BOOK', 'book', 'cookbook show --book']],
   ]);
 });
 
 test('only the refusal of a source loses the list of its field, not the same issue raised elsewhere', async () => {
-  const pickIssues = ['pick', '--block', 'jane-intro'];
-  const own = [['NO_BLOCKS', 'block', 'oriko pick --block']];
-  assert.deepEqual(await issuesOf(cvTool, ...pickIssues), own);
-  assert.deepEqual(await issuesOf(cvTool, 'show', '--cv', 'blank', '--block'), [
-    ['NO_BLOCKS', 'block', undefined],
+  const pickIssues = ['pick', '--recipe', 'baking-intro'];
+  const own = [['NO_RECIPES', 'recipe', 'cookbook pick --recipe']];
+  assert.deepEqual(await issuesOf(bookTool, ...pickIssues), own);
+  assert.deepEqual(await issuesOf(bookTool, 'show', '--book', 'blank', '--recipe'), [
+    ['NO_RECIPES', 'recipe', undefined],
   ]);
   // the handler raises the object the source raised, in a later call of the same process
-  assert.deepEqual(await issuesOf(cvTool, ...pickIssues), own);
+  assert.deepEqual(await issuesOf(bookTool, ...pickIssues), own);
 });
 
 test('a value goes to the source of another field only once it stands in its own list', async () => {

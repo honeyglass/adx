@@ -19,7 +19,7 @@
  * call finds each folder. A root answers files at once and reads them only when they are used.
  *
  * @example const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
- * @example const files = root('files', envDir('ORIKO_FILES', '~'), { does, readOnly: true });
+ * @example const files = root('files', envDir('NOTES_FILES', '~'), { does, readOnly: true });
  * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { does, readOnly: true });
  */
 import { shown } from '@honeyglass/utils/ts';
