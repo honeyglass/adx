@@ -489,7 +489,7 @@ for each). Where one changes an earlier decision, both say so.
       `honeyglass/actions` and a test package in place of adx.
 76. **adx catches every expected error inside, and a bug once, in `main()`** (see 6, 41, 50
     and 75):
-    - The code of adx, of `proto/oriko` and of oriko follows the owner's coding rules in
+    - The code of adx, of [`proto/oriko`](https://github.com/honeyglass/adx/tree/4e5509e/proto/oriko) and of oriko follows the owner's coding rules in
       `~/.claude/rules`, above all `errors.md` and `ecmascript/try-catch.md`.
     - adx handles every expected error inside itself, so an author writes no `try`: with `$try`
       for a promise, and with `trySync$` for a synchronous call that can throw. Both come from
@@ -518,11 +518,11 @@ for each). Where one changes an earlier decision, both say so.
       status of a send it expects, it takes the error with `$try` or `trySync$`, checks it on the
       next line, and answers with `refuse(...)` or throws `failed(state, error)` (50). It writes
       no native `try` and no `.catch`. An error it did not expect it throws on.
-    - Type-checked in `proto/tracker/tickets/close.ts`, `proto/oriko/read/sources.ts` and
-      `proto/oriko/classic/images.ts`. No file of `proto/` holds a native `try`.
+    - Type-checked in `proto/tracker/tickets/close.ts`, [`proto/oriko/read/sources.ts`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/read/sources.ts) and
+      [`proto/oriko/classic/images.ts`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/classic/images.ts). No file of `proto/` holds a native `try`.
 
 The next five settle five points that did not fit when oriko was written on adx (2026-11-23).
-`proto/oriko/README.md` listed them under "What does not fit yet". Where one changes an earlier
+[`proto/oriko/README.md`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/README.md) listed them under "What does not fit yet". Where one changes an earlier
 decision, both say so.
 
 77. **A step can lead to adx's own `schema` command, with `schema.step(name)`** (see 63 and 72):
@@ -541,9 +541,9 @@ decision, both say so.
     - Use case, oriko: after a posting was read, the agent writes a profile. So `read` answers
       `oriko schema profile` before `oriko profile set`, and `profiles` answers it when no profile
       is stored. After an old CV was read, `read` answers `oriko schema init` after `oriko init`.
-      These steps were left out of `proto/oriko/cli/next.ts` and now stand there.
+      These steps were left out of [`proto/oriko/cli/next.ts`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/cli/next.ts) and now stand there.
     - Type-checked in `proto/examples/check.ts`, `proto/examples/check.types.ts` and
-      `proto/oriko/cli/next.ts`.
+      [`proto/oriko/cli/next.ts`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/cli/next.ts).
 78. **A handler checks a part against a schema with `check`, and the issues are `SCHEMA`** (see 69
     and 72):
     - adx exports `check(shape, value, path)`. It checks the value against the shape and answers
@@ -579,7 +579,7 @@ decision, both say so.
       `{ as: Block }`. The issues name `oriko schema item` and `oriko schema block`, as oriko
       does today.
     - Type-checked in `proto/examples/check.ts`, `proto/examples/check.types.ts`,
-      `proto/oriko/edit/apply.ts` and `proto/oriko/profile/set.ts`.
+      [`proto/oriko/edit/apply.ts`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/edit/apply.ts) and [`proto/oriko/profile/set.ts`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/profile/set.ts).
 79. **A step takes fields of the refused call, with `.carry(...fields)`, and lists the values of
     a field, with `.lists(field)`** (changes 52 and 73; how carried values are checked changed by 101):
     - `CommandStep` gets `.carry(...fields)`. It takes fields of the target command only:
@@ -634,7 +634,7 @@ decision, both say so.
       `oriko profile set --profile initech` with the CV jane answers
       `oriko show --cv jane --block`: `initech` is a new name, so the source of `--profile` in
       `show` does not list it, and it stays out.
-    - Type-checked in `proto/oriko/cli/hints.ts` and `proto/oriko/tests/types.ts`.
+    - Type-checked in [`proto/oriko/cli/hints.ts`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/cli/hints.ts) and [`proto/oriko/tests/types.ts`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/tests/types.ts).
 80. **`after` takes one command or a list of commands** (changes 67):
     - `after([create, close], steps)` gives the same steps to every command of the list. It is
       the same as one `after` per command.
@@ -648,7 +648,7 @@ decision, both say so.
       command, and a new command of the group was easy to leave out.
     - Use case, oriko: each of the 13 edits answers `preview` and `build` when the CV still fits
       its pages. The 13 lines of `cli/next.ts` become one `after([...], fitted)`.
-    - Type-checked in `proto/oriko/cli/next.ts` and `proto/oriko/tests/types.ts`.
+    - Type-checked in [`proto/oriko/cli/next.ts`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/cli/next.ts) and [`proto/oriko/tests/types.ts`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/tests/types.ts).
 81. **A `files.write` of the same bytes writes nothing, and neither does a `files.update` that
     answers the same text** (changes 10, 12 and 53):
     - When the file exists and holds the same bytes as the write, adx writes nothing, and the
@@ -673,7 +673,7 @@ decision, both say so.
       `--replace` that guards nothing, and the agent learns to add it without a thought (see 70).
     - Use case, oriko: `profile set` with the profile that is already stored answers ok and
       writes nothing.
-    - Type-checked in `proto/oriko/tests/oriko.test.ts`.
+    - Type-checked in [`proto/oriko/tests/oriko.test.ts`](https://github.com/honeyglass/adx/blob/4e5509e/proto/oriko/tests/oriko.test.ts).
 
 The next three settle points the build of adx left open (the person, 2026-11-24).
 

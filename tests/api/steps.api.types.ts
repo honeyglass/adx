@@ -1,9 +1,7 @@
 /**
  * What must and must not compile with the built steps, after, hint, tell and schema.
  *
- * The typecheck reads this file, and nothing runs it. proto/oriko/tests/types.ts and
- * proto/tracker/tests/types.ts hold the same cases, but they import values a later part of adx
- * builds, so they cannot yet compile against dist/.
+ * The typecheck reads this file, and nothing runs it.
  *
  * @example pnpm run typecheck
  */

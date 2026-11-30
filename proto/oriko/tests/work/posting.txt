@@ -1,3 +1,0 @@
-Senior Go Engineer
-
-We build logistics software.
