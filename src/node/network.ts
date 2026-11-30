@@ -9,7 +9,8 @@
  * and Node's own agents take one from HTTP_PROXY once NODE_USE_ENV_PROXY is set, which an agent
  * can set per call, so each request goes through an agent of adx that knows no proxy, and checks
  * every certificate whatever the environment says. It asks for gzip, deflate and br, and reads
- * them decoded, as fetch did. A send is
+ * them decoded, as fetch did: a name in any case, x-gzip as gzip, deflate with or without the
+ * zlib header, and an encoded answer with no body as empty. A send is
  * cold: each subscription sends once, and an unsubscribe before the whole answer came aborts the
  * request. The timeout covers the answer too and aborts it the same
  * way, and the body is read up to the limit of the request and no further, counted as it comes
@@ -26,9 +27,8 @@
 import { Agent as HttpAgent, request as httpRequest } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
-import { pipeline, Transform } from 'node:stream';
-import type { Readable } from 'node:stream';
-import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
+import { Duplex, pipeline, Readable, Transform } from 'node:stream';
+import { createBrotliDecompress, createGunzip, createInflate, createInflateRaw } from 'node:zlib';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
 import { catchError, Observable, of, timeout } from 'rxjs';
 import type { Subscriber } from 'rxjs';
@@ -43,11 +43,20 @@ import type { Resolve } from './public.ts';
 const HTTP = new HttpAgent();
 const HTTPS = new HttpsAgent({ rejectUnauthorized: true });
 
-/** The encodings adx asks for and reads back, as fetch did: each with its decoder. */
-const DECODERS = new Map([
-  ['gzip', createGunzip],
-  ['deflate', createInflate],
-  ['br', createBrotliDecompress],
+/** The encodings adx asks for, as fetch did. */
+const ASKED = 'gzip, deflate, br';
+
+/**
+ * Each encoding adx reads back, with its decoder, chosen by the first bytes of the body. A
+ * definition, RFC 9110 section 8.4.1: a name is matched without case, and x-gzip is gzip
+ * (8.4.1.3). Servers send deflate both with the zlib header (RFC 1950) and without it, so the
+ * first bytes say which; one try and then the other would read a body twice.
+ */
+const DECODERS = new Map<string, (head: Buffer) => Transform>([
+  ['gzip', () => createGunzip()],
+  ['x-gzip', () => createGunzip()],
+  ['deflate', head => (isZlib(head) ? createInflate() : createInflateRaw())],
+  ['br', () => createBrotliDecompress()],
 ]);
 
 /** @param resolve - every address of a name, from the system or from a test */
@@ -86,7 +95,7 @@ function send(request: Outgoing, resolve: Resolve): Observable<Incoming | Unreac
       method: request.method,
       headers: {
         ...request.headers,
-        'accept-encoding': [...DECODERS.keys()].join(', '),
+        'accept-encoding': ASKED,
         ...length,
       },
       agent: https ? HTTPS : HTTP,
@@ -131,13 +140,14 @@ async function answerOf(response: IncomingMessage, limit: number): Promise<Incom
 // them and give none, and the decoded ones, since a small answer can unpack without end. An
 // encoding adx did not ask for is read as it came.
 async function bodyOf(response: IncomingMessage, limit: number): Promise<Incoming['body']> {
-  const decode = DECODERS.get(`${response.headers['content-encoding'] ?? ''}`.trim());
+  const name = `${response.headers['content-encoding'] ?? ''}`.trim().toLowerCase();
+  const decoder = DECODERS.get(name);
   const raw = rawCounter(limit);
   // pipeline destroys every stream with an error of one, so the loop below throws it
   const body =
-    decode === undefined
+    decoder === undefined
       ? pipeline(response, raw, () => {})
-      : pipeline(response, raw, decode(), () => {});
+      : pipeline(response, raw, Duplex.from(decodedBy(decoder)), () => {});
   const read = await $try(() => decodedIn(body, limit));
   if (read.error instanceof PastLimit) return { tooLarge: true };
   if (read.error !== null) throw read.error;
@@ -160,6 +170,40 @@ function rawCounter(limit: number) {
       next(length > limit ? new PastLimit() : null, chunk);
     },
   });
+}
+
+// No decoder runs on a body with no bytes, such as a 204 or the answer to a HEAD: it would read
+// them as a cut stream. Two bytes are enough to tell zlib from raw deflate.
+const decodedBy = (decoderOf: (head: Buffer) => Transform) =>
+  async function* (source: AsyncIterable<Buffer>) {
+    const chunks = source[Symbol.asyncIterator]();
+    const head = await headOf(chunks, 2);
+    if (head.length === 0) return;
+    yield* pipeline(Readable.from(after(head, chunks)), decoderOf(head), () => {});
+  };
+
+// RFC 1950: compression method 8 in the low bits of the first byte, and the first two bytes, read
+// as one number, a multiple of 31. Raw deflate starts with a block header, which never fits both.
+const isZlib = (head: Buffer) =>
+  head.length >= 2 && (head.readUInt8(0) & 0x0f) === 8 && head.readUInt16BE(0) % 31 === 0;
+
+async function headOf(chunks: AsyncIterator<Buffer>, length: number) {
+  const taken: Buffer[] = [];
+  let count = 0;
+  while (count < length) {
+    const next = await chunks.next();
+    if (next.done === true) break;
+    taken.push(next.value);
+    count += next.value.length;
+  }
+  return Buffer.concat(taken);
+}
+
+async function* after(head: Buffer, chunks: AsyncIterator<Buffer>) {
+  yield head;
+  for (let next = await chunks.next(); next.done !== true; next = await chunks.next()) {
+    yield next.value;
+  }
 }
 
 // Leaving the loop early destroys the streams: nothing more is read.

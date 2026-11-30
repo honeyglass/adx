@@ -6,7 +6,7 @@ import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
+import { brotliCompressSync, deflateRawSync, deflateSync, gzipSync } from 'node:zlib';
 import { lastValueFrom } from 'rxjs';
 import { network } from '@honeyglass/adx/node';
 import { networkWith } from '../../dist/node/network.js';
@@ -72,6 +72,55 @@ test('an answer in gzip, deflate or br is decoded, and the limit counts the deco
   const bomb = await lastValueFrom(network.send(request(`${url}/gzip`, 1_000, 100)));
   assert.deepEqual('body' in bomb ? bomb.body : bomb, { tooLarge: true });
   assert.deepEqual(asked, ['gzip, deflate, br', 'gzip, deflate, br', 'gzip, deflate, br']);
+});
+
+const bodyIn = (answer: object) => ('body' in answer ? answer.body : answer);
+
+test('an encoded answer with no body is its empty body, not a cut stream', async t => {
+  const url = await listen(t, (request, response) => {
+    // a 204 that names its length, and a second case: a HEAD-like answer in chunks of nothing
+    if (request.url === '/none')
+      response.writeHead(204, { 'content-encoding': 'gzip', 'content-length': '0' });
+    else response.writeHead(200, { 'content-encoding': 'deflate', 'transfer-encoding': 'chunked' });
+    response.end();
+  });
+  for (const path of ['/none', '/chunked']) {
+    const answer = await lastValueFrom(network.send(request(`${url}${path}`, 1_000, 100)));
+    assert.deepEqual(bodyIn(answer), { bytes: Buffer.alloc(0) }, path);
+  }
+});
+
+test('the name of an encoding counts in any case, and x-gzip is gzip', async t => {
+  const encoders = new Map([
+    ['GZIP', gzipSync],
+    ['x-gzip', gzipSync],
+    ['X-Gzip', gzipSync],
+    ['Deflate', deflateSync],
+    ['BR', brotliCompressSync],
+  ]);
+  const url = await listen(t, (request, response) => {
+    const encoding = decodeURIComponent((request.url ?? '').slice(1));
+    response.writeHead(200, { 'content-encoding': encoding });
+    response.end((encoders.get(encoding) ?? gzipSync)(Buffer.from('{"a":1}')));
+  });
+  for (const encoding of encoders.keys()) {
+    const answer = await lastValueFrom(network.send(request(`${url}/${encoding}`, 1_000, 100)));
+    assert.deepEqual(bodyIn(answer), { bytes: Buffer.from('{"a":1}') }, encoding);
+  }
+});
+
+test('deflate without the zlib header is read as raw deflate, and its decoded bytes count', async t => {
+  const url = await listen(t, (request, response) => {
+    response.writeHead(200, { 'content-encoding': 'deflate' });
+    response.end(
+      deflateRawSync(Buffer.from(request.url === '/large' ? '0'.repeat(10_000) : '{"a":1}')),
+    );
+  });
+  const answer = await lastValueFrom(network.send(request(`${url}/small`, 1_000, 100)));
+  assert.deepEqual(bodyIn(answer), { bytes: Buffer.from('{"a":1}') });
+  // a second case: ten thousand bytes once decoded, far fewer as sent
+  const large = await lastValueFrom(network.send(request(`${url}/large`, 1_000, 100)));
+  assert.deepEqual(bodyIn(large), { tooLarge: true });
 });
 
 test('a certificate is checked even when NODE_TLS_REJECT_UNAUTHORIZED turns it off', async t => {
@@ -285,31 +334,31 @@ test("every error of the lookup reaches the request, the resolver's and one of r
 });
 
 test('the limit counts the bytes off the network too, so an answer that decodes to nothing stops at it', async t => {
-  // the zlib header of deflate, then empty stored blocks; gzip: empty members back to back
-  const starts = new Map([
-    ['deflate', Buffer.from([0x78, 0x9c])],
-    ['gzip', Buffer.alloc(0)],
+  // the zlib header of deflate, then empty stored blocks; raw deflate: the blocks alone; gzip:
+  // empty members back to back, its name in capitals too
+  const stored = Buffer.concat(
+    Array.from({ length: 1_000 }, () => Buffer.from([0, 0, 0, 0xff, 0xff])),
+  );
+  const members = Buffer.concat(Array.from({ length: 1_000 }, () => gzipSync(Buffer.alloc(0))));
+  const streams = new Map([
+    ['deflate', { encoding: 'deflate', start: Buffer.from([0x78, 0x9c]), blocks: stored }],
+    ['raw deflate', { encoding: 'deflate', start: Buffer.alloc(0), blocks: stored }],
+    ['gzip', { encoding: 'gzip', start: Buffer.alloc(0), blocks: members }],
+    ['GZIP', { encoding: 'GZIP', start: Buffer.alloc(0), blocks: members }],
   ]);
-  const blocks = new Map([
-    [
-      'deflate',
-      Buffer.concat(Array.from({ length: 1_000 }, () => Buffer.from([0, 0, 0, 0xff, 0xff]))),
-    ],
-    ['gzip', Buffer.concat(Array.from({ length: 1_000 }, () => gzipSync(Buffer.alloc(0))))],
-  ]);
-  for (const encoding of ['deflate', 'gzip']) {
+  for (const [name, { encoding, start, blocks }] of streams) {
     const url = await listen(t, (_, response) => {
       response.writeHead(200, { 'content-encoding': encoding });
-      response.write(starts.get(encoding));
+      response.write(start);
       const push = () => {
         if (response.destroyed) return;
-        response.write(blocks.get(encoding), () => setImmediate(push));
+        response.write(blocks, () => setImmediate(push));
       };
       push();
     });
     const started = Date.now();
     const answer = await lastValueFrom(network.send(request(url, 5_000, 100)));
-    assert.deepEqual('body' in answer ? answer.body : answer, { tooLarge: true }, encoding);
-    assert.ok(Date.now() - started < 2_000, encoding);
+    assert.deepEqual('body' in answer ? answer.body : answer, { tooLarge: true }, name);
+    assert.ok(Date.now() - started < 2_000, name);
   }
 });
