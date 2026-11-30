@@ -23,9 +23,8 @@ adx is in development and not on npm yet. The repository holds:
 
 - [docs/](docs/): the user guide in English and German, the German cheat sheet, and a page that sets
   the old API against the current one.
-- [design/](design/): the owner's decisions, which every other file follows, the reviews of the
-  guide, the research on how known CLIs keep their data, and the design of parallel writes with its
-  experiments.
+- [design/](design/): the owner's decisions, which every other file follows, the research on how
+  known CLIs keep their data, and the design of parallel writes with its experiments.
 - [proto/](proto/): a type-only prototype. [proto/adx/index.d.ts](proto/adx/index.d.ts) declares the
   API; every `ts` block of the guide stands in one of its files and compiles there.
 

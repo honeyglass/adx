@@ -9,12 +9,12 @@ prototype, and the code with its tests.
 - docs/: the user guide (`guide.md`, and `guide.de.md`, its German translation), the cheat sheet
   (`cheatsheet.md`, and `cheatsheet.de.md`, its German translation) and the German page of old
   against new API.
-- design/: `decisions.md`, the owner's decisions, which override every other file; the reviews; the
-  research on data folders; the design of parallel writes and its experiments in `adx-write/`.
+- design/: `decisions.md`, the owner's decisions, which override every other file; the research
+  on data folders; the design of parallel writes and its experiments in `adx-write/`.
 - proto/: the type-only prototype. `proto/adx/index.d.ts` declares the API, `proto/tsconfig.json`
   maps `@honeyglass/adx` onto it, and the example files use it as an author would.
 - src/: the code, built by `pnpm run build` into dist/, which is checked in, so a tool installs adx
-  from GitHub with no build step. `design/build-plan.md` cuts the work into packages.
+  from GitHub with no build step.
 - tests/: `api/` checks the import rules of src/, that dist/ is its build and, in the typecheck,
   that the built types fit `proto/adx/` and every file of `proto/` compiles against dist/;
   `e2e/` runs the proto tools as programs against dist/; `fixtures/` holds the tools the api

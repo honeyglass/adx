@@ -158,10 +158,12 @@ it where needed.
       `NODE_USE_ENV_PROXY` and the like), so the token reaches only the host the address names
       (the person, 2026-11-25, after the audit).
 
-The next twelve answer the questions of `review-final.md` (2026-11-21).
+The next twelve answer the questions of
+[`review-final.md`](https://github.com/honeyglass/adx/blob/4e5509e/design/review-final.md) (2026-11-21).
 
-23. **Deleting a file comes later** (question 1 of review-final.md, answer B): `files.remove` is not in
-    v2. The guide names the gap under "Known limits".
+23. **Deleting a file comes later** (question 1 of
+    [review-final.md](https://github.com/honeyglass/adx/blob/4e5509e/design/review-final.md), answer B):
+    `files.remove` is not in v2. The guide names the gap under "Known limits".
 24. **The real run answers the plan plus `apply`** (question 2, answer A): the real run answers
     `{ ...planned, ...applied }`, everything the dry run answered plus what `apply` returns. The dry run
     and the real run have the same fields (rule 5).
