@@ -1,12 +1,17 @@
 // Decision 106 at the test kit: the fake of a program reaches a tool in the process and one the
 // kit runs as a program, the kit hears each run, and a program without a fake is not probed.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { conformance, exit, fake } from '@honeyglass/adx/test';
+import { serve } from '../../dist/node/index.js';
 import { toolCaller } from '../../dist/test/caller.js';
 import type { Caller } from '../../dist/test/caller.js';
 import { checksOf } from '../../dist/test/checks.js';
@@ -14,12 +19,14 @@ import { programCaller } from '../../dist/test/program.js';
 import { ruleLines } from '../../dist/test/rules.js';
 import type { Outcome } from '../../dist/test/rules.js';
 import { converter, converting } from '../fixtures/converting.ts';
+import { desk } from '../fixtures/routing.ts';
 import { answerIn } from '../utils/answer.ts';
 
 const PROGRAM = [
   'node',
   fileURLToPath(new URL('../fixtures/converting.program.ts', import.meta.url)),
 ];
+const ROUTING = ['node', fileURLToPath(new URL('../fixtures/routing.program.ts', import.meta.url))];
 const COPY = new TextEncoder().encode('a copy');
 const samples = { fakes: [fake(converter, { 'out.txt': COPY })] };
 const argv = ['convert', '--out', 'copy.txt'];
@@ -105,4 +112,69 @@ test('a tool reads the fake of a program only from an origin of the form the kit
     issue?.message,
     'the program converter has no fake in this test, and the test kit runs only its fakes: add a fake of converter to the samples [kit kit-7]',
   );
+});
+
+test("the kit's route for a program and a route of a remote's fake never share a server", async t => {
+  // the remote has a route at the very path of the kit's own
+  const route = 'POST /adx-kit/program/converter';
+  const both = { fakes: [fake(desk, { [route]: { of: 'the desk' } }), ...samples.fakes] };
+  const asking = await programCaller(t, ROUTING, both);
+  const asked = await asking.session(session => session.call({ argv: ['ask'] }));
+  assert.deepEqual(answerIn(asked.out, z.unknown()).result, { answer: { of: 'the desk' } });
+  assert.deepEqual([asked.sent, asked.ran], [[route], []]);
+  // and the tool with the program reads its fake from the kit, which the remote's fake never hears
+  const converting = await programCaller(t, PROGRAM, both);
+  const converted = await converting.session(session => session.call({ argv }));
+  assert.deepEqual(answerIn(converted.out, Written).result, { file: 'copy.txt', bytes: 6 });
+  assert.deepEqual(
+    [converted.sent, converted.ran],
+    [[], ['converter copy in.txt out.txt --profile=profile']],
+  );
+});
+
+test('an answer for a fake that is not what its head says is no fake', async t => {
+  const folder = mkdtempSync(join(realpathSync(tmpdir()), 'adx-test-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  // a server on the machine that is not the kit's, answering in the kit's place
+  let answer = '';
+  const server = await serve(async () => ({
+    status: 200,
+    headers: { 'content-type': 'application/octet-stream' },
+    body: { bytes: new TextEncoder().encode(answer) },
+  }));
+  t.after(server.close);
+  const env = { PATH: process.env.PATH, ADX_FAKES_ONLY: 'kit-7', ADX_FAKE_ORIGINS: server.url };
+  const called = async (answered: string) => {
+    answer = answered;
+    const child = spawn(PROGRAM[0] ?? '', [...PROGRAM.slice(1), ...argv], {
+      cwd: folder,
+      env,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const chunks: Buffer[] = [];
+    child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
+    await once(child, 'close');
+    return answerIn(Buffer.concat(chunks).toString('utf8'), Written);
+  };
+  const whole = await called('{"leaves":[["out.txt",6]]}\na copy');
+  assert.deepEqual(whole.result, { file: 'copy.txt', bytes: 6 });
+  for (const wrong of [
+    // one byte short of what the head names, and one byte past it
+    '{"leaves":[["out.txt",6]]}\na cop',
+    '{"leaves":[["out.txt",6]]}\na copy!',
+    // an exit code that is none
+    '{"exit":256,"said":""}\n',
+    '{"exit":1.5,"said":""}\n',
+    '{"exit":-1,"said":""}\n',
+  ]) {
+    const [issue] = (await called(wrong)).issues ?? [];
+    assert.deepEqual(
+      [issue?.code, issue?.message],
+      [
+        'DECLARATION',
+        'the fake of the program converter could not be read: the test kit answered no fake',
+      ],
+      wrong,
+    );
+  }
 });

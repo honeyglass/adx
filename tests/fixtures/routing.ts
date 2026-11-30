@@ -1,0 +1,33 @@
+// The tool `routing` of served.api.spec.ts: a remote whose one route has the path of the test
+// kit's own route for the fake of a program, so a test sees that the two never meet on a server.
+import { z } from 'zod';
+import { effect, envUrl, read, remote, tool } from '@honeyglass/adx';
+
+export const desk = remote('desk', {
+  as: 'the desk',
+  url: envUrl('DESK_URL', 'https://desk.example.com'),
+});
+
+export const shown = read({ does: 'shows what the desk holds', run: () => ({}) });
+
+export const ask = effect({
+  does: 'asks the desk about a program',
+  replace: false,
+  plan: () => ({}),
+  apply: async (_, { act }) => ({
+    answer: await act.send(
+      'the question',
+      desk.post(['adx-kit', 'program', 'converter'], {}),
+      z.unknown(),
+    ),
+  }),
+  look: () => shown.step({}),
+});
+
+export const routing = tool({
+  name: 'routing',
+  version: '0.1.0',
+  does: 'asks a remote',
+  remotes: [desk],
+  commands: { ask, shown },
+});

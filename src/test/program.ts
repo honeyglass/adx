@@ -13,9 +13,10 @@
  * variable of its remote's address points the program there. ADX_FAKES_ONLY, a fresh token, closes
  * the program's network to the origins ADX_FAKE_ORIGINS names, those of the fakes, so a remote
  * without a fake reaches no server, not even one on the machine itself (decision 86). The fake
- * of a program reaches the tool with no variable of its own: every origin the kit serves answers
- * the kit's own route for it, before the routes of the fake of a remote, and with fakes of
- * programs alone the kit serves one origin for them (decision 106). The roots
+ * of a program reaches the tool with no variable of its own: the first origin of
+ * ADX_FAKE_ORIGINS is the kit's own, a server that answers the kit's route for the fakes of
+ * programs and nothing else, so that route never shares a server with the routes of a remote's
+ * fake (decision 106). The roots
  * come from `tool schema`, which the caller reads once in a bare session.
  *
  * The kit sets PATH, HOME, TMPDIR, the two variables above, the variable of each root and the
@@ -70,27 +71,20 @@ export async function programCaller(
     .filter(made => 'remote' in made)
     .map(made => ({ made, variable: variableOf(made) }));
   const programs = all.filter(made => 'program' in made);
-  // The kit's own route answers on every origin, before the routes of the fake served there.
+  // The kit's own origin comes first and answers the kit's own route alone, so that route and
+  // the routes of a remote's fake never share a server. It stands with no fake of a program
+  // too: the first origin is then always the kit's own, and a tool asks no other for a program.
   const ownRoute = servedBy(programs, run => heardOf.ran.push(run), network.encode);
+  const own = await serve(async (method, path, body) => ownRoute(method, path, body) ?? NO_ROUTE);
+  t.after(own.close);
   // One server after another, each closed when the test ends, so none is left listening.
   const addresses: [string, string][] = [];
-  const origins: string[] = [];
+  const origins: string[] = [own.url];
   for (const { made, variable } of fakes) {
     const recorded = heard(made, route => heardOf.sent.push(route));
-    const server = await serve(
-      async (method, path, body) =>
-        ownRoute(method, path, body) ?? fakeAnswer(recorded, method, path),
-    );
+    const server = await serve(async (method, path) => fakeAnswer(recorded, method, path));
     t.after(server.close);
     addresses.push([variable, server.url]);
-    origins.push(server.url);
-  }
-  // With fakes of programs alone, one origin serves them.
-  if (programs.length > 0 && fakes.length === 0) {
-    const server = await serve(
-      async (method, path, body) => ownRoute(method, path, body) ?? NO_ROUTE,
-    );
-    t.after(server.close);
     origins.push(server.url);
   }
   const token = nonce();
@@ -121,7 +115,7 @@ export async function programCaller(
   };
 }
 
-/** What the origin of the fakes of programs answers any request that is none of the kit's own. */
+/** What the kit's own origin answers any request that is none of the kit's route. */
 const NO_ROUTE: Incoming = {
   status: 404,
   headers: { 'content-type': 'text/plain; charset=utf-8' },

@@ -487,7 +487,7 @@ export interface Program {
  * A program the tool runs, under its key, which `schema` and messages to the author name. `as`
  * is the words a message to the caller names it by. adx looks for it at `paths`, in order, each
  * absolute, and nowhere else, not in `PATH`. `seconds` is the longest run, after which adx stops
- * the program and every child it started; `bytes` the largest file adx reads back. `missing`,
+ * the program and every child in its process group; `bytes` the largest file adx reads back. `missing`,
  * `failed` and `timeout` are the codes adx raises when the program lies at none of its paths,
  * when it ends with an error or leaves no file or a larger one, and when adx stops it.
  */

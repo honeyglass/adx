@@ -71,7 +71,7 @@ async function playFor(runs, way, declared, given) {
     }
     const play = playOf(way.fake);
     if (play === undefined) {
-        throw bug(`the fake of the program ${name} is neither files as bytes, an exit(), 'missing' nor 'timeout'`);
+        throw bug(`the fake of the program ${name} is neither files as bytes, an exit() of a whole number from 0 to 255, 'missing' nor 'timeout'`);
     }
     hearerOf(way.fake)?.(lineOf([name, ...args]));
     return play;

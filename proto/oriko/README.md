@@ -268,9 +268,9 @@ From what adx gives every tool:
 - **A path cannot point into a stored file on its own.** It starts with a field of the call
   (69). That works where a field names the file, as `--profile` does. `cvs` and `profiles` have
   no field, so `NO_CV` is raised with `.issue()` and has no path, where it has `home` today.
-- **Two files of the package lie in no root.** `init` copies `assets/placeholder.png`, and the
-  classic look reads its icons from `assets/`. A root is a folder of the person. Reading the
-  package's own files stays oriko's code.
+- **The files oriko ships lie in a root of their own.** `assets` is a root at a fixed path that
+  only reads (adx decision 96). `init` copies `assets/placeholder.png` through it, and `build`
+  links its fonts into the run of LibreOffice. A file missing there is a bug of the install.
 - **adx runs LibreOffice.** `pdf/convert.ts` declares the program `soffice` with its paths, its
   limits and its three codes, and `build` runs it in `plan`, so a dry run answers the bytes the
   real run writes, as today. adx makes the folder of the run, writes the .docx and the font

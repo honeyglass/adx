@@ -37,6 +37,21 @@ case "$1" in
     /bin/sleep "$2" &
     printf '%s' "$!"
     ;;
+  # starts a child in a session of its own, which holds the output of the program open for a
+  # minute, leaves the process id of that child in a file anywhere, and ends; with a fourth
+  # argument it does not end. Its second argument is the node that starts the child, since a
+  # run has no PATH.
+  away)
+    "$2" -e 'const child = require("node:child_process").spawn("/bin/sleep", ["60"], { detached: true, stdio: "inherit" }); require("node:fs").writeFileSync(process.argv[1], String(child.pid)); child.unref();' "$3"
+    if [ -n "$4" ]; then /bin/sleep 60; fi
+    ;;
+  # leaves a file, and gives a folder of its own a mode, such as one its owner cannot write
+  lock)
+    printf 'x' >out.txt
+    /bin/mkdir -p deep/er
+    printf 'y' >deep/er/file.txt
+    /bin/chmod "$2" "$3"
+    ;;
   # ends itself by a signal
   die) kill -TERM "$$" ;;
   # leaves a link in place of a folder, and a link in place of a file

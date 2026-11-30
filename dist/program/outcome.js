@@ -22,7 +22,8 @@ import { bug } from "./runs.js";
  * @param result - what the port answered
  * @returns the bytes of the file the run left
  * @throws the refusal of the run: `failed` or `timeout` of the program, SYSTEM_REFUSED for a
- * step the system refused, DECLARATION for a place outside the folder of the run
+ * step the system refused, DECLARATION for a place outside the folder of the run or below
+ * another, which names the fake of the test when the place is one of its files
  */
 export function takenOf(declared, asked, result) {
     if ('exit' in result === false)
@@ -60,7 +61,18 @@ function saidOf({ err, out }, secrets) {
 function broken(declared, at, result) {
     const { as, name } = declared;
     if ('outside' in result) {
-        return bug(`a run of ${name} names ${quoted(result.outside)}, no place inside the folder of the run: a place is a relative path of names, without . and .., through no folder the run links in`);
+        const who = 'fake' in result
+            ? `the fake of the program ${name} leaves a file at`
+            : `a run of ${name} names`;
+        return bug(`${who} ${quoted(result.outside)}, no place inside the folder of the run: a place is a relative path of names, without . and .., through no folder the run links in`);
+    }
+    if ('below' in result) {
+        const [below, above] = [quoted(result.below), quoted(result.above)];
+        const who = 'fake' in result
+            ? `the fake of the program ${name} leaves a file where`
+            : `a run of ${name} puts`;
+        const lies = 'fake' in result ? ' lies' : '';
+        return bug(`${who} ${below}${lies} below ${above}: no place of put or of a fake lies below another`);
     }
     if ('unfit' in result) {
         const message = `${as} cannot run: the temp folder of the system lies at a path with a character adx does not write into an argument; set TMPDIR to a folder whose path holds only letters, digits, ., _, ~, - and /`;

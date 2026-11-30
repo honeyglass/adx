@@ -37,7 +37,7 @@
  * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit.
  * FAKES_ONLY, FAKE_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
  * kit and a tool it runs as a program agree on.
- * Program, Arg, RunDir, LinkedDir, Inside, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
+ * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
  * declared program, the parts of its arguments, and the folders a run links in.
  * Programs, RunCall, RunPart, Laid, Play, RunEnded, RunBroken, RunResult: the port to the programs
  * of the system, one run through it, and how it ended.
@@ -96,7 +96,7 @@ export type { Act, Address, Auth, Fake, Incoming, Network, NotPublic, Outgoing, 
 export { KIT_TOKEN, kitMark, noFakeLead } from './remote.ts';
 export { FAKE_ORIGINS, FAKES_ONLY, KIT_ORIGIN, kitOrigins, noProgramLead, PROGRAM_ROUTE, } from './kit.ts';
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from './program.ts';
-export type { Arg, Beside, Inside, Laid, Link, LinkedDir, Play, Program, Programs, RunDir, RunBroken, RunCall, RunEnded, RunPart, RunResult, } from './program.ts';
+export type { Arg, Beside, Inside, InsideKeys, Laid, Link, LinkedDir, Play, Program, Programs, RunDir, RunBroken, RunCall, RunEnded, RunPart, RunResult, } from './program.ts';
 export { status } from './status.ts';
 export { issueOf, pathErrorOf } from './unmapped.ts';
 export type { PathError } from './unmapped.ts';

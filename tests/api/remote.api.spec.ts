@@ -28,12 +28,11 @@ import {
   status,
   tool,
 } from '@honeyglass/adx';
-import { reply, run } from '@honeyglass/adx/test';
+import { fake, reply, run } from '@honeyglass/adx/test';
 import { saidPart } from '../../dist/core/said.js';
 import { scratch, tokensOf } from '../../dist/node/index.js';
 import { fetched } from '../../dist/remote/exchange.js';
-// the fake of a remote as remote/ makes it, which its own heard and fakeAnswer take
-import { fake, fakeAnswer, heard } from '../../dist/remote/index.js';
+import { fakeAnswer, heard } from '../../dist/remote/index.js';
 import { call, specOf } from '../../dist/tool/index.js';
 import { api, shop, show } from '../fixtures/shop.ts';
 import { answerIn } from '../utils/answer.ts';
@@ -1155,7 +1154,7 @@ test('a get called on a remote of the other form is DECLARATION, and nothing is 
 });
 
 test('a fake answers with the content type of what it gives', async () => {
-  const typeOf = async (made: ReturnType<typeof fake>) =>
+  const typeOf = async (made: Parameters<typeof fakeAnswer>[0]) =>
     (await fakeAnswer(made, 'GET', 'x')).headers['content-type'];
   assert.equal(await typeOf(fake(board, { 'GET x': 'text' })), 'text/plain; charset=utf-8');
   const bytes = fake(board, { 'GET x': new Uint8Array([1]) });

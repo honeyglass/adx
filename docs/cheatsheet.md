@@ -382,16 +382,16 @@ const ticket = await api.get(path, Ticket, { on: { 404: undefined } });
 
 - `program('soffice', { as: 'LibreOffice', paths: [...], seconds: 120, bytes: 20_000_000, missing, failed, timeout })`: a program the tool runs, listed in `tool({ programs })`. Every part is required, else `DECLARATION` at startup.
 - `paths`: absolute places, in order. The first that is a file the system can run is the program. adx looks nowhere else, not in `PATH`; a bare name is `DECLARATION`.
-- `seconds`, `bytes`: the longest run, after which adx stops the program with every child it started, and the largest file adx reads back. Whole numbers from 1 on.
+- `seconds`, `bytes`: the longest run, after which adx stops the program with every child in its process group and the run ends, and the largest file adx reads back. Whole numbers from 1 on.
 - `missing`, `failed`, `timeout`: three codes of the tool. adx raises them when the program lies at none of its paths, when it ends with an error, a signal, no file or a larger one, and when adx stops it. adx builds the message: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", the error output first, its last 20 lines.
 - `soffice.run({ at, args, put, take, env })`: runs the program in a fresh folder and answers the bytes of `take`. Every part is required. `at` is a top field of the command, where every refusal of the run stands.
 - `put`: bytes, which adx writes, or a folder, which adx links in: `assets.dir('fonts')` of a root that only reads, or `soffice.dir('../Resources/fonts')` beside the program. A folder of a root that takes writes does not compile.
 - `env`: the only variables the program gets, not even `PATH`.
 - `runDir('profile')`, `runDir()`: a place inside the folder of the run, and the folder. A part of an argument or of a value of `env`, written `['file://', runDir('profile')]`; adx joins the parts and writes the path itself. The value holds nothing a handler can read.
-- A place (`take`, a key of `put`, `runDir(...)`) is a relative path of names: no `.`, `..`, empty part or NUL. A literal that is none does not compile; any other text is `DECLARATION` at the run.
+- A place (`take`, a key of `put`, `runDir(...)`) is a relative path of names: no `.`, `..`, empty part or NUL. A literal that is none does not compile; any other text is `DECLARATION` at the run. No key of `put` lies below another (`a` and `a/b`), in any order.
 - Pass a place as a part, not as text: adx strikes every text of `env` out of a message, and `'.'` would strike every dot.
 - adx makes the folder only at a path of letters, digits, `.`, `_`, `~`, `-` and `/`, so it needs no escape in a URL; any other temp folder is `SYSTEM_REFUSED`, kind `ask`.
-- The folder is removed on every way out, an interrupt included. `run` is for a program that leaves nothing behind outside its folder, so it starts on a dry run too. It is no sandbox.
+- The folder is removed on every way out, an interrupt included, whatever modes the program set in it. A tool that listens for the signal itself hears it once and goes on; any other gets it again and ends. `run` is for a program that leaves nothing behind outside its folder, so it starts on a dry run too. It is no sandbox.
 
 ```ts
 const converted = await soffice.run({
@@ -455,7 +455,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 - `conformance`: checks every command against the 15 built-in rules, in-process or as a real program.
 - `fake(api, routes)`, `reply(503)`: a server for the test, as a table of routes. `reply(302, undefined, { location })` leads on; header names count in any case. A fake of a public remote names the whole address: `'GET https://jobs.example.com/1': 'text'`.
-- `fake(soffice, { 'cv.pdf': PDF })`: a program for the test, as the files it leaves. adx plays the program: folder, `put`, the files in place of the start, `take` back. `exit(1, 'text')`, `'missing'`, `'timeout'`: the three ways a run fails. Under the kit only a fake runs; a program without one is a `DECLARATION` bug and "not probed". A fake reaches a tool run as a program too.
+- `fake(soffice, { 'cv.pdf': PDF })`: a program for the test, as the files it leaves. adx plays the program: folder, `put`, the files in place of the start, `take` back. A file a fake leaves is a place like a key of `put`. `exit(1, 'text')` (a code from 0 to 255), `'missing'`, `'timeout'`: the three ways a run fails. Under the kit only a fake runs; a program without one is a `DECLARATION` bug and "not probed". A fake reaches a tool run as a program too.
 - `samples`: `env`, `fakes`, `seed`, `skillFile`. What only you know. `seed: { home: 'tests/seed/home' }`: one folder per root, by its name; a root without one starts empty, another name is refused at the start, and in the samples of a tool does not compile.
 - `tickets.invoke(input, options)`: one command without argv, with typed input. Options: the samples, `dryRun`, `replace`.
 - `run(tool, argv, options)`: one whole call in the process of the test. Answers `{ exit, out, err }`. Options: the samples, `cwd`, `stdin` (a text or `null`), `tty` (text with `true`, JSON with `false`), `programs` (the declared programs that really run).
@@ -686,7 +686,8 @@ adx builds in 15 rules. Rule 6 is the author's.
 - A stored file cannot be deleted through adx yet.
 - Two calls that write the same file at the same moment are not coordinated. The later one wins.
 - A handler that calls `node:fs` or `fetch` itself is outside the rules.
-- A hard kill of the tool leaves the folder of a live run, the program it started, and what that program keeps elsewhere. adx cannot shut a program in.
+- A hard kill of the tool, or any signal other than SIGINT, SIGTERM and SIGHUP that ends it, such as SIGQUIT, leaves the folder of a live run, the program it started, and what that program keeps elsewhere. adx cannot shut a program in.
+- A child that leaves the program's process group, such as a daemon, runs on after the run. A file flag such as `chflags uchg` keeps the folder of a run. A program that writes the folder's path in another form keeps it in a message.
 - The skill is not checked against the tool.
 - `on` exists for `get` only. You take the error of a send with `$try` and read its status with `status(error)`.
 - Two files that need each other while they load (`detailOf`, `keyOf`) break on the import order.

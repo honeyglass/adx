@@ -256,6 +256,18 @@ test('a place that is none inside the folder of the run is a bug, and nothing st
   // the folder itself is runDir() alone: a place of an empty text is none
   const empty = await refusal(() => converter.run({ ...hang, args: [[runDir('' as string)]] }));
   assert.match(empty.message, /^a run of converter names a place of an empty text in argument 1/);
+  // no place of put lies below another, and the order of the keys changes nothing
+  for (const put of [
+    { a: bytes('x'), 'a/b': bytes('x') },
+    { 'a/b': bytes('x'), a: bytes('x') },
+  ]) {
+    const below = await refusal(() => converter.run({ ...hang, put }));
+    assert.deepEqual([below.kind, below.code], ['bug', 'DECLARATION']);
+    assert.equal(
+      below.message,
+      "a run of converter puts 'a/b' below 'a': no place of put or of a fake lies below another",
+    );
+  }
   assert.equal(existsSync(mark), false);
 });
 
@@ -348,7 +360,7 @@ test('a failed run says how the program ended and what it wrote, the error outpu
   assert.equal(read.result?.bytes, 100);
 });
 
-test('a run past its seconds is stopped with every child it started, and is the code timeout', async () => {
+test('a run past its seconds is stopped with every child in its group, and is the code timeout', async () => {
   const mark = join(OUTSIDE, 'late');
   const late = await refusal(() => slow.run({ ...base, args: ['hang', mark] }));
   const [folder = '', leader, child] = readFileSync(mark, 'utf8').trim().split(' ');
@@ -513,11 +525,14 @@ test('a fake plays the program: the files it leaves, and the three ways a run fa
     'CONVERTER_SLOW',
     'The converter did not end within 5 seconds and was stopped and said nothing',
   ]);
-  // a fake that stands for nothing a fake may is a bug of the test
-  assert.deepEqual(await played(5 as never), [
-    'DECLARATION',
-    "the fake of the program converter is neither files as bytes, an exit(), 'missing' nor 'timeout'",
-  ]);
+  // a fake that stands for nothing a fake may is a bug of the test, an exit code that is none too
+  for (const stands of [5 as never, exit(1.5), exit(256), exit(-1)]) {
+    assert.deepEqual(await played(stands), [
+      'DECLARATION',
+      "the fake of the program converter is neither files as bytes, an exit() of a whole number from 0 to 255, 'missing' nor 'timeout'",
+    ]);
+  }
+  assert.match((await played(exit(255)))[1] ?? '', /^The converter ended with exit code 255 /);
 });
 
 test('with a fake adx still writes put, and a folder beside the program is an empty one', async t => {
@@ -540,8 +555,20 @@ test('with a fake adx still writes put, and a folder beside the program is an em
   const through = await refusal(() => converter.run({ ...base, put: { seed: assets.dir('.') } }), {
     fakes: [fake(converter, { 'seed/own.txt': bytes('x') })],
   });
-  assert.match(through.message, /^a run of converter names 'seed\/own\.txt', no place inside/);
+  assert.equal(
+    through.message,
+    "the fake of the program converter leaves a file where 'seed/own.txt' lies below 'seed': no place of put or of a fake lies below another",
+  );
   assert.equal(existsSync(join(SEED, 'own.txt')), false);
+  // a place of a fake that is none is a mistake of the fake, and the message says so
+  const left = await refusal(() => converter.run(base), {
+    fakes: [fake(converter, { ['../x' as string]: bytes('x') })],
+  });
+  assert.deepEqual([left.kind, left.code], ['bug', 'DECLARATION']);
+  assert.match(
+    left.message,
+    /^the fake of the program converter leaves a file at '\.\.\/x', no place inside the folder of the run/,
+  );
 });
 
 test('the tool as a program runs the real program, and refuses a temp folder it cannot write as it is', () => {

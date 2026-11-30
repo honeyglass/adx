@@ -382,16 +382,16 @@ const ticket = await api.get(path, Ticket, { on: { 404: undefined } });
 
 - `program('soffice', { as: 'LibreOffice', paths: [...], seconds: 120, bytes: 20_000_000, missing, failed, timeout })`: ein Programm, das das Tool ausführt, aufgelistet in `tool({ programs })`. Jeder Teil ist Pflicht, sonst `DECLARATION` beim Start.
 - `paths`: absolute Orte, der Reihe nach. Der erste, an dem eine Datei liegt, die das System ausführen kann, ist das Programm. adx sieht nirgends sonst nach, auch nicht in `PATH`; ein bloßer Name ist `DECLARATION`.
-- `seconds`, `bytes`: der längste Lauf, nach dem adx das Programm mit jedem Kind anhält, das es gestartet hat, und die größte Datei, die adx zurückliest. Ganze Zahlen ab 1.
+- `seconds`, `bytes`: der längste Lauf, nach dem adx das Programm mit jedem Kind in seiner Prozessgruppe anhält und der Lauf endet, und die größte Datei, die adx zurückliest. Ganze Zahlen ab 1.
 - `missing`, `failed`, `timeout`: drei Codes des Tools. adx meldet sie, wenn das Programm an keinem seiner Pfade liegt, wenn es mit einem Fehler, einem Signal, ohne Datei oder mit einer größeren endet, und wenn adx es anhält. adx baut die Meldung: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", zuerst die Fehlerausgabe, ihre letzten 20 Zeilen.
 - `soffice.run({ at, args, put, take, env })`: führt das Programm in einem frischen Ordner aus und antwortet mit den Bytes von `take`. Jeder Teil ist Pflicht. `at` ist ein oberstes Feld des Befehls, an dem jede Ablehnung des Laufs steht.
 - `put`: Bytes, die adx schreibt, oder ein Ordner, den adx verlinkt: `assets.dir('fonts')` eines Roots, der nur liest, oder `soffice.dir('../Resources/fonts')` neben dem Programm. Ein Ordner eines Roots, der Schreiben annimmt, kompiliert nicht.
 - `env`: die einzigen Variablen, die das Programm bekommt, auch nicht `PATH`.
 - `runDir('profile')`, `runDir()`: ein Ort im Ordner des Laufs, und der Ordner. Ein Teil eines Arguments oder eines Werts von `env`, geschrieben `['file://', runDir('profile')]`; adx fügt die Teile zusammen und schreibt den Pfad selbst. Der Wert enthält nichts, was ein Handler lesen kann.
-- Ein Ort (`take`, ein Schlüssel von `put`, `runDir(...)`) ist ein relativer Pfad aus Namen: kein `.`, `..`, leerer Teil oder NUL. Ein Literal, das keiner ist, kompiliert nicht; jeder andere Text ist `DECLARATION` beim Lauf.
+- Ein Ort (`take`, ein Schlüssel von `put`, `runDir(...)`) ist ein relativer Pfad aus Namen: kein `.`, `..`, leerer Teil oder NUL. Ein Literal, das keiner ist, kompiliert nicht; jeder andere Text ist `DECLARATION` beim Lauf. Kein Schlüssel von `put` liegt unter einem anderen (`a` und `a/b`), in keiner Reihenfolge.
 - Gib einen Ort als Teil an, nicht als Text: adx streicht jeden Text aus `env` aus einer Meldung, und `'.'` würde jeden Punkt streichen.
 - adx legt den Ordner nur an einem Pfad aus Buchstaben, Ziffern, `.`, `_`, `~`, `-` und `/` an, also braucht er in einer URL keine Maskierung; jeder andere Temp-Ordner ist `SYSTEM_REFUSED`, Art `ask`.
-- Der Ordner wird auf jedem Weg hinaus entfernt, auch bei einer Unterbrechung. `run` ist für ein Programm, das außerhalb seines Ordners nichts hinterlässt, also startet es auch in einem Probelauf. Es ist keine Sandbox.
+- Der Ordner wird auf jedem Weg hinaus entfernt, auch bei einer Unterbrechung, welche Rechte das Programm darin auch gesetzt hat. Ein Tool, das selbst auf das Signal hört, hört es einmal und läuft weiter; jedes andere bekommt es erneut und endet. `run` ist für ein Programm, das außerhalb seines Ordners nichts hinterlässt, also startet es auch in einem Probelauf. Es ist keine Sandbox.
 
 ```ts
 const converted = await soffice.run({
@@ -455,7 +455,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 - `conformance`: prüft jeden Befehl gegen die 15 eingebauten Regeln, im Prozess oder als echtes Programm.
 - `fake(api, routes)`, `reply(503)`: ein Server für den Test, als Tabelle von Routen. `reply(302, undefined, { location })` leitet weiter; Header-Namen zählen in jeder Schreibweise. Ein Fake eines öffentlichen Remotes nennt die ganze Adresse: `'GET https://jobs.example.com/1': 'text'`.
-- `fake(soffice, { 'cv.pdf': PDF })`: ein Programm für den Test, als die Dateien, die es hinterlässt. adx spielt das Programm: Ordner, `put`, die Dateien anstelle des Starts, `take` zurück. `exit(1, 'text')`, `'missing'`, `'timeout'`: die drei Arten, wie ein Lauf scheitert. Unter dem Kit läuft nur ein Fake; ein Programm ohne Fake ist ein `DECLARATION`-Fehler und "not probed". Ein Fake erreicht auch ein Tool, das als Programm läuft.
+- `fake(soffice, { 'cv.pdf': PDF })`: ein Programm für den Test, als die Dateien, die es hinterlässt. adx spielt das Programm: Ordner, `put`, die Dateien anstelle des Starts, `take` zurück. Eine Datei, die ein Fake hinterlässt, ist ein Ort wie ein Schlüssel von `put`. `exit(1, 'text')` (ein Code von 0 bis 255), `'missing'`, `'timeout'`: die drei Arten, wie ein Lauf scheitert. Unter dem Kit läuft nur ein Fake; ein Programm ohne Fake ist ein `DECLARATION`-Fehler und "not probed". Ein Fake erreicht auch ein Tool, das als Programm läuft.
 - `samples`: `env`, `fakes`, `seed`, `skillFile`. Das, was nur du weißt. `seed: { home: 'tests/seed/home' }`: ein Ordner pro Root, nach seinem Namen; ein Root ohne beginnt leer, ein anderer Name wird beim Start abgelehnt und kompiliert in den Samples eines Tools nicht.
 - `tickets.invoke(input, options)`: ein Befehl ohne argv, mit typisierter Eingabe. Optionen: die Samples, `dryRun`, `replace`.
 - `run(tool, argv, options)`: ein ganzer Aufruf im Prozess des Tests. Antwortet mit `{ exit, out, err }`. Optionen: die Samples, `cwd`, `stdin` (ein Text oder `null`), `tty` (Text mit `true`, JSON mit `false`), `programs` (die deklarierten Programme, die wirklich laufen).
@@ -686,7 +686,8 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Eine gespeicherte Datei lässt sich über adx noch nicht löschen.
 - Zwei Aufrufe, die dieselbe Datei im selben Moment schreiben, werden nicht abgestimmt. Der spätere gewinnt.
 - Ein Handler, der selbst `node:fs` oder `fetch` aufruft, steht außerhalb der Regeln.
-- Ein hartes Beenden des Tools lässt den Ordner eines laufenden Laufs zurück, das Programm, das er gestartet hat, und was dieses Programm anderswo hält. adx kann ein Programm nicht einsperren.
+- Ein hartes Beenden des Tools, oder jedes andere Signal als SIGINT, SIGTERM und SIGHUP, das es beendet, etwa SIGQUIT, lässt den Ordner eines laufenden Laufs zurück, das Programm, das er gestartet hat, und was dieses Programm anderswo hält. adx kann ein Programm nicht einsperren.
+- Ein Kind, das die Prozessgruppe des Programms verlässt, etwa ein Daemon, läuft nach dem Lauf weiter. Ein Datei-Flag wie `chflags uchg` hält den Ordner eines Laufs. Ein Programm, das den Pfad des Ordners in anderer Form schreibt, behält ihn in einer Meldung.
 - Der Skill wird nicht gegen das Tool geprüft.
 - `on` gibt es nur für `get`. Den Fehler eines Sendens nimmst du mit `$try` und liest seinen Status mit `status(error)`.
 - Zwei Dateien, die einander beim Laden brauchen (`detailOf`, `keyOf`), scheitern an der Reihenfolge der Importe.

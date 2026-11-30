@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { effect, fresh } from '@honeyglass/adx';
 import { Id, NewCv } from '../core/cv.schema.ts';
-import { cvFile, cvNames, home, jsonText } from '../core/home.ts';
+import { FILE_LIMITS } from '../core/files.limits.ts';
+import { assets, cvFile, cvNames, home, jsonText } from '../core/home.ts';
 import * as issue from './issues.ts';
 
 /**
@@ -12,10 +13,10 @@ import * as issue from './issues.ts';
 const PLACEHOLDER = 'placeholder.png';
 
 /**
- * The bytes of the placeholder, `assets/placeholder.png` of the package. It lies in no root of
- * the tool, so reading it stays oriko's own code (README, "What does not fit yet").
+ * The placeholder oriko ships, `assets/placeholder.png`. It lies in the root of the shipped
+ * files, so a missing one is a bug of the install (adx decision 96).
  */
-declare function placeholder(): Promise<Uint8Array>;
+const shipped = assets.file(PLACEHOLDER, { at: assets, as: 'placeholder photo oriko ships' });
 
 export const init = effect({
   does: 'creates a CV',
@@ -46,7 +47,9 @@ export const init = effect({
     const shared = home.file(PLACEHOLDER, { at: home, as: 'placeholder photo' });
     return {
       photo: PLACEHOLDER,
-      placeholder: shared.exists ? undefined : files.write(shared, await placeholder()),
+      placeholder: shared.exists
+        ? undefined
+        : files.write(shared, await shipped.bytes(FILE_LIMITS.photoBytes)),
       cv: files.write(cvFile(cv), jsonText(master)),
     };
   },

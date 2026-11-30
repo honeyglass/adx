@@ -9,10 +9,12 @@
  *
  * Only adxcheck calls endOnSignals: a test runner owns the signals of its own process. watched is
  * for the run of a declared program (decision 105), in a tool and in a test alike: it listens
- * only while such a run is live, for SIGINT, SIGTERM and SIGHUP, closes what is held, takes its
- * listeners away and sends the process the same signal again, so the process ends as it would
- * have without adx. An exit of the process while a run is live, such as that of a bug no call
- * awaited, closes everything held too. Nothing closes on SIGKILL, which no process sees.
+ * only while such a run is live, for SIGINT, SIGTERM and SIGHUP, closes what is held and takes
+ * its listeners away. A process with no listener of its own for the signal gets the same signal
+ * again, so it ends as it would have without adx; one with a listener heard the signal once and
+ * goes on, and its next run is watched like the first. An exit of the process while a run is
+ * live, such as that of a bug no call awaited, closes everything held too. Nothing closes on
+ * SIGKILL, which no process sees, nor on a signal outside the three.
  *
  * @example const release = hold(() => rmSync(folder, { recursive: true, force: true }));
  */
@@ -33,29 +35,34 @@ export function hold(close) {
             close();
     };
 }
-/** The signals that end a process and that it can see: a definition, from POSIX signal.h. */
+/**
+ * An allow-list: the signals adx closes a live run on, decided in decision 105. Any other
+ * signal that ends the process, such as SIGQUIT, leaves what is held, as a hard kill does.
+ */
 const INTERRUPTS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
-/** How many watched things are held now; the listeners stand while it is above zero. */
-let live = 0;
+/**
+ * The watched things held now, each by its release: the one source for whether a run is live.
+ * The listeners stand while it holds one.
+ */
+const live = new Set();
 /**
  * @param close - what closes the thing, such as the removal of the folder of a run
  * @returns the function that closes it once and forgets it
  */
 export function watched(close) {
     const release = hold(close);
-    if (live === 0)
-        listen();
-    live += 1;
-    let open = true;
-    return () => {
-        if (open === false)
-            return;
-        open = false;
-        live -= 1;
-        if (live === 0)
+    // After an interrupt the set holds only the runs that began since, so the release of a run
+    // the interrupt closed takes no listener from them.
+    const done = () => {
+        live.delete(done);
+        if (live.size === 0)
             unlisten();
         release();
     };
+    if (live.size === 0)
+        listen();
+    live.add(done);
+    return done;
 }
 function listen() {
     for (const signal of INTERRUPTS)
@@ -67,13 +74,15 @@ function unlisten() {
         process.off(signal, interrupted);
     process.off('exit', closeHeld);
 }
-// A callback the runtime calls: with the listeners gone, the same signal ends the process as it
-// would have without them, or reaches a listener of the program's own.
+// A callback the runtime calls. With the listeners of adx gone, a process without a listener of
+// its own for the signal gets it again and ends as it would have without adx. A listener of the
+// process's own heard this signal already, so it is not sent a second time.
 function interrupted(signal) {
-    live = 0;
+    live.clear();
     unlisten();
     closeHeld();
-    process.kill(process.pid, signal);
+    if (process.listenerCount(signal) === 0)
+        process.kill(process.pid, signal);
 }
 // Each close runs, whatever an earlier one did, the newest first.
 function closeHeld() {

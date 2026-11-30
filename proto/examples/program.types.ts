@@ -1,6 +1,7 @@
 // What must not compile in program.ts. The typecheck reads this file, and nothing runs it.
 import { cwd, envDir, program, root, runDir } from '@honeyglass/adx';
-import type { Root } from '@honeyglass/adx';
+import type { Fake, Program, Root } from '@honeyglass/adx';
+import { exit, fake } from '@honeyglass/adx/test';
 import { assets, soffice } from './program.ts';
 
 const bytes = new Uint8Array();
@@ -79,3 +80,19 @@ const working = root('here', cwd, { does: 'x' }).dir('x');
 // @ts-expect-error a root at the working directory takes writes
 void soffice.run({ at: 'docx', args: [], put: { f: working }, take: 'cv.pdf', env: {} });
 void [linked, dirOf, second];
+
+// The files a fake leaves are places of the folder of the run, as the keys of `put` are.
+const LEFT = new Uint8Array();
+void fake(soffice, { 'cv.pdf': LEFT, 'out/cv.pdf': LEFT });
+// @ts-expect-error a fake leaves no file outside the folder of the run
+void fake(soffice, { '../cv.pdf': LEFT });
+// @ts-expect-error nor at an absolute path
+void fake(soffice, { '/tmp/cv.pdf': LEFT });
+// @ts-expect-error nor at a place with an empty part
+void fake(soffice, { 'out//cv.pdf': LEFT });
+// Each fake answers the form of Fake it made, and both forms go into the samples.
+const ofProgram: { readonly program: Program } = fake(soffice, exit(1, 'no filter'));
+const fakes: Fake[] = [ofProgram, fake(soffice, 'missing'), fake(soffice, 'timeout')];
+// @ts-expect-error the fake of a program is no fake of a remote
+const ofRemote: { readonly remote: unknown } = fake(soffice, 'missing');
+void [fakes, ofRemote];

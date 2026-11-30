@@ -1,15 +1,18 @@
 /**
- * One process that leads a group of its own, so it ends with everything it started.
+ * One process that leads a group of its own, so it ends with everything in that group.
  *
  * Start, Ended, started: what a process starts with, how it ended and what it wrote, and the
  * start itself.
  *
  * The process leads a process group of its own: when it ends, or when it does not end in time,
- * the whole group is killed, so a child it left cannot hold the pipes open or run on. A process
- * killed after its time answers no exit code and says that it was late. stdin holds the given
- * text, else it ends at once. Of each stream the last `keep` bytes are kept, so a program that
- * writes without end costs no more than that. The file is started as it is given, never looked
- * up: a caller passes an absolute path, or a name it wants found in the PATH of `env`.
+ * the whole group is killed, so a child it left in the group does not run on. From then on the
+ * start waits PIPES_MS for what was written and no longer, so it answers at the end of the
+ * process or of its time whatever a descendant does: a child that left the group, such as a
+ * daemon, is not killed and may hold the output open as long as it lives. A process killed
+ * after its time answers no exit code and says that it was late. stdin holds the given text,
+ * else it ends at once. Of each stream the last `keep` bytes are kept, so a program that writes
+ * without end costs no more than that. The file is started as it is given, never looked up: a
+ * caller passes an absolute path, or a name it wants found in the PATH of `env`.
  *
  * @example const ended = await started('/usr/bin/soffice', ['--version'], { cwd, env: {}, stdin: null, ms: 10_000, keep: 65_536 });
  */
@@ -18,6 +21,7 @@ import { once } from 'node:events';
 import process from 'node:process';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
 import { hold } from "./held.js";
+import { PIPES_MS } from "./limits.js";
 /**
  * @param file - the program, started as given
  * @param args - its arguments
@@ -29,40 +33,59 @@ export async function started(file, args, start) {
     const began = performance.now();
     const child = spawn(file, [...args], { cwd: start.cwd, env: { ...start.env }, detached: true });
     const release = hold(() => endGroup(child.pid));
+    const out = tail(child.stdout, start.keep);
+    const err = tail(child.stderr, start.keep);
+    const cut = Promise.withResolvers();
     let late = false;
+    let grace;
+    // The group goes with the program, and the wait for the pipes gets its end: the timer first,
+    // then one more turn of the loop, so what lies in a pipe by then is still read.
+    const over = () => {
+        release();
+        grace ??= setTimeout(() => setImmediate(() => cut.resolve(undefined)), PIPES_MS);
+    };
     const timer = setTimeout(() => {
         late = true;
-        release();
+        over();
     }, start.ms);
-    // What the program started goes with it, so no child of it holds the pipes open.
-    child.once('exit', release);
+    child.once('exit', () => {
+        clearTimeout(timer);
+        over();
+    });
     child.stdin.end(start.stdin ?? undefined);
-    const { data, error } = await $try(() => Promise.all([
-        tail(child.stdout, start.keep),
-        tail(child.stderr, start.keep),
-        once(child, 'close'),
-    ]));
+    const closed = new AbortController();
+    const { error } = await $try(() => Promise.race([once(child, 'close', { signal: closed.signal }), cut.promise]));
     clearTimeout(timer);
+    clearTimeout(grace);
+    closed.abort();
+    // A pipe a child outside the group still holds is read no further.
+    child.stdout.destroy();
+    child.stderr.destroy();
     release();
     if (error !== null)
         throw error;
-    const [out, err, [exit, signal]] = data;
     return {
-        exit: typeof exit === 'number' ? exit : null,
-        signal: typeof signal === 'string' ? signal : null,
+        exit: child.exitCode,
+        signal: child.signalCode,
         late,
-        out,
-        err,
+        out: out(),
+        err: err(),
         ms: performance.now() - began,
     };
 }
-// The end of a stream as text: chunks before the last `keep` bytes are dropped as they come.
-async function tail(stream, keep) {
+/**
+ * The end of a stream as text: chunks before the last `keep` bytes are dropped as they come.
+ * A pipe the system closes with an error ends as one that closed, with what was read.
+ *
+ * @returns the function that answers the text kept so far
+ */
+function tail(stream, keep) {
     const chunks = [];
     let size = 0;
-    for await (const chunk of stream) {
+    stream.on('error', () => undefined);
+    stream.on('data', (chunk) => {
         if (Buffer.isBuffer(chunk) === false)
-            continue;
+            return;
         chunks.push(chunk);
         size += chunk.length;
         let [first] = chunks;
@@ -71,13 +94,15 @@ async function tail(stream, keep) {
             chunks.shift();
             [first] = chunks;
         }
-    }
-    const kept = Buffer.concat(chunks);
-    return kept.subarray(Math.max(0, kept.length - keep)).toString('utf8');
+    });
+    return () => {
+        const kept = Buffer.concat(chunks);
+        return kept.subarray(Math.max(0, kept.length - keep)).toString('utf8');
+    };
 }
 /**
- * The program leads a group of its own, so SIGKILL to the group ends what it started too. A group
- * that is gone, or a program that never started, leaves nothing to end.
+ * The program leads a group of its own, so SIGKILL to the group ends what it started in it. A
+ * group that is gone, or a program that never started, leaves nothing to end.
  */
 function endGroup(pid) {
     if (pid !== undefined)

@@ -9,8 +9,9 @@
  * variables of the call and no other, reads one file back and removes the folder. The folder is
  * made only at a path that needs no escape, in an argument, a URL or an XML text. It is removed
  * on every way out: after the run, after a step the system refused, after an error
- * nobody expected, and on a signal or an exit of the process while the run is live (held.ts).
- * The process leads a group of its own, which ends with it or after its time (started.ts).
+ * nobody expected, and on a signal or an exit of the process while the run is live (held.ts),
+ * whatever modes the program gave the folders in it. The process leads a group of its own,
+ * which ends with it or after its time (started.ts).
  *
  * The path of the folder stays in this file. A place of the call is relative to the folder, and
  * each is checked here, where its path is built: its parts are names, so it has no way up and
@@ -24,7 +25,7 @@
  *
  * @example const result = await programs.run({ args, put, take: 'cv.pdf', limit, env, ms, keep, play: { file } });
  */
-import { accessSync, constants, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync, } from 'node:fs';
+import { accessSync, chmodSync, constants, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync, } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
@@ -57,7 +58,7 @@ async function run(call) {
     if (made.error !== null)
         return brokenBy(made.error, 'making the folder of the run');
     const folder = made.data;
-    const release = watched(() => rmSync(folder, { recursive: true, force: true }));
+    const release = watched(() => cleared(folder));
     const ran = await $try(() => ranIn(folder, call));
     const removed = trySync$(release);
     if (ran.error !== null)
@@ -65,6 +66,32 @@ async function run(call) {
     if (removed.error !== null)
         return brokenBy(removed.error, 'removing the folder of the run');
     return ran.data;
+}
+/**
+ * The removal of the folder of a run, whatever modes the program gave the folders in it: a
+ * program decides those inside its own folder, and a folder its owner cannot write or search
+ * cannot be emptied. A file flag that forbids the removal, such as `uchg`, stays.
+ */
+function cleared(folder) {
+    trySync$(() => owned(folder));
+    rmSync(folder, { recursive: true, force: true });
+}
+/** What the owner needs on a folder to empty it: to list it, to write it and to search it. */
+const OWNER = 0o700;
+/**
+ * Gives the owner those rights on the folder and on each folder below it. A property: only what
+ * `lstat` calls a folder is entered and changed, so no link is followed out of the tree, and a
+ * folder that has the rights is left as it is.
+ */
+function owned(folder) {
+    const { mode } = lstatSync(folder);
+    if ((mode & OWNER) !== OWNER)
+        chmodSync(folder, (mode & 0o7777) | OWNER);
+    for (const name of readdirSync(folder)) {
+        const path = join(folder, name);
+        if (lstatSync(path).isDirectory())
+            owned(path);
+    }
 }
 /**
  * A property of the folder adx makes (decision 105): its path holds only the unreserved
@@ -88,9 +115,15 @@ async function ranIn(folder, call) {
             return value;
         env[name] = value;
     }
-    // before anything starts, so a run that names no place inside the folder starts nothing
-    if (placeIn(folder, call.take, false) === undefined)
-        return { outside: call.take };
+    // Before anything is written or started: every place of the call is one inside the folder,
+    // and no place of `put` lies below another, whatever the order they come in.
+    const places = call.put.map(entry => entry.rel);
+    const outside = [call.take, ...places].find(rel => placeIn(folder, rel, false) === undefined);
+    if (outside !== undefined)
+        return { outside };
+    const shared = nested(places);
+    if (shared !== undefined)
+        return shared;
     for (const entry of call.put) {
         const refused = laid(folder, entry, 'wx');
         if (refused !== undefined)
@@ -125,6 +158,16 @@ async function playedIn(folder, given, call) {
     }
     const quiet = { signal: null, late: false, out: '', err: '', ms: 0 };
     if ('leaves' in play) {
+        // The files a fake leaves pass the checks of `put`, with it: a fake may write a file of
+        // `put` anew, as a program does, and nothing below one, nor at or below a folder of `put`.
+        const left = play.leaves.map(entry => entry.rel);
+        const folders = call.put.filter(entry => 'bytes' in entry === false).map(entry => entry.rel);
+        const outside = left.find(rel => placeIn(folder, rel, false) === undefined || folders.includes(rel));
+        if (outside !== undefined)
+            return { outside, fake: true };
+        const shared = nested([...new Set([...call.put.map(entry => entry.rel), ...left])]);
+        if (shared !== undefined)
+            return { ...shared, fake: true };
         for (const entry of play.leaves) {
             const refused = laid(folder, entry, 'w');
             if (refused !== undefined)
@@ -185,6 +228,20 @@ function placeIn(folder, rel, orFolder) {
     const parts = rel.split('/');
     const names = parts.every(part => part !== '' && part !== '.' && part !== '..' && part.includes('\0') === false);
     return names ? join(folder, ...parts) : undefined;
+}
+/**
+ * An allow-list of the places together: no place lies below another. The places are paths of
+ * names, so one lies below another exactly when it begins with the other and a `/`.
+ *
+ * @returns the first place that lies below another, with that other, or undefined
+ */
+function nested(places) {
+    for (const above of places) {
+        const below = places.find(place => place.startsWith(`${above}/`));
+        if (below !== undefined)
+            return { below, above };
+    }
+    return undefined;
 }
 /**
  * A property: every part of the way to a place is a real folder of the run, no link, so the

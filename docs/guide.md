@@ -1494,7 +1494,7 @@ Every part is required.
 
 - `'soffice'` is the key: `schema` and a message to you name the program by it. `as` is the word in a sentence to the caller, such as "LibreOffice ended with exit code 1".
 - `paths` are the places adx looks at, in order. Each is absolute. The first that is a file the system can run is the program. adx looks nowhere else, not in `PATH`, so a file named `soffice` in a folder the caller controls is never run.
-- `seconds` is the longest run. After it adx stops the program with every child it started. `bytes` is the largest file adx reads back.
+- `seconds` is the longest run. After it adx stops the program with every child in its process group, and the run ends then, whatever a child does. `bytes` is the largest file adx reads back.
 - `missing`, `failed` and `timeout` are three codes of yours, made with `code()`. adx raises `missing` when the program lies at none of its paths, `failed` when it ends with an error, leaves no file or leaves a larger one than `bytes`, and `timeout` when adx stops it. You write the kind and the hint; adx writes the message.
 
 ```ts
@@ -1556,7 +1556,7 @@ adx makes a fresh folder, writes `put` into it, starts the program there, reads 
 
 A value of `env` takes the same parts. Pass a place as a part, never as text: `FONTCONFIG_PATH: [runDir()]`, not `FONTCONFIG_PATH: '.'`. adx strikes every text of `env` out of a message, as it strikes a token, and a text as short as `.` would strike every dot of what the program said.
 
-A place is a relative path of names. `take`, each key of `put` and each `runDir(...)` pass the same check: no `.` or `..`, no empty part, not absolute, no NUL. A literal that fails it does not compile. A text built at run time is refused where adx builds its path, as a `DECLARATION` bug.
+A place is a relative path of names. `take`, each key of `put` and each `runDir(...)` pass the same check: no `.` or `..`, no empty part, not absolute, no NUL. A literal that fails it does not compile. A text built at run time is refused where adx builds its path, as a `DECLARATION` bug. No key of `put` lies below another, such as `a` and `a/b`: adx checks the keys together before it writes one, so the order changes nothing.
 
 ```ts
 // @ts-expect-error a place inside the folder of a run has no way up
@@ -1597,7 +1597,7 @@ $ docs pdf --docx cv.docx --out cv.pdf | jq '.kind, .issues[0]'
 
 A step of adx that the system refuses, such as a file of `put` on a full disk, is `SYSTEM_REFUSED` at the field. The program is looked for at each run, not when the tool starts. A tool whose program is missing still runs every other command.
 
-**The folder goes on every way out.** adx removes it after the run, after a failed run, after a timeout and after an error in between. While a run is live, adx listens for an interrupt (SIGINT, SIGTERM, SIGHUP): it ends the program, removes the folder and passes the signal on, so your tool ends as it would without adx. [Known limits](#8-known-limits) names what a hard kill leaves.
+**The folder goes on every way out.** adx removes it after the run, after a failed run, after a timeout and after an error in between, whatever modes the program gave the folders in it. While a run is live, adx listens for an interrupt (SIGINT, SIGTERM, SIGHUP): it ends the program and removes the folder. A tool with no listener of its own for that signal gets the signal again, so it ends as it would without adx. A tool that listens for it hears it once and goes on, and its next run is watched like the first. [Known limits](#8-known-limits) names what a hard kill leaves.
 
 ### Input that has parts
 
@@ -1882,7 +1882,7 @@ test('a busy server is a retry', async () => {
 
 A fake of a public remote names the whole address in each route, such as `'GET https://jobs.example.com/1'`: a text answers as itself, bytes as bytes. `reply` takes the headers of its answer as a third argument, so a fake can lead on: `reply(302, undefined, { location: '/2' })`. It writes each name in lower case, as the network does, so `Location` leads on too. adx checks the address of every hop by its text; a host name is resolved only on the real network.
 
-**A program has a fake too.** `fake(soffice, { 'cv.pdf': PDF })` names the files the program leaves, as bytes by their place in the folder of the run. adx plays the program: it makes the folder, writes `put`, lays the files in place of the start and reads `take` back. So a wrong `put`, or a fake that lacks `take`, fails in the test as it would for real. A folder of `soffice.dir(...)` is an empty folder under a fake, since the fake stands for the whole program, which need not be installed where the test runs. The three ways a run fails are data as well: `exit(1, 'text')`, an import beside `reply`, plays a run that ended with that code and wrote that text; `'missing'` a program at none of its paths; `'timeout'` a run adx stopped, without waiting.
+**A program has a fake too.** `fake(soffice, { 'cv.pdf': PDF })` names the files the program leaves, as bytes by their place in the folder of the run. adx plays the program: it makes the folder, writes `put`, lays the files in place of the start and reads `take` back. So a wrong `put`, or a fake that lacks `take`, fails in the test as it would for real. A file a fake leaves is a place like a key of `put`: a literal that names none does not compile, and none lies below another or below a key of `put`. A folder of `soffice.dir(...)` is an empty folder under a fake, since the fake stands for the whole program, which need not be installed where the test runs. The three ways a run fails are data as well: `exit(1, 'text')`, an import beside `reply`, plays a run that ended with that code, a whole number from 0 to 255, and wrote that text; `'missing'` a program at none of its paths; `'timeout'` a run adx stopped, without waiting.
 
 ```ts
 const PDF = new TextEncoder().encode('%PDF-1.7');
@@ -2209,9 +2209,11 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 
 - **A stored file cannot be deleted through adx.** There is no `files.remove` yet. A command that deletes must call Node's `fs` in `apply` itself and throw `failed` with its own sentence. Such a delete has no check in `plan`, and it is not part of "all or none" with other files.
 - **Parallel writes are not covered.** Two calls that write the same file at the same moment are not coordinated. The later write wins, and `files.update` can lose a change made between its read and its write.
-- **A hard kill leaves a run behind.** adx removes the folder of a run on every way out it can see, an interrupt included. When the tool itself is killed hard, with SIGKILL or by a power cut, three things stay: the folder `adx-run-…` in the temp folder of the system; the program, which leads a process group of its own and runs to its own end, since nobody is left to stop it; and whatever that program keeps outside its folder, for LibreOffice a socket in `/tmp`. The timeout of the test kit kills the tool it runs, not a real program that tool started.
+- **A hard kill leaves a run behind.** adx removes the folder of a run on every way out it can see, an interrupt included. When the tool itself is killed hard, with SIGKILL or by a power cut, or ended by any signal other than SIGINT, SIGTERM and SIGHUP, such as SIGQUIT (Ctrl-\\), three things stay: the folder `adx-run-…` in the temp folder of the system; the program, which leads a process group of its own and runs to its own end, since nobody is left to stop it; and whatever that program keeps outside its folder, for LibreOffice a socket in `/tmp`. The timeout of the test kit kills the tool it runs, not a real program that tool started.
+- **A child that leaves the program's process group runs on.** adx stops a program together with its process group, after `seconds` and when the program ends, and the run ends then. A child that left that group, such as a daemon the program started, is not stopped: it runs on, and what it writes after that is not read.
+- **A file flag keeps the folder of a run.** adx removes the folder whatever modes the program gave the folders in it. A flag the system itself honours, such as `chflags uchg` on a file, is not a mode: the folder stays, and the run answers `SYSTEM_REFUSED`.
 - **adx cannot shut a program in.** `run` gives a program a fresh folder and a closed environment, not a sandbox. The program reads and writes wherever the user may, and reaches the network. A folder a run links in can be written through its link, whatever `readOnly` says: that word is adx's, not the system's.
-- **A program can tell where it ran.** adx hands a handler no path of the folder of a run, and strikes its path out of every message. A file the program writes may still hold it, such as a log it leaves as `take`; the folder is gone by then.
+- **A program can tell where it ran.** adx hands a handler no path of the folder of a run, and strikes its path out of every message. A file the program writes may still hold it, such as a log it leaves as `take`; the folder is gone by then. A program that writes the path in another form, escaped or in another case, keeps it in a message too, as a secret written in another form stays.
 - **A long output is counted from its end.** adx keeps the last mebibyte of each output of a program. The note of a cut text, such as "the last 20 of 340 lines", counts the lines of that end.
 - **A handler can go around adx.** A handler that calls `node:fs` or `fetch` itself can write half a file or send on a dry run. adx guards only what goes through `files` and a remote.
 - **A public remote has no fake in a program.** A fake of it answers in the process of the test, in `run`, `invoke` and `conformance` of a tool value. A tool the kit runs as a program reads every address from the field, so the kit cannot point it at a fake, and refuses such a fake with `URL_NOT_ALLOWED`.

@@ -5,13 +5,14 @@
  * servedBy: what the kit answers on its own route, for the fakes of programs it serves.
  * servedPlay: what a tool reads there for a program of its own.
  *
- * The kit answers the route PROGRAM_ROUTE and the name of the program on every origin it
- * serves, so the tool asks the first origin of ADX_FAKE_ORIGINS that has the kit's form,
- * KIT_ORIGIN, the allow-list every request under the kit passes. The tool posts the arguments
- * of the run, which is how the kit hears each run. The answer is one line of JSON, the head,
- * then the bytes of each file the fake leaves, in the order and of the lengths the head names;
- * the head is text from outside the process, so it is read by a schema. A name without a fake
- * answers 404.
+ * The kit answers the route PROGRAM_ROUTE and the name of the program on an origin of its own,
+ * which it names first in ADX_FAKE_ORIGINS and which answers nothing else, so the route never
+ * meets a route of a remote's fake. The tool asks the first origin of ADX_FAKE_ORIGINS that has
+ * the kit's form, KIT_ORIGIN, the allow-list every request under the kit passes. The tool posts
+ * the arguments of the run, which is how the kit hears each run. The answer is one line of JSON,
+ * the head, then the bytes of each file the fake leaves, in the order and of the lengths the
+ * head names; the head is text from outside the process, so it is read by a schema. A name
+ * without a fake answers 404.
  *
  * @example const play = await servedPlay(around, 'soffice', ['--headless']);
  */
@@ -23,12 +24,12 @@ import type { Incoming, Play, ProgramFake, Surroundings } from '../core/index.ts
 import { declaredOf } from './declared.ts';
 import { playOf } from './fake.ts';
 import { lineOf } from './line.ts';
-import { FAKE_BYTES, FAKE_MS } from './limits.ts';
+import { EXIT_MAX, FAKE_BYTES, FAKE_MS } from './limits.ts';
 
 /** The head of an answer: what the fake plays, the files by their place and their length. */
 const Head = z.union([
   z.strictObject({ leaves: z.array(z.tuple([z.string(), z.number().int().nonnegative()])) }),
-  z.strictObject({ exit: z.number(), said: z.string() }),
+  z.strictObject({ exit: z.number().int().min(0).max(EXIT_MAX), said: z.string() }),
   z.strictObject({ missing: z.literal(true) }),
   z.strictObject({ late: z.literal(true) }),
 ]);

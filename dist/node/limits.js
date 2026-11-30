@@ -3,6 +3,7 @@
  *
  * PROGRAM_MS: how long one call of a tool as a program may run in the test kit.
  * BODY_BYTES: how much of the body of a request a fake's server reads.
+ * PIPES_MS: how long a started process is waited for after its end or its time, for its output.
  *
  * @example spawn(file, args, { timeout: PROGRAM_MS });
  */
@@ -10,3 +11,8 @@
 export const PROGRAM_MS = 10_000;
 /** A mebibyte, far beyond the arguments of any run a tool posts to the kit. */
 export const BODY_BYTES = 1_048_576;
+/**
+ * A tenth of a second: what a process wrote before it ended lies in its pipes and is read at
+ * once, so only a child that left its group and holds the output open reaches this.
+ */
+export const PIPES_MS = 100;

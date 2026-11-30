@@ -1,7 +1,8 @@
+import { EXIT_MAX } from "./limits.js";
 const exits = new WeakMap();
 const stands = new WeakMap();
 const hearers = new WeakMap();
-/** A run that ended with the code and wrote the text as its error output. */
+/** A run that ended with the code, a whole number from 0 to 255, and wrote the text as its error output. */
 export function exit(code, text = '') {
     const made = { code };
     exits.set(made, text);
@@ -36,7 +37,7 @@ export const hearerOf = (made) => hearers.get(made);
  * @param made - the fake of the program that runs
  * @returns what the port plays, `missing` for a program at none of its paths, or undefined for
  * a fake that stands for nothing a fake may: a value fake() did not make, or one that is
- * neither files as bytes, an exit(), 'missing' nor 'timeout'
+ * neither files as bytes, an exit() of an exit code, 'missing' nor 'timeout'
  */
 export function playOf(made) {
     const stood = stands.get(made);
@@ -47,8 +48,8 @@ export function playOf(made) {
     if (typeof stood !== 'object' || stood === null)
         return undefined;
     const said = exits.get(stood);
-    if (said !== undefined && 'code' in stood && typeof stood.code === 'number') {
-        return { exit: stood.code, said };
+    if (said !== undefined) {
+        return 'code' in stood && isExitCode(stood.code) ? { exit: stood.code, said } : undefined;
     }
     const leaves = Object.entries(stood);
     if (leaves.every((entry) => entry[1] instanceof Uint8Array)) {
@@ -56,3 +57,5 @@ export function playOf(made) {
     }
     return undefined;
 }
+/** An allow-list: the exit codes a process ends with, whole numbers from 0 to EXIT_MAX. */
+const isExitCode = (code) => typeof code === 'number' && Number.isInteger(code) && code >= 0 && code <= EXIT_MAX;

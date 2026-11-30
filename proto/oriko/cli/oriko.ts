@@ -2,12 +2,12 @@
 import { tool } from '@honeyglass/adx';
 import { set as photoSet } from '../classic/photo.ts';
 import { Block, ContactItem, Item, Master, Profile } from '../core/cv.schema.ts';
-import { cvNames, home, profileNames, work } from '../core/home.ts';
+import { assets, cvNames, home, profileNames, work } from '../core/home.ts';
 import { init } from '../cv/init.ts';
 import { cvs } from '../cv/list.ts';
 import { show } from '../cv/show.ts';
 import { commands as edit } from '../edit/commands.ts';
-import { assets, soffice } from '../pdf/convert.ts';
+import { soffice } from '../pdf/convert.ts';
 import { profiles } from '../profile/list.ts';
 import { set as profileSet } from '../profile/set.ts';
 import { show as profileShow } from '../profile/show.ts';

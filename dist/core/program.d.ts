@@ -51,7 +51,7 @@ export type Beside<R extends string> = string extends R ? R : R extends '' | `/$
 /** The files a run writes and the folders it links in, by their place in the folder. */
 type Put = Readonly<Record<string, Uint8Array | LinkedDir<true>>>;
 /** Each key that names no place inside the folder of the run makes its entry `never`. */
-type InsideKeys<P> = {
+export type InsideKeys<P> = {
     readonly [K in keyof P]: K extends string ? [Inside<K>] extends [never] ? never : unknown : unknown;
 };
 export interface Program {
@@ -158,10 +158,12 @@ export type RunEnded = {
 /**
  * A run that did not come to its end. `unstarted`: the system did not start the program, with
  * the code of its error. `broken`: a step of adx the system refused, said by a place relative to
- * the folder where it has one, with the code of the error. `outside`: a place of the call that
- * is no place inside the folder of the run. `unfit`: the temp folder of the system lies at a
- * path adx does not write into an argument (decision 105). `original` is the error whole, for
- * the answer of a bug only, since it may hold the path of the folder.
+ * the folder where it has one, with the code of the error. `outside`: a place that is no place
+ * inside the folder of the run. `below`: a place that lies below another place, `above`, so one
+ * of the two would be a file and a folder at once. Both are of the call, or with `fake` of the
+ * files a fake leaves. `unfit`: the temp folder of the system lies at a path adx does not write
+ * into an argument (decision 105). `original` is the error whole, for the answer of a bug only,
+ * since it may hold the path of the folder.
  */
 export type RunBroken = {
     readonly unstarted: string;
@@ -172,6 +174,11 @@ export type RunBroken = {
     readonly original: object;
 } | {
     readonly outside: string;
+    readonly fake?: true;
+} | {
+    readonly below: string;
+    readonly above: string;
+    readonly fake?: true;
 } | {
     readonly unfit: true;
 };

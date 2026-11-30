@@ -37,7 +37,7 @@
  * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit.
  * FAKES_ONLY, FAKE_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
  * kit and a tool it runs as a program agree on.
- * Program, Arg, RunDir, LinkedDir, Inside, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
+ * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
  * declared program, the parts of its arguments, and the folders a run links in.
  * Programs, RunCall, RunPart, Laid, Play, RunEnded, RunBroken, RunResult: the port to the programs
  * of the system, one run through it, and how it ended.
@@ -213,6 +213,7 @@ export type {
   Arg,
   Beside,
   Inside,
+  InsideKeys,
   Laid,
   Link,
   LinkedDir,

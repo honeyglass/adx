@@ -6,14 +6,17 @@ export type Start = {
     ms: number;
     keep: number;
 };
-/** `exit` and `signal` as the system reports them; `late` for a process killed after its time. */
+/**
+ * `exit` and `signal` as the system reports them, both null for a process that was not seen to
+ * end; `late` for a process stopped after its time.
+ */
 export type Ended = {
     exit: number | null;
     signal: string | null;
     late: boolean;
     out: string;
     err: string;
-    /** The milliseconds from the start to the end of the process and of its streams. */
+    /** The milliseconds from the start to the end of the process and of the wait for its streams. */
     ms: number;
 };
 /**

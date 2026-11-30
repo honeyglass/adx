@@ -11,8 +11,14 @@ export function reply(
   body?: Json,
   headers?: Readonly<Record<string, string>>,
 ): Reply;
-/** Routes by the method and the path below the address of the remote, such as `GET /tickets`. */
-export function fake(remote: Remote<false>, routes: Record<string, Json | Reply>): Fake;
+/**
+ * Routes by the method and the path below the address of the remote, such as `GET /tickets`.
+ * Each `fake` answers the form of `Fake` it made, that of a remote or that of a program.
+ */
+export function fake(
+  remote: Remote<false>,
+  routes: Record<string, Json | Reply>,
+): { readonly remote: Remote };
 /**
  * Routes of a public remote by the whole address, such as `GET https://jobs.example.com/1`. A
  * text answers as itself, bytes as bytes.
@@ -20,21 +26,49 @@ export function fake(remote: Remote<false>, routes: Record<string, Json | Reply>
 export function fake(
   remote: Remote<true>,
   routes: Record<string, string | Uint8Array | Reply>,
-): Fake;
+): { readonly remote: Remote };
 export interface Exit {
   readonly code: number;
 }
-/** A run of a faked program that ended with the code and wrote the text as its error output. */
+/**
+ * A run of a faked program that ended with the code, a whole number from 0 to 255, and wrote the
+ * text as its error output.
+ */
 export function exit(code: number, text?: string): Exit;
+type Dots = '.' | '..';
+/** As in index.d.ts: a literal that names no place inside the folder of a run is `never`. */
+type Inside<R extends string> = string extends R
+  ? R
+  : R extends
+        | ''
+        | `/${string}`
+        | `${string}/`
+        | `${string}//${string}`
+        | `${string}\0${string}`
+        | Dots
+        | `${Dots}/${string}`
+        | `${string}/${Dots}`
+        | `${string}/${Dots}/${string}`
+    ? never
+    : R;
+/** Each key that names no place inside the folder of the run makes its entry `never`. */
+type InsideKeys<P> = {
+  readonly [K in keyof P]: K extends string
+    ? [Inside<K>] extends [never]
+      ? never
+      : unknown
+    : unknown;
+};
 /**
  * The fake of a program: the files it leaves, as bytes by their place in the folder of the run,
  * or one of the three ways a run fails. adx plays the program: it makes the folder, writes
- * `put`, lays the files in place of the start and reads `take` back.
+ * `put`, lays the files in place of the start and reads `take` back. A key that names no place
+ * inside the folder does not compile, as a key of `put`.
  */
-export function fake(
+export function fake<const L extends Readonly<Record<string, Uint8Array>>>(
   program: Program,
-  leaves: Readonly<Record<string, Uint8Array>> | Exit | 'missing' | 'timeout',
-): Fake;
+  leaves: (L & InsideKeys<L>) | Exit | 'missing' | 'timeout',
+): { readonly program: Program };
 export interface Samples<N extends string = string> {
   fakes?: Fake[];
   env?: Record<string, string>;

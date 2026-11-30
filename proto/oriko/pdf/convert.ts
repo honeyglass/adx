@@ -1,16 +1,10 @@
 // The PDF of a .docx, set by LibreOffice. adx runs the program: it finds it at its paths, runs
 // it in a fresh folder with the fonts oriko ships and no variable of the person, and stops it
 // after its time.
-import { join } from 'node:path';
-import { program, root, runDir } from '@honeyglass/adx';
+import { program, runDir } from '@honeyglass/adx';
+import { assets } from '../core/home.ts';
 import * as issue from './issues.ts';
 import { PDF_LIMITS } from './limits.ts';
-
-/** The fonts oriko ships, the versions Google Docs uses, so the PDF matches the one it makes. */
-export const assets = root('assets', join(import.meta.dirname, '../assets'), {
-  does: 'holds the fonts oriko ships',
-  readOnly: true,
-});
 
 /** Where the installer of each system puts LibreOffice; adx looks nowhere else. */
 export const soffice = program('soffice', {
