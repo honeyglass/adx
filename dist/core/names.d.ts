@@ -3,27 +3,32 @@ declare const FORMS: {
     readonly tool: {
         readonly form: RegExp;
         readonly called: "the tool name";
-        readonly says: "lowercase letters, digits and -, of at most 64 characters";
+        readonly says: "name of lowercase letters, digits and -, of at most 64 characters";
     };
     readonly root: {
         readonly form: RegExp;
         readonly called: "the root";
-        readonly says: "letters, digits and -, not first";
+        readonly says: "name of letters, digits and -, not first";
     };
     readonly kind: {
         readonly form: RegExp;
         readonly called: "the stored kind";
-        readonly says: "letters, digits and -, not first";
+        readonly says: "name of letters, digits and -, not first";
     };
     readonly code: {
         readonly form: RegExp;
         readonly called: "the code";
-        readonly says: "capital letters, digits and _, from a letter on";
+        readonly says: "name of capital letters, digits and _, from a letter on";
+    };
+    readonly version: {
+        readonly form: RegExp;
+        readonly called: "the version";
+        readonly says: "token of RFC 9110: letters, digits and !#$%&'*+-.^_`|~";
     };
     readonly variable: {
         readonly form: RegExp;
         readonly called: "the variable";
-        readonly says: "letters, digits and _, not a digit first";
+        readonly says: "name of letters, digits and _, not a digit first";
     };
 };
 /** @returns a DECLARATION issue for a name without the form of its kind, else undefined */

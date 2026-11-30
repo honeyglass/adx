@@ -767,6 +767,9 @@ The next two close gaps the final audit found (the person, 2026-11-25).
     - A root may not be named like one of adx's options (such as `json`), which it would hide.
     - Reason: these names end up in paths, command lines and answers; a name like `../../up` or
       `my tool;id` must never get there.
+    - The tool's `version` is a token of RFC 9110 section 5.6.2 (`1*tchar`), as it ends up in
+      `user-agent` (99); anything else, the empty text too, is `DECLARATION` at startup, and a
+      request that skipped the start checks refuses it the same way (the coordinator, 2026-11-30).
 91. **Two checks of the kit run in every tool too** (the person, 2026-11-25, after the audit):
     - stdout always holds one JSON answer: while a call runs, `console.log` and every other write
       to stdout that is not adx's answer go to stderr.

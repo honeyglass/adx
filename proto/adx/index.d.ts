@@ -714,6 +714,7 @@ export interface Tool<N extends string = string> {
 }
 export interface ToolSpec<G extends Obj, N extends string = string> {
   name: string;
+  /** A token of RFC 9110, such as `1.2.0`, since `user-agent` names it; else `DECLARATION`. */
   version: string;
   does: string;
   /**

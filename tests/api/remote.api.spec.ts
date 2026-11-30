@@ -1261,10 +1261,22 @@ test('every request names the tool and its version in user-agent, the product fo
     return of(request.url.endsWith('/1') ? leadsOn : page);
   };
   assert.deepEqual((await scripted('2.1.0-rc.1', `${JOBS}/1`, send)).result, { text: 'end' });
-  // a version that is no product token is left out, whole, and the name stands alone
-  await scripted('1.0 beta', `${JOBS}/2`, send);
-  await scripted('', `${JOBS}/2`, send);
-  assert.deepEqual(heardAgents, ['pages/2.1.0-rc.1', 'pages/2.1.0-rc.1', 'pages', 'pages']);
+  assert.deepEqual(heardAgents, ['pages/2.1.0-rc.1', 'pages/2.1.0-rc.1']);
+});
+
+test('a version that skipped the start checks is refused where user-agent is built', async () => {
+  // invoke() of the kit runs one command without the start checks of a call
+  const ledger = remote('ledger', { as: 'the ledger', url: 'https://ledger.example.com' });
+  const look = read({
+    does: 'reads the ledger',
+    run: async () => ({ value: await ledger.get(['x'], z.unknown()) }),
+  });
+  tool({ name: 'loose', version: '1.0 beta', does: 'x', remotes: [ledger], commands: { look } });
+  const asked: string[] = [];
+  const fakes = [heard(fake(ledger, { 'GET /x': 1 }), route => asked.push(route))];
+  const answer = await look.invoke({}, { fakes });
+  assert.deepEqual([answer.kind, codesOf(answer), asked], ['bug', ['DECLARATION'], []]);
+  assert.match(messageOf(answer), /^the version "1\.0 beta" is no token of RFC 9110/);
 });
 
 test('an answer in an encoding adx does not read is REMOTE_REFUSED, its name quoted, and not tried again', async t => {

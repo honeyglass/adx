@@ -59,7 +59,7 @@ adx braucht Node 24.2 oder neuer.
 ### Das Tool
 
 - `tool({ name, version, does, commands })`: legt das Tool an.
-- Jeder Name, den das Tool vergibt, hat eine Form, sonst beim Start ein `DECLARATION`-Fehler: Der Name des Tools hat die Form eines Skill-Namens, ein Root und eine Datenart sind Buchstaben, Ziffern und `-`, ein Code ist Großbuchstaben, Ziffern und `_`, und eine Variable Buchstaben, Ziffern und `_`, keine Ziffer zuerst. Kein Root heißt wie eine Option von adx, etwa `json` oder `version`.
+- Jeder Name, den das Tool vergibt, hat eine Form, sonst beim Start ein `DECLARATION`-Fehler: Der Name des Tools hat die Form eines Skill-Namens, ein Root und eine Datenart sind Buchstaben, Ziffern und `-`, ein Code ist Großbuchstaben, Ziffern und `_`, und eine Variable Buchstaben, Ziffern und `_`, keine Ziffer zuerst. Die Version ist ein Token nach RFC 9110, etwa `2.1.0-rc.1`, ohne Leerzeichen. Kein Root heißt wie eine Option von adx, etwa `json` oder `version`.
 - `commands`: die Tabelle der Befehle. Ein Schlüssel ist ein Wort des Aufrufs, und eine Tabelle in der Tabelle ist eine Gruppe: `friends: { add }` ist `hello friends add`. Kein Befehl und keine Gruppe oben in der Befehlstabelle darf `schema` heißen, sonst ein `DECLARATION`-Fehler beim Start.
 - `skill`: optional, der Name des Agent-Skills, der in `~/.claude/skills/<name>/SKILL.md` liegt: Kleinbuchstaben, Ziffern und Bindestriche, höchstens 64 Zeichen, sonst beim Start ein `DECLARATION`-Fehler. Das Tool öffnet die Datei nie. Nur das Testkit liest ihr Frontmatter.
 - `roots`, `remotes`: die Ordner und Server, die das Tool nutzen darf.

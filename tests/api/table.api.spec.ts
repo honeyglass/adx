@@ -169,6 +169,28 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
   for (const parts of fine) assert.equal((await answerOf(made(parts), 'greet')).exit, 0);
 });
 
+test('a version that is no token of RFC 9110 is a DECLARATION error, as user-agent names it', async () => {
+  const made = (version: string) =>
+    tool({
+      name: 'hello',
+      version,
+      does: 'x',
+      commands: { greet: read({ does: 'greets', run: () => ({}) }) },
+    });
+  // a space, a slash, a line feed, a sign outside ASCII and the empty text
+  for (const version of ['1.0 beta', '1.0/2', '1.0\n', '1.0.0é', '']) {
+    const { exit, issues } = await answerOf(made(version), 'greet');
+    assert.deepEqual([exit, issues?.map(i => i.code)], [2, ['DECLARATION']], version);
+    assert.equal(
+      issues?.[0]?.message,
+      `the version ${JSON.stringify(version)} is no token of RFC 9110: letters, digits and !#$%&'*+-.^_\`|~`,
+    );
+  }
+  for (const version of ['1.0.0', '2.1.0-rc.1', '1.0.0+build.5']) {
+    assert.equal((await answerOf(made(version), 'greet')).exit, 0, version);
+  }
+});
+
 test('a command listed in two places is a DECLARATION error', async () => {
   const once = read({ does: 'x', run: () => ({}) });
   const twice = tool({

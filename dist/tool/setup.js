@@ -135,6 +135,7 @@ function nameIssues(shell) {
         .map(root => declaration.issue(`the root ${root.name} has no does`));
     return [
         nameIssue('tool', shell.name),
+        nameIssue('version', shell.version),
         ...shell.roots.map(root => nameIssue('root', root.name)),
         ...shell.stored.map(kind => nameIssue('kind', kind.name)),
         ...variables.map(variable => nameIssue('variable', variable)),
