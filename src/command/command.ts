@@ -7,9 +7,9 @@
  * AnyCommand, RealOf, InputOf, GlobalOf: any command, and what its real run answers and takes.
  * runnerOf: the runner behind a value of the table, for the tool; undefined for a group.
  *
- * A command carries only the members proto/adx/index.d.ts declares; what runs a call stays in a
- * table beside it, so the tool reaches it and an author does not. Its type is the interface of
- * core/, as declared, so a type of the class, such as its private runner, never shows in the API.
+ * A command carries only the members of the Command interface of core/; what runs a call stays
+ * in a table beside it, so the tool reaches it and an author does not. Its type is that interface,
+ * so a type of the class, such as its private runner, never shows in the API.
  *
  * @example const answer = await greet.invoke({ name: 'Ada' });
  */
@@ -78,7 +78,7 @@ export class CommandValue<
   }
 }
 
-/** Any command, whatever it takes and answers, as index.d.ts declares it. */
+/** Any command, whatever it takes and answers. */
 export type AnyCommand = Command<any, any, any, any, any>;
 /** The answer of the real run of a command, which `next` and `after` get. */
 export type RealOf<C> = C extends Command<any, any, any, any, infer R> ? R : never;

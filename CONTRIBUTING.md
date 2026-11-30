@@ -25,11 +25,12 @@ adx is in development and not on npm yet. The repository holds:
   the old API against the current one.
 - [design/](design/): the owner's decisions, which every other file follows, the research on how
   known CLIs keep their data, and the design of parallel writes with its experiments.
-- [proto/](proto/): a type-only prototype. [proto/adx/index.d.ts](proto/adx/index.d.ts) declares the
-  API; every `ts` block of the guide stands in one of its files and compiles there.
+- [proto/](proto/): type-only examples, which compile against [dist/](dist/); every `ts` block of
+  the guide stands in one of its files and compiles there.
 
-A change to the API changes [design/decisions.md](design/decisions.md) first, then the prototype,
-then both guides and the cheat sheet, so they never disagree.
+A change to the API changes [design/decisions.md](design/decisions.md) first, then [src/](src/)
+with its tests, then both guides, the cheat sheet and the examples in [proto/](proto/), so they
+never disagree.
 
 ## Before you open a pull request
 

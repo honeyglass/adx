@@ -1,5 +1,5 @@
 /**
- * A command as a value, as proto/adx/index.d.ts declares it, so every feature can name one.
+ * A command as a value, so every feature can name one.
  *
  * Obj, Empty, In, Given, Use, UseGiven: a Zod object, the empty one, what a handler gets and a
  * caller writes of it, and how one command takes the global fields.
@@ -72,5 +72,5 @@ export interface ListCommand<
   readonly item: T;
 }
 
-/** Any list, whatever it takes and lists, as index.d.ts declares the list keyOf takes. */
+/** Any list, whatever it takes and lists, as keyOf takes it. */
 export type AnyList = ListCommand<any, any, any, any>;

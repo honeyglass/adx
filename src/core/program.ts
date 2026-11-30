@@ -1,6 +1,6 @@
 /**
- * A declared program, as proto/adx/index.d.ts declares it, and the port to the programs of the
- * system, which program/ runs one through.
+ * A program a tool declares, and the port to the programs of the system, which program/ runs one
+ * through.
  *
  * Program, Arg, RunDir, LinkedDir, Inside, Beside: a program a tool declares, one argument of a
  * run, a place inside the folder of a run, a folder a run links in, and the texts that name a

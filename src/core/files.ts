@@ -1,5 +1,5 @@
 /**
- * The types of roots and files, as proto/adx/index.d.ts declares them, and the ports to them.
+ * The types of roots and files, and the ports to them.
  *
  * File, Dir, Root, RootSource: a file, a folder and a root as a handler reads them.
  * Stored: a kind of stored data, as File.json takes it; stored/ makes it.

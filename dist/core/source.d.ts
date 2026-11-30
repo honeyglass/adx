@@ -1,7 +1,7 @@
 /**
  * Where the values of a field come from, and the port through which a command asks its sources.
  *
- * Choice, Source, Needs, Fresh, ListRef: the types of proto/adx/index.d.ts for a source.
+ * Choice, Source, Needs, Fresh, ListRef: the types of a source.
  * needsBrand, freshBrand, refBrand: their brands, real symbols, so values/ makes branded values.
  * Declared: any source as adx calls it, whatever input its command types.
  * Sourced, Known, Listed, Sources: a command as its sources see it, the input it knows, the

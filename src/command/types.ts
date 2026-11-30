@@ -1,5 +1,5 @@
 /**
- * The types of commands, as proto/adx/index.d.ts declares them for read, list, effect and global.
+ * The types of commands for read, list, effect and global.
  *
  * Obj, Empty, In, Given, UseGiven, InvokeOptions: the types of core/ a command names, passed on.
  * Field, All, Maybe: the fields of a Zod object, and what a handler gets.

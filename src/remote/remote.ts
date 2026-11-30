@@ -22,7 +22,7 @@ type Query = Record<string, string | number | undefined>;
 type On = { readonly [status: number]: unknown };
 type Limits = { seconds?: number; bytes?: number };
 // Each form refuses the other's keys, from an object that is no literal too, where TypeScript
-// checks no excess key; the same pattern as UseGiven of proto/adx/index.d.ts.
+// checks no excess key; the same pattern as UseGiven of core/command.ts.
 type AtServer = {
   as: string;
   url: string;

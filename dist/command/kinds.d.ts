@@ -13,7 +13,7 @@ import type { z } from 'zod';
 import { CommandValue, ListValue } from './command.ts';
 import type { Command, ListCommand } from './command.ts';
 import type { EffectSpec, Either, Empty, Field, GlobalUse, ListSpec, Merged, Obj, ReadSpec, Shared } from './types.ts';
-/** The three kinds, as index.d.ts declares them. */
+/** The three kinds of command: read, list and effect. */
 export interface Kinds<G extends Obj> {
     /** With `output`, `run` must answer what the schema declares. */
     read<I extends Obj = Empty, S extends z.ZodType = z.ZodType, O extends z.output<S> = z.output<S>, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ReadSpec<I, G, O, U, S, L>): Command<I, O, G, U, O, L>;

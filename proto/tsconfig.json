@@ -8,10 +8,6 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": ["node"],
-    "paths": {
-      "@honeyglass/adx": ["./adx/index.d.ts"],
-      "@honeyglass/adx/test": ["./adx/test.d.ts"]
-    }
+    "types": ["node"]
   }
 }

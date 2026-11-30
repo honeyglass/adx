@@ -5,7 +5,7 @@ a release to an environment and rolls it back, and changes the variables and hos
 environment. All of it goes through one server, and notes drafts are kept in a data folder. The
 example shows the tool API of adx on a CLI of realistic size: 39 TypeScript files and 16
 commands, cut by feature as in oriko. It has types only: `pnpm run typecheck` checks it against
-`../adx/index.d.ts` and `../adx/test.d.ts`, and nothing runs.
+the build of adx in `../../dist/`, and nothing runs.
 
 In adx a command is a value made by `read({...})`, `list({...})` or `effect({...})`. The
 tool is one `tool({...})` literal whose `commands` table nests the command words. Each feature

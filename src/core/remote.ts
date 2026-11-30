@@ -1,5 +1,5 @@
 /**
- * The types of remotes, as proto/adx/index.d.ts declares them, and the port to the network.
+ * The types of remotes, and the port to the network.
  *
  * Remote, Request, Auth: a server a tool talks to, or the open web, a request that changes
  * something, its token.

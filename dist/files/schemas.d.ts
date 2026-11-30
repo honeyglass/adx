@@ -20,8 +20,7 @@ import type { Dir, File, Root } from '../core/index.ts';
 /**
  * The root of a field, or its roots in their order, the first one first (decision 96). `Root`
  * stands with its argument written out: with the argument left to its default, the compiler
- * takes this alias for another type than the same union written in place, as the prototype
- * declares it, and the check of the build against the prototype compares the two by identity.
+ * takes this alias for another type than the same union written in place.
  */
 export type Roots = Root<boolean> | readonly [Root<boolean>, ...Root<boolean>[]];
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */

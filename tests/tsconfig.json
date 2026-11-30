@@ -4,6 +4,5 @@
     "noEmit": true,
     "skipLibCheck": false
   },
-  "include": [".", "../proto/**/*.ts"],
-  "exclude": ["../proto/adx"]
+  "include": [".", "../proto/**/*.ts"]
 }

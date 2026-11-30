@@ -1,7 +1,7 @@
 /**
  * The answer every call writes, and the exit code it ends with.
  *
- * Answer: the answer as proto/adx/index.d.ts declares it.
+ * Answer: that answer, of a success or of a refusal.
  * Exit, exitOf: 0 for a success, 1 for a refusal of kind fix, ask or retry, 2 for kind bug.
  * refusalAnswer: the answer of a refusal, issues only, since next belongs to a success; a
  * refusal without a state, such as failed('', error), states that its changes are not known.

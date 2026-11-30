@@ -10,7 +10,7 @@
  * A step is made before its command line can be known: the tool that lists the command, the
  * global fields of the call and the fields a refusal carries come from the call that answers it.
  * So a step keeps its parts in a table beside it, and the answer writes the line. The step then
- * has the members proto/adx/index.d.ts declares and no other, as an Issue has.
+ * has only the members an author reads, as an Issue has.
  *
  * @example const step = commandStep(runner, { lang: 'de' }).needs('style');
  */

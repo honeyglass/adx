@@ -22,7 +22,7 @@ export declare class CommandValue<I extends Obj, O, G extends Obj = Empty, U = {
     /** Answers as the tool prints it: a refusal and a bug resolve as an answer, never reject. */
     invoke(input: Given<I> & UseGiven<Given<G>, U>, options?: InvokeOptions): Promise<Answer<O>>;
 }
-/** Any command, whatever it takes and answers, as index.d.ts declares it. */
+/** Any command, whatever it takes and answers. */
 export type AnyCommand = Command<any, any, any, any, any>;
 /** The answer of the real run of a command, which `next` and `after` get. */
 export type RealOf<C> = C extends Command<any, any, any, any, infer R> ? R : never;

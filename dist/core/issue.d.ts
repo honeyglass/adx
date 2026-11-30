@@ -12,8 +12,8 @@
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * SchemaPlace, placed, placeOf: where a SCHEMA issue stands in the schema that failed.
  *
- * The parts stay in a table beside the issue, not in private fields: an Issue then has the
- * members proto/adx/index.d.ts declares and no other, so the built type equals the declared one.
+ * The parts stay in a table beside the issue, not in private fields: an Issue then has only the
+ * members an author reads, and no part shows in its type.
  *
  * @example const issue = new Issue('SCHEMA', ['name'], { kind: 'fix', message, hint });
  */

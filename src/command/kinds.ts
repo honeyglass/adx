@@ -25,7 +25,7 @@ import type {
   Shared,
 } from './types.ts';
 
-/** The three kinds, as index.d.ts declares them. */
+/** The three kinds of command: read, list and effect. */
 export interface Kinds<G extends Obj> {
   /** With `output`, `run` must answer what the schema declares. */
   read<
