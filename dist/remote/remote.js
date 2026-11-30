@@ -26,6 +26,6 @@ class Server {
 // The four sends are `never` on its type, so no call of one compiles, and none exists to run.
 class Web {
     get(address, answer, options) {
-        return fetched(this, address, answer, options.at);
+        return fetched(this, address, answer, options);
     }
 }

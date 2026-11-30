@@ -338,22 +338,30 @@ type PathGet = <S extends z.ZodType, const O extends On = {}>(
  * Reads the whole address a field of the call named, after at most `redirects` redirects: its
  * bytes, or its text, which must be UTF-8. Every address is https on port 443, with no user, at
  * a public address, checked again at every redirect; any other is `URL_NOT_ALLOWED`. Every
- * refusal of the read stands at `at`, the field that named the address.
+ * refusal of the read stands at `at`, the field that named the address. Its message names that
+ * address, and quotes an address a redirect led on to, which is the server's text.
  */
 interface AddressGet {
   (address: string, answer: 'bytes', options: { at: string }): Promise<Uint8Array>;
   (address: string, answer: 'text', options: { at: string }): Promise<string>;
 }
-type Send<Public extends boolean, Args extends unknown[]> = Public extends true
-  ? never
-  : (...args: Args) => Request;
+/**
+ * A send of a server remote; `never` on a public one; `unknown` on `Remote` alone, which may be
+ * either, so nothing is called on it. The brackets keep `boolean` from splitting into its two.
+ */
+type Send<Public extends boolean, Args extends unknown[]> = [Public] extends [false]
+  ? (...args: Args) => Request
+  : [Public] extends [true]
+    ? never
+    : unknown;
 /**
  * A server the tool talks to, or with `Public` true the open web. A public remote has `get`
  * alone: post, put, patch and delete are `never` on it, so a call of one does not compile.
- * `Remote` alone is either, as a tool lists its remotes.
+ * `Remote` alone is either, as a tool lists its remotes, and nothing can be called on it. Each
+ * form passes for `Remote`, and `Remote` passes for neither.
  */
-export interface Remote<Public extends boolean = boolean> {
-  get: Public extends true ? AddressGet : PathGet;
+export interface Remote<out Public extends boolean = boolean> {
+  get: [Public] extends [true] ? AddressGet : [Public] extends [false] ? PathGet : unknown;
   post: Send<Public, [path: Path, body: unknown]>;
   put: Send<Public, [path: Path, body: unknown]>;
   patch: Send<Public, [path: Path, body: unknown]>;
@@ -369,8 +377,9 @@ export function bearer(variable: string): Auth;
 export function envUrl(variable: string, fallback: string, hosts?: readonly string[]): string;
 /**
  * `seconds`: the longest one try of a request takes, its answer and, for a public remote, its
- * redirects included. `bytes`: the largest answer adx reads. Each is a whole number up to adx's
- * own, 30 seconds and 16 MiB, which holds when it is left out; a higher one is `DECLARATION`.
+ * redirects included. `bytes`: the largest answer adx reads, counted as it comes off the network
+ * and once decoded. Each is a whole number up to adx's own, 30 seconds and 16 MiB, which holds
+ * when it is left out; a higher one is `DECLARATION`.
  */
 type Limits = { seconds?: number; bytes?: number };
 /**

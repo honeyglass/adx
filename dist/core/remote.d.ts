@@ -40,9 +40,17 @@ interface AddressGet {
         at: string;
     }): Promise<string>;
 }
-type Send<Public extends boolean, Args extends unknown[]> = Public extends true ? never : (...args: Args) => Request;
-export interface Remote<Public extends boolean = boolean> {
-    get: Public extends true ? AddressGet : PathGet;
+/**
+ * A send of a server remote; `never` on a public one; `unknown` on `Remote` alone, which may be
+ * either, so nothing is called on it. The brackets keep `boolean` from splitting into its two.
+ */
+type Send<Public extends boolean, Args extends unknown[]> = [Public] extends [false] ? (...args: Args) => Request : [Public] extends [true] ? never : unknown;
+/**
+ * `out`: each form passes for `Remote`, and `Remote` passes for neither, which the compiler cannot
+ * tell from the conditional members alone.
+ */
+export interface Remote<out Public extends boolean = boolean> {
+    get: [Public] extends [true] ? AddressGet : [Public] extends [false] ? PathGet : unknown;
     post: Send<Public, [path: Path, body: unknown]>;
     put: Send<Public, [path: Path, body: unknown]>;
     patch: Send<Public, [path: Path, body: unknown]>;
@@ -72,7 +80,7 @@ export type Address = {
 };
 /**
  * `limit` is the most bytes of answer the request reads; `timeout` is in milliseconds. A request
- * that is `public` connects only to a public address its host resolves to.
+ * that is `public` connects only to a public address: its host, or one its name resolves to.
  */
 export type Outgoing = {
     readonly url: string;

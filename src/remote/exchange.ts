@@ -21,7 +21,17 @@
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { defer, last, lastValueFrom, map, mergeMap, of, repeat, takeWhile } from 'rxjs';
+import {
+  defer,
+  last,
+  lastValueFrom,
+  map,
+  mergeMap,
+  of,
+  repeat,
+  takeWhile,
+  TimeoutError,
+} from 'rxjs';
 import type { Observable } from 'rxjs';
 import type { z } from 'zod';
 import {
@@ -94,8 +104,8 @@ export async function read<S extends z.ZodType, O extends On>(
   const { on } = options;
   const { answer: incoming, ms } = await lastValueFrom(tried(line, target, on));
   if ('unreached' in incoming)
-    throw refused(unreachedIssue(incoming, target.what, ms), incoming.unreached);
-  if ('notPublic' in incoming) throw refused(notPublicIssue(incoming, target.what, ms));
+    throw refused(unreachedIssue(incoming, target, ms), incoming.unreached);
+  if ('notPublic' in incoming) throw refused(notPublicIssue(incoming, target, ms));
   const status: PropertyKey = incoming.status;
   if (on !== undefined && isKey(on, status)) return valueAt(on, status);
   if (isOk(incoming.status)) return checked(line, incoming, answer, target, ms);
@@ -164,8 +174,8 @@ async function send<S extends z.ZodType>(label: string, made: Request, answer: S
   const sent = line.sending(label);
   const { answer: incoming, ms } = await lastValueFrom(timed(line, target));
   if ('unreached' in incoming)
-    throw refused(unreachedIssue(incoming, target.what, ms), incoming.unreached);
-  if ('notPublic' in incoming) throw refused(notPublicIssue(incoming, target.what, ms));
+    throw refused(unreachedIssue(incoming, target, ms), incoming.unreached);
+  if ('notPublic' in incoming) throw refused(notPublicIssue(incoming, target, ms));
   if (isOk(incoming.status) === false) {
     sent.outcome = 'refused';
     throw refused(statusIssue(line, incoming, target, ms), incoming);
@@ -184,13 +194,15 @@ async function send<S extends z.ZodType>(label: string, made: Request, answer: S
  */
 export async function fetched(
   remote: Remote,
-  address: string,
-  answer: 'bytes' | 'text',
-  at: string,
+  address: unknown,
+  answer: unknown,
+  options: unknown,
 ): Promise<Uint8Array | string> {
+  const asked = askedOf(address, answer, options);
   const line = lineReady();
+  const { at } = asked;
   const reading = { line, remote, at, ...line.limits(remote) };
-  const once = defer(() => hopsFrom(reading, address, Date.now(), 0));
+  const once = defer(() => hopsFrom(reading, asked.address, Date.now(), undefined));
   const {
     answer: incoming,
     target,
@@ -198,19 +210,19 @@ export async function fetched(
   } = await lastValueFrom(again(line, remote, once, undefined));
   const place = (issue: Issue) => atField(issue, [at]);
   if ('unreached' in incoming) {
-    throw refused(place(unreachedIssue(incoming, target.what, ms)), incoming.unreached);
+    throw refused(place(unreachedIssue(incoming, target, ms)), incoming.unreached);
   }
-  if ('notPublic' in incoming) throw refused(place(notPublicIssue(incoming, target.what, ms)));
+  if ('notPublic' in incoming) throw refused(place(notPublicIssue(incoming, target, ms)));
   if (isOk(incoming.status) === false) {
     throw refused(place(statusIssue(line, incoming, target, ms)), incoming);
   }
   const { body } = incoming;
-  const after = secondsPart(ms);
+  const after = afterPart(target, ms);
   if ('tooLarge' in body) {
     const message = `${target.what} answered more than ${reading.bytes} bytes${after}`;
     throw refused(place(remoteRefused.issue(message)));
   }
-  if (answer === 'bytes') return line.bytes(body);
+  if (asked.answer === 'bytes') return line.bytes(body);
   const text = line.text(body);
   if (text === undefined) {
     throw refused(place(remoteRefused.issue(`${target.what} answered no UTF-8 text${after}`)));
@@ -226,29 +238,61 @@ type Reading = {
   redirects: number;
 };
 
-// One try: the first hop, then one per redirect, each with what is left of the seconds.
+// One try: the first hop, then one per redirect, each with what is left of the seconds. A hop
+// whose seconds ran out does not start: the try ends as a request past its time does.
 function hopsFrom(
   reading: Reading,
   address: string,
   started: number,
-  count: number,
+  first: { url: string; count: number } | undefined,
 ): Observable<{ answer: Answered; target: Target; ms: number }> {
   const { line, remote, at, seconds, redirects } = reading;
-  const left = Math.max(1, seconds * 1_000 - (Date.now() - started));
-  const target = line.hop(remote, address, left, at);
+  const left = seconds * 1_000 - (Date.now() - started);
+  const target = line.hop(remote, address, left, at, first?.url);
+  if (left <= 0)
+    return of({ answer: { unreached: new TimeoutError() }, target, ms: seconds * 1_000 });
+  const count = first?.count ?? 0;
   return line.exchange(target).pipe(
     mergeMap(answer => {
       const ms = Date.now() - started;
       const next = 'status' in answer ? leadsTo(line, answer, target.outgoing.url) : undefined;
       if (next === undefined) return of({ answer, target, ms });
       if (count === redirects) {
-        const message = `${target.what} led on more than ${redirects} times${secondsPart(ms)}`;
+        const message = `${target.what} led on more than ${redirects} times${afterPart(target, ms)}`;
         throw refused(atField(remoteRefused.issue(message), [at]));
       }
-      return hopsFrom(reading, next, started, count + 1);
+      const url = first?.url ?? target.outgoing.url;
+      return hopsFrom(reading, next, started, { url, count: count + 1 });
     }),
   );
 }
+
+/** The two forms a public read answers in: an allow-list, which only the person widens. */
+const ANSWERS = new Set(['bytes', 'text']);
+
+// A tool without types can give anything; what no call can fix is the tool's bug.
+function askedOf(address: unknown, answer: unknown, options: unknown) {
+  const at = typeof options === 'object' && options !== null && 'at' in options ? options.at : '';
+  const read = { address, answer, at };
+  if (isAsked(read)) return read;
+  const message = `a get of a public remote takes an address, 'bytes' or 'text', and { at } with a field, and got a ${typeof address}, ${shown(answer)} and ${shown(at)}`;
+  throw refused(declaration.issue(message));
+}
+
+// The address is the caller's, so only its type shows; the answer and the field are the tool's.
+const shown = (value: unknown) =>
+  typeof value === 'string' ? JSON.stringify(value) : `a ${typeof value}`;
+
+const isAsked = (read: {
+  address: unknown;
+  answer: unknown;
+  at: unknown;
+}): read is { address: string; answer: 'bytes' | 'text'; at: string } =>
+  typeof read.address === 'string' &&
+  typeof read.answer === 'string' &&
+  ANSWERS.has(read.answer) &&
+  typeof read.at === 'string' &&
+  read.at !== '';
 
 // The address a redirect leads to, against the one it came from; a location that is no address
 // goes on as it came, so the check of the next hop refuses it.
@@ -303,20 +347,31 @@ function statusIssue(line: Line, incoming: Incoming, target: Target, ms: number)
   const { body } = incoming;
   const text = 'tooLarge' in body ? undefined : line.text(body);
   const said = text === undefined ? '' : saidPart(text, target.secrets);
-  return issueOf(incoming, target.what, `${secondsPart(ms)}${said}`);
+  return issueOf(incoming, target.what, `${afterPart(target, ms)}${said}`);
 }
 
 // A known cause names itself, such as ECONNREFUSED; any other still got no whole answer.
-function unreachedIssue({ unreached: error }: Unreached, what: string, ms: number) {
-  const known = issueOf(error, what, secondsPart(ms));
+function unreachedIssue({ unreached: error }: Unreached, target: Target, ms: number) {
+  const known = issueOf(error, target.what, afterPart(target, ms));
   return known.code === NETWORK_FAILED
     ? known
-    : networkFailed.issue(`${what}: no whole answer came${secondsPart(ms)}`);
+    : networkFailed.issue(`${target.what}: no whole answer came${afterPart(target, ms)}`);
 }
 
-// Nothing was sent: the network connects a public request only to a public address.
-const notPublicIssue = ({ notPublic }: NotPublic, what: string, ms: number) =>
-  urlNotAllowed.issue(`${what}: ${notPublic} has no public address${secondsPart(ms)}`);
+// Nothing was sent: the network connects a public request only to a public address. The host of
+// the first address is the caller's; one a redirect led on to is the server's, so it is quoted.
+function notPublicIssue({ notPublic }: NotPublic, target: Target, ms: number) {
+  const { what, led } = target;
+  return urlNotAllowed.issue(
+    led === undefined
+      ? `${what}: ${notPublic} has no public address${secondsPart(ms)}`
+      : `${what}: the host a redirect led on to has no public address${secondsPart(ms)}: ${quoted(led)}`,
+  );
+}
+
+// The fixed parts end with the seconds; the address a redirect led on to follows, quoted.
+const afterPart = (target: Target, ms: number) =>
+  `${secondsPart(ms)}${target.led === undefined ? '' : `, led on to ${quoted(target.led)}`}`;
 
 const isOk = (status: number) => status >= 200 && status <= 299;
 

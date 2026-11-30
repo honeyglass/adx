@@ -69,6 +69,6 @@ class Web implements Remote<true> {
   get(address: string, answer: 'bytes', options: { at: string }): Promise<Uint8Array>;
   get(address: string, answer: 'text', options: { at: string }): Promise<string>;
   get(address: string, answer: 'bytes' | 'text', options: { at: string }) {
-    return fetched(this, address, answer, options.at);
+    return fetched(this, address, answer, options);
   }
 }

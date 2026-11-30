@@ -74,14 +74,14 @@ export async function fakeAnswer(made: Fake, method: string, rel: string): Promi
   const open = serverOf(made.remote)?.public === true;
   hearers.get(made)?.(route);
   if (Object.hasOwn(routes, route) === false) {
-    return answer(404, bodyOf({ error: `no route ${route}` }, open), {});
+    return answer(404, contentOf({ error: `no route ${route}` }, open), {});
   }
   const value = routes[route];
   if (isReply(value)) {
     const { body, headers } = replies.get(value) ?? { body: undefined, headers: {} };
-    return answer(value.status, bodyOf(body, open), headers);
+    return answer(value.status, contentOf(body, open), headers);
   }
-  return answer(200, isBytes(value) ? { bytes: value } : bodyOf(value ?? null, open), {});
+  return answer(200, contentOf(value ?? null, open), {});
 }
 
 // The one form of route that is no JSON: Uint8Array is a name of the language, not of Node.
@@ -90,14 +90,24 @@ const isBytes = (value: unknown): value is Uint8Array => value instanceof Uint8A
 const isReply = (value: unknown): value is Reply =>
   typeof value === 'object' && value !== null && replies.has(value);
 
-// A public remote reads text as it came; a server answers JSON, and no body is no value.
-function bodyOf(body: Json | undefined, open: boolean) {
-  if (body === undefined) return { text: '' };
-  return { text: open && typeof body === 'string' ? body : JSON.stringify(body) };
+// A public remote reads text and bytes as they came; a server answers JSON, and no body is no
+// value. The content type says which, as a server would.
+function contentOf(value: Json | Uint8Array | undefined, open: boolean) {
+  if (isBytes(value)) return { body: { bytes: value }, type: 'application/octet-stream' };
+  if (open && typeof value === 'string') {
+    return { body: { text: value }, type: 'text/plain; charset=utf-8' };
+  }
+  const text = value === undefined ? '' : JSON.stringify(value);
+  return { body: { text }, type: 'application/json' };
 }
 
-const answer = (status: number, body: Incoming['body'], headers: Headers): Incoming => ({
+// A header the test gives stands over the content type of the fake.
+const answer = (
+  status: number,
+  content: { body: Incoming['body']; type: string },
+  headers: Headers,
+): Incoming => ({
   status,
-  headers: { 'content-type': 'application/json', ...headers },
-  body,
+  headers: { 'content-type': content.type, ...headers },
+  body: content.body,
 });

@@ -968,7 +968,8 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       message to the author keeps the key (the coordinator, 2026-11-30).
     - `remote()` with `public: true` answers `Remote<true>`, which has `get` only: post, put,
       patch and delete are `never` on it, so a call does not compile. `Remote` alone is either,
-      as `tool({ remotes })` and `fake()` take it (the coordinator, 2026-11-30).
+      as `tool({ remotes })` and `fake()` take it, and nothing can be called on it: each form
+      passes for `Remote`, and `Remote` passes for neither (the coordinator, 2026-11-30).
     - Which IPv4 addresses are not public is a definition: every block of the IANA IPv4
       Special-Purpose Address Registry, and 224.0.0.0/4 of the IANA IPv4 Multicast Address Space
       Registry. IPv6 is an allow-list: 2000::/3, minus the blocks of the IANA IPv6
@@ -980,6 +981,16 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       included; a try again starts a fresh clock. A limit that is no positive whole number is
       `DECLARATION` too, and so are `redirects` without `public: true` and `auth` with it, which
       do not compile (the coordinator, 2026-11-30).
+    - After the review (the coordinator, 2026-11-30): `bytes` counts what adx reads off the
+      network as well as what it decodes, for every remote, so an answer that decodes to nothing
+      stops at the limit too. An address a redirect led on to is the server's text: a message
+      names the first address in its fixed part and quotes the later one after the seconds, as
+      100 quotes the other side: "GET https://jobs.example.com/1 of the web: the server
+      answered 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'". A hop whose
+      seconds ran out does not start; the try ends as a request past its time. The adapter
+      refuses a public request to a host that is an address and not public before it connects.
+      `get` with an answer other than `'bytes'` or `'text'`, no field, or an address that is no
+      text is `DECLARATION`.
     - A fake of such a remote has routes by the whole address,
       `fake(web, { 'GET https://jobs.example.com/1': 'text' })`: a string answers as text, bytes
       as bytes. `reply` takes the headers of its answer as a third argument, so a fake can lead

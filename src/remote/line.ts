@@ -49,8 +49,9 @@ import { FAKE_ORIGINS, FAKES_ONLY, KIT_ORIGIN } from './limits.ts';
 type Query = Readonly<Record<string, string | number | undefined>>;
 
 /**
- * A request ready to leave: what the network sends, the path a fake matches, and the tokens a
- * message of its failure strikes out.
+ * A request ready to leave: what the network sends, the path a fake matches, the tokens a
+ * message of its failure strikes out, and the address a redirect led on to, which is the
+ * server's text, so a message quotes it after its fixed parts (decision 100).
  */
 export type Target = {
   remote: Remote;
@@ -58,6 +59,7 @@ export type Target = {
   rel: string;
   what: string;
   secrets: readonly string[];
+  led?: string;
 };
 
 type Sent = { label: string; outcome: 'answered' | 'refused' | 'unanswered' };
@@ -132,13 +134,15 @@ export class Line {
    * @param address - the address a field named, or one a redirect led to
    * @param timeout - the milliseconds left of the try, which all its hops share
    * @param at - the field that named the address, where a refused address stands
-   * @returns the request, ready to leave
+   * @param first - the address of the first hop, for every hop a redirect led on to
+   * @returns the request, ready to leave; its message names the first address
    * @throws a refusal DECLARATION for a remote the tool does not list, URL_NOT_ALLOWED as
    * publicAddressOf says
    */
-  hop(remote: Remote, address: string, timeout: number, at: string): Target {
+  hop(remote: Remote, address: string, timeout: number, at: string, first?: string): Target {
     const server = this.#listed(remote);
-    const url = publicAddressOf(address, this.#around.network, at);
+    const from = first === undefined ? undefined : `GET ${first} of ${server.as}`;
+    const url = publicAddressOf(address, this.#around.network, { at, from });
     this.#kept(remote, server, url);
     const outgoing = {
       url,
@@ -148,7 +152,15 @@ export class Line {
       limit: server.bytes,
       public: true,
     };
-    return { remote, outgoing, rel: url, what: `GET ${url} of ${server.as}`, secrets: [] };
+    const what = from ?? `GET ${url} of ${server.as}`;
+    return {
+      remote,
+      outgoing,
+      rel: url,
+      what,
+      secrets: [],
+      ...(first === undefined ? {} : { led: url }),
+    };
   }
 
   /** @returns the text of a body, or undefined for bytes that are no UTF-8 */

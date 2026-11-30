@@ -1075,7 +1075,7 @@ Mit dem Label, das du `act.send` gegeben hast, "the new ticket", benennt `state`
 
 **Was eine Meldung nennt.** Das erste Argument von `remote()` ist sein Schlüssel: `schema` listet ihn, und eine Meldung an dich, den Autor, nennt ihn auch, etwa für einen Remote, den in einem Test kein Fake beantwortet. `as` ist Pflicht und nennt den Remote in einer Meldung an den Aufrufer: "GET /tickets/CW-112 of the tracker: the server answered 503 after 1.4 seconds".
 
-**Grenzen.** Jeder Remote nimmt `seconds`, die längste Dauer eines Versuchs einer Anfrage mit seiner Antwort, und `bytes`, die größte Antwort, die adx liest. Jede ist eine ganze Zahl bis zu adx' eigenem Wert, 30 Sekunden und 16 MiB, der gilt, wenn du sie weglässt. Du kannst eine Grenze nur senken: eine höhere, oder eine, die keine ganze Zahl ab 1 ist, ist beim Start ein `DECLARATION`-Fehler.
+**Grenzen.** Jeder Remote nimmt `seconds`, die längste Dauer eines Versuchs einer Anfrage mit seiner Antwort, und `bytes`, die größte Antwort, die adx liest, gezählt, wie sie aus dem Netz kommt, und entpackt. Jede ist eine ganze Zahl bis zu adx' eigenem Wert, 30 Sekunden und 16 MiB, der gilt, wenn du sie weglässt. Du kannst eine Grenze nur senken: eine höhere, oder eine, die keine ganze Zahl ab 1 ist, ist beim Start ein `DECLARATION`-Fehler.
 
 **Das offene Web lesen.** Manche Tools lesen eine Seite, die die Person nennt, etwa eine Stellenanzeige an beliebiger Adresse. Ein Remote mit `public: true` an Stelle von `url` steht für das offene Web. orikos `read` lädt seine Anzeige über einen, in `read/sources.ts`:
 
@@ -1094,10 +1094,10 @@ const download = (input: Input) => web.get(input.source, 'bytes', { at: input.ro
 ```
 
 - `get` nimmt die ganze Adresse, die ein Feld des Aufrufs nannte, und `'bytes'` oder `'text'`. Der Text muss UTF-8 sein, sonst wird das Lesen mit `REMOTE_REFUSED` abgelehnt.
-- `at` ist das Feld, das die Adresse nannte. Jede Ablehnung des Lesens steht dort, so weiß der Agent, welchen Wert er ändern muss.
+- `at` ist das Feld, das die Adresse nannte. Jede Ablehnung des Lesens steht dort, so weiß der Agent, welchen Wert er ändern muss. Ihre Meldung nennt diese Adresse; eine Adresse, zu der eine Weiterleitung führte, ist Text des Servers und folgt darum in Anführungszeichen: "GET https://jobs.example.com/1 of the web: the server answered 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
 - adx liest nur `https` auf Port 443, ohne Benutzer und an einer öffentlichen Adresse. Es prüft die Adresse bei jeder Weiterleitung neu und folgt höchstens `redirects` davon, bis zu adx' eigenen fünf. Jede andere Adresse ist `URL_NOT_ALLOWED`; eine Weiterleitung zu viel ist `REMOTE_REFUSED`. Ein Hostname wird dort aufgelöst, wo die Anfrage sich verbindet, also wird ein Name, der zum Rechner selbst oder in ein privates Netz führt, abgelehnt, bevor etwas gesendet wird.
-- `seconds` gilt für einen Versuch mit allen seinen Weiterleitungen. Ein beschäftigter Server wird erneut versucht, wie bei jedem Lesen.
-- Ein öffentlicher Remote hat nur `get`. Er nimmt kein `auth`, und `post`, `put`, `patch` und `delete` kompilieren auf ihm nicht: ein Aufruf kann nicht an eine Adresse senden, die ein Agent gewählt hat.
+- `seconds` gilt für einen Versuch mit allen seinen Weiterleitungen, und einer Weiterleitung nach Ablauf der Sekunden folgt adx nicht mehr. Ein beschäftigter Server wird erneut versucht, wie bei jedem Lesen.
+- Ein öffentlicher Remote hat nur `get`. Er nimmt kein `auth`, und `post`, `put`, `patch` und `delete` kompilieren auf ihm nicht: ein Aufruf kann nicht an eine Adresse senden, die ein Agent gewählt hat. Auf `Remote` allein, dem Typ, als den ein Tool seine Remotes aufzählt, kompiliert nichts, also gilt keine Form als die andere.
 
 **Eine Liste, die zwei Felder braucht.** Die Meilensteine von `tracker` gehören zu einem Team eines Projekts. Ihre Quelle steht in `tickets/schedule.ts`. Sie hat einen Namen, also sagt sie mit dem Typ `Source` von adx, welche Felder sie liest. Sie nennt jedes Feld, das an dieser Stelle sicher fehlt:
 

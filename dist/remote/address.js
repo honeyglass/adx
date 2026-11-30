@@ -30,7 +30,7 @@
  *
  * @example const { url, rel } = addressOf(server, env, network, ['tickets', id], {});
  */
-import { atField, declaration, envMissing, NOTHING_CHANGED, refusedWith, urlNotAllowed, } from "../core/index.js";
+import { atField, declaration, envMissing, NOTHING_CHANGED, quoted, refusedWith, urlNotAllowed, } from "../core/index.js";
 import { ANSWER_BYTES, REDIRECTS, TIMEOUT_MS } from "./limits.js";
 /** The schemes adx sends to: an allow-list, which only the person widens. */
 const SCHEMES = new Set(['http:', 'https:']);
@@ -213,20 +213,26 @@ const isAuth = (value) => typeof value === 'object' && value !== null;
  * The address of one hop of a public remote, checked by its text: the address the host writes
  * cannot change, while a name is checked where the request connects.
  *
+ * The address a redirect led on to is the server's text, so its message names the first request
+ * as its fixed part and quotes the address after it (decision 100).
+ *
  * @param address - the whole address a field of the call named, or one a redirect led to
  * @param network - the parser of the call, and its definition of a public address
- * @param at - the field that named the address, where the refusal stands
+ * @param place - the field that named the address, where the refusal stands, and the first
+ * request of a redirect, such as `GET https://jobs.example.com/1 of the web`
  * @returns the address as the parser writes it, without its fragment, which is never sent
  * @throws a refusal URL_NOT_ALLOWED at the field for an address a public remote does not read
  */
-export function publicAddressOf(address, network, at) {
+export function publicAddressOf(address, network, place) {
     const parsed = address.isWellFormed() ? network.parse(address) : undefined;
     const url = parsed?.href.slice(0, parsed.href.length - parsed.hash.length);
     const problem = parsed === undefined ? 'is no address' : publicProblem(parsed, network);
     if (problem === undefined && url !== undefined)
         return url;
-    const message = `${url ?? JSON.stringify(address)} ${problem}`;
-    throw refused(atField(urlNotAllowed.issue(message), [at]));
+    const message = place.from === undefined
+        ? `${url ?? JSON.stringify(address)} ${problem}`
+        : `${place.from}: the address a redirect led on to ${problem}: ${quoted(url ?? address)}`;
+    throw refused(atField(urlNotAllowed.issue(message), [place.at]));
 }
 // An allow-list of one of each: https, its own port, no user, and a public address.
 function publicProblem(address, network) {

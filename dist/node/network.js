@@ -11,22 +11,24 @@
  * them decoded, as fetch did. A send is
  * cold: each subscription sends once, and an unsubscribe before the whole answer came aborts the
  * request. The timeout covers the answer too and aborts it the same
- * way, and the body is read up to the limit of the request and no further, so a server that sends
- * without end costs no more than the limit. Every error raised before a whole answer came,
+ * way, and the body is read up to the limit of the request and no further, counted as it comes
+ * off the network and once decoded, so a server that sends without end, or bytes that decode to
+ * nothing, costs no more than the limit. Every error raised before a whole answer came,
  * whatever its name, such as no connection, a timeout, a server that speaks no HTTP or a broken
  * body, is answered as unreached, with the error whole: the request may have reached the server,
- * and no answer came back. A public request resolves its name through publicLookup, so it
- * connects only to a public address; a name with none is answered as not public, unsent.
+ * and no answer came back. A public request connects only to a public address: a host that is
+ * an address is checked before the connect, a name through publicLookup; a host with none is
+ * answered as not public, and nothing is sent.
  *
  * @example const answer = await lastValueFrom(network.send({ url, method: 'GET', headers, timeout, limit }));
  */
 import { Agent as HttpAgent, request as httpRequest } from 'node:http';
 import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
-import { pipeline } from 'node:stream';
+import { pipeline, Transform } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
 import { catchError, Observable, of, timeout } from 'rxjs';
-import { isPublic, NoPublicAddress, publicLookup } from "./public.js";
+import { isPublic, NoPublicAddress, publicLookup, resolveAll } from "./public.js";
 /**
  * Agents made with no proxy, unlike Node's global ones, which read the environment for one, and
  * one that checks every certificate, which NODE_TLS_REJECT_UNAUTHORIZED cannot switch off.
@@ -55,8 +57,12 @@ export const network = {
     send,
 };
 // The timeout unsubscribes, which destroys the request; its error and every other becomes
-// unreached.
+// unreached. Node looks up no host that is an address, so a public request checks such a host
+// here, before any connect, and its lookup checks a name.
 function send(request) {
+    const { hostname } = new URL(request.url);
+    if (request.public && isPublic(hostname) === false)
+        return of({ notPublic: hostname });
     const answer = new Observable(subscriber => {
         const url = new URL(request.url);
         const https = url.protocol === 'https:';
@@ -69,7 +75,7 @@ function send(request) {
                 ...length,
             },
             agent: https ? HTTPS : HTTP,
-            ...(request.public ? { lookup: publicLookup } : {}),
+            ...(request.public ? { lookup: publicLookup(resolveAll) } : {}),
         };
         const call = https ? httpsRequest : httpRequest;
         const sent = call(url, options, response => void answerTo(subscriber, response, request.limit));
@@ -91,13 +97,41 @@ async function answerOf(response, limit) {
     const headers = Object.fromEntries(Object.entries(response.headers).flatMap(([name, value]) => value === undefined ? [] : [[name, Array.isArray(value) ? value.join(', ') : value]]));
     return { status: response.statusCode ?? 0, headers, body: await bodyOf(response, limit) };
 }
-// The limit counts the decoded bytes, so a small answer that unpacks without end stops at it.
-// Leaving the loop early destroys the stream: nothing more is read. An encoding adx did not ask
-// for is read as it came.
+// Both counts hold the limit: the bytes off the network, since a decoder can take any number of
+// them and give none, and the decoded ones, since a small answer can unpack without end. An
+// encoding adx did not ask for is read as it came.
 async function bodyOf(response, limit) {
     const decode = DECODERS.get(`${response.headers['content-encoding'] ?? ''}`.trim());
-    // pipeline destroys the decoder with an error of either stream, so the loop below throws it
-    const body = decode === undefined ? response : pipeline(response, decode(), () => { });
+    const raw = rawCounter(limit);
+    // pipeline destroys every stream with an error of one, so the loop below throws it
+    const body = decode === undefined
+        ? pipeline(response, raw, () => { })
+        : pipeline(response, raw, decode(), () => { });
+    const read = await $try(() => decodedIn(body, limit));
+    if (read.error instanceof PastLimit)
+        return { tooLarge: true };
+    if (read.error !== null)
+        throw read.error;
+    return read.data;
+}
+/** The error of the raw count, which ends the pipeline, so nothing more is read. */
+class PastLimit extends Error {
+    constructor() {
+        super('the answer is past the limit of the request');
+        this.name = 'PastLimit';
+    }
+}
+function rawCounter(limit) {
+    let length = 0;
+    return new Transform({
+        transform(chunk, _, next) {
+            length += chunk.length;
+            next(length > limit ? new PastLimit() : null, chunk);
+        },
+    });
+}
+// Leaving the loop early destroys the streams: nothing more is read.
+async function decodedIn(body, limit) {
     const chunks = [];
     let length = 0;
     for await (const chunk of body) {

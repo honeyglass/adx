@@ -86,13 +86,15 @@ export class Line {
      * @param address - the address a field named, or one a redirect led to
      * @param timeout - the milliseconds left of the try, which all its hops share
      * @param at - the field that named the address, where a refused address stands
-     * @returns the request, ready to leave
+     * @param first - the address of the first hop, for every hop a redirect led on to
+     * @returns the request, ready to leave; its message names the first address
      * @throws a refusal DECLARATION for a remote the tool does not list, URL_NOT_ALLOWED as
      * publicAddressOf says
      */
-    hop(remote, address, timeout, at) {
+    hop(remote, address, timeout, at, first) {
         const server = this.#listed(remote);
-        const url = publicAddressOf(address, this.#around.network, at);
+        const from = first === undefined ? undefined : `GET ${first} of ${server.as}`;
+        const url = publicAddressOf(address, this.#around.network, { at, from });
         this.#kept(remote, server, url);
         const outgoing = {
             url,
@@ -102,7 +104,15 @@ export class Line {
             limit: server.bytes,
             public: true,
         };
-        return { remote, outgoing, rel: url, what: `GET ${url} of ${server.as}`, secrets: [] };
+        const what = from ?? `GET ${url} of ${server.as}`;
+        return {
+            remote,
+            outgoing,
+            rel: url,
+            what,
+            secrets: [],
+            ...(first === undefined ? {} : { led: url }),
+        };
     }
     /** @returns the text of a body, or undefined for bytes that are no UTF-8 */
     text(body) {

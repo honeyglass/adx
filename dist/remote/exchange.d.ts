@@ -37,5 +37,5 @@ export declare const act: Act;
  * @returns the bytes or the text of the last answer, after its redirects
  * @throws a refusal of the read at the field, kind by the guide's table, after the last try
  */
-export declare function fetched(remote: Remote, address: string, answer: 'bytes' | 'text', at: string): Promise<Uint8Array | string>;
+export declare function fetched(remote: Remote, address: unknown, answer: unknown, options: unknown): Promise<Uint8Array | string>;
 export {};

@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
 import { lastValueFrom } from 'rxjs';
 import { network } from '@honeyglass/adx/node';
+import { NoPublicAddress, publicLookup } from '../../dist/node/public.js';
 import { listen } from '../utils/server.ts';
 
 const request = (url: string, timeout: number, limit: number) => ({
@@ -114,31 +115,62 @@ test('a certificate is checked even when NODE_TLS_REJECT_UNAUTHORIZED turns it o
   assert.deepEqual(['unreached' in answer, requests], [true, 0]);
 });
 
-test('a public address is IPv6 global unicast outside the special blocks, or IPv4 outside the special registry', () => {
-  const answers = [
-    ['8.8.8.8', true],
-    ['93.184.215.14', true],
-    ['[2606:4700::1111]', true],
-    ['10.0.0.1', false],
-    ['100.64.0.1', false],
-    ['127.0.0.1', false],
-    ['169.254.169.254', false],
-    ['192.168.1.1', false],
-    ['224.0.0.1', false],
-    ['255.255.255.255', false],
-    ['[::1]', false],
-    ['[::ffff:7f00:1]', false],
-    ['[64:ff9b::a00:1]', false],
-    ['[fd00::1]', false],
-    ['[fe80::1]', false],
-    ['[2001:db8::1]', false],
-    ['[2002:a00:1::]', false],
-    ['jobs.example.com', undefined],
-  ] as const;
-  assert.deepEqual(
-    answers.map(([host]) => [host, network.isPublic(host)]),
-    answers,
-  );
+// One address inside each block of the definition and of the allow-list, so leaving out any
+// block fails; 255.255.255.255/32 lies inside 240.0.0.0/4 as the registry lists it.
+const NOT_PUBLIC = [
+  ['0.0.0.0/8', '0.1.2.3'],
+  ['10.0.0.0/8', '10.1.2.3'],
+  ['100.64.0.0/10', '100.100.1.1'],
+  ['127.0.0.0/8', '127.5.5.5'],
+  ['169.254.0.0/16', '169.254.169.254'],
+  ['172.16.0.0/12', '172.20.1.1'],
+  ['192.0.0.0/24', '192.0.0.100'],
+  ['192.0.2.0/24', '192.0.2.10'],
+  ['192.31.196.0/24', '192.31.196.1'],
+  ['192.52.193.0/24', '192.52.193.1'],
+  ['192.88.99.0/24', '192.88.99.1'],
+  ['192.168.0.0/16', '192.168.5.5'],
+  ['192.175.48.0/24', '192.175.48.1'],
+  ['198.18.0.0/15', '198.19.1.1'],
+  ['198.51.100.0/24', '198.51.100.7'],
+  ['203.0.113.0/24', '203.0.113.7'],
+  ['224.0.0.0/4', '239.1.1.1'],
+  ['240.0.0.0/4', '250.1.1.1'],
+  ['255.255.255.255/32', '255.255.255.255'],
+  ['2001::/23', '[2001:100::1]'],
+  ['2001:db8::/32', '[2001:db8:1::1]'],
+  ['2002::/16', '[2002:1::1]'],
+  ['2620:4f:8000::/48', '[2620:4f:8000::1]'],
+  ['3fff::/20', '[3fff:fff::1]'],
+  ['outside 2000::/3: loopback', '[::1]'],
+  ['outside 2000::/3: mapped IPv4', '[::ffff:7f00:1]'],
+  ['outside 2000::/3: NAT64', '[64:ff9b::a00:1]'],
+  ['outside 2000::/3: unique local', '[fd00::1]'],
+  ['outside 2000::/3: link-local', '[fe80::1]'],
+  ['outside 2000::/3: 1fff::/16', '[1fff::1]'],
+  ['outside 2000::/3: 4000::/3', '[4000::1]'],
+] as const;
+
+// Just beside the blocks above, so a block drawn too wide fails too.
+const PUBLIC = [
+  '8.8.8.8',
+  '11.0.0.1',
+  '100.128.0.1',
+  '172.32.0.1',
+  '192.0.1.1',
+  '198.20.0.1',
+  '223.255.255.255',
+  '[2001:200::1]',
+  '[2003::1]',
+  '[2620:4f:8001::1]',
+  '[2606:4700::1111]',
+  '[3fff:1000::1]',
+] as const;
+
+test('a public address lies in IPv6 global unicast outside its special blocks, or in IPv4 outside every special block', () => {
+  for (const [block, address] of NOT_PUBLIC) assert.equal(network.isPublic(address), false, block);
+  for (const address of PUBLIC) assert.equal(network.isPublic(address), true, address);
+  assert.equal(network.isPublic('jobs.example.com'), undefined);
 });
 
 test('a public request to a name with no public address is answered as not public, and goes nowhere', async t => {
@@ -151,4 +183,73 @@ test('a public request to a name with no public address is answered as not publi
   const local = url.replace('127.0.0.1', 'localhost');
   const answer = await lastValueFrom(network.send({ ...request(local, 1_000, 100), public: true }));
   assert.deepEqual([answer, requests], [{ notPublic: 'localhost' }, 0]);
+});
+
+test('a public request to a host that is no public address answers not public, and nothing is sent', async t => {
+  let requests = 0;
+  const url = await listen(t, (_, response) => {
+    requests += 1;
+    response.end('{}');
+  });
+  const { port } = new URL(url);
+  // Node looks up no host that is an address, so the adapter checks these before any connect
+  for (const host of ['127.0.0.1', '[::ffff:127.0.0.1]', '0x7f.1', '[::1]']) {
+    const literal = { ...request(`http://${host}:${port}/`, 1_000, 100), public: true };
+    const answer = await lastValueFrom(network.send(literal));
+    assert.ok('notPublic' in answer, host);
+  }
+  assert.equal(requests, 0);
+});
+
+test('the lookup of a public request hands on only the public addresses of a name', async () => {
+  const mixed = async () => [
+    { address: '127.0.0.1', family: 4 },
+    { address: '93.184.215.14', family: 4 },
+  ];
+  const looked = (options: { all: boolean }, resolve = mixed) =>
+    new Promise(done =>
+      publicLookup(resolve)('jobs.example.com', options, (error, address, family) =>
+        done(error === null ? [address, family] : error),
+      ),
+    );
+  assert.deepEqual(await looked({ all: true }), [
+    [{ address: '93.184.215.14', family: 4 }],
+    undefined,
+  ]);
+  assert.deepEqual(await looked({ all: false }), ['93.184.215.14', 4]);
+  const local = async () => [
+    { address: '10.0.0.1', family: 4 },
+    { address: '::1', family: 6 },
+  ];
+  assert.ok((await looked({ all: true }, local)) instanceof NoPublicAddress);
+});
+
+test('the limit counts the bytes off the network too, so an answer that decodes to nothing stops at it', async t => {
+  // the zlib header of deflate, then empty stored blocks; gzip: empty members back to back
+  const starts = new Map([
+    ['deflate', Buffer.from([0x78, 0x9c])],
+    ['gzip', Buffer.alloc(0)],
+  ]);
+  const blocks = new Map([
+    [
+      'deflate',
+      Buffer.concat(Array.from({ length: 1_000 }, () => Buffer.from([0, 0, 0, 0xff, 0xff]))),
+    ],
+    ['gzip', Buffer.concat(Array.from({ length: 1_000 }, () => gzipSync(Buffer.alloc(0))))],
+  ]);
+  for (const encoding of ['deflate', 'gzip']) {
+    const url = await listen(t, (_, response) => {
+      response.writeHead(200, { 'content-encoding': encoding });
+      response.write(starts.get(encoding));
+      const push = () => {
+        if (response.destroyed) return;
+        response.write(blocks.get(encoding), () => setImmediate(push));
+      };
+      push();
+    });
+    const started = Date.now();
+    const answer = await lastValueFrom(network.send(request(url, 5_000, 100)));
+    assert.deepEqual('body' in answer ? answer.body : answer, { tooLarge: true }, encoding);
+    assert.ok(Date.now() - started < 2_000, encoding);
+  }
 });
