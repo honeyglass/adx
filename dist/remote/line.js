@@ -22,10 +22,9 @@
  */
 import { UNSAFE_RUN } from '@honeyglass/utils/ts';
 import { defer, of, timer } from 'rxjs';
-import { declaration, entered, KIT_TOKEN, kitMark, nameIssue, noFakeLead, refusedWith, UNKNOWN_STATE, valueOf, } from "../core/index.js";
+import { declaration, entered, FAKES_ONLY, KIT_TOKEN, kitOrigins, kitMark, nameIssue, noFakeLead, refusedWith, UNKNOWN_STATE, valueOf, } from "../core/index.js";
 import { addressOf, publicAddressOf, ready, serverOf, tokenOf } from "./address.js";
 import { fakeAnswer } from "./fake.js";
-import { FAKE_ORIGINS, FAKES_ONLY, KIT_ORIGIN } from "./limits.js";
 /** Each outcome with the words a state names it by, in the order the state lists them. */
 const OUTCOMES = [
     ['answered', 'Answered'],
@@ -231,14 +230,13 @@ export class Line {
             return this.#fakeOf(remote) === undefined;
         if (this.#underKit() === false)
             return false;
-        const origins = (env[FAKE_ORIGINS] ?? '').split(',').filter(served => KIT_ORIGIN.test(served));
-        return origins.includes(origin) === false;
+        return kitOrigins(env).includes(origin) === false;
     }
     #underKit() {
         return this.#around.fakes !== undefined || (this.#around.env[FAKES_ONLY] ?? '') !== '';
     }
     #fakeOf(remote) {
-        return this.#around.fakes?.find(fake => fake.remote === remote);
+        return this.#around.fakes?.find((fake) => 'remote' in fake && fake.remote === remote);
     }
 }
 // The tool's name and version, in the product form RFC 9110 section 10.1.5 gives `user-agent`.

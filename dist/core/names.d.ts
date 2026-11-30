@@ -15,6 +15,11 @@ declare const FORMS: {
         readonly called: "the stored kind";
         readonly says: "name of letters, digits and -, not first";
     };
+    readonly program: {
+        readonly form: RegExp;
+        readonly called: "the program";
+        readonly says: "name of letters, digits and -, not first";
+    };
     readonly code: {
         readonly form: RegExp;
         readonly called: "the code";

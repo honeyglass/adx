@@ -94,7 +94,7 @@ function callOf(probing: Probing, finding: string) {
 }
 
 const unreachedReason = (probing: Probing, count: number) =>
-  `${countOf(count)} reached ${quotedNames(probing.unfaked)}, which no fake stands for`;
+  `${countOf(count)} reached ${quotedNames(probing.closed)}, which no fake stands for`;
 
 // The calls a probe made itself since it began: no command an answer named, which ran in its turn.
 const ownSince = (probing: Probing, before: number) =>

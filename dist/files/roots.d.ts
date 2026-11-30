@@ -29,18 +29,20 @@ export declare const cwd: RootSource;
  * over the variable. The option cannot be switched off. `does` and `readOnly` are kept as they
  * came: the start checks refuse a root without `does` (decision 97), and a `readOnly` that is no
  * boolean (decision 96). A fixed path is a folder no call moves, so it takes no option, and only
- * a root that only reads takes one: the start checks refuse it otherwise.
+ * a root that only reads takes one: the start checks refuse it otherwise. The type of the root
+ * says whether it only reads, so a run of a program takes a folder of no other root (decision
+ * 105).
  */
-export declare function root<N extends string>(name: N, from: RootSource, options: {
+export declare function root<N extends string, const R extends boolean = false>(name: N, from: RootSource, options: {
     does: string;
-    readOnly?: boolean;
-}): Root & {
+    readOnly?: R;
+}): Root<R> & {
     readonly name: N;
 };
 export declare function root<N extends string>(name: N, from: string, options: {
     does: string;
     readOnly: true;
-}): Root & {
+}): Root<true> & {
     readonly name: N;
 };
 /**

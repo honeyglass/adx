@@ -15,6 +15,7 @@ import { $try } from '@honeyglass/utils/ts';
 import { formOf, listed, refused, route } from "../command/index.js";
 import { answerOfError, answerOfRefused, exitOf, listing, movable, refusedWith, stepOf, UNKNOWN_STATE, unknownError, } from "../core/index.js";
 import { Located, rootOptions, within } from "../files/index.js";
+import { Runs } from "../program/index.js";
 import { Line } from "../remote/index.js";
 import { lineOf, optionWords } from "../steps/index.js";
 import { namesSchema, schemaAnswer } from "./schema.js";
@@ -124,7 +125,8 @@ async function startedIn(shell, around, folders) {
     if (missing !== undefined)
         return refused([missing, ...more]);
     const line = new Line(shell, around, []);
-    const work = () => line.run(() => started(shell, roots.moved()));
+    const runs = new Runs(shell, around, []);
+    const work = () => line.run(() => runs.run(() => started(shell, roots.moved())));
     return within(roots, () => listing(around.scope, shell, work));
 }
 // Text at a terminal, else one JSON document, so a program that reads the answer parses it.

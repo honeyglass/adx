@@ -1,7 +1,7 @@
 /**
  * What one call of the program gets from Node: its arguments, whether stdout is a terminal,
- * stdin, the variables, the home folder, the working directory, the disk, the store of a call and
- * the network.
+ * stdin, the variables, the home folder, the working directory, the disk, the store of a call,
+ * the network and the programs.
  *
  * args: the arguments after the file, as Node got them.
  * around: the tokens of the arguments after the file, the terminal check that picks text or
@@ -14,6 +14,7 @@ import { argv, cwd, env, stdout } from 'node:process';
 import type { Around } from '../core/index.ts';
 import { disk } from './disk.ts';
 import { network } from './network.ts';
+import { programs } from './run.ts';
 import { scope } from './scope.ts';
 import { stdinText } from './stdin.ts';
 import { tokensOf } from './tokens.ts';
@@ -32,5 +33,6 @@ export function around(): Around {
     disk,
     scope,
     network,
+    programs,
   };
 }

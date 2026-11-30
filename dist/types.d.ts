@@ -16,12 +16,13 @@
  * Files, Written, Changes: the writes of a plan, what each answers, and what a replace changes.
  * Page, Listing: one page a list asks for, and what its handler answers.
  * Remote, Request, Auth, Act, Fake: a server, a request of apply, its token, the send, a fake.
+ * Program: a program the tool declares and runs.
  * InvokeOptions: what invoke takes beside the input.
  * Tool, ToolSpec: what tool() returns, and what it takes.
  *
  * @example import type { Answer } from '@honeyglass/adx';
  */
-export type { Act, Answer, Auth, Changes, Choice, Code, CommandStep, Dir, File, Fake, Files, Fresh, Kind, Listing, ListRef, Needs, Page, Remote, Request, Root, RootSource, Source, Step, Stored, Written, } from './core/index.ts';
+export type { Act, Answer, Auth, Changes, Choice, Code, CommandStep, Dir, File, Fake, Files, Fresh, Kind, Listing, ListRef, Needs, Page, Program, Remote, Request, Root, RootSource, Source, Step, Stored, Written, } from './core/index.ts';
 export type { After, Command, Commands, EffectSpec, Entry, Field, Global, GlobalUse, InvokeOptions, Kinds, ListCommand, ListSpec, ReadSpec, Values, } from './command/index.ts';
 export type { Hint } from './steps/index.ts';
 export type { Tool, ToolSpec } from './tool/index.ts';

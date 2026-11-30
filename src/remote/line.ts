@@ -26,7 +26,9 @@ import type { Observable } from 'rxjs';
 import {
   declaration,
   entered,
+  FAKES_ONLY,
   KIT_TOKEN,
+  kitOrigins,
   kitMark,
   nameIssue,
   noFakeLead,
@@ -39,13 +41,13 @@ import type {
   NotPublic,
   Outgoing,
   Remote,
+  RemoteFake,
   Surroundings,
   Unreached,
 } from '../core/index.ts';
 import { addressOf, publicAddressOf, ready, serverOf, tokenOf } from './address.ts';
 import type { Server } from './address.ts';
 import { fakeAnswer } from './fake.ts';
-import { FAKE_ORIGINS, FAKES_ONLY, KIT_ORIGIN } from './limits.ts';
 
 type Query = Readonly<Record<string, string | number | undefined>>;
 
@@ -299,8 +301,7 @@ export class Line {
     const { fakes, env } = this.#around;
     if (fakes !== undefined) return this.#fakeOf(remote) === undefined;
     if (this.#underKit() === false) return false;
-    const origins = (env[FAKE_ORIGINS] ?? '').split(',').filter(served => KIT_ORIGIN.test(served));
-    return origins.includes(origin) === false;
+    return kitOrigins(env).includes(origin) === false;
   }
 
   #underKit() {
@@ -308,7 +309,9 @@ export class Line {
   }
 
   #fakeOf(remote: Remote) {
-    return this.#around.fakes?.find(fake => fake.remote === remote);
+    return this.#around.fakes?.find(
+      (fake): fake is RemoteFake => 'remote' in fake && fake.remote === remote,
+    );
   }
 }
 

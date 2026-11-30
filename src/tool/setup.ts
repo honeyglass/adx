@@ -7,7 +7,8 @@
  * a command or a group named `schema`, per shape that is no word or has the word of a command,
  * per list whose pages or one-item command do not fit, per effect with `apply` and no `look`,
  * per id() field without a source, per place where an example fails the input of its command,
- * per remote whose own address or token cannot work, per stored kind whose format numbers do
+ * per remote whose own address or token cannot work, per program whose declaration lacks a part
+ * or has one without its form (decision 105), per stored kind whose format numbers do
  * not run from the newest down or whose format has a field `version`, for a skill whose name
  * has not the form of one, per code made in two ways, under a name of adx or without the form
  * of a code, and per name of the tool, a root, a stored kind or a variable without its form, or
@@ -58,6 +59,7 @@ import {
   rootsOf,
   writtenRoot,
 } from '../files/index.ts';
+import { setupIssuesOf as programIssuesOf } from '../program/index.ts';
 import { setupIssuesOf, variablesOf } from '../remote/index.ts';
 import { codeOf, schemaNameOf, stepOfHint } from '../steps/index.ts';
 import type { Hint } from '../steps/index.ts';
@@ -86,6 +88,7 @@ export function setupIssues(shell: Shell, network: Network): Issue[] {
     ...lookIssues(shell),
     ...idIssues(shell),
     ...shell.remotes.flatMap(remote => setupIssuesOf(remote, network)),
+    ...shell.programs.flatMap(programIssuesOf),
     ...shell.stored.flatMap(kindIssues),
     ...skillIssues(shell),
     ...codeIssues(),

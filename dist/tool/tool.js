@@ -29,6 +29,7 @@ export function tool(spec) {
         commands: spec.commands,
         roots: spec.roots ?? [],
         remotes: spec.remotes ?? [],
+        programs: spec.programs ?? [],
         stored: spec.stored ?? [],
         shapes: spec.shapes ?? {},
         next: spec.next ?? [],

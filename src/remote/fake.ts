@@ -1,7 +1,8 @@
 /**
  * A fake server of a test: a table of routes that answers in place of the server of a remote.
  *
- * Json, Reply, reply, fake: a JSON value, an answer with a status, and the fake of one remote.
+ * Json, Reply, reply, fake, routed: a JSON value, an answer with a status, the fake of one
+ * remote, and the same for a remote of either form.
  * fakeAnswer: what a fake answers one request.
  * heard: a fake that answers as another, and tells the test kit each route it answers.
  *
@@ -15,7 +16,7 @@
  *
  * @example const busy = fake(api, { [`GET ${project}/tickets`]: reply(503) });
  */
-import type { Fake, Incoming, Remote } from '../core/index.ts';
+import type { Incoming, Remote, RemoteFake } from '../core/index.ts';
 import { serverOf } from './address.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -28,8 +29,8 @@ type Headers = Readonly<Record<string, string>>;
 type Route = Json | Uint8Array | Reply;
 
 const replies = new WeakMap<object, { body: Json | undefined; headers: Headers }>();
-const tables = new WeakMap<Fake, Record<string, Route>>();
-const hearers = new WeakMap<Fake, (route: string) => void>();
+const tables = new WeakMap<RemoteFake, unknown>();
+const hearers = new WeakMap<RemoteFake, (route: string) => void>();
 
 /** Each header name in lower case, as the network writes it, which is how adx reads it. */
 export function reply(status: number, body?: Json, headers: Headers = {}): Reply {
@@ -39,12 +40,20 @@ export function reply(status: number, body?: Json, headers: Headers = {}): Reply
   return made;
 }
 
-export function fake(remote: Remote<false>, routes: Record<string, Json | Reply>): Fake;
+export function fake(remote: Remote<false>, routes: Record<string, Json | Reply>): RemoteFake;
 export function fake(
   remote: Remote<true>,
   routes: Record<string, string | Uint8Array | Reply>,
-): Fake;
-export function fake(remote: Remote, routes: Record<string, Route>): Fake {
+): RemoteFake;
+export function fake(remote: Remote, routes: Record<string, Route>): RemoteFake {
+  return routed(remote, routes);
+}
+
+/**
+ * The fake of a remote of either form, for the test kit, whose own fake() takes a program too.
+ * The routes are kept as given and read when a request asks: a value that is no table has none.
+ */
+export function routed(remote: Remote, routes: unknown): RemoteFake {
   const made = { remote };
   tables.set(made, routes);
   return made;
@@ -57,9 +66,9 @@ export function fake(remote: Remote, routes: Record<string, Route>): Fake {
  * @param hear - gets each route the fake answers, such as `POST /tickets`
  * @returns a fake of the same remote that answers from the same routes
  */
-export function heard(made: Fake, hear: (route: string) => void): Fake {
+export function heard(made: RemoteFake, hear: (route: string) => void): RemoteFake {
   const copy = { remote: made.remote };
-  tables.set(copy, tables.get(made) ?? {});
+  tables.set(copy, tables.get(made));
   hearers.set(copy, hear);
   return copy;
 }
@@ -70,8 +79,9 @@ export function heard(made: Fake, hear: (route: string) => void): Fake {
  * @param rel - the path below the address of the remote, or the whole address of a public one
  * @returns the answer of its route
  */
-export async function fakeAnswer(made: Fake, method: string, rel: string): Promise<Incoming> {
-  const routes = tables.get(made) ?? {};
+export async function fakeAnswer(made: RemoteFake, method: string, rel: string): Promise<Incoming> {
+  const table = tables.get(made);
+  const routes: Record<string, unknown> = isTable(table) ? table : {};
   const route = `${method} ${rel}`;
   const open = serverOf(made.remote)?.public === true;
   hearers.get(made)?.(route);
@@ -86,6 +96,9 @@ export async function fakeAnswer(made: Fake, method: string, rel: string): Promi
   return answer(200, contentOf(value ?? null, open), {});
 }
 
+const isTable = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
 // The one form of route that is no JSON: Uint8Array is a name of the language, not of Node.
 const isBytes = (value: unknown): value is Uint8Array => value instanceof Uint8Array;
 
@@ -94,7 +107,7 @@ const isReply = (value: unknown): value is Reply =>
 
 // A public remote reads text and bytes as they came; a server answers JSON, and no body is no
 // value. The content type says which, as a server would.
-function contentOf(value: Json | Uint8Array | undefined, open: boolean) {
+function contentOf(value: unknown, open: boolean) {
   if (isBytes(value)) return { body: { bytes: value }, type: 'application/octet-stream' };
   if (open && typeof value === 'string') {
     return { body: { text: value }, type: 'text/plain; charset=utf-8' };

@@ -28,13 +28,14 @@ import {
   declaration,
   factsOf,
   kindOfIssue,
+  linkedDir,
   refusedWith,
   systemRefused,
   UNKNOWN_STATE,
 } from '../core/index.ts';
 import type { Issue } from '../core/index.ts';
-import type { File, Root, RootOption, RootSource } from '../core/index.ts';
-import { handle, listed } from './handle.ts';
+import type { File, LinkedDir, Root, RootOption, RootSource } from '../core/index.ts';
+import { folderAt, handle, listed } from './handle.ts';
 import { wordOf } from './words.ts';
 
 /**
@@ -81,18 +82,20 @@ const WRITES: readonly unknown[] = [undefined, false];
  * over the variable. The option cannot be switched off. `does` and `readOnly` are kept as they
  * came: the start checks refuse a root without `does` (decision 97), and a `readOnly` that is no
  * boolean (decision 96). A fixed path is a folder no call moves, so it takes no option, and only
- * a root that only reads takes one: the start checks refuse it otherwise.
+ * a root that only reads takes one: the start checks refuse it otherwise. The type of the root
+ * says whether it only reads, so a run of a program takes a folder of no other root (decision
+ * 105).
  */
-export function root<N extends string>(
+export function root<N extends string, const R extends boolean = false>(
   name: N,
   from: RootSource,
-  options: { does: string; readOnly?: boolean },
-): Root & { readonly name: N };
+  options: { does: string; readOnly?: R },
+): Root<R> & { readonly name: N };
 export function root<N extends string>(
   name: N,
   from: string,
   options: { does: string; readOnly: true },
-): Root & { readonly name: N };
+): Root<true> & { readonly name: N };
 export function root<N extends string>(
   name: N,
   from: RootSource | string,
@@ -274,5 +277,14 @@ class Folder<N extends string = string> implements Root {
     options: { at: string | Root; as: string },
   ): Promise<(File & { stem: string })[]> {
     return listed(this, folder, suffix, named(`the list ${shown(folder)}`, this, options));
+  }
+
+  /** A run links the folder in only when the root only reads, which the run asks (decision 105). */
+  dir(rel: string): LinkedDir {
+    return linkedDir({
+      readOnly: () => isReadOnly(this),
+      ofProgram: false,
+      folder: () => folderAt(this, rel),
+    });
   }
 }

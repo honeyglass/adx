@@ -102,7 +102,7 @@ export declare function atField<const P extends string>(issue: Issue, path: Path
  */
 export declare const atRoot: (issue: Issue, root: Root) => Issue;
 /** @returns the root the issue stands at, or undefined for one at a field or at none */
-export declare const rootOf: (issue: Issue) => Root | undefined;
+export declare const rootOf: (issue: Issue) => Root<boolean> | undefined;
 /**
  * @param issue - an issue at a root
  * @param folder - the folder of the root in the call, as the message shows it

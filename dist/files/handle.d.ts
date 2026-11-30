@@ -101,6 +101,17 @@ export declare function listed(root: Root, folder: string, suffix: string, named
     stem: string;
 })[];
 /**
+ * @param root - the root of the folder
+ * @param rel - the folder, relative to the root
+ * @returns the real path of the folder, for a run of a program to link in (decision 105); adx
+ * hands it to no handler
+ * @throws a refusal at the root, as for the folder of a list: FILE_NOT_FOUND for a folder that
+ * is not there, NOT_A_FOLDER when anything else stands at its place or on its way, PATH_OUTSIDE
+ * for a path that leaves the root, and a system error; for a root at a fixed path each is a bug
+ * of the install (decision 96)
+ */
+export declare function folderAt(root: Root, rel: string): string;
+/**
  * @param file - the file to read
  * @param limit - the most bytes the file may hold
  * @returns its bytes

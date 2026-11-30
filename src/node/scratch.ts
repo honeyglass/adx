@@ -16,6 +16,7 @@ import { join, resolve } from 'node:path';
 import { disk } from './disk.ts';
 import { hold } from './held.ts';
 import { network } from './network.ts';
+import { programs } from './run.ts';
 import { scope } from './scope.ts';
 
 /** @param cwd - the working directory the test names, kept after the call */
@@ -28,7 +29,7 @@ export function scratch(cwd: string | undefined) {
   const work = cwd === undefined ? join(made, 'work') : resolve(cwd);
   if (cwd === undefined) mkdirSync(work);
   const remove = hold(() => rmSync(made, { recursive: true, force: true }));
-  return { folder: made, home, tmp, cwd: work, disk, scope, network, remove };
+  return { folder: made, home, tmp, cwd: work, disk, scope, network, programs, remove };
 }
 
 /**

@@ -7,7 +7,8 @@
  * a command or a group named `schema`, per shape that is no word or has the word of a command,
  * per list whose pages or one-item command do not fit, per effect with `apply` and no `look`,
  * per id() field without a source, per place where an example fails the input of its command,
- * per remote whose own address or token cannot work, per stored kind whose format numbers do
+ * per remote whose own address or token cannot work, per program whose declaration lacks a part
+ * or has one without its form (decision 105), per stored kind whose format numbers do
  * not run from the newest down or whose format has a field `version`, for a skill whose name
  * has not the form of one, per code made in two ways, under a name of adx or without the form
  * of a code, and per name of the tool, a root, a stored kind or a variable without its form, or
@@ -29,6 +30,7 @@
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn, } from "../command/index.js";
 import { ADX_CODES, codesMade, declaration, factsOf, isId, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from "../core/index.js";
 import { doesOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, rootOptions, rootsOf, writtenRoot, } from "../files/index.js";
+import { setupIssuesOf as programIssuesOf } from "../program/index.js";
 import { setupIssuesOf, variablesOf } from "../remote/index.js";
 import { codeOf, schemaNameOf, stepOfHint } from "../steps/index.js";
 import { kindIssues } from "../stored/index.js";
@@ -54,6 +56,7 @@ export function setupIssues(shell, network) {
         ...lookIssues(shell),
         ...idIssues(shell),
         ...shell.remotes.flatMap(remote => setupIssuesOf(remote, network)),
+        ...shell.programs.flatMap(programIssuesOf),
         ...shell.stored.flatMap(kindIssues),
         ...skillIssues(shell),
         ...codeIssues(),

@@ -1,9 +1,9 @@
 import type { Scene } from '../command/index.ts';
-import type { Issue, Surroundings } from '../core/index.ts';
+import type { Issue, Program, Surroundings } from '../core/index.ts';
 import type { Shell } from './tool.ts';
 /**
  * @param shell - what the call reads of the tool
- * @param scene - the variables, the seed and the working directory the test names
+ * @param scene - the variables, the seed, the working directory and the programs the test names
  * @param work - the call in these surroundings
  * @returns what the work answers; its error is thrown again once the folders are removed
  * @throws a refusal SCHEMA at `seed` for a seed of a root the tool does not have, before a folder
@@ -11,6 +11,7 @@ import type { Shell } from './tool.ts';
  */
 export declare function inScratch<T>(shell: Shell, scene: Scene & {
     cwd?: string;
+    programs?: readonly Program[];
 }, work: (around: Surroundings) => Promise<T>): Promise<T>;
 /**
  * An allow-list: the names of the tool's roots. A seed under any other name would fill no folder,

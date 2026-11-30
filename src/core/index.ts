@@ -35,6 +35,12 @@
  * PathError, pathErrorOf: a system error on a path, and the first one along a chain.
  * Remote, Request, Auth, Act, Fake, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
  * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit.
+ * FAKES_ONLY, FAKE_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
+ * kit and a tool it runs as a program agree on.
+ * Program, Arg, RunDir, LinkedDir, Inside, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
+ * declared program, the parts of its arguments, and the folders a run links in.
+ * Programs, RunCall, RunPart, Laid, Play, RunEnded, RunBroken, RunResult: the port to the programs
+ * of the system, one run through it, and how it ended.
  * entered, valueOf, refusing, isRefusing, isHeld, Held: the values of the call that runs, and the
  * block of every remote while a refusal is answered.
  * listing, unlisted: the stored kinds of the call that runs, and the refusal of one it lacks.
@@ -187,11 +193,39 @@ export type {
   Network,
   NotPublic,
   Outgoing,
+  ProgramFake,
   Remote,
+  RemoteFake,
   Request,
   Unreached,
 } from './remote.ts';
 export { KIT_TOKEN, kitMark, noFakeLead } from './remote.ts';
+export {
+  FAKE_ORIGINS,
+  FAKES_ONLY,
+  KIT_ORIGIN,
+  kitOrigins,
+  noProgramLead,
+  PROGRAM_ROUTE,
+} from './kit.ts';
+export { linkedDir, linkOf, runDirAt, runPlaceOf } from './program.ts';
+export type {
+  Arg,
+  Beside,
+  Inside,
+  Laid,
+  Link,
+  LinkedDir,
+  Play,
+  Program,
+  Programs,
+  RunDir,
+  RunBroken,
+  RunCall,
+  RunEnded,
+  RunPart,
+  RunResult,
+} from './program.ts';
 export { status } from './status.ts';
 export { issueOf, pathErrorOf } from './unmapped.ts';
 export type { PathError } from './unmapped.ts';

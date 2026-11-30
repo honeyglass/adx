@@ -1,0 +1,171 @@
+/**
+ * One run of a declared program: what the handler gave, checked, then the run through the port.
+ *
+ * ran: what `program.run` answers.
+ * besideOf: where a folder beside a program lies, for `program.dir`.
+ *
+ * Every part of a run is required (decision 105), and each is read as given: a part that is
+ * missing or has not its form is a DECLARATION, a bug of the tool. A place inside the folder of
+ * the run is checked behind the port, where its path is built. The program is looked for at
+ * each run, at its paths and nowhere else. With a fake, adx still makes the folder, writes `put`
+ * and lays the files of the fake in place of the start, and a folder beside the program is an
+ * empty folder, since a fake stands for the whole program, which need not be installed
+ * (decision 106).
+ *
+ * @example const pdf = await ran(soffice, { at: 'out', args, put, take: 'cv.pdf', env: {} });
+ */
+import { trySync$ } from '@honeyglass/utils/ts';
+import { atField, linkOf, nameIssue, NOTHING_CHANGED, quoted, refusedWith, saidAnew, systemRefused, UNKNOWN_STATE, } from "../core/index.js";
+import { hearerOf, playOf } from "./fake.js";
+import { OUTPUT_BYTES } from "./limits.js";
+import { lineOf } from "./line.js";
+import { failing, missing, takenOf } from "./outcome.js";
+import { partsOf, shownArgs, textsOf } from "./parts.js";
+import { bug, runsNow } from "./runs.js";
+import { servedPlay } from "./served.js";
+/**
+ * @param program - the program a handler runs
+ * @param options - `at`, `args`, `put`, `take` and `env`, as the handler gave them
+ * @returns the bytes of the file `take`
+ * @throws the refusal of the run, as takenOf and missing say; a bug refusal, DECLARATION, for a
+ * program the tool does not list, a part that is missing or wrong, or a program the test kit
+ * keeps closed
+ */
+export async function ran(program, options) {
+    const runs = runsNow();
+    const declared = runs.listed(program);
+    const given = givenOf(runs, declared.name, options);
+    const play = await playFor(runs, runs.wayOf(program, declared.name), declared, given);
+    if (play === 'missing')
+        throw missing(declared, given.at);
+    const faked = 'file' in play === false;
+    const result = await runs.around.programs.run({
+        args: given.args,
+        put: given.put.map(([rel, value]) => laidOf(declared.name, rel, value, given.at, faked)),
+        take: given.take,
+        limit: declared.bytes,
+        env: given.env,
+        ms: declared.seconds * 1_000,
+        keep: OUTPUT_BYTES,
+        play,
+    });
+    const secrets = Object.values(given.env).flatMap(textsOf);
+    return takenOf(declared, { at: given.at, take: given.take, secrets }, result);
+}
+// The program at the first of its paths, or what its fake plays; a fake hears the run.
+async function playFor(runs, way, declared, given) {
+    const { name, paths } = declared;
+    if (way === 'real') {
+        const file = runs.around.programs.installed(paths);
+        return file === undefined ? 'missing' : { file };
+    }
+    const args = shownArgs(given.args);
+    if (way === 'served') {
+        const play = await servedPlay(runs.around, name, args);
+        if (play === 'none')
+            throw runs.closed(name);
+        if (play !== 'missing' && 'unread' in play) {
+            throw bug(`the fake of the program ${name} could not be read: ${play.unread}`);
+        }
+        return play;
+    }
+    const play = playOf(way.fake);
+    if (play === undefined) {
+        throw bug(`the fake of the program ${name} is neither files as bytes, an exit(), 'missing' nor 'timeout'`);
+    }
+    hearerOf(way.fake)?.(lineOf([name, ...args]));
+    return play;
+}
+function givenOf(runs, name, options) {
+    const given = isRecord(options) ? options : {};
+    const at = runs.standsAt(given.at, name);
+    const { args, put, take, env } = given;
+    if (Array.isArray(args) === false)
+        throw bug(`a run of ${name} has no args, a list`);
+    if (isRecord(put) === false)
+        throw bug(`a run of ${name} has no put, an object`);
+    if (typeof take !== 'string')
+        throw bug(`a run of ${name} has no take, the file it reads back`);
+    if (isRecord(env) === false)
+        throw bug(`a run of ${name} has no env, an object`);
+    const variables = Object.entries(env).map(([variable, value]) => {
+        const wrong = nameIssue('variable', variable);
+        if (wrong !== undefined)
+            throw refusedWith([wrong], UNKNOWN_STATE);
+        return [variable, partsIn(name, `the variable ${variable}`, value)];
+    });
+    return {
+        at,
+        args: args.map((arg, index) => partsIn(name, `argument ${index + 1}`, arg)),
+        env: Object.fromEntries(variables),
+        take,
+        put: Object.entries(put),
+    };
+}
+function partsIn(name, what, value) {
+    const parts = partsOf(value);
+    if (parts === 'empty') {
+        throw bug(`a run of ${name} names a place of an empty text in ${what}: runDir() is the folder`);
+    }
+    if (parts !== undefined)
+        return parts;
+    throw bug(`a run of ${name} has ${what} that is neither a text nor a list of texts and places of runDir, or holds a NUL`);
+}
+/**
+ * An allow-list: bytes, which adx writes, or a folder `dir` made of a root that only reads or
+ * of a program, which adx links in, so a run cannot change the tool's data past adx.
+ */
+function laidOf(name, rel, value, at, faked) {
+    if (value instanceof Uint8Array)
+        return { rel, bytes: value };
+    const link = linkOf(value);
+    if (link === undefined) {
+        throw bug(`a run of ${name} puts at ${quoted(rel)} neither bytes nor a folder of dir()`);
+    }
+    if (link.readOnly() === false) {
+        throw bug(`a run of ${name} links in a folder at ${quoted(rel)} of a root that takes writes`);
+    }
+    return faked && link.ofProgram ? { rel, empty: true } : { rel, link: link.folder(at) };
+}
+/**
+ * The folder is relative to the one the program file really lies in, links followed, and may
+ * lead up from it, as `../Resources/fonts` does: it is the author's fixed text, like the fixed
+ * path of a root. An allow-list: a relative text that is not empty and holds no NUL.
+ *
+ * @param program - the program the folder lies beside
+ * @param rel - the folder, relative to that of the program
+ * @param at - the field of the run that links the folder in
+ * @returns the real path of the folder
+ * @throws `missing` for a program at none of its paths, `failed` for a folder that is not there
+ * or is none, SYSTEM_REFUSED for a system error on the way, each at the field; a bug refusal,
+ * DECLARATION, for a text that names no folder beside a program
+ */
+export function besideOf(program, rel, at) {
+    const runs = runsNow();
+    const declared = runs.listed(program);
+    const { as, name, paths } = declared;
+    if (typeof rel !== 'string' || rel === '' || rel.startsWith('/') || rel.includes('\0')) {
+        const said = typeof rel === 'string' ? quoted(rel) : `a ${typeof rel}`;
+        throw bug(`${name}.dir() names ${said}, no relative path beside the program`);
+    }
+    const { disk, programs } = runs.around;
+    const file = programs.installed(paths);
+    if (file === undefined)
+        throw missing(declared, at);
+    const found = trySync$(() => {
+        const real = disk.real(disk.join(programs.folderOf(file), rel));
+        return real !== undefined && disk.entry(real) === 'folder' ? real : undefined;
+    });
+    if (found.error !== null) {
+        const step = `looking for the folder ${quoted(rel)} beside its program`;
+        const code = codeOf(found.error);
+        const message = `${as}: ${step} failed with ${code}`;
+        const cause = saidAnew(message, { syscall: step, code }, found.error);
+        throw refusedWith([atField(systemRefused.issue(message), [at])], NOTHING_CHANGED, cause);
+    }
+    if (found.data !== undefined)
+        return found.data;
+    throw failing(declared, at, `${as} has no folder ${quoted(rel)} beside its program`);
+}
+const codeOf = (error) => 'code' in error && typeof error.code === 'string' ? error.code : 'an error without a code';
+const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;

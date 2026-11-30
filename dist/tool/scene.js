@@ -3,7 +3,7 @@
  *
  * inScratch: runs the work in a fresh home folder with the seed of each root copied into its
  * folder, in the working directory the test names or a fresh one, with the variables and the
- * fakes the test names.
+ * fakes the test names, and the programs it lets really run.
  * seedIssues: one SCHEMA issue per root of a seed that the tool does not have (decision 104).
  * Every root the test does not name lies in the scratch folder, also one at an absolute place.
  * A root without a seed starts empty.
@@ -18,7 +18,7 @@ import { kindOfIssue, NOTHING_CHANGED, Refused, schemaFailed } from "../core/ind
 import { seedFolders } from "../files/index.js";
 /**
  * @param shell - what the call reads of the tool
- * @param scene - the variables, the seed and the working directory the test names
+ * @param scene - the variables, the seed, the working directory and the programs the test names
  * @param work - the call in these surroundings
  * @returns what the work answers; its error is thrown again once the folders are removed
  * @throws a refusal SCHEMA at `seed` for a seed of a root the tool does not have, before a folder
@@ -31,7 +31,7 @@ export async function inScratch(shell, scene, work) {
         throw seedRefused([wrong, ...more]);
     const node = await import("../node/index.js");
     const made = node.scratch(scene.cwd);
-    const { home, cwd, disk, scope, network } = made;
+    const { home, cwd, disk, scope, network, programs } = made;
     const around = {
         env: scene.env ?? {},
         home,
@@ -39,7 +39,9 @@ export async function inScratch(shell, scene, work) {
         disk,
         scope,
         network,
+        programs,
         fakes: scene.fakes ?? [],
+        real: scene.programs ?? [],
         confined: made.folder,
         seeded: Object.keys(seed),
     };

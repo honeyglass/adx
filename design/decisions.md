@@ -1022,6 +1022,11 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        note when it was cut, such as "the last 20 of 340 lines". The paths of the folder of a run
        are replaced by the file name, and the values of `env` and a token are struck out. The text
        never stands in a hint. Today a remote shows only its status.
+     - Of a value of `env`, each text part is struck out; a part `runDir(rel)` (105) is a place
+       adx made and no secret, so it reads as its name in the folder of the run, `.` for the
+       folder itself, as every path of that folder does. A short text value, such as `.`, is
+       struck wherever it stands and garbles the text, so a place is passed as a part, never
+       typed as text (the coordinator, 2026-11-30).
      - For a program: error text on the plain output is read too, the error output first; a stop
        by a signal names the signal; a run stopped after its time shows the text up to then; no
        text at all is said as such.
@@ -1126,6 +1131,97 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        `FONTCONFIG_FILE`, LibreOffice in a closed environment. If one fails, a handler needs the
        folder of its run in an argument, and that goes back to the person. Links on Windows are
        not measured: Windows is out of scope (91).
+     - Measured (2026-11-30; oriko `adx-workarounds.md` D29, D30): LibreOffice aborts with every
+       relative `-env:UserInstallation` and with a relative `HOME`, so its profile needs the
+       absolute folder of the run in an argument. fontconfig reads a `fonts.conf` whose folders
+       carry `prefix="cwd"` from the folder of the run, with `FONTCONFIG_PATH` and
+       `FONTCONFIG_FILE` relative (`.` and `fonts.conf`) or absolute alike; a relative
+       `FONTCONFIG_FILE` alone is not found. LibreOffice converts in a closed environment of these
+       two variables, and leaves nothing outside its folder but a socket in `/tmp` when a run
+       aborts.
+     - adx writes the folder of a run into an argument itself, through a placeholder a handler
+       names and cannot read, `runDir` (the person, 2026-11-30):
+       `args: ['--headless', ['-env:UserInstallation=file://', runDir('profile')]]`. An argument
+       is a text, or a list of parts that adx joins; a part is a text or `runDir(rel)`, an opaque
+       value for a place inside the folder of the run. `runDir()` is the folder itself.
+     - What `runDir` answers holds nothing (the coordinator, 2026-11-30): a frozen object without
+       a member, its place in a table inside adx. The path is built only behind the port to the
+       system (`src/node/`), into the argument the program gets, and is stored nowhere: no
+       `toString`, `toJSON`, inspect or property gives it, before or after the run, and no text
+       of a handler holds a pattern to escape. A refusal a handler catches holds no path of the
+       folder either (97): a system error of a run is said anew by its code and a place relative
+       to the folder, and what the program wrote names each path of the folder by its name in it.
+       The type of the value is declared and not exported.
+     - A place inside the folder of a run is an allow-list (the coordinator, 2026-11-30): `rel`
+       split at `/`, and each part is a name, so not empty, not `.`, not `..` and without NUL. A
+       place is therefore relative and has no way up; `a/../b` is refused although it stays
+       inside. `take`, each key of `put` and each `runDir(rel)` pass this one check. A literal
+       that fails it does not compile; a text that is no literal is refused where its path is
+       built, at the run, `DECLARATION`, kind bug. No part of the way to a place may be a link:
+       adx writes and reads nothing through a folder the run links in or a link the program
+       left, so `take` behind a link counts as no file.
+     - A value of `env` takes the same parts as an argument (the coordinator, 2026-11-30): a
+       text, or a list of parts. So oriko writes `FONTCONFIG_PATH: [runDir()]` and
+       `FONTCONFIG_FILE: [runDir('fonts.conf')]`, and no short text value is left for 100 to
+       strike. A file of `put` takes no part: a text for the program names its folders relative
+       to the folder of the run.
+     - adx makes the folder of a run only at a path that reads the same as a plain path, inside
+       a URL and inside an XML text (the coordinator, 2026-11-30): the real path of the temp
+       folder of the system must hold only the unreserved characters of RFC 3986 section 2.3
+       (`A-Z a-z 0-9 - . _ ~`) and `/`. Any other temp folder refuses the run before anything
+       starts, `SYSTEM_REFUSED`, kind ask, naming `TMPDIR`. An author cannot encode a path it
+       cannot read, so the property stands in place of an escape.
+     - Every part of `run` is required (the coordinator, 2026-11-30): `at`, `args`, `put`,
+       `take`, `env`; a closed environment reads `env: {}`. Refused at the run, each
+       `DECLARATION`: an `at` that is no top field of the command (93); a program the tool does
+       not list; a name of `env` outside the form of a variable (90), or a text of it or of an
+       argument with NUL; a value of `put` that is neither bytes nor a folder of `dir`, or a
+       folder of a root that takes writes. A program has no `PATH` unless `env` names one.
+     - `Root` gets a type parameter for `readOnly`, as `Remote` has one for `public` (the
+       coordinator, 2026-11-30): `root(…, { does, readOnly: true })` answers `Root<true>`, any
+       other root `Root<false>`, and `Root` alone is either. `root.dir(rel)` answers a folder of
+       its root, typed by it, and `put` takes only that of a root that only reads; a folder of
+       any other root, of a union of both or of `Root` alone does not compile there. `rel` lies
+       inside the root, walked as `root.list` walks its folder (92); a folder that is missing or
+       no folder is refused at the root, and for a root at a fixed path as a bug of the install
+       (96). `program.dir(rel)` is relative to the folder the program file really lies in, links
+       followed; `..` is allowed, as in `'../Resources/fonts'`, since it is the author's fixed
+       text; an absolute `rel` and a NUL are `DECLARATION`; a folder that is missing or no folder
+       is the code `failed` at the field of the run. adx links a folder in and copies nothing.
+       The type of what `dir` answers is declared and not exported.
+     - `seconds` and `bytes` are whole numbers from 1 on, with no highest value of adx; `paths`
+       is a list of at least one absolute path, and a bare name is `DECLARATION` until #22
+       decides the lookup; the name of a program has the form of a root name (90); `as` is a
+       text that is not empty; `missing`, `failed` and `timeout` are codes `code()` made. Each is
+       `DECLARATION` at startup. The program is looked for at each run, not at startup, so a tool
+       whose program is missing runs every other command. "A file the system can run" is a
+       regular file, links followed, that the user may execute (the coordinator, 2026-11-30).
+     - `schema` lists each program with its declaration: `programs: [{ program: 'soffice', as:
+       'LibreOffice', paths: […], seconds: 120, bytes: 20000000 }]` (the coordinator,
+       2026-11-30).
+     - The messages (100; the coordinator, 2026-11-30), each at the field `at`, error output
+       before plain output: `missing`: "LibreOffice is not installed: no program lies at
+       <paths>"; `failed`: "LibreOffice ended with exit code 1 after 0.4 seconds and said '…'",
+       "LibreOffice was ended by SIGSEGV after …", "… and left no file cv.pdf", "… and left a
+       file cv.pdf of more than 20000000 bytes", "LibreOffice did not start: spawn failed with
+       EACCES"; `timeout`: "LibreOffice did not end within 120 seconds and was stopped"; a run
+       without text ends "and said nothing". A step of adx the system refuses, such as writing a
+       file of `put`, is `SYSTEM_REFUSED` at the field. adx keeps the last mebibyte of each
+       output of a program, so one that writes without end costs no more.
+     - `take` is read only when it is a regular file inside the folder of the run, with no link
+       at its end or on its way; anything else counts as no file. The folder of a run is
+       `adx-run-…`, mode 0700, in the real temp folder of the system, under the test kit too
+       (the coordinator, 2026-11-30).
+     - The folder of a run is removed on every way out (the coordinator, 2026-11-30): after the
+       run, after a failed run, a timeout, a refusal or a bug in between, and on a signal. While
+       a run is live, and only then, adx listens for SIGINT, SIGTERM and SIGHUP: it ends the
+       process group of the program, removes the folder, takes its listeners away and sends
+       itself the same signal, so the tool ends as it would have without adx. Left when the
+       tool itself is killed hard: the folder in the temp folder; the program, which leads its
+       own group and runs to its own end, the kit's timeout included; and for LibreOffice its
+       socket in `/tmp`. The guide names the three under Known limits.
+     - A run is not held back while adx answers a refusal (79 holds back remotes): by its
+       contract it leaves nothing behind (the coordinator, 2026-11-30).
      - Two points of the second review were not discussed with the person and stay open for
        #22 of the TODO: `failed` at each run in place of the declaration, since one code per
        program cannot tell two failures with two next steps apart; and a bare name in `paths`
@@ -1143,6 +1239,36 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
        without one is "not probed". A test may name the programs that really run,
        `run(tool, argv, { programs: [soffice] })`, for a check against the real program. The
        probes of `conformance` do not use it.
+     - The forms (the coordinator, 2026-11-30): `fake(program, leaves)` takes the files the
+       program leaves as bytes by their place in the folder of the run, or `exit(code, text)`,
+       `'missing'` or `'timeout'`, and answers a `Fake`, which is now the fake of a remote or of
+       a program. `exit` answers an `Exit`, as `reply` answers a `Reply`, and `program()` a
+       `Program`, as `remote()` a `Remote`: the two type names are new and public. `programs`
+       stands in the options of `run` only.
+     - With a fake adx still makes the folder, writes `put` and its links, lays the files of the
+       fake in place of the start and reads `take` back, so a wrong `put`, or a fake that lacks
+       `take`, shows in a test as it would for real. `exit(1, 'text')` plays a run that ended
+       with that code and wrote that text as its error output; `'timeout'` plays a run adx
+       stopped, without waiting; `'missing'` a program at none of its paths.
+     - A fake stands for the whole program, its own folder too: under a fake, a folder of
+       `program.dir` is laid as an empty folder, since the program need not be installed where
+       the test runs. A folder of `root.dir` is linked in as for real (the worker, 2026-11-30,
+       for the coordinator to confirm).
+     - Under the kit, a program without a fake that the test did not name in `programs` is
+       refused, `DECLARATION` with the kit's mark: "the program soffice has no fake in this
+       test, and the test kit runs only its fakes: add a fake of soffice to the samples". The
+       probes count such a call as "not probed", as for a remote.
+     - A fake reaches a tool that runs as a program over the origins the kit serves, with no
+       variable of its own: every origin of `ADX_FAKE_ORIGINS` answers the kit's own route
+       `POST /adx-kit/program/<name>`, before the routes of the fake of a remote it stands for,
+       so the tool asks the first origin of the list; with fakes of programs alone the kit
+       serves one origin for them. The tool posts the arguments of the run and reads what the
+       fake leaves; the origin passes `KIT_ORIGIN`, as for a remote, and the answer a schema.
+       The kit hears each run there, which is its record (the coordinator, 2026-11-30).
+     - The record is read as the requests of a remote are, by `conformance` alone: one line per
+       run a fake answered, the key of the program and its arguments as one command line, a
+       place of the folder of the run by its name in it. No public function gives a test the
+       list (the coordinator, 2026-11-30).
 
 ## Clarifications
 

@@ -4,6 +4,7 @@
  * Handle, handle: a file of a root, from root.file(), from a path of the input, or from a walk.
  * Tree, tree: a folder of a root, from a path of the input.
  * listed: the entries of one folder of a root whose names end in a suffix, for root.list().
+ * folderAt: where a folder of a root lies, for root.dir().
  * readBytes, textOf: the bytes of a file, at most a limit, and their text, for a read and for
  * files.update.
  *
@@ -207,6 +208,27 @@ export function listed(root, folder, suffix, named) {
         .map(name => {
         const stem = name.slice(0, name.length - suffix.length);
         return Object.assign(handle(root, joined(read.rel, name), 'plain', named), { stem });
+    });
+}
+/**
+ * @param root - the root of the folder
+ * @param rel - the folder, relative to the root
+ * @returns the real path of the folder, for a run of a program to link in (decision 105); adx
+ * hands it to no handler
+ * @throws a refusal at the root, as for the folder of a list: FILE_NOT_FOUND for a folder that
+ * is not there, NOT_A_FOLDER when anything else stands at its place or on its way, PATH_OUTSIDE
+ * for a path that leaves the root, and a system error; for a root at a fixed path each is a bug
+ * of the install (decision 96)
+ */
+export function folderAt(root, rel) {
+    const of = `the folder ${shown(rel)}`;
+    return new Placed(root, of, { at: root }, false, undefined).within(() => {
+        const at = openedOrThrown(found(root, rel, shown(rel), false));
+        if (at.path === undefined)
+            throw refused(notFound(root, of));
+        if (at.entry !== 'folder')
+            throw refused(noFolder(shown(rel), at.entry));
+        return at.path;
     });
 }
 /**

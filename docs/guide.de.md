@@ -1472,6 +1472,133 @@ $ notes add --file ideas/q5.md --title Q5 --text='- tbd' | jq -c '.kind, .state,
 
 Die Art ist `ask`: Eine volle Platte behebt die Person, der Agent versucht es nicht erneut. Ein fehlendes Recht an der Datei, die der Aufrufer genannt hat, ist `PATH_REFUSED`, Art `fix`, wie oben.
 
+### Ein Programm ausführen
+
+Manche Arbeit gehört einem anderen Programm: Ein PDF setzt LibreOffice, nicht dein Tool. Ein Tool, das ein Programm selbst startet, braucht einen temporären Ordner, ein Zeitlimit, ein Aufräumen und einen Weg, ohne das Programm zu testen. adx übernimmt alle vier. Du deklarierst das Programm einmal, wie du einen Remote deklarierst, und führst es dort aus, wo du seine Datei brauchst.
+
+Das Beispiel ist `docs`, ein Tool mit einem Befehl, der das PDF einer Word-Datei schreibt. Zuerst das Programm, neben einem Root für die Schriften, die das Tool mitliefert:
+
+```ts
+export const soffice = program('soffice', {
+  as: 'LibreOffice',
+  paths: ['/Applications/LibreOffice.app/Contents/MacOS/soffice', '/usr/bin/soffice'],
+  seconds: 120,
+  bytes: LIMIT,
+  missing: notInstalled,
+  failed: conversionFailed,
+  timeout: tooSlow,
+});
+```
+
+Jeder Teil ist Pflicht.
+
+- `'soffice'` ist der Schlüssel: `schema` und eine Meldung an dich nennen das Programm so. `as` ist das Wort in einem Satz an den Aufrufer, etwa "LibreOffice ended with exit code 1".
+- `paths` sind die Orte, an denen adx nachsieht, der Reihe nach. Jeder ist absolut. Der erste, an dem eine Datei liegt, die das System ausführen kann, ist das Programm. adx sieht nirgends sonst nach, auch nicht in `PATH`. Eine Datei namens `soffice` in einem Ordner, den der Aufrufer bestimmt, läuft also nie.
+- `seconds` ist der längste Lauf. Danach hält adx das Programm an, mit jedem Kind, das es gestartet hat. `bytes` ist die größte Datei, die adx zurückliest.
+- `missing`, `failed` und `timeout` sind drei Codes von dir, mit `code()` gemacht. adx meldet `missing`, wenn das Programm an keinem seiner Pfade liegt, `failed`, wenn es mit einem Fehler endet, keine Datei hinterlässt oder eine größere als `bytes`, und `timeout`, wenn adx es anhält. Du schreibst die Art und den Hinweis; adx schreibt die Meldung.
+
+```ts
+const notInstalled = code(
+  'NOT_INSTALLED',
+  'ask',
+  'Ask the person to install LibreOffice, then call again',
+);
+```
+
+Das Tool listet das Programm auf, wie es seine Roots auflistet:
+
+```ts
+export const docs = tool({
+  name: 'docs',
+  version: '0.1.0',
+  does: 'converts documents',
+  roots: [here, assets],
+  programs: [soffice],
+  commands: { pdf },
+});
+```
+
+Der Lauf eines Programms, das das Tool nicht auflistet, ist ein `DECLARATION`-Fehler. `docs schema` zeigt jedes Programm mit seinen Pfaden und seinen Grenzen.
+
+**Der Lauf.** `run` antwortet mit den Bytes einer Datei, die das Programm hinterlassen hat:
+
+```ts
+const converted = await soffice.run({
+  at: 'docx',
+  args: [
+    '--headless',
+    '--convert-to',
+    'pdf',
+    'cv.docx',
+    ['-env:UserInstallation=file://', runDir('profile')],
+  ],
+  put: {
+    'cv.docx': await docx.bytes(LIMIT),
+    'fonts.conf': new TextEncoder().encode(FONTS),
+    fonts: assets.dir('fonts'),
+    office: soffice.dir('../Resources/fonts'),
+  },
+  take: 'cv.pdf',
+  env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
+});
+return files.write(out, converted);
+```
+
+adx legt einen frischen Ordner an, schreibt `put` hinein, startet das Programm dort, liest `take` zurück und entfernt den Ordner. Jeder Teil ist Pflicht: Ein Lauf ohne Dateien schreibt `put: {}`, eine geschlossene Umgebung `env: {}`.
+
+- `at` ist das Feld des Aufrufs, zu dem der Lauf gehört. Jede Ablehnung des Laufs steht dort. Es ist ein oberstes Feld des Befehls, sonst `DECLARATION`.
+- `put` enthält, was das Programm in seinem Ordner findet, nach seinem Ort dort. Bytes werden geschrieben. Ein Ordner wird verlinkt, nicht kopiert: `assets.dir('fonts')` ist ein Ordner eines Roots, `soffice.dir('../Resources/fonts')` ein Ordner neben dem Programm, relativ zu dem Ordner, in dem seine Datei wirklich liegt.
+- `take` ist die eine Datei, die adx zurückliest, bis zu `bytes`. Sie muss eine normale Datei im Ordner sein. Ein Link an ihrer Stelle zählt als keine Datei.
+- `env` enthält die einzigen Variablen, die das Programm bekommt. Es sieht keine Variable der Person, auch nicht `PATH`: Ein Programm, das eine braucht, bekommt sie hier, als fester Text.
+- `args` sind die Argumente. Jedes ist ein Text oder eine Liste von Teilen, die adx zusammenfügt.
+
+**Der Ordner eines Laufs.** Ein Handler bekommt keinen Pfad, wie überall in adx. Die meisten Programme brauchen keinen: Sie laufen im Ordner, und `cv.docx` ist ein relativer Name. LibreOffice ist die Ausnahme: Es nimmt den Ordner seines Profils nur als absolute Adresse. Also schreibt adx den Ordner selbst in das Argument. `runDir('profile')` steht für den Ort `profile` im Ordner des Laufs, `runDir()` für den Ordner. Der Wert enthält nichts, was du lesen kannst: Er ist ein leeres, eingefrorenes Objekt, und adx baut den Pfad erst, wenn es das Programm startet. Der Pfad liest sich gleich als reiner Text, in einer URL und in einem XML-Text, denn adx legt den Ordner nur an einem Pfad aus Buchstaben, Ziffern, `.`, `_`, `~`, `-` und `/` an. `'file://'` davor ist also eine gültige Adresse, und es gibt nichts zu maskieren. Ein Temp-Ordner mit einem anderen Zeichen im Pfad lehnt den Lauf mit `SYSTEM_REFUSED` ab, Art `ask`, und nennt `TMPDIR`.
+
+Ein Wert von `env` nimmt dieselben Teile. Gib einen Ort als Teil an, nie als Text: `FONTCONFIG_PATH: [runDir()]`, nicht `FONTCONFIG_PATH: '.'`. adx streicht jeden Text aus `env` aus einer Meldung, wie es ein Token streicht, und ein Text so kurz wie `.` würde jeden Punkt in dem streichen, was das Programm gesagt hat.
+
+Ein Ort ist ein relativer Pfad aus Namen. `take`, jeder Schlüssel von `put` und jedes `runDir(...)` bestehen dieselbe Prüfung: kein `.` oder `..`, kein leerer Teil, nicht absolut, kein NUL. Ein Literal, das sie nicht besteht, kompiliert nicht. Ein Text, der zur Laufzeit entsteht, wird dort abgelehnt, wo adx seinen Pfad baut, als `DECLARATION`-Fehler.
+
+```ts
+// @ts-expect-error a place inside the folder of a run has no way up
+runDir('../profile');
+```
+
+**Was ein Lauf verlinken darf.** Einen Ordner eines Roots, der nur liest, oder einen Ordner neben dem Programm. Ein Ordner eines Roots, der Schreiben annimmt, kompiliert in `put` nicht. So kann ein Lauf die Daten deines Tools nicht an adx vorbei ändern:
+
+```ts
+// @ts-expect-error a run links in no folder of a root that takes writes
+void soffice.run({ at: 'docx', args: [], put: { f: home.dir('x') }, take: 'cv.pdf', env: {} });
+```
+
+Das ist kein Schloss. adx kann ein Programm nicht einsperren: Ein Programm kann durch einen Link schreiben und überall sonst, wo der Benutzer schreiben darf. `run` ist für ein Programm, das außerhalb seines Ordners nichts hinterlässt. Darum startet es auch in einem Probelauf, hier in `plan`, und der Probelauf antwortet mit den Bytes, die der echte Lauf schreibt.
+
+**Wenn ein Lauf scheitert.** adx baut die Meldung aus festen Teilen und zitiert dann, was das Programm geschrieben hat: zuerst seine Fehlerausgabe, die letzten 20 Zeilen, höchstens 2.000 Zeichen. Ein Pfad im Ordner des Laufs steht dort als sein Dateiname.
+
+```console
+$ docs pdf --docx cv.docx --out cv.pdf | jq '.kind, .issues[0]'
+"ask"
+{
+  "code": "CONVERSION_FAILED",
+  "path": "docx",
+  "message": "LibreOffice ended with exit code 1 after 0.4 seconds and said 'Error: source file could not be loaded'",
+  "hint": "Tell the person what LibreOffice answered"
+}
+```
+
+| Was passiert ist | Code | Die Meldung |
+| --- | --- | --- |
+| Das Programm liegt an keinem seiner Pfade | `missing` | `LibreOffice is not installed: no program lies at /Applications/…/soffice, /usr/bin/soffice` |
+| Es endete mit einem Fehler | `failed` | `LibreOffice ended with exit code 1 after 0.4 seconds and said '…'` |
+| Ein Signal beendete es | `failed` | `LibreOffice was ended by SIGSEGV after 0.4 seconds and said '…'` |
+| Es hinterließ keine Datei `take` | `failed` | `LibreOffice ended with exit code 0 after 3.2 seconds and left no file cv.pdf and said nothing` |
+| Es hinterließ eine größere Datei als `bytes` | `failed` | `… and left a file cv.pdf of more than 20000000 bytes and said nothing` |
+| Das System startete es nicht | `failed` | `LibreOffice did not start: spawn failed with EACCES` |
+| Es lief länger als `seconds` | `timeout` | `LibreOffice did not end within 120 seconds and was stopped and said '…'` |
+
+Ein Schritt von adx, den das System verweigert, etwa eine Datei von `put` auf einer vollen Platte, ist `SYSTEM_REFUSED` am Feld. Das Programm wird bei jedem Lauf gesucht, nicht beim Start des Tools. Ein Tool, dessen Programm fehlt, führt jeden anderen Befehl trotzdem aus.
+
+**Der Ordner verschwindet auf jedem Weg hinaus.** adx entfernt ihn nach dem Lauf, nach einem gescheiterten Lauf, nach einem Zeitlimit und nach einem Fehler dazwischen. Solange ein Lauf läuft, hört adx auf eine Unterbrechung (SIGINT, SIGTERM, SIGHUP): Es beendet das Programm, entfernt den Ordner und gibt das Signal weiter, sodass dein Tool endet wie ohne adx. [Bekannte Grenzen](#8-bekannte-grenzen) nennt, was ein hartes Beenden hinterlässt.
+
 ### Eine Eingabe mit Teilen
 
 `hello greet-all` grüßt mehrere Personen in einem Aufruf. Seine Eingabe ist eine Liste von Objekten, also kommt sie über `--json`. Zwei neue Teile:
@@ -1755,6 +1882,36 @@ test('a busy server is a retry', async () => {
 
 Ein Fake eines öffentlichen Remotes nennt in jeder Route die ganze Adresse, etwa `'GET https://jobs.example.com/1'`: ein Text antwortet als er selbst, Bytes als Bytes. `reply` nimmt als drittes Argument die Header seiner Antwort, so kann ein Fake weiterleiten: `reply(302, undefined, { location: '/2' })`. Es schreibt jeden Namen klein, wie das Netz, also leitet auch `Location` weiter. adx prüft die Adresse jedes Sprungs an ihrem Text; ein Hostname wird nur im echten Netz aufgelöst.
 
+**Auch ein Programm hat einen Fake.** `fake(soffice, { 'cv.pdf': PDF })` nennt die Dateien, die das Programm hinterlässt, als Bytes nach ihrem Ort im Ordner des Laufs. adx spielt das Programm: Es legt den Ordner an, schreibt `put`, legt die Dateien anstelle des Starts hin und liest `take` zurück. Ein falsches `put` oder ein Fake, dem `take` fehlt, scheitert im Test also wie in echt. Ein Ordner von `soffice.dir(...)` ist unter einem Fake ein leerer Ordner, denn der Fake steht für das ganze Programm, das dort, wo der Test läuft, nicht installiert sein muss. Die drei Arten, wie ein Lauf scheitert, sind ebenfalls Daten: `exit(1, 'text')`, ein Import neben `reply`, spielt einen Lauf, der mit diesem Code endete und diesen Text schrieb; `'missing'` ein Programm an keinem seiner Pfade; `'timeout'` einen Lauf, den adx angehalten hat, ohne zu warten.
+
+```ts
+const PDF = new TextEncoder().encode('%PDF-1.7');
+const samples = {
+  seed: { here: 'tests/seed' }, // the seed holds cv.docx
+  fakes: [fake(soffice, { 'cv.pdf': PDF })],
+};
+```
+
+```ts
+test('a run that fails says what the program said', async () => {
+  const broken = fake(soffice, exit(1, 'Error: source file could not be loaded'));
+  const options = { ...samples, fakes: [broken] };
+  const answer = await pdf.invoke({ docx: 'cv.docx', out: 'cv.pdf' }, options);
+  assert.equal(answer.issues?.[0]?.code, 'CONVERSION_FAILED');
+  assert.equal(answer.issues?.[0]?.path, 'docx');
+});
+```
+
+Unter dem Kit ist ein Programm geschlossen wie das Netz: Nur sein Fake läuft. Der Lauf eines Programms ohne Fake wird als `DECLARATION`-Fehler abgelehnt, der den fehlenden Fake nennt, und eine Probe, die darauf trifft, zählt als "not probed". Ein Fake erreicht auch ein Tool, das das Kit als Programm ausführt, ohne dass du etwas einrichtest: Das Kit antwortet für ihn auf dem lokalen Port, auf dem es seine Fakes bedient. Ein Test darf das echte Programm laufen lassen, für eine Prüfung gegen es: `programs` in den Optionen von `run` nennt die Programme, die wirklich starten.
+
+```ts
+test('the real program sets the page', async () => {
+  const argv = ['pdf', '--docx', 'cv.docx', '--out', 'cv.pdf'];
+  const { exit } = await run(docs, argv, { seed: samples.seed, programs: [soffice] });
+  assert.equal(exit, 0);
+});
+```
+
 Die gültigen Aufrufe kommen aus den Beispielen deiner Befehle. Der Fake muss sie also beantworten: `CW-112`, das Label `bug`, das Team `web` und der Meilenstein `q3` stehen an beiden Stellen.
 
 ```console
@@ -1822,6 +1979,7 @@ test('the input can come through stdin', async () => {
 - `tty` sagt, ob stdout ein Terminal ist. `true` antwortet mit Text. Der Standard ist `false`, also JSON.
 - `stdin` ist der Text, den der Aufruf liest. Der Standard ist `null`: Nichts kommt über eine Pipe.
 - `cwd` ist das Arbeitsverzeichnis. Der Standard ist ein frischer Testordner.
+- `programs` nennt die deklarierten Programme, die wirklich laufen. Jedes andere läuft nur als sein Fake.
 - Der Datenordner ist ein Testordner, in den der Seed seines Roots kopiert ist, wie in jeder Prüfung.
 - `run` startet kein Programm, also kosten viele Aufrufe wenig. Es zeigt nicht, was nur der Prozess tut. `conformance` mit einer Kommandozeile bleibt der Test des echten Programms.
 
@@ -1867,7 +2025,7 @@ Eine Variable, die das Kit selbst setzt, etwa `HOME`, `TMPDIR` oder `ADX_FAKES_O
 Ein Fake ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfrage über eine Remote von adx erreicht dann keinen Server, und ein Aufruf, der eine stellt, lässt seine Regel "not probed", statt sie scheitern zu lassen.
 
 > [!WARNING]
-> Das Test-Kit schließt nur die Anfragen, die über eine Remote von adx gehen. Unter dem Kit (`run`, `invoke`, `conformance`, `adxcheck`) geht eine solche Anfrage nur an einen Fake, den das Kit selbst gestartet hat; jede andere Adresse wird abgelehnt, auch die Maschine selbst, denn auch ein Tunnel zur Produktion liegt dort. Ein Handler, der selbst `fetch` aufruft, oder ein Programm, das nicht auf adx gebaut ist, erreicht das Netz, mit jedem Token, das du ihm gibst.
+> Das Test-Kit schließt nur die Anfragen, die über eine Remote von adx gehen, und die Programme, die ein Tool deklariert. Unter dem Kit (`run`, `invoke`, `conformance`, `adxcheck`) geht eine solche Anfrage nur an einen Fake, den das Kit selbst gestartet hat; jede andere Adresse wird abgelehnt, auch die Maschine selbst, denn auch ein Tunnel zur Produktion liegt dort. Ein Handler, der selbst `fetch` aufruft, oder ein Programm, das nicht auf adx gebaut ist, erreicht das Netz, mit jedem Token, das du ihm gibst, und ein Handler, der ein Programm selbst startet, mit `node:child_process`, startet das echte.
 
 "Not probed" ist ehrlich: Die Blackbox ohne Fake-Server kann nicht sehen, ob ein Probelauf sendet, und ein Code, den keine Prüfung ausgelöst hat, kann nicht beweisen, dass sein Hinweis läuft. Löse solche Codes in einem eigenen Test aus, und gib dem Tracker dort seine Fakes. Vier Regeln sind in jedem Tool "not probed": Keine Prüfung kann sehen, welche Schicht einen Aufruf abgelehnt hat, die Worte eines Hinweises beurteilen, ein Schreiben mittendrin scheitern lassen oder einen Plan gegen seine Datei halten. "None named" ist auch ehrlich: Der Agent-Skill gehört dir, und adx zählt ein Tool ohne Skill nicht so, als hätte es diese Regel erfüllt.
 
@@ -1877,7 +2035,7 @@ Ein Fake ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfra
 
 - `tool`: Name, Version, was das Tool tut (`does`), der Name des Skills oder `null`, die Befehle und die ersten Schritte.
 - `tool <group>`: die Aktionen der Gruppe.
-- `tool schema`: jeder Befehl, die Shapes, die Optionen, die adx jeder Art von Befehl gibt, die vier Arten, jeder Code mit Art und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die gespeicherten Datenarten mit ihrer Formatnummer, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin, einer Antwort und einer Seite, und die Zeit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
+- `tool schema`: jeder Befehl, die Shapes, die Optionen, die adx jeder Art von Befehl gibt, die vier Arten, jeder Code mit Art und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die Programme mit ihren Pfaden und Grenzen, die gespeicherten Datenarten mit ihrer Formatnummer, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin, einer Antwort und einer Seite, und die Zeit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
 - `tool schema <command>`: das Eingabeschema, die globalen Felder, die der Befehl nimmt, die Optionen, die er nimmt, welche Felder Listen haben, Schlüssel, Felder und Kurzform einer Liste, die Felder eines `read` mit `output`, die Seitengröße, `replace: 'always'` eines Effekts, der eine abgeleitete Datei ersetzt, das Beispiel.
 - `tool schema <shape>`: ein Shape als JSON Schema.
 - `tool <command> --help`: dieselben Tatsachen als Text für Menschen.
@@ -2051,6 +2209,10 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 
 - **Eine gespeicherte Datei lässt sich über adx nicht löschen.** Ein `files.remove` gibt es noch nicht. Ein Befehl, der löscht, muss in `apply` selbst `fs` von Node aufrufen und `failed` mit einem eigenen Satz werfen. Ein solches Löschen hat keine Prüfung in `plan`, und es gehört nicht zu "alle oder keine" mit anderen Dateien.
 - **Parallele Schreibvorgänge sind nicht abgedeckt.** Zwei Aufrufe, die dieselbe Datei im selben Moment schreiben, werden nicht abgestimmt. Der spätere Schreibvorgang gewinnt, und `files.update` kann eine Änderung verlieren, die zwischen seinem Lesen und seinem Schreiben geschieht.
+- **Ein hartes Beenden lässt einen Lauf zurück.** adx entfernt den Ordner eines Laufs auf jedem Weg hinaus, den es sehen kann, auch bei einer Unterbrechung. Wird das Tool selbst hart beendet, mit SIGKILL oder durch einen Stromausfall, bleiben drei Dinge: der Ordner `adx-run-…` im Temp-Ordner des Systems; das Programm, das eine eigene Prozessgruppe führt und bis zu seinem eigenen Ende läuft, weil niemand mehr da ist, der es anhält; und was dieses Programm außerhalb seines Ordners hält, bei LibreOffice ein Socket in `/tmp`. Das Zeitlimit des Test-Kits beendet das Tool, das es ausführt, nicht ein echtes Programm, das dieses Tool gestartet hat.
+- **adx kann ein Programm nicht einsperren.** `run` gibt einem Programm einen frischen Ordner und eine geschlossene Umgebung, keine Sandbox. Das Programm liest und schreibt, wo der Benutzer es darf, und erreicht das Netz. In einen Ordner, den ein Lauf verlinkt, kann durch den Link geschrieben werden, was immer `readOnly` sagt: Das Wort gehört adx, nicht dem System.
+- **Ein Programm kann sagen, wo es lief.** adx gibt einem Handler keinen Pfad des Ordners eines Laufs und streicht seinen Pfad aus jeder Meldung. Eine Datei, die das Programm schreibt, kann ihn trotzdem enthalten, etwa ein Protokoll, das es als `take` hinterlässt; der Ordner ist dann schon weg.
+- **Eine lange Ausgabe wird von ihrem Ende her gezählt.** adx behält das letzte Mebibyte jeder Ausgabe eines Programms. Der Vermerk eines gekürzten Texts, etwa "the last 20 of 340 lines", zählt die Zeilen dieses Endes.
 - **Ein Handler kann an adx vorbeigehen.** Ein Handler, der selbst `node:fs` oder `fetch` aufruft, kann eine halbe Datei schreiben oder in einem Probelauf senden. adx schützt nur, was durch `files` und einen Remote geht.
 - **Ein öffentlicher Remote hat in einem Programm keinen Fake.** Ein Fake davon antwortet im Prozess des Tests, in `run`, `invoke` und `conformance` eines Tool-Werts. Ein Tool, das das Kit als Programm startet, liest jede Adresse aus dem Feld, also kann das Kit es nicht auf einen Fake lenken, und lehnt einen solchen Fake mit `URL_NOT_ALLOWED` ab.
 - **Ein Hardlink wird gelesen wie jede Datei.** adx findet den Ordner eines Roots über seinen echten Pfad und folgt keinem symbolischen Link darunter, sieht aber keinen Hardlink. Ein Hardlink in einem Root auf eine Datei außerhalb wird gelesen, von jedem Lesen seines `File`, von `files.update` und von einem `files.write` darauf: Das Schreiben vergleicht seine Bytes mit der anderen Datei, seine `changes` zeigen die Pfade oder Zeilen der anderen Datei, und ohne eigenen `mode` bekommt die neue Datei den Modus der anderen Datei. Ein Schreiben ersetzt den Link und lässt die andere Datei, wie sie ist.

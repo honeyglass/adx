@@ -7,20 +7,25 @@
  * that runs outside a test, such as adxcheck, gives too.
  * toolCaller: the caller of a tool that tool() made.
  * changedIn: each path two snapshots of a folder hold differently.
- * fakedBy: the remotes the fakes of the samples stand for, by name.
+ * fakedBy, fakedPrograms: the remotes and the programs the fakes of the samples stand for, by
+ * name.
+ * Heard: what the fakes heard while a call ran.
  *
  * Each session is a fresh scratch folder with the seed copied in, and each call in it goes
  * through the same call as main(), so what a probe sees is what the program answers. A session
  * notes what each call changed in its scratch folder and at the top of the test's working
- * directory, where a handler that writes around adx lands, and which requests reached the fakes.
+ * directory, where a handler that writes around adx lands, which requests reached the fakes of
+ * remotes, and which runs the fakes of programs answered.
  * What a handler writes with console stands before the answer, as in the program.
  *
  * @example const caller = toolCaller(tracker, samples);
  */
 import { RefusalError } from '@honeyglass/utils/ts';
+import { FAKES_ONLY } from '../core/index.ts';
 import type { Surroundings } from '../core/index.ts';
 import { captured, nonce, snapshot, testFolder, tokensOf } from '../node/index.ts';
-import { FAKES_ONLY, heard, nameOf } from '../remote/index.ts';
+import { declaredOf, heard as heardProgram } from '../program/index.ts';
+import { heard, nameOf } from '../remote/index.ts';
 import { call, inScratch, specOf } from '../tool/index.ts';
 import type { Shell } from '../tool/index.ts';
 import type { Checked, Samples } from './run.ts';
@@ -36,6 +41,8 @@ export type Called = Asked & {
   changed: string[];
   /** Each request a fake answered, such as `POST /tickets`. */
   sent: string[];
+  /** Each run a fake of a program answered, as one command line (decision 106). */
+  ran: string[];
 };
 
 export interface Session {
@@ -58,6 +65,8 @@ export type Cleanup = Pick<Context, 'after'>;
 export interface Caller {
   /** The name of each remote a fake stands for, so a request to another one is not probed. */
   readonly faked: readonly string[];
+  /** The name of each program a fake stands for, so a run of another one is not probed. */
+  readonly fakedPrograms: readonly string[];
   /** The token in ADX_FAKES_ONLY, which ends a refusal of the closed network and no other. */
   readonly closedBy: string;
   /** Runs the work in a fresh scratch folder with the seed copied in. */
@@ -81,28 +90,37 @@ export function toolCaller(tool: Checked, samples: Samples): Caller {
       next: 'pass the value that tool() returned',
     });
   }
-  const sent: string[] = [];
-  const fakes = (samples.fakes ?? []).map(made => heard(made, route => sent.push(route)));
+  const heardOf: Heard = { sent: [], ran: [] };
+  const fakes = (samples.fakes ?? []).map(made =>
+    'remote' in made
+      ? heard(made, route => heardOf.sent.push(route))
+      : heardProgram(made, run => heardOf.ran.push(run)),
+  );
   const closedBy = nonce();
   const scene = { ...samples, env: { ...samples.env, [FAKES_ONLY]: closedBy }, fakes };
   return {
     faked: fakedBy(samples),
+    fakedPrograms: fakedPrograms(samples),
     closedBy,
-    session: work => inScratch(shell, scene, around => work(sessionIn(shell, around, sent))),
+    session: work => inScratch(shell, scene, around => work(sessionIn(shell, around, heardOf))),
     watched:
       'in the process the kit watches the scratch folder and the top of the working directory of the test, not the temp folder; conformance with the command line watches every folder the program gets',
   };
 }
 
-// The requests of one call are those the fakes heard while it ran: calls of a session run one
-// after another.
-function sessionIn(shell: Shell, around: Surroundings, sent: string[]): Session {
+/** What the fakes heard while a call ran: the requests of remotes, and the runs of programs. */
+export type Heard = { sent: string[]; ran: string[] };
+
+// The requests and the runs of one call are those the fakes heard while it ran: calls of a
+// session run one after another.
+function sessionIn(shell: Shell, around: Surroundings, heardOf: Heard): Session {
   const folder = around.confined ?? around.cwd;
   return {
     call: async asked => {
       const before = snapshot(folder);
       const outside = testFolder();
-      sent.length = 0;
+      heardOf.sent.length = 0;
+      heardOf.ran.length = 0;
       const piped = asked.stdin ?? null;
       const stdin = async () => (piped === null ? null : { text: piped });
       const tokens = tokensOf(asked.argv);
@@ -118,7 +136,8 @@ function sessionIn(shell: Shell, around: Surroundings, sent: string[]): Session 
             name => `${name} in the working directory of the test`,
           ),
         ],
-        sent: [...sent],
+        sent: [...heardOf.sent],
+        ran: [...heardOf.ran],
       };
     },
   };
@@ -135,4 +154,10 @@ export const changedIn = (
 
 /** @returns the name of each remote the samples give a fake for */
 export const fakedBy = (samples: Samples) =>
-  (samples.fakes ?? []).flatMap(made => nameOf(made.remote) ?? []);
+  (samples.fakes ?? []).flatMap(made => ('remote' in made ? (nameOf(made.remote) ?? []) : []));
+
+/** @returns the name of each program the samples give a fake for */
+export const fakedPrograms = (samples: Samples) =>
+  (samples.fakes ?? []).flatMap(made =>
+    'program' in made ? (declaredOf(made.program)?.name ?? []) : [],
+  );

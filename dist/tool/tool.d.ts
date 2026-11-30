@@ -1,5 +1,5 @@
 import type { After, Commands, Empty, Global, Obj, Table } from '../command/index.ts';
-import type { Remote, Root, Step, Stored } from '../core/index.ts';
+import type { Program, Remote, Root, Step, Stored } from '../core/index.ts';
 import type { Shapes } from '../shapes/index.ts';
 import type { Hint } from '../steps/index.ts';
 /** A brand on the type level only, which no value has. */
@@ -28,6 +28,8 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
         readonly name: N;
     })[];
     remotes?: Remote[];
+    /** Every program the tool runs; adx runs no other, and `schema` lists them (decision 105). */
+    programs?: Program[];
     /** Every kind of data the tool keeps, so `schema` shows its format number and the test kit checks it. */
     stored?: Stored<any, any>[];
     /** Leave out for a tool whose commands share no input. */
@@ -56,6 +58,7 @@ export type Shell = {
     readonly commands: Table;
     readonly roots: readonly Root[];
     readonly remotes: readonly Remote[];
+    readonly programs: readonly Program[];
     readonly stored: readonly Stored<unknown, never>[];
     readonly shapes: Shapes;
     readonly next: readonly object[];

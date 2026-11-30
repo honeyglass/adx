@@ -76,7 +76,7 @@ function callOf(probing, finding) {
     const [longest] = shown.sort((a, b) => b.line.length - a.line.length);
     return longest === undefined ? undefined : probing.wordsOf(longest.called);
 }
-const unreachedReason = (probing, count) => `${countOf(count)} reached ${quotedNames(probing.unfaked)}, which no fake stands for`;
+const unreachedReason = (probing, count) => `${countOf(count)} reached ${quotedNames(probing.closed)}, which no fake stands for`;
 // The calls a probe made itself since it began: no command an answer named, which ran in its turn.
 const ownSince = (probing, before) => probing.calls.slice(before).filter(called => probing.namedCalls.includes(called) === false);
 // A program names its skill in its start answer, a tool in its spec.

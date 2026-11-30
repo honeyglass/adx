@@ -219,7 +219,12 @@ export interface Dir {
    */
   walk(suffix?: string): AsyncIterable<File>;
 }
-export interface Root {
+/**
+ * `ReadOnly` says whether adx stages no write into the root: true for a root made with
+ * `readOnly: true`, false for any other, and `Root` alone is either. Only `dir` reads it. Each
+ * form passes for `Root`, and `Root` passes for neither.
+ */
+export interface Root<out ReadOnly extends boolean = boolean> {
   readonly name: string;
   /**
    * A file of the root that the handler names. `at` is the field of the call the file belongs
@@ -241,6 +246,14 @@ export interface Root {
     suffix: string,
     options: { at: string | Root; as: string },
   ): Promise<(File & { stem: string })[]>;
+  /**
+   * A folder of the root, for the run of a program to link in: `put: { fonts: assets.dir('fonts')
+   * }`. Nothing is looked up until the run. A run takes only a folder of a root that only reads;
+   * that of any other root, of a union of both or of `Root` alone does not compile in `put`. A
+   * folder that is missing, or no folder, is refused at the root, in a root at a fixed path as a
+   * bug of the install.
+   */
+  dir(rel: string): LinkedDir<ReadOnly>;
 }
 declare const sourceOf: unique symbol;
 /**
@@ -263,13 +276,14 @@ export const cwd: RootSource;
  * the `does` of a command; `schema` shows it with the place of the root. A field of a command
  * may not have the name of a root. `readOnly: true` makes a root adx stages no write into, such
  * as the person's files below a folder: a write or an update of one of its files is a bug of the
- * tool, and an `outFile` of it is `DECLARATION` at startup.
+ * tool, and an `outFile` of it is `DECLARATION` at startup. The type of the root says whether it
+ * only reads: `Root<true>` with `readOnly: true`, `Root<false>` without it.
  */
-export function root<N extends string>(
+export function root<N extends string, const R extends boolean = false>(
   name: N,
   from: RootSource,
-  options: { does: string; readOnly?: boolean },
-): Root & { readonly name: N };
+  options: { does: string; readOnly?: R },
+): Root<R> & { readonly name: N };
 /**
  * A root at a fixed absolute path, such as a folder the package ships: it only reads, takes no
  * option, and `schema` shows no place for it. The test kit reads the real folder and takes no
@@ -281,7 +295,7 @@ export function root<N extends string>(
   name: N,
   from: string,
   options: { does: string; readOnly: true },
-): Root & { readonly name: N };
+): Root<true> & { readonly name: N };
 /**
  * A path of a folder the caller names, relative to the root or absolute leading into the root,
  * which adx then names relative to it; anything else is `PATH_OUTSIDE`. `as` is the word for the
@@ -400,6 +414,102 @@ export function remote(
   at: { as: string; public: true; redirects?: number } & Limits,
 ): Remote<true>;
 
+// programs
+declare const insideRun: unique symbol;
+declare const linkedIn: unique symbol;
+/** A place inside the folder of a run. It has no member: adx alone knows which place. */
+interface RunDir {
+  readonly [insideRun]: true;
+}
+/** One argument, or one value of `env`: a text, or a list of parts that adx joins. */
+type Arg = string | readonly (string | RunDir)[];
+/**
+ * A folder a run links in, typed by whether its root only reads; a folder beside a program
+ * counts as one that only reads.
+ */
+interface LinkedDir<out ReadOnly extends boolean = boolean> {
+  readonly [linkedIn]: ReadOnly;
+}
+type Dots = '.' | '..';
+/**
+ * A text that names a place inside the folder of a run: its parts between `/` are names, so
+ * none is empty, `.` or `..`, and it holds no NUL. A literal that names none is `never`, so it
+ * does not compile; a text that is no literal is checked where its path is built, at the run.
+ */
+type Inside<R extends string> = string extends R
+  ? R
+  : R extends
+        | ''
+        | `/${string}`
+        | `${string}/`
+        | `${string}//${string}`
+        | `${string}\0${string}`
+        | Dots
+        | `${Dots}/${string}`
+        | `${string}/${Dots}`
+        | `${string}/${Dots}/${string}`
+    ? never
+    : R;
+/** A text that names a folder beside a program: relative, `..` allowed, and without NUL. */
+type Beside<R extends string> = string extends R
+  ? R
+  : R extends '' | `/${string}` | `${string}\0${string}`
+    ? never
+    : R;
+/** The files a run writes and the folders it links in, by their place in the folder. */
+type Put = Readonly<Record<string, Uint8Array | LinkedDir<true>>>;
+/** Each key that names no place inside the folder of the run makes its entry `never`. */
+type InsideKeys<P> = {
+  readonly [K in keyof P]: K extends string
+    ? [Inside<K>] extends [never]
+      ? never
+      : unknown
+    : unknown;
+};
+export interface Program {
+  /**
+   * Runs the program in a fresh folder and answers the bytes of `take`. Every part is required:
+   * `at` is the field of the call every refusal of the run stands at, `put` the files adx
+   * writes and the folders it links in before the start, and only the variables of `env` reach
+   * the program.
+   */
+  run<const T extends string, const P extends Put>(options: {
+    at: string;
+    args: readonly Arg[];
+    put: P & InsideKeys<P>;
+    take: T & Inside<T>;
+    env: Readonly<Record<string, Arg>>;
+  }): Promise<Uint8Array>;
+  /** A folder beside the program, relative to the folder its file really lies in. */
+  dir<const R extends string>(rel: R & Beside<R>): LinkedDir<true>;
+}
+/**
+ * A program the tool runs, under its key, which `schema` and messages to the author name. `as`
+ * is the words a message to the caller names it by. adx looks for it at `paths`, in order, each
+ * absolute, and nowhere else, not in `PATH`. `seconds` is the longest run, after which adx stops
+ * the program and every child it started; `bytes` the largest file adx reads back. `missing`,
+ * `failed` and `timeout` are the codes adx raises when the program lies at none of its paths,
+ * when it ends with an error or leaves no file or a larger one, and when adx stops it.
+ */
+export function program(
+  name: string,
+  declared: {
+    as: string;
+    paths: readonly string[];
+    seconds: number;
+    bytes: number;
+    missing: Code;
+    failed: Code;
+    timeout: Code;
+  },
+): Program;
+/**
+ * A place inside the folder of a run, for an argument or a value of `env`: adx writes its path
+ * there itself, and nothing a handler can read gives it. Without an argument, the folder itself.
+ */
+export function runDir(): RunDir;
+export function runDir<const R extends string>(rel: R & Inside<R>): RunDir;
+
 // lists
 export interface Page {
   readonly cursor: string;
@@ -422,9 +532,8 @@ export interface Answer<O> {
   next?: { does: string; command?: string; needs?: string[] }[];
   issues?: { code: string; path?: string; message: string; hint: string; command?: string }[];
 }
-export interface Fake {
-  readonly remote: Remote;
-}
+/** The fake of a remote, or of a program the tool declares. */
+export type Fake = { readonly remote: Remote } | { readonly program: Program };
 export interface InvokeOptions {
   env?: Record<string, string>;
   fakes?: Fake[];
@@ -725,6 +834,8 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
   skill?: string;
   roots?: (Root & { readonly name: N })[];
   remotes?: Remote[];
+  /** Every program the tool runs; adx runs no other, and `schema` lists them. */
+  programs?: Program[];
   /** Every kind of data the tool keeps, so `schema` shows its format number and the test kit checks it. */
   stored?: Stored<any, any>[];
   /** Leave out for a tool whose commands share no input. */

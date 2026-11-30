@@ -17,8 +17,13 @@
  */
 import { z } from 'zod';
 import type { Dir, File, Root } from '../core/index.ts';
-/** The root of a field, or its roots in their order, the first one first (decision 96). */
-export type Roots = Root | readonly [Root, ...Root[]];
+/**
+ * The root of a field, or its roots in their order, the first one first (decision 96). `Root`
+ * stands with its argument written out: with the argument left to its default, the compiler
+ * takes this alias for another type than the same union written in place, as the prototype
+ * declares it, and the check of the build against the prototype compares the two by identity.
+ */
+export type Roots = Root<boolean> | readonly [Root<boolean>, ...Root<boolean>[]];
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */
 export declare function dir(roots: Roots, options: {
     as: string;
@@ -32,9 +37,9 @@ export declare function outFile(root: Root, options: {
 /** @returns whether the schema is the transform of a path field made without its word */
 export declare const isUnnamed: (schema: object) => boolean;
 /** @returns the root an outFile writes into, for the transform of one, else undefined */
-export declare const writtenRoot: (schema: object) => Root | undefined;
+export declare const writtenRoot: (schema: object) => Root<boolean> | undefined;
 /** @returns the roots of a path field, for the transform of one, else none */
-export declare const rootsOf: (schema: object) => readonly Root[];
+export declare const rootsOf: (schema: object) => readonly Root<boolean>[];
 export declare function id(): z.ZodString;
 /** A string that may hold line breaks; a plain z.string() takes one line. */
 export declare function multiline(): z.ZodString;

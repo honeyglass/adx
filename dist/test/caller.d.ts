@@ -13,6 +13,8 @@ export type Called = Asked & {
     changed: string[];
     /** Each request a fake answered, such as `POST /tickets`. */
     sent: string[];
+    /** Each run a fake of a program answered, as one command line (decision 106). */
+    ran: string[];
 };
 export interface Session {
     call(asked: Asked): Promise<Called>;
@@ -31,6 +33,8 @@ export type Cleanup = Pick<Context, 'after'>;
 export interface Caller {
     /** The name of each remote a fake stands for, so a request to another one is not probed. */
     readonly faked: readonly string[];
+    /** The name of each program a fake stands for, so a run of another one is not probed. */
+    readonly fakedPrograms: readonly string[];
     /** The token in ADX_FAKES_ONLY, which ends a refusal of the closed network and no other. */
     readonly closedBy: string;
     /** Runs the work in a fresh scratch folder with the seed copied in. */
@@ -44,7 +48,14 @@ export interface Caller {
  * @throws a fix RefusalError for a tool that tool() did not make
  */
 export declare function toolCaller(tool: Checked, samples: Samples): Caller;
+/** What the fakes heard while a call ran: the requests of remotes, and the runs of programs. */
+export type Heard = {
+    sent: string[];
+    ran: string[];
+};
 /** @returns the path of each entry that is new, gone or different */
 export declare const changedIn: (before: ReadonlyMap<string, string>, after: ReadonlyMap<string, string>) => string[];
 /** @returns the name of each remote the samples give a fake for */
 export declare const fakedBy: (samples: Samples) => string[];
+/** @returns the name of each program the samples give a fake for */
+export declare const fakedPrograms: (samples: Samples) => string[];

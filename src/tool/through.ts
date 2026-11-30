@@ -15,7 +15,7 @@
  * global fields, the folders it moved and the fields it carries. A folder the call moved must
  * be there before anything runs (decision 13).
  *
- * The call runs on a line of the tool's remotes. While it answers a refusal, every remote is
+ * The call runs on a line of the tool's remotes, and among the programs the tool declares. While it answers a refusal, every remote is
  * blocked, so a source a carried field asks sends no request (decision 79). A real run of an
  * effect with `apply` checks the address and token of each remote before it writes a file, so
  * one that cannot send refuses with nothing written. After a file was written or a request sent,
@@ -48,6 +48,7 @@ import {
 import type { Issue, Step, Surroundings, Writer } from '../core/index.ts';
 import { Located, staging, within } from '../files/index.ts';
 import { firstPage, listSteps } from '../list/index.ts';
+import { Runs } from '../program/index.ts';
 import { Line } from '../remote/index.ts';
 import { shapeNameAt } from '../shapes/index.ts';
 import { hintFor, schema, stepAnswer } from '../steps/index.ts';
@@ -73,7 +74,8 @@ export async function through(shell: Shell, call: Call, around: Surroundings): P
   const [missing, ...more] = roots.issues();
   if (missing !== undefined) return refused([missing, ...more]);
   const line = new Line(shell, around, fields);
-  const work = () => line.run(() => answeredIn(shell, call, roots, line));
+  const runs = new Runs(shell, around, fields);
+  const work = () => line.run(() => runs.run(() => answeredIn(shell, call, roots, line)));
   return within(roots, () => listing(around.scope, shell, work));
 }
 

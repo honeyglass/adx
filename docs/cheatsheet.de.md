@@ -63,6 +63,7 @@ adx braucht Node 24.2 oder neuer.
 - `commands`: die Tabelle der Befehle. Ein Schlüssel ist ein Wort des Aufrufs, und eine Tabelle in der Tabelle ist eine Gruppe: `friends: { add }` ist `hello friends add`. Kein Befehl und keine Gruppe oben in der Befehlstabelle darf `schema` heißen, sonst ein `DECLARATION`-Fehler beim Start.
 - `skill`: optional, der Name des Agent-Skills, der in `~/.claude/skills/<name>/SKILL.md` liegt: Kleinbuchstaben, Ziffern und Bindestriche, höchstens 64 Zeichen, sonst beim Start ein `DECLARATION`-Fehler. Das Tool öffnet die Datei nie. Nur das Testkit liest ihr Frontmatter.
 - `roots`, `remotes`: die Ordner und Server, die das Tool nutzen darf.
+- `programs`: die Programme, die das Tool ausführt. adx führt kein anderes aus, und `schema` listet jedes mit seinen Pfaden und Grenzen.
 - `stored`: jede Datenart, die das Tool speichert, mit ihrer Formatnummer.
 - `global`: die Eingabe, die jeder Befehl teilt, deklariert mit `global({...})` (siehe unten).
 - `shapes`: Schemas, die ein Aufrufer schreibt und die kein Befehl als Ganzes nimmt, jedes unter einem Namen (siehe Ablehnungen).
@@ -377,6 +378,43 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 const ticket = await api.get(path, Ticket, { on: { 404: undefined } });
 ```
 
+### Programme
+
+- `program('soffice', { as: 'LibreOffice', paths: [...], seconds: 120, bytes: 20_000_000, missing, failed, timeout })`: ein Programm, das das Tool ausführt, aufgelistet in `tool({ programs })`. Jeder Teil ist Pflicht, sonst `DECLARATION` beim Start.
+- `paths`: absolute Orte, der Reihe nach. Der erste, an dem eine Datei liegt, die das System ausführen kann, ist das Programm. adx sieht nirgends sonst nach, auch nicht in `PATH`; ein bloßer Name ist `DECLARATION`.
+- `seconds`, `bytes`: der längste Lauf, nach dem adx das Programm mit jedem Kind anhält, das es gestartet hat, und die größte Datei, die adx zurückliest. Ganze Zahlen ab 1.
+- `missing`, `failed`, `timeout`: drei Codes des Tools. adx meldet sie, wenn das Programm an keinem seiner Pfade liegt, wenn es mit einem Fehler, einem Signal, ohne Datei oder mit einer größeren endet, und wenn adx es anhält. adx baut die Meldung: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", zuerst die Fehlerausgabe, ihre letzten 20 Zeilen.
+- `soffice.run({ at, args, put, take, env })`: führt das Programm in einem frischen Ordner aus und antwortet mit den Bytes von `take`. Jeder Teil ist Pflicht. `at` ist ein oberstes Feld des Befehls, an dem jede Ablehnung des Laufs steht.
+- `put`: Bytes, die adx schreibt, oder ein Ordner, den adx verlinkt: `assets.dir('fonts')` eines Roots, der nur liest, oder `soffice.dir('../Resources/fonts')` neben dem Programm. Ein Ordner eines Roots, der Schreiben annimmt, kompiliert nicht.
+- `env`: die einzigen Variablen, die das Programm bekommt, auch nicht `PATH`.
+- `runDir('profile')`, `runDir()`: ein Ort im Ordner des Laufs, und der Ordner. Ein Teil eines Arguments oder eines Werts von `env`, geschrieben `['file://', runDir('profile')]`; adx fügt die Teile zusammen und schreibt den Pfad selbst. Der Wert enthält nichts, was ein Handler lesen kann.
+- Ein Ort (`take`, ein Schlüssel von `put`, `runDir(...)`) ist ein relativer Pfad aus Namen: kein `.`, `..`, leerer Teil oder NUL. Ein Literal, das keiner ist, kompiliert nicht; jeder andere Text ist `DECLARATION` beim Lauf.
+- Gib einen Ort als Teil an, nicht als Text: adx streicht jeden Text aus `env` aus einer Meldung, und `'.'` würde jeden Punkt streichen.
+- adx legt den Ordner nur an einem Pfad aus Buchstaben, Ziffern, `.`, `_`, `~`, `-` und `/` an, also braucht er in einer URL keine Maskierung; jeder andere Temp-Ordner ist `SYSTEM_REFUSED`, Art `ask`.
+- Der Ordner wird auf jedem Weg hinaus entfernt, auch bei einer Unterbrechung. `run` ist für ein Programm, das außerhalb seines Ordners nichts hinterlässt, also startet es auch in einem Probelauf. Es ist keine Sandbox.
+
+```ts
+const converted = await soffice.run({
+  at: 'docx',
+  args: [
+    '--headless',
+    '--convert-to',
+    'pdf',
+    'cv.docx',
+    ['-env:UserInstallation=file://', runDir('profile')],
+  ],
+  put: {
+    'cv.docx': await docx.bytes(LIMIT),
+    'fonts.conf': new TextEncoder().encode(FONTS),
+    fonts: assets.dir('fonts'),
+    office: soffice.dir('../Resources/fonts'),
+  },
+  take: 'cv.pdf',
+  env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
+});
+return files.write(out, converted);
+```
+
 ### Ein Tool in Ordnern
 
 - adx setzt keinen Aufbau voraus. Eine Datei geht, und ein Schnitt nach Features auch.
@@ -417,9 +455,10 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 - `conformance`: prüft jeden Befehl gegen die 15 eingebauten Regeln, im Prozess oder als echtes Programm.
 - `fake(api, routes)`, `reply(503)`: ein Server für den Test, als Tabelle von Routen. `reply(302, undefined, { location })` leitet weiter; Header-Namen zählen in jeder Schreibweise. Ein Fake eines öffentlichen Remotes nennt die ganze Adresse: `'GET https://jobs.example.com/1': 'text'`.
+- `fake(soffice, { 'cv.pdf': PDF })`: ein Programm für den Test, als die Dateien, die es hinterlässt. adx spielt das Programm: Ordner, `put`, die Dateien anstelle des Starts, `take` zurück. `exit(1, 'text')`, `'missing'`, `'timeout'`: die drei Arten, wie ein Lauf scheitert. Unter dem Kit läuft nur ein Fake; ein Programm ohne Fake ist ein `DECLARATION`-Fehler und "not probed". Ein Fake erreicht auch ein Tool, das als Programm läuft.
 - `samples`: `env`, `fakes`, `seed`, `skillFile`. Das, was nur du weißt. `seed: { home: 'tests/seed/home' }`: ein Ordner pro Root, nach seinem Namen; ein Root ohne beginnt leer, ein anderer Name wird beim Start abgelehnt und kompiliert in den Samples eines Tools nicht.
 - `tickets.invoke(input, options)`: ein Befehl ohne argv, mit typisierter Eingabe. Optionen: die Samples, `dryRun`, `replace`.
-- `run(tool, argv, options)`: ein ganzer Aufruf im Prozess des Tests. Antwortet mit `{ exit, out, err }`. Optionen: die Samples, `cwd`, `stdin` (ein Text oder `null`), `tty` (Text mit `true`, JSON mit `false`).
+- `run(tool, argv, options)`: ein ganzer Aufruf im Prozess des Tests. Antwortet mit `{ exit, out, err }`. Optionen: die Samples, `cwd`, `stdin` (ein Text oder `null`), `tty` (Text mit `true`, JSON mit `false`), `programs` (die deklarierten Programme, die wirklich laufen).
 - Das Testkit zerlegt jeden genannten Befehl (in `next` oder in einem Problem) mit `unbash` und prüft, dass adx ihn kennt.
 - Nennt das Tool einen `skill`, nennt der Test die `SKILL.md` des Repositorys in `samples.skillFile`. Das Testkit kopiert sie in ein Scratch-Home nach `.claude/skills/<name>/SKILL.md`, findet sie dort über ihren Namen und prüft: Sie existiert und hat ein Frontmatter mit `name` und `description`. Mehr liest es nicht. Ohne `skillFile` fällt die Prüfung durch.
 - Ein Effekt, der `--replace` listet und nie ein `files.write` vormerkt, schlägt fehl: `replace: false` ergänzen.
@@ -427,7 +466,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 - `adxcheck report` und `adxcheck run`: dieselbe Prüfung als Befehl, eine Zeile pro Regel. Optionen: `--env NAME=value`, `--seed ROOT=folder`, `--skill-file <path>`, dann `--` und die Befehlszeile des Tools. Unter dem Kit geht eine Anfrage über eine Remote von adx nur an einen Fake, den das Kit gestartet hat, nie an eine andere Adresse, auch nicht an Loopback; ein Aufruf, der eine stellt, ist "not probed". Ohne Skill meldet der Bericht "none named", nicht "met". Eine gebrochene Regel ist `RULE_NOT_MET`, Art `fix`.
 
 > [!WARNING]
-> Geschlossen sind nur die Anfragen über eine Remote von adx. Ein Handler, der selbst `fetch` aufruft, oder ein Programm, das nicht auf adx gebaut ist, erreicht das Netz.
+> Geschlossen sind nur die Anfragen über eine Remote von adx und die Programme, die ein Tool deklariert. Ein Handler, der selbst `fetch` aufruft, oder ein Programm, das nicht auf adx gebaut ist, erreicht das Netz; ein Handler, der ein Programm selbst startet, startet das echte.
 
 ```ts
 test('a person at a terminal reads text', async () => {
@@ -608,7 +647,7 @@ Exit-Codes und Arten:
 adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 
 1. Rohes JSON als Eingabe: `--json` füllt dasselbe Schema wie die Optionen, auch zusammen mit ihnen.
-2. Schema zur Laufzeit: `tool schema` gibt das Schema aus, mit dem adx prüft, dazu Arten, Codes (die von adx und die des Tools), Roots, Remotes, Shapes und Formatnummern.
+2. Schema zur Laufzeit: `tool schema` gibt das Schema aus, mit dem adx prüft, dazu Arten, Codes (die von adx und die des Tools), Roots, Remotes, Programme, Shapes und Formatnummern.
 3. JSON in der Pipe: nur adx schreibt auf stdout.
 4. Harte Eingaben: `id()`, `dir`, `inFile`, `outFile`, jeder Pfad bleibt in seinem Root.
 5. Probeläufe: `--dry-run` führt nur `plan` aus. `act.send` gibt es nur in `apply`. Der echte Lauf antwortet mit dem Plan und dem, was `apply` hinzufügt. Ersetzen braucht `--replace`, oder `replace: 'always'` an einem Befehl für abgeleitete Dateien, und zeigt `changes`.
@@ -647,6 +686,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Eine gespeicherte Datei lässt sich über adx noch nicht löschen.
 - Zwei Aufrufe, die dieselbe Datei im selben Moment schreiben, werden nicht abgestimmt. Der spätere gewinnt.
 - Ein Handler, der selbst `node:fs` oder `fetch` aufruft, steht außerhalb der Regeln.
+- Ein hartes Beenden des Tools lässt den Ordner eines laufenden Laufs zurück, das Programm, das er gestartet hat, und was dieses Programm anderswo hält. adx kann ein Programm nicht einsperren.
 - Der Skill wird nicht gegen das Tool geprüft.
 - `on` gibt es nur für `get`. Den Fehler eines Sendens nimmst du mit `$try` und liest seinen Status mit `status(error)`.
 - Zwei Dateien, die einander beim Laden brauchen (`detailOf`, `keyOf`), scheitern an der Reihenfolge der Importe.

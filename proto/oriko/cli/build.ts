@@ -90,9 +90,9 @@ export const build = effect({
             isPdf ? 'libreoffice' : 'google',
           );
     if (Array.isArray(docx)) return refuse(...docx);
-    // A dry run sets the PDF too, as today, so it answers the bytes the real run writes.
+    // A dry run sets the PDF too, as today, so it answers the bytes the real run writes. A run
+    // that fails refuses the call itself, with the code of the program at `out`.
     const file = isPdf ? await toPdf(docx) : docx;
-    if (Array.isArray(file)) return refuse(...file);
     return { ...files.write(out, file), style, pages: sheet.plan.pages.length };
   },
   // A PDF is the finished file; only a .docx still goes through Google Docs.

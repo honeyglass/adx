@@ -3,7 +3,7 @@
  *
  * Remote, Request, Auth: a server a tool talks to, or the open web, a request that changes
  * something, its token.
- * Act, Fake: the send of `apply`, and a fake server of a test.
+ * Act, Fake, RemoteFake, ProgramFake: the send of `apply`, a fake of a test, and its two forms.
  * Network, Address, Outgoing, Incoming, Unreached, NotPublic: the port a remote reaches a server
  * through, an address as it reads one, a request as it leaves the program, the answer of the
  * server, a request that got no whole answer, and one to a name with no public address.
@@ -19,6 +19,7 @@
  */
 import type { Observable } from 'rxjs';
 import type { z } from 'zod';
+import type { Program } from './program.ts';
 type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
 /** Maps a status to the value `get` answers for it, such as `{ 404: undefined }`. */
@@ -62,9 +63,14 @@ export interface Auth {
 export interface Act {
     send<S extends z.ZodType>(label: string, request: Request, answer: S): Promise<z.output<S>>;
 }
-export interface Fake {
+export type RemoteFake = {
     readonly remote: Remote;
-}
+};
+export type ProgramFake = {
+    readonly program: Program;
+};
+/** The fake of a remote, or of a program a tool declares (decision 106). */
+export type Fake = RemoteFake | ProgramFake;
 /** The parts of an address the WHATWG URL parser reads, the one fetch reads too. */
 export type Address = {
     readonly href: string;

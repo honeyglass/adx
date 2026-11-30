@@ -100,7 +100,7 @@ export declare function chosenRel(root: Root, rel: string, write: boolean): stri
  * root the call has no folder for, whose refusal its use answers; undefined for a path in none
  */
 export declare function rootIn(roots: readonly [Root, ...Root[]], rel: string): "unplaced" | {
-    root: Root;
+    root: Root<boolean>;
     path: string;
 } | undefined;
 /**

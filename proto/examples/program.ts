@@ -1,0 +1,82 @@
+// Guide, chapter "Running a program": a program the tool declares, run in a fresh folder.
+import { join } from 'node:path';
+import { z } from 'zod';
+import { code, cwd, effect, inFile, outFile, program, root, runDir, tool } from '@honeyglass/adx';
+
+const LIMIT = 20_000_000; // no document of ours is larger than 20 MB
+
+const here = root('here', cwd, { does: 'holds the documents' });
+export const assets = root('assets', join(import.meta.dirname, '../assets'), {
+  does: 'holds the fonts the tool ships',
+  readOnly: true,
+});
+
+const notInstalled = code(
+  'NOT_INSTALLED',
+  'ask',
+  'Ask the person to install LibreOffice, then call again',
+);
+const conversionFailed = code(
+  'CONVERSION_FAILED',
+  'ask',
+  'Tell the person what LibreOffice answered',
+);
+const tooSlow = code('CONVERSION_TOO_SLOW', 'retry', 'Call again: a first run takes longest');
+
+export const soffice = program('soffice', {
+  as: 'LibreOffice',
+  paths: ['/Applications/LibreOffice.app/Contents/MacOS/soffice', '/usr/bin/soffice'],
+  seconds: 120,
+  bytes: LIMIT,
+  missing: notInstalled,
+  failed: conversionFailed,
+  timeout: tooSlow,
+});
+
+// fontconfig reads each folder from the folder of the run.
+const FONTS = `<?xml version="1.0"?>
+<fontconfig>
+  <dir prefix="cwd">fonts</dir>
+  <dir prefix="cwd">office</dir>
+  <cachedir prefix="cwd">cache</cachedir>
+</fontconfig>
+`;
+
+export const pdf = effect({
+  does: 'writes the PDF of a Word file',
+  input: z.object({
+    docx: inFile(here, { as: 'Word file' }),
+    out: outFile(here, { as: 'PDF' }),
+  }),
+  example: { docx: 'cv.docx', out: 'cv.pdf' },
+  plan: async ({ docx, out }, { files }) => {
+    const converted = await soffice.run({
+      at: 'docx',
+      args: [
+        '--headless',
+        '--convert-to',
+        'pdf',
+        'cv.docx',
+        ['-env:UserInstallation=file://', runDir('profile')],
+      ],
+      put: {
+        'cv.docx': await docx.bytes(LIMIT),
+        'fonts.conf': new TextEncoder().encode(FONTS),
+        fonts: assets.dir('fonts'),
+        office: soffice.dir('../Resources/fonts'),
+      },
+      take: 'cv.pdf',
+      env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
+    });
+    return files.write(out, converted);
+  },
+});
+
+export const docs = tool({
+  name: 'docs',
+  version: '0.1.0',
+  does: 'converts documents',
+  roots: [here, assets],
+  programs: [soffice],
+  commands: { pdf },
+});

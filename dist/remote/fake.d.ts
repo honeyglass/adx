@@ -1,7 +1,8 @@
 /**
  * A fake server of a test: a table of routes that answers in place of the server of a remote.
  *
- * Json, Reply, reply, fake: a JSON value, an answer with a status, and the fake of one remote.
+ * Json, Reply, reply, fake, routed: a JSON value, an answer with a status, the fake of one
+ * remote, and the same for a remote of either form.
  * fakeAnswer: what a fake answers one request.
  * heard: a fake that answers as another, and tells the test kit each route it answers.
  *
@@ -15,7 +16,7 @@
  *
  * @example const busy = fake(api, { [`GET ${project}/tickets`]: reply(503) });
  */
-import type { Fake, Incoming, Remote } from '../core/index.ts';
+import type { Incoming, Remote, RemoteFake } from '../core/index.ts';
 export type Json = null | boolean | number | string | Json[] | {
     [key: string]: Json;
 };
@@ -25,8 +26,13 @@ export interface Reply {
 type Headers = Readonly<Record<string, string>>;
 /** Each header name in lower case, as the network writes it, which is how adx reads it. */
 export declare function reply(status: number, body?: Json, headers?: Headers): Reply;
-export declare function fake(remote: Remote<false>, routes: Record<string, Json | Reply>): Fake;
-export declare function fake(remote: Remote<true>, routes: Record<string, string | Uint8Array | Reply>): Fake;
+export declare function fake(remote: Remote<false>, routes: Record<string, Json | Reply>): RemoteFake;
+export declare function fake(remote: Remote<true>, routes: Record<string, string | Uint8Array | Reply>): RemoteFake;
+/**
+ * The fake of a remote of either form, for the test kit, whose own fake() takes a program too.
+ * The routes are kept as given and read when a request asks: a value that is no table has none.
+ */
+export declare function routed(remote: Remote, routes: unknown): RemoteFake;
 /**
  * The test kit sees through it which requests a call sent, such as a POST in a dry run.
  *
@@ -34,12 +40,12 @@ export declare function fake(remote: Remote<true>, routes: Record<string, string
  * @param hear - gets each route the fake answers, such as `POST /tickets`
  * @returns a fake of the same remote that answers from the same routes
  */
-export declare function heard(made: Fake, hear: (route: string) => void): Fake;
+export declare function heard(made: RemoteFake, hear: (route: string) => void): RemoteFake;
 /**
  * @param made - the fake of the remote the request goes to
  * @param method - the method of the request
  * @param rel - the path below the address of the remote, or the whole address of a public one
  * @returns the answer of its route
  */
-export declare function fakeAnswer(made: Fake, method: string, rel: string): Promise<Incoming>;
+export declare function fakeAnswer(made: RemoteFake, method: string, rel: string): Promise<Incoming>;
 export {};

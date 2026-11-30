@@ -1,6 +1,6 @@
 // Type-only prototype of @honeyglass/adx/test of adx v2.
 import type { TestContext } from 'node:test';
-import type { Fake, Remote, Tool } from './index.js';
+import type { Fake, Program, Remote, Tool } from './index.js';
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export interface Reply {
   readonly status: number;
@@ -20,6 +20,20 @@ export function fake(remote: Remote<false>, routes: Record<string, Json | Reply>
 export function fake(
   remote: Remote<true>,
   routes: Record<string, string | Uint8Array | Reply>,
+): Fake;
+export interface Exit {
+  readonly code: number;
+}
+/** A run of a faked program that ended with the code and wrote the text as its error output. */
+export function exit(code: number, text?: string): Exit;
+/**
+ * The fake of a program: the files it leaves, as bytes by their place in the folder of the run,
+ * or one of the three ways a run fails. adx plays the program: it makes the folder, writes
+ * `put`, lays the files in place of the start and reads `take` back.
+ */
+export function fake(
+  program: Program,
+  leaves: Readonly<Record<string, Uint8Array>> | Exit | 'missing' | 'timeout',
 ): Fake;
 export interface Samples<N extends string = string> {
   fakes?: Fake[];
@@ -46,6 +60,11 @@ export interface RunOptions<N extends string = string> extends Samples<N> {
   stdin?: string | null;
   /** Whether stdout is a terminal: `true` answers text, `false` JSON. Default `false`. */
   tty?: boolean;
+  /**
+   * The programs that really run in this call, for a check against the real program. Any other
+   * program of the tool runs only as its fake.
+   */
+  programs?: Program[];
 }
 export interface Ran {
   readonly exit: 0 | 1 | 2;

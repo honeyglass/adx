@@ -69,11 +69,11 @@ oriko/
 │   ├── docx.ts               the terminal look as a .docx (declared)
 │   └── credits.ts            the credits block (declared)
 ├── pdf/
-│   ├── convert.ts            the PDF through LibreOffice (declared)
-│   ├── issues.ts             NOT_INSTALLED, CONVERSION_FAILED
-│   └── limits.ts             the seconds one run of LibreOffice may take
+│   ├── convert.ts            the program soffice, the fonts oriko ships, and the PDF of a .docx
+│   ├── issues.ts             NOT_INSTALLED, CONVERSION_FAILED, CONVERSION_TOO_SLOW
+│   └── limits.ts             the seconds one run of LibreOffice may take, and the bytes of its PDF
 └── tests/
-    ├── oriko.test.ts         conformance of the tool and of the program, seven tests with run, one with invoke
+    ├── oriko.test.ts         conformance of the tool and of the program, eight tests with run, one with invoke
     ├── types.ts              what must not compile
     ├── seed/                 the data folder the tests find: the CV jane, the profiles acme and broken
     └── work/                 posting.txt, in the working directory of one test, and the picture me.png
@@ -271,8 +271,12 @@ From what adx gives every tool:
 - **Two files of the package lie in no root.** `init` copies `assets/placeholder.png`, and the
   classic look reads its icons from `assets/`. A root is a folder of the person. Reading the
   package's own files stays oriko's code.
-- **LibreOffice runs outside adx.** `build` starts the program `soffice` for a PDF, in `plan`,
-  so a dry run answers the bytes the real run writes, as today. adx neither runs nor sees it.
+- **adx runs LibreOffice.** `pdf/convert.ts` declares the program `soffice` with its paths, its
+  limits and its three codes, and `build` runs it in `plan`, so a dry run answers the bytes the
+  real run writes, as today. adx makes the folder of the run, writes the .docx and the font
+  configuration, links in the fonts oriko ships and those beside the program, writes the folder
+  into the argument of the profile through `runDir`, and removes the folder afterwards (adx
+  decision 105). A test puts a fake in the program's place (106).
 - **`show` has two answers.** Without `--block` it answers the outline, with it one block. adx
   would cut this into a list and a command for one item. It is kept as oriko has it, with one
   `output` whose fields are all optional.

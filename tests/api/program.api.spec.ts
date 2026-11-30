@@ -1,0 +1,571 @@
+// Decisions 105 and 106: a tool declares a program it runs, and the test kit stands in for it.
+// The program is the repository's own stand-in script; no test starts LibreOffice.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { inspect } from 'node:util';
+import { z } from 'zod';
+import { $try, trySync$ } from '@honeyglass/utils/ts';
+import {
+  code,
+  cwd,
+  effect,
+  envDir,
+  issueAnswer,
+  outFile,
+  program,
+  Refused,
+  root,
+  runDir,
+  tool,
+} from '@honeyglass/adx';
+import type { Program } from '@honeyglass/adx';
+import { exit, fake, run } from '@honeyglass/adx/test';
+import type { RunOptions } from '@honeyglass/adx/test';
+import { answerIn } from '../utils/answer.ts';
+
+const STAND_IN = fileURLToPath(new URL('../fixtures/programs/stand-in.sh', import.meta.url));
+const SEED = fileURLToPath(new URL('../fixtures/seed', import.meta.url));
+const CONVERTING = fileURLToPath(new URL('../fixtures/converting.program.ts', import.meta.url));
+const TEMP = realpathSync(tmpdir());
+
+// A folder of the test file, for what a program writes outside its run and for a file that
+// starts no program.
+const OUTSIDE = mkdtempSync(join(TEMP, 'adx-test-'));
+after(() => rmSync(OUTSIDE, { recursive: true, force: true }));
+const GARBAGE = join(OUTSIDE, 'garbage');
+// a file the user may run, whose interpreter is not there, so the system fails to start it
+writeFileSync(GARBAGE, '#!/no/such/interpreter\n', { mode: 0o755 });
+
+const missing = code('NO_CONVERTER', 'ask', 'Ask the person to install the converter');
+const failed = code('CONVERSION_FAILED', 'ask', 'Tell the person what the converter said');
+const timeout = code('CONVERTER_SLOW', 'retry', 'Call again');
+const codes = { missing, failed, timeout };
+
+const converter = program('converter', {
+  as: 'The converter',
+  paths: ['/no/such/converter', STAND_IN],
+  seconds: 5,
+  bytes: 100,
+  ...codes,
+});
+const absent = program('absent', {
+  as: 'Absent',
+  paths: ['/no/such/program', '/no/such/other'],
+  seconds: 5,
+  bytes: 100,
+  ...codes,
+});
+const slow = program('slow', { as: 'Slow', paths: [STAND_IN], seconds: 1, bytes: 100, ...codes });
+const broken = program('broken', {
+  as: 'Broken',
+  paths: [GARBAGE],
+  seconds: 5,
+  bytes: 100,
+  ...codes,
+});
+const unlisted = program('unlisted', {
+  as: 'Unlisted',
+  paths: [STAND_IN],
+  seconds: 5,
+  bytes: 100,
+  ...codes,
+});
+const all = [converter, absent, slow, broken];
+
+const here = root('here', cwd, { does: 'takes the copies' });
+const assets = root('assets', SEED, { does: 'holds what the tool ships', readOnly: true });
+const files = root('files', envDir('KIT_FILES', '~/kit-files'), { does: 'x', readOnly: true });
+
+// What the one command runs, set by each test: tests of one file run one after another.
+let work: () => Promise<Uint8Array> = async () => new Uint8Array();
+
+const go = effect({
+  does: 'writes what the run of a test answers',
+  input: z.object({ out: outFile(here, { as: 'copy' }) }),
+  example: { out: 'a.txt' },
+  plan: async ({ out }, { files: staged }) => staged.write(out, await work()),
+});
+
+const kit = tool({
+  name: 'kit',
+  version: '0.1.0',
+  does: 'runs programs',
+  roots: [here, assets, files],
+  programs: all,
+  commands: { go },
+});
+
+const Result = z.object({ file: z.string(), bytes: z.number(), replaces: z.boolean() });
+const bytes = (text: string) => new TextEncoder().encode(text);
+const text = (data: Uint8Array) => new TextDecoder().decode(data);
+
+/** One call of `kit go` with the work of a test; every program of the kit really runs. */
+async function answer(job: () => Promise<Uint8Array>, options: RunOptions = { programs: all }) {
+  work = job;
+  const ran = await run(kit, ['go', '--out', 'a.txt'], options);
+  return answerIn(ran.out, Result);
+}
+
+/** The first issue of a refused call, with the kind and the state of its answer. */
+async function refusal(job: () => Promise<Uint8Array>, options?: RunOptions) {
+  const { kind, state, issues = [] } = await answer(job, options);
+  const [first] = issues;
+  assert.ok(first !== undefined, 'the call was not refused');
+  return { kind, state, ...first };
+}
+
+/** A run with every part, of which a test names what it changes. */
+const base = { at: 'out', args: [], put: {}, take: 'out.txt', env: {} } as const;
+
+/** `run` as a tool without types calls it, for what the types refuse and the run must too. */
+const loosely = (of: Program, options: unknown) =>
+  Reflect.apply(of.run as (options: unknown) => Promise<Uint8Array>, of, [options]);
+
+const alive = (pid: number) => trySync$(() => process.kill(pid, 0)).error === null;
+
+test('a run writes its files, starts the program and answers the file it left, on a dry run too', async () => {
+  const copy = () =>
+    converter.run({ ...base, args: ['copy', 'in.txt', 'out.txt'], put: { 'in.txt': bytes('CV') } });
+  assert.deepEqual((await answer(copy)).result, { file: 'a.txt', bytes: 2, replaces: false });
+  work = copy;
+  const dry = await run(kit, ['go', '--out', 'a.txt', '--dry-run'], { programs: all });
+  const planned = answerIn(dry.out, Result);
+  assert.deepEqual([planned.applied, planned.result?.bytes], [false, 2]);
+});
+
+test('the program is looked for at its paths, in order, and nowhere else', async () => {
+  // PATH of the call holds the folder of the stand-in, which `absent` does not name
+  const env = { PATH: dirname(STAND_IN) };
+  const refused = await refusal(() => absent.run(base), { programs: all, env });
+  assert.deepEqual(
+    [refused.kind, refused.code, refused.path, refused.state],
+    ['ask', 'NO_CONVERTER', 'out', 'Nothing was changed.'],
+  );
+  assert.equal(
+    refused.message,
+    'Absent is not installed: no program lies at /no/such/program, /no/such/other',
+  );
+});
+
+test('only the variables of env reach the program, and a place in a value is its path', async () => {
+  const vars = join(OUTSIDE, 'vars');
+  let folder = '';
+  await answer(async () => {
+    const where = await converter.run({
+      ...base,
+      args: ['where', 'out.txt', vars],
+      env: { ONLY: 'one', WORK: [runDir()], FILE: ['x=', runDir('a/b.txt')] },
+    });
+    folder = text(where).trim();
+    return where;
+  });
+  assert.match(folder, new RegExp(`^${TEMP}/adx-run-[A-Za-z0-9]+$`));
+  assert.equal(existsSync(folder), false);
+  const given = Object.fromEntries(
+    [...readFileSync(vars, 'utf8').matchAll(/^export (\w+)="?(.*?)"?$/gm)].map(
+      ([, name, value]) => [name, value],
+    ),
+  );
+  // the shell exports its own PWD and no more; nothing of the process of the test is there
+  const { PWD, OLDPWD, SHLVL, _, ...own } = given;
+  assert.deepEqual(own, { ONLY: 'one', WORK: folder, FILE: `x=${folder}/a/b.txt` });
+});
+
+test('what runDir answers gives no path, and a refusal a handler catches holds none', async () => {
+  const place = runDir('profile');
+  const facts = () => [
+    String(place),
+    JSON.stringify(place),
+    inspect(place, { showHidden: true, depth: 9 }),
+    Reflect.ownKeys(place).length,
+    Object.isFrozen(place),
+  ];
+  const before = facts();
+  let caught: unknown;
+  const refused = await refusal(async () => {
+    const tried = await $try(() =>
+      converter.run({ ...base, args: ['blame', 'cv.docx', ['x=', place, ':', runDir()]] }),
+    );
+    caught = tried.error;
+    throw tried.error ?? new Error('the run did not fail');
+  });
+  assert.deepEqual(before, ['[object Object]', '{}', 'Place {}', 0, true]);
+  assert.deepEqual(facts(), before);
+  assert.match(
+    refused.message,
+    /^The converter ended with exit code 1 after \d+\.\d seconds and said 'cv\.docx is broken, in \.'$/,
+  );
+  // everything a handler can read of the refusal: its text, its issues and its causes
+  assert.ok(caught instanceof Refused);
+  const readable = [
+    inspect(caught, { showHidden: true, depth: 9 }),
+    JSON.stringify(caught.issues.map(issueAnswer)),
+  ].join('\n');
+  assert.equal(readable.includes('adx-run-'), false);
+  assert.equal(readable.includes(TEMP), false);
+});
+
+test('a program the system does not start is the code failed, its cause without a path', async () => {
+  let caught: unknown;
+  const refused = await refusal(async () => {
+    const tried = await $try(() =>
+      broken.run({ ...base, args: [[runDir('profile')]], put: { 'in.txt': bytes('x') } }),
+    );
+    caught = tried.error;
+    throw tried.error ?? new Error('the run did not fail');
+  });
+  assert.deepEqual([refused.code, refused.path], ['CONVERSION_FAILED', 'out']);
+  assert.equal(refused.message, 'Broken did not start: spawn failed with ENOENT');
+  const readable = inspect(caught, { showHidden: true, depth: 9 });
+  assert.equal(readable.includes('adx-run-'), false);
+  assert.match(readable, /code: 'ENOENT'/);
+});
+
+test('a place that is none inside the folder of the run is a bug, and nothing starts', async () => {
+  const mark = join(OUTSIDE, 'mark');
+  const hang = { ...base, args: ['hang', mark] };
+  for (const rel of ['../x', '/etc', 'a/../b', 'a//b', 'a/', '.'] as string[]) {
+    const cases = [
+      () => converter.run({ ...hang, args: ['hang', mark, [runDir(rel)]] }),
+      () => converter.run({ ...hang, env: { WORK: [runDir(rel)] } }),
+      () => converter.run({ ...hang, take: rel }),
+      () => converter.run({ ...hang, put: { [rel]: bytes('x') } }),
+    ];
+    for (const job of cases) {
+      const refused = await refusal(job);
+      assert.deepEqual(
+        [refused.kind, refused.code, refused.path],
+        ['bug', 'DECLARATION', undefined],
+      );
+      assert.ok(refused.message.startsWith(`a run of converter names '${rel}', no place inside`));
+    }
+  }
+  // the folder itself is runDir() alone: a place of an empty text is none
+  const empty = await refusal(() => converter.run({ ...hang, args: [[runDir('' as string)]] }));
+  assert.match(empty.message, /^a run of converter names a place of an empty text in argument 1/);
+  assert.equal(existsSync(mark), false);
+});
+
+test('a run links in a folder of a root that only reads, and of no other', async () => {
+  const linked = await answer(() =>
+    converter.run({
+      ...base,
+      args: ['copy', 'seed/friends/ada.json', 'out.txt'],
+      put: { seed: assets.dir('.') },
+    }),
+  );
+  assert.equal(linked.result?.bytes, 18);
+  const writable = await refusal(() => loosely(converter, { ...base, put: { f: here.dir('x') } }));
+  assert.equal(
+    writable.message,
+    "a run of converter links in a folder at 'f' of a root that takes writes",
+  );
+  const neither = await refusal(() => loosely(converter, { ...base, put: { f: 'a text' } }));
+  assert.equal(
+    neither.message,
+    "a run of converter puts at 'f' neither bytes nor a folder of dir()",
+  );
+  // a folder the tool ships and lacks is a bug of the install, at its root (decision 96)
+  const shipped = await refusal(() => converter.run({ ...base, put: { f: assets.dir('nope') } }));
+  assert.deepEqual([shipped.kind, shipped.code, shipped.path], ['bug', 'FILE_NOT_FOUND', 'assets']);
+  const lacking = await refusal(() => converter.run({ ...base, put: { f: files.dir('nope') } }));
+  assert.deepEqual([lacking.code, lacking.path], ['FILE_NOT_FOUND', 'files']);
+  const file = await refusal(() =>
+    converter.run({ ...base, put: { f: assets.dir('friends/ada.json') } }),
+  );
+  assert.deepEqual([file.code, file.path], ['NOT_A_FOLDER', 'assets']);
+});
+
+test('a folder beside the program is relative to where the program really lies', async () => {
+  const beside = await answer(() =>
+    converter.run({
+      ...base,
+      args: ['copy', 'own/friends/ada.json', 'out.txt'],
+      put: { own: converter.dir('../seed') },
+    }),
+  );
+  assert.equal(beside.result?.bytes, 18);
+  const none = await refusal(() =>
+    converter.run({ ...base, put: { own: converter.dir('../no') } }),
+  );
+  assert.deepEqual([none.code, none.path], ['CONVERSION_FAILED', 'out']);
+  assert.equal(none.message, "The converter has no folder '../no' beside its program");
+  const fixed = await refusal(() =>
+    converter.run({ ...base, put: { own: converter.dir('/etc' as string) } }),
+  );
+  assert.equal(fixed.message, "converter.dir() names '/etc', no relative path beside the program");
+  // the folder of a program that is not installed is as missing as the program
+  const gone = await refusal(() => converter.run({ ...base, put: { own: absent.dir('share') } }));
+  assert.equal(gone.code, 'NO_CONVERTER');
+});
+
+test('a failed run says how the program ended and what it wrote, the error output first', async () => {
+  const of = async (args: string[], put = {}) =>
+    (await refusal(() => converter.run({ ...base, args, put }))).message;
+  const after = String.raw`after \d+\.\d seconds`;
+  const cases: [string[], Record<string, Uint8Array>, string][] = [
+    [
+      ['say', 'plain', 'wrong', '3'],
+      {},
+      String.raw`ended with exit code 3 ${after} and said \$'wrong\\012plain'`,
+    ],
+    [['say', '', '', '3'], {}, `ended with exit code 3 ${after} and said nothing`],
+    [['die'], {}, `was ended by SIGTERM ${after} and said nothing`],
+    [
+      ['say', 'done', '', '0'],
+      {},
+      `ended with exit code 0 ${after} and left no file out.txt and said 'done'`,
+    ],
+    [
+      ['copy', 'in.txt', 'out.txt'],
+      { 'in.txt': bytes('x'.repeat(101)) },
+      `ended with exit code 0 ${after} and left a file out.txt of more than 100 bytes and said nothing`,
+    ],
+    // `out.txt` is not there, and a link the program left is no file adx reads
+    [['links'], {}, `ended with exit code 0 ${after} and left no file out.txt and said nothing`],
+  ];
+  for (const [args, put, said] of cases) {
+    assert.match(await of(args, put), new RegExp(`^The converter ${said}$`), args.join(' '));
+  }
+  // exactly at the limit, the file is read
+  const exact = { 'in.txt': bytes('x'.repeat(100)) };
+  const read = await answer(() =>
+    converter.run({ ...base, args: ['copy', 'in.txt', 'out.txt'], put: exact }),
+  );
+  assert.equal(read.result?.bytes, 100);
+});
+
+test('a run past its seconds is stopped with every child it started, and is the code timeout', async () => {
+  const mark = join(OUTSIDE, 'late');
+  const late = await refusal(() => slow.run({ ...base, args: ['hang', mark] }));
+  const [folder = '', leader, child] = readFileSync(mark, 'utf8').trim().split(' ');
+  assert.deepEqual([late.kind, late.code, late.path], ['retry', 'CONVERTER_SLOW', 'out']);
+  assert.equal(
+    late.message,
+    `Slow did not end within 1 seconds and was stopped and said '${leader} ${child}'`,
+  );
+  assert.equal(existsSync(folder), false);
+  for (let tries = 0; tries < 300 && (alive(Number(leader)) || alive(Number(child))); tries += 1) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.deepEqual([alive(Number(leader)), alive(Number(child))], [false, false]);
+});
+
+test('each text of env is struck out of what the program said, and a place reads as its name', async () => {
+  const said = await refusal(() =>
+    converter.run({
+      ...base,
+      args: ['say', 'token-17 again', ['at ', runDir('cv.docx'), ' with token-17'], '1'],
+      env: { TOKEN: 'token-17', WORK: [runDir()], BOTH: ['in=', runDir('in')] },
+    }),
+  );
+  assert.match(said.message, / and said \$'at cv\.docx with \*\*\*\\012\*\*\* again'$/);
+  // a short text value garbles the text, which is why a place is passed as a part
+  const garbled = await refusal(() =>
+    converter.run({ ...base, args: ['say', '', 'cv.docx is broken', '1'], env: { WORK: '.' } }),
+  );
+  assert.match(garbled.message, / and said 'cv\*\*\*docx is broken'$/);
+});
+
+test('a run names a field of the command, a program of the tool, and every part', async () => {
+  const messageOf = async (job: () => Promise<Uint8Array>) => {
+    const refused = await refusal(job);
+    assert.deepEqual([refused.kind, refused.code], ['bug', 'DECLARATION']);
+    return refused.message;
+  };
+  assert.equal(
+    await messageOf(() => converter.run({ ...base, at: 'nope' })),
+    'a run of converter stands at the field nope, which is no field of the command',
+  );
+  assert.equal(
+    await messageOf(() => unlisted.run(base)),
+    'a run goes to the program unlisted, and kit does not list it',
+  );
+  const { env: _env, ...withoutEnv } = base;
+  assert.equal(
+    await messageOf(() => loosely(converter, withoutEnv)),
+    'a run of converter has no env, an object',
+  );
+  const { at: _at, ...withoutAt } = base;
+  assert.match(
+    await messageOf(() => loosely(converter, withoutAt)),
+    /^a run of converter stands at/,
+  );
+  assert.match(
+    await messageOf(() => converter.run({ ...base, env: { 'A B': 'x' } })),
+    /^the variable "A B" is no name of letters, digits and _/,
+  );
+  assert.match(
+    await messageOf(() => converter.run({ ...base, args: ['a\0b'] })),
+    /^a run of converter has argument 1 that is neither a text nor a list .* or holds a NUL$/,
+  );
+  assert.match(
+    await messageOf(() => loosely(converter, { ...base, args: [runDir()] })),
+    /^a run of converter has argument 1 that is neither a text nor a list/,
+  );
+});
+
+test('a declaration that lacks a part or has one without its form is refused at every start', async () => {
+  const declare = program as (name: string, given: unknown) => Program;
+  const whole = { as: 'X', paths: [STAND_IN], seconds: 1, bytes: 1, ...codes };
+  const wrong = tool({
+    name: 'wrong',
+    version: '0.1.0',
+    does: 'x',
+    programs: [
+      declare('bad name', whole),
+      declare('empty', {}),
+      declare('named', { ...whole, as: '', paths: ['soffice', 'bin/soffice', STAND_IN] }),
+      declare('limits', { ...whole, seconds: 0, bytes: 1.5, missing: { at: () => undefined } }),
+      {} as Program,
+    ],
+    commands: {},
+  });
+  const { issues = [] } = answerIn((await run(wrong, ['schema'])).out, z.unknown());
+  assert.deepEqual(
+    issues.map(issue => [issue.code, issue.message]),
+    [
+      'the program "bad name" is no name of letters, digits and -, not first',
+      'empty has no as, the words a message names it by',
+      'empty has no paths, the places adx looks for the program at',
+      'empty has seconds a undefined, no whole number from 1 on',
+      'empty has bytes a undefined, no whole number from 1 on',
+      'empty has a missing that is no code made by code()',
+      'empty has a failed that is no code made by code()',
+      'empty has a timeout that is no code made by code()',
+      'named has no as, the words a message names it by',
+      'named has the path "soffice", no absolute path',
+      'named has the path "bin/soffice", no absolute path',
+      'limits has seconds 0, no whole number from 1 on',
+      'limits has bytes 1.5, no whole number from 1 on',
+      'limits has a missing that is no code made by code()',
+      'a program of the tool was not made by program()',
+    ].map(message => ['DECLARATION', message]),
+  );
+});
+
+test('schema lists each program with its words, its paths and its limits', async () => {
+  const Programs = z.object({ programs: z.array(z.unknown()) });
+  const { result } = answerIn((await run(kit, ['schema'])).out, Programs);
+  assert.deepEqual(result?.programs[0], {
+    program: 'converter',
+    as: 'The converter',
+    paths: ['/no/such/converter', STAND_IN],
+    seconds: 5,
+    bytes: 100,
+  });
+  assert.equal(result?.programs.length, 4);
+});
+
+test('under the kit a program runs only as its fake, unless the test names it', async () => {
+  const copy = () =>
+    converter.run({ ...base, args: ['copy', 'in.txt', 'out.txt'], put: { 'in.txt': bytes('CV') } });
+  const closed = await refusal(copy, {});
+  assert.deepEqual([closed.kind, closed.code], ['bug', 'DECLARATION']);
+  assert.equal(
+    closed.message,
+    'the program converter has no fake in this test, and the test kit runs only its fakes: add a fake of converter to the samples',
+  );
+  // a fake of another program opens none, and naming another opens none
+  const other = await refusal(copy, { fakes: [fake(absent, 'missing')], programs: [slow] });
+  assert.equal(other.code, 'DECLARATION');
+  const faked = await answer(copy, { fakes: [fake(converter, { 'out.txt': bytes('a PDF') })] });
+  assert.equal(faked.result?.bytes, 5);
+});
+
+test('a fake plays the program: the files it leaves, and the three ways a run fails', async () => {
+  const played = async (stands: Parameters<typeof fake>[1], of: Program = converter) => {
+    const { code: raised, message } = await refusal(() => of.run(base), {
+      fakes: [fake(of, stands as never)],
+    });
+    return [raised, message];
+  };
+  assert.deepEqual(await played(exit(3, 'no filter')), [
+    'CONVERSION_FAILED',
+    "The converter ended with exit code 3 after 0.0 seconds and said 'no filter'",
+  ]);
+  assert.deepEqual(await played({}), [
+    'CONVERSION_FAILED',
+    'The converter ended with exit code 0 after 0.0 seconds and left no file out.txt and said nothing',
+  ]);
+  assert.deepEqual(await played({ 'out.txt': bytes('x'.repeat(101)) }), [
+    'CONVERSION_FAILED',
+    'The converter ended with exit code 0 after 0.0 seconds and left a file out.txt of more than 100 bytes and said nothing',
+  ]);
+  assert.deepEqual(await played('missing', absent), [
+    'NO_CONVERTER',
+    'Absent is not installed: no program lies at /no/such/program, /no/such/other',
+  ]);
+  assert.deepEqual(await played('timeout'), [
+    'CONVERTER_SLOW',
+    'The converter did not end within 5 seconds and was stopped and said nothing',
+  ]);
+  // a fake that stands for nothing a fake may is a bug of the test
+  assert.deepEqual(await played(5 as never), [
+    'DECLARATION',
+    "the fake of the program converter is neither files as bytes, an exit(), 'missing' nor 'timeout'",
+  ]);
+});
+
+test('with a fake adx still writes put, and a folder beside the program is an empty one', async t => {
+  // a file a broken check wrote into the seed of the repository does not stay for the next run
+  t.after(() => rmSync(join(SEED, 'own.txt'), { force: true }));
+  const pdf = fake(absent, { 'out.txt': bytes('a PDF') });
+  // the program is installed nowhere, and its fake stands for its folder too
+  const made = await answer(
+    () => absent.run({ ...base, put: { own: absent.dir('share'), 'in.txt': bytes('x') } }),
+    { fakes: [pdf] },
+  );
+  assert.equal(made.result?.bytes, 5);
+  // a wrong put fails under a fake as it would for real
+  const outside = await refusal(
+    () => absent.run({ ...base, put: { ['../x' as string]: bytes('x') } }),
+    { fakes: [pdf] },
+  );
+  assert.match(outside.message, /^a run of absent names '\.\.\/x', no place inside/);
+  // and a fake writes nothing through a folder the run links in
+  const through = await refusal(() => converter.run({ ...base, put: { seed: assets.dir('.') } }), {
+    fakes: [fake(converter, { 'seed/own.txt': bytes('x') })],
+  });
+  assert.match(through.message, /^a run of converter names 'seed\/own\.txt', no place inside/);
+  assert.equal(existsSync(join(SEED, 'own.txt')), false);
+});
+
+test('the tool as a program runs the real program, and refuses a temp folder it cannot write as it is', () => {
+  const folder = join(OUTSIDE, 'work');
+  const odd = join(OUTSIDE, 'a temp');
+  mkdirSync(folder);
+  mkdirSync(odd);
+  const call = (TMPDIR: string) =>
+    spawnSync(process.execPath, [CONVERTING, 'convert', '--out', 'copy.txt'], {
+      cwd: folder,
+      env: { PATH: process.env.PATH, TMPDIR },
+      encoding: 'utf8',
+    });
+  const refused = call(odd);
+  const answered = answerIn(refused.stdout, z.unknown());
+  const [issue] = answered.issues ?? [];
+  assert.deepEqual([refused.status, answered.kind], [1, 'ask']);
+  assert.deepEqual([issue?.code, issue?.path], ['SYSTEM_REFUSED', 'out']);
+  assert.match(
+    issue?.message ?? '',
+    /^The converter cannot run: the temp folder .* set TMPDIR to a folder/,
+  );
+  assert.equal(existsSync(join(folder, 'copy.txt')), false);
+  const ran = call(TEMP);
+  assert.equal(ran.status, 0, ran.stdout);
+  assert.equal(readFileSync(join(folder, 'copy.txt'), 'utf8'), 'a text');
+});

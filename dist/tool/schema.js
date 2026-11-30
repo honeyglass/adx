@@ -7,7 +7,7 @@
  *
  * `schema` alone names every command with its input, the shapes, the options adx gives each kind
  * of command, the roots with what each holds, its default place, its variable and option, the remotes by name and their variables,
- * never their values, the stored kinds with the format number each is written in, what each kind
+ * never their values, the programs with the words, the paths and the limits of each, the stored kinds with the format number each is written in, what each kind
  * asks the caller, adx's own codes followed by every other code made in the process, and the
  * limits a call meets. `schema <command>` shows the
  * input as JSON Schema with what --help shows, and of a list its item, key, outline and page
@@ -22,6 +22,7 @@ import { commandWords, PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS
 import { ADX_CODES, codesMade, exitOf, factsOf, LARGE_ANSWER, LONG_LIST, movable, STDIN_LIMIT, unknownCommand, unknownOption, } from "../core/index.js";
 import { CHANGES_BYTES, CHANGES_LIMIT, doesOf, NAME_BYTES, rootOptions, shownPlace, } from "../files/index.js";
 import { ANSWER_BYTES, nameOf, PAUSE_MS, REDIRECTS, RETRIES, TIMEOUT_MS, variablesOf, } from "../remote/index.js";
+import { declaredOf, shownOf } from "../program/index.js";
 import { jsonSchemaOf } from "../shapes/index.js";
 /** The word of adx's own command. */
 export const SCHEMA = 'schema';
@@ -171,6 +172,10 @@ function overviewOf(shell) {
     });
     const remotes = shell.remotes.flatMap(remote => nameOf(remote) ?? []);
     const variables = shell.remotes.flatMap(variablesOf);
+    const programs = shell.programs.flatMap(program => {
+        const declared = declaredOf(program);
+        return declared === undefined ? [] : [shownOf(declared)];
+    });
     const stored = shell.stored.map(({ name, version }) => ({ name, version }));
     const codes = codesOf();
     const shapes = Object.keys(shell.shapes);
@@ -181,6 +186,7 @@ function overviewOf(shell) {
         roots,
         remotes,
         variables,
+        programs,
         stored,
         kinds,
         codes,

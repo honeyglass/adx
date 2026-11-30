@@ -14,7 +14,7 @@
  *
  * @example const known = await probing.known();
  */
-import { ADX_CODES, factsOf, kitMark, noFakeLead, NOTHING_CHANGED, quoted, refusedWith, schemaFailed, wordsOf, } from "../core/index.js";
+import { ADX_CODES, factsOf, kitMark, noFakeLead, noProgramLead, NOTHING_CHANGED, quoted, refusedWith, schemaFailed, wordsOf, } from "../core/index.js";
 import { lineOf } from "../steps/index.js";
 import { answerIn, Facts, keysIn, Overview, resultOf, Started } from "./answer.schema.js";
 /** adx's own codes, so the codes `schema` lists beside them are the tool's. */
@@ -52,6 +52,7 @@ export class Probing {
     #name = '';
     #commands = [];
     #unfaked = [];
+    #unfakedPrograms = [];
     constructor(caller) {
         this.#caller = caller;
     }
@@ -92,6 +93,9 @@ export class Probing {
         this.#commands = commands;
         const remotes = overview?.remotes ?? [];
         this.#unfaked = remotes.filter(remote => this.#caller.faked.includes(remote) === false);
+        this.#unfakedPrograms = (overview?.programs ?? [])
+            .map(({ program }) => program)
+            .filter(program => this.#caller.fakedPrograms.includes(program) === false);
         const shapes = overview?.shapes ?? [];
         for (const shape of shapes)
             shown.push(await this.ask({ argv: ['schema', shape] }));
@@ -130,22 +134,27 @@ export class Probing {
         return this.#caller.session(session => session.call(asked));
     }
     /**
-     * The closed network of the kit refuses a request to a remote without a fake, so such a call
-     * shows nothing of the rule it probes, and counts as not probed. Its message ends with the
-     * kit's token, which no program can guess, so a refusal the program prints itself still counts.
+     * The closed network of the kit refuses a request to a remote without a fake, and its closed
+     * programs a run of a program without one (decision 106), so such a call shows nothing of the
+     * rule it probes, and counts as not probed. Its message ends with the kit's token, which no
+     * program can guess, so a refusal the program prints itself still counts.
      *
-     * @returns the remote without a fake that refused the call, or undefined
+     * @returns the remote or the program without a fake that refused the call, or undefined
      */
     unreached(called) {
         const issues = answerIn(called.out).answer?.issues ?? [];
         const mark = kitMark(this.#caller.closedBy);
-        return this.#unfaked.find(remote => issues.some(({ code, message }) => code === 'DECLARATION' &&
-            message.startsWith(noFakeLead(remote)) &&
-            message.endsWith(mark)));
+        const refusedBy = (lead) => issues.some(({ code, message }) => code === 'DECLARATION' && message.startsWith(lead) && message.endsWith(mark));
+        return (this.#unfaked.find(remote => refusedBy(noFakeLead(remote))) ??
+            this.#unfakedPrograms.find(program => refusedBy(noProgramLead(program))));
     }
     /** The remotes `schema` names that no fake stands for. */
     get unfaked() {
         return this.#unfaked;
+    }
+    /** The remotes and the programs `schema` names that no fake stands for. */
+    get closed() {
+        return [...this.#unfaked, ...this.#unfakedPrograms];
     }
     /** @returns each code an answer of a call so far raised */
     raised() {

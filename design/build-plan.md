@@ -43,6 +43,7 @@ src/
   files/        roots, dir, inFile, outFile, files.write, files.update, plan, --replace
   list/         Page, Listing, paged, --page
   remote/       remote(), bearer, envUrl, get and the requests, on, status(), blocking
+  program/      program(), run, dir, runDir, the fakes of a program (decisions 105, 106)
   stored/       stored kinds, format numbers, migration
   tool/         tool(): puts the features together, the start answer, main(), start checks
   node/         adapter: argv, stdout and TTY, node:fs, fetch (subpath ./node)

@@ -17,6 +17,7 @@
  */
 import type { z } from 'zod';
 import type { Issue } from './issue.ts';
+import type { LinkedDir } from './program.ts';
 
 export interface Stored<T, Oldest = T> {
   readonly name: string;
@@ -44,7 +45,13 @@ export interface Dir {
   walk(suffix?: string): AsyncIterable<File>;
 }
 
-export interface Root {
+/**
+ * `ReadOnly` says whether adx stages no write into the root: true for a root made with
+ * `readOnly: true`, false for any other, and `Root` alone is either. Only `dir` reads it: a run
+ * of a program links in a folder of a root that only reads, and no other (decision 105). `out`:
+ * each form passes for `Root`, and `Root` passes for neither.
+ */
+export interface Root<out ReadOnly extends boolean = boolean> {
   readonly name: string;
   file(rel: string, options: { at: string | Root; as: string }): File;
   list(
@@ -52,6 +59,8 @@ export interface Root {
     suffix: string,
     options: { at: string | Root; as: string },
   ): Promise<(File & { stem: string })[]>;
+  /** A folder of the root, for a run of a program to link in; nothing is looked up until then. */
+  dir(rel: string): LinkedDir<ReadOnly>;
 }
 
 declare const sourceOf: unique symbol;

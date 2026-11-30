@@ -3,8 +3,9 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { conformance, run } from '@honeyglass/adx/test';
+import { conformance, fake, run } from '@honeyglass/adx/test';
 import { oriko } from '../cli/oriko.ts';
+import { soffice } from '../pdf/convert.ts';
 import { set as profileSet } from '../profile/set.ts';
 
 const seed = { home: 'tests/seed' }; // holds the CV jane with its photo, and the profiles acme and broken
@@ -68,6 +69,18 @@ test('a build replaces its file without --replace', async () => {
   const second = await run(oriko, [...argv, '--profile', 'acme'], { ...samples, cwd: work });
   assert.equal(second.exit, 0);
   assert.equal(JSON.parse(second.out).result.replaces, true);
+});
+
+test('a PDF comes from LibreOffice, which a fake stands in for', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'oriko-work-'));
+  const fakes = [fake(soffice, { 'cv.pdf': new TextEncoder().encode('%PDF-1.7') })];
+  const built = await run(oriko, ['build', '--out', 'cv.pdf'], { ...samples, cwd: work, fakes });
+  assert.equal(JSON.parse(built.out).result.file, 'cv.pdf');
+  // without LibreOffice the code of the program stands at the file the call asked for
+  const missing = { ...samples, cwd: work, fakes: [fake(soffice, 'missing')] };
+  const refused = await run(oriko, ['build', '--out', 'cv.pdf'], missing);
+  const [issue] = JSON.parse(refused.out).issues;
+  assert.deepEqual([issue.code, issue.path], ['NOT_INSTALLED', 'out']);
 });
 
 test('a new CV names the shared placeholder as its photo', async () => {

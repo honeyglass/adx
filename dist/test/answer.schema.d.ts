@@ -39,6 +39,9 @@ export declare const Overview: z.ZodObject<{
         place: z.ZodOptional<z.ZodString>;
     }, z.core.$strip>>;
     remotes: z.ZodDefault<z.ZodArray<z.ZodString>>;
+    programs: z.ZodDefault<z.ZodArray<z.ZodObject<{
+        program: z.ZodString;
+    }, z.core.$strip>>>;
     codes: z.ZodDefault<z.ZodArray<z.ZodObject<{
         code: z.ZodString;
     }, z.core.$strip>>>;

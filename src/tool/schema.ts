@@ -7,7 +7,7 @@
  *
  * `schema` alone names every command with its input, the shapes, the options adx gives each kind
  * of command, the roots with what each holds, its default place, its variable and option, the remotes by name and their variables,
- * never their values, the stored kinds with the format number each is written in, what each kind
+ * never their values, the programs with the words, the paths and the limits of each, the stored kinds with the format number each is written in, what each kind
  * asks the caller, adx's own codes followed by every other code made in the process, and the
  * limits a call meets. `schema <command>` shows the
  * input as JSON Schema with what --help shows, and of a list its item, key, outline and page
@@ -58,6 +58,7 @@ import {
   TIMEOUT_MS,
   variablesOf,
 } from '../remote/index.ts';
+import { declaredOf, shownOf } from '../program/index.ts';
 import { jsonSchemaOf } from '../shapes/index.ts';
 import type { Shell } from './tool.ts';
 
@@ -217,6 +218,10 @@ function overviewOf(shell: Shell) {
   });
   const remotes = shell.remotes.flatMap(remote => nameOf(remote) ?? []);
   const variables = shell.remotes.flatMap(variablesOf);
+  const programs = shell.programs.flatMap(program => {
+    const declared = declaredOf(program);
+    return declared === undefined ? [] : [shownOf(declared)];
+  });
   const stored = shell.stored.map(({ name, version }) => ({ name, version }));
   const codes = codesOf();
   const shapes = Object.keys(shell.shapes);
@@ -227,6 +232,7 @@ function overviewOf(shell: Shell) {
     roots,
     remotes,
     variables,
+    programs,
     stored,
     kinds,
     codes,

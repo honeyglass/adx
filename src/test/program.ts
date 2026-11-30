@@ -12,7 +12,10 @@
  * empty, and a seed of a root the tool does not have is refused before a probe (decision 104). Each fake answers on a local port, and the
  * variable of its remote's address points the program there. ADX_FAKES_ONLY, a fresh token, closes
  * the program's network to the origins ADX_FAKE_ORIGINS names, those of the fakes, so a remote
- * without a fake reaches no server, not even one on the machine itself (decision 86). The roots
+ * without a fake reaches no server, not even one on the machine itself (decision 86). The fake
+ * of a program reaches the tool with no variable of its own: every origin the kit serves answers
+ * the kit's own route for it, before the routes of the fake of a remote, and with fakes of
+ * programs alone the kit serves one origin for them (decision 106). The roots
  * come from `tool schema`, which the caller reads once in a bare session.
  *
  * The kit sets PATH, HOME, TMPDIR, the two variables above, the variable of each root and the
@@ -22,19 +25,22 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import {
+  FAKE_ORIGINS,
+  FAKES_ONLY,
   nameIssue,
   NOTHING_CHANGED,
   refusedWith,
   schemaFailed,
   urlNotAllowed,
 } from '../core/index.ts';
-import type { Fake, Issue } from '../core/index.ts';
-import { nonce, program, scratch, seeded, serve, snapshot } from '../node/index.ts';
-import { FAKE_ORIGINS, FAKES_ONLY, fakeAnswer, heard, urlVariableOf } from '../remote/index.ts';
+import type { Incoming, Issue, RemoteFake } from '../core/index.ts';
+import { network, nonce, program, scratch, seeded, serve, snapshot } from '../node/index.ts';
+import { servedBy } from '../program/index.ts';
+import { fakeAnswer, heard, urlVariableOf } from '../remote/index.ts';
 import { seedIssues } from '../tool/index.ts';
 import { answerIn, Overview, resultOf } from './answer.schema.ts';
-import { changedIn, fakedBy } from './caller.ts';
-import type { Asked, Caller, Cleanup, Session } from './caller.ts';
+import { changedIn, fakedBy, fakedPrograms } from './caller.ts';
+import type { Asked, Caller, Cleanup, Heard, Session } from './caller.ts';
 import type { Samples } from './run.ts';
 
 type Program = {
@@ -58,23 +64,42 @@ export async function programCaller(
   words: readonly string[],
   samples: Samples,
 ): Promise<Caller> {
-  const sent: string[] = [];
-  const fakes = (samples.fakes ?? []).map(made => ({ made, variable: variableOf(made) }));
+  const heardOf: Heard = { sent: [], ran: [] };
+  const all = samples.fakes ?? [];
+  const fakes = all
+    .filter(made => 'remote' in made)
+    .map(made => ({ made, variable: variableOf(made) }));
+  const programs = all.filter(made => 'program' in made);
+  // The kit's own route answers on every origin, before the routes of the fake served there.
+  const ownRoute = servedBy(programs, run => heardOf.ran.push(run), network.encode);
   // One server after another, each closed when the test ends, so none is left listening.
   const addresses: [string, string][] = [];
+  const origins: string[] = [];
   for (const { made, variable } of fakes) {
-    const recorded = heard(made, route => sent.push(route));
-    const server = await serve((method, path) => fakeAnswer(recorded, method, path));
+    const recorded = heard(made, route => heardOf.sent.push(route));
+    const server = await serve(
+      async (method, path, body) =>
+        ownRoute(method, path, body) ?? fakeAnswer(recorded, method, path),
+    );
     t.after(server.close);
     addresses.push([variable, server.url]);
+    origins.push(server.url);
+  }
+  // With fakes of programs alone, one origin serves them.
+  if (programs.length > 0 && fakes.length === 0) {
+    const server = await serve(
+      async (method, path, body) => ownRoute(method, path, body) ?? NO_ROUTE,
+    );
+    t.after(server.close);
+    origins.push(server.url);
   }
   const token = nonce();
   // a fake's server answers at the root of its origin, so its url is its origin
-  const origins = addresses.map(([, url]) => url).join(',');
-  const kit = { ...Object.fromEntries(addresses), [FAKES_ONLY]: token, [FAKE_ORIGINS]: origins };
+  const served = origins.join(',');
+  const kit = { ...Object.fromEntries(addresses), [FAKES_ONLY]: token, [FAKE_ORIGINS]: served };
   const env = { ...samples.env, ...kit };
   const bare: Program = { words, env };
-  const roots = await rootsOf(bare, sent);
+  const roots = await rootsOf(bare, heardOf);
   const kitVariables = [...Object.keys(kit), ...roots.flatMap(({ variable }) => variable ?? [])];
   const [wrong, ...more] = [
     ...kitVariableIssues(samples.env ?? {}, kitVariables),
@@ -88,17 +113,25 @@ export async function programCaller(
   const run = { words, env, ...(samples.seed === undefined ? {} : { seed: samples.seed }) };
   return {
     faked: fakedBy(samples),
+    fakedPrograms: fakedPrograms(samples),
     closedBy: token,
-    session: work => inSession(run, roots, sent, work),
+    session: work => inSession(run, roots, heardOf, work),
     watched:
       'the kit watches the scratch folder, which holds the home, temp and working folders of the program',
   };
 }
 
+/** What the origin of the fakes of programs answers any request that is none of the kit's own. */
+const NO_ROUTE: Incoming = {
+  status: 404,
+  headers: { 'content-type': 'text/plain; charset=utf-8' },
+  body: { text: 'this origin serves the fakes of programs only\n' },
+};
+
 // The address of the remote is the one value of its fake the program reads, from its variable.
 // A public remote reads every address from a field, so it has none either. Every fake is
 // checked before the first server starts.
-function variableOf(made: Fake) {
+function variableOf(made: RemoteFake) {
   const variable = urlVariableOf(made.remote);
   if (variable !== undefined) return variable;
   const message =
@@ -152,8 +185,8 @@ export function kitVariableIssues(
 }
 
 // Each root, with its variable when it has one.
-async function rootsOf(bare: Program, sent: string[]): Promise<Placed[]> {
-  const called = await inSession(bare, [], sent, session => session.call({ argv: ['schema'] }));
+async function rootsOf(bare: Program, heardOf: Heard): Promise<Placed[]> {
+  const called = await inSession(bare, [], heardOf, session => session.call({ argv: ['schema'] }));
   const overview = resultOf(answerIn(called.out).answer, Overview);
   return overview?.roots ?? [];
 }
@@ -163,7 +196,7 @@ async function rootsOf(bare: Program, sent: string[]): Promise<Placed[]> {
 async function inSession<T>(
   run: Program,
   roots: readonly Placed[],
-  sent: string[],
+  heardOf: Heard,
   work: (session: Session) => Promise<T>,
 ) {
   const moved = roots.flatMap(({ root, variable }) =>
@@ -183,7 +216,8 @@ async function inSession<T>(
   const session: Session = {
     call: async (asked: Asked) => {
       const before = snapshot(made.folder);
-      sent.length = 0;
+      heardOf.sent.length = 0;
+      heardOf.ran.length = 0;
       const ran = await program(run.words, {
         argv: asked.argv,
         cwd: made.cwd,
@@ -196,7 +230,8 @@ async function inSession<T>(
         ...asked,
         ...ran,
         changed: changedIn(before, snapshot(made.folder)),
-        sent: [...sent],
+        sent: [...heardOf.sent],
+        ran: [...heardOf.ran],
       };
     },
   };

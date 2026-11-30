@@ -1,0 +1,109 @@
+/**
+ * How a run ended, as the bytes it answers or the refusal it throws (decisions 100 and 105).
+ *
+ * takenOf: the bytes of `take`, or the refusal of a run that left none.
+ * missing, failing: the refusal of a program at none of its paths, and of one that failed.
+ *
+ * A message holds its fixed parts first, the words of `as`, the exit code or the signal, the
+ * seconds and the file that is missing, then what the program wrote, the error output before the
+ * plain output, struck, cut to its end and quoted by saidPart. Each text part of a value of
+ * `env` is struck out. Every refusal stands at the field of the run. A refusal a handler can
+ * catch holds no path of the folder of the run: the port names every path relative to it, and a
+ * system error is said anew by its step and code, the original kept apart for the answer of a
+ * bug (decision 97).
+ *
+ * @example return takenOf(declared, { at, take, secrets }, await port.run(call));
+ */
+import {
+  atField,
+  NOTHING_CHANGED,
+  quoted,
+  refusedWith,
+  saidAnew,
+  saidPart,
+  secondsPart,
+  systemRefused,
+} from '../core/index.ts';
+import type { Code, RunBroken, RunEnded, RunResult } from '../core/index.ts';
+import type { Declared } from './declared.ts';
+import { bug } from './runs.ts';
+
+/** The field of the run, its file, and each text the message strikes out. */
+type Asked = { at: string; take: string; secrets: readonly string[] };
+
+/**
+ * @param declared - the program that ran
+ * @param asked - where the run stands, the file it reads back, and what its message strikes out
+ * @param result - what the port answered
+ * @returns the bytes of the file the run left
+ * @throws the refusal of the run: `failed` or `timeout` of the program, SYSTEM_REFUSED for a
+ * step the system refused, DECLARATION for a place outside the folder of the run
+ */
+export function takenOf(declared: Declared, asked: Asked, result: RunResult): Uint8Array {
+  if ('exit' in result === false) throw broken(declared, asked.at, result);
+  const { as, seconds, bytes } = declared;
+  const said = saidOf(result, asked.secrets);
+  if (result.late) {
+    const message = `${as} did not end within ${seconds} seconds and was stopped${said}`;
+    throw refused(declared.timeout, asked.at, message);
+  }
+  const ended =
+    result.signal === null
+      ? `${as} ended with exit code ${result.exit}${secondsPart(result.ms)}`
+      : `${as} was ended by ${result.signal}${secondsPart(result.ms)}`;
+  if (result.signal !== null || result.exit !== 0) throw failing(declared, asked.at, ended + said);
+  if (result.taken === 'none') {
+    throw failing(declared, asked.at, `${ended} and left no file ${asked.take}${said}`);
+  }
+  if (result.taken === 'large') {
+    const left = `left a file ${asked.take} of more than ${bytes} bytes`;
+    throw failing(declared, asked.at, `${ended} and ${left}${said}`);
+  }
+  return result.taken;
+}
+
+/** @returns the refusal `missing` of a program that lies at none of its paths */
+export const missing = (declared: Declared, at: string) =>
+  refused(
+    declared.missing,
+    at,
+    `${declared.as} is not installed: no program lies at ${declared.paths.join(', ')}`,
+  );
+
+/** @returns the refusal `failed` of the program, with the message of what failed */
+export const failing = (declared: Declared, at: string, message: string, cause?: unknown) =>
+  refused(declared.failed, at, message, cause);
+
+// The error output first, then the plain output, on a line of its own; a run that wrote nothing
+// says so.
+function saidOf({ err, out }: RunEnded, secrets: readonly string[]) {
+  const between = err === '' || out === '' || err.endsWith('\n') ? '' : '\n';
+  return saidPart(`${err}${between}${out}`, secrets) || ' and said nothing';
+}
+
+function broken(declared: Declared, at: string, result: RunBroken) {
+  const { as, name } = declared;
+  if ('outside' in result) {
+    return bug(
+      `a run of ${name} names ${quoted(result.outside)}, no place inside the folder of the run: a place is a relative path of names, without . and .., through no folder the run links in`,
+    );
+  }
+  if ('unfit' in result) {
+    const message = `${as} cannot run: the temp folder of the system lies at a path with a character adx does not write into an argument; set TMPDIR to a folder whose path holds only letters, digits, ., _, ~, - and /`;
+    return refusedWith([atField(systemRefused.issue(message), [at])], NOTHING_CHANGED);
+  }
+  if ('unstarted' in result) {
+    const message = `${as} did not start: spawn failed with ${result.unstarted}`;
+    const cause = saidAnew(message, { syscall: 'spawn', code: result.unstarted }, result.original);
+    return failing(declared, at, message, cause);
+  }
+  const message = `${as}: ${result.broken} failed with ${result.code}`;
+  const cause = saidAnew(message, { syscall: result.broken, code: result.code }, result.original);
+  return refusedWith([atField(systemRefused.issue(message), [at])], NOTHING_CHANGED, cause);
+}
+
+// The start checks refuse a declaration without its three codes, and so does every run.
+function refused(code: Code | undefined, at: string, message: string, cause?: unknown) {
+  if (code === undefined) return bug(message);
+  return refusedWith([atField(code.issue(message), [at])], NOTHING_CHANGED, cause);
+}

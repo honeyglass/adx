@@ -12,6 +12,7 @@
  * scratch, seeded: the scratch folders of a call of the test kit, and its seed copied in.
  * snapshot, testFolder: what a folder holds, and the top of the test's working directory, so
  * the test kit sees what a call changed.
+ * programs: the port a declared program is found and run through.
  * program, serve: a tool run as a program, and a server that answers for a fake of its remote.
  * byteLength: the size of a text in bytes, as stdout carries it.
  * skillAt, placeSkill: a skill by its name under a home, and a SKILL.md copied there.
@@ -30,6 +31,7 @@ export { catchLost } from './lost.ts';
 export { network } from './network.ts';
 export { nonce } from './nonce.ts';
 export { program } from './program.ts';
+export { programs } from './run.ts';
 export type { ProgramCall } from './program.ts';
 export { scratch, seeded } from './scratch.ts';
 export { serve } from './serve.ts';

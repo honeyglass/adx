@@ -54,6 +54,7 @@ export const Overview = z.object({
     z.object({ root: z.string(), variable: z.string().optional(), place: z.string().optional() }),
   ),
   remotes: z.array(z.string()).default([]),
+  programs: z.array(z.object({ program: z.string() })).default([]),
   codes: z.array(z.object({ code: z.string() })).default([]),
 });
 

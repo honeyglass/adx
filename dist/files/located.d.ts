@@ -76,7 +76,7 @@ export declare class Located {
  * @throws any other refusal of a folder, such as DECLARATION for a location with no place
  */
 export declare function seedFolders(tool: Tool, around: Surroundings, seeded: readonly string[]): {
-    root: Root;
+    root: Root<boolean>;
     folder: string | undefined;
 }[];
 export {};

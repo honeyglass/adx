@@ -10,6 +10,13 @@ export function reply(status, body, headers = {}) {
     return made;
 }
 export function fake(remote, routes) {
+    return routed(remote, routes);
+}
+/**
+ * The fake of a remote of either form, for the test kit, whose own fake() takes a program too.
+ * The routes are kept as given and read when a request asks: a value that is no table has none.
+ */
+export function routed(remote, routes) {
     const made = { remote };
     tables.set(made, routes);
     return made;
@@ -23,7 +30,7 @@ export function fake(remote, routes) {
  */
 export function heard(made, hear) {
     const copy = { remote: made.remote };
-    tables.set(copy, tables.get(made) ?? {});
+    tables.set(copy, tables.get(made));
     hearers.set(copy, hear);
     return copy;
 }
@@ -34,7 +41,8 @@ export function heard(made, hear) {
  * @returns the answer of its route
  */
 export async function fakeAnswer(made, method, rel) {
-    const routes = tables.get(made) ?? {};
+    const table = tables.get(made);
+    const routes = isTable(table) ? table : {};
     const route = `${method} ${rel}`;
     const open = serverOf(made.remote)?.public === true;
     hearers.get(made)?.(route);
@@ -48,6 +56,7 @@ export async function fakeAnswer(made, method, rel) {
     }
     return answer(200, contentOf(value ?? null, open), {});
 }
+const isTable = (value) => typeof value === 'object' && value !== null;
 // The one form of route that is no JSON: Uint8Array is a name of the language, not of Node.
 const isBytes = (value) => value instanceof Uint8Array;
 const isReply = (value) => typeof value === 'object' && value !== null && replies.has(value);

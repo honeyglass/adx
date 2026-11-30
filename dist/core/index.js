@@ -19,6 +19,8 @@ export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILIN
 export { builtFor, realRun } from "./command.js";
 export { freshBrand, needsBrand, refBrand } from "./source.js";
 export { KIT_TOKEN, kitMark, noFakeLead } from "./remote.js";
+export { FAKE_ORIGINS, FAKES_ONLY, KIT_ORIGIN, kitOrigins, noProgramLead, PROGRAM_ROUTE, } from "./kit.js";
+export { linkedDir, linkOf, runDirAt, runPlaceOf } from "./program.js";
 export { status } from "./status.js";
 export { issueOf, pathErrorOf } from "./unmapped.js";
 export { commandStep, partsOfStep } from "./step.js";

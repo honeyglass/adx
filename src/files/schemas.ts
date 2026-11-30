@@ -23,8 +23,13 @@ import type { Named } from './handle.ts';
 import { absoluteIn, rootIn } from './paths.ts';
 import { wordOf } from './words.ts';
 
-/** The root of a field, or its roots in their order, the first one first (decision 96). */
-export type Roots = Root | readonly [Root, ...Root[]];
+/**
+ * The root of a field, or its roots in their order, the first one first (decision 96). `Root`
+ * stands with its argument written out: with the argument left to its default, the compiler
+ * takes this alias for another type than the same union written in place, as the prototype
+ * declares it, and the check of the build against the prototype compares the two by identity.
+ */
+export type Roots = Root<boolean> | readonly [Root<boolean>, ...Root<boolean>[]];
 
 /**
  * The transform of each path schema made without its word, which the start checks refuse

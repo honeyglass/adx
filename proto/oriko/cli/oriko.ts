@@ -7,6 +7,7 @@ import { init } from '../cv/init.ts';
 import { cvs } from '../cv/list.ts';
 import { show } from '../cv/show.ts';
 import { commands as edit } from '../edit/commands.ts';
+import { assets, soffice } from '../pdf/convert.ts';
 import { profiles } from '../profile/list.ts';
 import { set as profileSet } from '../profile/set.ts';
 import { show as profileShow } from '../profile/show.ts';
@@ -21,8 +22,9 @@ export const oriko = tool({
   name: 'oriko',
   version: '0.1.0',
   does: 'builds a two-column CV as .docx or PDF from a master file and a profile per job posting',
-  roots: [home, work],
+  roots: [home, work, assets],
   remotes: [web],
+  programs: [soffice],
   // What a caller writes and no command takes whole. profile, block, item and contact share
   // their word with a group: `oriko schema profile` is the shape, `oriko schema profile set`
   // the command.

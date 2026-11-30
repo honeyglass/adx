@@ -23,8 +23,8 @@
  * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { does, readOnly: true });
  */
 import { shown } from '@honeyglass/utils/ts';
-import { asBug, declaration, factsOf, kindOfIssue, refusedWith, systemRefused, UNKNOWN_STATE, } from "../core/index.js";
-import { handle, listed } from "./handle.js";
+import { asBug, declaration, factsOf, kindOfIssue, linkedDir, refusedWith, systemRefused, UNKNOWN_STATE, } from "../core/index.js";
+import { folderAt, handle, listed } from "./handle.js";
 import { wordOf } from "./words.js";
 const places = new WeakMap();
 /**
@@ -205,5 +205,13 @@ class Folder {
     /** @throws a bug refusal, DECLARATION, for a list without its place or its word (decision 93) */
     async list(folder, suffix, options) {
         return listed(this, folder, suffix, named(`the list ${shown(folder)}`, this, options));
+    }
+    /** A run links the folder in only when the root only reads, which the run asks (decision 105). */
+    dir(rel) {
+        return linkedDir({
+            readOnly: () => isReadOnly(this),
+            ofProgram: false,
+            folder: () => folderAt(this, rel),
+        });
     }
 }

@@ -16,6 +16,7 @@
  * Files, Written, Changes: the writes of a plan, what each answers, and what a replace changes.
  * Page, Listing: one page a list asks for, and what its handler answers.
  * Remote, Request, Auth, Act, Fake: a server, a request of apply, its token, the send, a fake.
+ * Program: a program the tool declares and runs.
  * InvokeOptions: what invoke takes beside the input.
  * Tool, ToolSpec: what tool() returns, and what it takes.
  *
@@ -39,6 +40,7 @@ export type {
   ListRef,
   Needs,
   Page,
+  Program,
   Remote,
   Request,
   Root,

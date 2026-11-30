@@ -28,6 +28,7 @@ import {
 import type { Around, Issue, Ran, Surroundings, Token } from '../core/index.ts';
 import { Located, rootOptions, within } from '../files/index.ts';
 import type { Moved } from '../files/index.ts';
+import { Runs } from '../program/index.ts';
 import { Line } from '../remote/index.ts';
 import { lineOf, optionWords } from '../steps/index.ts';
 import { namesSchema, schemaAnswer } from './schema.ts';
@@ -151,7 +152,8 @@ async function startedIn(
   const [missing, ...more] = roots.issues();
   if (missing !== undefined) return refused([missing, ...more]);
   const line = new Line(shell, around, []);
-  const work = () => line.run(() => started(shell, roots.moved()));
+  const runs = new Runs(shell, around, []);
+  const work = () => line.run(() => runs.run(() => started(shell, roots.moved())));
   return within(roots, () => listing(around.scope, shell, work));
 }
 

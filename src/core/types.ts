@@ -5,8 +5,8 @@
  * Piped, Stdin: what is piped in, and its read.
  * Disk, Entry: the port to the file system, and what stands at a path.
  * Scope: the port that keeps the values of a call across its awaits, each under its key.
- * Surroundings, Around: the variables, the home folder, the working directory, the disk and the
- * network of a call, and with them its tokens, whether stdout is a terminal, and stdin.
+ * Surroundings, Around: the variables, the home folder, the working directory, the disk, the
+ * network and the programs of a call, and with them its tokens, whether stdout is a terminal, and stdin.
  * Ran: the exit code and what the call wrote to stdout and stderr; the test kit's run answers it.
  *
  * main() takes them from Node, and run() from its options, so both go through one call. Only
@@ -15,6 +15,7 @@
  * @example const ran = await call(spec, { tokens: tokensOf(['greet']), tty: false, stdin });
  */
 import type { Exit } from './answer.ts';
+import type { Program, Programs } from './program.ts';
 import type { Fake, Network } from './remote.ts';
 
 /** An option without `=` has no value; the word after it, if any, is a positional of its own. */
@@ -96,8 +97,14 @@ export type Surroundings = {
   readonly disk: Disk;
   readonly scope: Scope;
   readonly network: Network;
-  /** The fakes of a test, which answer in place of the servers of their remotes. */
+  readonly programs: Programs;
+  /**
+   * The fakes of a test, which answer in place of the servers of their remotes and of the
+   * programs the tool declares.
+   */
   readonly fakes?: readonly Fake[];
+  /** The programs a test lets really run; under the kit any other needs a fake (decision 106). */
+  readonly real?: readonly Program[];
   /**
    * The scratch folder of a test, which no root leaves: a root at an absolute place of its own
    * lies in it, and a marker is looked for no higher, nor above a working directory the test

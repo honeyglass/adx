@@ -1,6 +1,6 @@
 import { code } from '@honeyglass/adx';
 
-// Both are for the person to solve, so both are of kind ask.
+// The first two are for the person to solve, so both are of kind ask.
 export const notInstalled = code(
   'NOT_INSTALLED',
   'ask',
@@ -11,4 +11,10 @@ export const conversionFailed = code(
   'CONVERSION_FAILED',
   'ask',
   'Tell the person what LibreOffice answered; a .docx saved as PDF in Google Docs works without it',
+);
+// A run past its time; the first run of LibreOffice on a system takes longest, so a later call may pass.
+export const tooSlow = code(
+  'CONVERSION_TOO_SLOW',
+  'retry',
+  'Call again: the first run of LibreOffice on a system takes longest',
 );

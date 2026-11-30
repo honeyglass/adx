@@ -1,7 +1,7 @@
 /**
  * What one call of the program gets from Node: its arguments, whether stdout is a terminal,
- * stdin, the variables, the home folder, the working directory, the disk, the store of a call and
- * the network.
+ * stdin, the variables, the home folder, the working directory, the disk, the store of a call,
+ * the network and the programs.
  *
  * args: the arguments after the file, as Node got them.
  * around: the tokens of the arguments after the file, the terminal check that picks text or
@@ -13,6 +13,7 @@ import { homedir } from 'node:os';
 import { argv, cwd, env, stdout } from 'node:process';
 import { disk } from "./disk.js";
 import { network } from "./network.js";
+import { programs } from "./run.js";
 import { scope } from "./scope.js";
 import { stdinText } from "./stdin.js";
 import { tokensOf } from "./tokens.js";
@@ -29,5 +30,6 @@ export function around() {
         disk,
         scope,
         network,
+        programs,
     };
 }

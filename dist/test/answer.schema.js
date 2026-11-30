@@ -43,6 +43,7 @@ export const Overview = z.object({
     shapes: z.array(z.string()),
     roots: z.array(z.object({ root: z.string(), variable: z.string().optional(), place: z.string().optional() })),
     remotes: z.array(z.string()).default([]),
+    programs: z.array(z.object({ program: z.string() })).default([]),
     codes: z.array(z.object({ code: z.string() })).default([]),
 });
 export const Facts = z.object({

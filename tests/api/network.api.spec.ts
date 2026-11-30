@@ -200,6 +200,7 @@ test('a read whose name has no public address is not tried again: the lookup is 
     disk: made.disk,
     scope: made.scope,
     network: local,
+    programs: made.programs,
   });
   made.remove();
   const answer = answerIn(ran.out, z.unknown());

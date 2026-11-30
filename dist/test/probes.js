@@ -98,7 +98,7 @@ export const PROBES = [
             const unreached = probing.calls.filter(called => reached(probing, called) === false);
             if (unreached.length === 0)
                 return undefined;
-            return `${countOf(unreached.length)} reached ${quotedNames(probing.unfaked)}, which no fake stands for, so their exit codes show nothing`;
+            return `${countOf(unreached.length)} reached ${quotedNames(probing.closed)}, which no fake stands for, so their exit codes show nothing`;
         },
         findings: exits,
     },

@@ -60,6 +60,8 @@ type Brands =
   | 'follows'
   | 'freshBrand'
   | 'helps'
+  | 'insideRun'
+  | 'linkedIn'
   | 'needsBrand'
   | 'realRun'
   | 'refBrand'
@@ -75,23 +77,29 @@ type NotBuiltTest = never;
  */
 export type ByUse =
   | 'after'
+  | 'code'
   | 'cwd'
   | 'detailOf'
+  | 'dir'
   | 'effect'
   | 'envDir'
   | 'fresh'
   | 'global'
   | 'hint'
+  | 'inFile'
   | 'keyOf'
   | 'list'
   | 'marker'
   | 'needs'
+  | 'outFile'
+  | 'program'
   | 'read'
   | 'root'
+  | 'runDir'
   | 'tool';
 
-/** The values of the test kit whose declared type carries a brand: both take a Checked. */
-export type ByUseTest = 'conformance' | 'run';
+/** The values of the test kit whose declared type carries a brand: a Checked, or a Program. */
+export type ByUseTest = 'conformance' | 'fake' | 'run';
 
 /** A schema with two fields, for the types that take one. */
 export type Sample = z.ZodObject<{ project: z.ZodString; team: z.ZodOptional<z.ZodString> }>;
@@ -105,15 +113,12 @@ type TypePairs = [
   [Built.Auth, Declared.Auth],
   [Built.Changes, Declared.Changes],
   [Built.Choice, Declared.Choice],
-  [Built.Code, Declared.Code],
   [Built.CommandStep<StepInput, 'block'>, Declared.CommandStep<StepInput, 'block'>],
   [Built.Dir, Declared.Dir],
-  [Built.Fake, Declared.Fake],
   [Built.Field<Sample>, Declared.Field<Sample>],
   [Built.File, Declared.File],
   [Built.Files, Declared.Files],
   [Built.GlobalUse<Sample>, Declared.GlobalUse<Sample>],
-  [Built.InvokeOptions, Declared.InvokeOptions],
   [Built.Issue, Declared.Issue],
   [Built.Kind, Declared.Kind],
   [Built.Listing<unknown>, Declared.Listing<unknown>],
@@ -123,14 +128,12 @@ type TypePairs = [
   [Built.Remote<true>, Declared.Remote<true>],
   [Built.Remote<false>, Declared.Remote<false>],
   [Built.Request, Declared.Request],
-  [Built.Root, Declared.Root],
   [Built.Step, Declared.Step],
   [Built.Stored<Sample['shape'], StepInput>, Declared.Stored<Sample['shape'], StepInput>],
   [Built.Written, Declared.Written],
   [BuiltTest.Ran, DeclaredTest.Ran],
   [BuiltTest.Reply, DeclaredTest.Reply],
-  [BuiltTest.RunOptions, DeclaredTest.RunOptions],
-  [BuiltTest.Samples, DeclaredTest.Samples],
+  [BuiltTest.Exit, DeclaredTest.Exit],
 ];
 /** Each index whose built type is any or differs from its declaration in either direction. */
 export type UnfitTypes<P> = {

@@ -12,7 +12,10 @@
  * empty, and a seed of a root the tool does not have is refused before a probe (decision 104). Each fake answers on a local port, and the
  * variable of its remote's address points the program there. ADX_FAKES_ONLY, a fresh token, closes
  * the program's network to the origins ADX_FAKE_ORIGINS names, those of the fakes, so a remote
- * without a fake reaches no server, not even one on the machine itself (decision 86). The roots
+ * without a fake reaches no server, not even one on the machine itself (decision 86). The fake
+ * of a program reaches the tool with no variable of its own: every origin the kit serves answers
+ * the kit's own route for it, before the routes of the fake of a remote, and with fakes of
+ * programs alone the kit serves one origin for them (decision 106). The roots
  * come from `tool schema`, which the caller reads once in a bare session.
  *
  * The kit sets PATH, HOME, TMPDIR, the two variables above, the variable of each root and the
@@ -21,12 +24,13 @@
  * @example const caller = await programCaller(t, ['node', 'bin/tracker.ts'], samples);
  */
 import { $try } from '@honeyglass/utils/ts';
-import { nameIssue, NOTHING_CHANGED, refusedWith, schemaFailed, urlNotAllowed, } from "../core/index.js";
-import { nonce, program, scratch, seeded, serve, snapshot } from "../node/index.js";
-import { FAKE_ORIGINS, FAKES_ONLY, fakeAnswer, heard, urlVariableOf } from "../remote/index.js";
+import { FAKE_ORIGINS, FAKES_ONLY, nameIssue, NOTHING_CHANGED, refusedWith, schemaFailed, urlNotAllowed, } from "../core/index.js";
+import { network, nonce, program, scratch, seeded, serve, snapshot } from "../node/index.js";
+import { servedBy } from "../program/index.js";
+import { fakeAnswer, heard, urlVariableOf } from "../remote/index.js";
 import { seedIssues } from "../tool/index.js";
 import { answerIn, Overview, resultOf } from "./answer.schema.js";
-import { changedIn, fakedBy } from "./caller.js";
+import { changedIn, fakedBy, fakedPrograms } from "./caller.js";
 /**
  * @param t - what closes the servers of the fakes when the check ends
  * @param words - the command line that starts the tool
@@ -36,23 +40,37 @@ import { changedIn, fakedBy } from "./caller.js";
  * seed of a root the program does not have
  */
 export async function programCaller(t, words, samples) {
-    const sent = [];
-    const fakes = (samples.fakes ?? []).map(made => ({ made, variable: variableOf(made) }));
+    const heardOf = { sent: [], ran: [] };
+    const all = samples.fakes ?? [];
+    const fakes = all
+        .filter(made => 'remote' in made)
+        .map(made => ({ made, variable: variableOf(made) }));
+    const programs = all.filter(made => 'program' in made);
+    // The kit's own route answers on every origin, before the routes of the fake served there.
+    const ownRoute = servedBy(programs, run => heardOf.ran.push(run), network.encode);
     // One server after another, each closed when the test ends, so none is left listening.
     const addresses = [];
+    const origins = [];
     for (const { made, variable } of fakes) {
-        const recorded = heard(made, route => sent.push(route));
-        const server = await serve((method, path) => fakeAnswer(recorded, method, path));
+        const recorded = heard(made, route => heardOf.sent.push(route));
+        const server = await serve(async (method, path, body) => ownRoute(method, path, body) ?? fakeAnswer(recorded, method, path));
         t.after(server.close);
         addresses.push([variable, server.url]);
+        origins.push(server.url);
+    }
+    // With fakes of programs alone, one origin serves them.
+    if (programs.length > 0 && fakes.length === 0) {
+        const server = await serve(async (method, path, body) => ownRoute(method, path, body) ?? NO_ROUTE);
+        t.after(server.close);
+        origins.push(server.url);
     }
     const token = nonce();
     // a fake's server answers at the root of its origin, so its url is its origin
-    const origins = addresses.map(([, url]) => url).join(',');
-    const kit = { ...Object.fromEntries(addresses), [FAKES_ONLY]: token, [FAKE_ORIGINS]: origins };
+    const served = origins.join(',');
+    const kit = { ...Object.fromEntries(addresses), [FAKES_ONLY]: token, [FAKE_ORIGINS]: served };
     const env = { ...samples.env, ...kit };
     const bare = { words, env };
-    const roots = await rootsOf(bare, sent);
+    const roots = await rootsOf(bare, heardOf);
     const kitVariables = [...Object.keys(kit), ...roots.flatMap(({ variable }) => variable ?? [])];
     const [wrong, ...more] = [
         ...kitVariableIssues(samples.env ?? {}, kitVariables),
@@ -64,11 +82,18 @@ export async function programCaller(t, words, samples) {
     const run = { words, env, ...(samples.seed === undefined ? {} : { seed: samples.seed }) };
     return {
         faked: fakedBy(samples),
+        fakedPrograms: fakedPrograms(samples),
         closedBy: token,
-        session: work => inSession(run, roots, sent, work),
+        session: work => inSession(run, roots, heardOf, work),
         watched: 'the kit watches the scratch folder, which holds the home, temp and working folders of the program',
     };
 }
+/** What the origin of the fakes of programs answers any request that is none of the kit's own. */
+const NO_ROUTE = {
+    status: 404,
+    headers: { 'content-type': 'text/plain; charset=utf-8' },
+    body: { text: 'this origin serves the fakes of programs only\n' },
+};
 // The address of the remote is the one value of its fake the program reads, from its variable.
 // A public remote reads every address from a field, so it has none either. Every fake is
 // checked before the first server starts.
@@ -114,14 +139,14 @@ export function kitVariableIssues(env, more = []) {
         .map((variable) => schemaFailed.at('env', `${variable} is a variable the test kit sets itself`));
 }
 // Each root, with its variable when it has one.
-async function rootsOf(bare, sent) {
-    const called = await inSession(bare, [], sent, session => session.call({ argv: ['schema'] }));
+async function rootsOf(bare, heardOf) {
+    const called = await inSession(bare, [], heardOf, session => session.call({ argv: ['schema'] }));
     const overview = resultOf(answerIn(called.out).answer, Overview);
     return overview?.roots ?? [];
 }
 // A root's name and variable come from the program, which may be no tool of adx, and the name
 // builds a folder of the scratch, so each keeps to its form before the scratch is made.
-async function inSession(run, roots, sent, work) {
+async function inSession(run, roots, heardOf, work) {
     const moved = roots.flatMap(({ root, variable }) => variable === undefined ? [] : [{ root, variable }]);
     const [unnamed, ...more] = moved.flatMap(({ root, variable }) => [nameIssue('root', root), nameIssue('variable', variable)].filter(issue => issue !== undefined));
     if (unnamed !== undefined)
@@ -136,7 +161,8 @@ async function inSession(run, roots, sent, work) {
     const session = {
         call: async (asked) => {
             const before = snapshot(made.folder);
-            sent.length = 0;
+            heardOf.sent.length = 0;
+            heardOf.ran.length = 0;
             const ran = await program(run.words, {
                 argv: asked.argv,
                 cwd: made.cwd,
@@ -149,7 +175,8 @@ async function inSession(run, roots, sent, work) {
                 ...asked,
                 ...ran,
                 changed: changedIn(before, snapshot(made.folder)),
-                sent: [...sent],
+                sent: [...heardOf.sent],
+                ran: [...heardOf.ran],
             };
         },
     };

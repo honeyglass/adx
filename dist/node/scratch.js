@@ -16,6 +16,7 @@ import { join, resolve } from 'node:path';
 import { disk } from "./disk.js";
 import { hold } from "./held.js";
 import { network } from "./network.js";
+import { programs } from "./run.js";
 import { scope } from "./scope.js";
 /** @param cwd - the working directory the test names, kept after the call */
 export function scratch(cwd) {
@@ -28,7 +29,7 @@ export function scratch(cwd) {
     if (cwd === undefined)
         mkdirSync(work);
     const remove = hold(() => rmSync(made, { recursive: true, force: true }));
-    return { folder: made, home, tmp, cwd: work, disk, scope, network, remove };
+    return { folder: made, home, tmp, cwd: work, disk, scope, network, programs, remove };
 }
 /**
  * @param seed - the folder of files the tool should find

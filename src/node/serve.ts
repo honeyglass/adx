@@ -5,7 +5,9 @@
  * serve: starts the server on a free port, and answers its address and the way to close it.
  *
  * Each request is answered by the function the test kit gives, from its method and its path as
- * the request encodes it; the query and the body are no part of the route, as for a fake.
+ * the request encodes it; the query is no part of the route, as for a fake. The body is handed
+ * on as text, for the kit's own route (decision 106), and read up to BODY_BYTES: a longer one
+ * is cut there, so the kit's route reads no JSON in it and refuses it.
  *
  * @example const server = await serve((method, path) => fakeAnswer(made, method, path));
  */
@@ -14,8 +16,9 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { $try } from '@honeyglass/utils/ts';
 import type { Incoming } from '../core/index.ts';
+import { BODY_BYTES } from './limits.ts';
 
-type Answer = (method: string, path: string) => Promise<Incoming>;
+type Answer = (method: string, path: string, body: string) => Promise<Incoming>;
 
 /** @returns the address of the server, such as http://127.0.0.1:53211, and its close */
 export async function serve(answer: Answer) {
@@ -34,7 +37,9 @@ export async function serve(answer: Answer) {
 // Started with void, so it answers every error it did not expect itself, as a 500 for the call.
 async function respond(answer: Answer, request: IncomingMessage, response: ServerResponse) {
   const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
-  const { data, error } = await $try(() => answer(request.method ?? 'GET', path));
+  const { data, error } = await $try(async () =>
+    answer(request.method ?? 'GET', path, await bodyIn(request)),
+  );
   if (error !== null) {
     response.writeHead(500, { 'content-type': 'text/plain' });
     response.end(`the fake broke: ${error.message}`);
@@ -42,6 +47,18 @@ async function respond(answer: Answer, request: IncomingMessage, response: Serve
   }
   response.writeHead(data.status, data.headers);
   response.end(bodyOf(data.body));
+}
+
+// The body as text, read to its end and kept up to the limit.
+async function bodyIn(request: IncomingMessage) {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request) {
+    if (Buffer.isBuffer(chunk) === false || size >= BODY_BYTES) continue;
+    chunks.push(chunk.subarray(0, BODY_BYTES - size));
+    size += chunk.length;
+  }
+  return Buffer.concat(chunks).toString('utf8');
 }
 
 // A fake answers text, or the bytes a public remote reads; a body past a limit, or one in an
