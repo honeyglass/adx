@@ -90,10 +90,11 @@ test('only the variables of the call reach the program, and it runs in the folde
   const folder = readFileSync(where, 'utf8').trim();
   assert.match(folder, new RegExp(`^${TEMP}/adx-run-[A-Za-z0-9]+$`));
   assert.equal(existsSync(folder), false);
-  const names = [...readFileSync(vars, 'utf8').matchAll(/^export (\w+)/gm)].map(([, name]) => name);
-  // the shell exports its own PWD, and with it nothing of the process of the test
+  const names = [...readFileSync(vars, 'utf8').matchAll(/^(\w+)=/gm)].map(([, name]) => name);
+  // the shell exports its own PWD, bash its SHLVL and _ too, and with them nothing of the
+  // process of the test
   assert.deepEqual(
-    names.filter(name => ['PWD', 'OLDPWD', 'SHLVL', '_'].includes(name ?? '') === false),
+    names.filter(name => ['PWD', 'SHLVL', '_'].includes(name ?? '') === false),
     ['ONLY'],
   );
 });

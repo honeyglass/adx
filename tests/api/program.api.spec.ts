@@ -176,12 +176,14 @@ test('only the variables of env reach the program, and a place in a value is its
   assert.match(folder, new RegExp(`^${TEMP}/adx-run-[A-Za-z0-9]+$`));
   assert.equal(existsSync(folder), false);
   const given = Object.fromEntries(
-    [...readFileSync(vars, 'utf8').matchAll(/^export (\w+)="?(.*?)"?$/gm)].map(
-      ([, name, value]) => [name, value],
-    ),
+    [...readFileSync(vars, 'utf8').matchAll(/^(\w+)=(.*)$/gm)].map(([, name, value]) => [
+      name,
+      value,
+    ]),
   );
-  // the shell exports its own PWD and no more; nothing of the process of the test is there
-  const { PWD, OLDPWD, SHLVL, _, ...own } = given;
+  // the shell exports its own PWD and no more, bash its SHLVL and _ too; nothing of the process
+  // of the test is there
+  const { PWD, SHLVL, _, ...own } = given;
   assert.deepEqual(own, { ONLY: 'one', WORK: folder, FILE: `x=${folder}/a/b.txt` });
 });
 

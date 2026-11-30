@@ -10,10 +10,11 @@ case "$1" in
     if [ -n "$3" ]; then printf '%s\n' "$3" >&2; fi
     exit "$4"
     ;;
-  # leaves its folder and its exported variables in two files
+  # leaves its folder and its environment in two files; env prints NAME=value in every shell,
+  # where the quotes of export -p differ: bash writes "value", dash 'value'
   where)
     pwd >"$2"
-    export -p >"$3"
+    /usr/bin/env >"$3"
     ;;
   # says where a file of its folder lies, as an error names a path
   blame)
