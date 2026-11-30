@@ -6,6 +6,7 @@ import { maxHeaderSize } from 'node:http';
 import { createServer } from 'node:https';
 import { createServer as createNetServer } from 'node:net';
 import type { Socket } from 'node:net';
+import { createServer as createTlsServer } from 'node:tls';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -574,11 +575,13 @@ test('over https the bound counts the bytes the TLS socket hands the parser, fra
     ...['-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert],
   ]);
   assert.equal(made.status, 0, 'openssl made no certificate');
-  // each write is a chunk of one byte, six bytes with its framing
-  const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
-    res.writeHead(200);
-    for (let i = 0; i < Number((req.url ?? '/0').slice(1)); i += 1) res.write('z');
-    res.end();
+  // each byte by hand in a chunk of its own, six bytes with its framing: since 24.22 Node's own
+  // server joins the writes of one tick into one chunk
+  const server = createTlsServer({ key: readFileSync(key), cert: readFileSync(cert) }, socket => {
+    socket.once('data', (asked: Buffer) => {
+      const count = Number(/^GET \/(\d+) /.exec(asked.toString())?.[1]);
+      socket.end(`${CHUNKED}${'1\r\nz\r\n'.repeat(count)}0\r\n\r\n`);
+    });
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -603,7 +606,7 @@ console.log(JSON.stringify('body' in answer ? Object.keys(answer.body) : answer)
     await once(child, 'close');
     return out.trim();
   };
-  // 4,000 bytes take about 24,100 off the socket, under the bound; 5,000 take 30,100, past it,
+  // 4,000 bytes take 24,071 off the socket, under the bound; 5,000 take 30,071, past it,
   // though the body is half of `bytes`
   assert.equal(await answered(4_000), '["bytes"]');
   assert.equal(await answered(5_000), '["tooLarge"]');
