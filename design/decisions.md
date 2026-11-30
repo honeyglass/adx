@@ -999,6 +999,12 @@ rule depends on is required by the types and refused with `DECLARATION` at load.
       on a public one, is `DECLARATION`, and nothing is sent. A try whose seconds ran out before
       a hop names only the first address, since no request went to the next one. `reply` writes
       each header name in lower case, as the network does.
+    - Every remote reads an answer with no encoding, `identity`, gzip (also `x-gzip`), deflate
+      or br, its name in any case (RFC 9110 section 8.4.1); any other `content-encoding`, a list
+      too, is `REMOTE_REFUSED` at the headers, before any byte of the body, its name quoted as
+      100 quotes the server, and is not tried again (the coordinator, 2026-11-30).
+    - Every request of every remote sends `user-agent: <name>/<version>` of the tool, the product
+      form of RFC 9110 section 10.1.5; nothing to declare (the coordinator, 2026-11-30).
     - A fake of such a remote has routes by the whole address,
       `fake(web, { 'GET https://jobs.example.com/1': 'text' })`: a string answers as text, bytes
       as bytes. `reply` takes the headers of its answer as a third argument, so a fake can lead

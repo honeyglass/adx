@@ -10,7 +10,9 @@
  * can set per call, so each request goes through an agent of adx that knows no proxy, and checks
  * every certificate whatever the environment says. It asks for gzip, deflate and br, and reads
  * them decoded, as fetch did: a name in any case, x-gzip as gzip, deflate with or without the
- * zlib header, and an encoded answer with no body as empty. A send is
+ * zlib header, and an encoded answer with no body as empty. Any other encoding is answered at the
+ * headers, its body unread: those bytes would not be the answer. A request names the tool in
+ * `user-agent`, which the request brings. A send is
  * cold: each subscription sends once, and an unsubscribe before the whole answer came aborts the
  * request. The timeout covers the answer too and aborts it the same
  * way, and the body is read up to the limit of the request and no further, counted as it comes
@@ -37,6 +39,15 @@ import { isPublic, NoPublicAddress, publicLookup, resolveAll } from "./public.js
  */
 const HTTP = new HttpAgent();
 const HTTPS = new HttpsAgent({ rejectUnauthorized: true });
+/** No encoding: the body as it came; `identity` names none (RFC 9110 section 8.4.1). */
+const AS_IT_CAME = new Set(['', 'identity']);
+/**
+ * An answer that holds no content, whatever its encoding says: a definition, RFC 9110 sections
+ * 15.3.5 (204) and 15.4.5 (304), and a length of 0 (8.6).
+ */
+const holdsNothing = (response) => response.statusCode === 204 ||
+    response.statusCode === 304 ||
+    response.headers['content-length'] === '0';
 /** The encodings adx asks for, as fetch did. */
 const ASKED = 'gzip, deflate, br';
 /**
@@ -112,10 +123,16 @@ async function answerOf(response, limit) {
 }
 // Both counts hold the limit: the bytes off the network, since a decoder can take any number of
 // them and give none, and the decoded ones, since a small answer can unpack without end. An
-// encoding adx did not ask for is read as it came.
+// encoding outside the allow-list, a list of several too, is answered before any byte is read,
+// unless the answer can hold none.
 async function bodyOf(response, limit) {
-    const name = `${response.headers['content-encoding'] ?? ''}`.trim().toLowerCase();
+    const written = `${response.headers['content-encoding'] ?? ''}`;
+    const name = written.trim().toLowerCase();
     const decoder = DECODERS.get(name);
+    // nothing reads the body, and the teardown of the request destroys it
+    if (decoder === undefined && AS_IT_CAME.has(name) === false) {
+        return holdsNothing(response) ? { bytes: new Uint8Array() } : { encoding: written };
+    }
     const raw = rawCounter(limit);
     // pipeline destroys every stream with an error of one, so the loop below throws it
     const body = decoder === undefined

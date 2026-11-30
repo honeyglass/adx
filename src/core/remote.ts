@@ -100,11 +100,15 @@ export type Outgoing = {
   readonly public: boolean;
 };
 
-/** The body: its bytes as the network read them, a text a fake gave, or past the limit. */
+/**
+ * The body: its bytes as the network read them, a text a fake gave, past the limit, or unread,
+ * in an encoding adx does not read, named as the server wrote it.
+ */
 export type Incoming = {
   readonly status: number;
   readonly headers: Readonly<Record<string, string>>;
-  readonly body: { bytes: Uint8Array } | { text: string } | { tooLarge: true };
+  readonly body:
+    { bytes: Uint8Array } | { text: string } | { tooLarge: true } | { encoding: string };
 };
 
 /** Any error the network raised before a whole answer came, kept whole as it was raised. */

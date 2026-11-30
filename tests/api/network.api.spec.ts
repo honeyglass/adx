@@ -123,6 +123,47 @@ test('deflate without the zlib header is read as raw deflate, and its decoded by
   assert.deepEqual(bodyIn(large), { tooLarge: true });
 });
 
+test('an encoding adx does not read is answered at the headers, before any byte of the body', async t => {
+  const url = await listen(t, (request, response) => {
+    const encoding = decodeURIComponent((request.url ?? '').slice(1));
+    // the headers alone: a read of the body would wait for the timeout
+    response.writeHead(200, { 'content-encoding': encoding });
+    response.flushHeaders();
+  });
+  // one adx never reads, and lists, which adx never decodes, in a second case
+  for (const encoding of ['zstd', 'Zstd', 'gzip, gzip', 'gzip, zstd', 'compress']) {
+    const started = Date.now();
+    const answer = await lastValueFrom(network.send(request(`${url}/${encoding}`, 2_000, 100)));
+    assert.deepEqual(bodyIn(answer), { encoding }, encoding);
+    assert.ok(Date.now() - started < 1_000, encoding);
+  }
+});
+
+test('no encoding, an empty one and identity read the body as it came', async t => {
+  const url = await listen(t, (request, response) => {
+    const encoding = decodeURIComponent((request.url ?? '').slice(1));
+    response.writeHead(200, encoding === 'none' ? {} : { 'content-encoding': encoding });
+    response.end('{"a":1}');
+  });
+  for (const encoding of ['none', ' ', 'identity', 'IDENTITY']) {
+    const answer = await lastValueFrom(network.send(request(`${url}/${encoding}`, 1_000, 100)));
+    assert.deepEqual(bodyIn(answer), { bytes: Buffer.from('{"a":1}') }, encoding);
+  }
+});
+
+test('an answer that can hold no body is empty, whatever its encoding', async t => {
+  const url = await listen(t, (request, response) => {
+    if (request.url === '/none') response.writeHead(204, { 'content-encoding': 'zstd' });
+    else if (request.url === '/same') response.writeHead(304, { 'content-encoding': 'zstd' });
+    else response.writeHead(200, { 'content-encoding': 'zstd', 'content-length': '0' });
+    response.end();
+  });
+  for (const path of ['/none', '/same', '/empty']) {
+    const answer = await lastValueFrom(network.send(request(`${url}${path}`, 1_000, 100)));
+    assert.deepEqual(bodyIn(answer), { bytes: new Uint8Array() }, path);
+  }
+});
+
 test('a certificate is checked even when NODE_TLS_REJECT_UNAUTHORIZED turns it off', async t => {
   const folder = mkdtempSync(join(tmpdir(), 'adx-tls-'));
   t.after(() => rmSync(folder, { recursive: true, force: true }));

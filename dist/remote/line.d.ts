@@ -18,12 +18,14 @@ type Sent = {
     label: string;
     outcome: 'answered' | 'refused' | 'unanswered';
 };
+type Named = {
+    name: string;
+    version: string;
+    remotes: readonly Remote[];
+};
 export declare class Line {
     #private;
-    constructor(tool: {
-        name: string;
-        remotes: readonly Remote[];
-    }, around: Surroundings, fields: readonly string[]);
+    constructor(tool: Named, around: Surroundings, fields: readonly string[]);
     run<T>(work: () => Promise<T>): Promise<T>;
     /**
      * @param remote - the remote that sends

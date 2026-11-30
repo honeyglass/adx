@@ -1077,6 +1077,8 @@ Mit dem Label, das du `act.send` gegeben hast, "the new ticket", benennt `state`
 
 **Grenzen.** Jeder Remote nimmt `seconds`, die längste Dauer eines Versuchs einer Anfrage mit seiner Antwort, und `bytes`, die größte Antwort, die adx liest, gezählt, wie sie aus dem Netz kommt, und entpackt. Jede ist eine ganze Zahl bis zu adx' eigenem Wert, 30 Sekunden und 16 MiB, der gilt, wenn du sie weglässt. Du kannst eine Grenze nur senken: eine höhere, oder eine, die keine ganze Zahl ab 1 ist, ist beim Start ein `DECLARATION`-Fehler.
 
+**Was eine Anfrage sendet und liest.** Jede Anfrage jedes Remotes sendet `user-agent: <name>/<version>` deines Tools, etwa `user-agent: tracker/1.2.0`, denn viele Server lehnen eine Anfrage ohne ab. adx liest eine Antwort ohne Kodierung, mit `identity`, gzip, deflate oder br, den Namen in jeder Schreibweise. Jede andere Kodierung, auch eine Liste mehrerer, ist `REMOTE_REFUSED`, bevor adx den Body liest: Die Bytes wären nicht die Antwort.
+
 **Das offene Web lesen.** Manche Tools lesen eine Seite, die die Person nennt, etwa eine Stellenanzeige an beliebiger Adresse. Ein Remote mit `public: true` an Stelle von `url` steht für das offene Web. orikos `read` lädt seine Anzeige über einen, in `read/sources.ts`:
 
 ```ts

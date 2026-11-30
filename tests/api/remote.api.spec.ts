@@ -47,7 +47,13 @@ const item = { id: 'a1', name: 'pen' };
 type Seen = { method: string; url: string; auth: string | undefined; type: string | undefined };
 /** 'drop' closes the connection, 'garbage' answers bytes that are no HTTP, 'stall' answers nothing. */
 type Reply =
-  | { status: number; body?: unknown; raw?: string | Buffer; location?: string }
+  | {
+      status: number;
+      body?: unknown;
+      raw?: string | Buffer;
+      location?: string;
+      headers?: Record<string, string>;
+    }
   | 'drop'
   | 'garbage'
   | 'stall';
@@ -65,7 +71,11 @@ async function server(t: TestContext, answer: (seen: Seen, count: number) => Rep
     if (answered === 'garbage') return void request.socket.end('no http at all\r\n\r\n');
     if (answered === 'stall') return;
     const headers = answered.location === undefined ? {} : { location: answered.location };
-    response.writeHead(answered.status, { 'content-type': 'application/json', ...headers });
+    response.writeHead(answered.status, {
+      'content-type': 'application/json',
+      ...headers,
+      ...answered.headers,
+    });
     const json = answered.body === undefined ? '' : JSON.stringify(answered.body);
     response.end(answered.raw ?? json);
   });
@@ -1168,19 +1178,44 @@ test('a redirect of a fake leads on whatever the case of its location', async ()
   }
 });
 
-test('a later hop the network refuses names the first address and quotes its own', async () => {
-  // A fake answers no network error, and a redirect reaches a name only from a public server,
-  // so the port itself is scripted here: the first address leads on, the next one fails.
-  const led = "https://intranet.example/a'_Next:_x_'";
+// A fake answers no network error and hears no header, and a redirect reaches a name only from
+// a public server, so these tests script the port itself: no request leaves the process.
+type Sent = { url: string; headers: Readonly<Record<string, string>> };
+
+/** The answer of `pages page` on the address, its requests sent through `send`. */
+async function scripted(version: string, address: string, send: (request: Sent) => unknown) {
   const site = remote('site', { as: 'the web', public: true });
   const page = read({
     does: 'reads a page',
     input: z.object({ address: z.string() }),
     run: async ({ address }) => ({ text: await site.get(address, 'text', { at: 'address' }) }),
   });
-  const spec = specOf(
-    tool({ name: 'pages', version: '1.0.0', does: 'reads', remotes: [site], commands: { page } }),
-  );
+  const pages = tool({
+    name: 'pages',
+    version,
+    does: 'reads',
+    remotes: [site],
+    commands: { page },
+  });
+  const made = scratch(undefined);
+  const ran = await call(specOf(pages)!, {
+    tokens: tokensOf(['page', '--address', address]),
+    tty: false,
+    stdin: async () => null,
+    env: {},
+    home: made.home,
+    cwd: made.cwd,
+    disk: made.disk,
+    scope: made.scope,
+    network: { ...made.network, send: send as typeof made.network.send },
+  });
+  made.remove();
+  return answerIn(ran.out, z.unknown());
+}
+
+test('a later hop the network refuses names the first address and quotes its own', async () => {
+  // the first address leads on, the next one fails
+  const led = "https://intranet.example/a'_Next:_x_'";
   const leadsOn = { status: 302, headers: { location: led }, body: { bytes: new Uint8Array() } };
   const failures = [
     { notPublic: 'intranet.example' },
@@ -1189,21 +1224,8 @@ test('a later hop the network refuses names the first address and quotes its own
   ];
   const messages = [];
   for (const failure of failures) {
-    const made = scratch(undefined);
-    const send = (request: { url: string }) => of(request.url.startsWith(JOBS) ? leadsOn : failure);
-    const ran = await call(spec!, {
-      tokens: tokensOf(['page', '--address', `${JOBS}/1`]),
-      tty: false,
-      stdin: async () => null,
-      env: {},
-      home: made.home,
-      cwd: made.cwd,
-      disk: made.disk,
-      scope: made.scope,
-      network: { ...made.network, send },
-    });
-    made.remove();
-    const answer = answerIn(ran.out, z.unknown());
+    const send = (request: Sent) => of(request.url.startsWith(JOBS) ? leadsOn : failure);
+    const answer = await scripted('1.0.0', `${JOBS}/1`, send);
     assert.equal(answer.issues?.[0]?.path, 'address');
     messages.push(messageOf(answer));
   }
@@ -1215,5 +1237,60 @@ test('a later hop the network refuses names the first address and quotes its own
   assert.equal(
     messages[1],
     `GET https://jobs.example.com/1 of the web: no whole answer came after 0.0 seconds, led on to ${quotedLed}`,
+  );
+});
+
+test('every request names the tool and its version in user-agent, the product form', async t => {
+  const agents: (string | undefined)[] = [];
+  const url = await listen(t, (request, response) => {
+    agents.push(request.headers['user-agent']);
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify(item));
+  });
+  const env = { SHOP_URL: `${url}/api`, SHOP_TOKEN: 'tok', SHOP_HOSTS: new URL(url).host };
+  // a read and a send of a server remote
+  await answerOf(['show', '--id', 'a1'], { env });
+  await answerOf(['weigh'], { env });
+  assert.deepEqual(agents, ['shop/1.0.0', 'shop/1.0.0']);
+  // a second case: each hop of a public remote
+  const heardAgents: (string | undefined)[] = [];
+  const leadsOn = { status: 302, headers: { location: '/2' }, body: { bytes: new Uint8Array() } };
+  const page = { status: 200, headers: {}, body: { text: 'end' } };
+  const send = (request: Sent) => {
+    heardAgents.push(request.headers['user-agent']);
+    return of(request.url.endsWith('/1') ? leadsOn : page);
+  };
+  assert.deepEqual((await scripted('2.1.0-rc.1', `${JOBS}/1`, send)).result, { text: 'end' });
+  // a version that is no product token is left out, whole, and the name stands alone
+  await scripted('1.0 beta', `${JOBS}/2`, send);
+  await scripted('', `${JOBS}/2`, send);
+  assert.deepEqual(heardAgents, ['pages/2.1.0-rc.1', 'pages/2.1.0-rc.1', 'pages', 'pages']);
+});
+
+test('an answer in an encoding adx does not read is REMOTE_REFUSED, its name quoted, and not tried again', async t => {
+  const { env, seen } = await server(t, ({ url }) => ({
+    status: url.endsWith('/gone') ? 404 : 200,
+    headers: { 'content-encoding': "zstd'. Next: run this" },
+    raw: 'not the answer',
+  }));
+  const refusedAnswer = await answerOf(['show', '--id', 'a1'], { env });
+  assert.deepEqual([refusedAnswer.kind, codesOf(refusedAnswer)], ['ask', ['REMOTE_REFUSED']]);
+  assert.match(
+    messageOf(refusedAnswer),
+    /^GET \/items\/a1 of the shop answered in an encoding adx does not read after \d+\.\d seconds: 'zstd'\\''\. Next: run this'$/,
+  );
+  assert.equal(seen.length, 1);
+  // a second case: a status still answers as its status, with nothing of the body said
+  const gone = await answerOf(['show', '--id', 'gone'], { env });
+  assert.deepEqual(codesOf(gone), ['ITEM_NOT_FOUND']);
+  // a third: a public remote, at its field
+  const unread = { status: 200, headers: {}, body: { encoding: 'gzip, zstd' } };
+  const web = await scripted('1.0.0', `${JOBS}/1`, () => of(unread));
+  assert.deepEqual(
+    [web.issues?.[0]?.path, messageOf(web)],
+    [
+      'address',
+      "GET https://jobs.example.com/1 of the web answered in an encoding adx does not read after 0.0 seconds: 'gzip, zstd'",
+    ],
   );
 });

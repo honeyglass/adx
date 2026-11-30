@@ -35,12 +35,15 @@ const OUTCOMES = [
 export class Line {
     #tool;
     #around;
+    /** The `user-agent` header of every request. */
+    #agent;
     /** The top fields of the command that runs, where a read of a public remote may stand. */
     #fields;
     #sent = [];
     constructor(tool, around, fields) {
         this.#tool = tool;
         this.#around = around;
+        this.#agent = agentOf(tool);
         this.#fields = fields;
     }
     run(work) {
@@ -64,6 +67,7 @@ export class Line {
         const given = tokenOf(server, env);
         const token = given === undefined || (env[FAKES_ONLY] ?? '') === '' ? given : KIT_TOKEN;
         const headers = {
+            'user-agent': this.#agent,
             accept: 'application/json',
             ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
             ...(more.body === undefined ? {} : { 'content-type': 'application/json' }),
@@ -104,7 +108,7 @@ export class Line {
         const outgoing = {
             url,
             method: 'GET',
-            headers: { accept: '*/*' },
+            headers: { 'user-agent': this.#agent, accept: '*/*' },
             timeout,
             limit: server.bytes,
             public: true,
@@ -157,7 +161,7 @@ export class Line {
             return this.#around.network.send(target.outgoing);
         return defer(async () => {
             const answer = await fakeAnswer(fake, target.outgoing.method, target.rel);
-            if ('tooLarge' in answer.body)
+            if ('tooLarge' in answer.body || 'encoding' in answer.body)
                 return answer;
             const large = this.bytes(answer.body).length > target.outgoing.limit;
             return large ? { ...answer, body: { tooLarge: true } } : answer;
@@ -240,6 +244,15 @@ export class Line {
         return this.#around.fakes?.find(fake => fake.remote === remote);
     }
 }
+/**
+ * A product token of RFC 9110 section 5.6.2, the form section 10.1.5 gives `user-agent`: a
+ * property, since a header that holds anything else breaks the request or reads as another.
+ */
+const PRODUCT_TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+// The tool's name and version, as `tool()` declares them. The start checks refuse a name outside
+// its form (decision 90), which allows only signs of a token; a version that is no token is left
+// out, not cut, so the header stays true.
+const agentOf = ({ name, version }) => PRODUCT_TOKEN.test(version) ? `${name}/${version}` : name;
 /** @throws a bug refusal, DECLARATION, for a remote used while no call of its tool runs */
 export function lineNow() {
     const line = valueOf(Line);

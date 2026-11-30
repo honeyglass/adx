@@ -378,12 +378,14 @@ export function envUrl(variable: string, fallback: string, hosts?: readonly stri
  * `seconds`: the longest one try of a request takes, its answer and, for a public remote, its
  * redirects included. `bytes`: the largest answer adx reads, counted as it comes off the network
  * and once decoded. Each is a whole number up to adx's own, 30 seconds and 16 MiB, which holds
- * when it is left out; a higher one is `DECLARATION`.
+ * when it is left out; a higher one is `DECLARATION`. An answer in an encoding adx does not read,
+ * neither none, `identity`, gzip, deflate nor br, is `REMOTE_REFUSED`.
  */
 type Limits = { seconds?: number; bytes?: number };
 /**
  * A remote under its key, which `schema` and messages to the author name, and `as`, the words a
- * message to the caller names it by, such as "GET /tickets/7 of the tracker".
+ * message to the caller names it by, such as "GET /tickets/7 of the tracker". Every request of
+ * every remote sends `user-agent: <name>/<version>` of the tool.
  */
 export function remote(
   name: string,

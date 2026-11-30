@@ -1077,6 +1077,8 @@ The label you gave `act.send`, "the new ticket", is how `state` names the reques
 
 **Limits.** Every remote takes `seconds`, the longest one try of a request may take with its answer, and `bytes`, the largest answer adx reads, counted as it comes off the network and once decoded. Each is a whole number up to adx's own, 30 seconds and 16 MiB, which holds when you leave it out. You can only lower a limit: a higher one, or one that is no whole number from 1, is a `DECLARATION` error at the start.
 
+**What a request sends and reads.** Every request of every remote sends `user-agent: <name>/<version>` of your tool, such as `user-agent: tracker/1.2.0`, since many servers refuse a request without one. adx reads an answer with no encoding, `identity`, gzip, deflate or br, the name in any case. Any other encoding, a list of several too, is `REMOTE_REFUSED` before adx reads the body: the bytes would not be the answer.
+
 **Reading the open web.** Some tools read a page the person names, such as a job posting at any address. A remote with `public: true` in place of `url` stands for the open web. oriko's `read` loads its posting through one, in `read/sources.ts`:
 
 ```ts

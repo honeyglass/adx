@@ -156,6 +156,8 @@ export async function fetched(remote, address, answer, options) {
         const message = `${target.what} answered more than ${reading.bytes} bytes${after}`;
         throw refused(place(remoteRefused.issue(message)));
     }
+    if ('encoding' in body)
+        throw refused(place(encodingIssue(target.what, after, body.encoding)));
     if (asked.answer === 'bytes')
         return line.bytes(body);
     const text = line.text(body);
@@ -240,6 +242,8 @@ function checked(line, { body }, answer, target, ms) {
     const after = secondsPart(ms);
     if ('tooLarge' in body)
         throw refused(remoteRefused.issue(`${what} answered too much${after}`));
+    if ('encoding' in body)
+        throw refused(encodingIssue(what, after, body.encoding));
     const text = line.text(body);
     if (text === undefined) {
         throw refused(remoteRefused.issue(`${what} answered no UTF-8 text${after}`));
@@ -259,11 +263,13 @@ function checked(line, { body }, answer, target, ms) {
     const message = `${what} answered what its schema does not take${after}: ${problems}${said}`;
     throw refused(remoteRefused.issue(message), parsed.error);
 }
-// The status and the seconds first, then what the server said, which a body past the limit or
-// of no UTF-8 does not give.
+// The same request gets the same encoding, so it is not tried again; its name is the server's.
+const encodingIssue = (what, after, encoding) => remoteRefused.issue(`${what} answered in an encoding adx does not read${after}: ${quoted(encoding)}`);
+// The status and the seconds first, then what the server said, which a body past the limit, in
+// an encoding adx does not read or of no UTF-8 does not give.
 function statusIssue(line, incoming, target, ms) {
     const { body } = incoming;
-    const text = 'tooLarge' in body ? undefined : line.text(body);
+    const text = 'tooLarge' in body || 'encoding' in body ? undefined : line.text(body);
     const said = text === undefined ? '' : saidPart(text, target.secrets);
     return issueOf(incoming, target.what, `${afterPart(target, ms)}${said}`);
 }
