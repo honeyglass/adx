@@ -26,7 +26,7 @@
  *
  * @example const answer = await lastValueFrom(network.send({ url, method: 'GET', headers, timeout, limit }));
  */
-import { Agent as HttpAgent, request as httpRequest } from 'node:http';
+import { Agent as HttpAgent, request as httpRequest, maxHeaderSize } from 'node:http';
 import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
 import { Duplex, pipeline, Readable, Transform } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate, createInflateRaw } from 'node:zlib';
@@ -102,8 +102,26 @@ function send(request, resolve) {
             ...(request.public ? { lookup: publicLookup(resolve) } : {}),
         };
         const call = https ? httpsRequest : httpRequest;
-        const sent = call(url, options, response => void answerTo(subscriber, response, request.limit));
-        sent.on('error', error => subscriber.error(error));
+        let answered;
+        const sent = call(url, options, response => {
+            answered = response;
+            void answerTo(subscriber, response, request.limit);
+        });
+        // Before the answer came the request fails, unreached; after, its body ends past the limit.
+        sent.on('socket', socket => {
+            const start = socket.bytesRead;
+            socket.on('data', () => {
+                if (socket.bytesRead - start > request.limit + maxHeaderSize) {
+                    (answered ?? sent).destroy(new PastLimit());
+                }
+            });
+        });
+        // after the answer came, the end past the limit reaches the subscriber through the body
+        sent.on('error', error => {
+            if (error instanceof PastLimit && answered !== undefined)
+                return;
+            subscriber.error(error);
+        });
         sent.end(request.body);
         return () => sent.destroy();
     });
@@ -121,23 +139,26 @@ async function answerOf(response, limit) {
     const headers = Object.fromEntries(Object.entries(response.headers).flatMap(([name, value]) => value === undefined ? [] : [[name, Array.isArray(value) ? value.join(', ') : value]]));
     return { status: response.statusCode ?? 0, headers, body: await bodyOf(response, limit) };
 }
-// Both counts hold the limit: the bytes off the network, since a decoder can take any number of
-// them and give none, and the decoded ones, since a small answer can unpack without end. An
-// encoding outside the allow-list, a list of several too, is answered before any byte is read,
-// unless the answer can hold none.
+// Two counts hold the limit. Every byte the socket reads counts from the start of the request,
+// since the parser takes any number of them and gives few: the head, a run of 1xx answers, the
+// chunk framing with its extensions, the trailers, and a body a decoder takes and gives none.
+// Its bound is `bytes` plus the head Node bounds itself (http.maxHeaderSize), so a small limit
+// still fits a head. The decoded bytes count against `bytes` alone, since a small answer can
+// unpack without end. An encoding outside the allow-list, a list of several too, is answered
+// before any byte of the body is read, unless the answer can hold none.
 async function bodyOf(response, limit) {
+    // Node strips the spaces and tabs RFC 9110 allows around a value; no other sign is taken off
     const written = `${response.headers['content-encoding'] ?? ''}`;
-    const name = written.trim().toLowerCase();
+    const name = written.toLowerCase();
     const decoder = DECODERS.get(name);
     // nothing reads the body, and the teardown of the request destroys it
     if (decoder === undefined && AS_IT_CAME.has(name) === false) {
         return holdsNothing(response) ? { bytes: new Uint8Array() } : { encoding: written };
     }
-    const raw = rawCounter(limit);
-    // pipeline destroys every stream with an error of one, so the loop below throws it
+    // pipeline destroys every stream with an error of one, so the loop below throws it, PastLimit too
     const body = decoder === undefined
-        ? pipeline(response, raw, () => { })
-        : pipeline(response, raw, Duplex.from(decodedBy(decoder)), () => { });
+        ? response
+        : pipeline(response, Duplex.from(decodedBy(decoder)), () => { });
     const read = await $try(() => decodedIn(body, limit));
     if (read.error instanceof PastLimit)
         return { tooLarge: true };
@@ -145,21 +166,12 @@ async function bodyOf(response, limit) {
         throw read.error;
     return read.data;
 }
-/** The error of the raw count, which ends the pipeline, so nothing more is read. */
+/** The error of the count of the socket, which ends the request, so nothing more is read. */
 class PastLimit extends Error {
     constructor() {
         super('the answer is past the limit of the request');
         this.name = 'PastLimit';
     }
-}
-function rawCounter(limit) {
-    let length = 0;
-    return new Transform({
-        transform(chunk, _, next) {
-            length += chunk.length;
-            next(length > limit ? new PastLimit() : null, chunk);
-        },
-    });
 }
 // No decoder runs on a body with no bytes, such as a 204 or the answer to a HEAD: it would read
 // them as a cut stream. Two bytes are enough to tell zlib from raw deflate.
@@ -171,7 +183,9 @@ const decodedBy = (decoderOf) => async function* (source) {
     yield* pipeline(Readable.from(after(head, chunks)), decoderOf(head), () => { });
 };
 // RFC 1950: compression method 8 in the low bits of the first byte, and the first two bytes, read
-// as one number, a multiple of 31. Raw deflate starts with a block header, which never fits both.
+// as one number, a multiple of 31. A raw stream fits both only when it opens with a stored block
+// that is not the last and sets padding bits, which RFC 1951 section 3.2.4 ignores, such as 0x78
+// 0x01; encoders write those bits as zero, and such a stream would be read as zlib and fail.
 const isZlib = (head) => head.length >= 2 && (head.readUInt8(0) & 0x0f) === 8 && head.readUInt16BE(0) % 31 === 0;
 async function headOf(chunks, length) {
     const taken = [];

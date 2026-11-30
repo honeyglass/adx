@@ -1,16 +1,25 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { maxHeaderSize } from 'node:http';
 import { createServer } from 'node:https';
+import { createServer as createNetServer } from 'node:net';
+import type { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import type { TestContext } from 'node:test';
 import { brotliCompressSync, deflateRawSync, deflateSync, gzipSync } from 'node:zlib';
 import { lastValueFrom } from 'rxjs';
+import { z } from 'zod';
+import { read, remote, tool } from '@honeyglass/adx';
 import { network } from '@honeyglass/adx/node';
+import { scratch, tokensOf } from '../../dist/node/index.js';
 import { networkWith } from '../../dist/node/network.js';
 import { NoPublicAddress, publicLookup } from '../../dist/node/public.js';
+import { call, specOf } from '../../dist/tool/index.js';
+import { answerIn } from '../utils/answer.ts';
 import { listen } from '../utils/server.ts';
 
 const request = (url: string, timeout: number, limit: number) => ({
@@ -121,6 +130,84 @@ test('deflate without the zlib header is read as raw deflate, and its decoded by
   // a second case: ten thousand bytes once decoded, far fewer as sent
   const large = await lastValueFrom(network.send(request(`${url}/large`, 1_000, 100)));
   assert.deepEqual(bodyIn(large), { tooLarge: true });
+});
+
+test('zlib and raw deflate are told apart by both halves of the zlib header', async t => {
+  // a raw stream that opens with an empty stored block: a multiple of 31, but no method 8; and
+  // one whose stored block sets padding bits: method 8, but no multiple of 31
+  const streams = new Map([
+    ['/empty', Buffer.from([0, 0, 0, 0xff, 0xff, 1, 3, 0, 0xfc, 0xff, 0x61, 0x62, 0x63])],
+    ['/padded', Buffer.from([0x08, 3, 0, 0xfc, 0xff, 0x61, 0x62, 0x63, 1, 0, 0, 0xff, 0xff])],
+  ]);
+  const url = await listen(t, (request, response) => {
+    response.writeHead(200, { 'content-encoding': 'deflate' });
+    response.end(streams.get(request.url ?? ''));
+  });
+  for (const path of streams.keys()) {
+    const answer = await lastValueFrom(network.send(request(`${url}${path}`, 1_000, 100)));
+    assert.deepEqual(bodyIn(answer), { bytes: Buffer.from('abc') }, path);
+  }
+});
+
+test('the head of a deflate body is read across chunks, when its first chunk is one byte', async t => {
+  const url = await listen(t, (_, response) => {
+    const zlib = deflateSync(Buffer.from('{"a":1}'));
+    response.writeHead(200, { 'content-encoding': 'deflate' });
+    response.write(zlib.subarray(0, 1));
+    setTimeout(() => response.end(zlib.subarray(1)), 50);
+  });
+  const answer = await lastValueFrom(network.send(request(url, 1_000, 100)));
+  assert.deepEqual(bodyIn(answer), { bytes: Buffer.from('{"a":1}') });
+});
+
+test('an encoding name with signs around it other than spaces is outside the allow-list', async t => {
+  // Node takes off the spaces and tabs around a value; a no-break space is part of the name
+  const url = await listen(t, (_, response) => {
+    response.writeHead(200, { 'content-encoding': '\u00a0gzip\u00a0' });
+    response.end(gzipSync(Buffer.from('{"a":1}')));
+  });
+  const answer = await lastValueFrom(network.send(request(url, 1_000, 100)));
+  assert.deepEqual(bodyIn(answer), { encoding: '\u00a0gzip\u00a0' });
+});
+
+test('a read whose name has no public address is not tried again: the lookup is asked once', async () => {
+  const asked: string[] = [];
+  const local = networkWith(async host => {
+    asked.push(host);
+    return [{ address: '10.0.0.1', family: 4 }];
+  });
+  const site = remote('site', { as: 'the web', public: true });
+  const page = read({
+    does: 'reads a page',
+    input: z.object({ address: z.string() }),
+    run: async ({ address }) => ({ text: await site.get(address, 'text', { at: 'address' }) }),
+  });
+  const pages = tool({
+    name: 'pages',
+    version: '1.0.0',
+    does: 'reads',
+    remotes: [site],
+    commands: { page },
+  });
+  const made = scratch(undefined);
+  const ran = await call(specOf(pages)!, {
+    tokens: tokensOf(['page', '--address', 'https://jobs.example/1']),
+    tty: false,
+    stdin: async () => null,
+    env: {},
+    home: made.home,
+    cwd: made.cwd,
+    disk: made.disk,
+    scope: made.scope,
+    network: local,
+  });
+  made.remove();
+  const answer = answerIn(ran.out, z.unknown());
+  assert.deepEqual(
+    answer.issues?.map(issue => [issue.code, issue.path]),
+    [['URL_NOT_ALLOWED', 'address']],
+  );
+  assert.deepEqual(asked, ['jobs.example']);
 });
 
 test('an encoding adx does not read is answered at the headers, before any byte of the body', async t => {
@@ -402,4 +489,121 @@ test('the limit counts the bytes off the network too, so an answer that decodes 
     assert.deepEqual('body' in answer ? answer.body : answer, { tooLarge: true }, name);
     assert.ok(Date.now() - started < 2_000, name);
   }
+});
+
+// A server on 127.0.0.1 that writes each byte by hand, so the framing is the test's alone; it
+// counts what it handed to the socket, the most adx could have read.
+async function byHand(t: TestContext, answer: (socket: Socket) => void) {
+  const sent = { bytes: 0 };
+  const server = createNetServer(socket => {
+    socket.once('data', () => answer(socket));
+    socket.on('error', () => {});
+    socket.on('close', () => (sent.bytes += socket.bytesWritten));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const address = server.address();
+  const port = typeof address === 'object' && address !== null ? address.port : 0;
+  return { url: `http://127.0.0.1:${port}/`, sent };
+}
+
+// Writes the piece again and again, each time the socket took the last one, until adx closes it.
+const without = (socket: Socket, head: string, piece: string) => {
+  socket.write(head);
+  const push = () => {
+    if (socket.destroyed === false) socket.write(piece, () => setImmediate(push));
+  };
+  push();
+};
+
+const CHUNKED = 'HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\nconnection: close\r\n\r\n';
+const LIMIT = 10_000;
+// the bound of what adx reads off the socket: `bytes`, and the head Node bounds itself
+const BOUND = LIMIT + maxHeaderSize;
+// one byte with an extension of 16,000 bytes, and one byte in its own chunk
+const CHUNKS = new Map([
+  ['extension', `1;e=${'x'.repeat(16_000)}\r\nz\r\n`],
+  ['one byte', '1\r\nz\r\n'],
+]);
+
+test('the chunk framing counts off the socket: an endless run of small chunks stops at the bound', async t => {
+  for (const [name, chunk] of CHUNKS) {
+    // about 16 KiB a write, so what the server handed on shows what adx read
+    const piece = chunk.repeat(Math.ceil(16_384 / chunk.length));
+    const { url, sent } = await byHand(t, socket => without(socket, CHUNKED, piece));
+    const answer = await lastValueFrom(network.send(request(url, 10_000, LIMIT)));
+    assert.deepEqual(bodyIn(answer), { tooLarge: true }, name);
+    await new Promise(done => setTimeout(done, 50));
+    // past the bound by what the kernel buffers at most, never by megabytes
+    assert.ok(sent.bytes < 1_000_000, `${name}: ${sent.bytes}`);
+  }
+});
+
+test('a chunked answer just under the bound is read, and one chunk more is past it', async t => {
+  for (const [name, chunk] of CHUNKS) {
+    const fits = Math.floor((BOUND - CHUNKED.length - 5) / chunk.length);
+    for (const count of [fits, fits + 1]) {
+      const whole = `${CHUNKED}${chunk.repeat(count)}0\r\n\r\n`;
+      const { url } = await byHand(t, socket => socket.end(whole));
+      const answer = await lastValueFrom(network.send(request(url, 2_000, LIMIT)));
+      const expected =
+        count === fits ? { bytes: Buffer.from('z'.repeat(fits)) } : { tooLarge: true };
+      assert.deepEqual(bodyIn(answer), expected, `${name} ${count}`);
+    }
+  }
+});
+
+test('an endless run of 1xx answers before the answer stops at the bound, unreached', async t => {
+  const early = 'HTTP/1.1 103 Early Hints\r\nlink: </style.css>; rel=preload\r\n\r\n';
+  const { url, sent } = await byHand(t, socket => without(socket, '', early.repeat(64)));
+  const answer = await lastValueFrom(network.send(request(url, 10_000, LIMIT)));
+  assert.ok('unreached' in answer && answer.unreached instanceof Error);
+  assert.equal(answer.unreached.name, 'PastLimit');
+  await new Promise(done => setTimeout(done, 50));
+  assert.ok(sent.bytes < 1_000_000, `${sent.bytes}`);
+});
+
+test('over https the bound counts the bytes the TLS socket hands the parser, framing and all', async t => {
+  const folder = mkdtempSync(join(tmpdir(), 'adx-tls-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const [key, cert] = [join(folder, 'key.pem'), join(folder, 'cert.pem')];
+  const made = spawnSync('openssl', [
+    ...['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1'],
+    ...['-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert],
+  ]);
+  assert.equal(made.status, 0, 'openssl made no certificate');
+  // each write is a chunk of one byte, six bytes with its framing
+  const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
+    res.writeHead(200);
+    for (let i = 0; i < Number((req.url ?? '/0').slice(1)); i += 1) res.write('z');
+    res.end();
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const address = server.address();
+  const port = typeof address === 'object' && address !== null ? address.port : 0;
+  // adx trusts no certificate the test makes, so a process that trusts this one sends
+  const sender = new URL('../../dist/node/network.js', import.meta.url).href;
+  const script = `import { lastValueFrom } from 'rxjs'; import { network } from ${JSON.stringify(sender)};
+const answer = await lastValueFrom(network.send({ url: process.argv[1], method: 'GET', headers: {}, timeout: 10000, limit: ${LIMIT}, public: false }));
+console.log(JSON.stringify('body' in answer ? Object.keys(answer.body) : answer));`;
+  const answered = async (count: number) => {
+    const child = spawn(
+      process.execPath,
+      ['--input-type=module', '-e', script, `https://127.0.0.1:${port}/${count}`],
+      {
+        env: { ...process.env, NODE_EXTRA_CA_CERTS: cert },
+      },
+    );
+    let out = '';
+    child.stdout.on('data', (piece: Buffer) => (out += piece.toString()));
+    await once(child, 'close');
+    return out.trim();
+  };
+  // 4,000 bytes take about 24,100 off the socket, under the bound; 5,000 take 30,100, past it,
+  // though the body is half of `bytes`
+  assert.equal(await answered(4_000), '["bytes"]');
+  assert.equal(await answered(5_000), '["tooLarge"]');
 });
