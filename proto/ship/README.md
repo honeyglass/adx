@@ -4,8 +4,8 @@
 a release to an environment and rolls it back, and changes the variables and host names of an
 environment. All of it goes through one server, and notes drafts are kept in a data folder. The
 example shows the tool API of adx on a CLI of realistic size: 39 TypeScript files and 16
-commands, cut by feature as in oriko. It has types only: `pnpm run typecheck` checks it against
-the build of adx in `../../dist/`, and nothing runs.
+commands, cut by feature. It has types only: `pnpm run typecheck` checks it against the build of
+adx in `../../dist/`, and nothing runs.
 
 In adx a command is a value made by `read({...})`, `list({...})` or `effect({...})`. The
 tool is one `tool({...})` literal whose `commands` table nests the command words. Each feature
@@ -391,10 +391,10 @@ with a mistyped command, from the arguments to the exit code 1.
 
 ## The import rule
 
-The rule comes from oriko: a feature folder imports only from `core/` and from itself, `core/`
-only from `core/`, and only `cli/` combines features. `bin/` and `tests/` sit outside it, as in
-oriko. ship keeps it; the imports of `account/`, `apps/`, `env/` and `releases/` reach only
-`core/` and their own folder. These are the places where it decides where a file goes:
+A feature folder imports only from `core/` and from itself, `core/` only from `core/`, and only
+`cli/` combines features. `bin/` and `tests/` sit outside the rule. The imports of `account/`,
+`apps/`, `env/` and `releases/` reach only `core/` and their own folder. These are the places
+where the rule decides where a file goes:
 
 - `envChoices` is in `core/sources.ts`, because `release promote` and `rollback` need the
   environments of an app and `releases/` may not import `env/`.
@@ -407,12 +407,12 @@ oriko. ship keeps it; the imports of `account/`, `apps/`, `env/` and `releases/`
 - The steps between `releases/` and `env/` are in `cli/next.ts`, for the same reason.
 - The command for `ENV_FROZEN` is in `cli/hints.ts`, for the same reason.
 
-ship has no test that checks the rule, as oriko's `tests/api/layout.api.spec.ts` does.
+ship has no test that checks the rule, as adx's own `tests/api/layout.api.spec.ts` does for `src/`.
 
 ## Open points
 
-- A `look` across features has no place. `after` moves a `next` to `cli/`, as oriko does in
-  `cli/next.ts`, and `hint` moves the command of an issue there. The `look` of an effect stands in
+- A `look` across features has no place. `after` moves a `next` to `cli/next.ts`, and `hint`
+  moves the command of an issue to `cli/hints.ts`. The `look` of an effect stands in
   the handler, so it names a command of its own feature only.
 - `replace: false` stands on every sending effect: `env var set`, `env domain add`,
   `release create`, `release promote` and `rollback`. Only `release notes draft`, which writes a
