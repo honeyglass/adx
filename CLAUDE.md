@@ -7,10 +7,8 @@ examples, and the code with its tests.
 ## Folders
 
 - docs/: the user guide (`guide.md`, and `guide.de.md`, its German translation), the cheat sheet
-  (`cheatsheet.md`, and `cheatsheet.de.md`, its German translation) and the German page of old
-  against new API.
-- design/: `decisions.md`, the owner's decisions, which override every other file; the research
-  on data folders; the design of parallel writes and its experiments in `adx-write/`.
+  (`cheatsheet.md`, and `cheatsheet.de.md`, its German translation).
+- design/: `code-mode/`, the sketches of the code-mode study.
 - proto/: the type-only examples. `@honeyglass/adx` resolves to dist/, the build, through the
   exports of package.json, and the example files use it as an author would.
 - src/: the code, built by `pnpm run build` into dist/, which is checked in, so a tool installs adx
@@ -23,12 +21,12 @@ examples, and the code with its tests.
 
 ## Changing the API
 
-- A change starts in `design/decisions.md`, as a new decision or a change of one, each reading on its own.
-- Then `src/` with its tests, then `guide.md`, `guide.de.md`, `cheatsheet.md`, `cheatsheet.de.md`
-  and the examples in `proto/`, in the same change.
-- Every `ts` block of the guide, of the cheat sheet and of the "Nachher" blocks stands line for line
-  in a file of `proto/`. A case that must not compile stands behind `@ts-expect-error`, in a
-  file `<name>.types.ts` beside the file it checks: the typecheck reads it, and nothing runs it.
+- A change starts in `src/` with its tests, then `guide.md`, `guide.de.md`, `cheatsheet.md`,
+  `cheatsheet.de.md` and the examples in `proto/`, in the same change.
+- The reason of a change stands in its commit message.
+- Every `ts` block of the guide and of the cheat sheet stands line for line in a file of `proto/`.
+  A case that must not compile stands behind `@ts-expect-error`, in a file `<name>.types.ts`
+  beside the file it checks: the typecheck reads it, and nothing runs it.
 - `guide.de.md` says what `guide.md` says, and `cheatsheet.de.md` what `cheatsheet.md` says, each
   with the same code blocks.
 - The 16 Agent DX rules are defined in honeyglass/skills, `adx/cli/references/rules.md`; read them

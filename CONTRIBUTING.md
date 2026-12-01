@@ -21,16 +21,14 @@ adx is in development and not on npm yet. The repository holds:
   tool installs adx from GitHub without a build step.
 - [tests/](tests/): the api, internals and e2e tests.
 
-- [docs/](docs/): the user guide in English and German, the German cheat sheet, and a page that sets
-  the old API against the current one.
-- [design/](design/): the owner's decisions, which every other file follows, the research on how
-  known CLIs keep their data, and the design of parallel writes with its experiments.
+- [docs/](docs/): the user guide in English and German and the German cheat sheet.
+- [design/](design/): the sketches of the code-mode study.
 - [proto/](proto/): type-only examples, which compile against [dist/](dist/); every `ts` block of
   the guide stands in one of its files and compiles there.
 
-A change to the API changes [design/decisions.md](design/decisions.md) first, then [src/](src/)
-with its tests, then both guides, the cheat sheet and the examples in [proto/](proto/), so they
-never disagree.
+A change to the API changes [src/](src/) with its tests first, then both guides, the cheat sheet
+and the examples in [proto/](proto/), so they never disagree. The reason of a change stands in
+its commit message.
 
 ## Before you open a pull request
 
