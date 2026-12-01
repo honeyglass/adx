@@ -8,19 +8,18 @@
  * per list whose pages or one-item command do not fit, per effect with `apply` and no `look`,
  * per id() field without a source, per place where an example fails the input of its command,
  * per remote whose own address or token cannot work, per program whose declaration lacks a part
- * or has one without its form (decision 105), per stored kind whose format numbers do
- * not run from the newest down or whose format has a field `version`, for a skill whose name
- * has not the form of one, per code made in two ways, under a name of adx or without the form
- * of a code, and per name of the tool, a root, a stored kind or a variable without its form, or
- * a root named like an option of adx (decision 90), per root without a `does` (decision 97),
- * per place of an input or a shape whose kind of schema the walks for unknown keys and line
- * breaks cannot look into, per path field of an input without its `as` (decision 93), and per
- * root whose `readOnly` is no boolean and per file to write into a root that only reads
- * (decision 96).
+ * or has one without its form, per stored kind whose format numbers do not run from the newest
+ * down or whose format has a field `version`, for a skill whose name has not the form of one, per
+ * code made in two ways, under a name of adx or without the form of a code, and per name of the
+ * tool, a root, a stored kind or a variable without its form, or a root named like an option of
+ * adx, per root without a `does`, per place of an input or a shape whose kind of schema the walks
+ * for unknown keys and line breaks cannot look into, per path field of an input without its
+ * `as`, and per root whose `readOnly` is no boolean and per file to write into a root that only
+ * reads.
  *
- * The function of a hint gets nothing, so its step is checked here, before any call (decision
- * 73). Every other step is made in a function that a call runs, such as `next`, so the answer
- * checks it when it writes the step out.
+ * The function of a hint gets nothing, so its step is checked here, before any call. Every other
+ * step is made in a function that a call runs, such as `next`, so the answer checks it when it
+ * writes the step out.
  *
  * A remote the tool does not list shows only at its first request: a remote is a value of the
  * author's files, and nothing tells which of them a command reads before it runs.
@@ -68,7 +67,7 @@ export function setupIssues(shell, network) {
     ];
 }
 // An allow-list: a field of several roots takes only roots of the tool. The path lies in one of
-// them, so each must have a folder; one root of a field is refused where it is used (decision 96).
+// them, so each must have a folder; one root of a field is refused where it is used.
 function unlistedRootIssues(shell) {
     return [...runnersIn(shell.commands)].flatMap(runner => schemasIn(runner.input).flatMap(({ schema, below }) => {
         const roots = rootsOf(schema);
@@ -81,7 +80,7 @@ function unlistedRootIssues(shell) {
     }));
 }
 // A root that only reads takes no write, so a field that names a file to write there could
-// never pass; the plan refuses such a write too, for a file the handler names (decision 96).
+// never pass; the plan refuses such a write too, for a file the handler names.
 function readOnlyIssues(shell) {
     const fields = [...runnersIn(shell.commands)].flatMap(runner => schemasIn(runner.input).flatMap(({ schema, below }) => {
         const root = writtenRoot(schema);
@@ -100,7 +99,7 @@ function readOnlyIssues(shell) {
     ]);
     return [...roots.filter(issue => issue !== undefined), ...fields];
 }
-// adx names a file by its word in every issue of it, so a path field must have one (decision 93).
+// adx names a file by its word in every issue of it, so a path field must have one.
 function unnamedPathIssues(shell) {
     return [...runnersIn(shell.commands)].flatMap(runner => schemasIn(runner.input)
         .filter(({ schema }) => isUnnamed(schema))
@@ -123,7 +122,7 @@ function schemaKindIssues(shell) {
 }
 /** The options a root option would hide: those adx gives a command, and the tool's own. */
 const TAKEN = new Set([...ADX_OPTIONS, VERSION]);
-// The names end up in paths, command lines and answers, so each keeps to its form (decision 90).
+// The names end up in paths, command lines and answers, so each keeps to its form.
 function nameIssues(shell) {
     const variables = [
         ...rootOptions(shell.roots).flatMap(({ variable }) => variable ?? []),
@@ -132,7 +131,7 @@ function nameIssues(shell) {
     const taken = shell.roots
         .filter(root => TAKEN.has(root.name))
         .map(root => declaration.issue(`the root ${root.name} has the name of an option of adx`));
-    // `schema` says what each root holds, as it says what each command does (decision 97).
+    // `schema` says what each root holds, as it says what each command does.
     const unsaid = shell.roots
         .filter(root => doesOf(root) === undefined)
         .map(root => declaration.issue(`the root ${root.name} has no does`));
@@ -147,7 +146,7 @@ function nameIssues(shell) {
     ].filter(issue => issue !== undefined);
 }
 // `schema` lists each code once by its name, so a name must say one kind and one hint, and not
-// hide one of adx's (decision 87). Every code of the process counts: it is one registry.
+// hide one of adx's. Every code of the process counts: it is one registry.
 function codeIssues() {
     const adx = new Set(ADX_CODES.map(made => factsOf(made).code));
     const own = codesMade()
@@ -263,7 +262,7 @@ function hintIssues(shell) {
         .filter((code, i) => codes.indexOf(code) < i)
         .map(code => declaration.issue(`${shell.name} has a second hint for the code ${code}`));
 }
-// A key of a list no tool lists names no call that lists the keys (decision 63).
+// A key of a list no tool lists names no call that lists the keys.
 function refIssues(shell) {
     const listed = runnersIn(shell.commands);
     return [...listed].flatMap(runner => runner.fields().flatMap(({ field }) => {

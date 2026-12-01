@@ -38,7 +38,7 @@ export function located() {
 export class Located {
     disk;
     scope;
-    /** The top fields of the command that runs, where a file may stand (decision 93). */
+    /** The top fields of the command that runs, where a file may stand beside its own root. */
     fields;
     #tool;
     #around;
@@ -56,7 +56,7 @@ export class Located {
      * @param root - a root of the tool
      * @returns its folder, which a default envDir folder need not have yet
      * @throws a refusal ROOT_NOT_FOUND at the root for a folder that is not there, whatever used
-     * the root (decision 97), DECLARATION for a root the tool does not list
+     * the root, DECLARATION for a root the tool does not list
      */
     folderOf(root) {
         const where = this.#whereOf(root);
@@ -70,7 +70,7 @@ export class Located {
     /**
      * A moved folder is checked before the call runs, so a wrong one never stands in a step; a
      * marker is looked for only when its root is used, since a command may not need it. A refusal
-     * of a root itself stands at the root (decision 97), here as at its use.
+     * of a root itself stands at the root, here as at its use.
      *
      * @returns one issue at the root per root the call moved to a folder that is not there,
      * ROOT_NOT_FOUND, or whose folder the system refuses, SYSTEM_REFUSED; and SCHEMA at the seed of
@@ -88,8 +88,8 @@ export class Located {
         });
     }
     /**
-     * A handler gets no path of a root, so adx writes the folder where the issue is shown
-     * (decision 97). A root whose folder the call cannot find keeps the message as it came.
+     * A handler gets no path of a root, so adx writes the folder where the issue is shown. A root
+     * whose folder the call cannot find keeps the message as it came.
      *
      * @param issues - the issues of a refusal of the call
      * @returns each issue at a root with the folder of the root at the end of its message
@@ -141,7 +141,8 @@ export class Located {
             return this.#marked(root, place.file);
         return this.#envFolder(root, place);
     }
-    // An empty, relative or missing folder is refused, never replaced by the default (decision 13).
+    // An empty, relative or missing folder is refused, never replaced by the default, so a call
+    // meant for another folder never lands in the real data.
     #envFolder(root, place) {
         const named = this.#named(root, place);
         if (named === undefined)
@@ -188,7 +189,7 @@ export class Located {
     }
     // A test keeps a root at an absolute place of its own inside its scratch folder. A name builds
     // the folder only in its form, so it climbs out of none: invoke runs no start check, and the
-    // test kit seeds a folder before the call checks the tool (decision 90).
+    // test kit seeds a folder before the call checks the tool.
     #defaultOf(root, place) {
         const unnamed = place.location === undefined ? nameIssue('tool', this.#tool.name) : undefined;
         if (unnamed !== undefined)
@@ -253,7 +254,7 @@ function refusedBy(error, said) {
         throw error;
     const issue = systemRefused.issue(said(system));
     // The cause names no folder, since a handler can take this refusal at a marker; the error stays
-    // whole behind it, for the answer of a bug (decision 97).
+    // whole behind it, for the answer of a bug.
     const failure = `${system.syscall} failed with ${system.code}`;
     systemCauses.set(issue, saidAnew(failure, system, error));
     return issue;

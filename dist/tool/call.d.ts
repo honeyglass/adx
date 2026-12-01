@@ -8,7 +8,7 @@ import type { Shell } from './tool.ts';
 export declare function call(shell: Shell, around: Around): Promise<Ran>;
 /**
  * Such an error, a timer that throws or a promise nobody awaits, is a bug whatever it holds, so
- * it never keeps the kind of a RefusalError (decision 88).
+ * it never keeps the kind of a RefusalError.
  *
  * @param shell - what the call reads of the tool
  * @param around - the tokens of the arguments, and whether stdout is a terminal

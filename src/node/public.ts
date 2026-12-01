@@ -1,5 +1,5 @@
 /**
- * Which IP addresses are public: the ones a public remote may connect to (decision 99).
+ * Which IP addresses are public: the ones a public remote may connect to.
  *
  * isPublic: whether a host is a public address, or undefined for a host that is a name.
  * NoPublicAddress, publicLookup, resolveAll: the error of a name with no public address, the

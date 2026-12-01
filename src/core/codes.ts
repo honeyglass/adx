@@ -12,7 +12,7 @@
  * pathOutside, fileNotFound, notAFile, notAFolder, alreadyExists: a path out of its root, a
  * missing file, an entry of the wrong kind, and a file a write would replace without --replace.
  * pathRefused: a path the caller chose that the system refuses, for a right, a folder or a
- * read-only place (decision 94).
+ * read-only place.
  * urlNotAllowed: an address of a request that adx does not send to.
  * rootNotFound, storedInvalid: a root that is not there, and a file that fails its schema.
  * newerVersion: a stored file of a newer format than the tool reads.

@@ -1,5 +1,5 @@
-// Decisions 105 and 106: a tool declares a program it runs, and the test kit stands in for it.
-// The program is the repository's own stand-in script; no test starts LibreOffice.
+// A tool declares a program it runs, and the test kit stands in for it. The program is the
+// repository's own stand-in script; no test starts LibreOffice.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
@@ -293,7 +293,7 @@ test('a run links in a folder of a root that only reads, and of no other', async
     neither.message,
     "a run of converter puts at 'f' neither bytes nor a folder of dir()",
   );
-  // a folder the tool ships and lacks is a bug of the install, at its root (decision 96)
+  // a folder the tool ships and lacks is a bug of the install, at its root
   const shipped = await refusal(() => converter.run({ ...base, put: { f: assets.dir('nope') } }));
   assert.deepEqual([shipped.kind, shipped.code, shipped.path], ['bug', 'FILE_NOT_FOUND', 'assets']);
   const lacking = await refusal(() => converter.run({ ...base, put: { f: files.dir('nope') } }));

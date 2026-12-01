@@ -22,7 +22,7 @@ export declare class Runs {
      */
     listed(program: Program): Declared;
     /**
-     * An allow-list (decision 93): the top fields of the command that runs.
+     * An allow-list: the top fields of the command that runs.
      *
      * @throws a bug refusal, DECLARATION, for any other name
      */

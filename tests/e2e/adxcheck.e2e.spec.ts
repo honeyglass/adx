@@ -140,8 +140,8 @@ test('run exits 0 when every probed rule is met', async t => {
   assert.deepEqual([exit, answerIn(out, Rules).ok], [0, true]);
 });
 
-// a file the tool ships that is missing is a bug of its install, in the program and under
-// adxcheck, which reads the real folder (decision 96)
+// a file the tool ships that is missing is a bug of its install, in the program and under adxcheck,
+// which reads the real folder
 test('a missing file the tool ships answers kind bug, and adxcheck finds the broken call', async t => {
   const shipless = ['node', 'tests/fixtures/shipless.program.ts'];
   const ran = spawnSync(process.execPath, [shipless[1] ?? '', 'icon'], {
@@ -159,8 +159,8 @@ test('a missing file the tool ships answers kind bug, and adxcheck finds the bro
   assert.equal(raw?.status, 'failed');
 });
 
-// a relative example of a field from the working directory passes, since the seed of `here`
-// lands in the working directory the kit makes (decision 96)
+// a relative example of a field from the working directory passes, since the seed of `here` lands
+// in the working directory the kit makes
 test('run exits 0 for a relative example of a root on cwd, with its seed', async t => {
   const taking = ['node', 'tests/fixtures/taking.program.ts'];
   const { exit, out } = await adxcheck(

@@ -26,7 +26,7 @@ import { invoked } from './through.ts';
 /** A brand on the type level only, which no value has. */
 declare const rootsOf: unique symbol;
 
-/** `N` names the tool's roots, so the seed of the test kit takes only those (decision 104). */
+/** `N` names the tool's roots, so the seed of the test kit takes only those. */
 export interface Tool<N extends string = string> {
   /**
    * Runs one call. It is the outermost function: a refusal that reaches it is answered by its
@@ -50,7 +50,7 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
   skill?: string;
   roots?: (Root & { readonly name: N })[];
   remotes?: Remote[];
-  /** Every program the tool runs; adx runs no other, and `schema` lists them (decision 105). */
+  /** Every program the tool runs; adx runs no other, and `schema` lists them. */
   programs?: Program[];
   /** Every kind of data the tool keeps, so `schema` shows its format number and the test kit checks it. */
   stored?: Stored<any, any>[];

@@ -1,10 +1,10 @@
 /**
  * The constants of remote/.
  *
- * RETRIES, PAUSE_MS: how often a read is tried again, and the first pause before it (decision 41).
+ * RETRIES, PAUSE_MS: how often a read is tried again, and the first pause before it.
  * TIMEOUT_MS, ANSWER_BYTES, REDIRECTS: adx's highest value of each limit of a remote, which
  * holds when the tool leaves it out: one try, the largest answer, and the redirects a public
- * remote follows (decision 99).
+ * remote follows.
  *
  * @example repeat({ count: RETRIES + 1, delay: count => line.pause(remote, PAUSE_MS * 2 ** (count - 1)) });
  */

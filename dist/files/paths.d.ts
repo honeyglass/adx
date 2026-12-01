@@ -76,9 +76,9 @@ export declare function openedOrThrown<T>(at: T | Issue): T;
 export declare function checked<T>(work: () => T): T;
 /**
  * An absolute path the caller chose, as adx names it: relative to its root, as every other path
- * of the root (decisions 96 and 97). Only naming: the path is checked where it is opened, and
- * this relative form leads to the same place. It stays as written while no call runs, for a path
- * outside the root, and when the disk refuses the way, so the check names the refusal.
+ * of the root. Only naming: the path is checked where it is opened, and this relative form leads
+ * to the same place. It stays as written while no call runs, for a path outside the root, and
+ * when the disk refuses the way, so the check names the refusal.
  *
  * @param root - the root of the path
  * @param rel - the path as the caller wrote it
@@ -87,12 +87,12 @@ export declare function checked<T>(work: () => T): T;
  */
 export declare function chosenRel(root: Root, rel: string, write: boolean): string;
 /**
- * A field of several roots (decision 96): a relative path counts from the first root, as for a
- * field of one, and one whose `..` leads out of it is taken from the real place of its folder,
- * as an absolute path, so `..` steps where the system steps and the path may lead into a later
- * root. An absolute path belongs to the first root its way leads into, by the walk every absolute
- * path takes, with its rules for links. While no call runs, or when the path lies in none, the
- * first root takes it, whose use then refuses it.
+ * A field of several roots: a relative path counts from the first root, as for a field of one,
+ * and one whose `..` leads out of it is taken from the real place of its folder, as an absolute
+ * path, so `..` steps where the system steps and the path may lead into a later root. An
+ * absolute path belongs to the first root its way leads into, by the walk every absolute path
+ * takes, with its rules for links. While no call runs, or when the path lies in none, the first
+ * root takes it, whose use then refuses it.
  *
  * @param roots - the roots of the field, in their order
  * @param rel - the path as the caller wrote it
@@ -111,8 +111,8 @@ export declare function rootIn(roots: readonly [Root, ...Root[]], rel: string): 
  */
 export declare function absoluteIn(root: Root, rel: string): string | undefined;
 /**
- * A write follows no link at its end, whatever field named the file (decision 92), so the path
- * as the caller wrote it is walked again as a write, at the write.
+ * A write follows no link at its end, whatever field named the file, so the path as the caller
+ * wrote it is walked again as a write, at the write.
  *
  * @param root - the root of the path
  * @param rel - the path as the caller wrote it

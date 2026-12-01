@@ -1,5 +1,5 @@
 /**
- * A text in quotes for the shell that shows only characters that show (decision 100).
+ * A text in quotes for the shell that shows only characters that show.
  *
  * shows: whether every character of a text shows as itself.
  * quoted: the text in single quotes when it shows, else in `$'...'` with the bytes of every other

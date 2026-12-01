@@ -1,8 +1,8 @@
 /**
  * The constants of files/.
  *
- * FILE_MODE, FOLDER_MODE: the modes of a new file and of a folder adx makes (decision 17).
- * CHANGES_LIMIT: how many entries each list of changes holds (decision 19).
+ * FILE_MODE, FOLDER_MODE: the modes of a new file and of a folder adx makes.
+ * CHANGES_LIMIT: how many entries each list of changes holds.
  * CHANGES_BYTES: the largest old file a replace reads for its changes.
  * NAME_BYTES: the longest name of a file or folder a path may hold.
  *

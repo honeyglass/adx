@@ -60,7 +60,7 @@ export const asBug = (issue, hint) => new Issue(issue.code, issue.path, { ...par
  * For an issue of a value that came from a field, such as a file whose path the input named.
  *
  * An issue at a root leaves the root behind, so its message does not end with the folder of a
- * root it no longer stands at (decision 102).
+ * root it no longer stands at.
  *
  * @param issue - an issue at no field, at a root, or at a place it is moved from
  * @param path - the field, and the place below it

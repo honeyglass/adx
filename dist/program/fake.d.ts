@@ -1,5 +1,5 @@
 /**
- * A fake of a program in a test: what stands in for the program when adx plays it (decision 106).
+ * A fake of a program in a test: what stands in for the program when adx plays it.
  *
  * Exit, exit: a run that ends with an exit code and a text.
  * Leaves, fake, standing: the files a fake leaves, the fake of one program, and the same for

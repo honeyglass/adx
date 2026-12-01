@@ -7,11 +7,10 @@
  * root: a root under its name, with what it holds.
  * doesOf, shownPlace: what a root holds, and where it lies by default, as `schema` shows them.
  * isReadOnly, readOnlyIssue: whether a root only reads, and the issue of a `readOnly` that is no
- * boolean (decision 96).
+ * boolean.
  * rootOptions: each root of a tool by its name, with the variable that moves it, if any.
  * followsCwd: whether a root lies where the working directory is.
- * fixedIssue: the issue of a root at a fixed path that is not absolute, or that may be written
- * (decision 96).
+ * fixedIssue: the issue of a root at a fixed path that is not absolute, or that may be written.
  * markerIssue, locationIssue: the issue of a root whose marker or location holds a NUL.
  * shippedIssue: a refusal of a file of a root at a fixed path, as a bug of the install.
  *
@@ -80,11 +79,11 @@ const WRITES: readonly unknown[] = [undefined, false];
 /**
  * A root from `envDir` also takes an option named after the root, such as `--home`, which wins
  * over the variable. The option cannot be switched off. `does` and `readOnly` are kept as they
- * came: the start checks refuse a root without `does` (decision 97), and a `readOnly` that is no
- * boolean (decision 96). A fixed path is a folder no call moves, so it takes no option, and only
- * a root that only reads takes one: the start checks refuse it otherwise. The type of the root
- * says whether it only reads, so a run of a program takes a folder of no other root (decision
- * 105).
+ * came: the start checks refuse a root without `does`, and a `readOnly` that is no boolean. A
+ * fixed path is a folder no call moves, so it takes no option, and only a root that only reads
+ * takes one: the start checks refuse it otherwise. The type of the root says whether it only
+ * reads, so a run of a program takes a folder of no other root and cannot change one the tool
+ * writes.
  */
 export function root<N extends string, const R extends boolean = false>(
   name: N,
@@ -174,9 +173,9 @@ export function locationIssue(root: Root): Issue | undefined {
 export const doesOf = (root: Root) => wordOf(texts.get(root));
 
 /**
- * `schema` answers the same in every folder, so it shows the place no variable or option moved
- * (decision 97); a marker and cwd have no fixed folder, so they are said in words. A fixed path
- * is where the tool is installed, which the answer leaves out (decision 96).
+ * `schema` answers the same in every folder, so it shows the place no variable or option moved;
+ * a marker and cwd have no fixed folder, so they are said in words. A fixed path is where the
+ * tool is installed, which the answer leaves out.
  *
  * @param root - a root of the tool
  * @param tool - the name of the tool, for the default folder `~/.<tool>`
@@ -212,10 +211,10 @@ export const placeOf = (value: object) => roots.get(value);
 const SYSTEM_REFUSED = factsOf(systemRefused).code;
 
 /**
- * A property (decision 96): the files of a root at a fixed path are the tool's own, so a refusal
- * of one no field chose, or of the folder itself, says the install is broken, which no call can
- * fix. A system error stays as decision 94 sorts it, and an issue that is a bug already keeps its
- * hint.
+ * A property: the files of a root at a fixed path are the tool's own, so a refusal of one no
+ * field chose, or of the folder itself, says the install is broken, which no call can fix. A
+ * system error stays SYSTEM_REFUSED of kind ask, since the person settles it, and an issue that
+ * is a bug already keeps its hint.
  *
  * @param root - the root of the file or folder
  * @param issue - the issue of the refusal
@@ -265,12 +264,12 @@ class Folder<N extends string = string> implements Root {
     this.name = name;
   }
 
-  /** @throws a bug refusal, DECLARATION, for a file without its place or its word (decision 93) */
+  /** @throws a bug refusal, DECLARATION, for a file without its place or its word */
   file(rel: string, options: { at: string | Root; as: string }): File {
     return handle(this, rel, 'plain', named(`the file ${shown(rel)}`, this, options));
   }
 
-  /** @throws a bug refusal, DECLARATION, for a list without its place or its word (decision 93) */
+  /** @throws a bug refusal, DECLARATION, for a list without its place or its word */
   async list(
     folder: string,
     suffix: string,
@@ -279,7 +278,10 @@ class Folder<N extends string = string> implements Root {
     return listed(this, folder, suffix, named(`the list ${shown(folder)}`, this, options));
   }
 
-  /** A run links the folder in only when the root only reads, which the run asks (decision 105). */
+  /**
+   * A run links the folder in only when the root only reads, which the run asks, so a program
+   * cannot change the tool's data through it.
+   */
   dir(rel: string): LinkedDir {
     return linkedDir({
       readOnly: () => isReadOnly(this),

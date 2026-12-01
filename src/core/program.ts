@@ -17,8 +17,8 @@
  * behind the port, and its path never crosses it: an argument names a place inside by `inside`,
  * the adapter writes the path into the argument at the start, and what the program wrote comes
  * back with every path of the folder named relative to it. So no value above the port can hand
- * a handler a path (decision 105). The two values a handler holds, a place and a linked folder,
- * are frozen objects without a member; what each stands for lies in a table of this file.
+ * a handler a path. The two values a handler holds, a place and a linked folder, are frozen
+ * objects without a member; what each stands for lies in a table of this file.
  *
  * @example const result = await around.programs.run({ args, put, take: 'cv.pdf', limit, env, ms, keep, play: { file } });
  */
@@ -211,9 +211,9 @@ export type RunEnded = {
  * inside the folder of the run. `below`: a place that lies below another place, `above`, so one
  * of the two would be a file and a folder at once. Both are of the call, or with `fake` of the
  * files a fake leaves; a file of a fake at a folder of `put` names that folder as both. `unfit`:
- * the temp folder of the system lies at a path adx does not write into an argument (decision
- * 105). `original` is the error whole, for the answer of a bug only, since it may hold the path
- * of the folder.
+ * the temp folder of the system lies at a path adx does not write into an argument, since it
+ * would not read the same inside a URL or an XML text. `original` is the error whole, for the
+ * answer of a bug only, since it may hold the path of the folder.
  */
 export type RunBroken =
   | { readonly unstarted: string; readonly original: object }

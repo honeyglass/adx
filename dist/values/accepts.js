@@ -1,6 +1,6 @@
 /**
  * The values a step of a refusal carries that the sources of its command would take together,
- * as one call of that command (decisions 79 and 101).
+ * as one call of that command.
  *
  * accepts: the carried values that fit, each one only when its source can check it and takes it
  * beside the others.
@@ -80,8 +80,8 @@ async function fits(command, field, call, together, listed) {
 /**
  * A refusal of a source, such as a busy server, is an answer adx cannot check by: the value stays
  * out, and the refusal being answered stands. Any other error, and a refusal of kind bug, is a bug
- * of the tool and flies on (decision 76). The kinds that keep a value out are listed, so a new kind
- * fails the type check here.
+ * of the tool and flies on. The kinds that keep a value out are listed, so a new kind fails the
+ * type check here.
  *
  * @returns what the work answers, or undefined for a refusal of a kind that keeps a value out
  */

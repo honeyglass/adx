@@ -7,15 +7,15 @@
  * A step to a command carries the fields it gives, the global fields of the call that the
  * command takes, and the fields it carries as far as the command would take the call's values
  * together. The global fields stand first, then the command's own in the order of its schema,
- * then what only --json takes, then each folder the call moved (decision 13); a listed field
- * comes after them, alone, with no value, so the call lists its values, and the options of adx
- * come last. `needs`
- * names each required field the line leaves open, and each the step names, but never a listed one.
- * A step to `schema` names a shape or a command the tool's `schema` knows (decision 77); a step
- * made in a function, such as in `next`, is checked here, where the answer writes it out. A
- * command written by hand goes out only when the test kit's reader reads it as one plain call of
- * the tool, so a value pasted into it never runs as a second command; one with a character that
- * does not show goes out written again from its words, as adx writes a line (decision 100).
+ * then what only --json takes, then each folder the call moved, since a variable set for one
+ * shell call does not reach the next; a listed field comes after them, alone, with no value, so
+ * the call lists its values, and the options of adx come last. `needs` names each required field
+ * the line leaves open, and each the step names, but never a listed one. A step to `schema` names
+ * a shape or a command the tool's `schema` knows; a step made in a function, such as in `next`,
+ * is checked here, where the answer writes it out. A command written by hand goes out only when
+ * the test kit's reader reads it as one plain call of the tool, so a value pasted into it never
+ * runs as a second command; one with a character that does not show goes out written again from
+ * its words, as adx writes a line.
  *
  * @example const next = await stepAnswer(greet.step(), { tool: 'hello', input, folders: [] });
  */
@@ -107,8 +107,8 @@ async function commandAnswer(parts: StepParts, context: Context): Promise<NextSt
 
 // The step's own value wins. A global field comes from the call. The carried ones come only as
 // far as the command would take them together in a real call, beside the step's own and global
-// values and with the field it lists (decisions 79 and 101); the others stay out. A listed field
-// stands alone, so the call lists its values: it takes no value.
+// values and with the field it lists; the others stay out. A listed field stands alone, so the
+// call lists its values: it takes no value.
 async function valuesOf(parts: StepParts, fields: readonly TargetField[], context: Context) {
   const values = new Map<string, unknown>();
   const carried: Record<string, unknown> = {};

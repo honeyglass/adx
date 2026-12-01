@@ -8,7 +8,7 @@
  * KIT_ORIGIN, kitOrigins: the form of an origin the kit serves, and the origins of a call that
  * have it.
  * PROGRAM_ROUTE: the kit's own route, on the origin of its own that it names first, where a
- * tool reads the fake of a program by the name of the program (decision 106).
+ * tool reads the fake of a program by the name of the program.
  * noProgramLead: how the refusal of a program the kit keeps closed begins.
  *
  * They stand in core/, since remote/ closes the network by them and program/ the programs.
@@ -32,7 +32,7 @@ export const KIT_ORIGIN = /^http:\/\/127\.0\.0\.1:\d{1,5}$/;
 export const kitOrigins = (env) => (env[FAKE_ORIGINS] ?? '').split(',').filter(served => KIT_ORIGIN.test(served));
 /**
  * The path the kit's own origin answers, and no server of a remote's fake, followed by the name
- * of the program, which has the form of a key (decision 90), so it is one part of a path.
+ * of the program, which has the form of a key, so it is one part of a path.
  */
 export const PROGRAM_ROUTE = '/adx-kit/program/';
 /** @returns the start of the message of a run of a program that no fake stands for */

@@ -9,9 +9,8 @@
  * @example const result = await port.run({ ...call, keep: OUTPUT_BYTES });
  */
 /**
- * A mebibyte, the end of each stream: far beyond the 20 lines a message quotes (decision 100),
- * so a program that writes without end costs no more, and the note of a cut text counts the
- * lines of this end.
+ * A mebibyte, the end of each stream: far beyond the 20 lines a message quotes, so a program that
+ * writes without end costs no more, and the note of a cut text counts the lines of this end.
  */
 export const OUTPUT_BYTES = 1_048_576;
 /** Ten seconds: the kit answers from the process of the test, on the machine itself. */

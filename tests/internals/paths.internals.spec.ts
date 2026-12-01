@@ -1,7 +1,7 @@
-// Decisions 96 and 94: an absolute path the caller chose into a root that is not there yet, and
-// a system error below such a root. Only the folder a root has by default can be missing at a
-// call, and the kit puts it in a scratch home a test cannot name, so the call is made here from
-// src/, around a scratch home of its own.
+// An absolute path the caller chose into a root that is not there yet, and a system error below
+// such a root. Only the folder a root has by default can be missing at a call, and the kit puts it
+// in a scratch home a test cannot name, so the call is made here from src/, around a scratch home
+// of its own.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';

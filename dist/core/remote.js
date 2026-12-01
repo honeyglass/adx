@@ -4,6 +4,6 @@ export const noFakeLead = (name) => `the remote ${name} has no fake in this test
 export const kitMark = (token) => ` [kit ${token}]`;
 /**
  * The token every request carries under ADX_FAKES_ONLY, in place of the one of its variable: a
- * program cannot tell the kit from a caller posing as it, so no secret leaves (decision 89).
+ * program cannot tell the kit from a caller posing as it, so no secret leaves.
  */
 export const KIT_TOKEN = 'adx-kit-token';

@@ -56,7 +56,7 @@ export async function call(shell: Shell, around: Around): Promise<Ran> {
 
 /**
  * Such an error, a timer that throws or a promise nobody awaits, is a bug whatever it holds, so
- * it never keeps the kind of a RefusalError (decision 88).
+ * it never keeps the kind of a RefusalError.
  *
  * @param shell - what the call reads of the tool
  * @param around - the tokens of the arguments, and whether stdout is a terminal
@@ -101,11 +101,12 @@ async function answered(
 }
 
 // The answer of the tool alone depends on the folder, so a step to it keeps each folder the call
-// moved, by option or by variable, as every step does (decisions 13 and 98). A folder is checked
-// first, as the tool alone and every command check it: one that is not there stands in the answer
-// as ROOT_NOT_FOUND, and when a folder failed, or a root option named none, the step names no
-// command, so no call lands in another folder. A group answers the same in every folder and
-// refuses the option, so a step to it names none and its folders are not read.
+// moved, by option or by variable, as every step does, since a variable does not survive from
+// one shell call to the next. A folder is checked first, as the tool alone and every command
+// check it: one that is not there stands in the answer as ROOT_NOT_FOUND, and when a folder
+// failed, or a root option named none, the step names no command, so no call lands in another
+// folder. A group answers the same in every folder and refuses the option, so a step to it names
+// none and its folders are not read.
 function inFolders(
   shell: Shell,
   around: Surroundings,
@@ -141,8 +142,8 @@ async function commandAnswered(
   return 'answer' in read ? read : through(shell, { runner: routed.runner, ...read }, around);
 }
 
-// The first steps carry a folder the variable or the option moved, as every step does (decisions
-// 13 and 98). `start` may read a server, as any handler may.
+// The first steps carry a folder the variable or the option moved, as every step does. `start`
+// may read a server, as any handler may.
 async function startedIn(
   shell: Shell,
   around: Surroundings,

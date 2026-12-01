@@ -13,10 +13,10 @@
  * call that lists the field's values, and at the cursor of a list, the first page. Each step is
  * written out with the input of the call, each path as adx shows it, so it carries the call's
  * global fields, the folders it moved and the fields it carries. A folder the call moved must
- * be there before anything runs (decision 13).
+ * be there before anything runs: a missing one is refused, never replaced by another.
  *
  * The call runs on a line of the tool's remotes, and among the programs the tool declares. While it answers a refusal, every remote is
- * blocked, so a source a carried field asks sends no request (decision 79). A real run of an
+ * blocked, so a source a carried field asks sends no request. A real run of an
  * effect with `apply` checks the address and token of each remote before it writes a file, so
  * one that cannot send refuses with nothing written. After a file was written or a request sent,
  * the state of a refusal adds what the call left, to the state its refusal says: each file
@@ -160,9 +160,9 @@ function stepsAfter(shell, runner, ran) {
 }
 // The command an issue names wins, then the schema a SCHEMA issue lies in, then the tool's hint
 // for its code, then the first page for the cursor of a list, then the source of the field the
-// issue stands at (decisions 72, 73 and 78). A list has no field `page`: adx gives it the option.
-// The list of a field's values helps only an issue at the field or at one item of it, never at a
-// deeper part such as cv.pages (decision 101).
+// issue stands at. A list has no field `page`: adx gives it the option. The list of a field's
+// values helps only an issue at the field or at one item of it, never at a deeper part such as
+// cv.pages, since the list says what the field or each item may be.
 function helped(shell, call, issues, context) {
     const { runner } = call;
     return Promise.all(issues.map(async (issue) => {

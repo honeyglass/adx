@@ -5,12 +5,11 @@
  *
  * `adxcheck report [options] -- <command line>` answers one line per Agent DX rule and exits 0.
  * `adxcheck run` refuses with exit 1, one issue per rule that a probe broke, each with the call
- * that showed it in its message; with every probed rule met it answers the same lines and exits
- * 0. The options are the samples of conformance that a command line can give: `--env NAME=value`,
- * repeatable, `--seed ROOT=folder`, repeatable, one per root (decision 104), `--skill-file
- * <path>` (decision 86), and `--output`. adxcheck
- * answers as a tool of adx does: JSON when piped, text at a terminal or with `--output text`,
- * and called alone or with `--help`, what it takes.
+ * that showed it in its message; with every probed rule met it answers the same lines and exits 0.
+ * The options are the samples of conformance that a command line can give: `--env NAME=value`,
+ * repeatable, `--seed ROOT=folder`, repeatable, one per root, `--skill-file <path>`, and
+ * `--output`. adxcheck answers as a tool of adx does: JSON when piped, text at a terminal or with
+ * `--output text`, and called alone or with `--help`, what it takes.
  *
  * A fake is a value of a test, so adxcheck has none, and the network of the program stays closed
  * to every request through an adx remote: such a call leaves its rule not probed. The skill is
@@ -236,7 +235,7 @@ async function linesOf(asked: Asked) {
   return ruleLines(withSkillFile(data, asked.samples));
 }
 
-// Without a skill file the check cannot run, and that is no failure of the tool (decision 86).
+// Without a skill file the check cannot run, and that is no failure of the tool.
 function withSkillFile(outcomes: Map<string, Outcome>, samples: Samples) {
   const skill = outcomes.get('agent skill');
   if (samples.skillFile !== undefined || skill?.subject !== true) return outcomes;

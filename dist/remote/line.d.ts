@@ -4,7 +4,7 @@ type Query = Readonly<Record<string, string | number | undefined>>;
 /**
  * A request ready to leave: what the network sends, the path a fake matches, the tokens a
  * message of its failure strikes out, and the address a redirect led on to, which is the
- * server's text, so a message quotes it after its fixed parts (decision 100).
+ * server's text, so a message quotes it after its fixed parts.
  */
 export type Target = {
     remote: Remote;
@@ -56,8 +56,8 @@ export declare class Line {
      */
     hop(remote: Remote, address: string, timeout: number, at: string, first: string | undefined): Target;
     /**
-     * An allow-list (decision 93): the top fields of the command that runs, checked once at the
-     * call, before anything is read, so a read that would not fail refuses a wrong `at` too.
+     * An allow-list: the top fields of the command that runs, checked once at the call, before
+     * anything is read, so a read that would not fail refuses a wrong `at` too.
      *
      * @throws a bug refusal, DECLARATION, for any other name
      */

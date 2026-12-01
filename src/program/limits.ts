@@ -10,9 +10,8 @@
  */
 
 /**
- * A mebibyte, the end of each stream: far beyond the 20 lines a message quotes (decision 100),
- * so a program that writes without end costs no more, and the note of a cut text counts the
- * lines of this end.
+ * A mebibyte, the end of each stream: far beyond the 20 lines a message quotes, so a program that
+ * writes without end costs no more, and the note of a cut text counts the lines of this end.
  */
 export const OUTPUT_BYTES = 1_048_576;
 

@@ -18,15 +18,15 @@
  * address back as adx built it, so each value stays one part of the path or the query, and none
  * leaves the address of the server. A value that is no well-formed text, such as a lone
  * surrogate, has no encoding, so it is refused there too. A token is a header, so it holds
- * visible ASCII only, and it goes over https, or over plain http only to the machine itself
- * (decision 22): anyone on the way reads plain http. An agent can set a variable per call, and the
- * token goes with every request, so the address from a variable names the host of the fallback
- * or one the tool lists, an allow-list by the host as the parser writes it, port and all
- * (decision 89). Under the test kit, its own check stands in its place: a request reaches only a
- * fake the kit started (decision 86). A public remote reads only https on port 443, with no user,
- * at an address that is public (decision 99): an address the host writes is checked here, by its
- * text, and a name where node/network.ts connects, so no answer of a resolver gets past it. Each
- * limit of a remote is a positive whole number up to adx's own, which holds when it is left out.
+ * visible ASCII only, and it goes over https, or over plain http only to the machine itself:
+ * anyone on the way reads plain http. An agent can set a variable per call, and the token goes
+ * with every request, so the address from a variable names the host of the fallback or one the
+ * tool lists, an allow-list by the host as the parser writes it, port and all. Under the test
+ * kit, its own check stands in its place: a request reaches only a fake the kit started. A public
+ * remote reads only https on port 443, with no user, at an address that is public: an address the
+ * host writes is checked here, by its text, and a name where node/network.ts connects, so no
+ * answer of a resolver gets past it. Each limit of a remote is a positive whole number up to
+ * adx's own, which holds when it is left out.
  *
  * @example const { url, rel } = addressOf(server, env, network, ['tickets', id], {});
  */
@@ -75,7 +75,7 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 /** Visible ASCII, what a header value may hold (RFC 9110, field-vchar without obs-text). */
 const TOKEN = /^[\x21-\x7e]+$/;
 
-/** adx's highest value of each limit, which a tool may only lower (decision 99). */
+/** adx's highest value of each limit, which a tool may only lower. */
 const HIGHEST = { seconds: TIMEOUT_MS / 1_000, bytes: ANSWER_BYTES, redirects: REDIRECTS };
 
 const envUrls = new Map<string, { variable: string; fallback: string; hosts: readonly string[] }>();
@@ -223,8 +223,8 @@ export function setupIssuesOf(remote: Remote, network: Network): Issue[] {
   ];
 }
 
-// `as` is the word in a sentence to the caller (decision 93), so it is required; `public` is
-// true or left out, since false would read as a remote of either form.
+// `as` is the word in a sentence to the caller, so it is required; `public` is true or left
+// out, since false would read as a remote of either form.
 const nameIssues = ({ name, given }: Server) => [
   ...(typeof given.as === 'string' && given.as !== ''
     ? []
@@ -274,7 +274,7 @@ const isAuth = (value: unknown): value is Auth => typeof value === 'object' && v
  * cannot change, while a name is checked where the request connects.
  *
  * The address a redirect led on to is the server's text, so its message names the first request
- * as its fixed part and quotes the address after it (decision 100).
+ * as its fixed part and quotes the address after it.
  *
  * @param address - the whole address a field of the call named, or one a redirect led to
  * @param network - the parser of the call, and its definition of a public address
@@ -333,7 +333,7 @@ function baseOf(server: Server, env: Env, network: Network, kit: boolean): Addre
   return base;
 }
 
-// The host of the fallback and each the tool lists, port and all, and no other (decision 89).
+// The host of the fallback and each the tool lists, port and all, and no other.
 function listedBase(
   server: Server,
   declared: { variable: string; hosts: readonly string[] },

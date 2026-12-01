@@ -11,16 +11,16 @@
  * This is the one file of files/ that calls Zod. A path schema checks nothing itself: it only
  * makes the handle, and the call checks its path against the disk before plan or run, so the
  * check stands where the file is. The handle names an absolute path inside its root relative to
- * the root (decision 96).
+ * the root, so one path is named one way.
  *
  * @example const NoteIn = z.object({ file: outFile(home, { as: 'note' }), text: multiline() });
  */
 import { z } from 'zod';
 import type { Dir, File, Root } from '../core/index.ts';
 /**
- * The root of a field, or its roots in their order, the first one first (decision 96). `Root`
- * stands with its argument written out: with the argument left to its default, the compiler
- * takes this alias for another type than the same union written in place.
+ * The root of a field, or its roots in their order: a relative path counts from the first one.
+ * `Root` stands with its argument written out: with the argument left to its default, the
+ * compiler takes this alias for another type than the same union written in place.
  */
 export type Roots = Root<boolean> | readonly [Root<boolean>, ...Root<boolean>[]];
 /** A walked entry stands at the field of the folder, its message naming it by its path alone. */

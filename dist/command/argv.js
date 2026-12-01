@@ -117,7 +117,7 @@ const pathOf = ({ option, token }) => option?.field ?? token.name;
 // A text that is no plain decimal number stays a text, so the schema refuses it.
 const numberOf = (text) => (isDecimal(text) ? Number(text) : text);
 /**
- * A run of capitals is one word, so baseURL is base-url and Name is name (decision 51).
+ * A run of capitals is one word, so baseURL is base-url and Name is name.
  *
  * @param field - the name of a field
  * @returns the name of its option in kebab case, without the dashes

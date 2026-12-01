@@ -1,7 +1,7 @@
 /**
  * The check "agent skill": the skill a tool names, found by its name where Claude Code looks.
  *
- * skillFailure: why the skill fails the check, or undefined when it passes (decisions 7 and 82).
+ * skillFailure: why the skill fails the check, or undefined when it passes.
  * Failure: the reason, the next step and the findings of a check that reads files.
  *
  * The test names the file in samples.skillFile. The kit copies it into a fresh scratch home at

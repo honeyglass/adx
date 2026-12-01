@@ -17,9 +17,9 @@
  * found by its real place; below it no part is followed: each is taken as it stands, so a folder
  * on the way must be a folder and a link anywhere is what stands there, for a read and for a write
  * alike. `..` above the root is refused by its form, and no link can lead a path out of the root.
- * An absolute path is refused by its form too, but for a path the caller chose (decision 96): its
- * way is followed, link by link, until it enters the real folder of its root, and goes on from
- * there as the path below it. A root that is not there yet holds nothing.
+ * An absolute path is refused by its form too, but for a path the caller chose: its way is
+ * followed, link by link, until it enters the real folder of its root, and goes on from there as
+ * the path below it. A root that is not there yet holds nothing.
  *
  * @example const at = openedOrThrown(found(home, 'friends/ada.json', 'The friend friends/ada.json'));
  */
@@ -221,9 +221,9 @@ function partsOf(rel: string): string[] | undefined {
 
 /**
  * An absolute path the caller chose, as adx names it: relative to its root, as every other path
- * of the root (decisions 96 and 97). Only naming: the path is checked where it is opened, and
- * this relative form leads to the same place. It stays as written while no call runs, for a path
- * outside the root, and when the disk refuses the way, so the check names the refusal.
+ * of the root. Only naming: the path is checked where it is opened, and this relative form leads
+ * to the same place. It stays as written while no call runs, for a path outside the root, and
+ * when the disk refuses the way, so the check names the refusal.
  *
  * @param root - the root of the path
  * @param rel - the path as the caller wrote it
@@ -239,12 +239,12 @@ export function chosenRel(root: Root, rel: string, write: boolean) {
 }
 
 /**
- * A field of several roots (decision 96): a relative path counts from the first root, as for a
- * field of one, and one whose `..` leads out of it is taken from the real place of its folder,
- * as an absolute path, so `..` steps where the system steps and the path may lead into a later
- * root. An absolute path belongs to the first root its way leads into, by the walk every absolute
- * path takes, with its rules for links. While no call runs, or when the path lies in none, the
- * first root takes it, whose use then refuses it.
+ * A field of several roots: a relative path counts from the first root, as for a field of one,
+ * and one whose `..` leads out of it is taken from the real place of its folder, as an absolute
+ * path, so `..` steps where the system steps and the path may lead into a later root. An
+ * absolute path belongs to the first root its way leads into, by the walk every absolute path
+ * takes, with its rules for links. While no call runs, or when the path lies in none, the first
+ * root takes it, whose use then refuses it.
  *
  * @param roots - the roots of the field, in their order
  * @param rel - the path as the caller wrote it
@@ -288,8 +288,8 @@ export function absoluteIn(root: Root, rel: string) {
 }
 
 /**
- * A write follows no link at its end, whatever field named the file (decision 92), so the path
- * as the caller wrote it is walked again as a write, at the write.
+ * A write follows no link at its end, whatever field named the file, so the path as the caller
+ * wrote it is walked again as a write, at the write.
  *
  * @param root - the root of the path
  * @param rel - the path as the caller wrote it
@@ -307,8 +307,8 @@ export function writeIssue(root: Root, rel: string, name: string) {
 }
 
 /**
- * Below the folder of the root no part is followed, as for a relative path (decision 92). An
- * absolute path the caller chose finds its way into the root first: see wayIn.
+ * Below the folder of the root no part is followed, as for a relative path. An absolute path the
+ * caller chose finds its way into the root first: see wayIn.
  *
  * @param root - the root of the path
  * @param rel - the path as written, relative to its root, or absolute for a path the caller chose
@@ -350,10 +350,10 @@ const looped = (name: string) =>
  * on, `..` goes up to the parent of the real folder reached, and a link is replaced by the path it
  * holds, read against its folder. The first folder reached inside the real folder of the root
  * ends the walk: from there every part is taken as it stands, the parts a link held included, so
- * no link below the root is followed. A write follows no link at its end (decision 92): that link
- * stands outside the root, where nothing is written. The walk counts the links it follows, never
- * resolves one whole, and takes each part once: the parts wait on a stack, the last on top, and a
- * link puts the parts it holds on top.
+ * no link below the root is followed. A write follows no link at its end: that link stands
+ * outside the root, where nothing is written. The walk counts the links it follows, never resolves
+ * one whole, and takes each part once: the parts wait on a stack, the last on top, and a link
+ * puts the parts it holds on top.
  *
  * @param rel - an absolute path
  * @param base - the real folder of the root
@@ -429,7 +429,7 @@ const outside = (root: Root, name: string) =>
  * Each folder on the way is taken as it stands, from the real folder of the root down, and never
  * followed: a folder goes on, nothing ends the way, and anything else is no folder, a link too,
  * wherever it leads. So a path that passes leads to no place outside the root. The folder of the
- * root that is no folder stands at the root, whatever path led there (decision 97).
+ * root that is no folder stands at the root, whatever path led there.
  *
  * @param root - the root of the path
  * @param name - the path as a message names it

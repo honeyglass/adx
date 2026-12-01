@@ -55,8 +55,8 @@ export function answerOfRefused(refused: Refused, issues = refused.issues) {
 
 /**
  * Each system error adx said anew, by the cause it stands behind. A handler that takes the
- * refusal reads no path of a root (decision 97), but the error stays whole for the answer of a
- * bug, the one place adx shows a cause; it is kept here, which no handler reaches.
+ * refusal reads no path of a root, but the error stays whole for the answer of a bug, the one
+ * place adx shows a cause; it is kept here, which no handler reaches.
  */
 const originals = new WeakMap<object, object>();
 

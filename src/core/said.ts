@@ -1,6 +1,6 @@
 /**
  * The end of a message about a failed run or request: how long it took, and what the other side
- * said (decision 100).
+ * said.
  *
  * secondsPart: the seconds the run or the request took, after the fixed parts before it.
  * saidPart: the text of the other side, struck, cut to its end and quoted.

@@ -3,11 +3,11 @@
  *
  * nameIssue: a DECLARATION issue for a name without the form of its kind.
  *
- * Each form is an allow-list (decision 90), so a sign it does not name, such as `/`, `.`, `;`
- * or a space, never reaches a path or a command line, whatever the author wrote; only the person
- * widens one. A tool name has the form of a skill name (82), a root, a stored kind and a program
- * the form of a key (63), a variable the form a shell gives one, and a version that of a token of RFC 9110,
- * since every request names it in `user-agent` (99).
+ * Each form is an allow-list, so a sign it does not name, such as `/`, `.`, `;` or a space,
+ * never reaches a path or a command line, whatever the author wrote; only the person widens one.
+ * A tool name has the form of a skill name, a root, a stored kind and a program the form of a
+ * key, a variable the form a shell gives one, and a version that of a token of RFC 9110, since
+ * every request names it in `user-agent`.
  *
  * @example const issue = nameIssue('root', root.name);
  */

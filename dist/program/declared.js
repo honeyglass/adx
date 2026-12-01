@@ -1,5 +1,5 @@
 /**
- * What a declared program is, as adx reads it from what the tool gave (decision 105).
+ * What a declared program is, as adx reads it from what the tool gave.
  *
  * Given, Declared, made, declaredOf, isProgram: the parts a tool may give, what a program is,
  * the table that keeps it beside the program, and whether a value is one.

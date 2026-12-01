@@ -19,8 +19,8 @@ export declare function partsOf(arg: unknown): RunPart[] | 'empty' | undefined;
 /** @returns each text among the parts that is not empty */
 export declare const textsOf: (parts: readonly RunPart[]) => string[];
 /**
- * A place of the folder of a run is named by its name in the folder, as a message names it
- * (decision 100): the place `profile` as `profile`, the folder itself as `.`.
+ * A place of the folder of a run is named by its name in the folder, as a message names it: the
+ * place `profile` as `profile`, the folder itself as `.`.
  *
  * @returns each argument as one text
  */

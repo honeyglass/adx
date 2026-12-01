@@ -7,11 +7,10 @@
  * root: a root under its name, with what it holds.
  * doesOf, shownPlace: what a root holds, and where it lies by default, as `schema` shows them.
  * isReadOnly, readOnlyIssue: whether a root only reads, and the issue of a `readOnly` that is no
- * boolean (decision 96).
+ * boolean.
  * rootOptions: each root of a tool by its name, with the variable that moves it, if any.
  * followsCwd: whether a root lies where the working directory is.
- * fixedIssue: the issue of a root at a fixed path that is not absolute, or that may be written
- * (decision 96).
+ * fixedIssue: the issue of a root at a fixed path that is not absolute, or that may be written.
  * markerIssue, locationIssue: the issue of a root whose marker or location holds a NUL.
  * shippedIssue: a refusal of a file of a root at a fixed path, as a bug of the install.
  *
@@ -116,9 +115,9 @@ export function locationIssue(root) {
 /** @returns what the root holds, or undefined for a root made without it or not by adx */
 export const doesOf = (root) => wordOf(texts.get(root));
 /**
- * `schema` answers the same in every folder, so it shows the place no variable or option moved
- * (decision 97); a marker and cwd have no fixed folder, so they are said in words. A fixed path
- * is where the tool is installed, which the answer leaves out (decision 96).
+ * `schema` answers the same in every folder, so it shows the place no variable or option moved;
+ * a marker and cwd have no fixed folder, so they are said in words. A fixed path is where the
+ * tool is installed, which the answer leaves out.
  *
  * @param root - a root of the tool
  * @param tool - the name of the tool, for the default folder `~/.<tool>`
@@ -150,10 +149,10 @@ export const rootOptions = (roots) => roots.map((root) => {
 export const placeOf = (value) => roots.get(value);
 const SYSTEM_REFUSED = factsOf(systemRefused).code;
 /**
- * A property (decision 96): the files of a root at a fixed path are the tool's own, so a refusal
- * of one no field chose, or of the folder itself, says the install is broken, which no call can
- * fix. A system error stays as decision 94 sorts it, and an issue that is a bug already keeps its
- * hint.
+ * A property: the files of a root at a fixed path are the tool's own, so a refusal of one no
+ * field chose, or of the folder itself, says the install is broken, which no call can fix. A
+ * system error stays SYSTEM_REFUSED of kind ask, since the person settles it, and an issue that
+ * is a bug already keeps its hint.
  *
  * @param root - the root of the file or folder
  * @param issue - the issue of the refusal
@@ -198,15 +197,18 @@ class Folder {
     constructor(name) {
         this.name = name;
     }
-    /** @throws a bug refusal, DECLARATION, for a file without its place or its word (decision 93) */
+    /** @throws a bug refusal, DECLARATION, for a file without its place or its word */
     file(rel, options) {
         return handle(this, rel, 'plain', named(`the file ${shown(rel)}`, this, options));
     }
-    /** @throws a bug refusal, DECLARATION, for a list without its place or its word (decision 93) */
+    /** @throws a bug refusal, DECLARATION, for a list without its place or its word */
     async list(folder, suffix, options) {
         return listed(this, folder, suffix, named(`the list ${shown(folder)}`, this, options));
     }
-    /** A run links the folder in only when the root only reads, which the run asks (decision 105). */
+    /**
+     * A run links the folder in only when the root only reads, which the run asks, so a program
+     * cannot change the tool's data through it.
+     */
     dir(rel) {
         return linkedDir({
             readOnly: () => isReadOnly(this),

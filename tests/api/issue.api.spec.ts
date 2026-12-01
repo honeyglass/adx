@@ -57,7 +57,8 @@ test('an issue placed below a field answers what an issue made there answers', a
     hint: 'Pass a block id the profile has',
   });
   const [made] = await issuesOf('--place', 'made');
-  // no list step below a field with a source, either way (decision 101)
+  // no list step below a field with a source, either way: the list says what the field or one item
+  // may be, nothing deeper
   assert.deepEqual([made?.path, made?.command], ['profile.blocks.nobody', undefined]);
 });
 

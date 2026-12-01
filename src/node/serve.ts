@@ -6,8 +6,8 @@
  *
  * Each request is answered by the function the test kit gives, from its method and its path as
  * the request encodes it; the query is no part of the route, as for a fake. The body is handed
- * on as text, for the kit's own route (decision 106), and read up to BODY_BYTES: a longer one
- * is cut there, so the kit's route reads no JSON in it and refuses it.
+ * on as text, for the kit's own route that answers a faked program, and read up to BODY_BYTES: a
+ * longer one is cut there, so the kit's route reads no JSON in it and refuses it.
  *
  * @example const server = await serve((method, path) => fakeAnswer(made, method, path));
  */

@@ -2,8 +2,8 @@
  * The constants of test/.
  *
  * PROBE: the word the probes give where a call must not know it.
- * STORED_FILE, STORED_FILE_BYTES: the file of the fingerprints of stored kinds (decision 55),
- * and how much of it the kit reads.
+ * STORED_FILE, STORED_FILE_BYTES: the file of the fingerprints of stored kinds, and how much of it
+ * the kit reads.
  * FRONTMATTER_BYTES: how much of a skill the kit reads to find its frontmatter.
  * REPORT_NAME, REPORT_GAP, REPORT_STATUS: the columns of adxcheck report, as the guide shows it.
  *

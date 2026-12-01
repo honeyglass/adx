@@ -10,8 +10,7 @@
  * A text the kind cannot read is the person's to fix; a step up that answers no item of the
  * current format is the tool's bug. Nothing is checked when a kind is made: it is made when its
  * file loads, and the tool checks the kinds it lists at the start of every call. A read or a write
- * inside a call of a kind its tool does not list is refused, as unlisted() in core says
- * (decision 37).
+ * inside a call of a kind its tool does not list is refused, as unlisted() in core says.
  *
  * @example const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, toV2);
  */

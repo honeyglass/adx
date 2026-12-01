@@ -7,11 +7,11 @@
  * textsOf: the texts among parts, which a message strikes out where they are values of `env`.
  * shownArgs: the arguments as the record of a run names them, each place by its name.
  *
- * A handler gets no path (decision 105), and LibreOffice takes the folder of its profile only as
- * an absolute address, so adx writes the path into the argument itself. What runDir answers
- * holds nothing: a frozen object without a member, whose place lies in a table of core/. The
- * path is built behind the port, at the start of the process, and is stored nowhere, so no text
- * of a handler holds a pattern to escape, and nothing a handler can read gives the path.
+ * A handler gets no path, and LibreOffice takes the folder of its profile only as an absolute
+ * address, so adx writes the path into the argument itself. What runDir answers holds nothing: a
+ * frozen object without a member, whose place lies in a table of core/. The path is built behind
+ * the port, at the start of the process, and is stored nowhere, so no text of a handler holds a
+ * pattern to escape, and nothing a handler can read gives the path.
  *
  * @example args: ['--headless', ['-env:UserInstallation=file://', runDir('profile')]]
  */
@@ -62,8 +62,8 @@ export const textsOf = (parts: readonly RunPart[]) =>
   parts.filter(part => typeof part === 'string').filter(text => text !== '');
 
 /**
- * A place of the folder of a run is named by its name in the folder, as a message names it
- * (decision 100): the place `profile` as `profile`, the folder itself as `.`.
+ * A place of the folder of a run is named by its name in the folder, as a message names it: the
+ * place `profile` as `profile`, the folder itself as `.`.
  *
  * @returns each argument as one text
  */

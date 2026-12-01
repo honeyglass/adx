@@ -8,9 +8,9 @@ import type { Dir, File, Path, Root, Stored } from '../core/index.ts';
 export type Kind = 'plain' | 'walked' | 'in' | 'out' | 'dir';
 /**
  * Where the refusals of a file or a folder stand, a place of the input or a root, and the word
- * for it in a message (decision 93). A path field leaves `at` out: the call sets it to the place
- * of the value in the input. `typed` is the path as the caller typed it, where adx walks another
- * form of it, such as a `..` joined to a folder, so every message names it as typed (decision 96).
+ * for it in a message. A path field leaves `at` out: the call sets it to the place of the value
+ * in the input. `typed` is the path as the caller typed it, where adx walks another form of it,
+ * such as a `..` joined to a folder, so every message names it as typed.
  */
 export type Named = {
     at?: Place;
@@ -93,9 +93,8 @@ export declare const tree: (root: Root, rel: string, named: Named) => Tree;
  * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
  * name, with its stem; none when the folder is not there
  * @throws a bug refusal, DECLARATION, for a place of the list the allow-list refuses, before the
- * folder is read; a refusal at the root, since no field names the folder of a list (decisions
- * 93, 97): NOT_A_FOLDER when anything else stands at the folder's place or on its way, and a
- * system error
+ * folder is read; a refusal at the root, since no field names the folder of a list: NOT_A_FOLDER
+ * when anything else stands at the folder's place or on its way, and a system error
  */
 export declare function listed(root: Root, folder: string, suffix: string, named: Named): (Handle & {
     stem: string;
@@ -103,12 +102,12 @@ export declare function listed(root: Root, folder: string, suffix: string, named
 /**
  * @param root - the root of the folder
  * @param rel - the folder, relative to the root
- * @returns the real path of the folder, for a run of a program to link in (decision 105); adx
- * hands it to no handler
+ * @returns the real path of the folder, for a run of a program to link in; adx hands it to no
+ * handler
  * @throws a refusal at the root, as for the folder of a list: FILE_NOT_FOUND for a folder that
  * is not there, NOT_A_FOLDER when anything else stands at its place or on its way, PATH_OUTSIDE
  * for a path that leaves the root, and a system error; for a root at a fixed path each is a bug
- * of the install (decision 96)
+ * of the install
  */
 export declare function folderAt(root: Root, rel: string): string;
 /**

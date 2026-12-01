@@ -12,9 +12,9 @@
  *
  * Under the test kit, a request reaches only a fake the kit started, so a test never sends to a
  * real server with a token of its samples; the machine itself is no exception, since a tunnel to
- * production lies there too (decision 86). The kit is a call with fakes, as run(), invoke() and
- * conformance make it, where a fake answers in the process, or a program whose ADX_FAKES_ONLY
- * holds the kit's token, which reaches only the origins ADX_FAKE_ORIGINS names. Under the kit
+ * production lies there too. The kit is a call with fakes, as run(), invoke() and conformance
+ * make it, where a fake answers in the process, or a program whose ADX_FAKES_ONLY holds the kit's
+ * token, which reaches only the origins ADX_FAKE_ORIGINS names. Under the kit
  * this check stands in for the hosts an address from a variable may name. Any caller can set
  * ADX_FAKES_ONLY, so under it a request carries KIT_TOKEN, never the token of the variable.
  *
@@ -54,7 +54,7 @@ type Query = Readonly<Record<string, string | number | undefined>>;
 /**
  * A request ready to leave: what the network sends, the path a fake matches, the tokens a
  * message of its failure strikes out, and the address a redirect led on to, which is the
- * server's text, so a message quotes it after its fixed parts (decision 100).
+ * server's text, so a message quotes it after its fixed parts.
  */
 export type Target = {
   remote: Remote;
@@ -181,8 +181,8 @@ export class Line {
   }
 
   /**
-   * An allow-list (decision 93): the top fields of the command that runs, checked once at the
-   * call, before anything is read, so a read that would not fail refuses a wrong `at` too.
+   * An allow-list: the top fields of the command that runs, checked once at the call, before
+   * anything is read, so a read that would not fail refuses a wrong `at` too.
    *
    * @throws a bug refusal, DECLARATION, for any other name
    */
@@ -316,8 +316,8 @@ export class Line {
 }
 
 // The tool's name and version, in the product form RFC 9110 section 10.1.5 gives `user-agent`.
-// The start checks refuse a name or a version outside its form (decision 90); a call of the
-// kit's invoke() skips them, so both are refused here too, where the header is built of them.
+// The start checks refuse a name or a version outside its form; a call of the kit's invoke()
+// skips them, so both are refused here too, where the header is built of them.
 function agentOf({ name, version }: Named) {
   const wrong = [nameIssue('tool', name), nameIssue('version', version)].filter(
     issue => issue !== undefined,

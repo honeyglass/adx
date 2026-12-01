@@ -4,7 +4,7 @@
  * inScratch: runs the work in a fresh home folder with the seed of each root copied into its
  * folder, in the working directory the test names or a fresh one, with the variables and the
  * fakes the test names, and the programs it lets really run.
- * seedIssues: one SCHEMA issue per root of a seed that the tool does not have (decision 104).
+ * seedIssues: one SCHEMA issue per root of a seed that the tool does not have.
  * Every root the test does not name lies in the scratch folder, also one at an absolute place.
  * A root without a seed starts empty.
  *

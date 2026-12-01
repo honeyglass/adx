@@ -1,6 +1,5 @@
 /**
- * The fake of a program, as it crosses from the test kit to a tool that runs as a program
- * (decision 106).
+ * The fake of a program, as it crosses from the test kit to a tool that runs as a program.
  *
  * servedBy: what the kit answers on its own route, for the fakes of programs it serves.
  * servedPlay: what a tool reads there for a program of its own.

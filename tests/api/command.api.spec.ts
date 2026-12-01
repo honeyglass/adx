@@ -73,7 +73,7 @@ test('a read without output that answers a long list or a large document is a DE
     const invoked = await sized.invoke({ items, bytes });
     return [invoked.ok, invoked.kind, invoked.issues?.map(i => i.code)];
   };
-  // fifty items and 8192 bytes are no long list and no large document yet (decision 56)
+  // fifty items and 8192 bytes are no long list and no large document yet
   assert.deepEqual(await ask(50, 7_000), [true, undefined, undefined]);
   assert.deepEqual(await ask(51, 1), [false, 'bug', ['DECLARATION']]);
   assert.deepEqual(await ask(1, 9_000), [false, 'bug', ['DECLARATION']]);

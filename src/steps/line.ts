@@ -9,7 +9,7 @@
  * word goes in single quotes, inside which the shell reads every character as text; a single
  * quote in it ends the quotes, stands escaped, and opens them again. A word with a character
  * that does not show, such as a line break or U+202E, goes in `$'...'` with that character's
- * bytes, so the line shows what runs (decision 100).
+ * bytes, so the line shows what runs.
  *
  * @example lineOf(['hello', 'greet', '--name', "Ada O'Hara"]); // hello greet --name 'Ada O'\''Hara'
  */

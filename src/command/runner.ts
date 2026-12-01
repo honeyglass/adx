@@ -132,7 +132,7 @@ type Taker = { kind: Kind; replace: Spec['replace']; fields: boolean };
 /**
  * Each option adx gives some command, in words for `schema`, and in a check for the command; a
  * root option comes on top, by the tool's roots. A field takes the name of none that is
- * `everywhere`, on any command, and of none the command is given (decision 71).
+ * `everywhere`, on any command, and of none the command is given.
  */
 const SHARED: readonly (AdxOption & {
   for: string;
@@ -272,9 +272,9 @@ export class Runner implements Sourced {
   }
 
   /**
-   * The one place that decides the values a step carries (decisions 79 and 101): each passes
-   * the schema of its field, and the sources take them together, as one call. A command no tool
-   * lists has no sources to ask, so every value stays out.
+   * The one place that decides the values a step carries: each passes the schema of its field,
+   * and the sources take them together, as one call. A command no tool lists has no sources to
+   * ask, so every value stays out.
    *
    * @param carried - the values of the refused call for the fields the step carries
    * @param beside - the other fields a real call of the step would hold
@@ -397,7 +397,7 @@ export class Runner implements Sourced {
   }
 
   // Without output nobody can cut the answer with --fields, so a long list or a large document
-  // is the read's bug (decision 91); a startup check cannot see the size of an answer.
+  // is the read's bug; a startup check cannot see the size of an answer.
   #bounded(result: unknown) {
     if (this.spec.output !== undefined) return;
     const said = largeness(result, `${JSON.stringify({ ok: true, result })}\n`);
@@ -407,8 +407,8 @@ export class Runner implements Sourced {
   }
 
   /**
-   * An issue can stand at a root by its name (decision 97), so a field of that name would make
-   * its path say two things; a root from envDir also takes an option of its name.
+   * An issue can stand at a root by its name, so a field of that name would make its path say
+   * two things; a root from envDir also takes an option of its name.
    *
    * @returns one DECLARATION issue per field named like an option adx gives the command or like
    * a root, per option two fields would share, and per field the global input would replace
@@ -503,7 +503,7 @@ export class Runner implements Sourced {
       .filter(field => outline.includes(field) === false);
   }
 
-  /** The size of every page of a list: its own, or 50 (decision 56). */
+  /** The size of every page of a list: its own, or 50. */
   pageSize() {
     return this.spec.pageSize ?? PAGE_SIZE;
   }
@@ -560,12 +560,13 @@ export class Runner implements Sourced {
   }
 
   /**
-   * A plan answers the dry run; the real run answers `{ ...planned, ...applied }` (decision 24).
-   * With apply, a plan that answers no object leaves no place for apply's fields, so both runs
-   * refuse it before apply can send anything. The files the plan staged are written after it,
-   * before apply, and never on a dry run; --replace is known only to a plan that stages a write
-   * (decision 47). A refusal out of apply keeps `look` beside it, the call that shows what apply
-   * left, which the tool names when a request may have taken effect.
+   * A plan answers the dry run; the real run answers `{ ...planned, ...applied }`, so it holds
+   * every field the dry run holds (rule 5). With apply, a plan that answers no object leaves no
+   * place for apply's fields, so both runs refuse it before apply can send anything. The files the
+   * plan staged are written after it, before apply, and never on a dry run; --replace is known
+   * only to a plan that stages a write, since it changes nothing on any other (rule 15). A refusal
+   * out of apply keeps `look` beside it, the call that shows what apply left, which the tool names
+   * when a request may have taken effect.
    */
   async #effect(input: unknown, run: Run, writer: Writer | undefined): Promise<Answered> {
     const ctx = { refuse, ...(writer === undefined ? {} : { files: writer.files }) };

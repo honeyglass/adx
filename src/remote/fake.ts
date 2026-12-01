@@ -11,8 +11,8 @@
  * reply its status, body and headers, and a route the table lacks 404, as a server does for a
  * path it does not know. A public remote has no address of its own, so its routes name the whole
  * address, query and all, as `GET https://jobs.example.com/1`; a text answers as itself and bytes
- * as bytes, since such a remote reads no JSON (decision 99). Nothing is checked when a fake is
- * made: a test makes it before the call runs.
+ * as bytes, since such a remote reads no JSON. Nothing is checked when a fake is made: a test
+ * makes it before the call runs.
  *
  * @example const busy = fake(api, { [`GET ${project}/tickets`]: reply(503) });
  */

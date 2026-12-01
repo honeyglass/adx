@@ -1,9 +1,9 @@
 /**
- * When an answer is a long list or a large document (decision 56), as adx and its kit judge it.
+ * When an answer is a long list or a large document, as adx and its kit judge it.
  *
  * LONG_LIST, LARGE_ANSWER: the two limits.
  * largeness: what of the two an answer is, in words, so adx refuses a read without `output` that
- * gives it (decision 91), and the kit's probe "large answers" names the same.
+ * gives it, and the kit's probe "large answers" names the same.
  *
  * The bytes are those of the text as written, counted in UTF-8 here, so core needs no module of
  * Node and both judges count alike.

@@ -1,6 +1,6 @@
-// Decisions 94 and 96: a path the caller chose that the system refuses, a root that only reads,
-// and an absolute path inside its root; with the place and the message of a refusal of a root
-// (decision 97) at the start of a call and in a system error.
+// A path the caller chose that the system refuses, a root that only reads, and an absolute path
+// inside its root; with the place and the message of a refusal of a root at the start of a call and
+// in a system error.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
@@ -258,7 +258,7 @@ function freeze(t: TestContext, path: string) {
   sealedBy.set(t, [...(sealedBy.get(t) ?? []), () => execFileSync('chflags', ['nouchg', path])]);
 }
 
-// A field of two roots (decision 96): the working directory first, then the person's files.
+// A field of two roots: the working directory first, then the person's files.
 const here = root('here', workingDir, { does: 'holds the files from here', readOnly: true });
 const look = read({
   does: 'shows where a file the caller names lies',
@@ -1164,7 +1164,7 @@ test('a refusal of a file or folder the tool ships is a bug of its install, and 
   for (const [argv, expected] of cases) {
     assert.deepEqual(await kindOf(argv), expected, argv.join(' '));
   }
-  // a system error stays as decision 94 sorts it
+  // a system error stays SYSTEM_REFUSED, kind ask, as at any path the caller did not choose
   assert.deepEqual((await kindOf(['locked'])).slice(0, 2), ['ask', 'SYSTEM_REFUSED']);
   // the caller typed the path of a field, so its refusal keeps its kind: met at the plan (a
   // missing file, a folder, a link on the way) or at the use (too large, no UTF-8)

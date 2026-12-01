@@ -5,8 +5,8 @@
  * unlisted: the refusal of a kind the tool of the running call does not list.
  *
  * Which kinds a handler reads or writes shows only when it does, so a read or a write inside a
- * call of a kind its tool does not list is the tool's bug (decision 37). Outside any call, such
- * as a test that calls `parse`, there is no tool, so nothing is refused there.
+ * call of a kind its tool does not list is the tool's bug. Outside any call, such as a test that
+ * calls `parse`, there is no tool, so nothing is refused there.
  *
  * @example const refusal = unlisted(Friend, 'reads'); if (refusal !== undefined) throw refusal;
  */

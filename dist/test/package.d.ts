@@ -1,6 +1,5 @@
 /**
- * The folder of the tool's package.json, next to which the fingerprints of the stored kinds lie
- * (decisions 37 and 55).
+ * The folder of the tool's package.json, next to which the fingerprints of the stored kinds lie.
  *
  * packageFolder: that folder, or undefined while it is not known.
  *
@@ -10,5 +9,5 @@
  *
  * @example const folder = packageFolder();
  */
-/** @returns undefined: how adx finds the folder is open (decision 37) */
+/** @returns undefined: how adx finds the folder is open */
 export declare const packageFolder: () => string | undefined;

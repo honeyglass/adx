@@ -312,7 +312,7 @@ export const unquoted = exactly(['hello exact --value a|b']);
 export const fixed = remote('fixed', { as: 'the fixed server', url: 'https://fixed.example.com' });
 
 // The guide's take: one field reads a path from the working directory and one under the home
-// folder (decision 96); the seed of `here` lands in the working directory the kit makes.
+// folder; the seed of `here` lands in the working directory the kit makes.
 const here = root('here', cwd, { does: 'holds the files from here', readOnly: true });
 const named = root('files', envDir('TAKING_FILES', '~'), {
   does: 'holds the files the person names',

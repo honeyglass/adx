@@ -4,20 +4,19 @@
  * programCaller: the caller of a command line, such as ['node', 'bin/tracker.ts'].
  * kitVariableIssues: one issue per variable of the samples that the kit sets itself.
  *
- * Each session is a fresh scratch folder with a home, a temp folder and a working directory.
- * Each root the tool names with a variable lies in the scratch folder too, so the program never
- * reaches the person's data; a root whose name or variable has not its form is refused before a
- * folder is made (decision 90). The seed of each root is copied into its folder, that of a root
- * without a variable into the working directory, which it follows; a root without a seed starts
- * empty, and a seed of a root the tool does not have is refused before a probe (decision 104). Each fake answers on a local port, and the
- * variable of its remote's address points the program there. ADX_FAKES_ONLY, a fresh token, closes
- * the program's network to the origins ADX_FAKE_ORIGINS names, those of the fakes, so a remote
- * without a fake reaches no server, not even one on the machine itself (decision 86). The fake
- * of a program reaches the tool with no variable of its own: the first origin of
- * ADX_FAKE_ORIGINS is the kit's own, a server that answers the kit's route for the fakes of
- * programs and nothing else, so that route never shares a server with the routes of a remote's
- * fake (decision 106). The roots
- * come from `tool schema`, which the caller reads once in a bare session.
+ * Each session is a fresh scratch folder with a home, a temp folder and a working directory. Each
+ * root the tool names with a variable lies in the scratch folder too, so the program never reaches
+ * the person's data; a root whose name or variable has not its form is refused before a folder is
+ * made. The seed of each root is copied into its folder, that of a root without a variable into the
+ * working directory, which it follows; a root without a seed starts empty, and a seed of a root the
+ * tool does not have is refused before a probe. Each fake answers on a local port, and the variable
+ * of its remote's address points the program there. ADX_FAKES_ONLY, a fresh token, closes the
+ * program's network to the origins ADX_FAKE_ORIGINS names, those of the fakes, so a remote without
+ * a fake reaches no server, not even one on the machine itself. The fake of a program reaches the
+ * tool with no variable of its own: the first origin of ADX_FAKE_ORIGINS is the kit's own, a server
+ * that answers the kit's route for the fakes of programs and nothing else, so that route never
+ * shares a server with the routes of a remote's fake. The roots come from `tool schema`, which the
+ * caller reads once in a bare session.
  *
  * The kit sets PATH, HOME, TMPDIR, the two variables above, the variable of each root and the
  * address of each fake; a variable of the samples cannot replace them, and naming one is refused.
@@ -135,9 +134,9 @@ function variableOf(made: RemoteFake) {
 
 /**
  * An allow-list: the kit fills the folder of a root with a variable in the scratch, and of a root
- * with a place but no variable, a marker or cwd, in the working directory. `schema` shows no
- * place for a root at a fixed path (decision 96), a real folder of the tool, which the kit never
- * writes into, and so for any root without either.
+ * with a place but no variable, a marker or cwd, in the working directory. `schema` shows no place
+ * for a root at a fixed path, a real folder of the tool, which the kit never writes into, and so
+ * for any root without either.
  *
  * @param seed - the folder of each root, by the name of the root
  * @param roots - the roots `schema` names, with their variable and place

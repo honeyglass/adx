@@ -6,8 +6,9 @@
  * optionText: how a message names the field, by its option, or by name for a field of --json.
  *
  * A key of a list is listed by the list command; any other source by the field's own option
- * given without a value (rule 13), so a field of --json, which has no option, gets no step. The step carries the fields of the call that its command has
- * under the same name (decision 52), but never the listed field itself.
+ * given without a value (rule 13), so a field of --json, which has no option, gets no step. The
+ * step carries the fields of the call that its command has under the same name, but never the
+ * listed field itself.
  *
  * @example issue.command(listStep(command, 'lang', known.given));
  */
@@ -33,9 +34,9 @@ export function listStep(command: Sourced, field: string, given: Known['given'])
 
 /**
  * The list of a field helps an issue at the field itself, and at one item of a field that holds
- * a list, since the list says what each item may be; an issue at a deeper part gets no step
- * (decision 101), such as one at cv.pages. A field holds a list when the call gave it one, as
- * outside.ts checks each item of every list a call gives. An issue the source of that field raised gets none
+ * a list, since the list says what each item may be; an issue at a deeper part gets no step,
+ * such as one at cv.pages. A field holds a list when the call gave it one, as outside.ts checks
+ * each item of every list a call gives. An issue the source of that field raised gets none
  * either: the call that lists the field is the call that refused with it.
  *
  * @param command - the command whose field it is

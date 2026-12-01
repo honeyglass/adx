@@ -64,7 +64,7 @@ export declare function setupIssuesOf(remote: Remote, network: Network): Issue[]
  * cannot change, while a name is checked where the request connects.
  *
  * The address a redirect led on to is the server's text, so its message names the first request
- * as its fixed part and quotes the address after it (decision 100).
+ * as its fixed part and quotes the address after it.
  *
  * @param address - the whole address a field of the call named, or one a redirect led to
  * @param network - the parser of the call, and its definition of a public address

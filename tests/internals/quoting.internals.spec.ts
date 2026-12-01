@@ -1,6 +1,6 @@
-// The kit names the calls it made in its findings; a call adx named with a character that does
-// not show must stand there as adx wrote it, in $'...' with its bytes (decision 100). The tool
-// is made from src/, as checksOf is, so both share one adx.
+// The kit names the calls it made in its findings; a call adx named with a character that does not
+// show must stand there as adx wrote it, in $'...' with its bytes. The tool is made from src/, as
+// checksOf is, so both share one adx.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';

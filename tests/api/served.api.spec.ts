@@ -1,5 +1,5 @@
-// Decision 106 at the test kit: the fake of a program reaches a tool in the process and one the
-// kit runs as a program, the kit hears each run, and a program without a fake is not probed.
+// The fake of a program at the test kit: it reaches a tool in the process and one the kit runs as a
+// program, the kit hears each run, and a program without a fake is not probed.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';

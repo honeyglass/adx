@@ -3,7 +3,7 @@
  *
  * disk: the port files/ reads and writes through.
  *
- * Every call is synchronous, as decision 20's commit is: a write that is cut by a signal stops
+ * Every call is synchronous, as the commit of a call is: a write that is cut by a signal stops
  * between two calls, never inside one. A missing path answers undefined, where Node's error says
  * ENOENT or ENOTDIR; any other system error is thrown as Node raised it, with its syscall, path
  * and code, so the caller keeps it as the cause. A read opens with O_NOFOLLOW, so it never opens
@@ -77,7 +77,7 @@ function entryOf(stats: Stats) {
 
 // The file is read to one byte past the limit, so a larger one is told without reading it all.
 // The caller checked the path before this open, and another program can swap a folder of it for
-// a link between the two; decision 20 closes that with the lock of a root (TODO #3).
+// a link between the two; the lock of a root closes that once it is built (TODO #3).
 function read(path: string, limit: number) {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   const { data, error } = trySync$(() => readUpTo(fd, limit));

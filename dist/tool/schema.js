@@ -14,7 +14,7 @@
  * size; `schema <shape>` shows the shape. Each prints the JSON Schema of the same Zod schema adx
  * checks with, so the two never differ. `schema` comes before the command table, and takes no
  * option: it answers the same in every folder, so the option of a root changes nothing here and
- * is refused as such (decision 98).
+ * is refused as such.
  *
  * @example if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
  */
@@ -139,7 +139,8 @@ export function schemaAnswer(shell, tokens) {
     return answer(commandSchemaOf(target.runner));
 }
 /**
- * Where a shape and a group share a word, the word names the shape (decision 72).
+ * Where a shape and a group share a word, the word names the shape, since a group has no schema
+ * of its own and each of its commands has more words.
  *
  * @param shell - what the call reads of the tool
  * @param name - a shape, or a command by its words, such as `profile set`
@@ -194,7 +195,7 @@ function overviewOf(shell) {
     };
 }
 // adx's own codes first, then each other name code() made in the process, as its first code()
-// made it (decision 87).
+// made it.
 function codesOf() {
     const codes = [...ADX_CODES, ...codesMade()].map(factsOf);
     return codes.filter((facts, i) => codes.findIndex(other => other.code === facts.code) === i);

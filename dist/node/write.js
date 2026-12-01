@@ -7,16 +7,16 @@
  * it ends. A reader that left, such as `| true` or `| head -1`, closes the pipe: the write then
  * fails with EPIPE, and the call ends quietly with the exit code of its answer.
  *
- * stdout holds the answer and nothing else (decision 91): from the moment output() is made until
- * the answer is written, every other write to stdout, console.log among them, goes to stderr, and
- * only the answer goes through stdout's own write, so a second call of one process has stdout
- * back. A write to the file descriptor itself is not seen.
+ * stdout holds the answer and nothing else: from the moment output() is made until the answer is
+ * written, every other write to stdout, console.log among them, goes to stderr, and only the
+ * answer goes through stdout's own write, so a second call of one process has stdout back. A
+ * write to the file descriptor itself is not seen.
  *
- * An error that no call awaited can come before the answer or after it (decision 88). Before,
- * its bug is the answer, and the call's own answer is dropped; after, it goes to stderr only. So
- * stdout holds one JSON document. A listener on the process keeps Node from ending on such an
- * error, and an open timer would keep the program alive, so the first one ends it with exit 2
- * once both streams are written, and every later one writes nothing.
+ * An error that no call awaited can come before the answer or after it. Before, its bug is the
+ * answer, and the call's own answer is dropped; after, it goes to stderr only. So stdout holds
+ * one JSON document. A listener on the process keeps Node from ending on such an error, and an
+ * open timer would keep the program alive, so the first one ends it with exit 2 once both
+ * streams are written, and every later one writes nothing.
  *
  * @example const out = output(); out.answer(await call(shell, around()));
  */

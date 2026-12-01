@@ -1,14 +1,15 @@
 /**
- * The refusal of the fields a list needs first: one MISSING_VALUE issue per field (decision 27).
+ * The refusal of the fields a list needs first: one MISSING_VALUE issue per field.
  *
  * missingIssues: the issues, each naming the call that lists its field's values.
  *
  * adx names a command only when it runs as it stands. A field whose own list needs another
- * missing field gets no command, and its hint names the field to give first (decision 44).
+ * missing field gets no command, and its hint names the field to give first.
  *
- * The issues make a refusal, so the source of each field is asked with every remote blocked
- * (decision 79). A source that would read a server then cannot tell what it needs; its list
- * call is named, since a source names the fields it needs before it reads, and that call reads.
+ * The issues make a refusal, so the source of each field is asked with every remote blocked,
+ * as a refusal never sends a request. A source that would read a server then cannot tell what it
+ * needs; its list call is named, since a source names the fields it needs before it reads, and
+ * that call reads.
  *
  * @example const issues = await missingIssues(command, new Map([['project', 'milestone']]), known);
  */

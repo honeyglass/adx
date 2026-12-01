@@ -308,7 +308,7 @@ async function exits(probing: Probing) {
     .flatMap(called => {
       const { answer } = answerIn(called.out);
       const line = probing.line(called);
-      // what the tool wrote to stderr stands quoted, as adx quotes the other side (decision 100)
+      // what the tool wrote to stderr stands quoted, as adx quotes the other side
       if (called.exit === null) return [`${line} did not end in time${saidPart(called.err, [])}`];
       if (called.exit === 2)
         return [`${line} broke: ${firstOf(answer)}${saidPart(called.err, [])}`];

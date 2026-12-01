@@ -1,22 +1,22 @@
 /**
  * A read and a send of a remote, and the check of every answer against its schema.
  *
- * read: what `get` answers: tried again on a network error, a 429 or a 503 (decision 41), with a
- * status of `on` answered by its value; the tries run on RxJS (decision 83).
+ * read: what `get` answers: tried again on a network error, a 429 or a 503, with a status of
+ * `on` answered by its value; the tries run on RxJS.
  * act: the send of `apply`, never tried again, counted on the line of the call.
  * fetched: what `get` of a public remote answers: the bytes or the text at an address a field
  * named, after its redirects, tried again as a read is, with every refusal at that field.
  *
- * While adx answers a refusal no request goes out (decision 79): a read or a send then throws
- * Held, and the source that asked for it cannot tell its answer. A request that got no whole
- * answer is NETWORK_FAILED, whatever the network raised, with that error whole as its cause. A
- * status outside 2xx keeps the answer of the server as its cause, so status() reads it, and the
- * guide's table of unmapped errors, in unmapped.ts, picks the code; an answer of 2xx that adx
- * cannot read keeps no status, so status() reads no success for a failure. The message of a
- * failed request, a status outside 2xx or a 2xx adx cannot read, ends with the seconds of its
- * last try and with the text the server answered, quoted, its token struck out (decision 100).
- * A public remote follows a redirect itself, since the network follows none: each hop's address
- * passes the checks of the first, and all hops of one try share its seconds (decision 99).
+ * While adx answers a refusal no request goes out: a read or a send then throws Held, and the
+ * source that asked for it cannot tell its answer. A request that got no whole answer is
+ * NETWORK_FAILED, whatever the network raised, with that error whole as its cause. A status
+ * outside 2xx keeps the answer of the server as its cause, so status() reads it, and the guide's
+ * table of unmapped errors, in unmapped.ts, picks the code; an answer of 2xx that adx cannot read
+ * keeps no status, so status() reads no success for a failure. The message of a failed request,
+ * a status outside 2xx or a 2xx adx cannot read, ends with the seconds of its last try and with
+ * the text the server answered, quoted, its token struck out. A public remote follows a redirect
+ * itself, since the network follows none: each hop's address passes the checks of the first,
+ * and all hops of one try share its seconds.
  *
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */

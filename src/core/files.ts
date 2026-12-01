@@ -48,8 +48,8 @@ export interface Dir {
 /**
  * `ReadOnly` says whether adx stages no write into the root: true for a root made with
  * `readOnly: true`, false for any other, and `Root` alone is either. Only `dir` reads it: a run
- * of a program links in a folder of a root that only reads, and no other (decision 105). `out`:
- * each form passes for `Root`, and `Root` passes for neither.
+ * of a program links in a folder of a root that only reads, and no other, so a run cannot change
+ * the tool's data past adx. `out`: each form passes for `Root`, and `Root` passes for neither.
  */
 export interface Root<out ReadOnly extends boolean = boolean> {
   readonly name: string;
@@ -96,7 +96,7 @@ const paths = new WeakMap<object, string>();
 
 /**
  * Marks a file or folder adx made, so a step writes its path as the next call finds it: cleaned
- * and relative to its root, or, for a field of several roots, from `/` (decision 96).
+ * and relative to its root, or, for a field of several roots, from `/`.
  */
 export const shownAs = (handle: File | Dir, path: string) => void paths.set(handle, path);
 
@@ -120,7 +120,7 @@ export interface Writer {
   /** One issue per path of the input that leaves its root or names the wrong kind of entry. */
   paths(input: unknown): Promise<Issue[]>;
   readonly files: Files;
-  /** How many writes the plan staged with files.write, for --replace (decision 47). */
+  /** How many writes the plan staged with files.write; with none, the call refuses --replace. */
   readonly writes: number;
   /** How many files the plan staged, by write and by update. */
   readonly staged: number;

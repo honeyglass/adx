@@ -72,7 +72,7 @@ export type RemoteFake = { readonly remote: Remote };
 
 export type ProgramFake = { readonly program: Program };
 
-/** The fake of a remote, or of a program a tool declares (decision 106). */
+/** The fake of a remote, or of a program a tool declares. */
 export type Fake = RemoteFake | ProgramFake;
 
 /** The parts of an address the WHATWG URL parser reads, the one fetch reads too. */
@@ -143,6 +143,6 @@ export const kitMark = (token: string) => ` [kit ${token}]`;
 
 /**
  * The token every request carries under ADX_FAKES_ONLY, in place of the one of its variable: a
- * program cannot tell the kit from a caller posing as it, so no secret leaves (decision 89).
+ * program cannot tell the kit from a caller posing as it, so no secret leaves.
  */
 export const KIT_TOKEN = 'adx-kit-token';

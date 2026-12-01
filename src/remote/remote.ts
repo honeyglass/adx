@@ -6,8 +6,8 @@
  * Nothing is checked when a remote is made: a tool makes it when its files load, and each call
  * checks the address and the token it reads. `get` reads at once; post, put, patch and delete
  * only build a request, which act.send in `apply` sends, so a dry run cannot send it. A public
- * remote has `get` alone, which reads an address a field of the call named (decision 99). A
- * remote has the members its declaration names; what it is stands beside it, in address.ts.
+ * remote has `get` alone, which reads an address a field of the call named. A remote has the
+ * members its declaration names; what it is stands beside it, in address.ts.
  *
  * @example export const api = remote('tracker', { as: 'the tracker', url: envUrl('TRACKER_URL', fallback), auth });
  */

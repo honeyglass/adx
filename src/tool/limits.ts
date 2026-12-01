@@ -1,7 +1,7 @@
 /**
  * The constants of tool/.
  *
- * SKILL_NAME: the form of the name a tool gives its skill (decision 82).
+ * SKILL_NAME: the form of the name a tool gives its skill.
  *
  * @example if (SKILL_NAME.test(shell.skill) === false) return [declaration.issue(message)];
  */

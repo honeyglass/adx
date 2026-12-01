@@ -29,7 +29,7 @@ export class Handle {
     rel;
     kind;
     #named;
-    /** The path as the caller wrote it, which a write walks again (decision 92). */
+    /** The path as the caller wrote it, which a write walks again to follow no link at its end. */
     #given;
     /** The path as the caller typed it, where adx walks another form. */
     #typed;
@@ -180,9 +180,8 @@ export const tree = (root, rel, named) => new Tree(root, rel, named);
  * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
  * name, with its stem; none when the folder is not there
  * @throws a bug refusal, DECLARATION, for a place of the list the allow-list refuses, before the
- * folder is read; a refusal at the root, since no field names the folder of a list (decisions
- * 93, 97): NOT_A_FOLDER when anything else stands at the folder's place or on its way, and a
- * system error
+ * folder is read; a refusal at the root, since no field names the folder of a list: NOT_A_FOLDER
+ * when anything else stands at the folder's place or on its way, and a system error
  */
 export function listed(root, folder, suffix, named) {
     const of = `the list ${shown(folder)}`;
@@ -213,12 +212,12 @@ export function listed(root, folder, suffix, named) {
 /**
  * @param root - the root of the folder
  * @param rel - the folder, relative to the root
- * @returns the real path of the folder, for a run of a program to link in (decision 105); adx
- * hands it to no handler
+ * @returns the real path of the folder, for a run of a program to link in; adx hands it to no
+ * handler
  * @throws a refusal at the root, as for the folder of a list: FILE_NOT_FOUND for a folder that
  * is not there, NOT_A_FOLDER when anything else stands at its place or on its way, PATH_OUTSIDE
  * for a path that leaves the root, and a system error; for a root at a fixed path each is a bug
- * of the install (decision 96)
+ * of the install
  */
 export function folderAt(root, rel) {
     const of = `the folder ${shown(rel)}`;
@@ -302,7 +301,8 @@ class Placed {
     #at;
     /**
      * `of` names what is placed for the DECLARATION of a wrong place, such as "the file x.json";
-     * `chosen` says whether the caller chose the path, which sorts its system errors (decision 94);
+     * `chosen` says whether the caller chose the path, which sorts its system errors: a missing
+     * right or folder there is the caller's to fix by passing another path;
      * `written` is the path as the handle names it, which a system error outside the root names.
      */
     constructor(root, of, { at, as }, chosen, written) {
@@ -335,8 +335,8 @@ class Placed {
     }
     // An issue that already stands somewhere, such as at the root, keeps its place, and so does a
     // bug, which stands at no place. A system error is said anew from its cause, the path relative
-    // to the root, so a handler that takes the refusal reads no path of a root (decision 97): not in
-    // an issue, nor in the message or the cause of the refusal, which stands for the error.
+    // to the root, so a handler that takes the refusal reads no path of a root: not in an issue,
+    // nor in the message or the cause of the refusal, which stands for the error.
     placed(error) {
         const at = this.#at;
         if (error instanceof Refused === false)
@@ -356,9 +356,9 @@ class Placed {
             return isPath(at) ? atField(issue, at) : atRoot(issue, at);
         };
         // A bug of the tool, such as a stored kind it does not list, is no refusal of the file. A file
-        // no field chose, in a root at a fixed path, is one the tool ships (decision 96). A field's
-        // path is checked at the plan, which places a missing file or a wrong entry at the field; a
-        // refusal of its use, such as a file too large, comes here and keeps its kind.
+        // no field chose, in a root at a fixed path, is one the tool ships. A field's path is checked
+        // at the plan, which places a missing file or a wrong entry at the field; a refusal of its
+        // use, such as a file too large, comes here and keeps its kind.
         const ofFile = (issue) => issue.path === undefined && kindOfIssue(issue) !== 'bug';
         const shipped = (issue) => (this.#chosen ? issue : shippedIssue(this.#root, issue));
         const issues = error.issues.map(issue => (ofFile(issue) ? shipped(placed(own(issue))) : issue));
@@ -372,7 +372,7 @@ class Placed {
         return refusedWith([first, ...rest], readRefusal(error.message)?.state ?? NOTHING_CHANGED, cause);
     }
     /**
-     * An allow-list (decision 93): the file's own root, or a top field of the command that runs.
+     * An allow-list: the file's own root, or a top field of the command that runs.
      *
      * @throws a bug refusal, DECLARATION, for any other place
      */

@@ -6,5 +6,5 @@
  * @example const page = { cursor: '', size: spec.pageSize ?? PAGE_SIZE };
  */
 
-/** Fifty items: up to 50 a list is no long list yet (decision 56), so one page holds it whole. */
+/** Fifty items: up to 50 a list is no long list yet, so one page holds it whole. */
 export const PAGE_SIZE = 50;

@@ -1,6 +1,6 @@
-// Decision 105 at the port: one run of a program in a fresh folder, as node/ gives it. The
-// program is the repository's own stand-in script; no test starts a program of the system
-// beyond /bin/sh and the three it names by path.
+// One run of a program at the port, in a fresh folder, as node/ gives it. The program is the
+// repository's own stand-in script; no test starts a program of the system beyond /bin/sh and the
+// three it names by path.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';

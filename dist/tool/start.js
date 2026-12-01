@@ -4,7 +4,7 @@
  * started: the answer, and its text for a person at a terminal.
  *
  * The answer holds the name, the version, what the tool does, the name of the skill or null, the
- * commands and the first steps, and no data of the tool (decision 72): data comes from a command.
+ * commands and the first steps, and no data of the tool: data comes from a command.
  * Without `start`, the first step is `schema`.
  *
  * @example if (routed.words.length === 0) return started(shell);

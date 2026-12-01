@@ -16,7 +16,8 @@ export declare const namesSchema: (shell: Shell, tokens: readonly Token[]) => bo
  */
 export declare function schemaAnswer(shell: Shell, tokens: readonly Token[]): Answered;
 /**
- * Where a shape and a group share a word, the word names the shape (decision 72).
+ * Where a shape and a group share a word, the word names the shape, since a group has no schema
+ * of its own and each of its commands has more words.
  *
  * @param shell - what the call reads of the tool
  * @param name - a shape, or a command by its words, such as `profile set`

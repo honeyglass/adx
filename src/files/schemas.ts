@@ -11,7 +11,7 @@
  * This is the one file of files/ that calls Zod. A path schema checks nothing itself: it only
  * makes the handle, and the call checks its path against the disk before plan or run, so the
  * check stands where the file is. The handle names an absolute path inside its root relative to
- * the root (decision 96).
+ * the root, so one path is named one way.
  *
  * @example const NoteIn = z.object({ file: outFile(home, { as: 'note' }), text: multiline() });
  */
@@ -24,22 +24,22 @@ import { absoluteIn, rootIn } from './paths.ts';
 import { wordOf } from './words.ts';
 
 /**
- * The root of a field, or its roots in their order, the first one first (decision 96). `Root`
- * stands with its argument written out: with the argument left to its default, the compiler
- * takes this alias for another type than the same union written in place.
+ * The root of a field, or its roots in their order: a relative path counts from the first one.
+ * `Root` stands with its argument written out: with the argument left to its default, the
+ * compiler takes this alias for another type than the same union written in place.
  */
 export type Roots = Root<boolean> | readonly [Root<boolean>, ...Root<boolean>[]];
 
 /**
- * The transform of each path schema made without its word, which the start checks refuse
- * (decision 93). A clone Zod makes of a schema, by `.describe()`, `.refine()` or `.meta()`, keeps
- * the same transform on the out side of its pipe, so the mark holds for every form of the field.
+ * The transform of each path schema made without its word, which the start checks refuse. A
+ * clone Zod makes of a schema, by `.describe()`, `.refine()` or `.meta()`, keeps the same
+ * transform on the out side of its pipe, so the mark holds for every form of the field.
  */
 const unnamed = new WeakSet<object>();
 
 /**
  * The transform of each path field, by its roots and whether it is a file to write, for the start
- * checks: an outFile of a root that only reads, and a root the tool does not list (decision 96).
+ * checks: an outFile of a root that only reads, and a root the tool does not list.
  */
 const fields = new WeakMap<object, { roots: readonly Root[]; writes: boolean }>();
 
@@ -77,13 +77,13 @@ const listOf = (roots: Roots): readonly [Root, ...Root[]] => (isList(roots) ? ro
 const isList = (roots: Roots): roots is readonly [Root, ...Root[]] => Array.isArray(roots);
 
 /**
- * A field of one root takes the path as it is. One of several takes it in the root it lies in
- * (decision 96): the handler's `rel` is relative to that root, and a step names the path from
- * `/`, so it holds from any working directory. Where adx walks another form than the caller
- * typed, a `..` joined to a folder, the typed one names it, so no message holds a folder the
- * caller did not type. A path in none stays with the first root, named as written. A `..` out of
- * a first root with no folder goes there in an absolute form, so its use answers the refusal of
- * that root, as a path inside it does.
+ * A field of one root takes the path as it is. One of several takes it in the root it lies in:
+ * the handler's `rel` is relative to that root, and a step names the path from `/`, so it holds
+ * from any working directory. Where adx walks another form than the caller typed, a `..` joined
+ * to a folder, the typed one names it, so no message holds a folder the caller did not type. A
+ * path in none stays with the first root, named as written. A `..` out of a first root with no
+ * folder goes there in an absolute form, so its use answers the refusal of that root, as a path
+ * inside it does.
  */
 function placed<T extends File | Dir>(
   roots: readonly [Root, ...Root[]],

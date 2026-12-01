@@ -17,8 +17,8 @@
  * behind the port, and its path never crosses it: an argument names a place inside by `inside`,
  * the adapter writes the path into the argument at the start, and what the program wrote comes
  * back with every path of the folder named relative to it. So no value above the port can hand
- * a handler a path (decision 105). The two values a handler holds, a place and a linked folder,
- * are frozen objects without a member; what each stands for lies in a table of this file.
+ * a handler a path. The two values a handler holds, a place and a linked folder, are frozen
+ * objects without a member; what each stands for lies in a table of this file.
  *
  * @example const result = await around.programs.run({ args, put, take: 'cv.pdf', limit, env, ms, keep, play: { file } });
  */

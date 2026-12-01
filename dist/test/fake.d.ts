@@ -1,7 +1,7 @@
 /**
  * The fake of a test: of a remote, or of a program a tool declares.
  *
- * fake: one word for both, as the samples hold both in one list (decision 106).
+ * fake: one word for both, as the samples hold both in one list.
  *
  * A fake of a remote is a table of routes, one of a program the files it leaves or one of the
  * three ways a run fails. Which one a call makes is told by what it stands for: a value

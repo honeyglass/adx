@@ -81,9 +81,9 @@ export declare class Runner implements Sourced {
      */
     sourceOf(field: string): Declared | undefined;
     /**
-     * The one place that decides the values a step carries (decisions 79 and 101): each passes
-     * the schema of its field, and the sources take them together, as one call. A command no tool
-     * lists has no sources to ask, so every value stays out.
+     * The one place that decides the values a step carries: each passes the schema of its field,
+     * and the sources take them together, as one call. A command no tool lists has no sources to
+     * ask, so every value stays out.
      *
      * @param carried - the values of the refused call for the fields the step carries
      * @param beside - the other fields a real call of the step would hold
@@ -125,8 +125,8 @@ export declare class Runner implements Sourced {
      */
     answered(value: unknown, run: Run, writer: Writer | undefined): Promise<Answered>;
     /**
-     * An issue can stand at a root by its name (decision 97), so a field of that name would make
-     * its path say two things; a root from envDir also takes an option of its name.
+     * An issue can stand at a root by its name, so a field of that name would make its path say
+     * two things; a root from envDir also takes an option of its name.
      *
      * @returns one DECLARATION issue per field named like an option adx gives the command or like
      * a root, per option two fields would share, and per field the global input would replace
@@ -174,7 +174,7 @@ export declare class Runner implements Sourced {
     item(): Obj | undefined;
     /** @returns the fields of an item that the outline of a list leaves out */
     hidden(): string[];
-    /** The size of every page of a list: its own, or 50 (decision 56). */
+    /** The size of every page of a list: its own, or 50. */
     pageSize(): number;
     /** @returns the step to what the command takes, or undefined while no tool lists it */
     schemaStep(): Step | undefined;

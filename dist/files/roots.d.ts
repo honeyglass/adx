@@ -27,11 +27,11 @@ export declare const cwd: RootSource;
 /**
  * A root from `envDir` also takes an option named after the root, such as `--home`, which wins
  * over the variable. The option cannot be switched off. `does` and `readOnly` are kept as they
- * came: the start checks refuse a root without `does` (decision 97), and a `readOnly` that is no
- * boolean (decision 96). A fixed path is a folder no call moves, so it takes no option, and only
- * a root that only reads takes one: the start checks refuse it otherwise. The type of the root
- * says whether it only reads, so a run of a program takes a folder of no other root (decision
- * 105).
+ * came: the start checks refuse a root without `does`, and a `readOnly` that is no boolean. A
+ * fixed path is a folder no call moves, so it takes no option, and only a root that only reads
+ * takes one: the start checks refuse it otherwise. The type of the root says whether it only
+ * reads, so a run of a program takes a folder of no other root and cannot change one the tool
+ * writes.
  */
 export declare function root<N extends string, const R extends boolean = false>(name: N, from: RootSource, options: {
     does: string;
@@ -78,9 +78,9 @@ export declare function locationIssue(root: Root): Issue | undefined;
 /** @returns what the root holds, or undefined for a root made without it or not by adx */
 export declare const doesOf: (root: Root) => string | undefined;
 /**
- * `schema` answers the same in every folder, so it shows the place no variable or option moved
- * (decision 97); a marker and cwd have no fixed folder, so they are said in words. A fixed path
- * is where the tool is installed, which the answer leaves out (decision 96).
+ * `schema` answers the same in every folder, so it shows the place no variable or option moved;
+ * a marker and cwd have no fixed folder, so they are said in words. A fixed path is where the
+ * tool is installed, which the answer leaves out.
  *
  * @param root - a root of the tool
  * @param tool - the name of the tool, for the default folder `~/.<tool>`
@@ -98,10 +98,10 @@ export declare const rootOptions: (roots: readonly Root[]) => RootOption[];
 /** @returns where the root lies, or undefined for a value adx did not make */
 export declare const placeOf: (value: object) => Place | undefined;
 /**
- * A property (decision 96): the files of a root at a fixed path are the tool's own, so a refusal
- * of one no field chose, or of the folder itself, says the install is broken, which no call can
- * fix. A system error stays as decision 94 sorts it, and an issue that is a bug already keeps its
- * hint.
+ * A property: the files of a root at a fixed path are the tool's own, so a refusal of one no
+ * field chose, or of the folder itself, says the install is broken, which no call can fix. A
+ * system error stays SYSTEM_REFUSED of kind ask, since the person settles it, and an issue that
+ * is a bug already keeps its hint.
  *
  * @param root - the root of the file or folder
  * @param issue - the issue of the refusal

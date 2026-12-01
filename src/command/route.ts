@@ -11,11 +11,10 @@
  * Command words come first, options after. An option before the command words is refused, and
  * reading goes on, so the answer also names the mistakes after it. The option of a root takes
  * the word after it as its value, as on a command, so a folder is never read as a command word.
- * The tool called alone takes the options of its roots, since its first steps read the folders
- * (decision 98). A group called alone answers the same in every folder, so such an option
- * changes nothing there and is refused as unknown (rule 15). A refusal holds the folders the
- * options of the call named, read as the tool alone reads them, so the tool can carry them into
- * a step to the tool alone (decision 13).
+ * The tool called alone takes the options of its roots, since its first steps read the folders.
+ * A group called alone answers the same in every folder, so such an option changes nothing there
+ * and is refused as unknown (rule 15). A refusal holds the folders the options of the call named,
+ * read as the tool alone reads them, so the tool can carry them into a step to the tool alone.
  *
  * @example const routed = route(spec.commands, tokens, spec.name, ['home']);
  */

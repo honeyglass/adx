@@ -1,16 +1,15 @@
 /**
- * How a run ended, as the bytes it answers or the refusal it throws (decisions 100 and 105).
+ * How a run ended, as the bytes it answers or the refusal it throws.
  *
  * takenOf: the bytes of `take`, or the refusal of a run that left none.
  * missing, failing: the refusal of a program at none of its paths, and of one that failed.
  *
  * A message holds its fixed parts first, the words of `as`, the exit code or the signal, the
  * seconds and the file that is missing, then what the program wrote, the error output before the
- * plain output, struck, cut to its end and quoted by saidPart. Each text part of a value of
- * `env` is struck out. Every refusal stands at the field of the run. A refusal a handler can
- * catch holds no path of the folder of the run: the port names every path relative to it, and a
- * system error is said anew by its step and code, the original kept apart for the answer of a
- * bug (decision 97).
+ * plain output, struck, cut to its end and quoted by saidPart. Each text part of a value of `env`
+ * is struck out. Every refusal stands at the field of the run. A refusal a handler can catch holds
+ * no path of the folder of the run: the port names every path relative to it, and a system error is
+ * said anew by its step and code, the original kept apart for the answer of a bug.
  *
  * @example return takenOf(declared, { at, take, secrets }, await port.run(call));
  */

@@ -180,9 +180,9 @@ export class Probing {
 
   /**
    * The closed network of the kit refuses a request to a remote without a fake, and its closed
-   * programs a run of a program without one (decision 106), so such a call shows nothing of the
-   * rule it probes, and counts as not probed. Its message ends with the kit's token, which no
-   * program can guess, so a refusal the program prints itself still counts.
+   * programs a run of a program without one, so such a call shows nothing of the rule it probes,
+   * and counts as not probed. Its message ends with the kit's token, which no program can guess, so
+   * a refusal the program prints itself still counts.
    *
    * @returns the remote or the program without a fake that refused the call, or undefined
    */

@@ -1,7 +1,7 @@
 /**
  * The programs of the system, as node:child_process and node:fs give them.
  *
- * programs: the port program/ runs a declared program through (decision 105).
+ * programs: the port program/ runs a declared program through.
  *
  * A program is found only at a path it was given, absolute, never by a name in PATH. A run gets
  * a fresh folder in the real temp folder of the system, which only this user enters; adx writes
@@ -99,10 +99,10 @@ function owned(path) {
     });
 }
 /**
- * A property of the folder adx makes (decision 105): its path holds only the unreserved
- * characters of RFC 3986 section 2.3 and `/`, so it reads the same as a plain path, inside a URL
- * and inside an XML text, and an author who cannot read it has nothing to escape. The name adx
- * adds, `adx-run-` and the letters and digits of mkdtemp, keeps to it.
+ * A property of the folder adx makes: its path holds only the unreserved characters of RFC 3986
+ * section 2.3 and `/`, so it reads the same as a plain path, inside a URL and inside an XML text,
+ * and an author who cannot read it has nothing to escape. The name adx adds, `adx-run-` and the
+ * letters and digits of mkdtemp, keeps to it.
  */
 const UNESCAPED = /^[A-Za-z0-9._~/-]+$/;
 async function ranIn(folder, call) {

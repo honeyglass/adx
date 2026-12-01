@@ -504,7 +504,7 @@ test('a file to read must exist and be a regular file, never a link, and a file 
   await symlink(join(outside, 'kept'), join(data, 'friends', 'out.json'));
   await writeFile(join(data, 'plain'), '');
   const env = { HELLO_HOME: data };
-  // a refusal of the read inside the handler stands at the field too (decision 93)
+  // a refusal of the read inside the handler stands at the field too
   const cases: [string[], string, string][] = [
     [['show', '--file', 'friends/bob.json'], 'FILE_NOT_FOUND', 'file'],
     [['show', '--file', 'friends'], 'NOT_A_FILE', 'file'],
@@ -814,7 +814,7 @@ test('a step to the tool alone keeps the folder the call moved, by option or by 
 test('a folder that fails is refused beside the mistake, and the step to the tool alone names no command', async t => {
   const data = await folder(t);
   const paint = ['UNKNOWN_COMMAND', undefined, 'hello has no command paint', undefined];
-  // a refusal of a root itself stands at the root, at the start too (decision 97)
+  // a refusal of a root itself stands at the root, at the start too
   const missing = (message: string) => ['ROOT_NOT_FOUND', 'home', message, undefined];
   const nope = join(data, 'nope');
   const cases: [string[], Record<string, string>, unknown[][]][] = [
@@ -875,8 +875,7 @@ test('--version refuses the option of a root as changing nothing, and names --ve
   assert.deepEqual(await loneIssues(['--version', `--home=${data}`]), [1, [unchanged]]);
 });
 
-// Decisions 93 and 97: every file names its field and its word, and a root says what it holds
-// and can carry an issue.
+// Every file names its field and its word, and a root says what it holds and can carry an issue.
 const HOMED = fileURLToPath(new URL('../fixtures/homed.program.ts', import.meta.url));
 
 const cvHome = root('home', envDir('CVS_HOME'), { does: 'holds the CVs' });
@@ -1122,8 +1121,8 @@ test('every refusal of a file of root.file() stands at its field, and its messag
   for (const [argv, code, message] of cases) {
     assert.deepEqual(await cvIssue(argv, data), [code, 'cv', message], argv.join(' '));
   }
-  // a system error stands there too, its path relative to the root (decision 94); a file of the
-  // tool's own stays SYSTEM_REFUSED, since another path cannot help
+  // a system error stands there too, its path relative to the root; a file of the tool's own stays
+  // SYSTEM_REFUSED, since another path cannot help
   assert.deepEqual(await cvIssue(['show', '--cv', 'sealed'], data), [
     'SYSTEM_REFUSED',
     'cv',
@@ -1151,7 +1150,7 @@ test('every refusal of a file of root.file() stands at its field, and its messag
     [code, path, String(message).startsWith('mkdir of ')],
     ['SYSTEM_REFUSED', 'cv', true],
   );
-  // a path the caller chose that the system refuses is the caller's to change (decision 94)
+  // a path the caller chose that the system refuses is the caller's to change
   assert.deepEqual((await cvIssue(['export', '--out', 'cvs/x.json'], shut)).slice(0, 2), [
     'PATH_REFUSED',
     'out',
@@ -1296,7 +1295,7 @@ test('a system error of the folder of a list stands at the root, one inside a wa
   await mkdir(join(data, 'cvs'));
   // both folders are empty, so the removal of the scratch folder needs no right in them
   await chmod(join(data, 'cvs'), 0o000);
-  // its path relative to the root, then the folder of the root, which adx writes (decision 97)
+  // its path relative to the root, then the folder of the root, which adx writes
   assert.deepEqual(await cvIssue(['first'], data), [
     'SYSTEM_REFUSED',
     'home',
@@ -1305,7 +1304,7 @@ test('a system error of the folder of a list stands at the root, one inside a wa
   const walked = await folder(t);
   await mkdir(join(walked, 'top', 'locked'), { recursive: true });
   await chmod(join(walked, 'top', 'locked'), 0o000);
-  // the caller named the folder of the walk, so another one can help (decision 94)
+  // the caller named the folder of the walk, so another one can help
   assert.deepEqual(await cvIssue(['walk', '--folder', 'top'], walked), [
     'PATH_REFUSED',
     'folder',

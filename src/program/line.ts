@@ -1,5 +1,5 @@
 /**
- * A run as one command line, as the record of the test kit names it (decision 106).
+ * A run as one command line, as the record of the test kit names it.
  *
  * lineOf: the name of the program and its arguments, each word bare or in quotes.
  *

@@ -4,7 +4,8 @@
  * tokensOf: one token per option, word and `--`, in their order.
  *
  * parseArgs declares no option here and decides nothing: strict is off, so it refuses no option,
- * and it pairs no option with the word after it. adx checks every token itself (decision 2).
+ * and it pairs no option with the word after it. adx checks every token itself, so every mistake
+ * of a call comes back in one answer.
  *
  * @example const tokens = tokensOf(['greet', '--name', 'Ada']);
  */

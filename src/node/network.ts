@@ -5,10 +5,10 @@
  * resolver of a test in place of the system's, so a test reaches the lookup of a public request.
  *
  * A request follows no redirect: a 3xx is answered as it came, so no request goes to an address
- * adx did not build. Nor does it go through a proxy the environment names (decision 22): fetch
- * and Node's own agents take one from HTTP_PROXY once NODE_USE_ENV_PROXY is set, which an agent
- * can set per call, so each request goes through an agent of adx that knows no proxy, and checks
- * every certificate whatever the environment says. It asks for gzip, deflate and br, and reads
+ * adx did not build. Nor does it go through a proxy the environment names: fetch and Node's own
+ * agents take one from HTTP_PROXY once NODE_USE_ENV_PROXY is set, which an agent can set per
+ * call, so each request goes through an agent of adx that knows no proxy, and checks every
+ * certificate whatever the environment says. It asks for gzip, deflate and br, and reads
  * them decoded, as fetch did: a name in any case, x-gzip as gzip, deflate with or without the
  * zlib header, and an encoded answer with no body as empty. Any other encoding is answered at the
  * headers, its body unread: those bytes would not be the answer. A request names the tool in

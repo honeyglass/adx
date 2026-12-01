@@ -53,7 +53,7 @@ export interface Target {
   fields(): readonly TargetField[];
   /**
    * The carried values a real call of the command would take together, as one call, beside the
-   * fields that call would hold and the field it lists (decision 101).
+   * fields that call would hold and the field it lists.
    */
   accepts(
     carried: Readonly<Record<string, unknown>>,

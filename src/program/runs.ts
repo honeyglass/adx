@@ -4,16 +4,15 @@
  * Runs, runsNow: the programs of a call, and those of the call that runs now.
  * Way: what a run starts: the program itself, a fake of the test, or a fake the kit serves.
  *
- * A handler runs a program through a value it imported, with no call at hand, so a call keeps
- * its runs among its values. A run goes only to a program its tool lists, and stands at a top
- * field of the command that runs (decision 93).
+ * A handler runs a program through a value it imported, with no call at hand, so a call keeps its
+ * runs among its values. A run goes only to a program its tool lists, and stands at a top field of
+ * the command that runs.
  *
- * Under the test kit a program is closed as the network is (decision 106): only its fake runs.
- * The kit is a call with fakes, as run(), invoke() and conformance make it, where the fake
- * answers in the process and a test may name the programs that really run, or a program whose
- * ADX_FAKES_ONLY holds the kit's token, which reads its fakes from the origins the kit serves.
- * A program with no fake is refused with the kit's mark, so the kit tells the refusal from one
- * a program prints itself.
+ * Under the test kit a program is closed as the network is: only its fake runs. The kit is a call
+ * with fakes, as run(), invoke() and conformance make it, where the fake answers in the process and
+ * a test may name the programs that really run, or a program whose ADX_FAKES_ONLY holds the kit's
+ * token, which reads its fakes from the origins the kit serves. A program with no fake is refused
+ * with the kit's mark, so the kit tells the refusal from one a program prints itself.
  *
  * @example return new Runs(shell, around, fields).run(work);
  */
@@ -71,7 +70,7 @@ export class Runs {
   }
 
   /**
-   * An allow-list (decision 93): the top fields of the command that runs.
+   * An allow-list: the top fields of the command that runs.
    *
    * @throws a bug refusal, DECLARATION, for any other name
    */

@@ -4,12 +4,12 @@
  * Replace, staging: what the command says about replacing, and the writes of one call.
  *
  * A plan stages; nothing is written before it returns, and nothing on a dry run. A write of the
- * same bytes, and an update that answers the same text, stage nothing (decision 81). Every staged
- * file is written whole beside its place, then all are renamed one after another: a failure before
- * the first rename leaves nothing, and one after it names the files already moved (rule 9). A
- * rename replaces a link at the target; no file is ever written through a link. A root that only
- * reads takes no write: a write or an update of one of its files is the tool's bug (decision 96),
- * refused before anything is read, so no file and no folder is staged into it.
+ * same bytes, and an update that answers the same text, stage nothing. Every staged file is
+ * written whole beside its place, then all are renamed one after another: a failure before the
+ * first rename leaves nothing, and one after it names the files already moved (rule 9). A rename
+ * replaces a link at the target; no file is ever written through a link. A root that only reads
+ * takes no write: a write or an update of one of its files is the tool's bug, refused before
+ * anything is read, so no file and no folder is staged into it.
  *
  * @example const writer = staging({ replace: spec.replace, replacing: run.replace, retry });
  */
@@ -101,7 +101,7 @@ class Staging implements Writer {
 
   async commit() {
     const made: string[] = [];
-    // A failure stands at the place of the file it met (decision 93).
+    // A failure stands at the place of the file it met.
     const failed = (file: Handle, error: unknown) => {
       const left = [...removed(this.#temps), ...unmade(made)];
       return file.placed(
@@ -167,7 +167,7 @@ class Staging implements Writer {
     return { ...written, replaces: true, changes };
   }
 
-  // A file to change must stand and hold UTF-8 text; its mode stays (decision 17).
+  // A file to change must stand and hold UTF-8 text; its mode stays.
   #update(file: File, limit: number, change: (old: string) => string): Written {
     const at = handleOf(file);
     const old = readBytes(at, limit);
@@ -202,8 +202,9 @@ class Staging implements Writer {
     return replace === 'always' || (replace === undefined && replacing);
   }
 
-  // The command with --replace --dry-run shows what the replace would lose (decision 31). A link
-  // at the target is taken as a file is, wherever it leads, and a replace replaces the link.
+  // The command with --replace --dry-run shows what the replace would lose, so the agent can ask
+  // the person first. A link at the target is taken as a file is, wherever it leads, and a
+  // replace replaces the link.
   #taken(name: string, rel: string, entry: 'file' | 'link') {
     const takes = this.#call.replace === undefined;
     const hint = takes ? `add --replace to overwrite ${rel}` : 'pick another name';
@@ -213,8 +214,8 @@ class Staging implements Writer {
   }
 
   // A refusal of a file stands at its field, the one the author named or the one of the input
-  // that holds it (decision 93). Any other error, such as a bug in the function of an update,
-  // flies on as it came.
+  // that holds it. Any other error, such as a bug in the function of an update, flies on as it
+  // came.
   #atField<T>(file: File, work: () => T): T {
     return file instanceof Handle ? file.within(work) : work();
   }

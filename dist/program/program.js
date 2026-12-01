@@ -1,5 +1,5 @@
 /**
- * A program a tool declares and runs: found at its paths, run in a fresh folder (decision 105).
+ * A program a tool declares and runs: found at its paths, run in a fresh folder.
  *
  * program: the program under its name, with the words a message names it by, where it lies, its
  * limits and the three codes of its failures.

@@ -44,7 +44,7 @@ export type Parts = {
   place?: SchemaPlace;
   /** The field whose source refused with the issue, set only on a copy made for that refusal. */
   raisedBy?: string;
-  /** The root the issue stands at; its path is the name of the root (decision 97). */
+  /** The root the issue stands at; its path is the name of the root. */
   root?: Root;
 };
 
@@ -123,7 +123,7 @@ export const asBug = (issue: Issue, hint: string) =>
  * For an issue of a value that came from a field, such as a file whose path the input named.
  *
  * An issue at a root leaves the root behind, so its message does not end with the folder of a
- * root it no longer stands at (decision 102).
+ * root it no longer stands at.
  *
  * @param issue - an issue at no field, at a root, or at a place it is moved from
  * @param path - the field, and the place below it

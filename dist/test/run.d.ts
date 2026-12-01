@@ -32,7 +32,7 @@ export interface RunOptions<N extends string = string> extends Samples<N> {
     tty?: boolean;
     /**
      * The programs that really run in this call, for a check against the real program. Any other
-     * program of the tool runs only as its fake (decision 106).
+     * program of the tool runs only as its fake.
      */
     programs?: Program[];
 }

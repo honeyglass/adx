@@ -8,9 +8,9 @@
  *
  * A page step is the same call with the fields --fields named, so each page is cut alike; the
  * following one adds the cursor the answer named. The command for one item carries the fields of
- * the call it has under the same name (decision 52), and needs the field that takes the key. A
- * page whose items do not show the key, as when --fields left it out, names no such command,
- * since the caller has no key to give it.
+ * the call it has under the same name, and needs the field that takes the key. A page whose
+ * items do not show the key, as when --fields left it out, names no such command, since the
+ * caller has no key to give it.
  *
  * @example const steps = listSteps(answer.result, { target, given, fields, key }, detail);
  */

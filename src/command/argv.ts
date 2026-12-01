@@ -155,7 +155,7 @@ const pathOf = ({ option, token }: Waiting) => option?.field ?? token.name;
 const numberOf = (text: string) => (isDecimal(text) ? Number(text) : text);
 
 /**
- * A run of capitals is one word, so baseURL is base-url and Name is name (decision 51).
+ * A run of capitals is one word, so baseURL is base-url and Name is name.
  *
  * @param field - the name of a field
  * @returns the name of its option in kebab case, without the dashes

@@ -3,7 +3,7 @@
  *
  * entered, valueOf: runs work of a call with a value under a key, and the value of the call now.
  * refusing, isRefusing, Held, isHeld: runs work while a refusal is answered, whether that is so
- * now, and the refusal of a request held back meanwhile (decision 79).
+ * now, and the refusal of a request held back meanwhile, so a refusal never sends a request.
  *
  * A handler reads a file or a server through a value it imported, such as home.file(...) or
  * api.get(...), with no call at hand, so each call keeps its values in the store of its

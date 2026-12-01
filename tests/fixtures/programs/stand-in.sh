@@ -1,6 +1,6 @@
 #!/bin/sh
-# Stands in for a program a tool declares (decision 105), in the tests of adx: its first argument
-# says what it does. It names every other program by its absolute path, since a run has no PATH.
+# Stands in for a program a tool declares, in the tests of adx: its first argument says what it
+# does. It names every other program by its absolute path, since a run has no PATH.
 case "$1" in
   # leaves a copy of a file of its folder
   copy) /bin/cp "$2" "$3" ;;

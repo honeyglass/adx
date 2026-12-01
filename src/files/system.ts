@@ -1,14 +1,14 @@
 /**
  * A system error at a file or a folder of a root, as the issue adx answers for it.
  *
- * systemIssue: SYSTEM_REFUSED, or PATH_REFUSED at a path the caller chose (decision 94), its
- * message naming the path as adx shows it, relative to its root.
+ * systemIssue: SYSTEM_REFUSED, or PATH_REFUSED at a path the caller chose, its message naming the
+ * path as adx shows it, relative to its root.
  *
- * A handler gets no path of a root (decision 97), so the message never holds the folder of the
- * root: a path below it stands relative to it, and the folder itself, or one above it, by the
- * name of the root, at the root. The call then ends the message with the folder where the
- * answer is written. The caller's own absolute path that leads nowhere inside the root stands as
- * the caller wrote it.
+ * A handler gets no path of a root, so the message never holds the folder of the root: a path
+ * below it stands relative to it, and the folder itself, or one above it, by the name of the
+ * root, at the root. The call then ends the message with the folder where the answer is written.
+ * The caller's own absolute path that leads nowhere inside the root stands as the caller wrote
+ * it.
  *
  * @example const issue = systemIssue(pathErrorOf(error), home, true, '/Users/ada/notes/a.md');
  */

@@ -103,7 +103,7 @@ export type Surroundings = {
    * programs the tool declares.
    */
   readonly fakes?: readonly Fake[];
-  /** The programs a test lets really run; under the kit any other needs a fake (decision 106). */
+  /** The programs a test lets really run; under the kit any other needs a fake. */
   readonly real?: readonly Program[];
   /**
    * The scratch folder of a test, which no root leaves: a root at an absolute place of its own

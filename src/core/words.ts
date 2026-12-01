@@ -4,9 +4,9 @@
  * wordsOf: the words of one plain call, or undefined for a line that is no plain call.
  * BARE: the form of a word a shell reads as text outside quotes, which steps/line.ts writes bare.
  *
- * This is the one file that imports `unbash` (decision 3), so a swap touches this file only: the
- * test kit reads a command a tool names with it, and the answer checks a step written by hand. A
- * plain call is one simple command, run in the foreground, whose words are text and quotes of
+ * This is the one file that imports `unbash`, so a swap touches this file only: the test kit
+ * reads a command a tool names with it, and the answer checks a step written by hand. A plain
+ * call is one simple command, run in the foreground, whose words are text and quotes of
  * text and nothing else: no pipe, list, redirect, assignment, expansion, glob, brace or comment,
  * outside quotes no sign but those adx writes bare, so neither a `~` nor zsh's `=` or `x#y`, and
  * nothing before or after the command but spaces and tabs. The agent that
@@ -14,7 +14,7 @@
  * whose words differ between common shells is no plain call either: one with a control character
  * outside quotes, or with a backslash at its end, which dash and bash 5 keep and bash 3.2 and zsh
  * drop. A word in `$'...'` counts only in the one form adx writes, quoted() of its value: bash,
- * zsh and ksh read that form alike, and differ on other escapes (decision 100).
+ * zsh and ksh read that form alike, and differ on other escapes.
  *
  * @example wordsOf("hello greet --name 'Ada O'\\''Hara'"); // ['hello', 'greet', '--name', "Ada O'Hara"]
  */

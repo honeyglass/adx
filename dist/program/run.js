@@ -4,13 +4,12 @@
  * ran: what `program.run` answers.
  * besideOf: where a folder beside a program lies, for `program.dir`.
  *
- * Every part of a run is required (decision 105), and each is read as given: a part that is
- * missing or has not its form is a DECLARATION, a bug of the tool. A place inside the folder of
- * the run is checked behind the port, where its path is built. The program is looked for at
- * each run, at its paths and nowhere else. With a fake, adx still makes the folder, writes `put`
- * and lays the files of the fake in place of the start, and a folder beside the program is an
- * empty folder, since a fake stands for the whole program, which need not be installed
- * (decision 106).
+ * Every part of a run is required, and each is read as given: a part that is missing or has not its
+ * form is a DECLARATION, a bug of the tool. A place inside the folder of the run is checked behind
+ * the port, where its path is built. The program is looked for at each run, at its paths and
+ * nowhere else. With a fake, adx still makes the folder, writes `put` and lays the files of the
+ * fake in place of the start, and a folder beside the program is an empty folder, since a fake
+ * stands for the whole program, which need not be installed.
  *
  * @example const pdf = await ran(soffice, { at: 'out', args, put, take: 'cv.pdf', env: {} });
  */

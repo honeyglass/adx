@@ -13,7 +13,7 @@ export type Called = Asked & {
     changed: string[];
     /** Each request a fake answered, such as `POST /tickets`. */
     sent: string[];
-    /** Each run a fake of a program answered, as one command line (decision 106). */
+    /** Each run a fake of a program answered, as one command line. */
     ran: string[];
 };
 export interface Session {

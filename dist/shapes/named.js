@@ -1,5 +1,5 @@
 /**
- * The shape a SCHEMA issue lies in, so its command shows that shape (decisions 72 and 78).
+ * The shape a SCHEMA issue lies in, so its command shows that shape.
  *
  * shapeNameAt: the name of the innermost shape the tool registers along the place of an issue.
  *
