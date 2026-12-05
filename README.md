@@ -206,7 +206,7 @@ The rules and how to check a tool against them:
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/map-dark.svg"><img src="brand/icons/map.svg" width="24" height="24" alt=""></picture> Roadmap
 
-- [ ] Build the toolkit the guide describes, with its test kit.
+- [x] Build the toolkit the guide describes, with its test kit.
 - [ ] Delete a stored file through adx, with a dry run and a plan.
 - [ ] Coordinate two calls that write the same file at the same moment.
 - [ ] A skill for building tools with adx, and an `llms.txt` for agents.
