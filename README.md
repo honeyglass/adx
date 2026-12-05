@@ -140,9 +140,8 @@ tool does instead.
 
 The seven rules marked 📄 come from Justin Poehnelt's article
 [Rewrite your CLI for AI agents](https://justin.poehnelt.com/posts/rewrite-your-cli-for-ai-agents/).
-The nine marked ➕ come from building tools for agents, such as
-[oriko](https://github.com/honeyglass/oriko). adx builds in every rule but one. The exception is
-rule 6, the agent skill: the agent that builds the tool writes it.
+The nine marked ➕ come from building tools for agents. adx builds in every rule but one. The
+exception is rule 6, the agent skill: the agent that builds the tool writes it.
 
 ### The agent reads and writes the tool's language
 
@@ -200,8 +199,10 @@ The rules and how to check a tool against them:
 - **[Guide](docs/guide.md)**
 - **[Cheat sheet](docs/cheatsheet.md)**
 - **[MCP and code mode, a study](docs/mcp-and-code-mode.md)**
-- **[Leitfaden (Deutsch)](docs/guide.de.md)**
-- **[Spickzettel (Deutsch)](docs/cheatsheet.de.md)**
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/users-dark.svg"><img src="brand/icons/users.svg" width="24" height="24" alt=""></picture> Used by
+
+- **[Oriko](https://github.com/honeyglass/oriko)**: builds a CV as .docx, fitted to each job posting.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/map-dark.svg"><img src="brand/icons/map.svg" width="24" height="24" alt=""></picture> Roadmap
 
