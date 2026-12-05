@@ -5,10 +5,11 @@
   <img src="brand/header.svg" alt="adx" width="520">
 </picture>
 
-**A toolkit for building command-line tools that follow the 16 Agent DX rules, so AI agents and people can both use them well.**
+**Build command-line tools that AI agents can use. You say what the tool should do. An agent writes it with adx.**
 
 [Quickstart](#-quickstart) · [Agent DX rules](#-the-16-agent-dx-rules) · [Guide](docs/guide.md) · [Docs](#-docs) · [Roadmap](#-roadmap) · [Report an issue](https://github.com/honeyglass/adx/issues)
 
+![Status](https://img.shields.io/badge/status-in%20development-d97706.svg)
 ![Version](https://img.shields.io/github/package-json/v/honeyglass/adx?label=version&color=8b5cf6)
 ![License](https://img.shields.io/github/license/honeyglass/adx?color=8b5cf6)
 ![Node](https://img.shields.io/badge/node-24+-8b5cf6.svg)
@@ -20,22 +21,97 @@
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/file-text-dark.svg"><img src="brand/icons/file-text.svg" width="24" height="24" alt=""></picture> What is adx?
 
-adx is a TypeScript toolkit for command-line tools. You describe each command with a Zod schema for
-its input and a function that does the work. adx reads the arguments, checks them, writes the
-answer and sets the exit code. An AI agent that runs such a tool cannot ask a colleague what an
-option means; it reads what the tool answers. So every answer of an adx tool says what happened and
-what the agent can do next, and every mistake comes back with its fix. adx is in development: it is
-installed from GitHub, pinned by the sha of a commit, until it is published to npm.
+adx is a TypeScript toolkit for command-line tools that AI agents use. An AI agent is a program,
+often a language model, that runs commands. A coding assistant is one example. After a mistake, an
+agent cannot ask anyone. It reads only what the tool prints.
 
-### Why adx?
+The agent that builds the tool writes two things for each command: its input and what it does. adx
+does the rest. It checks every call before the command runs. It refuses a call with mistakes, so
+the command does not run. One answer lists every mistake, each with its fix. Here is a whole tool:
 
-- 📏 **[The Agent DX rules built in](#-the-16-agent-dx-rules)**: a tool built on adx follows 15 of the 16 rules without code of yours; the agent skill is yours to write.
-- 🤖 **Built for AI agents**: JSON when piped, text at a terminal, one answer shape for every tool.
-- 🧭 **Every mistake at once**: all mistakes of a call come back in one answer, each with its fix and a command to run.
-- 🛑 **Nothing passes silently**: an unknown command, option, word or field is refused, never guessed.
-- 🧪 **Dry runs for free**: every command that changes something takes `--dry-run` and changes nothing.
-- 📄 **Files written whole**: a command writes all of its files or none, and replaces a file the person keeps only with `--replace`.
-- ✍️ **Typos that do not compile**: every field you name in a command is checked by the TypeScript compiler.
+```ts
+import { z } from 'zod';
+import { read, tool } from '@honeyglass/adx';
+
+const greet = read({
+  does: 'greets one person',
+  input: z.object({ name: z.string().describe('who to greet') }),
+  example: { name: 'Ada' },
+  run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
+});
+
+export const hello = tool({
+  name: 'hello',
+  version: '0.1.0',
+  does: 'greets people',
+  commands: {
+    greet,
+  },
+});
+
+if (import.meta.main) await hello.main();
+```
+
+Now call it with two mistakes. An agent reads the answer through a pipe (`|`), which sends it to a
+program. So the agent gets JSON:
+
+```console
+$ node hello.ts greet --nmae Ada again | jq
+```
+
+```json
+{
+  "ok": false,
+  "kind": "fix",
+  "state": "Nothing was changed.",
+  "issues": [
+    {
+      "code": "UNKNOWN_OPTION",
+      "path": "nmae",
+      "message": "greet has no option --nmae (its value was Ada)",
+      "hint": "Use an option the command lists",
+      "command": "hello schema greet"
+    },
+    {
+      "code": "UNEXPECTED_ARGUMENT",
+      "path": "again",
+      "message": "greet takes no word after its options",
+      "hint": "Remove the word, or pass it as the value of an option",
+      "command": "hello schema greet"
+    }
+  ]
+}
+```
+
+<details>
+<summary>A person at a terminal sees the same answer as text</summary>
+
+```console
+$ node hello.ts greet --nmae Ada again
+refused (fix): Nothing was changed.
+
+UNKNOWN_OPTION at nmae
+  greet has no option --nmae (its value was Ada)
+  hint  Use an option the command lists
+  run   hello schema greet
+
+UNEXPECTED_ARGUMENT at again
+  greet takes no word after its options
+  hint  Remove the word, or pass it as the value of an option
+  run   hello schema greet
+```
+
+</details>
+
+Nobody wrote these answers. adx made them.
+
+adx is in development, so its API can still change. Until adx is on npm, install it from GitHub.
+Pin it to one commit by its sha, the id of the commit.
+
+> [!IMPORTANT]
+> **Is this like MCP?** No. MCP lets an agent reach tools through a server. A tool built with adx
+> is a plain command-line program. Any agent with a shell can run it. adx has no MCP support today;
+> [a study](docs/mcp-and-code-mode.md) looks at MCP and code mode.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/terminal-dark.svg"><img src="brand/icons/terminal.svg" width="24" height="24" alt=""></picture> Quickstart
 
@@ -54,32 +130,55 @@ node hello.ts greet --name Ada | jq
 node hello.ts greet --nmae Ada again
 ```
 
-The [Quickstart of the guide](docs/guide.md#2-quickstart) shows the whole `hello.ts`, about ten lines, and what each call answers.
+The [Quickstart of the guide](docs/guide.md#2-quickstart) shows the whole `hello.ts`.
+A tool needs only a few lines. The Quickstart also shows what each call answers.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/list-checks-dark.svg"><img src="brand/icons/list-checks.svg" width="24" height="24" alt=""></picture> The 16 Agent DX rules
 
-Each rule says what a tool does so that an agent can use it without help. The seven rules marked 📄
-come from Justin Poehnelt's article
-[Rewrite your CLI for AI agents](https://justin.poehnelt.com/posts/rewrite-your-cli-for-ai-agents/);
-the nine marked ➕ come from building tools for agents, such as
-[oriko](https://github.com/honeyglass/oriko). adx builds in every rule but the agent skill.
+Each rule has two parts. "Without it" says what goes wrong for an agent. "With it" says what the
+tool does instead.
 
-1. 📄 **Raw JSON input**: takes the whole input of a command as one JSON object.
-2. 📄 **Schema at runtime**: prints every command and the exact input each one accepts.
-3. 📄 **JSON when piped**: answers text at a terminal and JSON when a program reads it.
-4. 📄 **Input hardening**: keeps every path inside an allowed folder and every id within allowed characters.
-5. 📄 **Dry runs**: a command that writes or sends says what it would do, and does nothing.
-6. 📄 **Agent skill**: ships a manual for agents with the code; you write it, and adx checks that a skill file you name is one.
-7. ➕ **Checks in layers**: checks shape, then meaning, then the costly checks, and answers all errors of a layer at once.
-8. ➕ **Errors with a hint**: each error says where it is and what to change.
-9. ➕ **All or nothing**: a refused or failed command writes nothing.
-10. ➕ **Exit codes 0, 1, 2**: 0 for success, 1 for a refusal, 2 when the tool broke.
-11. ➕ **Plan before the file**: shows the plan of the result before it writes the result.
-12. ➕ **Hints that run**: a refusal names the command that lists the fitting values.
-13. ➕ **Options that list**: an option given without its value lists the values it accepts.
-14. ➕ **Next steps**: the tool alone says where to start, and a success names the commands that can follow.
-15. ➕ **Nothing passes silently**: refuses an unknown command, option, word or input field.
-16. 📄 **Context discipline**: a large answer comes as an outline, and the caller names the fields or the one item it wants in full.
+The seven rules marked 📄 come from Justin Poehnelt's article
+[Rewrite your CLI for AI agents](https://justin.poehnelt.com/posts/rewrite-your-cli-for-ai-agents/).
+The nine marked ➕ come from building tools for agents, such as
+[oriko](https://github.com/honeyglass/oriko). adx builds in every rule but one. The exception is
+rule 6, the agent skill: the agent that builds the tool writes it.
+
+### The agent reads and writes the tool's language
+
+| Rule | Without it | With it |
+| :--- | :--- | :--- |
+| 1. 📄 **Raw JSON input** | The agent must split its data across many options, such as `--name`. A list or a nested object fits no option. | The tool takes the whole input of a command as one JSON object. |
+| 3. 📄 **JSON when piped** | The agent must parse text written for people. A changed line layout or a color code breaks the parsing. | At a terminal, the tool prints text. When a program reads the output, the tool prints one JSON document. |
+| 10. ➕ **Exit codes 0, 1, 2** | The agent cannot tell a wrong input from a crashed tool. So it repeats a call that hit a bug, or gives up after a typo. | Each call ends with a number, the exit code. 0 means success, 1 a refusal the agent can act on, 2 a broken tool. |
+| 16. 📄 **Context discipline** | A list of 2,000 items with every field fills the agent's context. The context is the text an agent can hold at once. The agent then loses track of its task. | A large answer comes as a short outline. The agent then names the fields, or the one item, it wants in full. |
+
+### The agent finds its way alone
+
+| Rule | Without it | With it |
+| :--- | :--- | :--- |
+| 2. 📄 **Schema at runtime** | The agent takes its options from old docs. It calls an option that was renamed. | The tool prints its schema: every command and the exact input each one accepts. |
+| 6. 📄 **Agent skill** | The agent knows each command. It does not know the order of a task, or when to stop and ask the person. | A manual for agents, the agent skill, ships with the tool. The agent that builds the tool writes it from what the person asks for. adx checks that the named file is a skill file. |
+| 13. ➕ **Options that list** | The agent does not know what an option accepts, such as `--lang` in an example tool. It tries values until one works. | An option given without its value lists the values it accepts. |
+| 14. ➕ **Next steps** | After a success, the agent does not know the next step. It invents a command. | Called with no arguments, the tool says where to start. Each success names the commands that can follow, and what each still needs. |
+
+### A mistake is caught and explained
+
+| Rule | Without it | With it |
+| :--- | :--- | :--- |
+| 7. ➕ **Checks in layers** | The tool stops at the first mistake. An input with three mistakes then costs three calls. | The checks run in layers: first shape, then meaning, then the costly checks. Each layer reports all its errors at once. |
+| 8. ➕ **Errors with a hint** | The agent reads "invalid input" and must guess what to change. | Each error names the wrong field and what to change. |
+| 12. ➕ **Hints that run** | The error says "unknown language". The agent tries names until one fits. | The error names a command that lists the fitting values. The agent can run it as written. |
+| 15. ➕ **Nothing passes silently** | The tool ignores a typo such as `--dryrun`. The command then writes for real. | The tool refuses an unknown command, option, word or input field. A command group alone lists its actions. It never guesses. |
+
+### A mistake does no damage
+
+| Rule | Without it | With it |
+| :--- | :--- | :--- |
+| 4. 📄 **Input hardening** | An invented path such as `../.ssh/config` makes the tool read or write outside its folder. | Every path stays inside an allowed folder. Every id uses only allowed characters. The tool refuses anything else. |
+| 5. 📄 **Dry runs** | The agent learns what a command does only by running it. By then the file is overwritten. | In a dry run, a command that writes or sends says what it would do. It does nothing. |
+| 9. ➕ **All or nothing** | A command fails after it wrote two of its three files. The folder is left half changed. | A refused or failed command writes nothing. |
+| 11. ➕ **Plan before the file** | The agent sees a wrongly built result only after the costly write. | Before it writes the result, the tool shows the plan: what goes where. |
 
 The rules and how to check a tool against them:
 [honeyglass/skills, `adx/cli`](https://github.com/honeyglass/skills/blob/main/adx/cli/references/rules.md).
@@ -87,14 +186,14 @@ The rules and how to check a tool against them:
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/plug-dark.svg"><img src="brand/icons/plug.svg" width="24" height="24" alt=""></picture> Compatibility
 
 - **Node 24.2 or later**, which runs `.ts` files directly.
-- **TypeScript** checks the types, with one line of `tsconfig.json` that extends adx's base.
+- **TypeScript** checks the types. One line of `tsconfig.json` extends adx's base.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/puzzle-dark.svg"><img src="brand/icons/puzzle.svg" width="24" height="24" alt=""></picture> Principles
 
-- **[The agent judges, the tool checks](docs/guide.md#1-what-adx-is)**: every call passes checks that refuse what does not fit and say how to fix it.
+- **[The agent judges, the tool checks](docs/guide.md#1-what-adx-is)**: every call passes checks. They refuse what does not fit and say how to fix it.
 - **[Nothing passes silently](docs/guide.md#1-what-adx-is)**: adx refuses what it does not know and never guesses.
-- **[One answer shape](docs/guide.md#6-what-every-tool-gets)**: every tool answers the same JSON, with four kinds of refusal and the exit codes 0, 1 and 2.
-- **[The person decides](docs/guide.md#1-what-adx-is)**: a token comes from the person's environment, and a refusal of kind `ask` stops the agent until the person answers.
+- **[One answer shape](docs/guide.md#6-what-every-tool-gets)**: every tool answers the same JSON. All tools share four kinds of refusal and the exit codes 0, 1 and 2.
+- **[The person decides](docs/guide.md#1-what-adx-is)**: a token, the secret key for a service, comes from the person's environment. A refusal of kind `ask` stops the agent until the person answers.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/book-open-dark.svg"><img src="brand/icons/book-open.svg" width="24" height="24" alt=""></picture> Docs
 
@@ -112,12 +211,12 @@ The rules and how to check a tool against them:
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/wrench-dark.svg"><img src="brand/icons/wrench.svg" width="24" height="24" alt=""></picture> Development
 
-Ideas and pull requests are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) says how to start and which
-checks must pass. Everyone here follows the [Code of Conduct](CODE_OF_CONDUCT.md), and
+Ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to start and which
+checks must pass. Everyone here follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 [SECURITY.md](SECURITY.md) says how to report a vulnerability.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/scale-dark.svg"><img src="brand/icons/scale.svg" width="24" height="24" alt=""></picture> License
 
-adx is licensed under the [AGPL-3.0](LICENSE). The header and the icon tiles in [brand/](brand/) are
-not covered by this license; all rights to them stay with Serkan Sipahi. The icon drawings come from
+adx is licensed under the [AGPL-3.0](LICENSE). This license does not cover the header and the icon
+tiles in [brand/](brand/). All rights to them stay with Serkan Sipahi. The icon drawings come from
 Lucide, under the license in [brand/icons/LICENSE](brand/icons/LICENSE).
