@@ -138,28 +138,29 @@ The seven rules marked 📄 come from Justin Poehnelt's article
 The nine marked ➕ come from building tools for agents. adx builds in every rule but one. The
 exception is rule 6, the agent skill: the agent that builds the tool writes it.
 
-| Rule | Without it | With it |
-| :--- | :--- | :--- |
-| **The agent reads and writes the tool's language** | | |
-| 1. 📄 **Raw JSON input** | The agent must split its data across many options, such as `--name`. A list or a nested object fits no option. | The tool takes the whole input of a command as one JSON object. |
-| 3. 📄 **JSON when piped** | The agent must parse text written for people. A changed line layout or a color code breaks the parsing. | At a terminal, the tool prints text. When a program reads the output, the tool prints one JSON document. |
-| 10. ➕ **Exit codes 0, 1, 2** | The agent cannot tell a wrong input from a crashed tool. So it repeats a call that hit a bug, or gives up after a typo. | Each call ends with a number, the exit code. 0 means success, 1 a refusal the agent can act on, 2 a broken tool. |
-| 16. 📄 **Context discipline** | A list of 2,000 items with every field fills the agent's context. The context is the text an agent can hold at once. The agent then loses track of its task. | A large answer comes as a short outline. The agent then names the fields, or the one item, it wants in full. |
-| **The agent finds its way alone** | | |
-| 2. 📄 **Schema at runtime** | The agent takes its options from old docs. It calls an option that was renamed. | The tool prints its schema: every command and the exact input each one accepts. |
-| 6. 📄 **Agent skill** | The agent knows each command. It does not know the order of a task, or when to stop and ask the person. | A manual for agents, the agent skill, ships with the tool. The agent that builds the tool writes it from what the person asks for. adx checks that the named file is a skill file. |
-| 13. ➕ **Options that list** | The agent does not know what an option accepts, such as `--lang` in an example tool. It tries values until one works. | An option given without its value lists the values it accepts. |
-| 14. ➕ **Next steps** | After a success, the agent does not know the next step. It invents a command. | Called with no arguments, the tool says where to start. Each success names the commands that can follow, and what each still needs. |
-| **A mistake is caught and explained** | | |
-| 7. ➕ **Checks in layers** | The tool stops at the first mistake. An input with three mistakes then costs three calls. | The checks run in layers: first shape, then meaning, then the costly checks. Each layer reports all its errors at once. |
-| 8. ➕ **Errors with a hint** | The agent reads "invalid input" and must guess what to change. | Each error names the wrong field and what to change. |
-| 12. ➕ **Hints that run** | The error says "unknown language". The agent tries names until one fits. | The error names a command that lists the fitting values. The agent can run it as written. |
-| 15. ➕ **Nothing passes silently** | The tool ignores a typo such as `--dryrun`. The command then writes for real. | The tool refuses an unknown command, option, word or input field. A command group alone lists its actions. It never guesses. |
-| **A mistake does no damage** | | |
-| 4. 📄 **Input hardening** | An invented path such as `../.ssh/config` makes the tool read or write outside its folder. | Every path stays inside an allowed folder. Every id uses only allowed characters. The tool refuses anything else. |
-| 5. 📄 **Dry runs** | The agent learns what a command does only by running it. By then the file is overwritten. | In a dry run, a command that writes or sends says what it would do. It does nothing. |
-| 9. ➕ **All or nothing** | A command fails after it wrote two of its three files. The folder is left half changed. | A refused or failed command writes nothing. |
-| 11. ➕ **Plan before the file** | The agent sees a wrongly built result only after the costly write. | Before it writes the result, the tool shows the plan: what goes where. |
+<table>
+<tr><th align="left">Rule</th><th align="left">Without it</th><th align="left">With it</th></tr>
+<tr><td colspan="3"><h3>The agent reads and writes the tool's language</h3></td></tr>
+<tr><td>1. 📄 <b>Raw JSON input</b></td><td>The agent must split its data across many options, such as <code>--name</code>. A list or a nested object fits no option.</td><td>The tool takes the whole input of a command as one JSON object.</td></tr>
+<tr><td>3. 📄 <b>JSON when piped</b></td><td>The agent must parse text written for people. A changed line layout or a color code breaks the parsing.</td><td>At a terminal, the tool prints text. When a program reads the output, the tool prints one JSON document.</td></tr>
+<tr><td>10. ➕ <b>Exit codes 0, 1, 2</b></td><td>The agent cannot tell a wrong input from a crashed tool. So it repeats a call that hit a bug, or gives up after a typo.</td><td>Each call ends with a number, the exit code. 0 means success, 1 a refusal the agent can act on, 2 a broken tool.</td></tr>
+<tr><td>16. 📄 <b>Context discipline</b></td><td>A list of 2,000 items with every field fills the agent's context. The context is the text an agent can hold at once. The agent then loses track of its task.</td><td>A large answer comes as a short outline. The agent then names the fields, or the one item, it wants in full.</td></tr>
+<tr><td colspan="3"><h3>The agent finds its way alone</h3></td></tr>
+<tr><td>2. 📄 <b>Schema at runtime</b></td><td>The agent takes its options from old docs. It calls an option that was renamed.</td><td>The tool prints its schema: every command and the exact input each one accepts.</td></tr>
+<tr><td>6. 📄 <b>Agent skill</b></td><td>The agent knows each command. It does not know the order of a task, or when to stop and ask the person.</td><td>A manual for agents, the agent skill, ships with the tool. The agent that builds the tool writes it from what the person asks for. adx checks that the named file is a skill file.</td></tr>
+<tr><td>13. ➕ <b>Options that list</b></td><td>The agent does not know what an option accepts, such as <code>--lang</code> in an example tool. It tries values until one works.</td><td>An option given without its value lists the values it accepts.</td></tr>
+<tr><td>14. ➕ <b>Next steps</b></td><td>After a success, the agent does not know the next step. It invents a command.</td><td>Called with no arguments, the tool says where to start. Each success names the commands that can follow, and what each still needs.</td></tr>
+<tr><td colspan="3"><h3>A mistake is caught and explained</h3></td></tr>
+<tr><td>7. ➕ <b>Checks in layers</b></td><td>The tool stops at the first mistake. An input with three mistakes then costs three calls.</td><td>The checks run in layers: first shape, then meaning, then the costly checks. Each layer reports all its errors at once.</td></tr>
+<tr><td>8. ➕ <b>Errors with a hint</b></td><td>The agent reads "invalid input" and must guess what to change.</td><td>Each error names the wrong field and what to change.</td></tr>
+<tr><td>12. ➕ <b>Hints that run</b></td><td>The error says "unknown language". The agent tries names until one fits.</td><td>The error names a command that lists the fitting values. The agent can run it as written.</td></tr>
+<tr><td>15. ➕ <b>Nothing passes silently</b></td><td>The tool ignores a typo such as <code>--dryrun</code>. The command then writes for real.</td><td>The tool refuses an unknown command, option, word or input field. A command group alone lists its actions. It never guesses.</td></tr>
+<tr><td colspan="3"><h3>A mistake does no damage</h3></td></tr>
+<tr><td>4. 📄 <b>Input hardening</b></td><td>An invented path such as <code>../.ssh/config</code> makes the tool read or write outside its folder.</td><td>Every path stays inside an allowed folder. Every id uses only allowed characters. The tool refuses anything else.</td></tr>
+<tr><td>5. 📄 <b>Dry runs</b></td><td>The agent learns what a command does only by running it. By then the file is overwritten.</td><td>In a dry run, a command that writes or sends says what it would do. It does nothing.</td></tr>
+<tr><td>9. ➕ <b>All or nothing</b></td><td>A command fails after it wrote two of its three files. The folder is left half changed.</td><td>A refused or failed command writes nothing.</td></tr>
+<tr><td>11. ➕ <b>Plan before the file</b></td><td>The agent sees a wrongly built result only after the costly write.</td><td>Before it writes the result, the tool shows the plan: what goes where.</td></tr>
+</table>
 
 The rules and how to check a tool against them:
 [honeyglass/skills, `adx/cli`](https://github.com/honeyglass/skills/blob/main/adx/cli/references/rules.md).

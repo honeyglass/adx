@@ -128,28 +128,29 @@ The app the agent runs in decides the way ([Claude Code](https://code.claude.com
 
 The [README](../README.md#-the-16-agent-dx-rules) says what each rule does. The marks show which way would have the rule: ✅ yes, ❌ no.
 
-| Rule | CLI | MCP | Code mode |
-| :--- | :-: | :-: | :-: |
-| **The agent reads and writes the tool's language** | | | |
-| 1. 📄 **Raw JSON input** | ✅ | ✅ | ✅ |
-| 3. 📄 **JSON when piped** | ✅ | ❌ | ❌ |
-| 10. ➕ **Exit codes 0, 1, 2** | ✅ | ✅ | ✅ |
-| 16. 📄 **Context discipline** | ✅ | ✅ | ❌ |
-| **The agent finds its way alone** | | | |
-| 2. 📄 **Schema at runtime** | ✅ | ✅ | ✅ |
-| 6. 📄 **Agent skill** | ✅ | ✅ | ✅ |
-| 13. ➕ **Options that list** | ✅ | ❌ | ❌ |
-| 14. ➕ **Next steps** | ✅ | ✅ | ❌ |
-| **A mistake is caught and explained** | | | |
-| 7. ➕ **Checks in layers** | ✅ | ✅ | ✅ |
-| 8. ➕ **Errors with a hint** | ✅ | ✅ | ✅ |
-| 12. ➕ **Hints that run** | ✅ | ✅ | ✅ |
-| 15. ➕ **Nothing passes silently** | ✅ | ✅ | ✅ |
-| **A mistake does no damage** | | | |
-| 4. 📄 **Input hardening** | ✅ | ✅ | ✅ |
-| 5. 📄 **Dry runs** | ✅ | ✅ | ✅ |
-| 9. ➕ **All or nothing** | ✅ | ✅ | ✅ |
-| 11. ➕ **Plan before the file** | ✅ | ✅ | ✅ |
+<table>
+<tr><th align="left">Rule</th><th align="center">CLI</th><th align="center">MCP</th><th align="center">Code mode</th></tr>
+<tr><td colspan="4"><h3>The agent reads and writes the tool's language</h3></td></tr>
+<tr><td>1. 📄 <b>Raw JSON input</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+<tr><td>3. 📄 <b>JSON when piped</b></td><td align="center">✅</td><td align="center">❌</td><td align="center">❌</td></tr>
+<tr><td>10. ➕ <b>Exit codes 0, 1, 2</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+<tr><td>16. 📄 <b>Context discipline</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">❌</td></tr>
+<tr><td colspan="4"><h3>The agent finds its way alone</h3></td></tr>
+<tr><td>2. 📄 <b>Schema at runtime</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+<tr><td>6. 📄 <b>Agent skill</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+<tr><td>13. ➕ <b>Options that list</b></td><td align="center">✅</td><td align="center">❌</td><td align="center">❌</td></tr>
+<tr><td>14. ➕ <b>Next steps</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">❌</td></tr>
+<tr><td colspan="4"><h3>A mistake is caught and explained</h3></td></tr>
+<tr><td>7. ➕ <b>Checks in layers</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+<tr><td>8. ➕ <b>Errors with a hint</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+<tr><td>12. ➕ <b>Hints that run</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+<tr><td>15. ➕ <b>Nothing passes silently</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+<tr><td colspan="4"><h3>A mistake does no damage</h3></td></tr>
+<tr><td>4. 📄 <b>Input hardening</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+<tr><td>5. 📄 <b>Dry runs</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+<tr><td>9. ➕ <b>All or nothing</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+<tr><td>11. ➕ <b>Plan before the file</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
+</table>
 
 The names of the rules come from the CLI. Where a name does not fit MCP, the list below says what the rule becomes there.
 
