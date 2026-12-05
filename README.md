@@ -7,7 +7,7 @@
 
 **Build command-line tools that AI agents can use. You say what the tool should do. An agent writes it with adx.**
 
-[Quickstart](#-quickstart) · [Agent DX rules](#-the-16-agent-dx-rules) · [Guide](docs/guide.md) · [Docs](#-docs) · [Roadmap](#-roadmap) · [Report an issue](https://github.com/honeyglass/adx/issues)
+[Quickstart](#-quickstart) · [Agent DX rules](#-the-16-agent-dx-rules) · [Roadmap](#-roadmap) · [Report an issue](https://github.com/honeyglass/adx/issues)
 
 ![Status](https://img.shields.io/badge/status-in%20development-d97706.svg)
 ![Version](https://img.shields.io/github/package-json/v/honeyglass/adx?label=version&color=8b5cf6)
@@ -118,7 +118,7 @@ UNEXPECTED_ARGUMENT at again
 # GitHub, each pinned by the full sha of a commit; Zod comes from npm
 pnpm add github:honeyglass/adx#4c363be52b9fe61ceadb7276e071b5b8e6c18e64 github:honeyglass/utils#a6c8b941393ba0831b2909a54dae0a59d40f50bf zod
 
-# run a tool written with adx, here the guide's hello.ts
+# run a tool written with adx, here hello.ts from above
 node hello.ts greet --name Ada
 
 # piped, the same call answers one JSON document
@@ -170,19 +170,6 @@ The rules and how to check a tool against them:
 - **Node 24.2 or later**, which runs `.ts` files directly.
 - **TypeScript** checks the types. One line of `tsconfig.json` extends adx's base.
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/puzzle-dark.svg"><img src="brand/icons/puzzle.svg" width="24" height="24" alt=""></picture> Principles
-
-- **[The agent judges, the tool checks](docs/guide.md#1-what-adx-is)**: every call passes checks. They refuse what does not fit and say how to fix it.
-- **[Nothing passes silently](docs/guide.md#1-what-adx-is)**: adx refuses what it does not know and never guesses.
-- **[One answer shape](docs/guide.md#6-what-every-tool-gets)**: every tool answers the same JSON. All tools share four kinds of refusal and the exit codes 0, 1 and 2.
-- **[The person decides](docs/guide.md#1-what-adx-is)**: a token comes from the person's environment. A refusal of kind `ask` stops the agent until the person answers.
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/book-open-dark.svg"><img src="brand/icons/book-open.svg" width="24" height="24" alt=""></picture> Docs
-
-- **[Guide](docs/guide.md)**
-- **[Cheat sheet](docs/cheatsheet.md)**
-- **[MCP and code mode, a study](docs/mcp-and-code-mode.md)**
-
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/users-dark.svg"><img src="brand/icons/users.svg" width="24" height="24" alt=""></picture> Used by
 
 - **[Oriko](https://github.com/honeyglass/oriko)**: an agent fits your CV to a job posting and your
@@ -191,13 +178,14 @@ The rules and how to check a tool against them:
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/map-dark.svg"><img src="brand/icons/map.svg" width="24" height="24" alt=""></picture> Roadmap
 
-- [x] Build the toolkit the guide describes, with its test kit.
+- [x] Build the toolkit, with its test kit.
 - [ ] Publish adx on npm, so a tool installs it without a commit sha.
 - [ ] Help agents build tools with adx: a skill and an `llms.txt`.
 - [ ] Read a file or a web address the person names, through adx.
 - [ ] Prove adx with a tool that talks to a server, and on Windows.
 - [ ] Review the design: a smaller API, common names, and rules for the agent that builds a tool.
 - [ ] A website for the docs.
+- [ ] Study whether adx fits MCP and code mode ([the study](docs/mcp-and-code-mode.md)).
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/wrench-dark.svg"><img src="brand/icons/wrench.svg" width="24" height="24" alt=""></picture> Development
 
