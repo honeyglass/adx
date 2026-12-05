@@ -202,7 +202,9 @@ The rules and how to check a tool against them:
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/users-dark.svg"><img src="brand/icons/users.svg" width="24" height="24" alt=""></picture> Used by
 
-- **[Oriko](https://github.com/honeyglass/oriko)**: builds a CV as .docx, fitted to each job posting.
+- **[Oriko](https://github.com/honeyglass/oriko)**: an agent fits your CV to a job posting and your
+  notes. You change it in the chat and see every page in the terminal right away, before you build
+  a Word file or a PDF.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/map-dark.svg"><img src="brand/icons/map.svg" width="24" height="24" alt=""></picture> Roadmap
 
