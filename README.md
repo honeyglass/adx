@@ -19,7 +19,7 @@
 
 > [!WARNING]
 > adx is in development, so its API can still change. It is not on npm yet: install it from
-> GitHub, pinned to one commit by its sha. The [Quickstart](#-quickstart) shows the command.
+> GitHub, pinned to one commit by its sha.
 
 ---
 
