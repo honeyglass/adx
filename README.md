@@ -17,6 +17,10 @@
 
 </div>
 
+> [!WARNING]
+> adx is in development, so its API can still change. It is not on npm yet: install it from
+> GitHub, pinned to one commit by its sha. The [Quickstart](#-quickstart) shows the command.
+
 ---
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/file-text-dark.svg"><img src="brand/icons/file-text.svg" width="24" height="24" alt=""></picture> What is adx?
@@ -103,9 +107,6 @@ UNEXPECTED_ARGUMENT at again
 </details>
 
 Nobody wrote these answers. adx made them.
-
-adx is in development, so its API can still change. Until adx is on npm, install it from GitHub.
-Pin it to one commit by its sha.
 
 > [!IMPORTANT]
 > **Is this like MCP?** No. MCP lets an agent reach tools through a server. A tool built with adx
