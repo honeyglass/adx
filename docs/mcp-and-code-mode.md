@@ -128,37 +128,24 @@ The app the agent runs in decides the way ([Claude Code](https://code.claude.com
 
 The [README](../README.md#-the-16-agent-dx-rules) says what each rule does. The marks show which way would have the rule: ✅ yes, ❌ no.
 
-### The agent reads and writes the tool's language
-
 | Rule | CLI | MCP | Code mode |
 | :--- | :-: | :-: | :-: |
+| **The agent reads and writes the tool's language** | | | |
 | 1. 📄 **Raw JSON input** | ✅ | ✅ | ✅ |
 | 3. 📄 **JSON when piped** | ✅ | ❌ | ❌ |
 | 10. ➕ **Exit codes 0, 1, 2** | ✅ | ✅ | ✅ |
 | 16. 📄 **Context discipline** | ✅ | ✅ | ❌ |
-
-### The agent finds its way alone
-
-| Rule | CLI | MCP | Code mode |
-| :--- | :-: | :-: | :-: |
+| **The agent finds its way alone** | | | |
 | 2. 📄 **Schema at runtime** | ✅ | ✅ | ✅ |
 | 6. 📄 **Agent skill** | ✅ | ✅ | ✅ |
 | 13. ➕ **Options that list** | ✅ | ❌ | ❌ |
 | 14. ➕ **Next steps** | ✅ | ✅ | ❌ |
-
-### A mistake is caught and explained
-
-| Rule | CLI | MCP | Code mode |
-| :--- | :-: | :-: | :-: |
+| **A mistake is caught and explained** | | | |
 | 7. ➕ **Checks in layers** | ✅ | ✅ | ✅ |
 | 8. ➕ **Errors with a hint** | ✅ | ✅ | ✅ |
 | 12. ➕ **Hints that run** | ✅ | ✅ | ✅ |
 | 15. ➕ **Nothing passes silently** | ✅ | ✅ | ✅ |
-
-### A mistake does no damage
-
-| Rule | CLI | MCP | Code mode |
-| :--- | :-: | :-: | :-: |
+| **A mistake does no damage** | | | |
 | 4. 📄 **Input hardening** | ✅ | ✅ | ✅ |
 | 5. 📄 **Dry runs** | ✅ | ✅ | ✅ |
 | 9. ➕ **All or nothing** | ✅ | ✅ | ✅ |
