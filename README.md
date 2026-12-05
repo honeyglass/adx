@@ -56,7 +56,7 @@ if (import.meta.main) await hello.main();
 ```
 
 Now call it with two mistakes. An agent reads the answer through a pipe (`|`), which sends it to a
-program. So the agent gets JSON:
+program. So the agent gets JSON. Nobody wrote the answers below, adx makes them:
 
 ```console
 $ node hello.ts greet --nmae Ada again | jq
@@ -106,8 +106,6 @@ UNEXPECTED_ARGUMENT at again
 
 </details>
 
-Nobody wrote these answers. adx made them.
-
 > [!IMPORTANT]
 > **Is this like MCP?** No. MCP lets an agent reach tools through a server. A tool built with adx
 > is a plain command-line program. Any agent with a shell can run it. adx has no MCP support today;
@@ -129,9 +127,6 @@ node hello.ts greet --name Ada | jq
 # a call with two mistakes is refused with both, each with its fix
 node hello.ts greet --nmae Ada again
 ```
-
-The [Quickstart of the guide](docs/guide.md#2-quickstart) shows the whole `hello.ts`.
-A tool needs only a few lines. The Quickstart also shows what each call answers.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/list-checks-dark.svg"><img src="brand/icons/list-checks.svg" width="24" height="24" alt=""></picture> The 16 Agent DX rules
 
@@ -209,9 +204,12 @@ The rules and how to check a tool against them:
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/map-dark.svg"><img src="brand/icons/map.svg" width="24" height="24" alt=""></picture> Roadmap
 
 - [x] Build the toolkit the guide describes, with its test kit.
-- [ ] Delete a stored file through adx, with a dry run and a plan.
-- [ ] Coordinate two calls that write the same file at the same moment.
-- [ ] A skill for building tools with adx, and an `llms.txt` for agents.
+- [ ] Publish adx on npm, so a tool installs it without a commit sha.
+- [ ] Help agents build tools with adx: a skill and an `llms.txt`.
+- [ ] Read a file or a web address the person names, through adx.
+- [ ] Prove adx with a tool that talks to a server, and on Windows.
+- [ ] Review the design: a smaller API, common names, and rules for the agent that builds a tool.
+- [ ] A website for the docs.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/wrench-dark.svg"><img src="brand/icons/wrench.svg" width="24" height="24" alt=""></picture> Development
 
