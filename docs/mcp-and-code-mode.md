@@ -3,13 +3,13 @@
 
 # One toolkit, write once for CLI, MCP and code mode
 
-Each adx answer tells the agent its next step, at the moment the agent needs it. An agent is an AI model that runs tools by itself. This feedback is the core of adx: what went wrong, how to fix it, what comes next. Most of it comes in the error message of a refusal, a call that the tool refused. Today the feedback reaches the agent on the command line (CLI). I am studying two more ways. MCP is a standard way for an AI app to call tools. In code mode, the agent writes one script that makes many MCP tool calls.
+Each adx answer tells the agent its next step, at the moment the agent needs it. This feedback is the core of adx: what went wrong, how to fix it, what comes next. Most of it comes in the error message of a refusal, a call that the tool refused. Today the feedback reaches the agent on the command line (CLI). I am studying two more ways: MCP, and code mode, where the agent writes one script that makes many MCP tool calls.
 
 adx is built on the [16 Agent DX rules](../README.md#-the-16-agent-dx-rules). The feedback comes from them. Most of them fit MCP too: see the [list below](#the-16-rules-over-mcp).
 
 ## The agent that builds the tool
 
-The person says what to build and approves it. An agent builds the tool with adx. It declares each command once: a schema and a function. The schema describes the input the command accepts, here written with Zod.
+The person says what to build and approves it. An agent builds the tool with adx. It declares each command once: a Zod schema of its input, and a function.
 
 ```ts
 const greet = read({

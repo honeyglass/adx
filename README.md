@@ -21,9 +21,8 @@
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/file-text-dark.svg"><img src="brand/icons/file-text.svg" width="24" height="24" alt=""></picture> What is adx?
 
-adx is a TypeScript toolkit for command-line tools that AI agents use. An AI agent is a program,
-often a language model, that runs commands. A coding assistant is one example. After a mistake, an
-agent cannot ask anyone. It reads only what the tool prints.
+adx is a TypeScript toolkit for command-line tools that AI agents use. After a mistake, an agent
+cannot ask anyone. It reads only what the tool prints.
 
 The agent that builds the tool writes two things for each command: its input and what it does. adx
 does the rest. It checks every call before the command runs. It refuses a call with mistakes, so
@@ -106,7 +105,7 @@ UNEXPECTED_ARGUMENT at again
 Nobody wrote these answers. adx made them.
 
 adx is in development, so its API can still change. Until adx is on npm, install it from GitHub.
-Pin it to one commit by its sha, the id of the commit.
+Pin it to one commit by its sha.
 
 > [!IMPORTANT]
 > **Is this like MCP?** No. MCP lets an agent reach tools through a server. A tool built with adx
@@ -193,7 +192,7 @@ The rules and how to check a tool against them:
 - **[The agent judges, the tool checks](docs/guide.md#1-what-adx-is)**: every call passes checks. They refuse what does not fit and say how to fix it.
 - **[Nothing passes silently](docs/guide.md#1-what-adx-is)**: adx refuses what it does not know and never guesses.
 - **[One answer shape](docs/guide.md#6-what-every-tool-gets)**: every tool answers the same JSON. All tools share four kinds of refusal and the exit codes 0, 1 and 2.
-- **[The person decides](docs/guide.md#1-what-adx-is)**: a token, the secret key for a service, comes from the person's environment. A refusal of kind `ask` stops the agent until the person answers.
+- **[The person decides](docs/guide.md#1-what-adx-is)**: a token comes from the person's environment. A refusal of kind `ask` stops the agent until the person answers.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/book-open-dark.svg"><img src="brand/icons/book-open.svg" width="24" height="24" alt=""></picture> Docs
 
