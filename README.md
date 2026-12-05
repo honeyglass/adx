@@ -199,6 +199,7 @@ The rules and how to check a tool against them:
 
 - **[Guide](docs/guide.md)**
 - **[Cheat sheet](docs/cheatsheet.md)**
+- **[MCP and code mode, a study](docs/mcp-and-code-mode.md)**
 - **[Leitfaden (Deutsch)](docs/guide.de.md)**
 - **[Spickzettel (Deutsch)](docs/cheatsheet.de.md)**
 
