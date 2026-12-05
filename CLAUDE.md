@@ -7,7 +7,8 @@ examples, and the code with its tests.
 ## Folders
 
 - docs/: the user guide (`guide.md`, and `guide.de.md`, its German translation), the cheat sheet
-  (`cheatsheet.md`, and `cheatsheet.de.md`, its German translation).
+  (`cheatsheet.md`, and `cheatsheet.de.md`, its German translation), and `mcp-and-code-mode.md`,
+  the study of MCP and code mode.
 - design/: `code-mode/`, the sketches of the code-mode study.
 - proto/: the type-only examples. `@honeyglass/adx` resolves to dist/, the build, through the
   exports of package.json, and the example files use it as an author would.
