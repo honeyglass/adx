@@ -7,10 +7,11 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 ## Core build
 
-- [x] #1 Build the toolkit that docs/guide.md describes, milestone by milestone, starting with the package setup; design/decisions.md is the source of truth, and the test kit proves the 15 rules adx builds in (added 2026-11-21, from honeyglass/skills #8, done 2026-12-05)
-      'proto/', 'docs/guide.md', 'design/decisions.md'
+- [x] #1 Build the toolkit that docs/guide.md describes, milestone by milestone, starting with the package setup; the decisions file is the source of truth, and the test kit proves the 15 rules adx builds in (added 2026-11-21, from honeyglass/skills #8, done 2026-12-05)
+      'proto/', 'docs/guide.md', 'https://github.com/honeyglass/adx/blob/62c6d64/design/decisions.md'
 
-- [ ] #25 Build decisions 92 to 106 of `design/decisions.md`, the gaps the oriko migration found, each as CLAUDE.md "Changing the API" says: the prototype, `guide.md`, `guide.de.md`, `cheatsheet.md`, `cheatsheet.de.md`, then `src/` with its tests. Measure first, and go back to the person when a measurement fails: a command with `global: false` may declare a field of the name of a global one (103); adx refuses a field with the name of a root (97); `atField` with a place below the field (102); LibreOffice with a relative `-env:UserInstallation`, fontconfig with relative folders and a relative `FONTCONFIG_FILE`, LibreOffice in a closed environment (105). Order: what changes inside adx only (92, 98, 100, 101), then what a tool must write anew (93, 94, 96, 97, 99, 102, 104), then the program (105, 106). After each package oriko takes the new adx and drops its workaround; oriko's `adx-gaps.md` names what falls away per gap. Then the reviews #19 and #22 (added 2026-11-28)
+- [x] #25 Build decisions 92 to 106 of the decisions file, the gaps the oriko migration found, each as CLAUDE.md "Changing the API" says: the prototype, `guide.md`, `guide.de.md`, `cheatsheet.md`, `cheatsheet.de.md`, then `src/` with its tests. Measure first, and go back to the person when a measurement fails: a command with `global: false` may declare a field of the name of a global one (103); adx refuses a field with the name of a root (97); `atField` with a place below the field (102); LibreOffice with a relative `-env:UserInstallation`, fontconfig with relative folders and a relative `FONTCONFIG_FILE`, LibreOffice in a closed environment (105). Order: what changes inside adx only (92, 98, 100, 101), then what a tool must write anew (93, 94, 96, 97, 99, 102, 104), then the program (105, 106). After each package oriko takes the new adx and drops its workaround; oriko's `adx-gaps.md` names what falls away per gap. Then the reviews #19 and #22 (added 2026-11-28, done 2026-12-06)
+      'https://github.com/honeyglass/adx/blob/62c6d64/design/decisions.md'
 
 ## Files and storage
 
