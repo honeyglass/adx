@@ -92,7 +92,12 @@ project reads that same rule, so nothing is researched twice (the person, 2026-1
 11. **The person decides.** Rows that depend on each other are decided as one group, in the
     order in which one frees a word for the next. An answer is yes, no, or another word. After
     each group the script checks the accepted names again for a word with two meanings, the
-    person's own words included.
+    person's own words included. After the last answer, one agent searches the surface as it will
+    be once the decisions are built, for names that are still uneven: two words for one thing,
+    and one word for two things inside one context. The decisions themselves create such
+    places, where a new word stops short of a JSON key, a message or the docs. The brief stands
+    below. Places that only carry a decided word further go to the person as one group; every
+    other place is one question.
 12. **Rename.** One group per change, in the order of step 11, under the project's own rules for
     a change (in adx: the code with its tests, the guides, the cheat sheets, the examples and
     the build, in one change). Each row of a rename says what breaks and for whom. Where the
@@ -196,8 +201,74 @@ Lines the person set before the rule is written. Each goes into the rule of step
   adx has types in the plural today: `Commands` (the command table), `Values` (the sources of
   the fields), `Files` (the writes of a plan), `Changes` (what a replace changes), `Kinds` (the
   three makers) and `Samples` (what a test run takes), and inside `Shapes` (the table of named
-  schemas). Open: a type that is itself a collection either names the collection, such as
-  `CommandTable`, or stays in the plural, as `Headers` does in the browser.
+  schemas). The person decided the two cases this line leaves open (2026-12-07), and both must
+  stand in the rule; the person calls it very important:
+  - **A type with methods takes the Go form**, the method name plus "-er". Effective Go, section
+    "Interface names": "By convention, one-method interfaces are named by the method name plus an
+    -er suffix or similar modification to construct an agent noun: `Reader`, `Writer`,
+    `Formatter`, `CloseNotifier` etc." (source: go.dev/doc/effective_go, fetched 2026-12-07).
+    `Files`, which has `write` and `update`, becomes `FileWriter`.
+  - **A type that holds several data entries stays in the plural**, as `Headers` does in the
+    browser and `url.Values` in Go (`type Values map[string][]string`, source: pkg.go.dev/net/url,
+    fetched 2026-12-07): `Commands`, `Values`, `Changes`, `Schemas`. The "-er" form does not fit
+    it: `Commander` would name something that commands, not a table of commands.
+- **Who reads the word.** A word a caller reads is compared first with what that caller already
+  knows. For a tool that agents drive, the protocols agents speak weigh more than the count: the
+  person kept `result`, the word of MCP and JSON-RPC, although `data` had 3 of 4 votes
+  (2026-12-07). The count of today's tools, which were written for people, weighs less than what an
+  agent reads right without knowing those tools: `--json` became `--input`, since the name says
+  the direction and MCP says `inputSchema` (the person, 2026-12-07: "we build the world of
+  tomorrow for the agents").
+- **A group before a second word.** When two things in one object want the same common word,
+  each goes into a group, so both keep the word; neither gets a word of its own. The person chose
+  this for `program`, whose limit and whose code both want `timeout` (2026-12-07):
+
+  ```ts
+  program('soffice', {
+    timeout: 120,
+    codes: { missing: notInstalled, failed: conversionFailed, timeout: tooSlow },
+  });
+  ```
+
+  The group changes the shape of the API, so it is more than a rename. It is weighed in every
+  later decision where two names meet, and once the decisions are through, the list and the code
+  are searched for more such places (TODO #35).
+- **A word may stand in several contexts.** A context is a reader and a container: the author
+  in one options object or type, the caller in one JSON answer, one text or one command line.
+  The same word in two contexts is fine, such as `act` in the author's code and `action` in the
+  JSON a caller reads (the person, 2026-12-07). Two things are not fine and are straightened: two
+  words for one thing, and one word for two things inside one context.
+- **These decisions come first.** What is decided here is the basis for every project under
+  honeyglass. A word another project uses today does not hold a decision back; that project
+  follows. The person said so for `kind`, which stands in `@honeyglass/utils` and in the
+  lean-code rule on errors (2026-12-07).
+- **A text follows the name beside it.** A hint, a message or a sentence of the docs uses the
+  word of the code, option or field it speaks of. The search found a code named
+  `UNEXPECTED_ARGUMENT` whose hint said "word", `--replace` beside "overwrite", `NEWER_VERSION`
+  beside "format" and `DECLARATION` beside "setup"; in each the text took the word of the name
+  (rows A1-5 to A1-9 of the list, 2026-12-07).
+- **A word comes with what it means elsewhere.** A name taken from the projects keeps its unit
+  and its sense: `timeout` counts milliseconds, as in ky, axios, got and Node, so the value an
+  author writes changed with the name (decision 7).
+- **The name carries it, not the author.** A name that is only right once the author renames it
+  at the place of use is the wrong name. The exit code of a call is `exitCode` in the type, not
+  `code` renamed at the assignment, since `code` is the code of a refusal (row A2-8).
+- **An example speaks the words of the API.** Authors copy the examples, so they are part of
+  the surface. The option is `values`, so the example says `languageValues`, not
+  `languageChoices` (row A1-14). A name in an example carries no word its place already says: a function
+  under `values:` is named `friends`, and takes a suffix only where that word is taken in the
+  same example (row C-4).
+- **Without a common word, the name says what the value is.** Where the projects share no word
+  and the person finds the present one empty, the name states what the value tells its reader:
+  `kind` of a refusal became `action`, and `as` became `label`, a word adx already had for the
+  same thing (decision 19, row A2-3). Such a name is the person's word; the list says that it
+  does not come from the count.
+- **The person's word decides where the count does not.** With no winner, the most common word
+  may stay when the person holds it to be the common one: `--page` stayed, although the answer
+  names the value `nextCursor` (row D-5).
+- **A parameter name follows its family.** It is surface an author only reads, and it weighs
+  least: the one that differs takes the word of the others, as `declared` and `at` took `spec`
+  (row A2-7).
 - **One word per thing.** Where two words mean one thing, such as `shape` and `schema`, `folder`
   and `dir`, `answer` and `output`, one of them goes. This lowers the number of names; a plural
   beside its singular does not count as a second name.
@@ -307,6 +378,43 @@ Keep each cell short. After the table: the numbered source list; then a short li
 check. Do not count rows. Plain language; readers are developers.
 ```
 
+## The brief of the search for uneven names
+
+One agent, after the last decision of step 11. It reports places and counts and proposes no name.
+
+```text
+You analyse the names of {repository}, {one line on what the project is}. This is read-only:
+change no file, and return your report as Markdown in your final message.
+
+The principle. The same word may stand in several contexts. A context is a reader plus a
+container. The readers are {the readers of the project, such as the author who writes code
+against it and the caller who types a command line and reads its answers}. A container is one
+options object or function signature, one type with its members, one answer, one text output,
+one command line with its options, or the set of error codes with their hints.
+
+Look for two classes of places, and for nothing else:
+- Class A, two words for one thing. A1: both words stand in one container. A2: the same reader
+  meets them in different containers.
+- Class B, one word for two things in one container.
+The same word for one idea in different contexts is no finding; list the notable ones under
+"Checked, not a finding", so the coverage shows.
+
+Scope: {the public surface, by file}. Internal names are out.
+
+Analyse the surface as it will be after the decisions already taken: {where they stand, and
+one line per decision}. Do not report an answered row again. Report where a decision itself
+creates a class A or class B place.
+
+How to work: verify every finding in the file, give each place as path:line and quote it;
+count by command and say what each count includes; go through the surface area by area. Do
+not propose a name and do not say which word should win; you may state which word the project
+uses more often, with the counts.
+
+Return: one table per class and one for the places the decisions create, with the columns
+number, the thing, the words, reader, container, places, count per word, note; then "Checked,
+not a finding"; then "Not checked"; then the number of rows per table, counted.
+```
+
 ## The merge
 
 The reports come back as Markdown tables. A script reads them; a cell may hold an escaped pipe,
@@ -353,6 +461,11 @@ every claim keeps its source. Paths of the local machine are removed before the 
 
 The run on adx was the first, and the review came after it. Where it fell short of the steps:
 
+- **The look inside the project came last.** Step 5 was not run before the research. The search
+  for uneven names ran once, after the nineteen decisions, and found 46 places: 26 where adx has
+  two words for one thing, 5 where one word means two things in one container, and 15 that the
+  decisions themselves create. A run that does step 5 first finds the first 31 before the
+  research and asks the person fewer questions twice.
 - **No scope step and no column "fixed by".** Every name was treated as free to change. Words
   every caller of an adx tool parses, such as `result`, `issues` and `does`, carry no note on
   who breaks.
@@ -388,6 +501,44 @@ The run on adx was the first, and the review came after it. Where it fell short 
 - First list: 29 renames, 8 conflicts, 148 keep, 58 with no comparison.
 - Second list, by the rule of this file: 12 renames, 3 conflicts, 30 confirmed, 128 undecided
   (18 of them with a candidate), 61 with no comparison, 9 that follow another row.
+
+## What the decision round showed
+
+Lessons of the round in which the person answered the nineteen decisions and the 46 places, for
+the skill that will run this method.
+
+- **The recommendation stands first and again in the question.** A recommendation in a half
+  sentence was not seen for four questions. Each question opens with one line that names the
+  word that wins or stays, and closes by naming it again as the recommended answer.
+- **One real line, as a diff.** A rename is shown at one line copied from a file, with the new
+  word below it; a line nobody copied is marked. When the person does not follow, the next form
+  is smaller, one block per name, never a longer explanation.
+- **Places go in groups where one answer fits them.** Places that only carry a decided word
+  further went as one table of nine and took one yes. Places with the same pattern and the same
+  recommendation went as a group, each with its own line of code. A real choice is one question.
+- **A word is checked against the project before it is recorded.** A new word met a word that
+  was there: `timeout` met a code of the same name in one object, `action` met `act` and the
+  "actions" of the docs, `--input` reserves the field name `input`. Before a name enters the
+  list, search the project for the word and for the words close to it, and say what it meets.
+- **A rename may be more than a rename.** A group of options changes the shape of the API, a
+  unit changes the value an author writes, an option name reserves a field name. The question
+  says so, and says whom the change reaches, with the count of places in the project and in the
+  projects that use it.
+- **The decisions create uneven places.** 15 of the 46 places came from the decisions: a new
+  word stopped short of a JSON key, a message or the docs. The search runs after the last
+  decision, on the surface as it will be.
+- **The search reads the examples.** The first search counted the example code and did not read
+  it, and the person found the next place there. A second search had to follow.
+- **A word the person dislikes and the count cannot replace.** Offer the alternatives at one
+  line of code, each with what it says and where it fails, and mark that none comes from the
+  count.
+- **Text outside the repository that names an old word.** The rules a project is built on may
+  name an old word as their example. Find such places, and say whether the rule asks for the
+  name or for the behaviour.
+- **An answer that names one of two words.** Record what was understood, and say it in the next
+  message, so the person can correct it.
+- **An agent's report is checked by sample.** The coordinator read eleven of the 46 places in
+  the code before any went to the person; all held.
 
 ## What went wrong, and what a skill should do about it
 
