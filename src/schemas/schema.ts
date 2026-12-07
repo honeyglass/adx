@@ -6,18 +6,24 @@
  * bareSchemaOf: the same as an answer holds it, without descriptions and other metadata, so it
  * changes only with the fields, for the fingerprint of a stored format.
  *
- * This is the one file of shapes/ that calls Zod. A type JSON Schema cannot say, such as a date,
+ * This is the one file of schemas/ that calls Zod. A type JSON Schema cannot say, such as a date,
  * prints as `{}`, any value, so `schema` answers for every schema a tool declares.
  *
  * @example const shown = jsonSchemaOf(Person, 'input');
  */
 import { z } from 'zod';
+
+export type Schemas = { readonly [name: string]: z.ZodType };
+
 /**
  * @param schema - the schema of an input, one of `schemas`, or an answer
  * @param io - `input` for what a caller writes, so a field with a default is not required;
  * `output` for an answer
  * @returns the JSON Schema
  */
-export const jsonSchemaOf = (schema, io) => z.toJSONSchema(schema, { io, unrepresentable: 'any' });
+export const jsonSchemaOf = (schema: z.core.$ZodType, io: 'input' | 'output') =>
+  z.toJSONSchema(schema, { io, unrepresentable: 'any' });
+
 /** @param schema - the schema of a stored format */
-export const bareSchemaOf = (schema) => z.toJSONSchema(schema, { io: 'output', unrepresentable: 'any', metadata: z.registry() });
+export const bareSchemaOf = (schema: z.core.$ZodType) =>
+  z.toJSONSchema(schema, { io: 'output', unrepresentable: 'any', metadata: z.registry() });

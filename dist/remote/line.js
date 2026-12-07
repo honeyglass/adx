@@ -13,7 +13,7 @@
  * Under the test kit, a request reaches only a mock the kit started, so a test never sends to a
  * real server with a token of its samples; the machine itself is no exception, since a tunnel to
  * production lies there too. The kit is a call with mocks, as run(), invoke() and conformance
- * make it, where a mock answers in the process, or a program whose ADX_MOCKS_ONLY holds the kit's
+ * make it, where a mock responds in the process, or a program whose ADX_MOCKS_ONLY holds the kit's
  * token, which reaches only the origins ADX_MOCK_ORIGINS names. Under the kit
  * this check stands in for the hosts a URL from a variable may name. Any caller can set
  * ADX_MOCKS_ONLY, so under it a request carries KIT_TOKEN, never the token of the variable.
@@ -24,12 +24,12 @@ import { UNSAFE_RUN } from '@honeyglass/utils/ts';
 import { defer, of, timer } from 'rxjs';
 import { declaration, entered, KIT_TOKEN, kitOrigins, kitMark, MOCKS_ONLY, nameIssue, noMockLead, refusedWith, UNKNOWN_STATE, valueOf, } from "../core/index.js";
 import { addressOf, publicAddressOf, ready, serverOf, tokenOf } from "./address.js";
-import { mockAnswer } from "./fake.js";
+import { mockResponse } from "./mock.js";
 /** Each outcome with the words a state names it by, in the order the state lists them. */
 const OUTCOMES = [
-    ['answered', 'Responded'],
+    ['responded', 'Responded'],
     ['refused', 'Refused'],
-    ['unanswered', 'Sent without a response, may have taken effect'],
+    ['pending', 'Sent without a response, may have taken effect'],
 ];
 export class Line {
     #tool;
@@ -148,7 +148,7 @@ export class Line {
         return { timeout, bytes, redirects };
     }
     /**
-     * Cold, as the network: a remote with a mock of the test answers from it, in the process, and
+     * Cold, as the network: a remote with a mock of the test responds from it, in the process, and
      * its body counts against the limit of the request as the network counts it.
      */
     exchange(target) {
@@ -156,20 +156,20 @@ export class Line {
         if (mock === undefined)
             return this.#around.network.send(target.outgoing);
         return defer(async () => {
-            const answer = await mockAnswer(mock, target.outgoing.method, target.rel);
-            if ('tooLarge' in answer.body || 'encoding' in answer.body)
-                return answer;
-            const large = this.bytes(answer.body).length > target.outgoing.limit;
-            return large ? { ...answer, body: { tooLarge: true } } : answer;
+            const response = await mockResponse(mock, target.outgoing.method, target.rel);
+            if ('tooLarge' in response.body || 'encoding' in response.body)
+                return response;
+            const large = this.bytes(response.body).length > target.outgoing.limit;
+            return large ? { ...response, body: { tooLarge: true } } : response;
         });
     }
-    /** A mock answers at once and starts no timer, so a test of a busy server waits for nothing. */
+    /** A mock responds at once and starts no timer, so a test of a busy server waits for nothing. */
     pause(remote, ms) {
         return this.#mockOf(remote) === undefined ? timer(ms) : of(0);
     }
-    /** @returns the send, which counts as without an answer until its answer comes */
+    /** @returns the send, which counts as without a response until its response comes */
     sending(label) {
-        const sent = { label: label.replace(UNSAFE_RUN, ' '), outcome: 'unanswered' };
+        const sent = { label: label.replace(UNSAFE_RUN, ' '), outcome: 'pending' };
         this.#sent.push(sent);
         return sent;
     }
@@ -220,7 +220,7 @@ export class Line {
         const mark = token === '' ? '' : kitMark(token);
         throw bug(`${noMockLead(server.name)}, and the test kit sends only to its mocks, not to ${origin}: add a mock of ${server.name} to the samples${mark}`);
     }
-    // The one check of the kit's network: in the process only a mock answers, and a program the
+    // The one check of the kit's network: in the process only a mock responds, and a program the
     // kit runs reaches only the origins of the mocks the kit serves; outside the kit, anything.
     // Any program can name the kit's variables, so an origin counts only in the form the kit
     // serves its mocks at, on the machine itself.

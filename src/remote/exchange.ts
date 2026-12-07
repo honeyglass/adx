@@ -1,5 +1,5 @@
 /**
- * A read and a send of a remote, and the check of every answer against its schema.
+ * A read and a send of a remote, and the check of every response against its schema.
  *
  * read: what `get` answers: tried again on a network error, a 429 or a 503, with a status of
  * `on` answered by its value; the tries run on RxJS.
@@ -8,13 +8,13 @@
  * named, after its redirects, tried again as a read is, with every refusal at that field.
  *
  * While adx answers a refusal no request goes out: a read or a send then throws Held, and the
- * source that asked for it cannot tell its answer. A request that got no whole answer is
+ * source that asked for it cannot tell its answer. A request that got no whole response is
  * NETWORK_FAILED, whatever the network raised, with that error whole as its cause. A status
- * outside 2xx keeps the answer of the server as its cause, so status() reads it, and the guide's
- * table of unmapped errors, in unmapped.ts, picks the code; an answer of 2xx that adx cannot read
+ * outside 2xx keeps the response of the server as its cause, so status() reads it, and the guide's
+ * table of unmapped errors, in unmapped.ts, picks the code; a response of 2xx that adx cannot read
  * keeps no status, so status() reads no success for a failure. The message of a failed request,
  * a status outside 2xx or a 2xx adx cannot read, ends with the seconds of its last try and with
- * the text the server answered, quoted, its token struck out. A public remote follows a redirect
+ * the text the server responded, quoted, its token struck out. A public remote follows a redirect
  * itself, since the network follows none: each hop's URL passes the checks of the first,
  * and all hops of one try share its timeout.
  *
@@ -66,7 +66,7 @@ const AGAIN = new Set([429, 503]);
 /** The statuses that lead on to the URL of their `location` (RFC 9110, section 15.4). */
 const LEADS_ON = new Set([301, 302, 303, 307, 308]);
 
-type Answered = Incoming | Unreached | NotPublic;
+type Received = Incoming | Unreached | NotPublic;
 
 const NETWORK_FAILED = factsOf(networkFailed).code;
 
@@ -102,7 +102,7 @@ export async function read<S extends z.ZodType, O extends On>(
   const line = lineReady();
   const target = line.target(remote, 'GET', path, { query: options.query });
   const { on } = options;
-  const { answer: incoming, ms } = await lastValueFrom(tried(line, target, on));
+  const { response: incoming, ms } = await lastValueFrom(tried(line, target, on));
   if ('unreached' in incoming)
     throw refused(unreachedIssue(incoming, target, ms), incoming.unreached);
   if ('notPublic' in incoming) throw refused(notPublicIssue(incoming, target, ms));
@@ -113,17 +113,17 @@ export async function read<S extends z.ZodType, O extends On>(
 }
 
 /**
- * The first answer that is not busy, or the last one, after RETRIES more tries.
+ * The first response that is not busy, or the last one, after RETRIES more tries.
  *
  * Each try subscribes to the request again, after a pause twice the one before. A status that
- * `on` names is an answer, even 429 or 503.
+ * `on` names is a response, even 429 or 503.
  */
 function tried(line: Line, target: Target, on: On | undefined) {
   return again(line, target.remote, timed(line, target), on);
 }
 
 /** Each subscription of `once` is one try; a try that is not busy, or the last one, answers. */
-function again<T extends { answer: Answered }>(
+function again<T extends { response: Received }>(
   line: Line,
   remote: Remote,
   once: Observable<T>,
@@ -132,19 +132,19 @@ function again<T extends { answer: Answered }>(
   const pause = (count: number) => line.pause(remote, PAUSE_MS * 2 ** (count - 1));
   return once.pipe(
     repeat({ count: RETRIES + 1, delay: pause }),
-    takeWhile(({ answer }) => isBusy(answer, on), true),
+    takeWhile(({ response }) => isBusy(response, on), true),
     last(),
   );
 }
 
-/** Each subscription is one try: its answer, or none, and the milliseconds from its start. */
+/** Each subscription is one try: its response, or none, and the milliseconds from its start. */
 const timed = (line: Line, target: Target) =>
   defer(() => {
     const started = Date.now();
-    return line.exchange(target).pipe(map(answer => ({ answer, ms: Date.now() - started })));
+    return line.exchange(target).pipe(map(response => ({ response, ms: Date.now() - started })));
   });
 
-function isBusy(incoming: Answered, on: On | undefined) {
+function isBusy(incoming: Received, on: On | undefined) {
   if ('unreached' in incoming) return true;
   if ('notPublic' in incoming) return false;
   if (on !== undefined && isKey(on, incoming.status)) return false;
@@ -154,7 +154,7 @@ function isBusy(incoming: Answered, on: On | undefined) {
 export const act: Act = { send };
 
 /**
- * A send that went out and got no answer may have taken effect, so it is never tried again.
+ * A send that went out and got no response may have taken effect, so it is never tried again.
  *
  * @param label - how the state of a refusal names the request
  * @param made - the request, from post, put, patch or delete
@@ -172,7 +172,7 @@ async function send<S extends z.ZodType>(label: string, made: Request, response:
   const body = parts.body === undefined ? {} : { body: JSON.stringify(parts.body) };
   const target = line.target(parts.remote, made.method, parts.path, body);
   const sent = line.sending(label);
-  const { answer: incoming, ms } = await lastValueFrom(timed(line, target));
+  const { response: incoming, ms } = await lastValueFrom(timed(line, target));
   if ('unreached' in incoming)
     throw refused(unreachedIssue(incoming, target, ms), incoming.unreached);
   if ('notPublic' in incoming) throw refused(notPublicIssue(incoming, target, ms));
@@ -180,7 +180,7 @@ async function send<S extends z.ZodType>(label: string, made: Request, response:
     sent.outcome = 'refused';
     throw refused(statusIssue(line, incoming, target, ms), incoming);
   }
-  sent.outcome = 'answered';
+  sent.outcome = 'responded';
   return checked(line, incoming, response, target, ms);
 }
 
@@ -189,7 +189,7 @@ async function send<S extends z.ZodType>(label: string, made: Request, response:
  * @param url - the whole URL a field of the call named
  * @param response - whether the call reads the bytes, or the text, which must be UTF-8
  * @param at - that field, where every refusal of the read stands
- * @returns the bytes or the text of the last answer, after its redirects
+ * @returns the bytes or the text of the last response, after its redirects
  * @throws a refusal of the read at the field, action by the guide's table, after the last try
  */
 export async function fetched(
@@ -205,7 +205,7 @@ export async function fetched(
   const reading = { line, remote, at, ...line.limits(remote) };
   const once = defer(() => hopsFrom(reading, asked.url, Date.now(), undefined));
   const {
-    answer: incoming,
+    response: incoming,
     target,
     ms,
   } = await lastValueFrom(again(line, remote, once, undefined));
@@ -250,20 +250,20 @@ function hopsFrom(
   address: string,
   started: number,
   first: { url: string; count: number } | undefined,
-): Observable<{ answer: Answered; target: Target; ms: number }> {
+): Observable<{ response: Received; target: Target; ms: number }> {
   const { line, remote, at, timeout, redirects } = reading;
   const left = timeout - (Date.now() - started);
   const target = line.hop(remote, address, left, at, first?.url);
   if (left <= 0) {
     const spent = { ...target, led: undefined };
-    return of({ answer: { unreached: new TimeoutError() }, target: spent, ms: timeout });
+    return of({ response: { unreached: new TimeoutError() }, target: spent, ms: timeout });
   }
   const count = first?.count ?? 0;
   return line.exchange(target).pipe(
-    mergeMap(answer => {
+    mergeMap(response => {
       const ms = Date.now() - started;
-      const next = 'status' in answer ? leadsTo(line, answer, target.outgoing.url) : undefined;
-      if (next === undefined) return of({ answer, target, ms });
+      const next = 'status' in response ? leadsTo(line, response, target.outgoing.url) : undefined;
+      if (next === undefined) return of({ response, target, ms });
       if (count === redirects) {
         const message = `${target.what} led on more than ${redirects} times${afterPart(target, ms)}`;
         throw refused(atField(serverRefused.issue(message), [at]));
@@ -374,7 +374,7 @@ function statusIssue(line: Line, incoming: Incoming, target: Target, ms: number)
   return issueOf(incoming, target.what, `${afterPart(target, ms)}${said}`);
 }
 
-// A known cause names itself, such as ECONNREFUSED; any other still got no whole answer.
+// A known cause names itself, such as ECONNREFUSED; any other still got no whole response.
 function unreachedIssue({ unreached: error }: Unreached, target: Target, ms: number) {
   const known = issueOf(error, target.what, afterPart(target, ms));
   return known.code === NETWORK_FAILED

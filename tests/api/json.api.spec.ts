@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { read, tool } from '@honeyglass/adx';
+import { envDir, read, root, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -62,6 +62,37 @@ test('a field of --input the schema does not name is refused once, never dropped
       [['INVALID_INPUT', 'nmae', `hello schema ${command}`]],
     );
   }
+});
+
+test('--json is no option of adx, so a field and a root may take the name json', async () => {
+  const unknown = await answerOf('greet', '--name', 'Ada', '--json', '{}');
+  assert.deepEqual(
+    unknown.issues?.map(i => [i.code, i.path]),
+    [['UNKNOWN_OPTION', 'json']],
+  );
+  const echo = read({
+    description: 'answers its field json',
+    input: z.object({ json: z.string() }),
+    example: { json: 'a' },
+    run: ({ json }) => ({ json }),
+  });
+  const named = tool({ name: 'named', version: '0', description: 'x', commands: { echo } });
+  const field = answerIn((await run(named, ['echo', '--json', 'a'])).stdout, z.unknown());
+  assert.deepEqual(field.result, { json: 'a' });
+  const look = read({ description: 'answers nothing', run: () => ({}) });
+  const data = root('json', envDir('ROOTED_JSON'), { description: 'holds the data' });
+  const rooted = tool({
+    name: 'rooted',
+    version: '0',
+    description: 'x',
+    roots: [data],
+    commands: { look },
+  });
+  const help = answerIn((await run(rooted, ['look', '--help'])).stdout, z.unknown());
+  const { options } = z
+    .object({ options: z.array(z.object({ option: z.string() })) })
+    .parse(help.result);
+  assert.ok(options.some(option => option.option === '--json'));
 });
 
 test('--input without a value is refused', async () => {

@@ -1,6 +1,6 @@
 import type { After, Commands, Empty, Global, Obj, Table } from '../command/index.ts';
 import type { Program, Remote, Root, Step, Stored } from '../core/index.ts';
-import type { Schemas } from '../shapes/index.ts';
+import type { Schemas } from '../schemas/index.ts';
 import type { Hint } from '../steps/index.ts';
 /** A brand on the type level only, which no value has. */
 declare const rootsOf: unique symbol;

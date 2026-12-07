@@ -2,7 +2,8 @@
  * A next move: a step for the person, or a step to a command that the answer writes out later.
  *
  * Step: what every step has, what it does and, for a command, the command.
- * CommandStep, commandStep: a step to a command, with the fields it gives, needs, carries and lists.
+ * CommandStep, commandStep: a step to a command, with the fields it gives, requires, carries and
+ * lists.
  * Target, TargetField, OptionType: what a step reads of the command it names, and an option's type.
  * StepOption, StepParts, partsOfStep: an option of adx a step gives, and what a step to a
  * command holds.
@@ -12,7 +13,7 @@
  * So a step keeps its parts in a table beside it, and the answer writes the line. The step then
  * has only the members an author reads, as an Issue has.
  *
- * @example const step = commandStep(runner, { lang: 'de' }).needs('style');
+ * @example const step = commandStep(runner, { lang: 'de' }).requires('style');
  */
 export interface Step {
   readonly description: string;
@@ -21,14 +22,14 @@ export interface Step {
 
 /**
  * `L` names the fields the step can list: those with a source in the `values` of the command.
- * `N` names the fields `needs` takes. A field is listed or needed, never both.
+ * `N` names the fields `requires` takes. A field is listed or required, never both.
  */
 export interface CommandStep<
   I,
   L extends string = never,
   N extends string = keyof I & string,
 > extends Step {
-  needs<K extends N = never>(...fields: K[]): CommandStep<I, Exclude<L, K>, N>;
+  requires<K extends N = never>(...fields: K[]): CommandStep<I, Exclude<L, K>, N>;
   carry(...fields: (keyof I & string)[]): CommandStep<I, L, N>;
   lists<K extends L>(field: K): CommandStep<I, L, Exclude<N, K>>;
 }
@@ -73,7 +74,7 @@ export type StepParts = {
   description: string;
   target: Target;
   given: Readonly<Record<string, unknown>>;
-  needed: readonly string[];
+  required: readonly string[];
   carried: readonly string[];
   listed: string | undefined;
   options: readonly StepOption[];
@@ -92,8 +93,8 @@ class Planned<I, L extends string, N extends string> implements CommandStep<I, L
     partsByStep.set(this, parts);
   }
 
-  needs<K extends N = never>(...fields: K[]): CommandStep<I, Exclude<L, K>, N> {
-    return new Planned({ ...this.#parts, needed: [...this.#parts.needed, ...fields] });
+  requires<K extends N = never>(...fields: K[]): CommandStep<I, Exclude<L, K>, N> {
+    return new Planned({ ...this.#parts, required: [...this.#parts.required, ...fields] });
   }
 
   carry(...fields: (keyof I & string)[]): CommandStep<I, L, N> {
@@ -110,7 +111,7 @@ class Planned<I, L extends string, N extends string> implements CommandStep<I, L
  * @param given - the fields the step gives, as a caller writes them
  * @param options - the options of adx the step gives, such as replace
  * @param description - what the step does, when it is not what the command does, as a following page
- * @returns the step, which needs, carries and lists nothing yet
+ * @returns the step, which requires, carries and lists nothing yet
  */
 export function commandStep<I, L extends string>(
   target: Target,
@@ -118,7 +119,15 @@ export function commandStep<I, L extends string>(
   options: readonly StepOption[] = [],
   description = target.description,
 ): CommandStep<I, L> {
-  const parts = { description, target, given, needed: [], carried: [], listed: undefined, options };
+  const parts = {
+    description,
+    target,
+    given,
+    required: [],
+    carried: [],
+    listed: undefined,
+    options,
+  };
   return new Planned(parts);
 }
 

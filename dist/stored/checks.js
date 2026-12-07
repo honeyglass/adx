@@ -11,7 +11,7 @@
  * @example const issues = shell.stored.flatMap(kindIssues);
  */
 import { declaration, keysOf } from "../core/index.js";
-import { formatsOf, isFormatNumber } from "./stored.js";
+import { formatsOf, isVersion } from "./stored.js";
 /**
  * @param kind - a kind the tool lists in `stored`
  * @returns an issue when a number is no whole number from 1, or lies not below the one before,
@@ -33,4 +33,4 @@ export function kindIssues(kind) {
             .map(format => `version ${format.version} of the stored kind ${kind.name} has a field version, the key adx writes the version under`),
     ].map(message => declaration.issue(message));
 }
-const fitsAfter = (version, before) => isFormatNumber(version) && (before === undefined || version < before);
+const fitsAfter = (version, before) => isVersion(version) && (before === undefined || version < before);

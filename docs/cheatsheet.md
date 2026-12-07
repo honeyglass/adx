@@ -196,7 +196,7 @@ global: { project: 'optional' },
 
 - `z.enum([...])` in the schema: a fixed list. Nothing more is needed.
 - a function: a computed list, `() => [{ value, description }]`.
-- `existing(taken)`: a new name. `taken` answers the names that already exist. `existing` refuses nothing.
+- `existing(source)`: a new name. `source` answers the names that already exist. `existing` refuses nothing.
 - `keyOf(list)`: the field takes a key of that list. A list the tool does not list is a `DECLARATION` error at startup.
 - `detailOf(list)`: like `keyOf`, and this command shows one item in full.
 - `requires('project')`: what a source returns when it needs another field first.
@@ -259,7 +259,7 @@ if (said.issues !== null) return refuse(...said.issues);
 ```
 
 ```ts
-check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
+const said = check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
 ```
 
 Layers: the arguments, the schema, each value against its list, `check`, the handler.
@@ -268,7 +268,7 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 
 - `greet.step({ lang: 'de' })`: a step to a command. It names only real commands and fields.
 - adx derives `requires`: the required fields the step leaves open.
-- `.needs('style')`: only for an optional field the step still needs.
+- `.requires('style')`: only for an optional field the step still needs.
 - `step('upload the file')`: a step for the person, without a command.
 - `{ description, command }`: a step by hand; its command must be one plain call of the tool, else a `DECLARATION` error.
 - A value with a character that does not show, such as a line break or U+202E, stands in a command as its bytes in `$'...'`, the data directory too. A letter, a combining mark, a number, punctuation, a symbol and the plain space show as themselves, so `'Jürgen.png'` (u and U+0308, as macOS writes it) keeps its decomposed ü.
@@ -277,7 +277,7 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 - `after(command, next)` in the `next` of the tool: steps after a command that lead to a command of another directory. `next` gets what the `next` of a command gets. A list of commands in place of one gives each the same steps, and `next` must fit every one of them.
 - `hint(code, step)` in the `hints` of the tool: the command for every issue of a code, when it lies in another directory. `step` gets nothing and answers one step to a command. A `.command(step)` at the issue wins.
 - `.carry('kind')` on a step: adx takes that field from the refused call only when the target command would accept the value in a real call: it passes the schema, it stands in the list of the field's source, and with `existing` the name does not exist yet. adx checks the carried values together, as one call, in the order of the fields; a value that waits for another field is checked once that field is taken. A value that moves another out of its list stays out, and so does one with which the source of the listed field refuses a call it takes without the value. When adx cannot check that, the field stays out: a source that answers `requires`, or one that calls a remote. adx blocks every remote while it answers a refusal, so a refusal never sends a request.
-- `.lists('name')` on a step: the step names the option without a value, so the call lists its values. Only for a field with a source in the `values` of the target command, so not for a global field, and not for a field the step gave a value. The field stays out of `requires`, and `.needs` and `.lists` of one field do not compile.
+- `.lists('name')` on a step: the step names the option without a value, so the call lists its values. Only for a field with a source in the `values` of the target command, so not for a global field, and not for a field the step gave a value. The field stays out of `requires`, and `.requires` and `.lists` of one field do not compile.
 
 ```ts
 next: [after(whoami, () => [tickets.step()])],
@@ -339,7 +339,7 @@ const edit = effect({
 });
 ```
 
-### Stored formats
+### Stored versions
 
 - `stored('friend', 2, FriendV2)`: a kind of data with its version.
 - `.migrate(1, FriendV1, old => ...)`: an older version and the step to the next one. Name several from the newest down.
@@ -361,7 +361,7 @@ const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, old => ({
 ### Servers
 
 - `remote('tracker', { label: 'the tracker', url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`. `label` is required: a message names the remote by it, "GET /tickets/7 of the tracker: ...".
-- `timeout`, `bytes`: one try of a request in milliseconds, and the largest answer, counted off the network and decoded. A whole number up to adx's 30,000 milliseconds and 16 MiB, which hold when left out; a higher one is `DECLARATION`. Off the network adx reads at most `bytes` and 16 KiB of head, framing included.
+- `timeout`, `bytes`: one try of a request in milliseconds, and the largest response, counted off the network and decoded. A whole number up to adx's 30,000 milliseconds and 16 MiB, which hold when left out; a higher one is `DECLARATION`. Off the network adx reads at most `bytes` and 16 KiB of head, framing included.
 - Every request sends `user-agent: <name>/<version>` of the tool. A response in an encoding other than none, `identity`, gzip, deflate or br is `SERVER_REFUSED`.
 - `remote('web', { label: 'the web', public: true, redirects: 5 })`: the open web, in place of `url`. `web.get(url, 'bytes' | 'text', { at: 'posting' })` reads the whole URL the field named, a top field of the command, else `DECLARATION`: https on port 443 at a public address, checked again at each of at most `redirects` redirects, else `URL_NOT_ALLOWED` at the field. No `auth`, no `post`: neither compiles, nor anything on `Remote` alone. A message quotes a URL a redirect led on to.
 - `envUrl('TRACKER_URL', fallback, ['staging.tracker.example.com'])`: the variable may name only the host of the fallback or a listed one, else `URL_NOT_ALLOWED`. No proxy of the environment is used. Under the test kit a mock receives the token `adx-kit-token`, never the one of the variable.
@@ -371,7 +371,7 @@ const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, old => ({
 - A path is an array of parts: `['projects', project, 'tickets']`.
 - adx tries a read again up to 3 times, with a growing pause, on a network error, a 429 or a 503.
 - adx never tries a send again. The agent gets action `retry` and the `verify` step.
-- A refused request, also a 2xx adx cannot read, says the status or the error, the seconds, then the server's answer in quotes: its last 20 lines, at most 2,000 characters, the token struck out as `***` as it is written. The answer never stands in the hint.
+- A refused request, also a 2xx adx cannot read, says the status or the error, the seconds, then the server's response in quotes: its last 20 lines, at most 2,000 characters, the token struck out as `***` as it is written. The response never stands in the hint.
 - The token stands in an environment variable. `schema` names the variable, never its value. A missing variable: `ENV_MISSING`, action `ask`.
 
 ```ts
@@ -383,7 +383,7 @@ const ticket = await api.get(path, Ticket, { on: { 404: undefined } });
 - `program('soffice', { label: 'LibreOffice', paths: [...], timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } })`: a program the tool runs, listed in `tool({ programs })`. Every part is required, else `DECLARATION` at startup.
 - `paths`: absolute places, in order. The first that is a file the system can run is the program. adx looks nowhere else, not in `PATH`; a bare name is `DECLARATION`.
 - `timeout`, `bytes`: the longest run in milliseconds, after which adx stops the program with every child in its process group and the run ends, and the largest file adx reads back. Whole numbers from 1 on.
-- `codes: { missing, failed, timeout }`: three codes of the tool. adx raises them when the program lies at none of its paths, when it ends with an error, a signal, no file or a larger one, and when adx stops it. adx builds the message: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", the error output first, its last 20 lines.
+- `codes: { missing, failed, timeout }`: three codes of the tool. adx raises them when the program lies at none of its paths, when it ends with an error, a signal, no file or a larger one, and when adx stops it. adx builds the message: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", stderr first, its last 20 lines.
 - `soffice.run({ at, args, inputs, output, env })`: runs the program in a fresh directory and answers the bytes of `output`. Every part is required. `at` is a top field of the command, where every refusal of the run stands.
 - `inputs`: bytes, which adx writes, or a directory, which adx links in: `assets.dir('fonts')` of a root that only reads, or `soffice.dir('../Resources/fonts')` beside the program. A directory of a root that takes writes does not compile.
 - `env`: the only variables the program gets, not even `PATH`.
@@ -455,7 +455,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 - `conformance`: checks every command against the 15 built-in rules, in-process or as a real program.
 - `mock(api, routes)`, `reply(503)`: a server for the test, as a table of routes. `reply(302, undefined, { location })` leads on; header names count in any case. A mock of a public remote names the whole URL: `'GET https://jobs.example.com/1': 'text'`.
-- `mock(soffice, { 'cv.pdf': PDF })`: a program for the test, as the files it leaves. adx plays the program: directory, `inputs`, the files in place of the start, `output` back. A file a mock leaves is a place like a key of `inputs`. `exit(1, 'text')` (a code from 0 to 255), `'missing'`, `'timeout'`: the three ways a run fails. Under the kit only a mock runs; a program without one is a `DECLARATION` bug and "not probed". A mock reaches a tool run as a program too.
+- `mock(soffice, { 'cv.pdf': PDF })`: a program for the test, as the files it leaves. adx plays the program: directory, `inputs`, the files in place of the start, `output` back. A file a mock leaves is a place like a key of `inputs`. `exit(1, 'no such file')` (a code from 0 to 255), `'missing'`, `'timeout'`: the three ways a run fails. Under the kit only a mock runs; a program without one is a `DECLARATION` bug and "not probed". A mock reaches a tool run as a program too.
 - `samples`: `env`, `mocks`, `seed`, `skillFile`. What only you know. `seed: { home: 'tests/seed/home' }`: one directory per root, by its name; a root without one starts empty, another name is refused at the start, and in the samples of a tool does not compile.
 - `tickets.invoke(input, options)`: one command without argv, with typed input. Options: the samples, `dryRun`, `replace`.
 - `run(tool, argv, options)`: one whole call in the process of the test. Answers `{ exitCode, stdout, stderr }`. Options: the samples, `cwd`, `stdin` (a text or `null`), `tty` (text with `true`, JSON with `false`), `programs` (the declared programs that really run).

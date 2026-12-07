@@ -17,7 +17,7 @@ import { causeText, readRefusal, RefusalError } from '@honeyglass/utils/ts';
 import { refusalAnswer } from './answer.ts';
 import { firstIn } from './cause.ts';
 import { Issue } from './issue.ts';
-import { actionOf } from './kind.ts';
+import { actionOf } from './action.ts';
 import { Refused, refusedWith, UNKNOWN_STATE } from './refused.ts';
 import { issueOf } from './unmapped.ts';
 

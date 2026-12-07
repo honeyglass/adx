@@ -21,8 +21,8 @@
  */
 import { $try, readRefusal } from '@honeyglass/utils/ts';
 import { declaration, raisedFrom, Refused, refuse, refusedWith, UNKNOWN_STATE, } from "../core/index.js";
-import { takerOf } from "./fresh.js";
-import { neededOf } from "./needs.js";
+import { existingOf } from "./existing.js";
+import { requiresOf } from "./requires.js";
 import { refOf } from "./ref.js";
 /**
  * @param field - the field whose source it is, for the message of a bug
@@ -37,9 +37,9 @@ export async function asked(field, source, input) {
     const ref = refOf(source);
     if (ref !== undefined)
         return { kind: 'list', list: ref.list };
-    const taker = takerOf(source);
-    if (taker !== undefined)
-        return { kind: 'existing', names: await taker.taken(input) };
+    const existing = existingOf(source);
+    if (existing !== undefined)
+        return { kind: 'existing', names: await existing.source(input) };
     if (typeof source !== 'function')
         return { kind: 'none' };
     const { data: answer, error } = await $try(async () => source(input, { refuse }));
@@ -49,7 +49,7 @@ export async function asked(field, source, input) {
         throw raisedAt(field, answer);
     if (Array.isArray(answer) && answer.every(isPossibleValue))
         return { kind: 'values', values: answer };
-    const fields = typeof answer === 'object' && answer !== null ? neededOf(answer) : undefined;
+    const fields = typeof answer === 'object' && answer !== null ? requiresOf(answer) : undefined;
     if (fields === undefined)
         throw broken(`the source of ${field} answered no possible values and no requires()`);
     const got = fields.filter(name => Object.hasOwn(input, name) && input[name] !== undefined);

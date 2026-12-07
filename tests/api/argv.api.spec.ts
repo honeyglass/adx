@@ -85,8 +85,15 @@ test('a boolean takes no value', async () => {
     name: 'Ada',
     strict: true,
   });
-  assert.deepEqual((await issuesOf('echo', '--name', 'Ada', '--strict=false')).issues, [
-    ['UNEXPECTED_VALUE', 'strict'],
+  const valued = await resultOf('echo', '--name', 'Ada', '--strict=false');
+  assert.deepEqual(valued.issues, [
+    {
+      code: 'UNEXPECTED_VALUE',
+      path: 'strict',
+      message: '--strict is a boolean option and takes no value',
+      hint: 'Give the boolean option without a value',
+      command: 'hello schema echo',
+    },
   ]);
   assert.deepEqual((await issuesOf('echo', '--name', 'Ada', '--strict', 'yes')).issues, [
     ['UNEXPECTED_ARGUMENT', 'yes'],

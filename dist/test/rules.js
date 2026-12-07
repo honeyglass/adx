@@ -38,7 +38,7 @@ const RULES = [
     { rule: 'Options that list', checks: ['options that list'] },
     { rule: 'Next steps', checks: ['start answer'] },
     { rule: 'Nothing passes silently', checks: ['nothing passes silently'] },
-    { rule: 'Context discipline', checks: ['large answers'] },
+    { rule: 'Context discipline', checks: ['large outputs'] },
 ];
 /**
  * @param outcomes - the outcome of each check of conformance, by its name

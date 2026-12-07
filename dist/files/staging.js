@@ -138,7 +138,7 @@ class Staging {
         // A stored kind the change reads knows no file, so a refusal of its text is said of it.
         const changed = trySync$(() => change(text));
         if (changed.error !== null)
-            throw aboutFile(changed.error, { word: at.word, path: at.path });
+            throw aboutFile(changed.error, { label: at.label, path: at.path });
         const next = changed.data;
         const { disk } = located();
         const bytes = disk.encode(next);

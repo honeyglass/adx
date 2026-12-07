@@ -25,7 +25,7 @@ export { cwd, dir, envDir, id, inFile, marker, multiline, outFile, root } from "
 export { paged } from "./list/index.js";
 export { program, runDir } from "./program/index.js";
 export { bearer, envUrl, remote } from "./remote/index.js";
-export { check } from "./shapes/index.js";
+export { check } from "./schemas/index.js";
 export { hint, schema, step } from "./steps/index.js";
 export { stored } from "./stored/index.js";
 export { tool } from "./tool/index.js";

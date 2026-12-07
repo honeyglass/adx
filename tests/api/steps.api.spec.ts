@@ -37,7 +37,7 @@ const note = read({
   description: 'notes a name',
   input: z.object({ text: multiline() }),
   run: ({ text }) => ({ text }),
-  next: (_, { text }) => [greet.step({ name: text }).needs('style')],
+  next: (_, { text }) => [greet.step({ name: text }).requires('style')],
 });
 
 const find = read({

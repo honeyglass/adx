@@ -16,7 +16,7 @@ export type Target = {
 };
 type Sent = {
     label: string;
-    outcome: 'answered' | 'refused' | 'unanswered';
+    outcome: 'responded' | 'refused' | 'pending';
 };
 type Named = {
     name: string;
@@ -83,13 +83,13 @@ export declare class Line {
         redirects: number;
     };
     /**
-     * Cold, as the network: a remote with a mock of the test answers from it, in the process, and
+     * Cold, as the network: a remote with a mock of the test responds from it, in the process, and
      * its body counts against the limit of the request as the network counts it.
      */
     exchange(target: Target): Observable<Incoming | Unreached | NotPublic>;
-    /** A mock answers at once and starts no timer, so a test of a busy server waits for nothing. */
+    /** A mock responds at once and starts no timer, so a test of a busy server waits for nothing. */
     pause(remote: Remote, ms: number): Observable<number>;
-    /** @returns the send, which counts as without an answer until its answer comes */
+    /** @returns the send, which counts as without a response until its response comes */
     sending(label: string): Sent;
     /** @throws as the first request to a remote of the tool would, before any is made */
     ready(): void;

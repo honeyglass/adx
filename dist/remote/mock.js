@@ -25,8 +25,8 @@ export function routed(remote, routes) {
  * The test kit sees through it which requests a call sent, such as a POST in a dry run.
  *
  * @param made - a mock a test made
- * @param hear - gets each route the mock answers, such as `POST /tickets`
- * @returns a mock of the same remote that answers from the same routes
+ * @param hear - gets each route the mock responds to, such as `POST /tickets`
+ * @returns a mock of the same remote that responds from the same routes
  */
 export function heard(made, hear) {
     const copy = { remote: made.remote };
@@ -38,29 +38,29 @@ export function heard(made, hear) {
  * @param made - the mock of the remote the request goes to
  * @param method - the method of the request
  * @param rel - the path below the URL of the remote, or the whole URL of a public one
- * @returns the answer of its route
+ * @returns the response of its route
  */
-export async function mockAnswer(made, method, rel) {
+export async function mockResponse(made, method, rel) {
     const table = tables.get(made);
     const routes = isTable(table) ? table : {};
     const route = `${method} ${rel}`;
     const open = serverOf(made.remote)?.public === true;
     hearers.get(made)?.(route);
     if (Object.hasOwn(routes, route) === false) {
-        return answer(404, contentOf({ error: `no route ${route}` }, open), {});
+        return response(404, contentOf({ error: `no route ${route}` }, open), {});
     }
     const value = routes[route];
     if (isReply(value)) {
         const { body, headers } = replies.get(value) ?? { body: undefined, headers: {} };
-        return answer(value.status, contentOf(body, open), headers);
+        return response(value.status, contentOf(body, open), headers);
     }
-    return answer(200, contentOf(value ?? null, open), {});
+    return response(200, contentOf(value ?? null, open), {});
 }
 const isTable = (value) => typeof value === 'object' && value !== null;
 // The one form of route that is no JSON: Uint8Array is a name of the language, not of Node.
 const isBytes = (value) => value instanceof Uint8Array;
 const isReply = (value) => typeof value === 'object' && value !== null && replies.has(value);
-// A public remote reads text and bytes as they came; a server answers JSON, and no body is no
+// A public remote reads text and bytes as they came; a server responds with JSON, and no body is no
 // value. The content type says which, as a server would.
 function contentOf(value, open) {
     if (isBytes(value))
@@ -72,7 +72,7 @@ function contentOf(value, open) {
     return { body: { text }, type: 'application/json' };
 }
 // A header the test gives stands over the content type of the mock.
-const answer = (status, content, headers) => ({
+const response = (status, content, headers) => ({
     status,
     headers: { 'content-type': content.type, ...headers },
     body: content.body,

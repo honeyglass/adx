@@ -70,11 +70,11 @@ export const PROBES = [
     },
     {
         name: 'input hardening',
-        next: 'keep every text field a string adx checks, such as z.string(), id() or a path',
+        next: 'keep every string field a string adx checks, such as z.string(), id() or a path',
         example: true,
         idle: known => withExample(known).some(command => command.facts.fields.some(f => f.type === 'string'))
             ? undefined
-            : 'no text field to probe',
+            : 'no string field to probe',
         findings: hardening,
     },
     {
@@ -116,7 +116,7 @@ export const PROBES = [
         findings: async (probing) => probing.named,
     },
     {
-        name: 'large answers',
+        name: 'large outputs',
         next: 'give a read that answers a long list or a large document an output schema',
         idle: known => (unbounded(known).length > 0 ? undefined : 'no read without an output schema'),
         unprobed: (probing, known) => {
@@ -221,7 +221,7 @@ async function outside(probing, known) {
     }
     return findings;
 }
-// Every text field takes one visible line, so a control character is refused at the field.
+// Every string field takes one visible line, so a control character is refused at the field.
 async function hardening(probing, known) {
     const findings = [];
     for (const command of withExample(known)) {

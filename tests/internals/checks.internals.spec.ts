@@ -23,7 +23,7 @@ test('a check that finds nothing to call, or a code no call raised, leaves its r
       ['Raw JSON input', 'met', undefined],
       ['Schema at run time', 'met', undefined],
       ['JSON when piped', 'met', undefined],
-      ['Input hardening', 'not probed', 'no text field to probe'],
+      ['Input hardening', 'not probed', 'no string field to probe'],
       ['Dry runs', 'not probed', 'no effect to dry-run'],
       ['Agent skill', 'none named', undefined],
       ['Checks in layers', 'not probed', 'no probe tells which layer refused a call'],

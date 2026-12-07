@@ -251,7 +251,7 @@ const LANGUAGES = [
   { code: 'eo', name: 'Esperanto', hello: 'Saluton' },
   // ...and 38 more
 ];
-const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
+const byCode = (lang: string) => LANGUAGES.find(l => l.code === lang);
 ```
 
 A source is a function that answers the possible values. Each has a `value` and may have a `description`:
@@ -402,7 +402,7 @@ $ hello languages | jq -c '.next[]'
 The second step comes from the command that shows one item. `detailOf(languages)` is a source: it says that the field `lang` takes a key of that list, and that this command shows one item in full.
 
 ```ts
-const noLanguage = code('LANGUAGE_NOT_FOUND', 'fix', 'Use a code the list answers');
+const noLanguage = code('LANGUAGE_NOT_FOUND', 'fix', 'Use a key the list command answers');
 ```
 
 ```ts
@@ -533,7 +533,7 @@ An effect that sends something, such as a request to a server, adds a second fun
 
 ### Next steps
 
-A success can name what follows. A step comes from a command handle and a partial input, so it can only name a real command, with fields that command has. `next` gets the answer and the input:
+A success can name what follows. A step comes from a command handle and a partial input, so it can only name a real command, with fields that command has. `next` gets the result and the input:
 
 ```ts
 next: (_, friend) => [greet.step({ lang: friend.lang })],
@@ -545,7 +545,7 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 ```
 
 - adx derives `requires`: the required fields of `greet` that the step leaves open.
-- You write `.needs('style')` only for an optional field the step still needs. It takes fields of the target command: `.needs('nmae')` does not compile.
+- You write `.requires('style')` only for an optional field the step still needs. It takes fields of the target command: `.requires('nmae')` does not compile.
 - adx quotes every value for the shell. A step you write by hand, `{ description, command }`, must be one plain call of the tool, as the test kit reads one: no pipe, `;`, expansion or `~`, else a `DECLARATION` error when the answer writes it. A step by hand with a character that does not show goes out written again by adx, as the next list says.
 - `next` runs only after a real run. A dry run answers the step that runs the same call for real.
 
@@ -776,7 +776,7 @@ $ hello schema friends export | jq -c '.result.replace'
 run: ({ name }) => friendFile(name).json(LIMIT, Friend),
 ```
 
-`home.file(path, { at, label })` takes two words beside the path: `at`, the field of the call the file belongs to, and `label`, the word for the file in a sentence. `friendFile` says `{ at: 'name', label: 'friend' }`. Every refusal of the file stands at that field, and its message names the label: a file that holds no JSON is `STORED_INVALID` at `name`, "The friend friends/ada.json holds no JSON". So does a missing file, a system error and a file that exists. Both words are required: a file without them does not compile, and is a `DECLARATION` error at the call. adx checks `at` before every use of the file, whether the use fails or not: it must be a top field of the command that runs, or the file's own root. A typo, another root or a root of no tool is a `DECLARATION` error.
+`home.file(path, { at, label })` takes two words beside the path: `at`, the field of the call the file belongs to, and `label`, the word for the file in a sentence. `friendFile` says `{ at: 'name', label: 'friend' }`. Every refusal of the file stands at that field, and its message names the label: a file that holds no JSON is `STORED_INVALID` at `name`, "The friend friends/ada.json holds no JSON". So does a missing file, a system error and a file that exists. Both are required: a file without them does not compile, and is a `DECLARATION` error at the call. adx checks `at` before every use of the file, whether the use fails or not: it must be a top field of the command that runs, or the file's own root. A typo, another root or a root of no tool is a `DECLARATION` error.
 
 A path stays inside its root, and a read follows no link: reading a link, a directory or a special file, such as a pipe, is refused with `NOT_A_FILE`. `exists` is true for anything that stands at the path, so a read after it meets such an entry with that refusal, never as a missing file. [Files](#6-what-every-tool-gets) in the reference has the rules for links.
 
@@ -800,7 +800,7 @@ Each use case below is a whole tool, shown piece by piece.
 
 Four new parts appear:
 
-- **A remote**: `remote()` binds the tool to one host. Your code reads through it with `get`, and each answer passes a Zod schema before your code sees it. A request that changes something is built with `post` and sent only by `act.send` in `apply`, so a dry run cannot send it. A remote for the open web reads a URL the call names; [Reading the open web](#wrapping-a-remote-api) below shows it.
+- **A remote**: `remote()` binds the tool to one host. Your code reads through it with `get`, and each response passes a Zod schema before your code sees it. A request that changes something is built with `post` and sent only by `act.send` in `apply`, so a dry run cannot send it. A remote for the open web reads a URL the call names; [Reading the open web](#wrapping-a-remote-api) below shows it.
 - **A global input**: `global()` declares input that every command shares, such as the project. adx carries it into every command it names.
 - **A long list as a source**: `detailOf` and `keyOf` point a field at `ticket list`, since ticket keys are too many to print.
 - **Directories**: `tracker` has seven commands, too many to read in one file. It is cut by feature, and one file holds the tool.
@@ -863,7 +863,7 @@ const projects = async () =>
 
 A global field takes every source but `keyOf` and `detailOf`, which do not compile there: a list is made before the global input, so no tool with one could list it.
 
-**What the server answers** for a ticket is a schema that five commands read. So it has a name and a file of its own in the feature, `tickets/ticket.schema.ts`:
+**The server's response** for a ticket is a schema that five commands read. So it has a name and a file of its own in the feature, `tickets/ticket.schema.ts`:
 
 ```ts
 export const Ticket = z.object({
@@ -875,7 +875,7 @@ export const Ticket = z.object({
 });
 ```
 
-**The list**, in `tickets/list.ts`. The server pages, and the handler passes its cursor through. `project` stands in the input beside the command's own fields. Only this command reads the schema of a page, so it stands in this file:
+**The list**, in `tickets/list.ts`. The server pages, and the handler passes its cursor through. `project` stands in the input beside the command's own fields. Only this command reads the schema of a listing, so it stands in this file:
 
 ```ts
 const TicketListing = z.object({
@@ -926,7 +926,7 @@ export const show = read({
 
 - A path is an array of segments, and adx encodes each one. A value can never add a `/` or a `?` to the URL.
 - `on` maps a status to the value `get` answers for it. With `{ 404: undefined }` the answer is a ticket or `undefined`. Any other status can stand there too, such as a 409. Without `on`, a 404 is a failure like any other.
-- `output` is the schema of the answer. A ticket can be long, so the command declares it: the caller can then cut the answer with `--fields`, and `schema` shows the shape. `run` must answer what `output` declares. A `read` without `output` answers short: a list of more than 50 entries, or more than 8 KiB, is a `DECLARATION` bug at that call.
+- `output` is the schema of the answer. A ticket can be long, so the command declares it: the caller can then cut the answer with `--fields`, and `schema` shows the schema. `run` must answer what `output` declares. A `read` without `output` answers short: an array of more than 50 entries, or more than 8 KiB, is a `DECLARATION` bug at that call.
 
 **The command that files a ticket**, in `tickets/create.ts`. It sends, so it has `apply` beside `plan`:
 
@@ -962,7 +962,7 @@ export const create = effect({
 - `plan` answers what will be sent. That is the answer of the dry run.
 - `apply` returns only what the real run adds. adx answers `{ ...planned, ...applied }`: everything the dry run answered, plus `ticket`. So an agent that read the dry run can read the real answer with the same code.
 - `act` exists only in the `ctx` of `apply`, and adx never calls `apply` on a dry run. `act` only sends. Files are staged in `plan`, so no refusal for a file can come after a send.
-- `next` gets the merged answer, so `ticket` is there without a check.
+- `next` gets the merged result, so `ticket` is there without a check.
 - `verify` is the step adx names when it cannot know what a failed call left. adx refuses to start when a command has `apply` and no `verify`.
 - `replace: false`: this command writes no file, so it takes no `--replace`.
 
@@ -1069,7 +1069,7 @@ tracker ticket list --project checkout-web
 
 The label you gave `act.send`, "the new ticket", is how `state` names the request. A command that sends several requests gets each one listed as responded, refused, or sent without a response.
 
-**A server that answers something else.** If the server drops a field, or sends `"state": "archived"`, the answer fails the `Ticket` schema. adx refuses with `SERVER_REFUSED`, action `ask`, and the schema's issues in the message. Your code never sees the bad value.
+**A server that answers something else.** If the server drops a field, or sends `"state": "archived"`, the response fails the `Ticket` schema. adx refuses with `SERVER_REFUSED`, action `ask`, and the schema's issues in the message. Your code never sees the bad value.
 
 **No token.** Without `TRACKER_TOKEN`, every call that reaches the server is refused with `ENV_MISSING`, action `ask`.
 
@@ -1184,7 +1184,7 @@ $ tracker whoami | jq -c '.next[0]'
 ```
 
 - A `next` whose steps stay in the command's own directory stands at the command, as in `ticket create`. A `next` to a command of another directory stands at the tool.
-- `after` takes a command and a function like `next`. The function gets the answer of the real run and the input, both typed by the command.
+- `after` takes a command and a function like `next`. The function gets the result of the real run and the input, both typed by the command.
 - `after` also takes a list of commands in place of one: `after([create, close], next)` gives the same steps to both. The function must fit every command of the list, so it reads only what all of them answer and take. An empty list does not compile.
 - Its steps follow the steps of the command's own `next`.
 - An `after` for a command the tool does not list is a `DECLARATION` error at startup.
@@ -1222,7 +1222,7 @@ hint(wrongKind, () => show.step().carry('kind').lists('name')),
 - adx blocks every remote while it answers a refusal. A source that calls one sends no request, and the value stays out. So a refusal never sends a request.
 - Otherwise the field stays out of the command.
 - `.lists` names the option of one field without a value, so the call lists the values the field takes. It compiles only for a field that has a source in the `values` of the target command, as `name` has in `friends show`.
-- A field the step lists does not stand in its `requires`: the step lists the values, and the agent picks one. A step that gives the field a value cannot also list it, so `show.step({ name: 'ada' }).lists('name')` does not compile. Neither does a step that names one field in `.needs` and in `.lists`, in either order.
+- A field the step lists does not stand in its `requires`: the step lists the values, and the agent picks one. A step that gives the field a value cannot also list it, so `show.step({ name: 'ada' }).lists('name')` does not compile. Neither does a step that names one field in `.requires` and in `.lists`, in either order.
 - A global field cannot be listed with `.lists`: its source stands in `global`, not in the `values` of the command.
 
 ### A checker over a codebase
@@ -1571,7 +1571,7 @@ void soffice.run({ at: 'docx', args: [], inputs: { f: home.dir('x') }, output: '
 
 This is no lock. adx cannot shut a program in: a program can write through a link, and anywhere else the user may write. `run` is for a program that leaves nothing behind outside its directory. That is why it starts on a dry run too, here in `plan`, so the dry run answers the bytes the real run writes.
 
-**When a run fails.** adx builds the message from fixed parts, then quotes what the program wrote: its error output first, its last 20 lines, at most 2,000 characters. A path of the directory of the run reads as its file name there.
+**When a run fails.** adx builds the message from fixed parts, then quotes what the program wrote: its stderr first, its last 20 lines, at most 2,000 characters. A path of the directory of the run reads as its file name there.
 
 ```console
 $ docs pdf --docx cv.docx --out cv.pdf | jq '.action, .issues[0]'
@@ -1878,9 +1878,9 @@ test('a busy server is a retry', async () => {
 });
 ```
 
-A mock of a public remote names the whole URL in each route, such as `'GET https://jobs.example.com/1'`: a text answers as itself, bytes as bytes. `reply` takes the headers of its answer as a third argument, so a mock can lead on: `reply(302, undefined, { location: '/2' })`. It writes each name in lower case, as the network does, so `Location` leads on too. adx checks the URL of every hop by its text; a host name is resolved only on the real network.
+A mock of a public remote names the whole URL in each route, such as `'GET https://jobs.example.com/1'`: a text answers as itself, bytes as bytes. `reply` takes the headers of its response as a third argument, so a mock can lead on: `reply(302, undefined, { location: '/2' })`. It writes each name in lower case, as the network does, so `Location` leads on too. adx checks the URL of every hop by its text; a host name is resolved only on the real network.
 
-**A program has a mock too.** `mock(soffice, { 'cv.pdf': PDF })` names the files the program leaves, as bytes by their place in the directory of the run. adx plays the program: it makes the directory, writes `inputs`, lays the files in place of the start and reads `output` back. So a wrong `inputs`, or a mock that lacks `output`, fails in the test as it would for real. A file a mock leaves is a place like a key of `inputs`: a literal that names none does not compile, and none lies below another or below a key of `inputs`. A directory of `soffice.dir(...)` is an empty directory under a mock, since the mock stands for the whole program, which need not be installed where the test runs. The three ways a run fails are data as well: `exit(1, 'text')`, an import beside `reply`, plays a run that ended with that code, a whole number from 0 to 255, and wrote that to stderr; `'missing'` a program at none of its paths; `'timeout'` a run adx stopped, without waiting.
+**A program has a mock too.** `mock(soffice, { 'cv.pdf': PDF })` names the files the program leaves, as bytes by their place in the directory of the run. adx plays the program: it makes the directory, writes `inputs`, lays the files in place of the start and reads `output` back. So a wrong `inputs`, or a mock that lacks `output`, fails in the test as it would for real. A file a mock leaves is a place like a key of `inputs`: a literal that names none does not compile, and none lies below another or below a key of `inputs`. A directory of `soffice.dir(...)` is an empty directory under a mock, since the mock stands for the whole program, which need not be installed where the test runs. The three ways a run fails are data as well: `exit(1, 'no such file')`, an import beside `reply`, plays a run that ended with that code, a whole number from 0 to 255, and wrote that to stderr; `'missing'` a program at none of its paths; `'timeout'` a run adx stopped, without waiting.
 
 ```ts
 const PDF = new TextEncoder().encode('%PDF-1.7');
@@ -1989,7 +1989,7 @@ Four more checks run when the tool has their subject:
 - **The skill.** If the tool names a `skill`, the `SKILL.md` that `samples.skillFile` names must exist and start with a frontmatter that has `name` and `description`.
 - **Stored data.** Each schema of a `stored` kind must match the fingerprint checked in for its version.
 - **`--replace`.** An effect that lists `--replace` and stages no `files.write` in any probe fails, with the fix: add `replace: false`.
-- **Large answers.** A `read` that answers a long list or a large document without `output` fails. adx refuses such an answer itself as a `DECLARATION` bug, by the same limits.
+- **Large outputs.** A `read` that answers a long list or a large document without `output` fails. adx refuses such an answer itself as a `DECLARATION` bug, by the same limits.
 
 The same engine runs as a command, for CI or for a tool built by someone else on adx:
 
@@ -2037,7 +2037,7 @@ A mock is a value of a test, so a command line has none. A request through an ad
 - `tool`: name, version, what the tool does (`description`), the name of the skill or `null`, the commands, and the first steps.
 - `tool <group>`: the commands of the group.
 - `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four actions, every code with its action and hint, adx's own and then the tool's, the roots with what each holds, its default location, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their version, the limits a call meets, such as the size of the input from stdin, of the output and of a page, and the timeout of one try of a request, the tries and the pause between them.
-- `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the key, fields and outline of a list, the fields of a `read` with `output`, the page size, `replace: 'always'` of an effect that replaces a derived file, the example.
+- `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the `listing` of a list with its key, the fields of its outline and its page size, the fields of a `read` with `output`, `replace: 'always'` of an effect that replaces a derived file, the example.
 - `tool schema <name>`: one registered schema as JSON Schema.
 - `tool <command> --help`: the same facts as text for people.
 - `tool --version`: the version.
@@ -2155,7 +2155,7 @@ plan: async ({ name, lang }, { files }) => {
 
 - No connection, a timeout, or the status 408, 429, 502, 503 or 504: `NETWORK_FAILED` or `SERVER_BUSY`, action `retry`.
 - The status 401 or 403, or the token variable is not set: `ACCESS_REFUSED` or `ENV_MISSING`, action `ask`.
-- Any other status outside 2xx, or an answer that fails its schema: `SERVER_REFUSED`, action `ask`.
+- Any other status outside 2xx, or a response that fails its schema: `SERVER_REFUSED`, action `ask`.
 - A system error on a path, such as a full disk: `SYSTEM_REFUSED`, action `ask`. At a path the caller chose, a path field or a directory below a `dir`, a missing right (`EACCES`, `EPERM`), a missing directory (`ENOENT`, `ENOTDIR`) or a read-only file system (`EROFS`) is `PATH_REFUSED`, action `fix`, since another path can help; the list is the one of POSIX. Its message names the path relative to its root, and one at the directory of the root, or above it, stands at the root.
 - A `RefusalError` of `@honeyglass/utils` that is not adx's own: `INTERNAL_ERROR`, with the kind it carries as its action, its reason as the message and its next as the hint.
 - Any other thrown error: `INTERNAL_ERROR`, action `bug`.
@@ -2172,7 +2172,7 @@ Your own code can fail in a way you expect too: a status of a send, a file you r
 ```ts
 const sent = await $try(act.send('the closed ticket', request, Ticket));
 if (sent.error === null) return { ticket: sent.data };
-// The server answers 409 while someone else works on the ticket. Any other error flies on.
+// The server responds 409 while someone else works on the ticket. Any other error flies on.
 if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
 throw sent.error;
 ```
@@ -2193,7 +2193,7 @@ No. Return a value and let adx write it. Add `text` for the terminal form. Progr
 Do it in `apply`, so a dry run skips it, and give the command a `verify` step. If it fails, throw `failed(state, cause)` with a sentence that says what the call left, such as `failed('The migration ran up to step 3.', error)`. adx sorts the error into an action as it does for every error you did not map. For files and requests adx writes that sentence for you.
 
 **Why does `api` not use plain `fetch`?**
-Because `api` does four things `fetch` does not. It checks every answer against a schema. It maps a status to an action. It sends only through `act.send` in `apply`, so a dry run cannot send. And it lets the test kit mock the server. Retries, timeouts and the cancelling of several requests run inside it, on RxJS. Your code never sees that: `api.get` answers a promise.
+Because `api` does four things `fetch` does not. It checks every response against a schema. It maps a status to an action. It sends only through `act.send` in `apply`, so a dry run cannot send. And it lets the test kit mock the server. Retries, timeouts and the cancelling of several requests run inside it, on RxJS. Your code never sees that: `api.get` answers a promise.
 
 **Can I use my own HTTP client or a vendor SDK?**
 Yes, but adx cannot see through it. Sends then belong in `apply` with `failed`, the answers need your own Zod schema, and the test kit cannot count them on a dry run. `remote` speaks JSON over HTTP. For that case it is the shorter way.
@@ -2221,8 +2221,8 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A handler can go around adx.** A handler that calls `node:fs` or `fetch` itself can write half a file or send on a dry run. adx guards only what goes through `files` and a remote.
 - **A public remote has no mock in a program.** A mock of it answers in the process of the test, in `run`, `invoke` and `conformance` of a tool value. A tool the kit runs as a program reads every URL from the field, so the kit cannot point it at a mock, and refuses such a mock with `URL_NOT_ALLOWED`.
 - **A hard link is read like any file.** adx finds the directory of a root by its real path and follows no symbolic link below it, but it cannot see a hard link. A hard link inside a root to a file outside it is read, by every read of its `File`, by `files.update` and by a `files.write` to it: the write compares its bytes with the other file, its `changes` show the other file's paths or lines, and without a `mode` of its own the new file takes the other file's mode. A write replaces the link and leaves the other file as it is.
-- **A value can change the look of the text form.** At a terminal adx escapes every control character but the line break and the tab. A line break in a value or a message can make the text look like a block of its own, such as `Next:`, and characters that reverse the direction of a line pass unescaped. The JSON answer is not affected. A command adx names and the quoted answer of a server are not affected either: they write such a character as its bytes.
-- **Some characters still pass as they are.** U+2800 BRAILLE PATTERN BLANK is a symbol that shows as blank space, and U+16FE4 KHITAN SMALL SCRIPT FILLER is a mark that shows as nothing. No property closes either without closing letters or vowel signs, so a command adx names writes them as themselves, and a value with one can look like another one. NUL has no form: no argument holds it, so a value with NUL, which only `--input` can give, cannot stand in a command that runs. A combining mark that starts a value, or follows a character written escaped, lies on the quote or the escape before it, as in `'́a'` (U+0301 before an a). Script joiners and selectors, such as U+2D7F TIFINAGH CONSONANT JOINER, change how the next or the previous glyph is drawn, and stacked marks draw on one cell; neither hides or reorders text. Outside a named command and the quoted answer of a server, such as in a value or a message at a terminal, a character that does not show passes as the entry above says.
+- **A value can change the look of the text form.** At a terminal adx escapes every control character but the line break and the tab. A line break in a value or a message can make the text look like a block of its own, such as `Next:`, and characters that reverse the direction of a line pass unescaped. The JSON answer is not affected. A command adx names and the quoted response of a server are not affected either: they write such a character as its bytes.
+- **Some characters still pass as they are.** U+2800 BRAILLE PATTERN BLANK is a symbol that shows as blank space, and U+16FE4 KHITAN SMALL SCRIPT FILLER is a mark that shows as nothing. No property closes either without closing letters or vowel signs, so a command adx names writes them as themselves, and a value with one can look like another one. NUL has no form: no argument holds it, so a value with NUL, which only `--input` can give, cannot stand in a command that runs. A combining mark that starts a value, or follows a character written escaped, lies on the quote or the escape before it, as in `'́a'` (U+0301 before an a). Script joiners and selectors, such as U+2D7F TIFINAGH CONSONANT JOINER, change how the next or the previous glyph is drawn, and stacked marks draw on one cell; neither hides or reorders text. Outside a named command and the quoted response of a server, such as in a value or a message at a terminal, a character that does not show passes as the entry above says.
 - **Two commands that name each other need a type.** If one command names a second in `next` or in `.command()`, and the second names the first, the compiler stops with "implicitly has type 'any'". Writing `(): Step[] =>` on one of the two functions fixes it, but the message does not say so.
 - **Two files that need each other while they load break on the import order.** `detailOf(tickets)` and `keyOf(tickets)` read the list when their file loads. If the file of the list imports that file in turn, the file that loads first decides whether the list exists in time. A command named inside a function, such as `next`, `verify` or `run`, is read only when the function runs. The list needs no import of its detail command: adx derives that step.
 - **A `verify` names a command of its own directory.** `after` moves a `next` across directories to the tool, and `hint` moves the command of an issue there. The `verify` of an effect stands in the handler. Under a rule that features do not import each other, it cannot name a command of another feature.
@@ -2236,7 +2236,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for version 1.
 - **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.
 - **A boolean option only sets true.** A boolean field with the default `true` is switched off through `--input` only.
-- **`schema` shows no answer shape for an `effect`, or for a `read` without `output`.** Their answer type is inferred from your code.
+- **`schema` shows no answer schema for an `effect`, or for a `read` without `output`.** Their answer type is inferred from your code.
 - **The skill is not checked against the tool.** The kit checks that the file is a skill. It does not notice a command or a code the skill names and the tool no longer has.
 - **Node does not check types.** `node hello.ts` runs code with type errors. The safety exists only where `tsc --noEmit` runs: in the editor, a pre-commit hook and CI.
 - **Start time.** Node, a `.ts` file and Zod take about 65 ms before adx loads. An agent that calls a tool 40 times in a task waits about 2.6 s for that alone.

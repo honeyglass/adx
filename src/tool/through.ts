@@ -50,7 +50,7 @@ import { Located, staging, within } from '../files/index.ts';
 import { firstPage, listSteps } from '../list/index.ts';
 import { Runs } from '../program/index.ts';
 import { Line } from '../remote/index.ts';
-import { schemaNameAt } from '../shapes/index.ts';
+import { schemaNameAt } from '../schemas/index.ts';
 import { hintFor, schema, stepAnswer } from '../steps/index.ts';
 import type { Context } from '../steps/index.ts';
 import { sources } from '../values/index.ts';

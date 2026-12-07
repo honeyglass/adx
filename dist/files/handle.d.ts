@@ -36,8 +36,8 @@ export declare class Handle implements File {
     writeIssue(): Issue<never> | undefined;
     /** The file as a message names it, such as "The CV cvs/jane.json", or by its path alone. */
     get name(): string;
-    /** The file as a message names it by its word, or undefined for a file without one. */
-    get word(): string | undefined;
+    /** The file as a message names it by its label, or undefined for a file without one. */
+    get label(): string | undefined;
     /** The place of the file in the input of the call, for a handle the input holds. */
     place(at: Path<string>): void;
     /**

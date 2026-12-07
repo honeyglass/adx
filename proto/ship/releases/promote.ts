@@ -14,7 +14,7 @@ import { show } from './show.ts';
 export const promote = effect({
   description: 'makes a release live in an environment',
   input: z.object({
-    release: id().describe('the release key'),
+    release: id().describe('the release id'),
     env: z.string().describe('the environment to release to'),
   }),
   example: { release: 'r214', env: 'staging' },

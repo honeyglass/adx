@@ -9,7 +9,7 @@ export function helpFacts(help) {
         command: help.command,
         description: help.description,
         fields: help.fields.map(fieldFacts),
-        options: help.options,
+        options: help.options.map(({ option, type, description }) => ({ option, type, description })),
         ...(help.example === undefined ? {} : { example: help.example }),
     };
 }
@@ -40,12 +40,13 @@ function fieldRow(field) {
         field.repeats ? 'repeats' : undefined,
         field.type === 'json' ? 'only in --input' : undefined,
     ];
-    const left = field.type === 'json' ? field.field : usageOf(optionOf(field.field), field.type);
+    const left = field.type === 'json' ? field.field : usageOf(optionOf(field.field), field.type, field.type);
     return [left, notes.filter(note => note !== undefined).join('; ')];
 }
 const optionRow = (option) => [
-    usageOf(option.option, option.type),
+    usageOf(option.option, option.type, option.valueName ?? option.type),
     option.description,
 ];
-const usageOf = (option, type) => type === 'boolean' ? option : `${option} <${type}>`;
+// A field has no valueName of its own, so its type stands for the value.
+const usageOf = (option, type, valueName) => type === 'boolean' ? option : `${option} <${valueName}>`;
 const optionOf = (field) => `--${optionName(field)}`;

@@ -65,7 +65,7 @@ const fieldsOf = (call: Call): StepOption[] =>
 
 function detailStep(detail: Detail, given: Readonly<Record<string, unknown>>) {
   const carried = Object.fromEntries(Object.entries(given).filter(([key]) => key !== detail.field));
-  return commandStep<Record<string, unknown>, never>(detail.target, carried).needs(detail.field);
+  return commandStep<Record<string, unknown>, never>(detail.target, carried).requires(detail.field);
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

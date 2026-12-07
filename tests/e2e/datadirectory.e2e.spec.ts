@@ -1,4 +1,4 @@
-// proto/examples/datafolder.ts as a program, with the answers of the guide's "The data directory".
+// proto/examples/datadirectory.ts as a program, with the answers of the guide's "The data directory".
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -6,10 +6,10 @@ import { z } from 'zod';
 import { answerIn } from '../utils/answer.ts';
 import { PROTO, program, scratch } from '../utils/program.ts';
 
-const DATAFOLDER = join(PROTO, 'examples', 'datafolder.ts');
+const DATADIRECTORY = join(PROTO, 'examples', 'datadirectory.ts');
 const Written = z.object({ file: z.string(), replaces: z.boolean() });
 
-const hello = (home: string, ...argv: string[]) => program(DATAFOLDER, argv, { home });
+const hello = (home: string, ...argv: string[]) => program(DATADIRECTORY, argv, { home });
 
 test('a dry run of an edit shows what changes', async t => {
   const home = await scratch(t);
@@ -41,7 +41,7 @@ test('an export builds its file again without --replace', async t => {
 test('a data directory that is empty or missing is refused', async t => {
   const home = await scratch(t);
   const env = { HELLO_HOME: '' };
-  const empty = await program(DATAFOLDER, ['friends', 'add', '--name'], { home, env });
+  const empty = await program(DATADIRECTORY, ['friends', 'add', '--name'], { home, env });
   assert.equal(empty.exitCode, 1);
   assert.equal(answerIn(empty.stdout, z.unknown()).issues?.[0]?.code, 'ROOT_NOT_FOUND');
   const missing = await hello(home, 'friends', 'add', '--name', '--home', join(home, 'nope'));

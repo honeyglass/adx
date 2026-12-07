@@ -17,7 +17,7 @@ import { causeText, readRefusal, RefusalError } from '@honeyglass/utils/ts';
 import { refusalAnswer } from "./answer.js";
 import { firstIn } from "./cause.js";
 import { Issue } from "./issue.js";
-import { actionOf } from "./kind.js";
+import { actionOf } from "./action.js";
 import { Refused, refusedWith, UNKNOWN_STATE } from "./refused.js";
 import { issueOf } from "./unmapped.js";
 /**

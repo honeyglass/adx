@@ -76,7 +76,7 @@ async function commandAnswer(parts, context) {
         ...parts.options.flatMap(({ option, value }) => value === undefined ? [`--${option}`] : optionWords(option, value)),
     ];
     const requires = fields
-        .filter(field => field.required || parts.needed.includes(field.field))
+        .filter(field => field.required || parts.required.includes(field.field))
         .filter(field => values.has(field.field) === false && field !== listed)
         .map(field => field.field);
     return {

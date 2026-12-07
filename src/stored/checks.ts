@@ -12,7 +12,7 @@
  */
 import { declaration, keysOf } from '../core/index.ts';
 import type { Stored } from '../core/index.ts';
-import { formatsOf, isFormatNumber } from './stored.ts';
+import { formatsOf, isVersion } from './stored.ts';
 
 /**
  * @param kind - a kind the tool lists in `stored`
@@ -40,4 +40,4 @@ export function kindIssues(kind: Stored<unknown, never>) {
 }
 
 const fitsAfter = (version: number, before: number | undefined) =>
-  isFormatNumber(version) && (before === undefined || version < before);
+  isVersion(version) && (before === undefined || version < before);

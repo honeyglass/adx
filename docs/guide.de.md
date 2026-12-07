@@ -16,19 +16,19 @@ Was ein Tool auf adx tut, ohne Code von dir:
 - **Alle Fehler auf einmal, jeder mit seiner Lösung.** Alle Fehler eines Aufrufs kommen in einer Antwort zurück. Jeder nennt sein Feld, seine Lösung und, wo einer hilft, einen Befehl zum Ausführen.
 - **Nichts geht still durch.** Ein unbekannter Befehl, eine unbekannte Option, ein unbekanntes Wort oder ein unbekanntes Eingabefeld wird abgelehnt. adx rät nie.
 - **Optionen, die ihre Werte listen.** `--lang` ohne Wert antwortet mit den Sprachen, die das Tool kennt.
-- **Ein Schema zur Laufzeit.** `hello schema greet` gibt die genaue Eingabe aus, die der Befehl annimmt. `hello schema` gibt jeden Code aus und was jede Art von Ablehnung verlangt.
+- **Ein Schema zur Laufzeit.** `hello schema greet` gibt die genaue Eingabe aus, die der Befehl annimmt. `hello schema` gibt jeden Code aus und was jede Aktion von Ablehnung verlangt.
 - **Probeläufe.** Jeder Befehl, der etwas ändert, nimmt `--dry-run`. Er führt dieselben Prüfungen aus, antwortet, was geschehen würde, und ändert nichts.
 - **Dateien werden ganz geschrieben.** Ein Befehl schreibt alle seine Dateien oder keine. Eine vorhandene Datei wird nur mit `--replace` ersetzt, außer das Tool baut sie aus seinen Daten neu, und ein Probelauf zeigt, was das Ersetzen ändert.
 - **Nächste Schritte.** Das Tool allein sagt, wo man anfängt. Ein Erfolg nennt die Befehle, die folgen können, fertig zum Ausführen.
 - **Kurze Antworten als Standard.** Eine lange Liste antwortet mit einer Kurzform. Der Aufrufer nennt die Felder, die er will, oder fragt nach der nächsten Seite.
-- **Eine Antwortform.** Jedes adx-Tool antwortet mit demselben JSON, mit denselben vier Arten von Ablehnung und den Exit-Codes 0, 1 und 2. Ein Agent lernt es einmal.
-- **Die Person entscheidet.** Ein Token kommt aus der Umgebung der Person, nie aus einem Aufruf. Eine Ablehnung der Art `ask` hält den Agenten an, bis die Person antwortet.
+- **Eine Antwortform.** Jedes adx-Tool antwortet mit demselben JSON, mit denselben vier Aktionen von Ablehnung und den Exit-Codes 0, 1 und 2. Ein Agent lernt es einmal.
+- **Die Person entscheidet.** Ein Token kommt aus der Umgebung der Person, nie aus einem Aufruf. Eine Ablehnung der Aktion `ask` hält den Agenten an, bis die Person antwortet.
 - **Tippfehler, die nicht kompilieren.** Jede Stelle, an der du ein Feld nennst, etwa `values: { lang: ... }`, prüft der TypeScript-Compiler. `values: { lnag: ... }` ist ein Fehler in deinem Editor.
 - **Ein Testkit.** Ein Aufruf in `node --test` prüft jeden Befehl auf alles oben Genannte.
 
 Diese Punkte sind 15 der 16 Agent-DX-Regeln. Die sechzehnte ist ein Handbuch für Agenten, der Agent-Skill. Den schreibst du: adx prüft nur, dass eine Skill-Datei, die du nennst, eine ist.
 
-Die Liste gilt, solange deine Dateien durch `files` gehen und deine Anfragen durch einen Remote, die beiden Wege, die adx dir gibt. Ein Handler, der selbst `node:fs` oder `fetch` aufruft, steht außerhalb. Das Testkit führt jeden Probelauf in einem Testordner gegen einen Mock-Server aus und schlägt fehl, wenn einer von beiden berührt wurde.
+Die Liste gilt, solange deine Dateien durch `files` gehen und deine Anfragen durch einen Remote, die beiden Wege, die adx dir gibt. Ein Handler, der selbst `node:fs` oder `fetch` aufruft, steht außerhalb. Das Testkit führt jeden Probelauf in einem Testverzeichnis gegen einen Mock-Server aus und schlägt fehl, wenn einer von beiden berührt wurde.
 
 Übliche CLI-Frameworks wie commander, yargs, oclif oder cobra lesen Argumente für einen Menschen, der eine Fehlermeldung liest und es noch einmal versucht. Was ein Agent darüber hinaus braucht, bleibt dir überlassen, in jedem Tool. oriko, ein CV-Tool, hat es von Hand geschrieben: etwa 1.450 Zeilen (etwa 950 ohne Leer- und Kommentarzeilen) und etwa 600 Zeilen Tests dafür.
 
@@ -39,7 +39,7 @@ $ hello greet --nmae Ada again
 error: unknown option '--nmae'
 ```
 
-Der Agent erfährt einen von zwei Fehlern und keine Lösung. adx antwortet mit beiden in einer Ablehnung der Art `fix` und sagt, was der Aufruf hinterlassen hat. Jedes Problem nennt seine Stelle, seine Lösung und einen Befehl, der weiterhilft:
+Der Agent erfährt einen von zwei Fehlern und keine Lösung. adx antwortet mit beiden in einer Ablehnung der Aktion `fix` und sagt, was der Aufruf hinterlassen hat. Jedes Problem nennt seine Stelle, seine Lösung und einen Befehl, der weiterhilft:
 
 ```json
 {
@@ -251,10 +251,10 @@ const LANGUAGES = [
   { code: 'eo', name: 'Esperanto', hello: 'Saluton' },
   // ...and 38 more
 ];
-const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
+const byCode = (lang: string) => LANGUAGES.find(l => l.code === lang);
 ```
 
-Eine Quelle ist eine Funktion, die mit Auswahlwerten antwortet. Jeder hat einen `value` und kann in `description` sagen, was er bedeutet:
+Eine Quelle ist eine Funktion, die mit den möglichen Werten antwortet. Jeder hat einen `value` und kann eine `description` haben:
 
 ```ts
 const languageValues = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
@@ -272,7 +272,7 @@ values: { lang: languageValues },
 
 Die Schlüssel von `values` sind Felder der Eingabe. `values: { lnag: languageValues }` kompiliert nicht. Eine Quelle bekommt die Eingabe des Aufrufs, soweit sie bekannt ist. So kann eine Liste von einem anderen Feld abhängen. Der [Tracker](#eine-remote-api-einbinden) zeigt das.
 
-Eine Quelle darf den Aufruf mit den Problemen ablehnen, die sie am Listen hindern. Sie bekommt `refuse` als zweites Argument, wie ein Handler, und gibt `refuse(...issues)` zurück. adx beantwortet diese Ablehnung als Ablehnung des Aufrufs, für die Option ohne Wert und für einen Wert, den es prüft, mit der Art ihres ersten Problems. Die Teams von `tracker` gehören zu dem Projekt, das ein Aufruf nennt, und ihre Quelle lehnt mit dem ab, was das Listen für dieses Projekt verhindert, etwa `PROJECT_ARCHIVED`:
+Eine Quelle darf den Aufruf mit den Problemen ablehnen, die sie am Listen hindern. Sie bekommt `refuse` als zweites Argument, wie ein Handler, und gibt `refuse(...issues)` zurück. adx beantwortet diese Ablehnung als Ablehnung des Aufrufs, für die Option ohne Wert und für einen Wert, den es prüft, mit der Aktion ihres ersten Problems. Die Teams von `tracker` gehören zu dem Projekt, das ein Aufruf nennt, und ihre Quelle lehnt mit dem ab, was das Listen für dieses Projekt verhindert, etwa `PROJECT_ARCHIVED`:
 
 ```ts
 const all = await api.get(['projects', project, 'teams'], Named, { on: { 410: undefined } });
@@ -289,7 +289,7 @@ Manche Prüfungen brauchen dein Wissen. Hier bekommt `greet` eine zweite Option,
 style: z.enum(['casual', 'formal']).default('casual').describe('how to greet'),
 ```
 
-Lege einen Code einmal an, mit seiner Art und einem Hinweis, und lehne damit ab, wo er zutrifft:
+Lege einen Code einmal an, mit seiner Aktion und einem Hinweis, und lehne damit ab, wo er zutrifft:
 
 ```ts
 const noFormal = code(
@@ -299,9 +299,9 @@ const noFormal = code(
 );
 ```
 
-Die Art sagt dem Aufrufer, was als Nächstes zu tun ist:
+Die Aktion sagt dem Aufrufer, was als Nächstes zu tun ist:
 
-| Art     | Exit | Bedeutung                         |
+| Aktion  | Exit | Bedeutung                         |
 | :------ | :--- | :-------------------------------- |
 | `fix`   | 1    | der Aufrufer ändert die Eingabe   |
 | `ask`   | 1    | nur die Person kann es lösen      |
@@ -336,9 +336,9 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].m
 
 - Das Feld wird geprüft. Eine Ablehnung an `'styl'` kompiliert nicht, und der Compiler meldet sie in der Zeile des Tippfehlers.
 - Das zweite Argument von `.at()` ist die Meldung. Ohne es wiederholt die Meldung den Hinweis des Codes.
-- adx hat ein unbekanntes `lang` schon vor `run` abgelehnt, weil `lang` eine Quelle hat. Der Compiler kann das nicht wissen. Darum wirft der Code in dem Zweig, den adx schon ausgeschlossen hat. Er wirft einen `RefusalError` der Art `bug` aus `@honeyglass/utils/ts`, nie einen nackten `Error`, damit die Antwort sagt, wer als Nächstes handelt: Exit 2, Art `bug`.
+- adx hat ein unbekanntes `lang` schon vor `run` abgelehnt, weil `lang` eine Quelle hat. Der Compiler kann das nicht wissen. Darum wirft der Code in dem Zweig, den adx schon ausgeschlossen hat. Er wirft einen `RefusalError` der Aktion `bug` aus `@honeyglass/utils/ts`, nie einen nackten `Error`, damit die Antwort sagt, wer als Nächstes handelt: Exit 2, Aktion `bug`.
 - Eine Ablehnung, die kein Feld betrifft, etwa ein abgeschaltetes Konto, nutzt `.issue(message)` statt `.at()`. Sie hat keinen `path`. Der [Tracker](#eine-remote-api-einbinden) zeigt eine.
-- Eine Ablehnung eines Ordners, den kein Feld nennt, etwa eines Datenordners ohne Freund, steht an seinem Root: `.at(home, 'The data directory holds no friend')`. Ihr `path` ist der Name des Roots, `home`. Ein Handler bekommt keinen Pfad eines Roots, darum beendet adx die Meldung mit dem Ordner des Aufrufs: "The data directory holds no friend, in /Users/ada/.hello".
+- Eine Ablehnung eines Verzeichnisses, das kein Feld nennt, etwa eines Datenverzeichnisses ohne Freund, steht an seinem Root: `.at(home, 'The data directory holds no friend')`. Ihr `path` ist der Name des Roots, `home`. Ein Handler bekommt keinen Pfad eines Roots, darum beendet adx die Meldung mit dem Verzeichnis des Aufrufs: "The data directory holds no friend, in /Users/ada/.hello".
 - Ein Feld, das eine Liste oder ein Objekt hält, lässt sich an einem Teil davon ablehnen. `.at()` nimmt dann eine Liste, die mit dem Feld beginnt. [Eine Eingabe mit Teilen](#eine-eingabe-mit-teilen) zeigt es.
 - Eine reine Funktion, die kein Feld kennt, etwa die Prüfung einer gespeicherten Datei, erhebt ihr Problem mit `.issue()` oder an einer Stelle in der Datei. Der Handler setzt es, sobald er das Feld kennt: `atField(issue, ['profile', ...(issue.path ?? [])])` antwortet das Problem an `profile.blocks.nobody`, so wie `.at()` es gemacht hätte. Ein Pfad, den das Problem hatte, wird ersetzt, und ein Problem an einem Root steht dann allein am Feld.
 - `issueAnswer(issue)` antwortet ein Problem so, wie die Antwort es schreibt, `{ code, path, message, hint, command }`, für ein Tool, das Probleme in einer erfolgreichen Antwort zeigt, etwa die Funde eines Linters.
@@ -357,7 +357,7 @@ check: ({ name }) => (name.trim() === '' ? [blankName.at('name')] : []),
 
 adx prüft in Schichten: die Argumente, dann das Schema, dann jeden Wert gegen seine Liste, dann dein `check`, dann dein Handler. Jede Schicht sammelt alle ihre Probleme, und eine spätere Schicht läuft nur, wenn die früheren bestanden sind.
 
-Netzwerk- und Dateisystemfehler brauchen keinen Code von dir, und kein `try`. adx ordnet sie einer Art zu (siehe [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt)).
+Netzwerk- und Dateisystemfehler brauchen keinen Code von dir, und kein `try`. adx ordnet sie einer Aktion zu (siehe [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt)).
 
 ### Ein Befehl, der eine lange Liste liefert
 
@@ -402,7 +402,7 @@ $ hello languages | jq -c '.next[]'
 Der zweite Schritt kommt von dem Befehl, der einen Eintrag zeigt. `detailOf(languages)` ist eine Quelle: Sie sagt, dass das Feld `lang` einen Schlüssel dieser Liste nimmt und dass dieser Befehl einen Eintrag ganz zeigt.
 
 ```ts
-const noLanguage = code('LANGUAGE_NOT_FOUND', 'fix', 'Use a code the list answers');
+const noLanguage = code('LANGUAGE_NOT_FOUND', 'fix', 'Use a key the list command answers');
 ```
 
 ```ts
@@ -432,7 +432,7 @@ $ hello languages --fields | jq -c '[.result.values[].value]'
 
 Ein `effect` nimmt eine Funktion `plan`. Sie führt jede Prüfung aus, merkt die Dateien vor, die zu schreiben sind, und antwortet, was geschehen wird. adx schreibt die vorgemerkten Dateien, nachdem `plan` zurückgekehrt ist. Im Probelauf schreibt adx nichts.
 
-`hello` lernt, sich Freunde und ihre Sprache zu merken, eine Datei pro Freund. Die Dateien liegen in einem Root: einem Ordner, den das Tool nutzen darf. Lege ihn an und liste ihn im Tool:
+`hello` lernt, sich Freunde und ihre Sprache zu merken, eine Datei pro Freund. Die Dateien liegen in einem Root: einem Verzeichnis, das das Tool nutzen darf. Lege ihn an und liste ihn im Tool:
 
 ```ts
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
@@ -474,7 +474,7 @@ commands: {
 ```
 
 - `files.write` merkt eine Datei vor und antwortet `{ file, bytes, replaces }`. Das ist auch die Antwort des Befehls.
-- `existing` ist die Quelle für einen neuen Namen. Ein neuer Name hat keine Liste gültiger Werte, aber eine Liste der schon vergebenen Namen. `existing` antwortet mit diesen, wenn `--name` ohne Wert kommt. Es lehnt nichts ab.
+- `existing` ist die Quelle für einen neuen Namen. Ein neuer Name hat keine Liste gültiger Werte, aber eine Liste der schon vorhandenen Namen. `existing` antwortet mit diesen, wenn `--name` ohne Wert kommt. Es lehnt nichts ab.
 - Die Gruppe macht den Aufruf `hello friends add`, und `hello friends` allein listet ihre Befehle.
 
 ```console
@@ -525,7 +525,7 @@ Next:
   hello friends add --name ada --lang en --replace   remembers a friend
 ```
 
-Ohne `--dry-run` ersetzt derselbe Aufruf die Datei. Ob ein Agent die Daten der Person überschreiben darf, sagt sein Skill. Die meisten Skills fragen zuerst die Person.
+Ohne `--dry-run` ersetzt derselbe Aufruf die Datei. Ob ein Agent die Daten der Person ersetzen darf, sagt sein Skill. Die meisten Skills fragen zuerst die Person.
 
 Jeder Effekt nimmt `--replace`. Ein Aufruf mit `--replace` auf einen neuen Namen geht durch. Ein Aufruf mit `--replace`, dessen Plan kein `files.write` vormerkt, wird mit `UNKNOWN_OPTION` abgelehnt. Ein Effekt, der nie eine Datei ersetzt, schaltet die Option mit `replace: false` ab. `schema` listet sie dann nicht. Schreibt ein solcher Befehl doch über eine vorhandene Datei, lautet der Hinweis "pick another name", nie "add --replace". Eine Datei, die das Tool aus seinen Daten neu baut, braucht gar kein `--replace`: siehe [Eine Datei, die das Tool neu baut](#eine-datei-die-das-tool-neu-baut).
 
@@ -533,7 +533,7 @@ Ein Effekt, der etwas sendet, etwa eine Anfrage an einen Server, bekommt eine zw
 
 ### Nächste Schritte
 
-Ein Erfolg kann nennen, was folgt. Ein Schritt entsteht aus einem Befehls-Handle und einer Teileingabe. Darum kann er nur einen echten Befehl nennen, mit Feldern, die dieser Befehl hat. `next` bekommt die Antwort und die Eingabe:
+Ein Erfolg kann nennen, was folgt. Ein Schritt entsteht aus einem Befehls-Handle und einer Teileingabe. Darum kann er nur einen echten Befehl nennen, mit Feldern, die dieser Befehl hat. `next` bekommt das Ergebnis und die Eingabe:
 
 ```ts
 next: (_, friend) => [greet.step({ lang: friend.lang })],
@@ -545,11 +545,11 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 ```
 
 - adx leitet `requires` ab: die Pflichtfelder von `greet`, die der Schritt offen lässt.
-- `.needs('style')` schreibst du nur für ein optionales Feld, das der Schritt noch braucht. Es nimmt Felder des Zielbefehls: `.needs('nmae')` kompiliert nicht.
+- `.requires('style')` schreibst du nur für ein optionales Feld, das der Schritt noch braucht. Es nimmt Felder des Zielbefehls: `.requires('nmae')` kompiliert nicht.
 - adx setzt jeden Wert für die Shell in Anführungszeichen. Ein Schritt, den du von Hand schreibst, `{ description, command }`, muss ein schlichter Aufruf des Tools sein, wie das Testkit einen liest: keine Pipe, kein `;`, keine Expansion und kein `~`, sonst ein `DECLARATION`-Fehler, wenn die Antwort ihn schreibt. Ein Schritt von Hand mit einem Zeichen, das sich nicht zeigt, geht von adx neu geschrieben hinaus, wie die nächste Liste sagt.
 - `next` läuft nur nach einem echten Lauf. Ein Probelauf antwortet mit dem Schritt, der denselben Aufruf echt ausführt.
 
-Lass die Schritte den Tatsachen der Antwort folgen, und gib keinen zurück, wenn nichts folgt. Ein Schritt für die Person, etwa ein Upload von Hand, ist `step('upload the file in the web console')`: Er hat ein `description` und kein `command`.
+Lass die Schritte den Tatsachen der Antwort folgen, und gib keinen zurück, wenn nichts folgt. Ein Schritt für die Person, etwa ein Upload von Hand, ist `step('upload the file in the web console')`: Er hat eine `description` und kein `command`.
 
 Auch ein Problem kann einen Schritt tragen. `.command()` hängt einen Befehl an, der weiterhilft. Hier zeigt das Problem von `greet` auf die Sprache:
 
@@ -564,7 +564,7 @@ hello language --lang eo
 
 `language` wird in der Datei weiter unten angelegt als `greet`. Das geht, weil `run` es erst nutzt, wenn es läuft.
 
-Die ersten Schritte des Tools selbst kommen aus `start`, einer Eigenschaft des Tools. Die Befehle stehen über dem Tool. So kann `start` sie nennen, und es kann den Datenordner lesen:
+Die ersten Schritte des Tools selbst kommen aus `start`, einer Eigenschaft des Tools. Die Befehle stehen über dem Tool. So kann `start` sie nennen, und es kann das Datenverzeichnis lesen:
 
 ```ts
 start: async () => {
@@ -587,7 +587,7 @@ Ohne `start` nennt die Startantwort die Befehle und den Schritt zu `schema`.
 Ein Tool auf adx enthält keinen Anleitungstext und keinen freien Hilfetext. Ein Agent lernt es aus vier Antworten, die alle aus deinen Deklarationen entstehen:
 
 - Das Tool allein nennt seine Befehle und die ersten Schritte (`start`).
-- `hello schema` nennt jeden Befehl, jeden Code mit Art und Hinweis, und was jede Art vom Aufrufer verlangt.
+- `hello schema` nennt jeden Befehl, jeden Code mit Aktion und Hinweis, und was jede Aktion vom Aufrufer verlangt.
 - Jeder Erfolg nennt seine nächsten Schritte.
 - Jede Ablehnung nennt die Lösung und einen Befehl, der weiterhilft.
 
@@ -626,7 +626,7 @@ $ hello | jq -c '.result | {name, skill}'
 {"name":"hello","skill":"hello"}
 ```
 
-Ohne `skill` zeigt die Startantwort `"skill": null`, und nichts wird geprüft. Mit `skill` nennt der Test die `SKILL.md` des Repositorys in `samples.skillFile`, relativ zum Arbeitsordner des Tests; ein Test, der keine nennt, fällt durch die Prüfung. Das Testkit kopiert die Datei in ein Scratch-Home nach `.claude/skills/<name>/SKILL.md`, findet sie dort über ihren Namen, liest ihren Anfang und prüft zwei Tatsachen: Die Datei existiert, und sie ist ein Skill. Das heißt, sie beginnt mit einem Frontmatter, das `name` und `description` hat:
+Ohne `skill` zeigt die Startantwort `"skill": null`, und nichts wird geprüft. Mit `skill` nennt der Test die `SKILL.md` des Repositorys in `samples.skillFile`, relativ zum Arbeitsverzeichnis des Tests; ein Test, der keine nennt, fällt durch die Prüfung. Das Testkit kopiert die Datei in ein Scratch-Home nach `.claude/skills/<name>/SKILL.md`, findet sie dort über ihren Namen, liest ihren Anfang und prüft zwei Tatsachen: Die Datei existiert, und sie ist ein Skill. Das heißt, sie beginnt mit einem Frontmatter, das `name` und `description` hat:
 
 ```markdown
 ---
@@ -637,33 +637,33 @@ description: Greets people in their language. Use it when the user wants a greet
 
 Das Testkit liest die Befehle, Optionen und Codes in der Datei nicht. Willst du einen Test, der das Handbuch gegen das Tool prüft, schreibst du ihn selbst.
 
-## 4. Der Datenordner
+## 4. Das Datenverzeichnis
 
-Ein Tool speichert Daten, damit ein späterer Aufruf sie wiederfindet. Das kann der nächste Befehl sein, eine neue Sitzung oder die Person. Für einen Agenten ist der Datenordner oft das Einzige, was von einer Sitzung zur nächsten bleibt: Er hält gespeicherte Abfragen, Vorlagen oder Profile.
+Ein Tool speichert Daten, damit ein späterer Aufruf sie wiederfindet. Das kann der nächste Befehl sein, eine neue Sitzung oder die Person. Für einen Agenten ist das Datenverzeichnis oft das Einzige, was von einer Sitzung zur nächsten bleibt: Es hält gespeicherte Abfragen, Vorlagen oder Profile.
 
-Viele Tools brauchen keinen Datenordner. Ein Linter liest Code und antwortet. Ein Tool, das nur einen Server fragt, hält seine Daten auf dem Server. Lass den Datenordner weg, wenn dein Tool nichts für später speichert.
+Viele Tools brauchen kein Datenverzeichnis. Ein Linter liest Code und antwortet. Ein Tool, das nur einen Server fragt, hält seine Daten auf dem Server. Lass das Datenverzeichnis weg, wenn dein Tool nichts für später speichert.
 
-### Wo der Ordner liegt
+### Wo das Verzeichnis liegt
 
-Der Ordner ist ein Root aus `envDir`, einmal angelegt und in `roots` gelistet:
+Das Verzeichnis ist ein Root aus `envDir`, einmal angelegt und in `roots` gelistet:
 
 ```ts
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 ```
 
-- adx leitet den Ort aus dem Namen des Tools ab: `hello` hält seine Daten in `~/.hello`. `~` ist auf jedem System der Home-Ordner. Unter Windows ist der Ordner also `C:\Users\<name>\.hello`.
+- adx leitet den Ort aus dem Namen des Tools ab: `hello` hält seine Daten in `~/.hello`. `~` ist auf jedem System das Home-Verzeichnis. Unter Windows ist das Verzeichnis also `C:\Users\<name>\.hello`.
 - Ein zweites Argument setzt einen eigenen Ort, etwa `envDir('NOTES_HOME', '~/notes')`.
 - adx trennt Einstellungen nicht von sich aus von Daten, und es liest keine `XDG_*`-Variable und kein `%APPDATA%`.
-- Der Standardordner darf fehlen. Er gilt dann als leer. Ein Lesebefehl und ein Probelauf legen nichts an. Der erste echte Schreibvorgang legt den Ordner an.
-- Ein Root muss in `roots` stehen. `schema` listet ihn dann, und das Testkit kann ihn auf einen Testordner richten.
-- `description` sagt, was der Ordner hält, so wie das `description` eines Befehls sagt, was er tut. Es ist Pflicht: Ein Root ohne `description` kompiliert nicht und ist beim Start ein `DECLARATION`-Fehler. `schema` zeigt es neben dem Root, mit dem Ort, an dem der Root ohne Verschieben liegt: `~/.hello`, ein eigener Ort, der nächste Ordner mit der Markierungsdatei oder das Arbeitsverzeichnis.
+- Das Standardverzeichnis darf fehlen. Es gilt dann als leer. Ein Lesebefehl und ein Probelauf legen nichts an. Der erste echte Schreibvorgang legt das Verzeichnis an.
+- Ein Root muss in `roots` stehen. `schema` listet ihn dann, und das Testkit kann ihn auf ein Testverzeichnis richten.
+- `description` sagt, was das Verzeichnis hält, so wie die `description` eines Befehls sagt, was er tut. Sie ist Pflicht: Ein Root ohne `description` kompiliert nicht und ist beim Start ein `DECLARATION`-Fehler. `schema` zeigt sie neben dem Root, mit dem Ort, an dem der Root ohne Verschieben liegt: `~/.hello`, ein eigener Ort, das nächste Verzeichnis mit der Markierungsdatei oder das Arbeitsverzeichnis.
 - Ein Feld darf nicht den Namen eines Roots haben, denn ein Problem kann unter seinem Namen an einem Root stehen. Ein solches Feld ist beim Start ein `DECLARATION`-Fehler.
 
-### Den Ordner verschieben
+### Das Verzeichnis verschieben
 
-Der Ordner lässt sich auf zwei Wegen verschieben: mit der Variable, die der Root nennt, hier `HELLO_HOME`, und mit einer Option, die wie der Root heißt, hier `--home`. Jeder Befehl des Tools nimmt die Option, und sie lässt sich nicht abschalten. Sind beide gegeben, gewinnt die Option.
+Das Verzeichnis lässt sich auf zwei Wegen verschieben: mit der Variable, die der Root nennt, hier `HELLO_HOME`, und mit einer Option, die wie der Root heißt, hier `--home`. Jeder Befehl des Tools nimmt die Option, und sie lässt sich nicht abschalten. Sind beide gegeben, gewinnt die Option.
 
-Auch das allein aufgerufene Tool nimmt die Option, denn seine ersten Schritte lesen den Ordner. Eine allein aufgerufene Gruppe, `schema` und `--version` antworten in jedem Ordner gleich, also ändert die Option dort nichts. Sie lehnen sie mit einem Problem ab, `UNKNOWN_OPTION`, dessen Meldung sagt, sie wegzulassen:
+Auch das allein aufgerufene Tool nimmt die Option, denn seine ersten Schritte lesen das Verzeichnis. Eine allein aufgerufene Gruppe, `schema` und `--version` antworten in jedem Verzeichnis gleich, also ändert die Option dort nichts. Sie lehnen sie mit einem Problem ab, `UNKNOWN_OPTION`, dessen Meldung sagt, sie wegzulassen:
 
 ```console
 $ hello --home /tmp/h | jq -r '.next[0].command'
@@ -672,7 +672,7 @@ $ hello friends --home /tmp/h | jq -c '.issues[0] | {code, command}'
 {"code":"UNKNOWN_OPTION","command":"hello friends"}
 ```
 
-Ist der Ordner nicht der Standardordner, trägt adx ihn in jeden Befehl, den es nennt, in einem nächsten Schritt und in einem Problem, auch in den Aufruf des Tools allein. Ein Befehl an eine allein aufgerufene Gruppe nennt keinen, denn die Gruppe lehnt die Option ab. adx trägt den Ordner ein, ob die Variable oder die Option ihn gesetzt hat:
+Ist das Verzeichnis nicht das Standardverzeichnis, trägt adx es in jeden Befehl, den es nennt, in einem nächsten Schritt und in einem Problem, auch in den Aufruf des Tools allein. Ein Befehl an eine allein aufgerufene Gruppe nennt keines, denn die Gruppe lehnt die Option ab. adx trägt das Verzeichnis ein, ob die Variable oder die Option es gesetzt hat:
 
 ```console
 $ HELLO_HOME=/tmp/h hello friends add --name eve --lang de | jq -r '.next[0].command'
@@ -681,7 +681,7 @@ hello greet --lang de --home /tmp/h
 
 Der Grund: Viele Agenten führen jeden Befehl in einer neuen Shell aus, und eine Variable überlebt nicht von einem Shell-Aufruf zum nächsten. Ohne die Option würde ein genannter Befehl, Wort für Wort befolgt, in den echten Daten landen.
 
-Ein Ordner, den die Variable oder die Option nennt, muss existieren, als absoluter Pfad oder mit `~`. Ein leerer Wert, ein relativer Pfad, eine Datei und ein fehlender Ordner werden mit `ROOT_NOT_FOUND` abgelehnt, Art `ask`, ein Ordner, den das System verweigert, etwa einer unter einem Ordner ohne das Recht, ihn zu betreten, mit `SYSTEM_REFUSED`, Art `ask`. Beide stehen am Root, ihr `path` ist also `home`. adx weicht nie auf `~/.hello` aus.
+Ein Verzeichnis, das die Variable oder die Option nennt, muss existieren, als absoluter Pfad oder mit `~`. Ein leerer Wert, ein relativer Pfad, eine Datei und ein fehlendes Verzeichnis werden mit `ROOT_NOT_FOUND` abgelehnt, Aktion `ask`, ein Verzeichnis, das das System verweigert, etwa eines unter einem Verzeichnis ohne das Recht, es zu betreten, mit `SYSTEM_REFUSED`, Aktion `ask`. Beide stehen am Root, ihr `path` ist also `home`. adx weicht nie auf `~/.hello` aus.
 
 ```console
 $ HELLO_HOME= hello friends add --name | jq -r '.issues[0].code'
@@ -721,7 +721,7 @@ const edit = effect({
 
 - adx liest die Datei selbst und ruft deine Funktion mit ihrem Text auf. `LIMIT` ist deine eigene Zahl, etwa 65.536: Das Lesen hört bei dieser Größe auf.
 - `files.update` nimmt kein `--replace`. Darum sagt der Befehl `replace: false`.
-- Es legt nie eine Datei an. Fehlt die Datei, lehnt adx mit `FILE_NOT_FOUND` ab, Art `fix`. Ein Link, ein Ordner oder eine Spezialdatei an ihrer Stelle ist `NOT_A_FILE`, und nichts ändert sich: `files.update` nimmt kein `--replace` und liest die Datei zuerst.
+- Es legt nie eine Datei an. Fehlt die Datei, lehnt adx mit `FILE_NOT_FOUND` ab, Aktion `fix`. Ein Link, ein Verzeichnis oder eine Spezialdatei an ihrer Stelle ist `NOT_A_FILE`, und nichts ändert sich: `files.update` nimmt kein `--replace` und liest die Datei zuerst.
 - Eine Änderung, die den Text antwortet, den die Datei schon enthält, schreibt nichts. Die Antwort meldet dann `replaces: false` und `unchanged: true`, wie bei einem `write` mit denselben Bytes.
 - Wie bei `write` kommt die Ablehnung in `plan`, die Antwort zeigt, was sich ändert, und ein Probelauf schreibt nichts.
 
@@ -776,13 +776,13 @@ $ hello schema friends export | jq -c '.result.replace'
 run: ({ name }) => friendFile(name).json(LIMIT, Friend),
 ```
 
-`home.file(path, { at, label })` nimmt neben dem Pfad zwei Wörter: `at`, das Feld des Aufrufs, zu dem die Datei gehört, und `label`, das Wort für die Datei in einem Satz. `friendFile` sagt `{ at: 'name', label: 'friend' }`. Jede Ablehnung der Datei steht an diesem Feld, und ihre Meldung nennt das Wort: Eine Datei ohne JSON ist `STORED_INVALID` an `name`, "The friend friends/ada.json holds no JSON". Ebenso eine fehlende Datei, ein Fehler des Systems und eine Datei, die existiert. Beide Wörter sind Pflicht: Eine Datei ohne sie kompiliert nicht und ist beim Aufruf ein `DECLARATION`-Fehler. adx prüft `at` vor jeder Nutzung der Datei, ob die Nutzung scheitert oder nicht: Es muss ein oberstes Feld des laufenden Befehls sein oder der eigene Root der Datei. Ein Tippfehler, ein anderer Root oder ein Root keines Tools ist ein `DECLARATION`-Fehler.
+`home.file(path, { at, label })` nimmt neben dem Pfad zwei Wörter: `at`, das Feld des Aufrufs, zu dem die Datei gehört, und `label`, das Wort für die Datei in einem Satz. `friendFile` sagt `{ at: 'name', label: 'friend' }`. Jede Ablehnung der Datei steht an diesem Feld, und ihre Meldung nennt das Label: Eine Datei ohne JSON ist `STORED_INVALID` an `name`, "The friend friends/ada.json holds no JSON". Ebenso eine fehlende Datei, ein Fehler des Systems und eine Datei, die existiert. Beide sind Pflicht: Eine Datei ohne sie kompiliert nicht und ist beim Aufruf ein `DECLARATION`-Fehler. adx prüft `at` vor jeder Nutzung der Datei, ob die Nutzung scheitert oder nicht: Es muss ein oberstes Feld des laufenden Befehls sein oder der eigene Root der Datei. Ein Tippfehler, ein anderer Root oder ein Root keines Tools ist ein `DECLARATION`-Fehler.
 
-Ein Pfad bleibt in seinem Root, und ein Lesen folgt keinem Link: Das Lesen eines Links, eines Ordners oder einer Spezialdatei, etwa einer Pipe, wird mit `NOT_A_FILE` abgelehnt. `exists` ist wahr für alles, was am Pfad steht. Ein Lesen danach trifft einen solchen Eintrag also mit dieser Ablehnung, nie als fehlende Datei. [Dateien](#6-was-jedes-tool-bekommt) in der Referenz hat die Regeln für Links.
+Ein Pfad bleibt in seinem Root, und ein Lesen folgt keinem Link: Das Lesen eines Links, eines Verzeichnisses oder einer Spezialdatei, etwa einer Pipe, wird mit `NOT_A_FILE` abgelehnt. `exists` ist wahr für alles, was am Pfad steht. Ein Lesen danach trifft einen solchen Eintrag also mit dieser Ablehnung, nie als fehlende Datei. [Dateien](#6-was-jedes-tool-bekommt) in der Referenz hat die Regeln für Links.
 
 ### Keine Geheimnisse
 
-adx speichert keine Geheimnisse. Ein Tool liest ein Token aus einer Umgebungsvariable, die es deklariert, etwa `bearer('TRACKER_TOKEN')`. `schema` nennt die Variable, nie ihren Wert. Eine fehlende Variable ist eine Ablehnung der Art `ask`: Nur die Person kann ein Token liefern. Ein Token geht nur über `https`, oder über `http` an die Maschine selbst (`localhost`, `127.0.0.1`, `[::1]`). Jede andere `http`-Adresse einer Remote mit Token wird mit `URL_NOT_ALLOWED` abgelehnt, bevor eine Anfrage hinausgeht; eine, die im Tool fest steht, ist beim Start ein `DECLARATION`-Fehler. Die Adresse, die eine Variable nennt, etwa `TRACKER_URL`, muss auf dem Host des Fallbacks liegen oder auf einem Host, den das Tool als drittes Argument von `envUrl` aufzählt, etwa `envUrl('TRACKER_URL', 'https://tracker.example.com/api', ['staging.tracker.example.com'])`, mit seinem Port, wenn es nicht der übliche ist. Jeder andere Host wird mit `URL_NOT_ALLOWED` abgelehnt, bevor eine Anfrage hinausgeht, mit Token oder ohne, denn ein Agent kann die Variable bei jedem Aufruf setzen. Unter dem Testkit (`ADX_MOCKS_ONLY`) geht eine Anfrage nur an einen Mock auf `127.0.0.1` und trägt das Token `adx-kit-token`, nie das der Variable: Ein Programm kann das Testkit nicht von einem Aufrufer unterscheiden, der dieselben Variablen setzt, also erreicht ein Geheimnis nie einen Mock oder etwas, das sich als einer ausgibt. Die Anfragen von adx gehen nie über einen Proxy, den die Umgebung nennt, etwa `HTTP_PROXY` mit `NODE_USE_ENV_PROXY`, also erreicht das Token nur den Host der Adresse. adx hat keinen Schlüsselbund und keinen `login`-Befehl.
+adx speichert keine Geheimnisse. Ein Tool liest ein Token aus einer Umgebungsvariable, die es deklariert, etwa `bearer('TRACKER_TOKEN')`. `schema` nennt die Variable, nie ihren Wert. Eine fehlende Variable ist eine Ablehnung der Aktion `ask`: Nur die Person kann ein Token liefern. Ein Token geht nur über `https`, oder über `http` an die Maschine selbst (`localhost`, `127.0.0.1`, `[::1]`). Jede andere `http`-URL einer Remote mit Token wird mit `URL_NOT_ALLOWED` abgelehnt, bevor eine Anfrage hinausgeht; eine, die im Tool fest steht, ist beim Start ein `DECLARATION`-Fehler. Die URL, die eine Variable nennt, etwa `TRACKER_URL`, muss auf dem Host des Fallbacks liegen oder auf einem Host, den das Tool als drittes Argument von `envUrl` aufzählt, etwa `envUrl('TRACKER_URL', 'https://tracker.example.com/api', ['staging.tracker.example.com'])`, mit seinem Port, wenn es nicht der übliche ist. Jeder andere Host wird mit `URL_NOT_ALLOWED` abgelehnt, bevor eine Anfrage hinausgeht, mit Token oder ohne, denn ein Agent kann die Variable bei jedem Aufruf setzen. Unter dem Testkit (`ADX_MOCKS_ONLY`) geht eine Anfrage nur an einen Mock auf `127.0.0.1` und trägt das Token `adx-kit-token`, nie das der Variable: Ein Programm kann das Testkit nicht von einem Aufrufer unterscheiden, der dieselben Variablen setzt, also erreicht ein Geheimnis nie einen Mock oder etwas, das sich als einer ausgibt. Die Anfragen von adx gehen nie über einen Proxy, den die Umgebung nennt, etwa `HTTP_PROXY` mit `NODE_USE_ENV_PROXY`, also erreicht das Token nur den Host der URL. adx hat keinen Schlüsselbund und keinen `login`-Befehl.
 
 ### Was noch nicht abgedeckt ist
 
@@ -800,12 +800,12 @@ Jeder Anwendungsfall unten ist ein ganzes Tool, Stück für Stück gezeigt.
 
 Vier neue Teile kommen dazu:
 
-- **Ein Remote**: `remote()` bindet das Tool an einen Host. Dein Code liest darüber mit `get`, und jede Antwort läuft durch ein Zod-Schema, bevor dein Code sie sieht. Eine Anfrage, die etwas ändert, wird mit `post` gebaut und nur von `act.send` in `apply` gesendet. Ein Probelauf kann sie also nicht senden. Ein Remote für das offene Web liest eine Adresse, die der Aufruf nennt; [Das offene Web lesen](#eine-remote-api-einbinden) weiter unten zeigt ihn.
+- **Ein Remote**: `remote()` bindet das Tool an einen Host. Dein Code liest darüber mit `get`, und jede Serverantwort läuft durch ein Zod-Schema, bevor dein Code sie sieht. Eine Anfrage, die etwas ändert, wird mit `post` gebaut und nur von `act.send` in `apply` gesendet. Ein Probelauf kann sie also nicht senden. Ein Remote für das offene Web liest eine URL, die der Aufruf nennt; [Das offene Web lesen](#eine-remote-api-einbinden) weiter unten zeigt ihn.
 - **Eine globale Eingabe**: `global()` deklariert Eingabe, die jeder Befehl teilt, etwa das Projekt. adx trägt sie in jeden Befehl, den es nennt.
 - **Eine lange Liste als Quelle**: `detailOf` und `keyOf` richten ein Feld auf `ticket list`, weil es zu viele Ticket-Schlüssel zum Ausgeben gibt.
-- **Ordner**: `tracker` hat sieben Befehle, zu viele, um sie in einer Datei zu lesen. Es ist nach Features geschnitten, und eine Datei hält das Tool.
+- **Verzeichnisse**: `tracker` hat sieben Befehle, zu viele, um sie in einer Datei zu lesen. Es ist nach Features geschnitten, und eine Datei hält das Tool.
 
-**Der Aufbau.** adx liest keinen Ordnernamen, keinen Dateinamen und keine Reihenfolge von Importen. Ein Befehl ist ein Wert, und die Tabelle des Tools nimmt ihn, wo immer er liegt. Der Schnitt ist also deiner. Dieser hält eine einfache Regel: Ein Feature-Ordner importiert nur aus `core/` und aus sich selbst, und nur `cli/` fügt Features zusammen.
+**Der Aufbau.** adx liest keinen Verzeichnisnamen, keinen Dateinamen und keine Reihenfolge von Importen. Ein Befehl ist ein Wert, und die Tabelle des Tools nimmt ihn, wo immer er liegt. Der Schnitt ist also deiner. Dieser hält eine einfache Regel: Ein Feature-Verzeichnis importiert nur aus `core/` und aus sich selbst, und nur `cli/` fügt Features zusammen.
 
 ```text
 tracker/
@@ -824,7 +824,7 @@ tracker/
 └── tests/tracker.test.ts   the tests
 ```
 
-**Was die Features teilen**, liegt in `core/tracker.ts`. Zuerst der Remote, mit den Worten, mit denen eine Meldung ihn nennt, der Variable für seine Adresse und der Variable für sein Token:
+**Was die Features teilen**, liegt in `core/tracker.ts`. Zuerst der Remote, mit seinem Label, den Worten, mit denen eine Meldung ihn nennt, der Variable für seine URL und der Variable für sein Token:
 
 ```ts
 export const api = remote('tracker', {
@@ -849,7 +849,7 @@ export const project = global({
 export const { read, list, effect } = project;
 ```
 
-`projects` ist die Quelle für die Werte des Projekts. Sie fragt den Server und antwortet mit Auswahlen:
+`projects` ist die Quelle für die Werte des Projekts. Sie fragt den Server und antwortet mit den möglichen Werten:
 
 ```ts
 export const Named = z.array(z.object({ name: z.string(), description: z.string().default('') }));
@@ -863,7 +863,7 @@ const projects = async () =>
 
 Ein globales Feld nimmt jede Quelle außer `keyOf` und `detailOf`, die dort nicht kompilieren: Eine Liste entsteht vor der globalen Eingabe, also könnte kein Tool mit einer sie listen.
 
-**Was der Server antwortet**, ist für ein Ticket ein Schema, das fünf Befehle lesen. Darum hat es einen Namen und eine eigene Datei im Feature, `tickets/ticket.schema.ts`:
+**Die Serverantwort** ist für ein Ticket ein Schema, das fünf Befehle lesen. Darum hat es einen Namen und eine eigene Datei im Feature, `tickets/ticket.schema.ts`:
 
 ```ts
 export const Ticket = z.object({
@@ -875,7 +875,7 @@ export const Ticket = z.object({
 });
 ```
 
-**Die Liste**, in `tickets/list.ts`. Der Server blättert, und der Handler reicht dessen Cursor durch. `project` steht in der Eingabe neben den eigenen Feldern des Befehls. Das Schema einer Seite liest nur dieser Befehl, darum steht es in dieser Datei:
+**Die Liste**, in `tickets/list.ts`. Der Server blättert, und der Handler reicht dessen Cursor durch. `project` steht in der Eingabe neben den eigenen Feldern des Befehls. Das Schema eines Listings liest nur dieser Befehl, darum steht es in dieser Datei:
 
 ```ts
 const TicketListing = z.object({
@@ -924,9 +924,9 @@ export const show = read({
 });
 ```
 
-- Ein Pfad ist ein Array aus Teilen, und adx kodiert jeden. Ein Wert kann der Adresse nie ein `/` oder ein `?` hinzufügen.
+- Ein Pfad ist ein Array aus Teilen, und adx kodiert jeden. Ein Wert kann der URL nie ein `/` oder ein `?` hinzufügen.
 - `on` ordnet einem Status den Wert zu, mit dem `get` dafür antwortet. Mit `{ 404: undefined }` ist die Antwort ein Ticket oder `undefined`. Jeder andere Status kann dort auch stehen, etwa ein 409. Ohne `on` ist ein 404 ein Fehler wie jeder andere.
-- `output` ist das Schema der Antwort. Ein Ticket kann lang sein, darum deklariert der Befehl es: Der Aufrufer kann die Antwort dann mit `--fields` kürzen, und `schema` zeigt die Form. `run` muss antworten, was `output` deklariert. Ein `read` ohne `output` antwortet kurz: eine Liste mit mehr als 50 Einträgen, oder mehr als 8 KiB, ist bei diesem Aufruf ein `DECLARATION`-Bug.
+- `output` ist das Schema der Antwort. Ein Ticket kann lang sein, darum deklariert der Befehl es: Der Aufrufer kann die Antwort dann mit `--fields` kürzen, und `schema` zeigt das Schema. `run` muss antworten, was `output` deklariert. Ein `read` ohne `output` antwortet kurz: ein Array mit mehr als 50 Einträgen, oder mehr als 8 KiB, ist bei diesem Aufruf ein `DECLARATION`-Bug.
 
 **Der Befehl, der ein Ticket erstellt**, in `tickets/create.ts`. Er sendet, also hat er `apply` neben `plan`:
 
@@ -962,7 +962,7 @@ export const create = effect({
 - `plan` antwortet, was gesendet wird. Das ist die Antwort des Probelaufs.
 - `apply` gibt nur zurück, was der echte Lauf hinzufügt. adx antwortet `{ ...planned, ...applied }`: alles, was der Probelauf geantwortet hat, und dazu `ticket`. So kann ein Agent, der den Probelauf gelesen hat, die echte Antwort mit demselben Code lesen.
 - `act` gibt es nur im `ctx` von `apply`, und adx ruft `apply` im Probelauf nie auf. `act` sendet nur. Dateien werden in `plan` vorgemerkt. So kann keine Ablehnung wegen einer Datei nach einem Senden kommen.
-- `next` bekommt die zusammengeführte Antwort. `ticket` ist also ohne Prüfung da.
+- `next` bekommt das zusammengeführte Ergebnis. `ticket` ist also ohne Prüfung da.
 - `verify` ist der Schritt, den adx nennt, wenn es nicht wissen kann, was ein gescheiterter Aufruf hinterlassen hat. adx startet nicht, wenn ein Befehl `apply` hat und kein `verify`.
 - `replace: false`: Dieser Befehl schreibt keine Datei, also nimmt er kein `--replace`.
 
@@ -987,8 +987,8 @@ export const tracker = tool({
 
 - `global: project` gibt jedem Befehl die Option `--project`. Ein Befehl, der ohne die globale Eingabe gemacht ist, kompiliert in dieser Tabelle nicht.
 - Ein Schlüssel von `commands` ist ein Wort des Aufrufs, und eine Tabelle in der Tabelle ist eine Gruppe: `tracker ticket list`, `tracker ticket show`, `tracker whoami`. Kein Befehl und keine Gruppe oben in der Befehlstabelle darf `schema` heißen: Das eigene `schema` von adx würde sie verdecken. Ein verschachtelter, etwa `tool profile schema`, bleibt erlaubt. Das ist ein `DECLARATION`-Fehler beim Start.
-- Ein Ordner und ein Wort sind unabhängig. `stats.ts` liegt in `tickets/`, und sein Aufruf ist `tracker stats`.
-- `next` und `after` zeigt das Ende dieses Abschnitts, unter "Ein Schritt über Ordner hinweg".
+- Ein Verzeichnis und ein Wort sind unabhängig. `stats.ts` liegt in `tickets/`, und sein Aufruf ist `tracker stats`.
+- `next` und `after` zeigt das Ende dieses Abschnitts, unter "Ein Schritt über Verzeichnisse hinweg".
 
 Und `bin/tracker.ts` ist das ganze Programm:
 
@@ -1067,19 +1067,19 @@ $ tracker ticket create --project checkout-web --title 'Totals round twice' | jq
 tracker ticket list --project checkout-web
 ```
 
-Mit dem Label, das du `act.send` gegeben hast, "the new ticket", benennt `state` die Anfrage. Sendet ein Befehl mehrere Anfragen, wird jede als beantwortet, abgelehnt oder ohne Antwort gesendet gelistet.
+Mit dem Label, das du `act.send` gegeben hast, "the new ticket", benennt `state` die Anfrage. Sendet ein Befehl mehrere Anfragen, wird jede als beantwortet, abgelehnt oder ohne Serverantwort gesendet gelistet.
 
-**Ein Server, der etwas anderes antwortet.** Lässt der Server ein Feld weg oder sendet er `"state": "archived"`, erfüllt die Antwort das Schema `Ticket` nicht. adx lehnt mit `SERVER_REFUSED` ab, Art `ask`, mit den Problemen des Schemas in der Meldung. Dein Code sieht den falschen Wert nie.
+**Ein Server, der etwas anderes antwortet.** Lässt der Server ein Feld weg oder sendet er `"state": "archived"`, erfüllt die Serverantwort das Schema `Ticket` nicht. adx lehnt mit `SERVER_REFUSED` ab, Aktion `ask`, mit den Problemen des Schemas in der Meldung. Dein Code sieht den falschen Wert nie.
 
-**Kein Token.** Ohne `TRACKER_TOKEN` wird jeder Aufruf, der den Server erreicht, mit `ENV_MISSING` abgelehnt, Art `ask`.
+**Kein Token.** Ohne `TRACKER_TOKEN` wird jeder Aufruf, der den Server erreicht, mit `ENV_MISSING` abgelehnt, Aktion `ask`.
 
 **Was eine Meldung nennt.** Das erste Argument von `remote()` ist sein Schlüssel: `schema` listet ihn, und eine Meldung an dich, den Autor, nennt ihn auch, etwa für einen Remote, den in einem Test kein Mock beantwortet. `label` ist Pflicht und nennt den Remote in einer Meldung an den Aufrufer: "GET /tickets/CW-112 of the tracker: the server responded 503 after 1.4 seconds".
 
-**Grenzen.** Jeder Remote nimmt `timeout`, die längste Dauer eines Versuchs einer Anfrage mit seiner Antwort, in Millisekunden, und `bytes`, die größte Antwort, die adx liest, gezählt, wie sie aus dem Netz kommt, und entpackt. Jede ist eine ganze Zahl bis zu adx' eigenem Wert, 30.000 Millisekunden und 16 MiB, der gilt, wenn du sie weglässt. Aus dem Netz liest adx höchstens `bytes` und die 16 KiB, die ein Kopf einnehmen darf, den Kopf, eine 1xx-Antwort, die Chunk-Rahmung und die Trailer eingeschlossen, wie auch immer der Server die Antwort rahmt. Du kannst eine Grenze nur senken: eine höhere, oder eine, die keine ganze Zahl ab 1 ist, ist beim Start ein `DECLARATION`-Fehler.
+**Grenzen.** Jeder Remote nimmt `timeout`, die längste Dauer eines Versuchs einer Anfrage mit seiner Serverantwort, in Millisekunden, und `bytes`, die größte Serverantwort, die adx liest, gezählt, wie sie aus dem Netz kommt, und entpackt. Jede ist eine ganze Zahl bis zu adx' eigenem Wert, 30.000 Millisekunden und 16 MiB, der gilt, wenn du sie weglässt. Aus dem Netz liest adx höchstens `bytes` und die 16 KiB, die ein Kopf einnehmen darf, den Kopf, eine 1xx-Antwort, die Chunk-Rahmung und die Trailer eingeschlossen, wie auch immer der Server die Serverantwort rahmt. Du kannst eine Grenze nur senken: eine höhere, oder eine, die keine ganze Zahl ab 1 ist, ist beim Start ein `DECLARATION`-Fehler.
 
-**Was eine Anfrage sendet und liest.** Jede Anfrage jedes Remotes sendet `user-agent: <name>/<version>` deines Tools, etwa `user-agent: tracker/1.2.0`, denn viele Server lehnen eine Anfrage ohne ab. adx liest eine Antwort ohne Kodierung, mit `identity`, gzip, deflate oder br, den Namen in jeder Schreibweise. Jede andere Kodierung, auch eine Liste mehrerer, ist `SERVER_REFUSED`, bevor adx den Body liest: Die Bytes wären nicht die Antwort.
+**Was eine Anfrage sendet und liest.** Jede Anfrage jedes Remotes sendet `user-agent: <name>/<version>` deines Tools, etwa `user-agent: tracker/1.2.0`, denn viele Server lehnen eine Anfrage ohne ab. adx liest eine Serverantwort ohne Kodierung, mit `identity`, gzip, deflate oder br, den Namen in jeder Schreibweise. Jede andere Kodierung, auch eine Liste mehrerer, ist `SERVER_REFUSED`, bevor adx den Body liest: Die Bytes wären nicht die Serverantwort.
 
-**Das offene Web lesen.** Manche Tools lesen eine Seite, die die Person nennt, etwa eine Stellenanzeige an beliebiger Adresse. Ein Remote mit `public: true` an Stelle von `url` steht für das offene Web. `notes clip` speichert eine solche Seite als Notiz und lädt sie über einen:
+**Das offene Web lesen.** Manche Tools lesen eine Seite, die die Person nennt, etwa eine Stellenanzeige an beliebiger URL. Ein Remote mit `public: true` an Stelle von `url` steht für das offene Web. `notes clip` speichert eine solche Seite als Notiz und lädt sie über einen:
 
 ```ts
 const web = remote('web', {
@@ -1096,11 +1096,11 @@ plan: async ({ url, file }, { files }) =>
   files.write(file, await web.get(url, 'text', { at: 'url' })),
 ```
 
-- `get` nimmt die ganze Adresse, die ein Feld des Aufrufs nannte, und `'bytes'` oder `'text'`. Der Text muss UTF-8 sein, sonst wird das Lesen mit `SERVER_REFUSED` abgelehnt.
-- `at` ist das Feld, das die Adresse nannte. Jede Ablehnung des Lesens steht dort, so weiß der Agent, welchen Wert er ändern muss. Es muss ein oberstes Feld des laufenden Befehls sein, wie bei einer Datei; adx prüft es einmal beim Aufruf, bevor etwas gelesen wird, und jeder andere Name ist ein `DECLARATION`-Fehler. Ihre Meldung nennt diese Adresse; eine Adresse, zu der eine Weiterleitung führte, ist Text des Servers und folgt darum in Anführungszeichen: "GET https://jobs.example.com/1 of the web: the server responded 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
-- adx liest nur `https` auf Port 443, ohne Benutzer und an einer öffentlichen Adresse. Es prüft die Adresse bei jeder Weiterleitung neu und folgt höchstens `redirects` davon, bis zu adx' eigenen fünf. Jede andere Adresse ist `URL_NOT_ALLOWED`; eine Weiterleitung zu viel ist `SERVER_REFUSED`. Ein Hostname wird dort aufgelöst, wo die Anfrage sich verbindet, also wird ein Name, der zum Rechner selbst oder in ein privates Netz führt, abgelehnt, bevor etwas gesendet wird.
+- `get` nimmt die ganze URL, die ein Feld des Aufrufs nannte, und `'bytes'` oder `'text'`. Der Text muss UTF-8 sein, sonst wird das Lesen mit `SERVER_REFUSED` abgelehnt.
+- `at` ist das Feld, das die URL nannte. Jede Ablehnung des Lesens steht dort, so weiß der Agent, welchen Wert er ändern muss. Es muss ein oberstes Feld des laufenden Befehls sein, wie bei einer Datei; adx prüft es einmal beim Aufruf, bevor etwas gelesen wird, und jeder andere Name ist ein `DECLARATION`-Fehler. Ihre Meldung nennt diese URL; eine URL, zu der eine Weiterleitung führte, ist Text des Servers und folgt darum in Anführungszeichen: "GET https://jobs.example.com/1 of the web: the server responded 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
+- adx liest nur `https` auf Port 443, ohne Benutzer und an einer öffentlichen Adresse. Es prüft die URL bei jeder Weiterleitung neu und folgt höchstens `redirects` davon, bis zu adx' eigenen fünf. Jede andere URL ist `URL_NOT_ALLOWED`; eine Weiterleitung zu viel ist `SERVER_REFUSED`. Ein Hostname wird dort aufgelöst, wo die Anfrage sich verbindet, also wird ein Name, der zum Rechner selbst oder in ein privates Netz führt, abgelehnt, bevor etwas gesendet wird.
 - `timeout` gilt für einen Versuch mit allen seinen Weiterleitungen, und einer Weiterleitung nach Ablauf des Zeitlimits folgt adx nicht mehr. Ein beschäftigter Server wird erneut versucht, wie bei jedem Lesen.
-- Ein öffentlicher Remote hat nur `get`. Er nimmt kein `auth`, und `post`, `put`, `patch` und `delete` kompilieren auf ihm nicht: ein Aufruf kann nicht an eine Adresse senden, die ein Agent gewählt hat. Auf `Remote` allein, dem Typ, als den ein Tool seine Remotes aufzählt, kompiliert nichts, also gilt keine Form als die andere.
+- Ein öffentlicher Remote hat nur `get`. Er nimmt kein `auth`, und `post`, `put`, `patch` und `delete` kompilieren auf ihm nicht: ein Aufruf kann nicht an eine URL senden, die ein Agent gewählt hat. Auf `Remote` allein, dem Typ, als den ein Tool seine Remotes aufzählt, kompiliert nichts, also gilt keine Form als die andere.
 
 **Eine Liste, die zwei Felder braucht.** Die Meilensteine von `tracker` gehören zu einem Team eines Projekts. Ihre Quelle steht in `tickets/schedule.ts`. Sie hat einen Namen, also sagt sie mit dem Typ `Source` von adx, welche Felder sie liest. Sie nennt jedes Feld, das an dieser Stelle sicher fehlt:
 
@@ -1172,7 +1172,7 @@ global: { project: 'optional' },
 
 `tracker schema <command>` zeigt, ob ein Befehl die Option nimmt, und adx trägt den Wert nur in Schritte zu Befehlen, die sie haben.
 
-**Ein Schritt über Ordner hinweg.** Ein guter Schritt nach `whoami` ist die Liste der Tickets. Aber `whoami` liegt in `user/`, die Liste liegt in `tickets/`, und nach der Regel dieses Aufbaus importiert ein Feature kein anderes. Darum steht der Schritt dort, wo die Features zusammenkommen: am Tool, mit `after`.
+**Ein Schritt über Verzeichnisse hinweg.** Ein guter Schritt nach `whoami` ist die Liste der Tickets. Aber `whoami` liegt in `user/`, die Liste liegt in `tickets/`, und nach der Regel dieses Aufbaus importiert ein Feature kein anderes. Darum steht der Schritt dort, wo die Features zusammenkommen: am Tool, mit `after`.
 
 ```ts
 next: [after(whoami, () => [tickets.step()])],
@@ -1183,14 +1183,14 @@ $ tracker whoami | jq -c '.next[0]'
 {"description":"lists the tickets of a project","command":"tracker ticket list","requires":["project"]}
 ```
 
-- Ein `next`, dessen Schritte im eigenen Ordner des Befehls bleiben, steht am Befehl, wie in `ticket create`. Ein `next` zu einem Befehl eines anderen Ordners steht am Tool.
-- `after` nimmt einen Befehl und eine Funktion wie `next`. Die Funktion bekommt die Antwort des echten Laufs und die Eingabe, beide vom Befehl typisiert.
+- Ein `next`, dessen Schritte im eigenen Verzeichnis des Befehls bleiben, steht am Befehl, wie in `ticket create`. Ein `next` zu einem Befehl eines anderen Verzeichnisses steht am Tool.
+- `after` nimmt einen Befehl und eine Funktion wie `next`. Die Funktion bekommt das Ergebnis des echten Laufs und die Eingabe, beide vom Befehl typisiert.
 - `after` nimmt statt eines Befehls auch eine Liste von Befehlen: `after([create, close], next)` gibt beiden dieselben Schritte. Die Funktion muss zu jedem Befehl der Liste passen, also liest sie nur, was alle antworten und nehmen. Eine leere Liste kompiliert nicht.
 - Seine Schritte folgen den Schritten des eigenen `next` des Befehls.
 - Ein `after` für einen Befehl, den das Tool nicht listet, ist ein `DECLARATION`-Fehler beim Start.
 - In einem größeren Tool bekommt die Liste von `next` eine eigene Datei in `cli/`.
 
-**Ein Hinweis über Ordner hinweg.** Der Befehl eines Problems hat dieselbe Grenze. `.command(step)` steht im Handler, also nennt es einen Befehl aus dem eigenen Ordner des Handlers. `tracker` braucht nicht mehr. Ein größeres Tool schon. Angenommen, ein Tool, das Apps ausliefert, lehnt eine eingefrorene Umgebung mit einem Code ab, `ENV_FROZEN`, aus zwei Features. Der Code liegt in `core/`, und der Befehl, der hilft, die Liste der Umgebungen, liegt im Feature `env/`. Weder `core/` noch das andere Feature darf ihn importieren. Darum steht der Befehl am Tool, mit `hint`, in einer eigenen Liste in `cli/`:
+**Ein Hinweis über Verzeichnisse hinweg.** Der Befehl eines Problems hat dieselbe Grenze. `.command(step)` steht im Handler, also nennt es einen Befehl aus dem eigenen Verzeichnis des Handlers. `tracker` braucht nicht mehr. Ein größeres Tool schon. Angenommen, ein Tool, das Apps ausliefert, lehnt eine eingefrorene Umgebung mit einem Code ab, `ENV_FROZEN`, aus zwei Features. Der Code liegt in `core/`, und der Befehl, der hilft, die Liste der Umgebungen, liegt im Feature `env/`. Weder `core/` noch das andere Feature darf ihn importieren. Darum steht der Befehl am Tool, mit `hint`, in einer eigenen Liste in `cli/`:
 
 ```ts
 export const hints = [
@@ -1216,21 +1216,21 @@ hint(wrongKind, () => show.step().carry('kind').lists('name')),
 - adx nimmt den Wert des gleichnamigen Feldes aus dem abgelehnten Aufruf nur, wenn der Zielbefehl ihn in einem echten Aufruf annehmen würde. Kann adx das nicht prüfen, bleibt der Wert weg.
 - Der Wert muss das Schema des Zielbefehls erfüllen. Ein Aufruf mit `--kind colleague` antwortet mit `hello friends show --kind colleague --name`.
 - Hat das Feld im Zielbefehl eine Quelle, muss der Wert auch in ihrer Liste stehen.
-- Ist diese Quelle `existing`, bleibt ein Name weg, der schon vergeben ist, denn der Zielbefehl würde ihn ohne `--replace` ablehnen. Ein freier Name wird übernommen.
+- Ist diese Quelle `existing`, bleibt ein Name weg, der schon vorhanden ist, denn der Zielbefehl würde ihn ohne `--replace` ablehnen. Ein freier Name wird übernommen.
 - adx prüft die Werte, die es mitträgt, zusammen, als einen Aufruf des Zielbefehls, in der Reihenfolge seiner Felder. Ein Wert, der auf ein anderes Feld wartet, wird geprüft, sobald dieses Feld genommen ist, neben jedem bis dahin genommenen Wert. Ein Wert, der einen anderen aus dessen Liste schiebt, bleibt weg, und ebenso einer, mit dem die Quelle des Feldes, das der Schritt listet, einen Aufruf ablehnt, den sie ohne den Wert annimmt. Eine Auflistung, die auch ohne den Wert ablehnt, etwa eine, deren Quelle einen Remote liest, hält keinen Wert fern.
 - Eine Quelle, die `requires(...)` antwortet, kann ihre Werte noch nicht listen, also bleibt der Wert weg, außer ein danach genommener Wert gibt das Feld, das sie braucht.
 - adx sperrt jeden Remote, während es eine Ablehnung beantwortet. Eine Quelle, die einen aufruft, sendet keine Anfrage, und der Wert bleibt weg. So sendet eine Ablehnung nie eine Anfrage.
 - Sonst bleibt das Feld aus dem Befehl weg.
 - `.lists` nennt die Option eines Feldes ohne Wert, also listet der Aufruf die Werte, die das Feld nimmt. Es kompiliert nur für ein Feld, das in `values` des Zielbefehls eine Quelle hat, wie `name` in `friends show`.
-- Ein Feld, das der Schritt listet, steht nicht in seinem `requires`: Der Schritt listet die Werte, und der Agent wählt einen. Ein Schritt, der dem Feld einen Wert gibt, kann es nicht auch listen, also kompiliert `show.step({ name: 'ada' }).lists('name')` nicht. Ebenso wenig ein Schritt, der ein Feld in `.needs` und in `.lists` nennt, in beiden Reihenfolgen.
+- Ein Feld, das der Schritt listet, steht nicht in seinem `requires`: Der Schritt listet die Werte, und der Agent wählt einen. Ein Schritt, der dem Feld einen Wert gibt, kann es nicht auch listen, also kompiliert `show.step({ name: 'ada' }).lists('name')` nicht. Ebenso wenig ein Schritt, der ein Feld in `.requires` und in `.lists` nennt, in beiden Reihenfolgen.
 - Ein globales Feld lässt sich nicht mit `.lists` listen: Seine Quelle steht in `global`, nicht in `values` des Befehls.
 
 ### Ein Checker für eine Codebasis
 
-`lintkit` prüft die Go-Dateien eines Ordners gegen Hausregeln. Es liest nur, und seine Antwort wächst mit dem Code: 47 Funde in einem Paket sind normal. Zwei neue Teile:
+`lintkit` prüft die Go-Dateien eines Verzeichnisses gegen Hausregeln. Es liest nur, und seine Antwort wächst mit dem Code: 47 Funde in einem Paket sind normal. Zwei neue Teile:
 
-- **Ein Root aus einem Marker**: `marker('go.mod')` ist der nächste Ordner am oder über dem Arbeitsverzeichnis, der eine `go.mod` enthält. Er folgt dem Arbeitsverzeichnis, also hat er keine Variable und keine Option.
-- **Pfad-Schemas**: `dir(root, { label })` ist ein Zod-Schema für einen Ordner in einem Root. Der Aufrufer schreibt einen Pfad, und `run` bekommt ein `Dir`. `label` ist das Wort für den Ordner in einer Meldung, wie bei `inFile`. `walk` nennt jeden Eintrag darunter, dessen Name auf das Suffix endet, in sortierter Reihenfolge: Es betritt jeden Ordner und nennt alles andere, auch einen Link oder eine Spezialdatei, und betritt keinen Link. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` am Feld des Ordners abgelehnt, und seine Meldung nennt den Eintrag bei seinem Pfad; ein Fehler des Systems an einem Ordner darunter steht ebenfalls dort; `text` hört an der Grenze auf, die du angibst.
+- **Ein Root aus einem Marker**: `marker('go.mod')` ist das nächste Verzeichnis am oder über dem Arbeitsverzeichnis, das eine `go.mod` enthält. Er folgt dem Arbeitsverzeichnis, also hat er keine Variable und keine Option.
+- **Pfad-Schemas**: `dir(root, { label })` ist ein Zod-Schema für ein Verzeichnis in einem Root. Der Aufrufer schreibt einen Pfad, und `run` bekommt ein `Dir`. `label` ist das Wort für das Verzeichnis in einer Meldung, wie bei `inFile`. `walk` nennt jeden Eintrag darunter, dessen Name auf das Suffix endet, in sortierter Reihenfolge: Es betritt jedes Verzeichnis und nennt alles andere, auch einen Link oder eine Spezialdatei, und betritt keinen Link. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` am Feld des Verzeichnisses abgelehnt, und seine Meldung nennt den Eintrag bei seinem Pfad; ein Fehler des Systems an einem Verzeichnis darunter steht ebenfalls dort; `text` hört an der Grenze auf, die du angibst.
 
 ```ts
 const gomod = root('module', marker('go.mod'), { description: 'holds the Go module to check' });
@@ -1251,7 +1251,7 @@ async function findAll(directory: Dir, only: readonly string[]) {
 }
 ```
 
-`lint` und `RULES` kommen aus `rules.ts`, deinem eigenen Modul. `RULES` ist die Liste der Regelnamen, `as const`, und `lint` baut jeden Fund, mit einer id, die aus Regel, Datei und Zeile gehasht ist. Eine zu große Datei oder ein Eintrag, der keine reguläre Datei ist, etwa ein Link, lässt `file.text` die eigene Ablehnung von adx werfen, die die Datei schon nennt. Ein `--dir`, das das Modul verlässt oder kein Ordner ist, der nur über Ordner erreicht wird, wird vor `run` abgelehnt. Du fängst keins von beiden.
+`lint` und `RULES` kommen aus `rules.ts`, deinem eigenen Modul. `RULES` ist die Liste der Regelnamen, `as const`, und `lint` baut jeden Fund, mit einer id, die aus Regel, Datei und Zeile gehasht ist. Eine zu große Datei oder ein Eintrag, der keine reguläre Datei ist, etwa ein Link, lässt `file.text` die eigene Ablehnung von adx werfen, die die Datei schon nennt. Ein `--dir`, das das Modul verlässt oder kein Verzeichnis ist, das nur über Verzeichnisse erreicht wird, wird vor `run` abgelehnt. Du fängst keins von beiden.
 
 Die Liste, mit einer Regel über zwei Felder in `check` und einem eigenen Schritt in `next`:
 
@@ -1278,7 +1278,7 @@ const findings = list({
 });
 ```
 
-Die eigenen Schritte einer Liste kommen nach denen, die adx ableitet: der folgenden Seite und dem Aufruf für einen Eintrag. Ohne Fund folgt nichts, also nennt die Liste keinen eigenen Schritt.
+Die eigenen Schritte einer Liste kommen nach denen, die adx ableitet: der folgenden Seite und dem Detailbefehl. Ohne Fund folgt nichts, also nennt die Liste keinen eigenen Schritt.
 
 Der Befehl `finding` zeigt einen Fund ganz, wie `language` in `hello`. Seine `id` nimmt einen Schlüssel der Prüfung:
 
@@ -1310,7 +1310,7 @@ lintkit finding --dir internal/billing
 fix the findings, then check again
 ```
 
-Alle 47 passen auf die Standardseite von 50, also gibt es keinen Schritt zu einer folgenden Seite. Der Schritt für einen Eintrag braucht noch die id, und er trägt `--dir`, weil `finding` ein Feld mit demselben Namen hat. Der Ordner kommt als `internal/billing` zurück: adx bereinigt jeden Pfad und zeigt ihn relativ zum Root. `./internal/billing` und `internal/billing` sind also überall derselbe Wert.
+Alle 47 passen auf die Standardseite von 50, also gibt es keinen Schritt zu einer folgenden Seite. Der Schritt zum Detailbefehl braucht noch die id, und er trägt `--dir`, weil `finding` ein Feld mit demselben Namen hat. Das Verzeichnis kommt als `internal/billing` zurück: adx bereinigt jeden Pfad und zeigt ihn relativ zum Root. `./internal/billing` und `internal/billing` sind also überall derselbe Wert.
 
 **Ein Fund ganz**, mit seinen Quellzeilen:
 
@@ -1328,11 +1328,11 @@ $ lintkit check --dir ../secrets/key.go | jq -c '.issues[0] | {code, path}'
 {"code":"PATH_OUTSIDE","path":"dir"}
 ```
 
-Aus einem Ordner ohne `go.mod` darüber wird jeder Aufruf mit `ROOT_NOT_FOUND` abgelehnt, Art `ask`.
+Aus einem Verzeichnis ohne `go.mod` darüber wird jeder Aufruf mit `ROOT_NOT_FOUND` abgelehnt, Aktion `ask`.
 
 ### Dateien, die der Aufruf nennt
 
-`notes` hält Markdown-Notizen in einem Ordner. Sein Root hat einen eigenen Ort, `~/notes`. Hier nennt der Aufrufer die Datei. Darum kommen zwei weitere Pfad-Schemas dazu: `outFile(root, { label })` für eine Datei zum Schreiben und `inFile(root, { label })` für eine Datei zum Lesen, die existieren muss. `label` ist das Wort für die Datei in einer Meldung, wie bei `home.file`; das Feld kennt adx, darum fragt es nicht nach `at`. Ein Pfadfeld ohne `label` kompiliert nicht und ist beim Start ein `DECLARATION`-Fehler.
+`notes` hält Markdown-Notizen in einem Verzeichnis. Sein Root hat einen eigenen Ort, `~/notes`. Hier nennt der Aufrufer die Datei. Darum kommen zwei weitere Pfad-Schemas dazu: `outFile(root, { label })` für eine Datei zum Schreiben und `inFile(root, { label })` für eine Datei zum Lesen, die existieren muss. `label` ist das Wort für die Datei in einer Meldung, wie bei `home.file`; das Feld kennt adx, darum fragt es nicht nach `at`. Ein Pfadfeld ohne `label` kompiliert nicht und ist beim Start ein `DECLARATION`-Fehler.
 
 ```ts
 const home = root('home', envDir('NOTES_HOME', '~/notes'), { description: 'holds the notes' });
@@ -1360,9 +1360,9 @@ const add = effect({
 });
 ```
 
-`render` ist deine eigene Funktion: Sie antwortet mit dem Markdown-Text einer Notiz. Bevor dein Plan läuft, prüft adx das Ziel: Der Pfad bleibt im Root, und kein Ordner steht dort, wo die Datei hinkommt. Fehlende Elternordner werden mit der Datei angelegt.
+`render` ist deine eigene Funktion: Sie antwortet mit dem Markdown-Text einer Notiz. Bevor dein Plan läuft, prüft adx das Ziel: Der Pfad bleibt im Root, und kein Verzeichnis steht dort, wo die Datei hinkommt. Fehlende Elternverzeichnisse werden mit der Datei angelegt.
 
-Ein zweites `notes add` auf dieselbe Datei wird mit `ALREADY_EXISTS` abgelehnt, wie in `hello`. Das Problem steht an dem Feld, das die Datei genannt hat. Sein `path` ist also `file`, und seine Meldung nennt das Wort: "The note ideas/q3.md exists and holds other bytes". Ein Lesen der Datei im Handler steht ebenfalls dort. Ein Pfad, der den Ordner verlässt, etwa `--file ../.ssh/config`, wird mit `PATH_OUTSIDE` abgelehnt. Ein absoluter Pfad wird genommen, wenn er in den Ordner führt, etwa `--file ~/notes/ideas/q3.md`, und adx nennt ihn relativ zum Ordner, `ideas/q3.md`, wie jeden anderen Pfad: im `path` der Datei, in jeder Meldung und in der Antwort. Dem Weg in den Ordner wird Link für Link gefolgt, höchstens 32 Links, wie macOS folgt (`SYMLOOP_MAX` von POSIX), also liegt auch ein Link, der hinausführt, außerhalb; sobald der Weg im Ordner ist, wird keinem Link mehr gefolgt, wie bei einem relativen Pfad. Ein Schreiben folgt keinem Link an seinem Ende, wo der Link auch steht: Ein Pfad, dessen letzter Teil ein Link außerhalb des Ordners ist, würde an diesem Link schreiben, also ist er `PATH_OUTSIDE`, auch mit `--replace`. Ein Link, der schon am Ziel steht, zählt als Datei, die es gibt, wohin er auch führt: `ALREADY_EXISTS` ohne `--replace`, und mit `--replace` ersetzt der Schreibvorgang den Link selbst. adx schreibt nie durch einen Link hindurch.
+Ein zweites `notes add` auf dieselbe Datei wird mit `ALREADY_EXISTS` abgelehnt, wie in `hello`. Das Problem steht an dem Feld, das die Datei genannt hat. Sein `path` ist also `file`, und seine Meldung nennt das Label: "The note ideas/q3.md exists and holds other bytes". Ein Lesen der Datei im Handler steht ebenfalls dort. Ein Pfad, der das Verzeichnis verlässt, etwa `--file ../.ssh/config`, wird mit `PATH_OUTSIDE` abgelehnt. Ein absoluter Pfad wird genommen, wenn er in das Verzeichnis führt, etwa `--file ~/notes/ideas/q3.md`, und adx nennt ihn relativ zum Verzeichnis, `ideas/q3.md`, wie jeden anderen Pfad: im `path` der Datei, in jeder Meldung und in der Antwort. Dem Weg in das Verzeichnis wird Link für Link gefolgt, höchstens 32 Links, wie macOS folgt (`SYMLOOP_MAX` von POSIX), also liegt auch ein Link, der hinausführt, außerhalb; sobald der Weg im Verzeichnis ist, wird keinem Link mehr gefolgt, wie bei einem relativen Pfad. Ein Schreiben folgt keinem Link an seinem Ende, wo der Link auch steht: Ein Pfad, dessen letzter Teil ein Link außerhalb des Verzeichnisses ist, würde an diesem Link schreiben, also ist er `PATH_OUTSIDE`, auch mit `--replace`. Ein Link, der schon am Ziel steht, zählt als Datei, die es gibt, wohin er auch führt: `ALREADY_EXISTS` ohne `--replace`, und mit `--replace` ersetzt der Schreibvorgang den Link selbst. adx schreibt nie durch einen Link hindurch.
 
 `notes append` ist dazu da, eine Datei zu ändern, also nutzt es `files.update`:
 
@@ -1386,7 +1386,7 @@ $ notes append --file ideas/q3.md --text='- ship gift cards' --dry-run | jq -c '
 
 `outFile`, `inFile` und `home.file(...)` antworten mit einem Typ, `File`. So lässt sich jeder Datei-Handle mit einer Grenze lesen und vormerken.
 
-**Eine Datei, die die Person irgendwo nennt.** `notes take` speichert eine Markdown-Datei, die die Person nennt, wo sie auch unter dem Home-Ordner liegt. Ein zweiter Root hält solche Dateien, und `readOnly: true` sagt, dass notes sie nur liest. Ein dritter, `here`, ist das Arbeitsverzeichnis, so nimmt ein Feld einen Pfad von dort, wie die Shell ihn liest:
+**Eine Datei, die die Person irgendwo nennt.** `notes take` speichert eine Markdown-Datei, die die Person nennt, wo sie auch unter dem Home-Verzeichnis liegt. Ein zweiter Root hält solche Dateien, und `readOnly: true` sagt, dass notes sie nur liest. Ein dritter, `here`, ist das Arbeitsverzeichnis, so nimmt ein Feld einen Pfad von dort, wie die Shell ihn liest:
 
 ```ts
 const here = root('here', cwd, {
@@ -1413,7 +1413,7 @@ const take = effect({
 });
 ```
 
-Ein relativer Pfad zählt ab dem ersten Root, `here`: `notes take --from q3.md` in `~/Downloads` nimmt diese Datei, und der Handler bekommt sie als `q3.md`, relativ zu `here`. Die Shell macht aus `~/Downloads/q3.md` einen absoluten Pfad, der zum ersten Root gehört, in den sein Weg führt: `here` in `~/Downloads`, `files` überall sonst, wo der Handler ihn als `Downloads/q3.md` bekommt. Ein `..`, das aus dem Arbeitsverzeichnis führt, ist `PATH_OUTSIDE`, außer es führt in `files`. Ein Pfad in keinem der Roots, etwa `/etc/hosts`, ist `PATH_OUTSIDE`, benannt, wie er getippt wurde; die Person verschiebt `files` mit `--files` oder `NOTES_FILES`. Ein Schritt nennt eine solche Datei ab `/`, so gilt er in jedem Ordner. Im Test-Kit ist `here` das Arbeitsverzeichnis, das das Kit anlegt, also landet ein Seed von `here` dort, und das Beispiel besteht `conformance` und `adxcheck`:
+Ein relativer Pfad zählt ab dem ersten Root, `here`: `notes take --from q3.md` in `~/Downloads` nimmt diese Datei, und der Handler bekommt sie als `q3.md`, relativ zu `here`. Die Shell macht aus `~/Downloads/q3.md` einen absoluten Pfad, der zum ersten Root gehört, in den sein Weg führt: `here` in `~/Downloads`, `files` überall sonst, wo der Handler ihn als `Downloads/q3.md` bekommt. Ein `..`, das aus dem Arbeitsverzeichnis führt, ist `PATH_OUTSIDE`, außer es führt in `files`. Ein Pfad in keinem der Roots, etwa `/etc/hosts`, ist `PATH_OUTSIDE`, benannt, wie er getippt wurde; die Person verschiebt `files` mit `--files` oder `NOTES_FILES`. Ein Schritt nennt eine solche Datei ab `/`, so gilt er in jedem Verzeichnis. Im Test-Kit ist `here` das Arbeitsverzeichnis, das das Kit anlegt, also landet ein Seed von `here` dort, und das Beispiel besteht `conformance` und `adxcheck`:
 
 ```console
 $ notes take --from ~/Downloads/q3.md --file ideas/q3.md | jq -c '.result | {file, replaces}'
@@ -1422,9 +1422,9 @@ $ notes take --from /etc/hosts --file ideas/hosts.md | jq -c '.issues[0] | {code
 {"code":"PATH_OUTSIDE","path":"from"}
 ```
 
-adx merkt in einen Root, der nur liest, auf keinem Weg ein Schreiben vor: Ein `files.write` oder `files.update` einer seiner Dateien ist ein `DECLARATION`-Fehler des Tools, und ein `outFile` von ihm ist ein `DECLARATION`-Fehler beim Start. Ein Pfad, den der Aufrufer gewählt hat und den das System verweigert, wegen eines fehlenden Rechts, eines fehlenden Ordners oder eines Orts, der nur gelesen werden kann, ist `PATH_REFUSED`, Art `fix`: Ein anderer Pfad kann helfen. Seine Meldung nennt den Pfad relativ zu seinem Root, etwa "open of Downloads/q3.md failed with EACCES".
+adx merkt in einen Root, der nur liest, auf keinem Weg ein Schreiben vor: Ein `files.write` oder `files.update` einer seiner Dateien ist ein `DECLARATION`-Fehler des Tools, und ein `outFile` von ihm ist ein `DECLARATION`-Fehler beim Start. Ein Pfad, den der Aufrufer gewählt hat und den das System verweigert, wegen eines fehlenden Rechts, eines fehlenden Verzeichnisses oder eines Orts, der nur gelesen werden kann, ist `PATH_REFUSED`, Aktion `fix`: Ein anderer Pfad kann helfen. Seine Meldung nennt den Pfad relativ zu seinem Root, etwa "open of Downloads/q3.md failed with EACCES".
 
-**Ein Ordner, den das Tool mitbringt.** Ein Root kann an einem festen absoluten Pfad liegen, etwa die Vorlagen, die ein Paket neben seinem Code mitbringt:
+**Ein Verzeichnis, das das Tool mitbringt.** Ein Root kann an einem festen absoluten Pfad liegen, etwa die Vorlagen, die ein Paket neben seinem Code mitbringt:
 
 ```ts
 const assets = root('assets', join(import.meta.dirname, '../assets'), {
@@ -1433,9 +1433,9 @@ const assets = root('assets', join(import.meta.dirname, '../assets'), {
 });
 ```
 
-Ein solcher Root liest nur: Ohne `readOnly: true` kompiliert er nicht, und ein Pfad, der nicht absolut ist, ist beim Start ein `DECLARATION`-Fehler. Kein Aufruf verschiebt ihn, also nimmt er keine Option, und `schema` zeigt sein `description` und keinen Ort, da sein Ordner dort liegt, wo das Tool installiert ist. Ein Ordner, den es nicht gibt, ist bei seiner ersten Nutzung `ROOT_NOT_FOUND` am Root. Seine Dateien gehören dem Tool, also ist eine Ablehnung einer Datei, die das Tool nennt, über `assets.file` oder `assets.list`, und des Ordners selbst von der Art `bug`: Die Installation ist kaputt, und kein Aufruf kann sie reparieren. Ein fehlender Ordner dort wird abgelehnt, nie eine leere Liste. Ein Pfadfeld über einem solchen Root behält seine Arten, da der Aufrufer den Pfad getippt hat. Das Testkit liest den echten Ordner; ein Seed für ihn wird mit `INVALID_INPUT` abgelehnt, da das Testkit in keinen echten Ordner schreibt.
+Ein solcher Root liest nur: Ohne `readOnly: true` kompiliert er nicht, und ein Pfad, der nicht absolut ist, ist beim Start ein `DECLARATION`-Fehler. Kein Aufruf verschiebt ihn, also nimmt er keine Option, und `schema` zeigt seine `description` und keinen Ort, da sein Verzeichnis dort liegt, wo das Tool installiert ist. Ein Verzeichnis, das es nicht gibt, ist bei seiner ersten Nutzung `ROOT_NOT_FOUND` am Root. Seine Dateien gehören dem Tool, also ist eine Ablehnung einer Datei, die das Tool nennt, über `assets.file` oder `assets.list`, und des Verzeichnisses selbst von der Aktion `bug`: Die Installation ist kaputt, und kein Aufruf kann sie reparieren. Ein fehlendes Verzeichnis dort wird abgelehnt, nie eine leere Liste. Ein Pfadfeld über einem solchen Root behält seine Aktionen, da der Aufrufer den Pfad getippt hat. Das Testkit liest das echte Verzeichnis; ein Seed dafür wird mit `INVALID_INPUT` abgelehnt, da das Testkit in kein echtes Verzeichnis schreibt.
 
-**Mehrere Dateien.** Jede Datei, die in einem `plan` vorgemerkt ist, wird mit den anderen geschrieben, alle oder keine. Der Befehl `add-indexed` speichert die Notiz und führt einen Index, eine eigene Datei des Tools. Kein Feld nennt den Index, darum ist sein `at` der Root, `{ at: home, label: 'index' }`: Eine Ablehnung steht an `home`, wie ein Problem an einem Root, mit dem Ordner am Ende ihrer Meldung. Die erste Notiz legt den Index an, und die späteren aktualisieren ihn, weil `update` nie eine Datei anlegt. `indexWith` ist deine eigene Funktion: Sie antwortet mit dem Indextext samt der Zeile der Notiz.
+**Mehrere Dateien.** Jede Datei, die in einem `plan` vorgemerkt ist, wird mit den anderen geschrieben, alle oder keine. Der Befehl `add-indexed` speichert die Notiz und führt einen Index, eine eigene Datei des Tools. Kein Feld nennt den Index, darum ist sein `at` der Root, `{ at: home, label: 'index' }`: Eine Ablehnung steht an `home`, wie ein Problem an einem Root, mit dem Verzeichnis am Ende ihrer Meldung. Die erste Notiz legt den Index an, und die späteren aktualisieren ihn, weil `update` nie eine Datei anlegt. `indexWith` ist deine eigene Funktion: Sie antwortet mit dem Indextext samt der Zeile der Notiz.
 
 ```ts
 plan: async (note, { files }) => {
@@ -1471,11 +1471,11 @@ $ notes add --file ideas/q5.md --title Q5 --text='- tbd' | jq -c '.action, .stat
 "SYSTEM_REFUSED"
 ```
 
-Die Art ist `ask`: Eine volle Platte behebt die Person, der Agent versucht es nicht erneut. Ein fehlendes Recht an der Datei, die der Aufrufer genannt hat, ist `PATH_REFUSED`, Art `fix`, wie oben.
+Die Aktion ist `ask`: Eine volle Platte behebt die Person, der Agent versucht es nicht erneut. Ein fehlendes Recht an der Datei, die der Aufrufer genannt hat, ist `PATH_REFUSED`, Aktion `fix`, wie oben.
 
 ### Ein Programm ausführen
 
-Manche Arbeit gehört einem anderen Programm: Ein PDF setzt LibreOffice, nicht dein Tool. Ein Tool, das ein Programm selbst startet, braucht einen temporären Ordner, ein Zeitlimit, ein Aufräumen und einen Weg, ohne das Programm zu testen. adx übernimmt alle vier. Du deklarierst das Programm einmal, wie du einen Remote deklarierst, und führst es dort aus, wo du seine Datei brauchst.
+Manche Arbeit gehört einem anderen Programm: Ein PDF setzt LibreOffice, nicht dein Tool. Ein Tool, das ein Programm selbst startet, braucht ein temporäres Verzeichnis, ein Zeitlimit, ein Aufräumen und einen Weg, ohne das Programm zu testen. adx übernimmt alle vier. Du deklarierst das Programm einmal, wie du einen Remote deklarierst, und führst es dort aus, wo du seine Datei brauchst.
 
 Das Beispiel ist `docs`, ein Tool mit einem Befehl, der das PDF einer Word-Datei schreibt. Zuerst das Programm, neben einem Root für die Schriften, die das Tool mitliefert:
 
@@ -1492,9 +1492,9 @@ export const soffice = program('soffice', {
 Jeder Teil ist Pflicht.
 
 - `'soffice'` ist der Schlüssel: `schema` und eine Meldung an dich nennen das Programm so. `label` ist das Wort in einem Satz an den Aufrufer, etwa "LibreOffice ended with exit code 1".
-- `paths` sind die Orte, an denen adx nachsieht, der Reihe nach. Jeder ist absolut. Der erste, an dem eine Datei liegt, die das System ausführen kann, ist das Programm. adx sieht nirgends sonst nach, auch nicht in `PATH`. Eine Datei namens `soffice` in einem Ordner, den der Aufrufer bestimmt, läuft also nie.
+- `paths` sind die Orte, an denen adx nachsieht, der Reihe nach. Jeder ist absolut. Der erste, an dem eine Datei liegt, die das System ausführen kann, ist das Programm. adx sieht nirgends sonst nach, auch nicht in `PATH`. Eine Datei namens `soffice` in einem Verzeichnis, das der Aufrufer bestimmt, läuft also nie.
 - `timeout` ist der längste Lauf, in Millisekunden. Danach hält adx das Programm an, mit jedem Kind in seiner Prozessgruppe, und der Lauf endet dann, was immer ein Kind tut. `bytes` ist die größte Datei, die adx zurückliest.
-- `codes` hält `missing`, `failed` und `timeout`, drei Codes von dir, mit `code()` gemacht. adx meldet `missing`, wenn das Programm an keinem seiner Pfade liegt, `failed`, wenn es mit einem Fehler endet, keine Datei hinterlässt oder eine größere als `bytes`, und `timeout`, wenn adx es anhält. Du schreibst die Art und den Hinweis; adx schreibt die Meldung.
+- `codes` hält `missing`, `failed` und `timeout`, drei Codes von dir, mit `code()` gemacht. adx meldet `missing`, wenn das Programm an keinem seiner Pfade liegt, `failed`, wenn es mit einem Fehler endet, keine Datei hinterlässt oder eine größere als `bytes`, und `timeout`, wenn adx es anhält. Du schreibst die Aktion und den Hinweis; adx schreibt die Meldung.
 
 ```ts
 const notInstalled = code(
@@ -1543,15 +1543,15 @@ const converted = await soffice.run({
 return files.write(out, converted);
 ```
 
-adx legt einen frischen Ordner an, schreibt `inputs` hinein, startet das Programm dort, liest `output` zurück und entfernt den Ordner. Jeder Teil ist Pflicht: Ein Lauf ohne Dateien schreibt `inputs: {}`, eine geschlossene Umgebung `env: {}`.
+adx legt ein frisches Verzeichnis an, schreibt `inputs` hinein, startet das Programm dort, liest `output` zurück und entfernt das Verzeichnis. Jeder Teil ist Pflicht: Ein Lauf ohne Dateien schreibt `inputs: {}`, eine geschlossene Umgebung `env: {}`.
 
 - `at` ist das Feld des Aufrufs, zu dem der Lauf gehört. Jede Ablehnung des Laufs steht dort. Es ist ein oberstes Feld des Befehls, sonst `DECLARATION`.
-- `inputs` enthält, was das Programm in seinem Ordner findet, nach seinem Ort dort. Bytes werden geschrieben. Ein Ordner wird verlinkt, nicht kopiert: `assets.dir('fonts')` ist ein Ordner eines Roots, `soffice.dir('../Resources/fonts')` ein Ordner neben dem Programm, relativ zu dem Ordner, in dem seine Datei wirklich liegt.
-- `output` ist die eine Datei, die adx zurückliest, bis zu `bytes`. Sie muss eine normale Datei im Ordner sein. Ein Link an ihrer Stelle zählt als keine Datei.
+- `inputs` enthält, was das Programm in seinem Verzeichnis findet, nach seinem Ort dort. Bytes werden geschrieben. Ein Verzeichnis wird verlinkt, nicht kopiert: `assets.dir('fonts')` ist ein Verzeichnis eines Roots, `soffice.dir('../Resources/fonts')` ein Verzeichnis neben dem Programm, relativ zu dem Verzeichnis, in dem seine Datei wirklich liegt.
+- `output` ist die eine Datei, die adx zurückliest, bis zu `bytes`. Sie muss eine normale Datei im Verzeichnis sein. Ein Link an ihrer Stelle zählt als keine Datei.
 - `env` enthält die einzigen Variablen, die das Programm bekommt. Es sieht keine Variable der Person, auch nicht `PATH`: Ein Programm, das eine braucht, bekommt sie hier, als fester Text.
 - `args` sind die Argumente. Jedes ist ein Text oder eine Liste von Teilen, die adx zusammenfügt.
 
-**Der Ordner eines Laufs.** Ein Handler bekommt keinen Pfad, wie überall in adx. Die meisten Programme brauchen keinen: Sie laufen im Ordner, und `cv.docx` ist ein relativer Name. LibreOffice ist die Ausnahme: Es nimmt den Ordner seines Profils nur als absolute Adresse. Also schreibt adx den Ordner selbst in das Argument. `runDir('profile')` steht für den Ort `profile` im Ordner des Laufs, `runDir()` für den Ordner. Der Wert enthält nichts, was du lesen kannst: Er ist ein leeres, eingefrorenes Objekt, und adx baut den Pfad erst, wenn es das Programm startet. Der Pfad liest sich gleich als reiner Text, in einer URL und in einem XML-Text, denn adx legt den Ordner nur an einem Pfad aus Buchstaben, Ziffern, `.`, `_`, `~`, `-` und `/` an. `'file://'` davor ist also eine gültige Adresse, und es gibt nichts zu maskieren. Ein Temp-Ordner mit einem anderen Zeichen im Pfad lehnt den Lauf mit `SYSTEM_REFUSED` ab, Art `ask`, und nennt `TMPDIR`.
+**Das Verzeichnis eines Laufs.** Ein Handler bekommt keinen Pfad, wie überall in adx. Die meisten Programme brauchen keinen: Sie laufen im Verzeichnis, und `cv.docx` ist ein relativer Name. LibreOffice ist die Ausnahme: Es nimmt das Verzeichnis seines Profils nur als absolute Adresse. Also schreibt adx das Verzeichnis selbst in das Argument. `runDir('profile')` steht für den Ort `profile` im Verzeichnis des Laufs, `runDir()` für das Verzeichnis. Der Wert enthält nichts, was du lesen kannst: Er ist ein leeres, eingefrorenes Objekt, und adx baut den Pfad erst, wenn es das Programm startet. Der Pfad liest sich gleich als reiner Text, in einer URL und in einem XML-Text, denn adx legt das Verzeichnis nur an einem Pfad aus Buchstaben, Ziffern, `.`, `_`, `~`, `-` und `/` an. `'file://'` davor ist also eine gültige Adresse, und es gibt nichts zu maskieren. Ein Temp-Verzeichnis mit einem anderen Zeichen im Pfad lehnt den Lauf mit `SYSTEM_REFUSED` ab, Aktion `ask`, und nennt `TMPDIR`.
 
 Ein Wert von `env` nimmt dieselben Teile. Gib einen Ort als Teil an, nie als Text: `FONTCONFIG_PATH: [runDir()]`, nicht `FONTCONFIG_PATH: '.'`. adx streicht jeden Text aus `env` aus einer Meldung, wie es ein Token streicht, und ein Text so kurz wie `.` würde jeden Punkt in dem streichen, was das Programm gesagt hat.
 
@@ -1562,16 +1562,16 @@ Ein Ort ist ein relativer Pfad aus Namen. `output`, jeder Schlüssel von `inputs
 runDir('../profile');
 ```
 
-**Was ein Lauf verlinken darf.** Einen Ordner eines Roots, der nur liest, oder einen Ordner neben dem Programm. Ein Ordner eines Roots, der Schreiben annimmt, kompiliert in `inputs` nicht. So kann ein Lauf die Daten deines Tools nicht an adx vorbei ändern:
+**Was ein Lauf verlinken darf.** Ein Verzeichnis eines Roots, der nur liest, oder ein Verzeichnis neben dem Programm. Ein Verzeichnis eines Roots, der Schreiben annimmt, kompiliert in `inputs` nicht. So kann ein Lauf die Daten deines Tools nicht an adx vorbei ändern:
 
 ```ts
 // @ts-expect-error a run links in no directory of a root that takes writes
 void soffice.run({ at: 'docx', args: [], inputs: { f: home.dir('x') }, output: 'cv.pdf', env: {} });
 ```
 
-Das ist kein Schloss. adx kann ein Programm nicht einsperren: Ein Programm kann durch einen Link schreiben und überall sonst, wo der Benutzer schreiben darf. `run` ist für ein Programm, das außerhalb seines Ordners nichts hinterlässt. Darum startet es auch in einem Probelauf, hier in `plan`, und der Probelauf antwortet mit den Bytes, die der echte Lauf schreibt.
+Das ist kein Schloss. adx kann ein Programm nicht einsperren: Ein Programm kann durch einen Link schreiben und überall sonst, wo der Benutzer schreiben darf. `run` ist für ein Programm, das außerhalb seines Verzeichnisses nichts hinterlässt. Darum startet es auch in einem Probelauf, hier in `plan`, und der Probelauf antwortet mit den Bytes, die der echte Lauf schreibt.
 
-**Wenn ein Lauf scheitert.** adx baut die Meldung aus festen Teilen und zitiert dann, was das Programm geschrieben hat: zuerst seine Fehlerausgabe, die letzten 20 Zeilen, höchstens 2.000 Zeichen. Ein Pfad im Ordner des Laufs steht dort als sein Dateiname.
+**Wenn ein Lauf scheitert.** adx baut die Meldung aus festen Teilen und zitiert dann, was das Programm geschrieben hat: zuerst sein stderr, die letzten 20 Zeilen, höchstens 2.000 Zeichen. Ein Pfad im Verzeichnis des Laufs steht dort als sein Dateiname.
 
 ```console
 $ docs pdf --docx cv.docx --out cv.pdf | jq '.action, .issues[0]'
@@ -1596,7 +1596,7 @@ $ docs pdf --docx cv.docx --out cv.pdf | jq '.action, .issues[0]'
 
 Ein Schritt von adx, den das System verweigert, etwa eine Datei von `inputs` auf einer vollen Platte, ist `SYSTEM_REFUSED` am Feld. Das Programm wird bei jedem Lauf gesucht, nicht beim Start des Tools. Ein Tool, dessen Programm fehlt, führt jeden anderen Befehl trotzdem aus.
 
-**Der Ordner verschwindet auf jedem Weg hinaus.** adx entfernt ihn nach dem Lauf, nach einem gescheiterten Lauf, nach einem Zeitlimit und nach einem Fehler dazwischen, welche Rechte das Programm den Ordnern darin auch gegeben hat. Solange ein Lauf läuft, hört adx auf eine Unterbrechung (SIGINT, SIGTERM, SIGHUP): Es beendet das Programm und entfernt den Ordner. Der Listener von adx läuft vor jedem Listener deines Tools, auch vor einem, den dein Tool während eines Laufs hinzufügt oder nach vorn stellt. Ein Tool ohne eigenen Listener für dieses Signal bekommt das Signal erneut, sodass es endet wie ohne adx. Ein Tool, das selbst darauf hört, hört es einmal und läuft weiter, und sein nächster Lauf wird überwacht wie der erste. [Bekannte Grenzen](#8-bekannte-grenzen) nennt, was ein hartes Beenden hinterlässt.
+**Das Verzeichnis verschwindet auf jedem Weg hinaus.** adx entfernt es nach dem Lauf, nach einem gescheiterten Lauf, nach einem Zeitlimit und nach einem Fehler dazwischen, welche Rechte das Programm den Verzeichnissen darin auch gegeben hat. Solange ein Lauf läuft, hört adx auf eine Unterbrechung (SIGINT, SIGTERM, SIGHUP): Es beendet das Programm und entfernt das Verzeichnis. Der Listener von adx läuft vor jedem Listener deines Tools, auch vor einem, den dein Tool während eines Laufs hinzufügt oder nach vorn stellt. Ein Tool ohne eigenen Listener für dieses Signal bekommt das Signal erneut, sodass es endet wie ohne adx. Ein Tool, das selbst darauf hört, hört es einmal und läuft weiter, und sein nächster Lauf wird überwacht wie der erste. [Bekannte Grenzen](#8-bekannte-grenzen) nennt, was ein hartes Beenden hinterlässt.
 
 ### Eine Eingabe mit Teilen
 
@@ -1737,9 +1737,9 @@ hello friends describe --name ada
 
 ### Gespeicherte Daten, die ihr Format ändern
 
-Ein Tool ändert sich, und mit ihm die Felder, die es speichert. `hello` 0.2 hat eine Sprache pro Freund gespeichert. `hello` 0.3 speichert mehrere. Der Ordner der Person enthält dann Dateien beider Formate.
+Ein Tool ändert sich, und mit ihm die Felder, die es speichert. `hello` 0.2 hat eine Sprache pro Freund gespeichert. `hello` 0.3 speichert mehrere. Das Verzeichnis der Person enthält dann Dateien beider Versionen der Daten.
 
-`stored` gibt einer Art gespeicherter Daten eine Formatnummer. `.migrate` deklariert ein älteres Format und den Schritt zum nächsten:
+`stored` gibt einer Art gespeicherter Daten eine Version. `.migrate` deklariert eine ältere Version und den Schritt zur nächsten:
 
 ```ts
 const FriendV1 = z.object({ name: id(), lang: z.string() });
@@ -1771,10 +1771,10 @@ plan: ({ name, lang }, { files }) =>
   }),
 ```
 
-- `Friend.stringify` schreibt `"version": 2` in den Text. `Friend.parse` und `file.json` lesen es zurück. Eine Datei ohne das Feld ist Format 1.
-- Ein Lesen wandelt eine ältere Datei nur im Speicher um. Der nächste echte Schreibvorgang legt das neue Format ab.
-- Eine Datei in einem neueren Format wird mit `NEWER_VERSION` abgelehnt, Art `ask`. So schreibt ein altes Tool nie eine Datei ohne die Felder zurück, die es nicht kennt.
-- Eine Datei, die ihr Schema nicht erfüllt, wird mit `STORED_INVALID` abgelehnt, Art `ask`. adx rät nie.
+- `Friend.stringify` schreibt `"version": 2` in den Text. `Friend.parse` und `file.json` lesen es zurück. Eine Datei ohne das Feld ist Version 1.
+- Ein Lesen wandelt eine ältere Datei nur im Speicher um. Der nächste echte Schreibvorgang legt die neue Version ab.
+- Eine Datei in einer neueren Version wird mit `NEWER_VERSION` abgelehnt, Aktion `ask`. So schreibt ein altes Tool nie eine Datei ohne die Felder zurück, die es nicht kennt.
+- Eine Datei, die ihr Schema nicht erfüllt, wird mit `STORED_INVALID` abgelehnt, Aktion `ask`. adx rät nie.
 
 ```console
 $ cat ~/.hello/friends/ada.json
@@ -1787,13 +1787,13 @@ $ cat ~/.hello/friends/ada.json
 {"version":2,"name":"ada","langs":["de","eo"]}
 ```
 
-Die Nummer zählt das Format einer Datenart, nicht die Version des Tools:
+Die Nummer zählt die Version einer Datenart, nicht das Release des Tools:
 
 - Du erhöhst sie von Hand, und nur, wenn sich die gespeicherten Felder ändern.
 - Sie sinkt nie und wird nie zweimal vergeben. Auch eine Beta, die die Felder ändert, nimmt die nächste Nummer.
 - Jede Datenart hat ihre eigene Nummer. Eine Änderung an einer Datenart `template` lässt die `friend`-Dateien unberührt.
 
-Gibt es mehrere ältere Formate, nenne sie vom neuesten abwärts. Jeder Schritt antwortet mit dem Format nach ihm:
+Gibt es mehrere ältere Versionen, nenne sie vom neuesten abwärts. Jeder Schritt antwortet mit der Version nach ihm:
 
 ```ts
 const Friend3 = stored('friend', 3, FriendV3)
@@ -1801,7 +1801,7 @@ const Friend3 = stored('friend', 3, FriendV3)
   .migrate(1, FriendV1, old => ({ name: old.name, langs: [old.lang] }));
 ```
 
-Das Testkit bewacht die Nummer. Bei seinem ersten Lauf schreibt es einen Fingerabdruck jedes gespeicherten Schemas, pro Formatnummer, in eine Datei neben der `package.json`. Checke diese Datei ein. Danach vergleicht das Testkit nur noch. Ändert sich ein Schema, aber nicht seine Nummer, schlägt der Test fehl:
+Das Testkit bewacht die Nummer. Bei seinem ersten Lauf schreibt es einen Fingerabdruck jedes gespeicherten Schemas, pro Version, in eine Datei neben der `package.json`. Checke diese Datei ein. Danach vergleicht das Testkit nur noch. Ändert sich ein Schema, aber nicht seine Nummer, schlägt der Test fehl:
 
 ```console
 ✖ hello keeps the agent rules > stored data
@@ -1878,9 +1878,9 @@ test('a busy server is a retry', async () => {
 });
 ```
 
-Ein Mock eines öffentlichen Remotes nennt in jeder Route die ganze Adresse, etwa `'GET https://jobs.example.com/1'`: ein Text antwortet als er selbst, Bytes als Bytes. `reply` nimmt als drittes Argument die Header seiner Antwort, so kann ein Mock weiterleiten: `reply(302, undefined, { location: '/2' })`. Es schreibt jeden Namen klein, wie das Netz, also leitet auch `Location` weiter. adx prüft die Adresse jedes Sprungs an ihrem Text; ein Hostname wird nur im echten Netz aufgelöst.
+Ein Mock eines öffentlichen Remotes nennt in jeder Route die ganze URL, etwa `'GET https://jobs.example.com/1'`: ein Text antwortet als er selbst, Bytes als Bytes. `reply` nimmt als drittes Argument die Header seiner Serverantwort, so kann ein Mock weiterleiten: `reply(302, undefined, { location: '/2' })`. Es schreibt jeden Namen klein, wie das Netz, also leitet auch `Location` weiter. adx prüft die URL jedes Sprungs an ihrem Text; ein Hostname wird nur im echten Netz aufgelöst.
 
-**Auch ein Programm hat einen Mock.** `mock(soffice, { 'cv.pdf': PDF })` nennt die Dateien, die das Programm hinterlässt, als Bytes nach ihrem Ort im Ordner des Laufs. adx spielt das Programm: Es legt den Ordner an, schreibt `inputs`, legt die Dateien anstelle des Starts hin und liest `output` zurück. Ein falsches `inputs` oder ein Mock, dem `output` fehlt, scheitert im Test also wie in echt. Eine Datei, die ein Mock hinterlässt, ist ein Ort wie ein Schlüssel von `inputs`: Ein Literal, das keinen nennt, kompiliert nicht, und keiner liegt unter einem anderen oder unter einem Schlüssel von `inputs`. Ein Ordner von `soffice.dir(...)` ist unter einem Mock ein leerer Ordner, denn der Mock steht für das ganze Programm, das dort, wo der Test läuft, nicht installiert sein muss. Die drei Arten, wie ein Lauf scheitert, sind ebenfalls Daten: `exit(1, 'text')`, ein Import neben `reply`, spielt einen Lauf, der mit diesem Code endete, einer ganzen Zahl von 0 bis 255, und das nach stderr schrieb; `'missing'` ein Programm an keinem seiner Pfade; `'timeout'` einen Lauf, den adx angehalten hat, ohne zu warten.
+**Auch ein Programm hat einen Mock.** `mock(soffice, { 'cv.pdf': PDF })` nennt die Dateien, die das Programm hinterlässt, als Bytes nach ihrem Ort im Verzeichnis des Laufs. adx spielt das Programm: Es legt das Verzeichnis an, schreibt `inputs`, legt die Dateien anstelle des Starts hin und liest `output` zurück. Ein falsches `inputs` oder ein Mock, dem `output` fehlt, scheitert im Test also wie in echt. Eine Datei, die ein Mock hinterlässt, ist ein Ort wie ein Schlüssel von `inputs`: Ein Literal, das keinen nennt, kompiliert nicht, und keiner liegt unter einem anderen oder unter einem Schlüssel von `inputs`. Ein Verzeichnis von `soffice.dir(...)` ist unter einem Mock ein leeres Verzeichnis, denn der Mock steht für das ganze Programm, das dort, wo der Test läuft, nicht installiert sein muss. Die drei Arten, wie ein Lauf scheitert, sind ebenfalls Daten: `exit(1, 'no such file')`, ein Import neben `reply`, spielt einen Lauf, der mit diesem Code endete, einer ganzen Zahl von 0 bis 255, und das nach stderr schrieb; `'missing'` ein Programm an keinem seiner Pfade; `'timeout'` einen Lauf, den adx angehalten hat, ohne zu warten.
 
 ```ts
 const PDF = new TextEncoder().encode('%PDF-1.7');
@@ -1926,7 +1926,7 @@ $ node --test
 ✔ a busy server is a retry (14ms)
 ```
 
-**`conformance` mit einem Tool** führt jede Prüfung im selben Prozess aus, jede in einem frischen Testordner. Es vergleicht den Ordner vor und nach jedem Aufruf. Ein Probelauf, der eine Datei geschrieben hat, schlägt also fehl. Der Mock sitzt hinter einem Rekorder. So sieht das Testkit, dass ein Probelauf von `ticket create` kein `POST` gesendet hat. Das Testkit beobachtet auch stdout. Eine vergessene Debug-Zeile lässt den Test fehlschlagen:
+**`conformance` mit einem Tool** führt jede Prüfung im selben Prozess aus, jede in einem frischen Testverzeichnis. Es vergleicht das Verzeichnis vor und nach jedem Aufruf. Ein Probelauf, der eine Datei geschrieben hat, schlägt also fehl. Der Mock sitzt hinter einem Rekorder. So sieht das Testkit, dass ein Probelauf von `ticket create` kein `POST` gesendet hat. Das Testkit beobachtet auch stdout. Eine vergessene Debug-Zeile lässt den Test fehlschlagen:
 
 ```console
 ✖ JSON when piped
@@ -1934,13 +1934,13 @@ $ node --test
   labels [ { name: 'bug', description: '' }, ... ]
 ```
 
-**`conformance` mit einer Kommandozeile** führt dieselben Prüfungen gegen das echte Programm aus, gestartet als Prozess in einem frischen Testordner für Home, Temp und Arbeitsverzeichnis. Es liest `tracker schema` und leitet jeden Aufruf daraus ab. So fängt es auch, was nur der Prozess tut, etwa ein Schreiben auf den Dateideskriptor von stdout, das adx nicht sieht. Es stellt die Mocks auf einem lokalen Port bereit und richtet `TRACKER_URL` darauf. Ein Build-Schritt ist vorher nicht nötig: Node führt `bin/tracker.ts` aus, wie es ist.
+**`conformance` mit einer Kommandozeile** führt dieselben Prüfungen gegen das echte Programm aus, gestartet als Prozess in einem frischen Testverzeichnis für Home, Temp und Arbeitsverzeichnis. Es liest `tracker schema` und leitet jeden Aufruf daraus ab. So fängt es auch, was nur der Prozess tut, etwa ein Schreiben auf den Dateideskriptor von stdout, das adx nicht sieht. Es stellt die Mocks auf einem lokalen Port bereit und richtet `TRACKER_URL` darauf. Ein Build-Schritt ist vorher nicht nötig: Node führt `bin/tracker.ts` aus, wie es ist.
 
 **Genannte Befehle.** Das Testkit zerlegt jeden Befehl, den das Tool nennt, in einem `next`-Schritt oder in einem Problem, mit `unbash` in Shell-Wörter. Dann prüft es, dass adx jeden Aufruf kennt: den Befehl, jede Option und jeden Wert. Ein Schritt ohne `requires` muss so laufen, wie er dasteht.
 
 **`invoke`** führt einen Befehl ohne argv und ohne stdout aus und antwortet mit demselben Objekt, das das Tool ausgibt. Es ist eine Methode des Befehls-Handles, also ist seine Eingabe typisiert: `tickets.invoke({ projekt: 'checkout-web' })` kompiliert nicht. Ein Befehl läuft als Teil seines Tools. Darum importiert die Testdatei auch das Tool. Nutze es für die Fälle, die nur du kennst, etwa einen überlasteten Server. Seine Optionen nehmen die Samples, dazu `dryRun` und `replace` für die zwei Optionen eines Effekts. Ein Befehl kennt die Roots seines Tools nicht als Typ, also kompiliert ein Name in seinem `seed`, der kein Root ist; die Antwort lehnt ihn ab.
 
-**Ein Tool mit einem Datenordner** nennt einen `seed`: einen Ordner pro Root, nach dem Namen des Roots, mit den Dateien, die das Tool dort vorfinden soll, etwa `{ home: 'tests/seed/home', files: 'tests/seed/files' }`. Das Testkit kopiert jeden in den Ordner seines Roots im Testordner jeder Prüfung; der Seed eines Roots aus einer Markierung oder `cwd` kommt in das Arbeitsverzeichnis, das das Kit anlegt. Ein Root ohne Seed beginnt leer. Ein Name, der kein Root des Tools ist, kompiliert in den Samples eines Tools nicht, außer wo [Bekannte Grenzen](#8-bekannte-grenzen) es sagt, und wird abgelehnt, bevor eine Prüfung läuft, auch für eine Befehlszeile. Ein Aufruf, der einen Root verschiebt, den das Testkit befüllt hat, über seine Variable oder seine Option, lehnt den Seed als `INVALID_INPUT` an `seed.<root>` ab: Das Testkit füllt keinen Ordner, den der Test nennt. Dieses Tool nennt auch einen `skill`, also nennen die Samples seine `SKILL.md` als `skillFile`:
+**Ein Tool mit einem Datenverzeichnis** nennt einen `seed`: ein Verzeichnis pro Root, nach dem Namen des Roots, mit den Dateien, die das Tool dort vorfinden soll, etwa `{ home: 'tests/seed/home', files: 'tests/seed/files' }`. Das Testkit kopiert jeden in das Verzeichnis seines Roots im Testverzeichnis jeder Prüfung; der Seed eines Roots aus einer Markierung oder `cwd` kommt in das Arbeitsverzeichnis, das das Kit anlegt. Ein Root ohne Seed beginnt leer. Ein Name, der kein Root des Tools ist, kompiliert in den Samples eines Tools nicht, außer wo [Bekannte Grenzen](#8-bekannte-grenzen) es sagt, und wird abgelehnt, bevor eine Prüfung läuft, auch für eine Befehlszeile. Ein Aufruf, der einen Root verschiebt, den das Testkit befüllt hat, über seine Variable oder seine Option, lehnt den Seed als `INVALID_INPUT` an `seed.<root>` ab: Das Testkit füllt kein Verzeichnis, das der Test nennt. Dieses Tool nennt auch einen `skill`, also nennen die Samples seine `SKILL.md` als `skillFile`:
 
 ```ts
 const samples = { seed: { home: 'tests/seed' }, skillFile: 'SKILL.md' }; // the seed holds the friend ada
@@ -1979,17 +1979,17 @@ test('the input can come through stdin', async () => {
 - Seine Optionen nehmen die Samples und die drei Dinge, die ein Aufruf aus seiner Umgebung bekommt.
 - `tty` sagt, ob stdout ein Terminal ist. `true` antwortet mit Text. Der Standard ist `false`, also JSON.
 - `stdin` ist der Text, den der Aufruf liest. Der Standard ist `null`: Nichts kommt über eine Pipe.
-- `cwd` ist das Arbeitsverzeichnis. Der Standard ist ein frischer Testordner.
+- `cwd` ist das Arbeitsverzeichnis. Der Standard ist ein frisches Testverzeichnis.
 - `programs` nennt die deklarierten Programme, die wirklich laufen. Jedes andere läuft nur als sein Mock.
-- Der Datenordner ist ein Testordner, in den der Seed seines Roots kopiert ist, wie in jeder Prüfung.
+- Das Datenverzeichnis ist ein Testverzeichnis, in das der Seed seines Roots kopiert ist, wie in jeder Prüfung.
 - `run` startet kein Programm, also kosten viele Aufrufe wenig. Es zeigt nicht, was nur der Prozess tut. `conformance` mit einer Kommandozeile bleibt der Test des echten Programms.
 
 Vier weitere Prüfungen laufen, wenn das Tool ihren Gegenstand hat:
 
 - **Der Skill.** Nennt das Tool einen `skill`, muss die `SKILL.md` existieren, die `samples.skillFile` nennt, und mit einem Frontmatter beginnen, das `name` und `description` hat.
-- **Gespeicherte Daten.** Jedes Schema einer `stored`-Datenart muss zum Fingerabdruck passen, der für seine Formatnummer eingecheckt ist.
+- **Gespeicherte Daten.** Jedes Schema einer `stored`-Datenart muss zum Fingerabdruck passen, der für seine Version eingecheckt ist.
 - **`--replace`.** Ein Effekt, der `--replace` listet und in keiner Prüfung ein `files.write` vormerkt, schlägt fehl, mit der Lösung: `replace: false` ergänzen.
-- **Große Antworten.** Ein `read`, das ohne `output` mit einer langen Liste oder einem großen Dokument antwortet, schlägt fehl. adx lehnt eine solche Antwort selbst als `DECLARATION`-Bug ab, nach denselben Grenzen.
+- **Große Ausgaben.** Ein `read`, das ohne `output` mit einer langen Liste oder einem großen Dokument antwortet, schlägt fehl. adx lehnt eine solche Antwort selbst als `DECLARATION`-Bug ab, nach denselben Grenzen.
 
 Dieselbe Prüfung läuft als Befehl, für CI oder für ein Tool, das jemand anderes auf adx gebaut hat:
 
@@ -2013,20 +2013,20 @@ Nothing passes silently  met
 Context discipline       not probed   no read without an output schema answered
 ```
 
-Er antwortet mit einer Zeile pro Agent-DX-Regel, in der Reihenfolge der README: als Text an einem Terminal, wie oben, und als JSON in der Pipe, wie ein Tool von adx antwortet. `report` berichtet nur und endet mit 0. `adxcheck run` lehnt stattdessen ab: Jede Regel, die eine Prüfung gebrochen hat, ist eine Ablehnung mit Exit 1, `RULE_NOT_MET`, ein Problem pro gebrochener Regel, dessen Meldung mit dem Aufruf beginnt, der es gezeigt hat. Der Befehl des Problems führt `adxcheck run` noch einmal aus, nie den Aufruf selbst, der das echte Tool ausführen würde. Sind alle geprüften Regeln erfüllt, antwortet `run` mit denselben Zeilen und endet mit 0. `adxcheck` allein oder mit `--help` sagt, was es nimmt.
+Er antwortet mit einer Zeile pro Agent-DX-Regel, in der Reihenfolge der README: als Text an einem Terminal, wie oben, und als JSON in der Pipe, wie ein Tool von adx antwortet. `report` berichtet nur und endet mit 0. `adxcheck run` lehnt stattdessen ab: Jede nicht erfüllte Regel ist eine Ablehnung mit Exit 1, `RULE_NOT_MET`, ein Problem pro nicht erfüllter Regel, dessen Meldung mit dem Aufruf beginnt, der es gezeigt hat. Der Befehl des Problems führt `adxcheck run` noch einmal aus, nie den Aufruf selbst, der das echte Tool ausführen würde. Sind alle geprüften Regeln erfüllt, antwortet `run` mit denselben Zeilen und endet mit 0. `adxcheck` allein oder mit `--help` sagt, was es nimmt.
 
 - `--env NAME=value`, einmal pro Variable: die Variablen des Programms. Es sieht keine andere Variable von dir.
-- `--seed ROOT=directory`, einmal pro Root: die Dateien, die der Ordner dieses Roots in jeder Prüfung hält, wie `seed` in den Samples. Ein Root, den das Programm nicht hat, wird abgelehnt, bevor eine Prüfung läuft.
+- `--seed ROOT=directory`, einmal pro Root: die Dateien, die das Verzeichnis dieses Roots in jeder Prüfung hält, wie `seed` in den Samples. Ein Root, den das Programm nicht hat, wird abgelehnt, bevor eine Prüfung läuft.
 - `--skill-file <path>`: die `SKILL.md` des Repositorys, wie `skillFile` in den Samples. Ohne sie lautet die Zeile eines Tools, das einen Skill nennt, "not probed", mit "pass --skill-file". adxcheck liest nie dein eigenes Home.
 - `--output text` oder `--output json`: erzwingt die Form, wie bei jedem Tool.
 - `--` steht vor der Befehlszeile des Tools.
 
-Eine Variable, die das Kit selbst setzt, etwa `HOME`, `TMPDIR` oder `ADX_MOCKS_ONLY`, kann nicht über `--env` kommen, und ein Seed muss ein Ordner sein; beides wird abgelehnt, bevor eine Prüfung läuft.
+Eine Variable, die das Kit selbst setzt, etwa `HOME`, `TMPDIR` oder `ADX_MOCKS_ONLY`, kann nicht über `--env` kommen, und ein Seed muss ein Verzeichnis sein; beides wird abgelehnt, bevor eine Prüfung läuft.
 
 Ein Mock ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfrage über eine Remote von adx erreicht dann keinen Server, und ein Aufruf, der eine stellt, lässt seine Regel "not probed", statt sie scheitern zu lassen.
 
 > [!WARNING]
-> Das Test-Kit schließt nur die Anfragen, die über eine Remote von adx gehen, und die Programme, die ein Tool deklariert. Unter dem Kit (`run`, `invoke`, `conformance`, `adxcheck`) geht eine solche Anfrage nur an einen Mock, den das Kit selbst gestartet hat; jede andere Adresse wird abgelehnt, auch die Maschine selbst, denn auch ein Tunnel zur Produktion liegt dort. Ein Handler, der selbst `fetch` aufruft, oder ein Programm, das nicht auf adx gebaut ist, erreicht das Netz, mit jedem Token, das du ihm gibst, und ein Handler, der ein Programm selbst startet, mit `node:child_process`, startet das echte.
+> Das Test-Kit schließt nur die Anfragen, die über eine Remote von adx gehen, und die Programme, die ein Tool deklariert. Unter dem Kit (`run`, `invoke`, `conformance`, `adxcheck`) geht eine solche Anfrage nur an einen Mock, den das Kit selbst gestartet hat; jede andere URL wird abgelehnt, auch die Maschine selbst, denn auch ein Tunnel zur Produktion liegt dort. Ein Handler, der selbst `fetch` aufruft, oder ein Programm, das nicht auf adx gebaut ist, erreicht das Netz, mit jedem Token, das du ihm gibst, und ein Handler, der ein Programm selbst startet, mit `node:child_process`, startet das echte.
 
 "Not probed" ist ehrlich: Die Blackbox ohne Mock-Server kann nicht sehen, ob ein Probelauf sendet, und ein Code, den keine Prüfung ausgelöst hat, kann nicht beweisen, dass sein Hinweis läuft. Löse solche Codes in einem eigenen Test aus, und gib dem Tracker dort seine Mocks. Vier Regeln sind in jedem Tool "not probed": Keine Prüfung kann sehen, welche Schicht einen Aufruf abgelehnt hat, die Worte eines Hinweises beurteilen, ein Schreiben mittendrin scheitern lassen oder einen Plan gegen seine Datei halten. "None named" ist auch ehrlich: Der Agent-Skill gehört dir, und adx zählt ein Tool ohne Skill nicht so, als hätte es diese Regel erfüllt.
 
@@ -2036,8 +2036,8 @@ Ein Mock ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfra
 
 - `tool`: Name, Version, was das Tool tut (`description`), der Name des Skills oder `null`, die Befehle und die ersten Schritte.
 - `tool <group>`: die Befehle der Gruppe.
-- `tool schema`: jeder Befehl, die angemeldeten Schemas, die Optionen, die adx jeder Art von Befehl gibt, die vier Arten, jeder Code mit Art und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die Programme mit ihren Pfaden und Grenzen, die gespeicherten Datenarten mit ihrer Formatnummer, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin, einer Antwort und einer Seite, und das Zeitlimit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
-- `tool schema <command>`: das Eingabeschema, die globalen Felder, die der Befehl nimmt, die Optionen, die er nimmt, welche Felder Listen haben, Schlüssel, Felder und Kurzform einer Liste, die Felder eines `read` mit `output`, die Seitengröße, `replace: 'always'` eines Effekts, der eine abgeleitete Datei ersetzt, das Beispiel.
+- `tool schema`: jeder Befehl, die angemeldeten Schemas, die Optionen, die adx jeder Art von Befehl gibt, die vier Aktionen, jeder Code mit Aktion und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die Programme mit ihren Pfaden und Grenzen, die gespeicherten Datenarten mit ihrer Version, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin, einer Antwort und einer Seite, und das Zeitlimit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
+- `tool schema <command>`: das Eingabeschema, die globalen Felder, die der Befehl nimmt, die Optionen, die er nimmt, welche Felder Listen haben, das `listing` einer Liste mit ihrem Schlüssel, den Feldern ihrer Kurzform und ihrer Seitengröße, die Felder eines `read` mit `output`, `replace: 'always'` eines Effekts, der eine abgeleitete Datei ersetzt, das Beispiel.
 - `tool schema <name>`: ein angemeldetes Schema als JSON Schema.
 - `tool <command> --help`: dieselben Tatsachen als Text für Menschen.
 - `tool --version`: die Version.
@@ -2076,9 +2076,9 @@ adx nutzt kein CLI-Framework. Es liest die Argumente mit `util.parseArgs` von No
 Jeder Befehl in einem Schritt oder in einem Problem ist vollständig. So kann ein Agent ihn Wort für Wort ausführen:
 
 - Ein Schritt, den du schreibst, trägt die Felder, die du ihm gegeben hast. Als Befehl eines Problems trägt er auch die Felder, die er mit `.carry` aus dem abgelehnten Aufruf nimmt. Mit `.lists` nennt er die Option eines Feldes ohne Wert.
-- Ein Befehl, den adx ableitet, trägt die Felder des Aufrufs, die der genannte Befehl unter demselben Namen hat. Abgeleitete Befehle sind die Liste der Werte eines Feldes, die folgende Seite und der Befehl für einen Eintrag einer Liste.
-- Jeder genannte Befehl trägt die globalen Felder, die das Ziel nimmt, und den Datenordner, wenn er nicht der Standardordner ist.
-- Jeder Wert steht für die Shell in Anführungszeichen. Ein Zeichen zeigt sich nur dann als es selbst, wenn es ein Buchstabe, ein kombinierendes Zeichen, eine Zahl, ein Satzzeichen, ein Symbol oder das einfache Leerzeichen ist, nach seiner Unicode-Kategorie, und kein Zeichen, das Unicode als zu übergehen markiert, etwa die Hangul-Füllzeichen, die sich als nichts zeigen. So stehen ein zerlegtes ü, die Vokalzeichen der Devanagari und `½`, wie sie sind: `--file 'Jürgen.png'` (u und U+0308, wie macOS es schreibt). Ein Wert mit einem anderen Zeichen, etwa einem Zeilenumbruch, ESC, einem Leerzeichen ohne Breite oder U+202E, das den Rest einer Zeile umdreht, steht in `$'...'` mit den Bytes dieses Zeichens: `--name $'bidi\342\200\256evil'`. Dasselbe gilt für den Datenordner. bash, zsh und ksh lesen `$'...'`; nicht jede Shell tut das, dash etwa nicht.
+- Ein Befehl, den adx ableitet, trägt die Felder des Aufrufs, die der genannte Befehl unter demselben Namen hat. Abgeleitete Befehle sind die Liste der Werte eines Feldes, die folgende Seite und der Detailbefehl einer Liste.
+- Jeder genannte Befehl trägt die globalen Felder, die das Ziel nimmt, und das Datenverzeichnis, wenn es nicht das Standardverzeichnis ist.
+- Jeder Wert steht für die Shell in Anführungszeichen. Ein Zeichen zeigt sich nur dann als es selbst, wenn es ein Buchstabe, ein kombinierendes Zeichen, eine Zahl, ein Satzzeichen, ein Symbol oder das einfache Leerzeichen ist, nach seiner Unicode-Kategorie, und kein Zeichen, das Unicode als zu übergehen markiert, etwa die Hangul-Füllzeichen, die sich als nichts zeigen. So stehen ein zerlegtes ü, die Vokalzeichen der Devanagari und `½`, wie sie sind: `--file 'Jürgen.png'` (u und U+0308, wie macOS es schreibt). Ein Wert mit einem anderen Zeichen, etwa einem Zeilenumbruch, ESC, einem Leerzeichen ohne Breite oder U+202E, das den Rest einer Zeile umdreht, steht in `$'...'` mit den Bytes dieses Zeichens: `--name $'bidi\342\200\256evil'`. Dasselbe gilt für das Datenverzeichnis. bash, zsh und ksh lesen `$'...'`; nicht jede Shell tut das, dash etwa nicht.
 
 **Die Antwort**
 
@@ -2100,11 +2100,11 @@ Jeder Befehl in einem Schritt oder in einem Problem ist vollständig. So kann ei
 }
 ```
 
-`applied` erscheint nur bei Befehlen, die etwas ändern. Der echte Lauf eines Effekts antwortet mit allem, was sein Probelauf geantwortet hat, und dazu mit dem, was `apply` zurückgegeben hat. Eine Ablehnung hält nur Probleme: `next` gehört zu einem Erfolg. Der `path` eines Problems ist ein Feld oder eine Stelle darunter, mit Punkten geschrieben, etwa `people.2.name`, oder der Name eines Roots. Ein Problem aus `.issue()` hat keinen `path`, und `command` steht nur dort, wo ein Befehl hilft. Exit-Codes: 0 Erfolg, 1 eine Ablehnung der Art `fix`, `ask` oder `retry`, 2 die Art `bug`.
+`applied` erscheint nur bei Befehlen, die etwas ändern. Der echte Lauf eines Effekts antwortet mit allem, was sein Probelauf geantwortet hat, und dazu mit dem, was `apply` zurückgegeben hat. Eine Ablehnung hält nur Probleme: `next` gehört zu einem Erfolg. Der `path` eines Problems ist ein Feld oder eine Stelle darunter, mit Punkten geschrieben, etwa `people.2.name`, oder der Name eines Roots. Ein Problem aus `.issue()` hat keinen `path`, und `command` steht nur dort, wo ein Befehl hilft. Exit-Codes: 0 Erfolg, 1 eine Ablehnung der Aktion `fix`, `ask` oder `retry`, 2 die Aktion `bug`.
 
 **Dateien**
 
-- Eine neue Datei bekommt den Modus `0600`, und ein Ordner, den adx anlegt, bekommt `0700`. Eine ersetzte oder geänderte Datei behält ihren Modus. So behält eine Person, die eine Datei für eine Gruppe geöffnet hat, diese Wahl. Unter Windows werden die Modi nicht angewendet.
+- Eine neue Datei bekommt den Modus `0600`, und ein Verzeichnis, das adx anlegt, bekommt `0700`. Eine ersetzte oder geänderte Datei behält ihren Modus. So behält eine Person, die eine Datei für eine Gruppe geöffnet hat, diese Wahl. Unter Windows werden die Modi nicht angewendet.
 - Eine Datei, die andere lesen müssen, nennt ihren eigenen Modus. Der gilt dann auch bei einem Ersetzen:
 
 ```ts
@@ -2113,8 +2113,8 @@ return files.write(file, names, { mode: 0o644 });
 
 - Ein `files.write`, dessen Bytes der vorhandenen Datei gleichen, schreibt nichts und antwortet `replaces: false` und `unchanged: true`. Ebenso ein `files.update`, dessen Funktion den Text antwortet, den die Datei enthält.
 - Ein Schreiben, das nichts schreibt, setzt auch keinen Modus, auch wenn sein `mode` vom Modus der Datei abweicht.
-- adx folgt keinem Link unterhalb des Ordners eines Roots. Jeder Teil eines Pfads wird genommen, wie er steht: Ein Ordner auf dem Weg muss ein Ordner sein, und ein Link, eine Datei oder eine Spezialdatei dort ist `NOT_A_DIRECTORY`, auch ein Link, der zu einem Ordner im Root oder ins Leere führt. Ein Link am Ziel eines `files.write` zählt als Datei, die es gibt, auch einer, der ins Leere oder aus dem Root hinausführt: Ohne `--replace` ist er `ALREADY_EXISTS`, und mit `--replace` ersetzt das Schreiben den Link selbst, nie die Datei, zu der er führt. Ein Lesen und `files.update` lehnen einen Link, einen Ordner oder eine Spezialdatei (eine Pipe, einen Socket, ein Gerät) mit `NOT_A_FILE` ab. Den Ordner des Roots selbst findet adx über seinen echten Ort, der Root darf also ein Link sein.
-- `root.list(dir, suffix, { at, label })` nennt jeden Eintrag des Ordners, dessen Name auf das Suffix endet, was er auch ist: eine Datei, ein Ordner, ein Link, eine Spezialdatei. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` abgelehnt. So fällt ein kaputter Eintrag nie ohne ein Wort weg. `at` und `label` sind die von `root.file`, für jeden Eintrag: Eine Liste, nach der ein Feld fragt, etwa die Profile von `--profile`, sagt `{ at: 'profile', label: 'profile' }`, eine Liste ohne Feld `{ at: home, label: 'friend' }`. Ein fehlender Ordner ist eine leere Liste, außer in einem Root an einem festen Pfad, wo er von der Art `bug` abgelehnt wird; eine Datei, ein Link oder eine Spezialdatei an der Stelle des Ordners oder auf seinem Weg ist `NOT_A_DIRECTORY` am Root, denn kein Feld nennt den Ordner einer Liste, und ebenso ein Fehler des Systems an diesem Ordner. Eine Ablehnung des Roots selbst steht ebenfalls am Root, was ihn auch nutzt, eine Datei, eine Liste oder ein Pfadfeld, und am Start eines Aufrufs: ein Ordner des Roots, der kein Ordner ist, `NOT_A_DIRECTORY`, ein Ordner, den der Aufruf nicht findet, etwa eine Markierung, die nirgends liegt, `ROOT_NOT_FOUND` ohne Ordner in der Meldung, und ein Fehler des Systems am Ordner des Roots oder auf dem Weg zu ihm, `SYSTEM_REFUSED`. Ein anderer Wert eines Feldes hilft dort nicht, darum hängt keine Liste eines Feldes daran.
+- adx folgt keinem Link unterhalb des Verzeichnisses eines Roots. Jeder Teil eines Pfads wird genommen, wie er steht: Ein Verzeichnis auf dem Weg muss ein Verzeichnis sein, und ein Link, eine Datei oder eine Spezialdatei dort ist `NOT_A_DIRECTORY`, auch ein Link, der zu einem Verzeichnis im Root oder ins Leere führt. Ein Link am Ziel eines `files.write` zählt als Datei, die es gibt, auch einer, der ins Leere oder aus dem Root hinausführt: Ohne `--replace` ist er `ALREADY_EXISTS`, und mit `--replace` ersetzt das Schreiben den Link selbst, nie die Datei, zu der er führt. Ein Lesen und `files.update` lehnen einen Link, ein Verzeichnis oder eine Spezialdatei (eine Pipe, einen Socket, ein Gerät) mit `NOT_A_FILE` ab. Das Verzeichnis des Roots selbst findet adx über seinen echten Ort, der Root darf also ein Link sein.
+- `root.list(dir, suffix, { at, label })` nennt jeden Eintrag des Verzeichnisses, dessen Name auf das Suffix endet, was er auch ist: eine Datei, ein Verzeichnis, ein Link, eine Spezialdatei. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` abgelehnt. So fällt ein kaputter Eintrag nie ohne ein Wort weg. `at` und `label` sind die von `root.file`, für jeden Eintrag: Eine Liste, nach der ein Feld fragt, etwa die Profile von `--profile`, sagt `{ at: 'profile', label: 'profile' }`, eine Liste ohne Feld `{ at: home, label: 'friend' }`. Ein fehlendes Verzeichnis ist eine leere Liste, außer in einem Root an einem festen Pfad, wo es von der Aktion `bug` abgelehnt wird; eine Datei, ein Link oder eine Spezialdatei an der Stelle des Verzeichnisses oder auf seinem Weg ist `NOT_A_DIRECTORY` am Root, denn kein Feld nennt das Verzeichnis einer Liste, und ebenso ein Fehler des Systems an diesem Verzeichnis. Eine Ablehnung des Roots selbst steht ebenfalls am Root, was ihn auch nutzt, eine Datei, eine Liste oder ein Pfadfeld, und am Start eines Aufrufs: ein Verzeichnis des Roots, das kein Verzeichnis ist, `NOT_A_DIRECTORY`, ein Verzeichnis, das der Aufruf nicht findet, etwa eine Markierung, die nirgends liegt, `ROOT_NOT_FOUND` ohne Verzeichnis in der Meldung, und ein Fehler des Systems am Verzeichnis des Roots oder auf dem Weg zu ihm, `SYSTEM_REFUSED`. Ein anderer Wert eines Feldes hilft dort nicht, darum hängt keine Liste eines Feldes daran.
 - Ein echter Lauf, in dem jede Datei unverändert bleibt, antwortet trotzdem `applied: true`, weil die Dateien danach im gewünschten Zustand sind. `unchanged` steht pro Datei, `applied` für den ganzen Aufruf.
 - `files.write` und `files.update` antworten `{ file, bytes, replaces }`. Ersetzt die Datei eine andere, fügt adx `changes` hinzu:
 
@@ -2140,30 +2140,30 @@ plan: async ({ name, lang }, { files }) => {
 
 **Die eigenen Codes von adx**
 
-`tool schema` gibt diese Liste in jedem Tool aus, jeden Code mit Art und Hinweis, und danach jeden Code, den das Tool mit `code()` anlegt, ausgelöst oder nicht.
+`tool schema` gibt diese Liste in jedem Tool aus, jeden Code mit Aktion und Hinweis, und danach jeden Code, den das Tool mit `code()` anlegt, ausgelöst oder nicht.
 
 - `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `INVALID_INPUT`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_DIRECTORY`, `ALREADY_EXISTS`, `PATH_REFUSED`, `URL_NOT_ALLOWED`
 - `ask`: `ROOT_NOT_FOUND`, `ENV_MISSING`, `SYSTEM_REFUSED`, `ACCESS_REFUSED`, `SERVER_REFUSED`, `NEWER_VERSION`, `STORED_INVALID`
 - `retry`: `NETWORK_FAILED`, `SERVER_BUSY`
 - `bug`: `DECLARATION`, `INTERNAL_ERROR`
 
-`adxcheck` fügt einen eigenen Code hinzu: `RULE_NOT_MET`, Art `fix`, für eine Regel, die eine Prüfung gebrochen hat.
+`adxcheck` fügt einen eigenen Code hinzu: `RULE_NOT_MET`, Aktion `fix`, für eine nicht erfüllte Regel.
 
 `INVALID_INPUT` deckt jedes Problem mit der Form der Eingabe ab. Sein `path` unterscheidet sie. Ein Handler löst es mit `check` aus. `MISSING_VALUE` steht an einem Feld, dessen Option ohne Wert kam und das keine Liste zum Ausgeben hat, und an jedem Feld, das eine Liste zuerst braucht. `DECLARATION` heißt, dass der Aufbau des Tools selbst falsch ist, auf eine Weise, die der Compiler nicht sehen kann, etwa ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein `apply` ohne `verify` oder ein Schritt zu einem Befehl, den kein Tool listet. adx prüft den Aufbau bei jedem Start. Du siehst es also beim ersten Lauf. Ein Schritt aus `start`, `next`, `after` oder einem Issue entsteht erst während eines Aufrufs, also prüft adx ihn, wenn dieser Aufruf ihn schreibt.
 
 **Fehler, die du nicht zugeordnet hast**
 
-- Keine Verbindung, ein Zeitlimit oder der Status 408, 429, 502, 503 oder 504: `NETWORK_FAILED` oder `SERVER_BUSY`, Art `retry`.
-- Der Status 401 oder 403, oder die Token-Variable ist nicht gesetzt: `ACCESS_REFUSED` oder `ENV_MISSING`, Art `ask`.
-- Jeder andere Status außerhalb von 2xx, oder eine Antwort, die ihr Schema nicht erfüllt: `SERVER_REFUSED`, Art `ask`.
-- Ein Systemfehler auf einem Pfad, etwa eine volle Platte: `SYSTEM_REFUSED`, Art `ask`. An einem Pfad, den der Aufrufer gewählt hat, einem Pfadfeld oder einem Ordner unter einem `dir`, ist ein fehlendes Recht (`EACCES`, `EPERM`), ein fehlender Ordner (`ENOENT`, `ENOTDIR`) oder ein Dateisystem, das nur gelesen werden kann (`EROFS`), `PATH_REFUSED`, Art `fix`, denn ein anderer Pfad kann helfen; die Liste ist die von POSIX. Seine Meldung nennt den Pfad relativ zu seinem Root, und einer am Ordner des Roots oder darüber steht am Root.
-- Ein `RefusalError` aus `@honeyglass/utils`, der nicht von adx stammt: `INTERNAL_ERROR`, mit der Art, die er trägt, seinem reason als Meldung und seinem next als Hinweis.
-- Jeder andere geworfene Fehler: `INTERNAL_ERROR`, Art `bug`.
-- Ein Fehler, auf den kein Aufruf wartet, etwa ein Timer, der wirft, oder ein Promise, das abgelehnt wird, während niemand darauf wartet (auch eines, auf das zu spät gewartet wird): `INTERNAL_ERROR`, Art `bug`, Exit 2. Vor der Antwort ist er die Antwort; danach geht er nur nach stderr, sodass stdout ein JSON-Dokument bleibt. Der erste solche Fehler beendet das Programm.
+- Keine Verbindung, ein Zeitlimit oder der Status 408, 429, 502, 503 oder 504: `NETWORK_FAILED` oder `SERVER_BUSY`, Aktion `retry`.
+- Der Status 401 oder 403, oder die Token-Variable ist nicht gesetzt: `ACCESS_REFUSED` oder `ENV_MISSING`, Aktion `ask`.
+- Jeder andere Status außerhalb von 2xx, oder eine Serverantwort, die ihr Schema nicht erfüllt: `SERVER_REFUSED`, Aktion `ask`.
+- Ein Systemfehler auf einem Pfad, etwa eine volle Platte: `SYSTEM_REFUSED`, Aktion `ask`. An einem Pfad, den der Aufrufer gewählt hat, einem Pfadfeld oder einem Verzeichnis unter einem `dir`, ist ein fehlendes Recht (`EACCES`, `EPERM`), ein fehlendes Verzeichnis (`ENOENT`, `ENOTDIR`) oder ein Dateisystem, das nur gelesen werden kann (`EROFS`), `PATH_REFUSED`, Aktion `fix`, denn ein anderer Pfad kann helfen; die Liste ist die von POSIX. Seine Meldung nennt den Pfad relativ zu seinem Root, und einer am Verzeichnis des Roots oder darüber steht am Root.
+- Ein `RefusalError` aus `@honeyglass/utils`, der nicht von adx stammt: `INTERNAL_ERROR`, mit der Art, die er trägt, als Aktion, seinem reason als Meldung und seinem next als Hinweis.
+- Jeder andere geworfene Fehler: `INTERNAL_ERROR`, Aktion `bug`.
+- Ein Fehler, auf den kein Aufruf wartet, etwa ein Timer, der wirft, oder ein Promise, das abgelehnt wird, während niemand darauf wartet (auch eines, auf das zu spät gewartet wird): `INTERNAL_ERROR`, Aktion `bug`, Exit 2. Vor der Antwort ist er die Antwort; danach geht er nur nach stderr, sodass stdout ein JSON-Dokument bleibt. Der erste solche Fehler beendet das Programm.
 
-Ein Lesen wird bis zu 3-mal erneut versucht, bevor es abgelehnt wird, mit wachsender Pause, bei einem Netzwerkfehler, einem 429 oder einem 503. Ein Senden versucht adx nie erneut: Der Agent bekommt die Art `retry` und den `verify`-Schritt. Jede Ablehnung behält den Fehler, der zu ihr geführt hat, als ihre `cause`, außer bei einem Fehler des Systems an einem Pfad eines Roots: Ein Handler bekommt keinen Pfad eines Roots, also ist diese `cause` ein Fehler, den adx aus dem Problem baut, etwa "lstat of locked/b.txt failed with EACCES", mit `syscall` und `code` des Systemfehlers. adx behält den Systemfehler ganz an einer Stelle, die kein Handler erreicht, und zeigt ihn in der Antwort eines Bugs. Eine Startprüfung eines Roots, etwa die Suche nach einer Markierung, behält ihren Systemfehler ebenso, hinter einer `cause`, die keinen Ordner nennt.
+Ein Lesen wird bis zu 3-mal erneut versucht, bevor es abgelehnt wird, mit wachsender Pause, bei einem Netzwerkfehler, einem 429 oder einem 503. Ein Senden versucht adx nie erneut: Der Agent bekommt die Aktion `retry` und den `verify`-Schritt. Jede Ablehnung behält den Fehler, der zu ihr geführt hat, als ihre `cause`, außer bei einem Fehler des Systems an einem Pfad eines Roots: Ein Handler bekommt keinen Pfad eines Roots, also ist diese `cause` ein Fehler, den adx aus dem Problem baut, etwa "lstat of locked/b.txt failed with EACCES", mit `syscall` und `code` des Systemfehlers. adx behält den Systemfehler ganz an einer Stelle, die kein Handler erreicht, und zeigt ihn in der Antwort eines Bugs. Eine Startprüfung eines Roots, etwa die Suche nach einer Markierung, behält ihren Systemfehler ebenso, hinter einer `cause`, die kein Verzeichnis nennt.
 
-Die Meldung einer abgelehnten Anfrage nennt die Anfrage, den Status oder den Fehler und die Sekunden ihres letzten Versuchs. Ein 2xx, das adx nicht lesen kann, etwa eine HTML-Seite oder eine Antwort, die ihr Schema nicht nimmt, wird ebenso abgelehnt. Nach diesen festen Teilen folgt, was der Server geantwortet hat, in Anführungszeichen: seine letzten 20 Zeilen und höchstens 2.000 Zeichen, mit einem Hinweis, wenn gekürzt wurde, etwa "in the last 20 of 340 lines". Das Token des Remotes ist als `***` gestrichen, so wie es geschrieben ist; ein Server, der es in anderer Form zurückgibt, etwa für JSON maskiert, behält es. Jedes Problem des Schemas steht nach den Sekunden ganz in Anführungszeichen, da es Schlüssel des Servers nennt, und ein Zeichen, das sich nicht zeigt, steht als seine Bytes in `$'...'`, sodass die Meldung auf einer Zeile bleibt: `GET /tickets/CW-132: the server responded 500 after 0.4 seconds and said 'database down'`. Was der Server geantwortet hat, steht nur in der Meldung. Der Hinweis eines Codes bleibt für jedes seiner Probleme derselbe.
+Die Meldung einer abgelehnten Anfrage nennt die Anfrage, den Status oder den Fehler und die Sekunden ihres letzten Versuchs. Ein 2xx, das adx nicht lesen kann, etwa eine HTML-Seite oder eine Serverantwort, die ihr Schema nicht nimmt, wird ebenso abgelehnt. Nach diesen festen Teilen folgt, was der Server geantwortet hat, in Anführungszeichen: seine letzten 20 Zeilen und höchstens 2.000 Zeichen, mit einem Hinweis, wenn gekürzt wurde, etwa "in the last 20 of 340 lines". Das Token des Remotes ist als `***` gestrichen, so wie es geschrieben ist; ein Server, der es in anderer Form zurückgibt, etwa für JSON maskiert, behält es. Jedes Problem des Schemas steht nach den Sekunden ganz in Anführungszeichen, da es Schlüssel des Servers nennt, und ein Zeichen, das sich nicht zeigt, steht als seine Bytes in `$'...'`, sodass die Meldung auf einer Zeile bleibt: `GET /tickets/CW-132: the server responded 500 after 0.4 seconds and said 'database down'`. Was der Server geantwortet hat, steht nur in der Meldung. Der Hinweis eines Codes bleibt für jedes seiner Probleme derselbe.
 
 adx behandelt jeden dieser Fehler intern, dort, wo er entsteht. Ein Handler schreibt darum kein `try` für das, was durch adx läuft: `api.get` antwortet mit einem Wert, `files.update` übergibt den Text, und ein Fehlschlag beendet den Aufruf mit der Ablehnung von adx.
 
@@ -2172,14 +2172,14 @@ Auch dein eigener Code kann auf eine Art scheitern, die du erwartest: ein Status
 ```ts
 const sent = await $try(act.send('the closed ticket', request, Ticket));
 if (sent.error === null) return { ticket: sent.data };
-// The server answers 409 while someone else works on the ticket. Any other error flies on.
+// The server responds 409 while someone else works on the ticket. Any other error flies on.
 if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
 throw sent.error;
 ```
 
 - Schreibe keinen nativen `try`-Block und kein `.catch`.
 - Lege kein `$try` um einen Bug, etwa einen Tippfehler in deinem eigenen Code. Lass ihn fliegen.
-- adx fängt einen Bug einmal, in `main()`, und antwortet mit `INTERNAL_ERROR`, Art `bug`, und Exit-Code 2.
+- adx fängt einen Bug einmal, in `main()`, und antwortet mit `INTERNAL_ERROR`, Aktion `bug`, und Exit-Code 2.
 
 ## 7. FAQ
 
@@ -2190,10 +2190,10 @@ Die Typen jedes Befehls kommen aus seinem Zod-Schema. `run`, `plan` und `check` 
 Nein. Gib einen Wert zurück und lass adx ihn schreiben. Ergänze `text` für die Form am Terminal. Fortschritt und Logs gehen auf stderr, zum Beispiel mit `console.error`. Während ein Aufruf läuft, schickt adx jedes andere Schreiben auf stdout nach stderr, auch ein vergessenes `console.log`, also hält stdout eine Antwort. `conformance` mit dem Tool selbst lässt es trotzdem fehlschlagen, weil es im Prozess eines Tests in der Antwort landet.
 
 **Was, wenn mein Effekt weder eine Datei noch eine HTTP-Anfrage ist?**
-Führe ihn in `apply` aus, damit ein Probelauf ihn überspringt, und gib dem Befehl einen `verify`-Schritt. Scheitert er, wirf `failed(state, cause)` mit einem Satz, der sagt, was der Aufruf hinterlassen hat, etwa `failed('The migration ran up to step 3.', error)`. adx ordnet den Fehler einer Art zu, wie bei jedem Fehler, den du nicht zugeordnet hast. Für Dateien und Anfragen schreibt adx diesen Satz für dich.
+Führe ihn in `apply` aus, damit ein Probelauf ihn überspringt, und gib dem Befehl einen `verify`-Schritt. Scheitert er, wirf `failed(state, cause)` mit einem Satz, der sagt, was der Aufruf hinterlassen hat, etwa `failed('The migration ran up to step 3.', error)`. adx ordnet den Fehler einer Aktion zu, wie bei jedem Fehler, den du nicht zugeordnet hast. Für Dateien und Anfragen schreibt adx diesen Satz für dich.
 
 **Warum nutzt `api` nicht einfach `fetch`?**
-Weil `api` vier Dinge tut, die `fetch` nicht tut. Es prüft jede Antwort gegen ein Schema. Es ordnet einem Status eine Art zu. Es sendet nur über `act.send` in `apply`, also kann ein Probelauf nicht senden. Und das Testkit kann den Server durch einen Mock ersetzen. Wiederholungen, Zeitlimits und das Abbrechen mehrerer Anfragen laufen darin, auf RxJS. Dein Code sieht davon nichts: `api.get` antwortet mit einem Promise.
+Weil `api` vier Dinge tut, die `fetch` nicht tut. Es prüft jede Serverantwort gegen ein Schema. Es ordnet einem Status eine Aktion zu. Es sendet nur über `act.send` in `apply`, also kann ein Probelauf nicht senden. Und das Testkit kann den Server durch einen Mock ersetzen. Wiederholungen, Zeitlimits und das Abbrechen mehrerer Anfragen laufen darin, auf RxJS. Dein Code sieht davon nichts: `api.get` antwortet mit einem Promise.
 
 **Kann ich meinen eigenen HTTP-Client oder ein SDK eines Anbieters nutzen?**
 Ja, aber adx kann nicht hindurchsehen. Das Senden gehört dann in `apply` mit `failed`, die Antworten brauchen dein eigenes Zod-Schema, und das Testkit kann sie in einem Probelauf nicht zählen. `remote` spricht JSON über HTTP. Für diesen Fall ist es der kürzere Weg.
@@ -2201,8 +2201,8 @@ Ja, aber adx kann nicht hindurchsehen. Das Senden gehört dann in `apply` mit `f
 **Braucht mein Tool einen Agent-Skill?**
 Nein. Das Tool läuft und besteht seine Tests ohne. Schreib einen Skill, wenn der Agent mehr wissen muss als Schritte: wann man das Tool nutzt, den Ablauf einer Aufgabe, wann man anhält und die Person fragt. Nenne ihn mit `skill`, und die Startantwort zeigt seinen Namen.
 
-**Braucht adx einen bestimmten Ordneraufbau?**
-Nein. adx liest keinen Ordnernamen, keinen Dateinamen und keine Reihenfolge von Importen. Ein Befehl ist ein Wert, und die Tabelle des Tools nimmt ihn, wo immer er liegt. Ein kleines Tool ist eine Datei, wie `hello`. Ein größeres lässt sich nach Features schneiden, wie der [Tracker](#eine-remote-api-einbinden): `bin/` für den Einstieg, `cli/` für das Tool, ein Ordner pro Feature und `core/` für das, was Features teilen. Eine Regel, welcher Ordner welchen importieren darf, ist deine eigene. adx kennt und prüft sie nicht.
+**Braucht adx einen bestimmten Verzeichnisaufbau?**
+Nein. adx liest keinen Verzeichnisnamen, keinen Dateinamen und keine Reihenfolge von Importen. Ein Befehl ist ein Wert, und die Tabelle des Tools nimmt ihn, wo immer er liegt. Ein kleines Tool ist eine Datei, wie `hello`. Ein größeres lässt sich nach Features schneiden, wie der [Tracker](#eine-remote-api-einbinden): `bin/` für den Einstieg, `cli/` für das Tool, ein Verzeichnis pro Feature und `core/` für das, was Features teilen. Eine Regel, welches Verzeichnis welches importieren darf, ist deine eigene. adx kennt und prüft sie nicht.
 
 **Wie wird ein Tool ausgeliefert und gestartet?**
 In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergänze `#!/usr/bin/env node` als erste Zeile der Datei, die `main()` aufruft, führe `chmod +x bin/tracker.ts` aus und verlinke die Datei in deinen Pfad. Oder nenne sie unter `bin` in der `package.json` und führe `pnpm link --global` aus. Für npm kompilierst du zuerst nach JavaScript (`tsc` mit `rewriteRelativeImportExtensions` und einem `outDir`): Node entfernt keine Typen aus Dateien in `node_modules`, eine veröffentlichte `.ts`-Datei läuft also nicht. In beiden Fällen braucht die Maschine Node 24.2 oder neuer.
@@ -2211,32 +2211,32 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 
 - **Eine gespeicherte Datei lässt sich über adx nicht löschen.** Ein `files.remove` gibt es noch nicht. Ein Befehl, der löscht, muss in `apply` selbst `fs` von Node aufrufen und `failed` mit einem eigenen Satz werfen. Ein solches Löschen hat keine Prüfung in `plan`, und es gehört nicht zu "alle oder keine" mit anderen Dateien.
 - **Parallele Schreibvorgänge sind nicht abgedeckt.** Zwei Aufrufe, die dieselbe Datei im selben Moment schreiben, werden nicht abgestimmt. Der spätere Schreibvorgang gewinnt, und `files.update` kann eine Änderung verlieren, die zwischen seinem Lesen und seinem Schreiben geschieht.
-- **Ein hartes Beenden lässt einen Lauf zurück.** adx entfernt den Ordner eines Laufs auf jedem Weg hinaus, den es sehen kann, auch bei einer Unterbrechung. Wird das Tool selbst hart beendet, mit SIGKILL oder durch einen Stromausfall, oder durch ein anderes Signal als SIGINT, SIGTERM und SIGHUP beendet, etwa SIGQUIT (Strg-\\), bleiben drei Dinge: der Ordner `adx-run-…` im Temp-Ordner des Systems; das Programm, das eine eigene Prozessgruppe führt und bis zu seinem eigenen Ende läuft, weil niemand mehr da ist, der es anhält; und was dieses Programm außerhalb seines Ordners hält, bei LibreOffice ein Socket in `/tmp`. Das Zeitlimit des Test-Kits beendet das Tool, das es ausführt, nicht ein echtes Programm, das dieses Tool gestartet hat.
-- **Ein Kind, das die Prozessgruppe des Programms verlässt, läuft weiter.** adx hält ein Programm zusammen mit seiner Prozessgruppe an, nach `timeout` und wenn das Programm endet, und der Lauf endet dann. Ein Kind, das diese Gruppe verlassen hat, etwa ein Daemon, den das Programm gestartet hat, wird nicht angehalten: Es läuft weiter, und was es danach schreibt, wird nicht gelesen. Was es in den Ordner des Laufs schreibt, während adx ihn entfernt, hält den Ordner, und der Lauf antwortet `SYSTEM_REFUSED`.
-- **Ein Datei-Flag hält den Ordner eines Laufs.** adx entfernt den Ordner, welche Rechte das Programm den Ordnern darin auch gegeben hat. Ein Flag, das das System selbst beachtet, etwa `chflags uchg` auf einer Datei, ist kein Recht: Der Ordner bleibt, und der Lauf antwortet `SYSTEM_REFUSED`. Dasselbe gilt für einen Ordner, den das Programm tiefer sperrt als der längste Pfad, den das System annimmt, denn adx erreicht einen Ordner über seinen Pfad.
+- **Ein hartes Beenden lässt einen Lauf zurück.** adx entfernt das Verzeichnis eines Laufs auf jedem Weg hinaus, den es sehen kann, auch bei einer Unterbrechung. Wird das Tool selbst hart beendet, mit SIGKILL oder durch einen Stromausfall, oder durch ein anderes Signal als SIGINT, SIGTERM und SIGHUP beendet, etwa SIGQUIT (Strg-\\), bleiben drei Dinge: das Verzeichnis `adx-run-…` im Temp-Verzeichnis des Systems; das Programm, das eine eigene Prozessgruppe führt und bis zu seinem eigenen Ende läuft, weil niemand mehr da ist, der es anhält; und was dieses Programm außerhalb seines Verzeichnisses hält, bei LibreOffice ein Socket in `/tmp`. Das Zeitlimit des Test-Kits beendet das Tool, das es ausführt, nicht ein echtes Programm, das dieses Tool gestartet hat.
+- **Ein Kind, das die Prozessgruppe des Programms verlässt, läuft weiter.** adx hält ein Programm zusammen mit seiner Prozessgruppe an, nach `timeout` und wenn das Programm endet, und der Lauf endet dann. Ein Kind, das diese Gruppe verlassen hat, etwa ein Daemon, den das Programm gestartet hat, wird nicht angehalten: Es läuft weiter, und was es danach schreibt, wird nicht gelesen. Was es in das Verzeichnis des Laufs schreibt, während adx das Verzeichnis entfernt, hält das Verzeichnis, und der Lauf antwortet `SYSTEM_REFUSED`.
+- **Ein Datei-Flag hält das Verzeichnis eines Laufs.** adx entfernt das Verzeichnis, welche Rechte das Programm den Verzeichnissen darin auch gegeben hat. Ein Flag, das das System selbst beachtet, etwa `chflags uchg` auf einer Datei, ist kein Recht: Das Verzeichnis bleibt, und der Lauf antwortet `SYSTEM_REFUSED`. Dasselbe gilt für ein Verzeichnis, das das Programm tiefer sperrt als der längste Pfad, den das System annimmt, denn adx erreicht ein Verzeichnis über seinen Pfad.
 - **Ein Tool, das den Listener von adx entfernt, verliert das Aufräumen.** Solange ein Lauf läuft, hält adx seinen Listener für eine Unterbrechung vor jedem Listener deines Tools. Ein Tool, das ihn selbst entfernt, etwa mit `process.removeAllListeners('SIGINT')`, hinterlässt bei einer Unterbrechung, was ein hartes Beenden hinterlässt.
-- **adx kann ein Programm nicht einsperren.** `run` gibt einem Programm einen frischen Ordner und eine geschlossene Umgebung, keine Sandbox. Das Programm liest und schreibt, wo der Benutzer es darf, und erreicht das Netz. In einen Ordner, den ein Lauf verlinkt, kann durch den Link geschrieben werden, was immer `readOnly` sagt: Das Wort gehört adx, nicht dem System.
-- **Ein Programm kann sagen, wo es lief.** adx gibt einem Handler keinen Pfad des Ordners eines Laufs und streicht seinen Pfad aus jeder Meldung. Eine Datei, die das Programm schreibt, kann ihn trotzdem enthalten, etwa ein Protokoll, das es als `output` hinterlässt; der Ordner ist dann schon weg. Ein Programm, das den Pfad in anderer Form schreibt, maskiert oder in anderer Schreibung, behält ihn auch in einer Meldung, so wie ein Geheimnis in anderer Form stehen bleibt.
+- **adx kann ein Programm nicht einsperren.** `run` gibt einem Programm ein frisches Verzeichnis und eine geschlossene Umgebung, keine Sandbox. Das Programm liest und schreibt, wo der Benutzer es darf, und erreicht das Netz. In ein Verzeichnis, das ein Lauf verlinkt, kann durch den Link geschrieben werden, was immer `readOnly` sagt: Das Wort gehört adx, nicht dem System.
+- **Ein Programm kann sagen, wo es lief.** adx gibt einem Handler keinen Pfad des Verzeichnisses eines Laufs und streicht seinen Pfad aus jeder Meldung. Eine Datei, die das Programm schreibt, kann ihn trotzdem enthalten, etwa ein Protokoll, das es als `output` hinterlässt; das Verzeichnis ist dann schon weg. Ein Programm, das den Pfad in anderer Form schreibt, maskiert oder in anderer Schreibung, behält ihn auch in einer Meldung, so wie ein Geheimnis in anderer Form stehen bleibt.
 - **Eine lange Ausgabe wird von ihrem Ende her gezählt.** adx behält das letzte Mebibyte jeder Ausgabe eines Programms. Der Vermerk eines gekürzten Texts, etwa "the last 20 of 340 lines", zählt die Zeilen dieses Endes.
 - **Ein Handler kann an adx vorbeigehen.** Ein Handler, der selbst `node:fs` oder `fetch` aufruft, kann eine halbe Datei schreiben oder in einem Probelauf senden. adx schützt nur, was durch `files` und einen Remote geht.
-- **Ein öffentlicher Remote hat in einem Programm keinen Mock.** Ein Mock davon antwortet im Prozess des Tests, in `run`, `invoke` und `conformance` eines Tool-Werts. Ein Tool, das das Kit als Programm startet, liest jede Adresse aus dem Feld, also kann das Kit es nicht auf einen Mock lenken, und lehnt einen solchen Mock mit `URL_NOT_ALLOWED` ab.
-- **Ein Hardlink wird gelesen wie jede Datei.** adx findet den Ordner eines Roots über seinen echten Pfad und folgt keinem symbolischen Link darunter, sieht aber keinen Hardlink. Ein Hardlink in einem Root auf eine Datei außerhalb wird gelesen, von jedem Lesen seines `File`, von `files.update` und von einem `files.write` darauf: Das Schreiben vergleicht seine Bytes mit der anderen Datei, seine `changes` zeigen die Pfade oder Zeilen der anderen Datei, und ohne eigenen `mode` bekommt die neue Datei den Modus der anderen Datei. Ein Schreiben ersetzt den Link und lässt die andere Datei, wie sie ist.
-- **Ein Wert kann das Bild der Textform ändern.** Am Terminal maskiert adx jedes Steuerzeichen außer dem Zeilenumbruch und dem Tab. Ein Zeilenumbruch in einem Wert oder einer Meldung kann den Text wie einen eigenen Block aussehen lassen, etwa `Next:`, und Zeichen, die die Richtung einer Zeile umkehren, gehen unmaskiert durch. Die JSON-Antwort ist nicht betroffen. Ein Befehl, den adx nennt, und die zitierte Antwort eines Servers sind auch nicht betroffen: Sie schreiben ein solches Zeichen als seine Bytes.
-- **Manche Zeichen gehen noch durch, wie sie sind.** U+2800 BRAILLE PATTERN BLANK ist ein Symbol, das sich als Leerraum zeigt, und U+16FE4 KHITAN SMALL SCRIPT FILLER ein kombinierendes Zeichen, das sich als nichts zeigt. Keine Eigenschaft schließt sie aus, ohne Buchstaben oder Vokalzeichen auszuschließen, also schreibt ein Befehl, den adx nennt, sie als sie selbst, und ein Wert mit einem davon kann wie ein anderer aussehen. NUL hat keine Form: Kein Argument kann es halten, also kann ein Wert mit NUL, den nur `--input` geben kann, in keinem Befehl stehen, der läuft. Ein kombinierendes Zeichen am Anfang eines Werts oder nach einem maskiert geschriebenen Zeichen liegt auf dem Anführungszeichen oder der Maskierung davor, wie in `'́a'` (U+0301 vor einem a). Verbinder und Auswahlzeichen einer Schrift, etwa U+2D7F TIFINAGH CONSONANT JOINER, ändern, wie die nächste oder die vorige Glyphe gezeichnet wird, und gestapelte kombinierende Zeichen stehen auf einer Zelle; keines davon verbirgt Text oder stellt ihn um. Außerhalb eines genannten Befehls und der zitierten Antwort eines Servers, etwa in einem Wert oder einer Meldung am Terminal, geht ein Zeichen, das sich nicht zeigt, durch, wie der Eintrag darüber sagt.
+- **Ein öffentlicher Remote hat in einem Programm keinen Mock.** Ein Mock davon antwortet im Prozess des Tests, in `run`, `invoke` und `conformance` eines Tool-Werts. Ein Tool, das das Kit als Programm startet, liest jede URL aus dem Feld, also kann das Kit es nicht auf einen Mock lenken, und lehnt einen solchen Mock mit `URL_NOT_ALLOWED` ab.
+- **Ein Hardlink wird gelesen wie jede Datei.** adx findet das Verzeichnis eines Roots über seinen echten Pfad und folgt keinem symbolischen Link darunter, sieht aber keinen Hardlink. Ein Hardlink in einem Root auf eine Datei außerhalb wird gelesen, von jedem Lesen seines `File`, von `files.update` und von einem `files.write` darauf: Das Schreiben vergleicht seine Bytes mit der anderen Datei, seine `changes` zeigen die Pfade oder Zeilen der anderen Datei, und ohne eigenen `mode` bekommt die neue Datei den Modus der anderen Datei. Ein Schreiben ersetzt den Link und lässt die andere Datei, wie sie ist.
+- **Ein Wert kann das Bild der Textform ändern.** Am Terminal maskiert adx jedes Steuerzeichen außer dem Zeilenumbruch und dem Tab. Ein Zeilenumbruch in einem Wert oder einer Meldung kann den Text wie einen eigenen Block aussehen lassen, etwa `Next:`, und Zeichen, die die Richtung einer Zeile umkehren, gehen unmaskiert durch. Die JSON-Antwort ist nicht betroffen. Ein Befehl, den adx nennt, und die zitierte Serverantwort sind auch nicht betroffen: Sie schreiben ein solches Zeichen als seine Bytes.
+- **Manche Zeichen gehen noch durch, wie sie sind.** U+2800 BRAILLE PATTERN BLANK ist ein Symbol, das sich als Leerraum zeigt, und U+16FE4 KHITAN SMALL SCRIPT FILLER ein kombinierendes Zeichen, das sich als nichts zeigt. Keine Eigenschaft schließt sie aus, ohne Buchstaben oder Vokalzeichen auszuschließen, also schreibt ein Befehl, den adx nennt, sie als sie selbst, und ein Wert mit einem davon kann wie ein anderer aussehen. NUL hat keine Form: Kein Argument kann es halten, also kann ein Wert mit NUL, den nur `--input` geben kann, in keinem Befehl stehen, der läuft. Ein kombinierendes Zeichen am Anfang eines Werts oder nach einem maskiert geschriebenen Zeichen liegt auf dem Anführungszeichen oder der Maskierung davor, wie in `'́a'` (U+0301 vor einem a). Verbinder und Auswahlzeichen einer Schrift, etwa U+2D7F TIFINAGH CONSONANT JOINER, ändern, wie die nächste oder die vorige Glyphe gezeichnet wird, und gestapelte kombinierende Zeichen stehen auf einer Zelle; keines davon verbirgt Text oder stellt ihn um. Außerhalb eines genannten Befehls und der zitierten Serverantwort, etwa in einem Wert oder einer Meldung am Terminal, geht ein Zeichen, das sich nicht zeigt, durch, wie der Eintrag darüber sagt.
 - **Zwei Befehle, die einander nennen, brauchen einen Typ.** Nennt ein Befehl einen zweiten in `next` oder in `.command()`, und der zweite nennt den ersten, hält der Compiler mit "implicitly has type 'any'" an. `(): Step[] =>` an einer der beiden Funktionen behebt es, aber die Meldung sagt das nicht.
-- **Zwei Dateien, die einander beim Laden brauchen, scheitern an der Reihenfolge der Importe.** `detailOf(tickets)` und `keyOf(tickets)` lesen die Liste, wenn ihre Datei lädt. Importiert die Datei der Liste ihrerseits diese Datei, entscheidet die Datei, die zuerst lädt, ob es die Liste rechtzeitig gibt. Ein Befehl, der in einer Funktion genannt wird, etwa in `next`, `verify` oder `run`, wird erst gelesen, wenn die Funktion läuft. Die Liste braucht keinen Import ihres Befehls für einen Eintrag: adx leitet diesen Schritt ab.
-- **Ein `verify` nennt einen Befehl seines eigenen Ordners.** `after` verlegt ein `next` über Ordner hinweg an das Tool, und `hint` verlegt den Befehl eines Problems dorthin. Das `verify` eines Effekts steht im Handler. Unter einer Regel, nach der Features einander nicht importieren, kann es keinen Befehl eines anderen Features nennen.
+- **Zwei Dateien, die einander beim Laden brauchen, scheitern an der Reihenfolge der Importe.** `detailOf(tickets)` und `keyOf(tickets)` lesen die Liste, wenn ihre Datei lädt. Importiert die Datei der Liste ihrerseits diese Datei, entscheidet die Datei, die zuerst lädt, ob es die Liste rechtzeitig gibt. Ein Befehl, der in einer Funktion genannt wird, etwa in `next`, `verify` oder `run`, wird erst gelesen, wenn die Funktion läuft. Die Liste braucht keinen Import ihres Detailbefehls: adx leitet diesen Schritt ab.
+- **Ein `verify` nennt einen Befehl seines eigenen Verzeichnisses.** `after` verlegt ein `next` über Verzeichnisse hinweg an das Tool, und `hint` verlegt den Befehl eines Problems dorthin. Das `verify` eines Effekts steht im Handler. Unter einer Regel, nach der Features einander nicht importieren, kann es keinen Befehl eines anderen Features nennen.
 - **Der Compiler weiß nicht, was adx geprüft hat.** adx hat ein unbekanntes `lang` schon abgelehnt, aber `byCode(lang)` gibt weiter eine Sprache oder `undefined` zurück. Der Code braucht also einen Zweig allein für den Compiler.
 - **Zwei Eingabetypen sind auseinanderzuhalten.** `example: { dir: '.' }` ist ein String, während `run` ein `Dir` bekommt. Ein Feld mit Standardwert ist in `example` optional und in `run` vorhanden.
 - **Die Typen übersehen einen falschen Root in einem Seed aus einer Variablen.** `seed: { hoem: 'tests/seed' }` kompiliert nicht, und eine Variable, die keinen Root des Tools nennt, auch nicht. Eine Variable, die einen Root und einen falschen nennt, etwa `const seed = { home: 'a', hoem: 'b' }`, geht durch den Compiler; das Testkit lehnt sie beim Start des Tests ab, als `INVALID_INPUT` an `seed.hoem`.
 - **Der Seed von `invoke` nimmt in den Typen jeden Namen.** Ein Befehl kennt die Roots seines Tools nicht als Typ, also kompiliert `add.invoke(input, { seed: { hoem: 'a' } })`; seine Antwort lehnt den Namen ab, als `INVALID_INPUT` an `seed.hoem`.
-- **Zwei Tools in einem Prozess teilen ihre Codes.** Jedes `code()` landet in einer Liste pro Prozess, und `schema` gibt sie ganz aus. Ein Test, der zwei Tools in einer Datei baut, sieht in jedem die Codes des anderen, und "Hints that run" kann einen Code des anderen Tools als nie ausgelöst nennen. Ein Codename, der mit zwei Arten oder Hinweisen angelegt ist oder wie einer von adx heißt, ist beim Start ein `DECLARATION`-Fehler, in jedem Tool des Prozesses. Ein Programm führt ein Tool aus, also ist seine Liste seine eigene.
+- **Zwei Tools in einem Prozess teilen ihre Codes.** Jedes `code()` landet in einer Liste pro Prozess, und `schema` gibt sie ganz aus. Ein Test, der zwei Tools in einer Datei baut, sieht in jedem die Codes des anderen, und "Hints that run" kann einen Code des anderen Tools als nie ausgelöst nennen. Ein Codename, der mit zwei Aktionen oder Hinweisen angelegt ist oder wie einer von adx heißt, ist beim Start ein `DECLARATION`-Fehler, in jedem Tool des Prozesses. Ein Programm führt ein Tool aus, also ist seine Liste seine eigene.
 - **Eine Quelle mit Namen und ohne `Source` meldet einen Tippfehler in `requires` weit weg.** Eine Quelle, die in `values` steht, und eine Quelle mit Namen und dem Typ `Source<...>` melden den Tippfehler an der Quelle. Eine Quelle mit Namen und einem eigenen Parametertyp meldet ihn an der `values`-Zeile, die die Quelle benutzt, in etwa zehn Zeilen und ohne Vorschlag.
 - **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `label`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `label` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein Hinweis für einen Befehl, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `verify`, ein Befehl, der in `commands` fehlt, und eine Mock-Route, die nicht zum Pfad in `api.get` passt.
-- **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Format 1.
+- **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Version 1.
 - **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.
 - **Eine boolesche Option setzt nur true.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--input` abgeschaltet.
-- **`schema` zeigt keine Antwortform für einen `effect` und für ein `read` ohne `output`.** Ihr Antworttyp wird aus deinem Code abgeleitet.
+- **`schema` zeigt kein Antwortschema für einen `effect` und für ein `read` ohne `output`.** Ihr Antworttyp wird aus deinem Code abgeleitet.
 - **Der Skill wird nicht gegen das Tool geprüft.** Das Testkit prüft, dass die Datei ein Skill ist. Es bemerkt keinen Befehl und keinen Code, den der Skill nennt und den das Tool nicht mehr hat.
 - **Node prüft keine Typen.** `node hello.ts` führt Code mit Typfehlern aus. Die Sicherheit gilt nur dort, wo `tsc --noEmit` läuft: im Editor, in einem Pre-Commit-Hook und in CI.
 - **Startzeit.** Node, eine `.ts`-Datei und Zod brauchen etwa 65 ms, bevor adx lädt. Ein Agent, der ein Tool in einer Aufgabe 40-mal aufruft, wartet allein dafür etwa 2,6 s.

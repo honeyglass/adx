@@ -27,7 +27,7 @@ updates:
           - 'patch'
   - package-ecosystem: npm
     # One npm entry per pnpm-lock.yaml. The members of a pnpm workspace share the root's
-    # lockfile, so '/' covers them; a folder with a lockfile of its own gets an entry of its own.
+    # lockfile, so '/' covers them; a directory with a lockfile of its own gets an entry of its own.
     directory: /
     schedule:
       interval: weekly

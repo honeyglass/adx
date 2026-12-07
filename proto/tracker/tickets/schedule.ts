@@ -8,7 +8,7 @@ import { Ticket } from './ticket.schema.ts';
 
 const archived = code('PROJECT_ARCHIVED', 'ask', 'Ask an admin to restore the project');
 
-// The server answers 410 for an archived project, which has no teams to list.
+// The server responds 410 for an archived project, which has no teams to list.
 const teams: Source<{ project: string }> = async ({ project }, { refuse }) => {
   if (project === undefined) return requires('project');
   const all = await api.get(['projects', project, 'teams'], Named, { on: { 410: undefined } });

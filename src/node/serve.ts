@@ -9,7 +9,7 @@
  * on as text, for the kit's own route that answers a mocked program, and read up to BODY_BYTES: a
  * longer one is cut there, so the kit's route reads no JSON in it and refuses it.
  *
- * @example const server = await serve((method, path) => mockAnswer(made, method, path));
+ * @example const server = await serve((method, path) => mockResponse(made, method, path));
  */
 import { once } from 'node:events';
 import { createServer } from 'node:http';

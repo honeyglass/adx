@@ -22,7 +22,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { declaration, issueAnswer, largeness, NOTHING_CHANGED, movable, notInList, oneLine, pathOf, placeOf, Refused, refuse, refusedWith, UNKNOWN_STATE, unknownOption, withCommand, withVerify, } from "../core/index.js";
+import { declaration, issueAnswer, largeness, NOTHING_CHANGED, movable, notInList, oneLine, placeOf, Refused, refuse, refusedWith, shownPathOf, UNKNOWN_STATE, unknownOption, withCommand, withVerify, } from "../core/index.js";
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { itemsOf, namesOf, picked, pickedItems } from "./fields.js";
@@ -80,6 +80,7 @@ const SHARED = [
     {
         option: '--page',
         type: 'string',
+        valueName: 'cursor',
         description: 'the page the previous answer named',
         for: 'every list',
         given: ({ kind }) => kind === 'list',
@@ -351,7 +352,7 @@ export class Runner {
                 .filter(field => field.global)
                 .map(({ field }) => field),
             ...(this.kind === 'list'
-                ? { key: this.spec.key, outline: this.#outline(), pageSize: this.pageSize() }
+                ? { listing: { key: this.spec.key, fields: this.#outline(), pageSize: this.pageSize() } }
                 : {}),
             ...(this.spec.replace === 'always' ? { replace: 'always' } : {}),
         };
@@ -492,7 +493,12 @@ export class Runner {
             description: `the directory of the root ${name}, in place of ${variable}`,
         }));
         const taker = this.#taker();
-        const given = SHARED.filter(shared => shared.given(taker)).map(({ option, type, description }) => ({ option, type, description }));
+        const given = SHARED.filter(shared => shared.given(taker)).map(({ option, type, description, valueName }) => ({
+            option,
+            type,
+            description,
+            ...(valueName === undefined ? {} : { valueName }),
+        }));
         return [...given, ...roots];
     }
     #taker() {
@@ -507,8 +513,8 @@ export class Runner {
     }
     // The fields of an item of a list, or of the answer of a read with output.
     #answerFields() {
-        const shape = this.item() ?? this.output();
-        return shape === undefined ? [] : answerFieldsOf(shape);
+        const schema = this.item() ?? this.output();
+        return schema === undefined ? [] : answerFieldsOf(schema);
     }
     // The key stands first, once, then the further fields the list names in `fields`.
     #outline() {
@@ -604,8 +610,8 @@ function besideOptions(read, listed) {
 // A path field holds a file or a directory, a repeated one a list of them.
 function shownPath(value) {
     if (Array.isArray(value) === false)
-        return pathOf(value);
-    const paths = value.map(pathOf);
+        return shownPathOf(value);
+    const paths = value.map(shownPathOf);
     return paths.length > 0 && paths.every(path => path !== undefined) ? paths : undefined;
 }
 /** The send of a command no tool lists, which has no remote to send through. */

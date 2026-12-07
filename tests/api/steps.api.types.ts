@@ -33,14 +33,14 @@ const init = effect({ description: 'x', input: z.object({ book: z.string() }), p
 // A step names fields of its command, gives some, and needs an optional one only by name.
 export const steps: Step[] = [
   show.step({ book: 'baking' }),
-  show.step().needs('menu'),
+  show.step().requires('menu'),
   step('upload the file by hand'),
   schema.step('menu set'),
 ];
 // @ts-expect-error books is no field of show
 show.step({ books: 'baking' });
 // @ts-expect-error nmae is no field of show
-show.step().needs('nmae');
+show.step().requires('nmae');
 
 // A step carries a field of the refused call, and only a field of its own command.
 hint(unknownRecipe, () => show.step().carry('book', 'menu'));
@@ -56,9 +56,9 @@ hint(unknownRecipe, () => move.step().lists('id'));
 // @ts-expect-error a step that gives recipe a value cannot also list it
 hint(unknownRecipe, () => show.step({ recipe: 'bread' }).lists('recipe'));
 // @ts-expect-error a field the step still needs is not one it lists
-hint(unknownRecipe, () => show.step().needs('recipe').lists('recipe'));
+hint(unknownRecipe, () => show.step().requires('recipe').lists('recipe'));
 // @ts-expect-error a field the step lists is not one it still needs
-hint(unknownRecipe, () => show.step().lists('recipe').needs('recipe'));
+hint(unknownRecipe, () => show.step().lists('recipe').requires('recipe'));
 
 // A hint names a command, so a step for the person does not compile, nor a step to schema.
 // @ts-expect-error a step from step() has no command

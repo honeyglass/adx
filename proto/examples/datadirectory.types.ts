@@ -1,6 +1,6 @@
-// What must not compile in datafolder.ts. The typecheck reads this file, and nothing runs it.
+// What must not compile in datadirectory.ts. The typecheck reads this file, and nothing runs it.
 import { effect } from '@honeyglass/adx';
-import { Friend, friendFile } from './datafolder.ts';
+import { Friend, friendFile } from './datadirectory.ts';
 
 // ---- what must NOT compile ----
 effect({

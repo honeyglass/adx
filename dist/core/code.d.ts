@@ -14,7 +14,7 @@
  */
 import type { Root } from './files.ts';
 import { Issue } from './issue.ts';
-import type { Action } from './kind.ts';
+import type { Action } from './action.ts';
 export interface Code {
     at<P extends string>(path: P, message?: string): Issue<P>;
     at<const P extends string>(path: readonly [P, ...(string | number)[]], message?: string): Issue<P>;

@@ -48,12 +48,12 @@
  * Token, Piped, Stdin, Disk, Entry, Surroundings, Around, Ran: what one call gets and leaves.
  * File, Dir, Root, RootSource, Stored, Changes, Written, FileWriter, Writer: roots and files, and
  * the writes of one call.
- * shownAs, pathOf: a file or directory adx made, and its path as adx shows it.
+ * shownAs, shownPathOf: a file or directory adx made, and its path as adx shows it.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
  * pathOutside, fileNotFound, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound,
  * storedInvalid, newerVersion: the codes of roots and files.
  * STDIN_LIMIT: how many characters of stdin `--input -` takes.
- * LONG_LIST, LARGE_ANSWER, largeness: when an answer is a long list or a large document.
+ * LONG_LIST, LARGE_OUTPUT, largeness: when an answer is a long list or a large document.
  * nameIssue: the issue of a name a tool gives that has not the form of its kind.
  * wordsOf, BARE: the words of one plain call of a command line, read as a shell reads them, and
  * the form of a word that stays bare.
@@ -78,16 +78,16 @@ export type { Listing, Page } from './listing.ts';
 export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './failed.ts';
 export type { Path, SchemaPlace } from './issue.ts';
 export { atField, atRoot, inDirectory, Issue, issueAnswer, actionOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withCommand, withHint, asBug, } from './issue.ts';
-export type { Action } from './kind.ts';
+export type { Action } from './action.ts';
 export { STDIN_LIMIT } from './limits.ts';
-export { LARGE_ANSWER, largeness, LONG_LIST } from './large.ts';
+export { LARGE_OUTPUT, largeness, LONG_LIST } from './large.ts';
 export { nameIssue } from './names.ts';
 export { BARE, wordsOf } from './words.ts';
 export { quoted, shows } from './quote.ts';
 export { saidPart, secondsPart } from './said.ts';
 export { aboutFile, aboutText, NOTHING_CHANGED, Refused, refuse, refusedWith, UNKNOWN_STATE, verifyOf, withVerify, } from './refused.ts';
-export type { Failure } from './shape.ts';
-export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, schemasIn, unknownKeysIn, unknownKindsIn, } from './shape.ts';
+export type { Failure } from './schema.ts';
+export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, schemasIn, unknownKeysIn, unknownKindsIn, } from './schema.ts';
 export { builtFor, realRun } from './command.ts';
 export type { AnyList, Command, Empty, Given, In, InvokeOptions, ListCommand, Obj, Use, UseGiven, } from './command.ts';
 export type { Declared, Existing, Known, Listed, ListRef, PossibleValue, Requirement, Source, Sourced, Sources, } from './source.ts';
@@ -104,4 +104,4 @@ export type { CommandStep, OptionType, Step, StepOption, StepParts, Target, Targ
 export { commandStep, partsOfStep } from './step.ts';
 export type { Around, Disk, Entry, Piped, Ran, Scope, Stdin, Surroundings, Token, } from './types.ts';
 export type { Changes, Dir, File, FileWriter, Root, RootOption, RootSource, Stored, Writer, Written, } from './files.ts';
-export { movable, pathOf, shownAs } from './files.ts';
+export { movable, shownAs, shownPathOf } from './files.ts';

@@ -14,8 +14,8 @@
  * @example const soffice = program('soffice', { label: 'LibreOffice', paths, timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } });
  */
 export { declaredOf, isProgram, setupIssuesOf, shownOf } from './declared.ts';
-export { exit, heard, mock, standing } from './fake.ts';
-export type { Exit, Leaves } from './fake.ts';
+export { exit, heard, mock, standing } from './mock.ts';
+export type { Exit, Leaves } from './mock.ts';
 export { runDir } from './parts.ts';
 export { program } from './program.ts';
 export { Runs } from './runs.ts';

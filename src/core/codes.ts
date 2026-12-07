@@ -51,7 +51,11 @@ export const unexpectedArgument = code(
 
 export const missingValue = code('MISSING_VALUE', 'fix', 'Give the option a value');
 
-export const unexpectedValue = code('UNEXPECTED_VALUE', 'fix', 'Give the boolean without a value');
+export const unexpectedValue = code(
+  'UNEXPECTED_VALUE',
+  'fix',
+  'Give the boolean option without a value',
+);
 
 export const repeatedOption = code(
   'REPEATED_OPTION',

@@ -48,12 +48,12 @@
  * Token, Piped, Stdin, Disk, Entry, Surroundings, Around, Ran: what one call gets and leaves.
  * File, Dir, Root, RootSource, Stored, Changes, Written, FileWriter, Writer: roots and files, and
  * the writes of one call.
- * shownAs, pathOf: a file or directory adx made, and its path as adx shows it.
+ * shownAs, shownPathOf: a file or directory adx made, and its path as adx shows it.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
  * pathOutside, fileNotFound, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound,
  * storedInvalid, newerVersion: the codes of roots and files.
  * STDIN_LIMIT: how many characters of stdin `--input -` takes.
- * LONG_LIST, LARGE_ANSWER, largeness: when an answer is a long list or a large document.
+ * LONG_LIST, LARGE_OUTPUT, largeness: when an answer is a long list or a large document.
  * nameIssue: the issue of a name a tool gives that has not the form of its kind.
  * wordsOf, BARE: the words of one plain call of a command line, read as a shell reads them, and
  * the form of a word that stays bare.
@@ -125,9 +125,9 @@ export {
   withHint,
   asBug,
 } from './issue.ts';
-export type { Action } from './kind.ts';
+export type { Action } from './action.ts';
 export { STDIN_LIMIT } from './limits.ts';
-export { LARGE_ANSWER, largeness, LONG_LIST } from './large.ts';
+export { LARGE_OUTPUT, largeness, LONG_LIST } from './large.ts';
 export { nameIssue } from './names.ts';
 export { BARE, wordsOf } from './words.ts';
 export { quoted, shows } from './quote.ts';
@@ -143,7 +143,7 @@ export {
   verifyOf,
   withVerify,
 } from './refused.ts';
-export type { Failure } from './shape.ts';
+export type { Failure } from './schema.ts';
 export {
   baseOf,
   brokenLinesIn,
@@ -157,7 +157,7 @@ export {
   schemasIn,
   unknownKeysIn,
   unknownKindsIn,
-} from './shape.ts';
+} from './schema.ts';
 export { builtFor, realRun } from './command.ts';
 export type {
   AnyList,
@@ -263,4 +263,4 @@ export type {
   Writer,
   Written,
 } from './files.ts';
-export { movable, pathOf, shownAs } from './files.ts';
+export { movable, shownAs, shownPathOf } from './files.ts';

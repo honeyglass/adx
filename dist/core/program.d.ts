@@ -101,13 +101,13 @@ export type RunPart = string | {
  * directory of the run.
  */
 export type Laid = {
-    readonly rel: string;
+    readonly path: string;
     readonly bytes: Uint8Array;
 } | {
-    readonly rel: string;
+    readonly path: string;
     readonly link: string;
 } | {
-    readonly rel: string;
+    readonly path: string;
     readonly empty: true;
 };
 /**
@@ -118,7 +118,7 @@ export type Play = {
     readonly file: string;
 } | {
     readonly leaves: readonly {
-        readonly rel: string;
+        readonly path: string;
         readonly bytes: Uint8Array;
     }[];
 } | {
@@ -143,8 +143,9 @@ export type RunCall = {
     readonly play: Play;
 };
 /**
- * `taken` is the bytes of `output`, `none` when no regular file stands there inside the directory,
- * `large` for one past the limit. `out` and `err` name each path of the directory relative to it.
+ * `output` is the bytes of the file at `output` of the call, `none` when no regular file stands
+ * there inside the directory, `large` for one past the limit. `out` and `err` name each path of
+ * the directory relative to it.
  */
 export type RunEnded = {
     readonly exit: number | null;
@@ -153,7 +154,7 @@ export type RunEnded = {
     readonly ms: number;
     readonly out: string;
     readonly err: string;
-    readonly taken: Uint8Array | 'none' | 'large';
+    readonly output: Uint8Array | 'none' | 'large';
 };
 /**
  * A run that did not come to its end. `unstarted`: the system did not start the program, with

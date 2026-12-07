@@ -15,7 +15,13 @@ import type { Answered } from './answered.ts';
 import { optionName } from './argv.ts';
 import type { FieldOf } from './input.ts';
 
-export type AdxOption = { option: string; type: OptionType; description: string };
+/** `valueName` stands for the value in the help text only, in place of the type. */
+export type AdxOption = {
+  option: string;
+  type: OptionType;
+  description: string;
+  valueName?: string;
+};
 
 export type Help = {
   /** The words of the call, the tool's name first. */
@@ -38,7 +44,7 @@ export function helpFacts(help: Help) {
     command: help.command,
     description: help.description,
     fields: help.fields.map(fieldFacts),
-    options: help.options,
+    options: help.options.map(({ option, type, description }) => ({ option, type, description })),
     ...(help.example === undefined ? {} : { example: help.example }),
   };
 }
@@ -73,16 +79,18 @@ function fieldRow(field: FieldOf): [string, string] {
     field.repeats ? 'repeats' : undefined,
     field.type === 'json' ? 'only in --input' : undefined,
   ];
-  const left = field.type === 'json' ? field.field : usageOf(optionOf(field.field), field.type);
+  const left =
+    field.type === 'json' ? field.field : usageOf(optionOf(field.field), field.type, field.type);
   return [left, notes.filter(note => note !== undefined).join('; ')];
 }
 
 const optionRow = (option: AdxOption): [string, string] => [
-  usageOf(option.option, option.type),
+  usageOf(option.option, option.type, option.valueName ?? option.type),
   option.description,
 ];
 
-const usageOf = (option: string, type: OptionType) =>
-  type === 'boolean' ? option : `${option} <${type}>`;
+// A field has no valueName of its own, so its type stands for the value.
+const usageOf = (option: string, type: OptionType, valueName: string) =>
+  type === 'boolean' ? option : `${option} <${valueName}>`;
 
 const optionOf = (field: string) => `--${optionName(field)}`;

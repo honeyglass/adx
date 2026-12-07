@@ -21,7 +21,7 @@ export const close = effect({
     const request = api.patch(['projects', project, 'tickets', id], { state: 'closed' });
     const sent = await $try(act.send('the closed ticket', request, Ticket));
     if (sent.error === null) return { ticket: sent.data };
-    // The server answers 409 while someone else works on the ticket. Any other error flies on.
+    // The server responds 409 while someone else works on the ticket. Any other error flies on.
     if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
     throw sent.error;
   },

@@ -4,7 +4,7 @@ A TypeScript toolkit for command-line tools that AI agents drive, with the Agent
 It is being built from its design: the repository holds its guide, its design notes, type-only
 examples, and the code with its tests.
 
-## Folders
+## Directories
 
 - docs/: the user guide (`guide.md`, and `guide.de.md`, its German translation), the cheat sheet
   (`cheatsheet.md`, and `cheatsheet.de.md`, its German translation), and `mcp-and-code-mode.md`,

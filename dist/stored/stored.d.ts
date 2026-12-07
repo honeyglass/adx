@@ -13,5 +13,5 @@ type Format<T> = {
 export declare function stored<S extends z.ZodType>(name: string, version: number, schema: S): Stored<z.output<S>>;
 /** A kind made some other way than with stored() has no formats adx can check. */
 export declare const formatsOf: (kind: Stored<unknown, never>) => readonly Format<unknown>[];
-export declare const isFormatNumber: (version: unknown) => version is number;
+export declare const isVersion: (version: unknown) => version is number;
 export {};

@@ -2,8 +2,8 @@
  * The constants of remote/.
  *
  * RETRIES, PAUSE_MS: how often a read is tried again, and the first pause before it.
- * TIMEOUT_MS, ANSWER_BYTES, REDIRECTS: adx's highest value of each limit of a remote, which
- * holds when the tool leaves it out: one try, the largest answer, and the redirects a public
+ * TIMEOUT_MS, RESPONSE_BYTES, REDIRECTS: adx's highest value of each limit of a remote, which
+ * holds when the tool leaves it out: one try, the largest response, and the redirects a public
  * remote follows.
  *
  * @example repeat({ count: RETRIES + 1, delay: count => line.pause(remote, PAUSE_MS * 2 ** (count - 1)) });
@@ -12,9 +12,9 @@
 export const RETRIES = 3;
 /** A fifth of a second; each further pause is twice the one before, 1.4 s in all. */
 export const PAUSE_MS = 200;
-/** Thirty seconds: a server that takes longer for one answer counts as not reached. */
+/** Thirty seconds: a server that takes longer for one response counts as not reached. */
 export const TIMEOUT_MS = 30_000;
 /** Five: a public remote follows at most five redirects in one try. */
 export const REDIRECTS = 5;
-/** Sixteen MiB, far beyond the JSON of any one answer, so only a mistake reaches it. */
-export const ANSWER_BYTES = 16_777_216;
+/** Sixteen MiB, far beyond the JSON of any one response, so only a mistake reaches it. */
+export const RESPONSE_BYTES = 16_777_216;

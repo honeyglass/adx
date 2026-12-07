@@ -53,7 +53,7 @@ export function playOf(made) {
     }
     const leaves = Object.entries(stood);
     if (leaves.every((entry) => entry[1] instanceof Uint8Array)) {
-        return { leaves: leaves.map(([rel, bytes]) => ({ rel, bytes })) };
+        return { leaves: leaves.map(([path, bytes]) => ({ path, bytes })) };
     }
     return undefined;
 }

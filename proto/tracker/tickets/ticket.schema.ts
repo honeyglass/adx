@@ -1,4 +1,4 @@
-// One ticket, as the server answers it. Five commands read it, so it has a file.
+// One ticket, as the server's response holds it. Five commands read it, so it has a file.
 import { z } from 'zod';
 import { id, multiline } from '@honeyglass/adx';
 

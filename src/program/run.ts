@@ -27,10 +27,10 @@ import {
 } from '../core/index.ts';
 import type { Laid, Play, Program, RunPart } from '../core/index.ts';
 import type { Declared } from './declared.ts';
-import { hearerOf, playOf } from './fake.ts';
+import { hearerOf, playOf } from './mock.ts';
 import { OUTPUT_BYTES } from './limits.ts';
 import { lineOf } from './line.ts';
-import { failing, missing, takenOf } from './outcome.ts';
+import { failing, missing, outputOf } from './outcome.ts';
 import { partsOf, shownArgs, textsOf } from './parts.ts';
 import { bug, runsNow } from './runs.ts';
 import type { Runs, Way } from './runs.ts';
@@ -49,7 +49,7 @@ type Given = {
  * @param program - the program a handler runs
  * @param options - `at`, `args`, `inputs`, `output` and `env`, as the handler gave them
  * @returns the bytes of the file `output`
- * @throws the refusal of the run, as takenOf and missing say; a bug refusal, DECLARATION, for a
+ * @throws the refusal of the run, as outputOf and missing say; a bug refusal, DECLARATION, for a
  * program the tool does not list, a part that is missing or wrong, or a program the test kit
  * keeps closed
  */
@@ -62,7 +62,9 @@ export async function ran(program: Program, options: unknown): Promise<Uint8Arra
   const mocked = 'file' in play === false;
   const result = await runs.around.programs.run({
     args: given.args,
-    inputs: given.inputs.map(([rel, value]) => laidOf(declared.name, rel, value, given.at, mocked)),
+    inputs: given.inputs.map(([path, value]) =>
+      laidOf(declared.name, path, value, given.at, mocked),
+    ),
     output: given.output,
     limit: declared.bytes,
     env: given.env,
@@ -71,7 +73,7 @@ export async function ran(program: Program, options: unknown): Promise<Uint8Arra
     play,
   });
   const secrets = Object.values(given.env).flatMap(textsOf);
-  return takenOf(declared, { at: given.at, output: given.output, secrets }, result);
+  return outputOf(declared, { at: given.at, output: given.output, secrets }, result);
 }
 
 // The program at the first of its paths, or what its mock plays; a mock hears the run.
@@ -145,18 +147,18 @@ function partsIn(name: string, what: string, value: unknown) {
  * An allow-list: bytes, which adx writes, or a directory `dir` made of a root that only reads or
  * of a program, which adx links in, so a run cannot change the tool's data past adx.
  */
-function laidOf(name: string, rel: string, value: unknown, at: string, mocked: boolean): Laid {
-  if (value instanceof Uint8Array) return { rel, bytes: value };
+function laidOf(name: string, path: string, value: unknown, at: string, mocked: boolean): Laid {
+  if (value instanceof Uint8Array) return { path, bytes: value };
   const link = linkOf(value);
   if (link === undefined) {
-    throw bug(`a run of ${name} puts at ${quoted(rel)} neither bytes nor a directory of dir()`);
+    throw bug(`a run of ${name} puts at ${quoted(path)} neither bytes nor a directory of dir()`);
   }
   if (link.readOnly() === false) {
     throw bug(
-      `a run of ${name} links in a directory at ${quoted(rel)} of a root that takes writes`,
+      `a run of ${name} links in a directory at ${quoted(path)} of a root that takes writes`,
     );
   }
-  return mocked && link.ofProgram ? { rel, empty: true } : { rel, link: link.directory(at) };
+  return mocked && link.ofProgram ? { path, empty: true } : { path, link: link.directory(at) };
 }
 
 /**

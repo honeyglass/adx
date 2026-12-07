@@ -357,25 +357,27 @@ test('at a terminal, a list prints each whole item on a line by its text; a cut 
   assert.match(cut.stdout, /^items {7}\[\{"hello":"Marhaba"\},\{"hello":"Hallo"\}\]\n/);
 });
 
-test('schema of a list shows its item, key, outline, page size and options', async () => {
+test('schema of a list shows its item, listing and options; help names the cursor', async () => {
   const Shown = z.object({
     item: z.object({ properties: z.record(z.string(), z.unknown()) }),
-    key: z.string(),
-    outline: z.array(z.string()),
-    pageSize: z.number(),
-    options: z.array(z.object({ option: z.string() })),
+    listing: z.strictObject({ key: z.string(), fields: z.array(z.string()), pageSize: z.number() }),
+    options: z.array(z.object({ option: z.string() }).catchall(z.unknown())),
   });
   const shown = Shown.parse((await answerOf('schema', 'languages')).result);
-  assert.deepEqual(
-    [Object.keys(shown.item.properties), shown.key, shown.outline, shown.pageSize],
-    [['code', 'name', 'hello', 'formal'], 'code', ['code', 'name'], 2],
-  );
+  assert.deepEqual(Object.keys(shown.item.properties), ['code', 'name', 'hello', 'formal']);
+  assert.deepEqual(shown.listing, { key: 'code', fields: ['code', 'name'], pageSize: 2 });
   assert.deepEqual(
     shown.options.map(o => o.option),
     ['--input', '--output', '--help', '--page', '--fields'],
   );
+  assert.deepEqual(
+    shown.options.find(o => o.option === '--page'),
+    { option: '--page', type: 'string', description: 'the page the previous answer named' },
+  );
+  const help = await run(hello, ['languages', '--help'], { tty: true });
+  assert.match(help.stdout, /\n {2}--page <cursor> +the page the previous answer named\n/);
   const sized = Shown.parse((await answerOf('schema', 'tickets')).result);
-  assert.deepEqual([sized.outline, sized.pageSize], [['id'], 50]);
+  assert.deepEqual([sized.listing.fields, sized.listing.pageSize], [['id'], 50]);
 });
 
 test('a global field rides along in the following page and the detail command', async () => {

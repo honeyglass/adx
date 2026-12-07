@@ -64,8 +64,8 @@ export class Handle {
     get name() {
         return this.#named.name(this.#shown);
     }
-    /** The file as a message names it by its word, or undefined for a file without one. */
-    get word() {
+    /** The file as a message names it by its label, or undefined for a file without one. */
+    get label() {
         return this.#named.named(this.#shown);
     }
     /** The place of the file in the input of the call, for a handle the input holds. */
@@ -117,7 +117,7 @@ export class Handle {
         if (isStored(schema)) {
             const read = trySync$(() => schema.parse(text));
             if (read.error !== null)
-                throw aboutFile(read.error, { word: this.word, path: this.path });
+                throw aboutFile(read.error, { label: this.label, path: this.path });
             return read.data;
         }
         const parsed = trySync$(() => JSON.parse(text));

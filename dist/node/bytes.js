@@ -3,6 +3,6 @@
  *
  * byteLength: that size, for the test kit's checks of an answer's size.
  *
- * @example if (byteLength(out) > LARGE_ANSWER) return [`${line} answers ${byteLength(out)} bytes`];
+ * @example if (byteLength(out) > LARGE_OUTPUT) return [`${line} answers ${byteLength(out)} bytes`];
  */
 export const byteLength = (text) => Buffer.byteLength(text, 'utf8');

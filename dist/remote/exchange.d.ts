@@ -34,7 +34,7 @@ export declare const act: Act;
  * @param url - the whole URL a field of the call named
  * @param response - whether the call reads the bytes, or the text, which must be UTF-8
  * @param at - that field, where every refusal of the read stands
- * @returns the bytes or the text of the last answer, after its redirects
+ * @returns the bytes or the text of the last response, after its redirects
  * @throws a refusal of the read at the field, action by the guide's table, after the last try
  */
 export declare function fetched(remote: Remote, url: unknown, response: unknown, options: unknown): Promise<Uint8Array | string>;

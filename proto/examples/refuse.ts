@@ -10,9 +10,9 @@ const LANGUAGES = [
   { code: 'eo', name: 'Esperanto', hello: 'Saluton' },
   // ...and 38 more
 ];
-const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
+const byCode = (lang: string) => LANGUAGES.find(l => l.code === lang);
 
-const languages = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
+const languageValues = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 
 const noFormal = code(
   'NO_FORMAL_GREETING',
@@ -29,7 +29,7 @@ const greet = read({
     style: z.enum(['casual', 'formal']).default('casual').describe('how to greet'),
   }),
   example: { name: 'Ada' },
-  values: { lang: languages },
+  values: { lang: languageValues },
   check: ({ name }) => (name.trim() === '' ? [blankName.at('name')] : []),
   run: ({ name, lang, style }, { refuse }) => {
     const l = byCode(lang);

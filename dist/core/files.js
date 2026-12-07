@@ -5,7 +5,7 @@ const paths = new WeakMap();
  */
 export const shownAs = (handle, path) => void paths.set(handle, path);
 /** @returns the path of a file or directory adx made, or undefined for any other value */
-export const pathOf = (value) => typeof value === 'object' && value !== null ? paths.get(value) : undefined;
+export const shownPathOf = (value) => typeof value === 'object' && value !== null ? paths.get(value) : undefined;
 /**
  * A root from envDir has a variable, and only such a root takes an option of its name.
  *

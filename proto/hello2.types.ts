@@ -74,8 +74,8 @@ effect({
   input: z.object({ name: id(), lang: z.string() }),
   example: { name: 'ada', lang: 'de' },
   plan: friend => friend,
-  // @ts-expect-error needs names a field greet does not have
-  next: friend => [greet.step({ lang: friend.lang }).needs('nmae')],
+  // @ts-expect-error requires names a field greet does not have
+  next: friend => [greet.step({ lang: friend.lang }).requires('nmae')],
 });
 read({
   description: 'x',

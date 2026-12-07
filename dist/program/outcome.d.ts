@@ -15,7 +15,7 @@ type Asked = {
  * SYSTEM_REFUSED for a step the system refused, DECLARATION for a place outside the directory of
  * the run or below another, which names the mock of the test when the place is one of its files
  */
-export declare function takenOf(declared: Declared, asked: Asked, result: RunResult): Uint8Array;
+export declare function outputOf(declared: Declared, asked: Asked, result: RunResult): Uint8Array;
 /** @returns the refusal `missing` of a program that lies at none of its paths */
 export declare const missing: (declared: Declared, at: string) => import("../core/refused.ts").Refused<string>;
 /** @returns the refusal `failed` of the program, with the message of what failed */

@@ -14,15 +14,15 @@ export declare const Answer: z.ZodObject<{
         description: z.ZodString;
         command: z.ZodOptional<z.ZodString>;
         requires: z.ZodOptional<z.ZodArray<z.ZodString>>;
-    }, z.core.$strip>>>;
+    }, z.core.$strict>>>;
     issues: z.ZodOptional<z.ZodArray<z.ZodObject<{
         code: z.ZodString;
         path: z.ZodOptional<z.ZodString>;
         message: z.ZodString;
         hint: z.ZodString;
         command: z.ZodOptional<z.ZodString>;
-    }, z.core.$strip>>>;
-}, z.core.$strip>;
+    }, z.core.$strict>>>;
+}, z.core.$strict>;
 export type Answer = z.output<typeof Answer>;
 export declare const Started: z.ZodObject<{
     name: z.ZodString;

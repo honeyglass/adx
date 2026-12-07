@@ -17,7 +17,7 @@ pnpm install --frozen-lockfile
 
 adx is in development and not on npm yet. The repository holds:
 
-- [src/](src/): the toolkit, one folder per feature, and [dist/](dist/), its build, checked in so a
+- [src/](src/): the toolkit, one directory per feature, and [dist/](dist/), its build, checked in so a
   tool installs adx from GitHub without a build step.
 - [tests/](tests/): the api, internals and e2e tests.
 

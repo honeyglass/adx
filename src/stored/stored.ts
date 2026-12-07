@@ -2,7 +2,7 @@
  * A kind of stored data with the number of its format, and the step up from each older format.
  *
  * stored: the kind, which writes its number into every text and reads an older text converted.
- * formatsOf, isFormatNumber: the formats of a kind, in the order it declares them, and whether a
+ * formatsOf, isVersion: the formats of a kind, in the order it declares them, and whether a
  * value is a version, for the start checks.
  *
  * The text of an item is one JSON object with `"version"` beside the fields; a text without it
@@ -71,7 +71,7 @@ class Kind<T, Oldest> implements Stored<T, Oldest> {
     const { version, fields } = numbered(json.data);
     if (isNewer(version, this.version))
       throw unreadable(name, of => newerVersion.issue(newer(of, version, this.version)));
-    if (isFormatNumber(version) === false)
+    if (isVersion(version) === false)
       throw unreadable(name, of =>
         storedInvalid.issue(`${of} has the version ${JSON.stringify(version)}`),
       );
@@ -110,7 +110,7 @@ export function stored<S extends z.ZodType>(
 export const formatsOf = (kind: Stored<unknown, never>): readonly Format<unknown>[] =>
   kind instanceof Kind ? kind.formats : [];
 
-export const isFormatNumber = (version: unknown): version is number =>
+export const isVersion = (version: unknown): version is number =>
   typeof version === 'number' && Number.isSafeInteger(version) && version >= 1;
 
 // The step up runs on fields that passed the schema of their format only.
@@ -148,11 +148,11 @@ const isNewer = (version: unknown, current: number): version is number =>
 const newer = (of: string, version: number, current: number) =>
   `${of} is of version ${version}, and the tool reads version ${current} at most`;
 
-// The text names no file; the reader of a file says the refusal again of it, by its word, or
+// The text names no file; the reader of a file says the refusal again of it, by its label, or
 // as a file of the kind when it has none, such as an entry of a walk.
 function unreadable(name: string, issueOf: (of: string) => Issue, cause?: unknown) {
   const said = (of: string) => refusedWith([issueOf(of)], NOTHING_CHANGED, cause);
-  return aboutText(said(`a stored ${name}`), ({ word, path }) =>
-    said(word ?? `the ${name} file ${shown(path)}`),
+  return aboutText(said(`a stored ${name}`), ({ label, path }) =>
+    said(label ?? `the ${name} file ${shown(path)}`),
   );
 }

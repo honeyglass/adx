@@ -88,5 +88,5 @@ export const hello = tool({
   },
 });
 
-export { Friend, friendFile }; // for datafolder.types.ts
+export { Friend, friendFile }; // for datadirectory.types.ts
 if (import.meta.main) await hello.main();

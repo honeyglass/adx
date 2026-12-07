@@ -24,7 +24,7 @@ const LANGUAGES = [
   { code: 'eo', name: 'Esperanto', hello: 'Saluton' },
   // ...and 38 more
 ];
-const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
+const byCode = (lang: string) => LANGUAGES.find(l => l.code === lang);
 
 const languageValues = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 
@@ -40,7 +40,7 @@ const noFormal = code(
   'Greet casually, or pick a language with a formal greeting',
 );
 const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
-const noLanguage = code('LANGUAGE_NOT_FOUND', 'fix', 'Use a code the list answers');
+const noLanguage = code('LANGUAGE_NOT_FOUND', 'fix', 'Use a key the list command answers');
 
 const greet = read({
   description: 'greets one person',
@@ -142,7 +142,7 @@ export const hello = tool({
 });
 
 // An optional field the step still needs.
-greet.step({ lang: 'de' }).needs('style');
+greet.step({ lang: 'de' }).requires('style');
 
 export { add, language };
 // for hello2.types.ts

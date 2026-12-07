@@ -86,7 +86,7 @@ export function playOf(made: ProgramMock): Play | 'missing' | undefined {
   }
   const leaves = Object.entries(stood);
   if (leaves.every((entry): entry is [string, Uint8Array] => entry[1] instanceof Uint8Array)) {
-    return { leaves: leaves.map(([rel, bytes]) => ({ rel, bytes })) };
+    return { leaves: leaves.map(([path, bytes]) => ({ path, bytes })) };
   }
   return undefined;
 }

@@ -5,4 +5,4 @@ import type { Requirement } from '../core/index.ts';
  */
 export declare function requires<K extends string>(...fields: [K, ...K[]]): Requirement<K>;
 /** @returns the fields a requires() names, or undefined for a value it did not make */
-export declare const neededOf: (made: object) => readonly string[] | undefined;
+export declare const requiresOf: (made: object) => readonly string[] | undefined;

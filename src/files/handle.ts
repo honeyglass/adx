@@ -130,8 +130,8 @@ export class Handle implements File {
     return this.#named.name(this.#shown);
   }
 
-  /** The file as a message names it by its word, or undefined for a file without one. */
-  get word() {
+  /** The file as a message names it by its label, or undefined for a file without one. */
+  get label() {
     return this.#named.named(this.#shown);
   }
 
@@ -193,7 +193,7 @@ export class Handle implements File {
     // A stored kind reads its own text, converting an older format, and knows no file.
     if (isStored(schema)) {
       const read = trySync$(() => schema.parse(text));
-      if (read.error !== null) throw aboutFile(read.error, { word: this.word, path: this.path });
+      if (read.error !== null) throw aboutFile(read.error, { label: this.label, path: this.path });
       return read.data;
     }
     const parsed = trySync$((): unknown => JSON.parse(text));

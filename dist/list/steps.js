@@ -41,6 +41,6 @@ function pageStep(call, cursor) {
 const fieldsOf = (call) => call.fields === undefined ? [] : [{ option: 'fields', value: call.fields.join(',') }];
 function detailStep(detail, given) {
     const carried = Object.fromEntries(Object.entries(given).filter(([key]) => key !== detail.field));
-    return commandStep(detail.target, carried).needs(detail.field);
+    return commandStep(detail.target, carried).requires(detail.field);
 }
 const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;

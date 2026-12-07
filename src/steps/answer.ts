@@ -102,7 +102,7 @@ async function commandAnswer(parts: StepParts, context: Context): Promise<NextSt
     ),
   ];
   const requires = fields
-    .filter(field => field.required || parts.needed.includes(field.field))
+    .filter(field => field.required || parts.required.includes(field.field))
     .filter(field => values.has(field.field) === false && field !== listed)
     .map(field => field.field);
   return {

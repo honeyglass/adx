@@ -36,7 +36,7 @@ import {
 import type { Incoming, Issue, RemoteMock } from '../core/index.ts';
 import { network, nonce, program, scratch, seeded, serve, snapshot } from '../node/index.ts';
 import { servedBy } from '../program/index.ts';
-import { heard, mockAnswer, urlVariableOf } from '../remote/index.ts';
+import { heard, mockResponse, urlVariableOf } from '../remote/index.ts';
 import { seedIssues } from '../tool/index.ts';
 import { answerIn, Overview, resultOf } from './answer.schema.ts';
 import { changedIn, mockedBy, mockedPrograms } from './caller.ts';
@@ -81,7 +81,7 @@ export async function programCaller(
   const origins: string[] = [own.url];
   for (const { made, variable } of mocks) {
     const recorded = heard(made, route => heardOf.sent.push(route));
-    const server = await serve(async (method, path) => mockAnswer(recorded, method, path));
+    const server = await serve(async (method, path) => mockResponse(recorded, method, path));
     t.after(server.close);
     addresses.push([variable, server.url]);
     origins.push(server.url);

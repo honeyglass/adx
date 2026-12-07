@@ -7,19 +7,19 @@
  * nameOf, variablesOf, setupIssuesOf: the name and the variables of a remote, which `schema`
  * names, and what of it the start checks.
  * mock, routed, reply, Json, Reply: a mock server of a test, the same for a remote of either
- * form, and an answer with a status.
- * heard, mockAnswer, urlVariableOf: a mock the test kit hears, what a mock answers, and the
+ * form, and a response with a status.
+ * heard, mockResponse, urlVariableOf: a mock the test kit hears, what a mock responds, and the
  * variable that points a program at it.
- * ANSWER_BYTES, TIMEOUT_MS, REDIRECTS, RETRIES, PAUSE_MS: the largest answer of a server, how long
- * one try of a request may take, the redirects a public remote follows, and how often and after
- * which pause a read is tried again, for `schema`.
+ * RESPONSE_BYTES, TIMEOUT_MS, REDIRECTS, RETRIES, PAUSE_MS: the largest response of a server,
+ * how long one try of a request may take, the redirects a public remote follows, and how often
+ * and after which pause a read is tried again, for `schema`.
  *
  * @example const api = remote('ship', { label: 'the ship', url: envUrl('SHIP_URL', fallback), auth });
  */
 export { bearer, envUrl, nameOf, setupIssuesOf, urlVariableOf, variablesOf } from './address.ts';
 export { act } from './exchange.ts';
-export { heard, mock, mockAnswer, reply, routed } from './fake.ts';
-export type { Json, Reply } from './fake.ts';
-export { ANSWER_BYTES, PAUSE_MS, REDIRECTS, RETRIES, TIMEOUT_MS } from './limits.ts';
+export { heard, mock, mockResponse, reply, routed } from './mock.ts';
+export type { Json, Reply } from './mock.ts';
+export { PAUSE_MS, REDIRECTS, RESPONSE_BYTES, RETRIES, TIMEOUT_MS } from './limits.ts';
 export { Line } from './line.ts';
 export { remote } from './remote.ts';

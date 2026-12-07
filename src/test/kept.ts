@@ -11,7 +11,7 @@
  */
 import type { Stored } from '../core/index.ts';
 import { digestOf, keep, textAt } from '../node/index.ts';
-import { bareSchemaOf } from '../shapes/index.ts';
+import { bareSchemaOf } from '../schemas/index.ts';
 import { formatsOf } from '../stored/index.ts';
 import { fingerprintsIn } from './answer.schema.ts';
 import { STORED_FILE, STORED_FILE_BYTES } from './limits.ts';

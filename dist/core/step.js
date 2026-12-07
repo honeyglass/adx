@@ -8,8 +8,8 @@ class Planned {
         this.#parts = parts;
         partsByStep.set(this, parts);
     }
-    needs(...fields) {
-        return new Planned({ ...this.#parts, needed: [...this.#parts.needed, ...fields] });
+    requires(...fields) {
+        return new Planned({ ...this.#parts, required: [...this.#parts.required, ...fields] });
     }
     carry(...fields) {
         return new Planned({ ...this.#parts, carried: [...this.#parts.carried, ...fields] });
@@ -23,10 +23,18 @@ class Planned {
  * @param given - the fields the step gives, as a caller writes them
  * @param options - the options of adx the step gives, such as replace
  * @param description - what the step does, when it is not what the command does, as a following page
- * @returns the step, which needs, carries and lists nothing yet
+ * @returns the step, which requires, carries and lists nothing yet
  */
 export function commandStep(target, given, options = [], description = target.description) {
-    const parts = { description, target, given, needed: [], carried: [], listed: undefined, options };
+    const parts = {
+        description,
+        target,
+        given,
+        required: [],
+        carried: [],
+        listed: undefined,
+        options,
+    };
     return new Planned(parts);
 }
 /** @returns the parts of a step to a command, or undefined for any other step */

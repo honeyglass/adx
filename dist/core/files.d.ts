@@ -6,7 +6,7 @@
  * Changes, Written, FileWriter: what a write changes, what it answers, and the writes of a plan.
  * Writer: the writes of one call, which the tool hands a command: the check of the paths its
  * input names, the files of its plan, and the commit after it.
- * shownAs, pathOf: a file or directory adx made, by its path as adx shows it, and that path.
+ * shownAs, shownPathOf: a file or directory adx made, by its path as adx shows it, and that path.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
  *
  * The types stand in core/, since command/ types the plan of an effect with FileWriter, and
@@ -91,7 +91,7 @@ export interface FileWriter {
  */
 export declare const shownAs: (handle: File | Dir, path: string) => undefined;
 /** @returns the path of a file or directory adx made, or undefined for any other value */
-export declare const pathOf: (value: unknown) => string | undefined;
+export declare const shownPathOf: (value: unknown) => string | undefined;
 /** A root of the tool; one with a variable the call can also move with an option of its name. */
 export type RootOption = {
     name: string;

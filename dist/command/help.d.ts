@@ -13,10 +13,12 @@
 import type { OptionType } from '../core/index.ts';
 import type { Answered } from './answered.ts';
 import type { FieldOf } from './input.ts';
+/** `valueName` stands for the value in the help text only, in place of the type. */
 export type AdxOption = {
     option: string;
     type: OptionType;
     description: string;
+    valueName?: string;
 };
 export type Help = {
     /** The words of the call, the tool's name first. */
@@ -40,5 +42,9 @@ export declare function helpFacts(help: Help): {
         option?: string | undefined;
         field: string;
     }[];
-    options: readonly AdxOption[];
+    options: {
+        option: string;
+        type: OptionType;
+        description: string;
+    }[];
 };

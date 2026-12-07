@@ -14,7 +14,7 @@
  * @example const soffice = program('soffice', { label: 'LibreOffice', paths, timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } });
  */
 export { declaredOf, isProgram, setupIssuesOf, shownOf } from "./declared.js";
-export { exit, heard, mock, standing } from "./fake.js";
+export { exit, heard, mock, standing } from "./mock.js";
 export { runDir } from "./parts.js";
 export { program } from "./program.js";
 export { Runs } from "./runs.js";

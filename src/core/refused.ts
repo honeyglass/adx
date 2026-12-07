@@ -79,8 +79,8 @@ export const withVerify = (error: object, step: Step) => void verifies.set(error
 export const verifyOf = (error: unknown) =>
   typeof error === 'object' && error !== null ? verifies.get(error) : undefined;
 
-/** A file as a refusal names it: by its word when it has one, such as "The friend x.json". */
-export type NamedFile = { word: string | undefined; path: string };
+/** A file as a refusal names it: by its label when it has one, such as "The friend x.json". */
+export type NamedFile = { label: string | undefined; path: string };
 
 const files = new WeakMap<object, (file: NamedFile) => Refused>();
 
@@ -89,7 +89,7 @@ const files = new WeakMap<object, (file: NamedFile) => Refused>();
  * file: the person has to find the file to fix it.
  *
  * @param refused - the refusal of the text
- * @param ofFile - the same refusal said of a file, by its word, or by its path when it has none
+ * @param ofFile - the same refusal said of a file, by its label, or by its path when it has none
  * @returns the refusal of the text
  */
 export const aboutText = (refused: Refused, ofFile: (file: NamedFile) => Refused) => {
@@ -99,7 +99,7 @@ export const aboutText = (refused: Refused, ofFile: (file: NamedFile) => Refused
 
 /**
  * @param error - a refusal of a stored text, or any error
- * @param file - the file the text came from, its word and its path
+ * @param file - the file the text came from, its label and its path
  * @returns the refusal said of the file, or the error as it came
  */
 export const aboutFile = (error: unknown, file: NamedFile) =>

@@ -32,7 +32,7 @@ import { mock, reply, run } from '@honeyglass/adx/test';
 import { saidPart } from '../../dist/core/said.js';
 import { scratch, tokensOf } from '../../dist/node/index.js';
 import { fetched } from '../../dist/remote/exchange.js';
-import { heard, mockAnswer } from '../../dist/remote/index.js';
+import { heard, mockResponse } from '../../dist/remote/index.js';
 import { call, specOf } from '../../dist/tool/index.js';
 import { api, shop, show } from '../fixtures/shop.ts';
 import { answerIn } from '../utils/answer.ts';
@@ -1188,8 +1188,8 @@ test('a get called on a remote of the other form is DECLARATION, and nothing is 
 });
 
 test('a mock responds with the content type of what it gives', async () => {
-  const typeOf = async (made: Parameters<typeof mockAnswer>[0]) =>
-    (await mockAnswer(made, 'GET', 'x')).headers['content-type'];
+  const typeOf = async (made: Parameters<typeof mockResponse>[0]) =>
+    (await mockResponse(made, 'GET', 'x')).headers['content-type'];
   assert.equal(await typeOf(mock(board, { 'GET x': 'text' })), 'text/plain; charset=utf-8');
   const bytes = mock(board, { 'GET x': new Uint8Array([1]) });
   assert.equal(await typeOf(bytes), 'application/octet-stream');
@@ -1197,7 +1197,7 @@ test('a mock responds with the content type of what it gives', async () => {
   // a header the test gives stands over it, its name in any case, as the network writes it
   for (const name of ['content-type', 'Content-Type', 'CONTENT-TYPE']) {
     const html = mock(board, { 'GET x': reply(200, 'a', { [name]: 'text/html' }) });
-    const { headers } = await mockAnswer(html, 'GET', 'x');
+    const { headers } = await mockResponse(html, 'GET', 'x');
     assert.deepEqual(headers, { 'content-type': 'text/html' }, name);
   }
 });

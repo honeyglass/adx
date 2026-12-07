@@ -40,7 +40,7 @@ import {
   urlNotAllowed,
 } from '../core/index.ts';
 import type { Address, Auth, Issue, Network, Remote } from '../core/index.ts';
-import { ANSWER_BYTES, REDIRECTS, TIMEOUT_MS } from './limits.ts';
+import { REDIRECTS, RESPONSE_BYTES, TIMEOUT_MS } from './limits.ts';
 
 type Env = Readonly<Record<string, string | undefined>>;
 type Query = Readonly<Record<string, string | number | undefined>>;
@@ -76,7 +76,7 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const TOKEN = /^[\x21-\x7e]+$/;
 
 /** adx's highest value of each limit, which a tool may only lower. */
-const HIGHEST = { timeout: TIMEOUT_MS, bytes: ANSWER_BYTES, redirects: REDIRECTS };
+const HIGHEST = { timeout: TIMEOUT_MS, bytes: RESPONSE_BYTES, redirects: REDIRECTS };
 
 const envUrls = new Map<string, { variable: string; fallback: string; hosts: readonly string[] }>();
 const tokens = new WeakMap<Auth, string>();

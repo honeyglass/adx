@@ -61,7 +61,7 @@ export async function checksOf(
 async function probed(probe: Probe, probing: Probing, known: Known): Promise<Outcome> {
   const before = probing.calls.length;
   const findings = await probe.findings(probing, known);
-  const reason = `${findings.length} of the probed calls broke ${probe.name}`;
+  const reason = `${findings.length} of the probed calls did not meet ${probe.name}`;
   const [first = ''] = findings;
   if (findings.length > 0) {
     const call = callOf(probing, first);

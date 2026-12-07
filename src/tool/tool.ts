@@ -17,7 +17,7 @@ import type { After, Commands, Empty, Global, Obj, Table } from '../command/inde
 import type { Program, Remote, Root, Step, Stored } from '../core/index.ts';
 import { rootOptions } from '../files/index.ts';
 import { act } from '../remote/index.ts';
-import type { Schemas } from '../shapes/index.ts';
+import type { Schemas } from '../schemas/index.ts';
 import type { Hint } from '../steps/index.ts';
 import { sources } from '../values/index.ts';
 import { main } from './main.ts';

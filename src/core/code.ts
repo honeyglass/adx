@@ -15,7 +15,7 @@
 import type { Root } from './files.ts';
 import { atRoot, Issue, issueAnswer, actionOfIssue } from './issue.ts';
 import type { Parts, Path } from './issue.ts';
-import type { Action } from './kind.ts';
+import type { Action } from './action.ts';
 
 export interface Code {
   at<P extends string>(path: P, message?: string): Issue<P>;

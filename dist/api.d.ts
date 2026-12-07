@@ -25,7 +25,7 @@ export { cwd, dir, envDir, id, inFile, marker, multiline, outFile, root } from '
 export { paged } from './list/index.ts';
 export { program, runDir } from './program/index.ts';
 export { bearer, envUrl, remote } from './remote/index.ts';
-export { check } from './shapes/index.ts';
+export { check } from './schemas/index.ts';
 export { hint, schema, step } from './steps/index.ts';
 export { stored } from './stored/index.ts';
 export { tool } from './tool/index.ts';

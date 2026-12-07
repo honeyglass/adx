@@ -20,7 +20,7 @@ import { z } from 'zod';
 import { trySync$ } from '@honeyglass/utils/ts';
 import { kitOrigins, PROGRAM_ROUTE } from "../core/index.js";
 import { declaredOf } from "./declared.js";
-import { playOf } from "./fake.js";
+import { playOf } from "./mock.js";
 import { lineOf } from "./line.js";
 import { EXIT_MAX, MOCK_BYTES, MOCK_MS } from "./limits.js";
 /** The head of an answer: what the mock plays, the files by their place and their length. */
@@ -83,7 +83,7 @@ function headOf(play) {
     if (play === 'missing')
         return { missing: true };
     if ('leaves' in play)
-        return { leaves: play.leaves.map(({ rel, bytes }) => [rel, bytes.length]) };
+        return { leaves: play.leaves.map(({ path, bytes }) => [path, bytes.length]) };
     if ('exit' in play)
         return { exit: play.exit, said: play.said };
     return { late: true };
@@ -132,8 +132,8 @@ function readPlay(bytes, around) {
         return head.data;
     const leaves = [];
     let at = end + 1;
-    for (const [rel, length] of head.data.leaves) {
-        leaves.push({ rel, bytes: bytes.subarray(at, at + length) });
+    for (const [path, length] of head.data.leaves) {
+        leaves.push({ path, bytes: bytes.subarray(at, at + length) });
         at += length;
     }
     return at === bytes.length ? { leaves } : undefined;

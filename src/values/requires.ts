@@ -1,7 +1,7 @@
 /**
  * The answer of a source that cannot list its values before other fields are known.
  *
- * requires, neededOf: the answer, and the fields it names.
+ * requires, requiresOf: the answer, and the fields it names.
  *
  * Nothing is checked when requires() is called: a source answers it while a call runs, and adx
  * refuses with one MISSING_VALUE issue per field it names.
@@ -11,9 +11,9 @@
 import { requirementBrand } from '../core/index.ts';
 import type { Requirement } from '../core/index.ts';
 
-const neededBy = new WeakMap<object, readonly string[]>();
+const requiredBy = new WeakMap<object, readonly string[]>();
 
-class Needed<K extends string> implements Requirement<K> {
+class Required<K extends string> implements Requirement<K> {
   declare readonly [requirementBrand]: K;
 }
 
@@ -22,10 +22,10 @@ class Needed<K extends string> implements Requirement<K> {
  * Name every field that is surely missing at this point; adx refuses with one issue per field.
  */
 export function requires<K extends string>(...fields: [K, ...K[]]): Requirement<K> {
-  const made = new Needed<K>();
-  neededBy.set(made, fields);
+  const made = new Required<K>();
+  requiredBy.set(made, fields);
   return made;
 }
 
 /** @returns the fields a requires() names, or undefined for a value it did not make */
-export const neededOf = (made: object) => neededBy.get(made);
+export const requiresOf = (made: object) => requiredBy.get(made);

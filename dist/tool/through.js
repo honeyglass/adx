@@ -36,7 +36,7 @@ import { Located, staging, within } from "../files/index.js";
 import { firstPage, listSteps } from "../list/index.js";
 import { Runs } from "../program/index.js";
 import { Line } from "../remote/index.js";
-import { schemaNameAt } from "../shapes/index.js";
+import { schemaNameAt } from "../schemas/index.js";
 import { hintFor, schema, stepAnswer } from "../steps/index.js";
 import { sources } from "../values/index.js";
 import { detailsOf } from "./detail.js";

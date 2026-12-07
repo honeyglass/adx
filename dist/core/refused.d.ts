@@ -47,9 +47,9 @@ export declare const refuse: <P extends string>(...issues: [Issue<P>, ...Issue<P
 export declare const withVerify: (error: object, step: Step) => undefined;
 /** @returns the verify kept beside a refusal, or undefined */
 export declare const verifyOf: (error: unknown) => Step | undefined;
-/** A file as a refusal names it: by its word when it has one, such as "The friend x.json". */
+/** A file as a refusal names it: by its label when it has one, such as "The friend x.json". */
 export type NamedFile = {
-    word: string | undefined;
+    label: string | undefined;
     path: string;
 };
 /**
@@ -57,13 +57,13 @@ export type NamedFile = {
  * file: the person has to find the file to fix it.
  *
  * @param refused - the refusal of the text
- * @param ofFile - the same refusal said of a file, by its word, or by its path when it has none
+ * @param ofFile - the same refusal said of a file, by its label, or by its path when it has none
  * @returns the refusal of the text
  */
 export declare const aboutText: (refused: Refused, ofFile: (file: NamedFile) => Refused) => Refused<string>;
 /**
  * @param error - a refusal of a stored text, or any error
- * @param file - the file the text came from, its word and its path
+ * @param file - the file the text came from, its label and its path
  * @returns the refusal said of the file, or the error as it came
  */
 export declare const aboutFile: (error: unknown, file: NamedFile) => unknown;

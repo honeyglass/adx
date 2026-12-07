@@ -201,7 +201,7 @@ a group of commands. `next` is the list from `cli/next.ts` and `hints` the list 
 ### A feature directory
 
 A feature directory holds one file per command, a `commands.ts` with its table, an `issues.ts` with
-the codes it raises, and a `*.schema.ts` for a shape several of its commands read. A sub-feature is
+the codes it raises, and a `*.schema.ts` for a schema several of its commands read. A sub-feature is
 a directory inside it with its own `commands.ts`, which the parent table hangs in under one word:
 
 ```ts
@@ -215,7 +215,7 @@ lie and which exist.
 
 ### Where schemas live
 
-- Inline, when one command reads the shape: `App` in `apps/list.ts`, `ReleaseListing` in
+- Inline, when one command reads the schema: `App` in `apps/list.ts`, `ReleaseListing` in
   `releases/list.ts`, the user in `account/whoami.ts`, the output of `release notes show`.
 - In the feature as `*.schema.ts`, when several of its commands read it: `Release`, `Var`,
   `Domain`.

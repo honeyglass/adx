@@ -21,7 +21,7 @@ import { trySync$ } from '@honeyglass/utils/ts';
 import { kitOrigins, PROGRAM_ROUTE } from '../core/index.ts';
 import type { Incoming, Play, ProgramMock, Surroundings } from '../core/index.ts';
 import { declaredOf } from './declared.ts';
-import { playOf } from './fake.ts';
+import { playOf } from './mock.ts';
 import { lineOf } from './line.ts';
 import { EXIT_MAX, MOCK_BYTES, MOCK_MS } from './limits.ts';
 
@@ -93,7 +93,8 @@ function servedAnswer(play: Play | 'missing', encode: (text: string) => Uint8Arr
 
 function headOf(play: Play | 'missing'): Head {
   if (play === 'missing') return { missing: true };
-  if ('leaves' in play) return { leaves: play.leaves.map(({ rel, bytes }) => [rel, bytes.length]) };
+  if ('leaves' in play)
+    return { leaves: play.leaves.map(({ path, bytes }) => [path, bytes.length]) };
   if ('exit' in play) return { exit: play.exit, said: play.said };
   return { late: true };
 }
@@ -141,10 +142,10 @@ function readPlay(bytes: Uint8Array, around: Surroundings): Play | 'missing' | u
   if (json.error !== null || head.success === false) return undefined;
   if ('missing' in head.data) return 'missing';
   if ('leaves' in head.data === false) return head.data;
-  const leaves: { rel: string; bytes: Uint8Array }[] = [];
+  const leaves: { path: string; bytes: Uint8Array }[] = [];
   let at = end + 1;
-  for (const [rel, length] of head.data.leaves) {
-    leaves.push({ rel, bytes: bytes.subarray(at, at + length) });
+  for (const [path, length] of head.data.leaves) {
+    leaves.push({ path, bytes: bytes.subarray(at, at + length) });
     at += length;
   }
   return at === bytes.length ? { leaves } : undefined;

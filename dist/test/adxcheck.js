@@ -206,7 +206,8 @@ function withSkillFile(outcomes, samples) {
         return outcomes;
     return new Map([...outcomes, ['agent skill', { subject: true, todo: 'pass --skill-file' }]]);
 }
-// The finding begins with the call that broke the rule, as text: running it would run the tool.
+// The finding begins with the call that did not meet the rule, as text: running it would run
+// the tool.
 function issueOf({ rule, reason, finding, next }, again) {
     const issue = withHint(ruleNotMet.issue(`${rule}: ${finding ?? reason ?? ''}`), next ?? '');
     return issue.command({ description: 'checks the tool again', command: again });

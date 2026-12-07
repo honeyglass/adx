@@ -27,7 +27,7 @@ import { $try } from '@honeyglass/utils/ts';
 import { invalidInput, MOCK_ORIGINS, MOCKS_ONLY, nameIssue, NOTHING_CHANGED, refusedWith, urlNotAllowed, } from "../core/index.js";
 import { network, nonce, program, scratch, seeded, serve, snapshot } from "../node/index.js";
 import { servedBy } from "../program/index.js";
-import { heard, mockAnswer, urlVariableOf } from "../remote/index.js";
+import { heard, mockResponse, urlVariableOf } from "../remote/index.js";
 import { seedIssues } from "../tool/index.js";
 import { answerIn, Overview, resultOf } from "./answer.schema.js";
 import { changedIn, mockedBy, mockedPrograms } from "./caller.js";
@@ -57,7 +57,7 @@ export async function programCaller(t, words, samples) {
     const origins = [own.url];
     for (const { made, variable } of mocks) {
         const recorded = heard(made, route => heardOf.sent.push(route));
-        const server = await serve(async (method, path) => mockAnswer(recorded, method, path));
+        const server = await serve(async (method, path) => mockResponse(recorded, method, path));
         t.after(server.close);
         addresses.push([variable, server.url]);
         origins.push(server.url);

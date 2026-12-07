@@ -1,5 +1,5 @@
 import { digestOf, keep, textAt } from "../node/index.js";
-import { bareSchemaOf } from "../shapes/index.js";
+import { bareSchemaOf } from "../schemas/index.js";
 import { formatsOf } from "../stored/index.js";
 import { fingerprintsIn } from "./answer.schema.js";
 import { STORED_FILE, STORED_FILE_BYTES } from "./limits.js";

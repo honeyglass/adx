@@ -1,6 +1,5 @@
 import type { Act, Declared, Issue, Mock, RootOption, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '../core/index.ts';
 import type { Answered } from './answered.ts';
-import type { AdxOption } from './help.ts';
 import type { Obj, Shared, Spec } from './types.ts';
 export type Kind = 'read' | 'list' | 'effect';
 /**
@@ -149,9 +148,11 @@ export declare class Runner implements Sourced {
      */
     schemaFacts(): {
         replace?: string | undefined;
-        key?: string | undefined;
-        outline?: string[] | undefined;
-        pageSize?: number | undefined;
+        listing?: {
+            key: string | undefined;
+            fields: string[];
+            pageSize: number;
+        } | undefined;
         lists: string[];
         global: string[];
         example?: {} | null | undefined;
@@ -166,7 +167,11 @@ export declare class Runner implements Sourced {
             option?: string | undefined;
             field: string;
         }[];
-        options: readonly AdxOption[];
+        options: {
+            option: string;
+            type: import("../core/step.ts").OptionType;
+            description: string;
+        }[];
     };
     /** @returns the schema of the answer, which only a read declares, with `output` */
     output(): import("zod").ZodType<unknown, unknown, import("zod/v4/core").$ZodTypeInternals<unknown, unknown>> | undefined;

@@ -349,7 +349,7 @@ test('a directory beside the program is relative to where the program really lie
   assert.equal(gone.code, 'NO_CONVERTER');
 });
 
-test('a failed run says how the program ended and what it wrote, the error output first', async () => {
+test('a failed run says how the program ended and what it wrote, stderr first', async () => {
   const of = async (args: string[], inputs = {}) =>
     (await refusal(() => converter.run({ ...base, args, inputs }))).message;
   const after = String.raw`after \d+\.\d seconds`;

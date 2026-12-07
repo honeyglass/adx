@@ -122,7 +122,7 @@ async function ranIn(directory, call) {
     }
     // Before anything is written or started: every place of the call is one inside the directory,
     // and no place of `inputs` lies below another, whatever the order they come in.
-    const places = call.inputs.map(entry => entry.rel);
+    const places = call.inputs.map(entry => entry.path);
     const outside = [call.output, ...places].find(rel => placeIn(directory, rel, false) === undefined);
     if (outside !== undefined)
         return { outside };
@@ -137,10 +137,15 @@ async function ranIn(directory, call) {
     const played = await playedIn(directory, { args, env }, call);
     if ('exit' in played === false)
         return played;
-    const taken = takenFrom(directory, call.output, call.limit);
-    if (taken instanceof Uint8Array === false && typeof taken !== 'string')
-        return taken;
-    return { ...played, out: named(played.out, directory), err: named(played.err, directory), taken };
+    const output = outputFrom(directory, call.output, call.limit);
+    if (output instanceof Uint8Array === false && typeof output !== 'string')
+        return output;
+    return {
+        ...played,
+        out: named(played.out, directory),
+        err: named(played.err, directory),
+        output,
+    };
 }
 // The parts of one argument or one variable joined, a place inside the directory by its path.
 function textOf(directory, parts) {
@@ -166,17 +171,17 @@ async function playedIn(directory, given, call) {
         // The files a mock leaves pass the checks of `inputs`, with it: a mock may write a file of
         // `inputs` anew, as a program does, and nothing below one, nor at or below a directory of
         // `inputs`.
-        const left = play.leaves.map(entry => entry.rel);
+        const left = play.leaves.map(entry => entry.path);
         const outside = left.find(rel => placeIn(directory, rel, false) === undefined);
         if (outside !== undefined)
             return { outside, mock: true };
         const directories = call.inputs
             .filter(entry => 'bytes' in entry === false)
-            .map(entry => entry.rel);
+            .map(entry => entry.path);
         const taken = left.find(rel => directories.includes(rel));
         if (taken !== undefined)
             return { below: taken, above: taken, mock: true };
-        const shared = nested([...new Set([...call.inputs.map(entry => entry.rel), ...left])]);
+        const shared = nested([...new Set([...call.inputs.map(entry => entry.path), ...left])]);
         if (shared !== undefined)
             return { ...shared, mock: true };
         for (const entry of play.leaves) {
@@ -192,26 +197,26 @@ async function playedIn(directory, given, call) {
 }
 // `wx` for a file of the call, so no two entries share a place; a mock writes as a program does.
 function laid(directory, entry, flag) {
-    const { rel } = entry;
-    const path = placeIn(directory, rel, false);
-    if (path === undefined)
-        return { outside: rel };
+    const { path } = entry;
+    const absolute = placeIn(directory, path, false);
+    if (absolute === undefined)
+        return { outside: path };
     const done = trySync$(() => {
-        if (wayIn(directory, rel, true) === false)
+        if (wayIn(directory, path, true) === false)
             return false;
         if ('bytes' in entry)
-            writeFileSync(path, entry.bytes, { flag, mode: 0o600 });
+            writeFileSync(absolute, entry.bytes, { flag, mode: 0o600 });
         else if ('link' in entry)
-            symlinkSync(entry.link, path);
+            symlinkSync(entry.link, absolute);
         else
-            mkdirSync(path, { mode: 0o700 });
+            mkdirSync(absolute, { mode: 0o700 });
         return true;
     });
     if (done.error !== null)
-        return brokenBy(done.error, `laying ${rel} into the directory of the run`);
-    return done.data ? undefined : { outside: rel };
+        return brokenBy(done.error, `laying ${path} into the directory of the run`);
+    return done.data ? undefined : { outside: path };
 }
-function takenFrom(directory, rel, limit) {
+function outputFrom(directory, rel, limit) {
     const path = placeIn(directory, rel, false);
     if (path === undefined)
         return { outside: rel };

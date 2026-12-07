@@ -29,8 +29,8 @@ import {
   UNKNOWN_STATE,
 } from '../core/index.ts';
 import type { AnyList, Declared, PossibleValue } from '../core/index.ts';
-import { takerOf } from './fresh.ts';
-import { neededOf } from './needs.ts';
+import { existingOf } from './existing.ts';
+import { requiresOf } from './requires.ts';
 import { refOf } from './ref.ts';
 
 export type Asked =
@@ -55,8 +55,8 @@ export async function asked(
   if (source === undefined) return { kind: 'none' };
   const ref = refOf(source);
   if (ref !== undefined) return { kind: 'list', list: ref.list };
-  const taker = takerOf(source);
-  if (taker !== undefined) return { kind: 'existing', names: await taker.taken(input) };
+  const existing = existingOf(source);
+  if (existing !== undefined) return { kind: 'existing', names: await existing.source(input) };
   if (typeof source !== 'function') return { kind: 'none' };
   const { data: answer, error } = await $try(async (): Promise<unknown> =>
     source(input, { refuse }),
@@ -65,7 +65,7 @@ export async function asked(
   if (answer instanceof Refused) throw raisedAt(field, answer);
   if (Array.isArray(answer) && answer.every(isPossibleValue))
     return { kind: 'values', values: answer };
-  const fields = typeof answer === 'object' && answer !== null ? neededOf(answer) : undefined;
+  const fields = typeof answer === 'object' && answer !== null ? requiresOf(answer) : undefined;
   if (fields === undefined)
     throw broken(`the source of ${field} answered no possible values and no requires()`);
   const got = fields.filter(name => Object.hasOwn(input, name) && input[name] !== undefined);

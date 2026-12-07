@@ -9,9 +9,9 @@
  * of command, the roots with what each holds, its default location, its variable and option, the remotes by name and their variables,
  * never their values, the programs with the words, the paths and the limits of each, the stored kinds with the version each is written in, what each action
  * asks the caller, adx's own codes followed by every other code made in the process, and the
- * limits a call meets. `schema <command>` shows the
- * input as JSON Schema with what --help shows, and of a list its item, key, outline and page
- * size; `schema <name>` shows the schema of that name. Each prints the JSON Schema of the same Zod
+ * limits a call meets. `schema <command>` shows the input as JSON Schema with what --help shows,
+ * and of a list its item and its listing: its key, the fields of its outline and its page size;
+ * `schema <name>` shows the schema of that name. Each prints the JSON Schema of the same Zod
  * schema adx checks with, so the two never differ. `schema` comes before the command table, and
  * takes no option: it answers the same in every directory, so the option of a root changes nothing
  * here and is refused as such.
@@ -33,7 +33,7 @@ import {
   codesMade,
   exitCodeOf,
   factsOf,
-  LARGE_ANSWER,
+  LARGE_OUTPUT,
   LONG_LIST,
   movable,
   STDIN_LIMIT,
@@ -50,16 +50,16 @@ import {
 } from '../files/index.ts';
 import type { Action, Step, Token } from '../core/index.ts';
 import {
-  ANSWER_BYTES,
   nameOf,
   PAUSE_MS,
   REDIRECTS,
+  RESPONSE_BYTES,
   RETRIES,
   TIMEOUT_MS,
   variablesOf,
 } from '../remote/index.ts';
 import { declaredOf, shownOf } from '../program/index.ts';
-import { jsonSchemaOf } from '../shapes/index.ts';
+import { jsonSchemaOf } from '../schemas/index.ts';
 import type { Shell } from './tool.ts';
 
 /** The word of adx's own command. */
@@ -91,13 +91,14 @@ const LIMITS = [
     limit: 'array',
     most: LONG_LIST,
     unit: 'entries',
-    description: 'one array in the answer of a read without output; more is a DECLARATION bug',
+    description:
+      'one array in the answer of a read without an output schema; more is a DECLARATION bug',
   },
   {
     limit: 'output',
-    most: LARGE_ANSWER,
+    most: LARGE_OUTPUT,
     unit: 'bytes',
-    description: 'the output of a read without output; more is a DECLARATION bug',
+    description: 'the output of a read without an output schema; more is a DECLARATION bug',
   },
   {
     limit: 'changes',
@@ -119,7 +120,7 @@ const LIMITS = [
   },
   {
     limit: 'server response',
-    most: ANSWER_BYTES,
+    most: RESPONSE_BYTES,
     unit: 'bytes',
     description: 'the response adx reads from a server',
   },

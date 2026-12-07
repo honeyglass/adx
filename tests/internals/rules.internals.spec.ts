@@ -19,7 +19,7 @@ const allMet = new Map<string, Outcome>([
   ['JSON when piped', met],
   ['exit codes', met],
   ['hints that run', met],
-  ['large answers', met],
+  ['large outputs', met],
   ['agent skill', { subject: false }],
   ['stored data', { subject: false }],
 ]);
@@ -58,7 +58,11 @@ test('one line per Agent DX rule, in the order of the README; four rules no prob
 });
 
 test('a rule is not met when any probe that covers it fails, a todo is not probed, a skill that passes is named', () => {
-  const failed = { reason: '1 of the probed calls broke --replace', next: 'x', findings: ['y'] };
+  const failed = {
+    reason: '1 of the probed calls did not meet --replace',
+    next: 'x',
+    findings: ['y'],
+  };
   const outcomes = new Map([
     ...allMet,
     ['--replace', { failed }],
@@ -72,7 +76,7 @@ test('a rule is not met when any probe that covers it fails, a todo is not probe
       {
         rule: 'Dry runs',
         status: 'not met',
-        reason: '1 of the probed calls broke --replace',
+        reason: '1 of the probed calls did not meet --replace',
         finding: 'y',
         next: 'x',
       },
@@ -112,9 +116,9 @@ test('a rule is not probed when every check of it found nothing to call, else it
 
 test('a check that did not run leaves its rule not probed', () => {
   const outcomes = new Map(allMet);
-  outcomes.delete('large answers');
+  outcomes.delete('large outputs');
   assert.deepEqual(
     ruleLines(outcomes).find(line => line.rule === 'Context discipline'),
-    { rule: 'Context discipline', status: 'not probed', reason: 'large answers did not run' },
+    { rule: 'Context discipline', status: 'not probed', reason: 'large outputs did not run' },
   );
 });

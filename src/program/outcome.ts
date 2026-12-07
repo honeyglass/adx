@@ -1,17 +1,17 @@
 /**
  * How a run ended, as the bytes it answers or the refusal it throws.
  *
- * takenOf: the bytes of `output`, or the refusal of a run that left none.
+ * outputOf: the bytes of `output`, or the refusal of a run that left none.
  * missing, failing: the refusal of a program at none of its paths, and of one that failed.
  *
  * A message holds its fixed parts first, the words of `label`, the exit code or the signal, the
- * timeout or the seconds, and the file that is missing, then what the program wrote, the error
- * output before the plain output, struck, cut to its end and quoted by saidPart. Each text part of
+ * timeout or the seconds, and the file that is missing, then what the program wrote, stderr
+ * before the plain output, struck, cut to its end and quoted by saidPart. Each text part of
  * a value of `env` is struck out. Every refusal stands at the field of the run. A refusal a handler
  * can catch holds no path of the directory of the run: the port names every path relative to it, and a
  * system error is said anew by its step and code, the original kept apart for the answer of a bug.
  *
- * @example return takenOf(declared, { at, output, secrets }, await port.run(call));
+ * @example return outputOf(declared, { at, output, secrets }, await port.run(call));
  */
 import {
   atField,
@@ -39,7 +39,7 @@ type Asked = { at: string; output: string; secrets: readonly string[] };
  * SYSTEM_REFUSED for a step the system refused, DECLARATION for a place outside the directory of
  * the run or below another, which names the mock of the test when the place is one of its files
  */
-export function takenOf(declared: Declared, asked: Asked, result: RunResult): Uint8Array {
+export function outputOf(declared: Declared, asked: Asked, result: RunResult): Uint8Array {
   if ('exit' in result === false) throw broken(declared, asked.at, result);
   const { label, timeout, bytes } = declared;
   const said = saidOf(result, asked.secrets);
@@ -52,14 +52,14 @@ export function takenOf(declared: Declared, asked: Asked, result: RunResult): Ui
       ? `${label} ended with exit code ${result.exit}${secondsPart(result.ms)}`
       : `${label} was ended by ${result.signal}${secondsPart(result.ms)}`;
   if (result.signal !== null || result.exit !== 0) throw failing(declared, asked.at, ended + said);
-  if (result.taken === 'none') {
+  if (result.output === 'none') {
     throw failing(declared, asked.at, `${ended} and left no file ${asked.output}${said}`);
   }
-  if (result.taken === 'large') {
+  if (result.output === 'large') {
     const left = `left a file ${asked.output} of more than ${bytes} bytes`;
     throw failing(declared, asked.at, `${ended} and ${left}${said}`);
   }
-  return result.taken;
+  return result.output;
 }
 
 /** @returns the refusal `missing` of a program that lies at none of its paths */
@@ -74,8 +74,7 @@ export const missing = (declared: Declared, at: string) =>
 export const failing = (declared: Declared, at: string, message: string, cause?: unknown) =>
   refused(declared.codes.failed, at, message, cause);
 
-// The error output first, then the plain output, on a line of its own; a run that wrote nothing
-// says so.
+// stderr first, then the plain output, on a line of its own; a run that wrote nothing says so.
 function saidOf({ err, out }: RunEnded, secrets: readonly string[]) {
   const between = err === '' || out === '' || err.endsWith('\n') ? '' : '\n';
   return saidPart(`${err}${between}${out}`, secrets) || ' and said nothing';

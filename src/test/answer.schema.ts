@@ -7,7 +7,7 @@
  * fingerprintsIn: the fingerprints adx.stored.json holds, per kind and version.
  * keysIn: the fields a --input value of a named command gives.
  *
- * This is the one file of test/ that calls Zod. A text that holds no answer of this shape is
+ * This is the one file of test/ that calls Zod. A text that holds no answer of this schema is
  * no answer, and the probe that called says so.
  *
  * @example const answer = answerIn(called.stdout);
@@ -15,7 +15,7 @@
 import { trySync$ } from '@honeyglass/utils/ts';
 import { z } from 'zod';
 
-export const Answer = z.object({
+export const Answer = z.strictObject({
   ok: z.boolean(),
   applied: z.boolean().optional(),
   action: z.enum(['fix', 'retry', 'ask', 'bug']).optional(),
@@ -23,7 +23,7 @@ export const Answer = z.object({
   result: z.unknown().optional(),
   next: z
     .array(
-      z.object({
+      z.strictObject({
         description: z.string(),
         command: z.string().optional(),
         requires: z.array(z.string()).optional(),
@@ -32,7 +32,7 @@ export const Answer = z.object({
     .optional(),
   issues: z
     .array(
-      z.object({
+      z.strictObject({
         code: z.string(),
         path: z.string().optional(),
         message: z.string(),

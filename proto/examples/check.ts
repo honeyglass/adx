@@ -43,10 +43,10 @@ const Friend = z.object({
 // The friends of one kind, so a call that names the kind lists only those.
 const friendValues: Source<{ kind: z.output<typeof Friend>['kind'] }> = async ({ kind }) => {
   if (kind === undefined) return requires('kind');
-  const friends = await Promise.all(
+  const all = await Promise.all(
     (await friendNames()).map(name => friendFile(name).json(LIMIT, Friend)),
   );
-  return friends.filter(f => f.kind === kind).map(f => ({ value: f.name }));
+  return all.filter(f => f.kind === kind).map(f => ({ value: f.name }));
 };
 
 // What a card to a friend says, by the kind of friend: a colleague gets a short one.

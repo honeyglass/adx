@@ -80,7 +80,7 @@ function opened(read: Read, token: OptionToken, option: Option | undefined, call
   const waiting = { option, token };
   if (option?.type === 'boolean') {
     if (token.inlineValue === true) {
-      const message = `${token.rawName} is a boolean and takes no value`;
+      const message = `${token.rawName} is a boolean option and takes no value`;
       read.issues.push(unexpectedValue.at(pathOf(waiting), message));
       return undefined;
     }

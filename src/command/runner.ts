@@ -30,11 +30,11 @@ import {
   movable,
   notInList,
   oneLine,
-  pathOf,
   placeOf,
   Refused,
   refuse,
   refusedWith,
+  shownPathOf,
   UNKNOWN_STATE,
   unknownOption,
   withCommand,
@@ -182,6 +182,7 @@ const SHARED: readonly (AdxOption & {
   {
     option: '--page',
     type: 'string',
+    valueName: 'cursor',
     description: 'the page the previous answer named',
     for: 'every list',
     given: ({ kind }) => kind === 'list',
@@ -479,7 +480,7 @@ export class Runner implements Sourced {
         .filter(field => field.global)
         .map(({ field }) => field),
       ...(this.kind === 'list'
-        ? { key: this.spec.key, outline: this.#outline(), pageSize: this.pageSize() }
+        ? { listing: { key: this.spec.key, fields: this.#outline(), pageSize: this.pageSize() } }
         : {}),
       ...(this.spec.replace === 'always' ? { replace: 'always' } : {}),
     };
@@ -625,7 +626,12 @@ export class Runner implements Sourced {
     }));
     const taker = this.#taker();
     const given = SHARED.filter(shared => shared.given(taker)).map(
-      ({ option, type, description }): AdxOption => ({ option, type, description }),
+      ({ option, type, description, valueName }): AdxOption => ({
+        option,
+        type,
+        description,
+        ...(valueName === undefined ? {} : { valueName }),
+      }),
     );
     return [...given, ...roots];
   }
@@ -645,8 +651,8 @@ export class Runner implements Sourced {
 
   // The fields of an item of a list, or of the answer of a read with output.
   #answerFields() {
-    const shape = this.item() ?? this.output();
-    return shape === undefined ? [] : answerFieldsOf(shape);
+    const schema = this.item() ?? this.output();
+    return schema === undefined ? [] : answerFieldsOf(schema);
   }
 
   // The key stands first, once, then the further fields the list names in `fields`.
@@ -758,8 +764,8 @@ function besideOptions(read: Read, listed: string) {
 
 // A path field holds a file or a directory, a repeated one a list of them.
 function shownPath(value: unknown) {
-  if (Array.isArray(value) === false) return pathOf(value);
-  const paths = value.map(pathOf);
+  if (Array.isArray(value) === false) return shownPathOf(value);
+  const paths = value.map(shownPathOf);
   return paths.length > 0 && paths.every(path => path !== undefined) ? paths : undefined;
 }
 
