@@ -28,6 +28,6 @@ test('a person at a terminal reads text', async () => {
 
 test('the input can come through stdin', async () => {
   const stdin = '{"name":"Ada","lang":"de"}';
-  const { stdout } = await run(hello, ['greet', '--json', '-'], { ...samples, stdin });
+  const { stdout } = await run(hello, ['greet', '--input', '-'], { ...samples, stdin });
   assert.equal(JSON.parse(stdout).result.greeting, 'Hallo, Ada!');
 });

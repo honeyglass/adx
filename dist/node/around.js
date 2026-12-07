@@ -5,7 +5,7 @@
  *
  * args: the arguments after the file, as Node got them.
  * around: the tokens of the arguments after the file, the terminal check that picks text or
- * JSON, the read of stdin, which only `--json -` starts, and the surroundings files read.
+ * JSON, the read of stdin, which only `--input -` starts, and the surroundings files read.
  *
  * @example const ran = await call(shell, around());
  */

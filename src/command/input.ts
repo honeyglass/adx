@@ -86,7 +86,7 @@ function fieldOf(field: string, schema: z.core.$ZodType): FieldOf {
   };
 }
 
-// An array of strings or numbers takes its option again; any other array goes in through --json.
+// An array of strings or numbers takes its option again; any other array goes in through --input.
 function optionOf(base: z.core.$ZodType): { type: OptionType; repeats: boolean } {
   if (base instanceof z.ZodArray === false) return { type: typeOf(base), repeats: false };
   const type = typeOf(baseOf(base.element));
@@ -94,7 +94,7 @@ function optionOf(base: z.core.$ZodType): { type: OptionType; repeats: boolean }
   return { type: 'json', repeats: false };
 }
 
-// An allow-list: a type not named here, such as an object or a union, goes in through --json only.
+// An allow-list: a type not named here, such as an object or a union, goes in through --input only.
 function typeOf(base: z.core.$ZodType): OptionType {
   switch (base._zod.def.type) {
     case 'boolean':

@@ -1,5 +1,5 @@
 /**
- * The text piped into the program, for `--json -`.
+ * The text piped into the program, for `--input -`.
  *
  * stdinText: the text, cut one character past STDIN_LIMIT; bytes that are no UTF-8; or null when
  * stdin is a terminal.

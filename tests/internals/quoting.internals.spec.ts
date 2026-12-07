@@ -57,15 +57,15 @@ test('what a tool wrote past adx stands quoted in the findings, its named line t
   const has = (start: string) => findings.find(finding => finding.startsWith(start));
   assert.equal(
     has('raw junk'),
-    "raw junk --json '{}' answered no JSON document and said $'ok\\342\\200\\256\\033[31m'",
+    "raw junk --input '{}' answered no JSON document and said $'ok\\342\\200\\256\\033[31m'",
   );
   assert.match(
     has('raw chat') ?? '',
-    /^raw chat --json '\{\}' wrote \d+ bytes to stdout beside its answer and said \$'note\\342\\200\\256'$/,
+    /^raw chat --input '\{\}' wrote \d+ bytes to stdout beside its answer and said \$'note\\342\\200\\256'$/,
   );
   assert.equal(
     has('raw show'),
-    "raw show --json '{}' names 'raw x | cat', which is no plain call of one program",
+    "raw show --input '{}' names 'raw x | cat', which is no plain call of one program",
   );
   assert.ok(
     findings.every(finding => /[\u202e\x1b]/.test(finding) === false),

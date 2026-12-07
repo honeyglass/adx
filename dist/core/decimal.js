@@ -3,7 +3,7 @@
  *
  * isDecimal: whether a text is a plain decimal number: a sign, digits, and a fraction.
  *
- * argv reads only this form, never guesses; a step writes a number in it, or in --json when the
+ * argv reads only this form, never guesses; a step writes a number in it, or in --input when the
  * number has no such form, such as 1e21.
  *
  * @example const value = isDecimal(text) ? Number(text) : text;

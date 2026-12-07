@@ -30,7 +30,7 @@ export type Token =
  */
 export type Piped = { text: string } | { utf8: false } | null;
 
-/** Read only for `--json -`, so a call that does not name stdin never waits on it. */
+/** Read only for `--input -`, so a call that does not name stdin never waits on it. */
 export type Stdin = () => Promise<Piped>;
 
 /** What stands at a path, its last link not followed. */

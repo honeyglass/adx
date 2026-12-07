@@ -1,5 +1,5 @@
 import type { Issue, OptionType, Token } from '../core/index.ts';
-/** `field` is set for the option of a field, and absent for an option of adx such as --json. */
+/** `field` is set for the option of a field, and absent for an option of adx such as --input. */
 export type Option = {
     name: string;
     type: OptionType;

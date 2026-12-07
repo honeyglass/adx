@@ -12,11 +12,11 @@ const HALLO = '{"ok":true,"result":{"greeting":"Hallo, Ada!"}}\n';
 const hello = (home: string, ...argv: string[]) => program(READ, argv, { home });
 
 const piped = (home: string, stdin: string | Uint8Array) =>
-  program(READ, ['greet', '--json', '-'], { home, stdin });
+  program(READ, ['greet', '--input', '-'], { home, stdin });
 
 const codeOf = (stdout: string) => answerIn(stdout, z.unknown()).issues?.map(i => i.code);
 
-test('takes the input through stdin with --json -', async t => {
+test('takes the input through stdin with --input -', async t => {
   const home = await scratch(t);
   assert.equal((await piped(home, '{"name":"Ada","lang":"de"}')).stdout, HALLO);
 });
@@ -38,15 +38,15 @@ test('takes stdin up to 1048576 characters, and refuses one more', async t => {
   assert.deepEqual(codeOf((await piped(home, of(1_048_577))).stdout), ['INPUT_TOO_LARGE']);
 });
 
-test('takes the input from options, --json or both', async t => {
+test('takes the input from options, --input or both', async t => {
   const home = await scratch(t);
   assert.equal((await hello(home, 'greet', '--name', 'Ada', '--lang', 'de')).stdout, HALLO);
-  assert.equal((await hello(home, 'greet', '--json', '{"name":"Ada","lang":"de"}')).stdout, HALLO);
+  assert.equal((await hello(home, 'greet', '--input', '{"name":"Ada","lang":"de"}')).stdout, HALLO);
   assert.equal(
-    (await hello(home, 'greet', '--name', 'Ada', '--json', '{"lang":"de"}')).stdout,
+    (await hello(home, 'greet', '--name', 'Ada', '--input', '{"lang":"de"}')).stdout,
     HALLO,
   );
-  const twice = await hello(home, 'greet', '--name', 'Ada', '--json', '{"name":"Bob"}');
+  const twice = await hello(home, 'greet', '--name', 'Ada', '--input', '{"name":"Bob"}');
   assert.equal(twice.exitCode, 1);
   assert.equal(answerIn(twice.stdout, z.unknown()).issues?.[0]?.code, 'REPEATED_OPTION');
 });

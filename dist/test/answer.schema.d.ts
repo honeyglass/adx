@@ -97,5 +97,5 @@ export declare const resultOf: <S extends z.ZodType>(answer: Answer | undefined,
  * @returns the fingerprint of each format number, per kind
  */
 export declare function fingerprintsIn(text: string | undefined): Record<string, Record<string, string>>;
-/** @returns the keys of the object a --json value holds, none for any other text */
+/** @returns the keys of the object a --input value holds, none for any other text */
 export declare function keysIn(text: string | undefined): string[];

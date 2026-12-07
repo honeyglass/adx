@@ -46,7 +46,7 @@ adx needs Node 24.2 or later.
 ## What the caller gets for it
 
 - Text at a terminal, JSON when piped.
-- `--name` as an option, the whole input as `--json`, or both in one call.
+- `--name` as an option, the whole input as `--input`, or both in one call.
 - All mistakes of a call in one answer, each with a hint.
 - `hello schema greet`: the exact input as JSON Schema.
 - `hello schema`: every code, what each kind of refusal asks for, the options adx gives each kind of command, and the limits a call meets.
@@ -59,7 +59,7 @@ adx needs Node 24.2 or later.
 ### The tool
 
 - `tool({ name, version, description, commands })`: declares the tool.
-- Every name the tool gives has a form, else a `DECLARATION` error at startup: the tool's name has the form of a skill name, a root and a stored kind are letters, digits and `-`, a code is capital letters, digits and `_`, and a variable letters, digits and `_`, no digit first. The version is a token of RFC 9110, such as `2.1.0-rc.1`, no space. No root is named like an option of adx, such as `json` or `version`.
+- Every name the tool gives has a form, else a `DECLARATION` error at startup: the tool's name has the form of a skill name, a root and a stored kind are letters, digits and `-`, a code is capital letters, digits and `_`, and a variable letters, digits and `_`, no digit first. The version is a token of RFC 9110, such as `2.1.0-rc.1`, no space. No root is named like an option of adx, such as `input` or `version`.
 - `commands`: the table of commands. A key is a word of the call, and a table inside the table is a group: `friends: { add }` is `hello friends add`. No command and no group at the top of the command table may be named `schema`, else a `DECLARATION` error at startup.
 - `skill`: optional, the name of the agent skill, which lies in `~/.claude/skills/<name>/SKILL.md`: lowercase letters, digits and hyphens, at most 64 characters, else a `DECLARATION` error at startup. The tool never opens the file. Only the test kit reads its frontmatter.
 - `roots`, `remotes`: the directories and servers the tool may use.
@@ -509,11 +509,11 @@ values  casual, formal
 The input as JSON, as options, or mixed:
 
 ```console
-$ hello greet --json '{"name":"Ada","lang":"de"}' | cat
+$ hello greet --input '{"name":"Ada","lang":"de"}' | cat
 {"ok":true,"result":{"greeting":"Hallo, Ada!"}}
-$ hello greet --name Ada --json '{"lang":"de"}' | cat
+$ hello greet --name Ada --input '{"lang":"de"}' | cat
 {"ok":true,"result":{"greeting":"Hallo, Ada!"}}
-$ hello greet --name Ada --json '{"name":"Bob"}' | jq -r '.issues[0].code'
+$ hello greet --name Ada --input '{"name":"Bob"}' | jq -r '.issues[0].code'
 REPEATED_OPTION
 ```
 
@@ -649,7 +649,7 @@ Exit codes and kinds:
 
 adx builds in 15 rules. Rule 6 is the author's.
 
-1. Raw JSON input: `--json` fills the same schema as the options, also together with them.
+1. Raw JSON input: `--input` fills the same schema as the options, also together with them.
 2. Schema at run time: `tool schema` prints the schema adx checks with, and the kinds, codes (adx's and the tool's), roots, remotes, programs, registered schemas and format numbers.
 3. JSON when piped: only adx writes to stdout.
 4. Input hardening: `id()`, `dir`, `inFile`, `outFile`, every path stays in its root.
@@ -672,9 +672,9 @@ adx builds in 15 rules. Rule 6 is the author's.
 - No CLI framework. adx reads argv with `util.parseArgs` (`strict: false`, `tokens: true`) and checks every token itself.
 - An option followed by an option counts as given without a value. An unknown option is collected, and reading goes on.
 - All mistakes of a call come back in one answer.
-- Options and `--json` fill one object. A field given by both is refused (`REPEATED_OPTION`).
+- Options and `--input` fill one object. A field given by both is refused (`REPEATED_OPTION`).
 - A field `dueDate` is the option `--due-date`. A boolean field is an option of type `boolean`, without a value.
-- A field takes no name of an option adx gives its command: `json`, `output` and `help` on every command, `page` on a list, `fields` on a list and on a `read` with `output`. `dry-run` and `replace`, options of an effect, are taken on every command too. A clash does not compile. `version` is free.
+- A field takes no name of an option adx gives its command: `input`, `output` and `help` on every command, `page` on a list, `fields` on a list and on a `read` with `output`. `dry-run` and `replace`, options of an effect, are taken on every command too. A clash does not compile. `version` is free.
 - Routing and help come from adx's own command table, which the `commands` of the tool fill.
 - adx assumes no directory layout. A command is a value, and the table takes it from wherever it lies.
 - The agent skill is not part of the toolkit. The tool never reads it, never embeds it and never prints it. It only names the skill, and the start answer shows the name.

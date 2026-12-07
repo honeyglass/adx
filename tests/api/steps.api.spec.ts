@@ -152,18 +152,18 @@ test('a step needs an optional field only when it says so', async () => {
   });
 });
 
-test('every value is written for the shell: quoted, after = when it starts with a dash, repeated, as a boolean, or in --json', async () => {
+test('every value is written for the shell: quoted, after = when it starts with a dash, repeated, as a boolean, or in --input', async () => {
   const answer = await answerOf(hello, 'probe');
   assert.deepEqual(commandsOf(answer), [
     "hello greet --name 'Ada O'\\''Hara'",
     'hello greet --name=-x',
     "hello greet --name ''",
     "hello find --tags a --tags 'b c' --limit 3 --exact",
-    `hello find --json '{"exact":false,"near":{"city":"Rome"}}'`,
+    `hello find --input '{"exact":false,"near":{"city":"Rome"}}'`,
     "hello greet --name '=ls'",
     "hello greet --name '~ada'",
-    `hello find --tags a --json '{"limit":1e+21}'`,
-    `hello find --tags a --json '{"limit":1e-7}'`,
+    `hello find --tags a --input '{"limit":1e+21}'`,
+    `hello find --tags a --input '{"limit":1e-7}'`,
   ]);
   assert.deepEqual(answer.next?.[4]?.requires, ['tags', 'limit']);
 });

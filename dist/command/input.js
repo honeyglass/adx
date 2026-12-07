@@ -59,7 +59,7 @@ function fieldOf(field, schema) {
         ...(defaulted === undefined ? {} : { default: defaulted.def.defaultValue }),
     };
 }
-// An array of strings or numbers takes its option again; any other array goes in through --json.
+// An array of strings or numbers takes its option again; any other array goes in through --input.
 function optionOf(base) {
     if (base instanceof z.ZodArray === false)
         return { type: typeOf(base), repeats: false };
@@ -68,7 +68,7 @@ function optionOf(base) {
         return { type, repeats: true };
     return { type: 'json', repeats: false };
 }
-// An allow-list: a type not named here, such as an object or a union, goes in through --json only.
+// An allow-list: a type not named here, such as an object or a union, goes in through --input only.
 function typeOf(base) {
     switch (base._zod.def.type) {
         case 'boolean':

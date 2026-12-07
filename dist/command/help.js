@@ -13,7 +13,7 @@ export function helpFacts(help) {
         ...(help.example === undefined ? {} : { example: help.example }),
     };
 }
-// A field of --json only has no option.
+// A field of --input only has no option.
 function fieldFacts(field) {
     return {
         field: field.field,
@@ -38,7 +38,7 @@ function fieldRow(field) {
         field.required ? 'required' : undefined,
         field.default === undefined ? undefined : `default ${JSON.stringify(field.default)}`,
         field.repeats ? 'repeats' : undefined,
-        field.type === 'json' ? 'only in --json' : undefined,
+        field.type === 'json' ? 'only in --input' : undefined,
     ];
     const left = field.type === 'json' ? field.field : usageOf(optionOf(field.field), field.type);
     return [left, notes.filter(note => note !== undefined).join('; ')];

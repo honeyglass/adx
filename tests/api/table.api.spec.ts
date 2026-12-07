@@ -126,13 +126,13 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
       name,
       { name },
     ]),
-    ...['../../up', 'a b', 'json', 'dry-run', 'fields', 'page', 'version', 'help'].map(
+    ...['../../up', 'a b', 'input', 'dry-run', 'fields', 'page', 'version', 'help'].map(
       (name): [string, Parts] => [
         name,
         { roots: [root(name, envDir('UP_HOME'), { description: 'holds the files of the test' })] },
       ],
     ),
-    ['cwd json', { roots: [root('json', cwd, { description: 'holds the files of the test' })] }],
+    ['cwd input', { roots: [root('input', cwd, { description: 'holds the files of the test' })] }],
     [
       'MY VAR',
       { roots: [root('home', envDir('MY VAR'), { description: 'holds the files of the test' })] },

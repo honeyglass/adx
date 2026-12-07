@@ -69,7 +69,7 @@ const UNFIT_INPUT = new Set(['INVALID_INPUT', 'MISSING_VALUE', 'NOT_IN_LIST']);
 
 /**
  * The codes of an issue that says adx does not know a call: the command, an option, a word, a
- * value of a boolean, an option given twice, or --json. A definition, from adx's own codes in the
+ * value of a boolean, an option given twice, or --input. A definition, from adx's own codes in the
  * guide's "What every tool gets".
  */
 const UNKNOWN_CALL = new Set([
@@ -279,7 +279,7 @@ export class Probing {
  *
  * @param argv - the words of a named call after the tool's name
  * @param commands - the commands of the tool, as `schema` shows them
- * @returns each field the call gives a value, by an option with its value or in --json
+ * @returns each field the call gives a value, by an option with its value or in --input
  */
 function givenIn(argv: readonly string[], commands: readonly Command[]) {
   const command = commands.find(known => known.words.every((word, i) => argv[i] === word));
@@ -289,7 +289,7 @@ function givenIn(argv: readonly string[], commands: readonly Command[]) {
   for (const [at, word] of rest.entries()) {
     const [option = '', inline] = word.split(/=(.*)/s);
     const value = inline ?? rest[at + 1];
-    if (option === '--json') keysIn(value).forEach(field => given.add(field));
+    if (option === '--input') keysIn(value).forEach(field => given.add(field));
     const field = command.facts.fields.find(known => known.option === option);
     const valued =
       value !== undefined && (inline !== undefined || value.startsWith('--') === false);

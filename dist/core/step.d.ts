@@ -27,10 +27,10 @@ export interface CommandStep<I, L extends string = never, N extends string = key
     carry(...fields: (keyof I & string)[]): CommandStep<I, L, N>;
     lists<K extends L>(field: K): CommandStep<I, L, Exclude<N, K>>;
 }
-/** The type of an option: no value, a string, a number read from its text, or --json only. */
+/** The type of an option: no value, a string, a number read from its text, or --input only. */
 export type OptionType = 'boolean' | 'string' | 'number' | 'json';
 /**
- * One field of the command a step names. `option` is absent for a field of --json only;
+ * One field of the command a step names. `option` is absent for a field of --input only;
  * `global` marks a field of the tool's global input.
  */
 export type TargetField = {

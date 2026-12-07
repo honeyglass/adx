@@ -2,7 +2,7 @@
  * The constants of core/.
  *
  * CHAIN_LIMIT: how many errors of a cause chain status() reads.
- * STDIN_LIMIT: how many characters of stdin `--json -` takes, counted as code points.
+ * STDIN_LIMIT: how many characters of stdin `--input -` takes, counted as code points.
  * SAID_LINES, SAID_CHARACTERS: how much of what the other side of a failed run or request said
  * its message quotes.
  *

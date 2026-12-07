@@ -88,7 +88,7 @@ test('the issues of check name the schema the tool lists, else the command that 
   const refused = await issuesOf(
     'friends',
     'describe',
-    '--json',
+    '--input',
     '{"name":"ada","about":{"team":7},"kin":{}}',
   );
   assert.equal(refused.exitCode, 1);
@@ -99,7 +99,7 @@ test('the issues of check name the schema the tool lists, else the command that 
 });
 
 test('the issues of several checks and of a tool code stand in one answer', async () => {
-  const refused = await issuesOf('friends', 'describe', '--json', '{"name":"bob","about":{}}');
+  const refused = await issuesOf('friends', 'describe', '--input', '{"name":"bob","about":{}}');
   assert.deepEqual(refused.issues, [
     ['INVALID_INPUT', 'about.team', 'hello schema colleague'],
     ['UNKNOWN_FRIEND', 'name', undefined],
@@ -112,14 +112,14 @@ test('with as, the issues name that schema, and the value is still checked again
     'relate',
     '--as',
     'item',
-    '--json',
+    '--input',
     '{"about":{"team":"x"}}',
   );
   assert.deepEqual(listed.issues, [
     ['INVALID_INPUT', 'about.team', 'hello schema item'],
     ['INVALID_INPUT', 'about.relation', 'hello schema item'],
   ]);
-  const unlisted = await issuesOf('friends', 'relate', '--as', 'none', '--json', '{"about":{}}');
+  const unlisted = await issuesOf('friends', 'relate', '--as', 'none', '--input', '{"about":{}}');
   assert.deepEqual(unlisted.issues, [
     ['INVALID_INPUT', 'about.relation', 'hello schema friends relate'],
   ]);
@@ -184,7 +184,7 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
     },
   });
   const odd = tool({ name: 'odd', version: '0.1.0', description: 'x', commands: { peek } });
-  const ran = await run(odd, ['peek', '--json', '{"value":{"a":"x\\ny"}}', '--dry-run']);
+  const ran = await run(odd, ['peek', '--input', '{"value":{"a":"x\\ny"}}', '--dry-run']);
   const answer = answerIn(ran.stdout, z.unknown());
   assert.deepEqual(
     [ran.exitCode, answer.issues?.map(i => i.code), answer.state],

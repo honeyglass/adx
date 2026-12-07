@@ -101,7 +101,7 @@ export type Scene = {
   mocks?: readonly Mock[];
 };
 
-/** The input of a call as its options and --json gave it, and what the run is asked for. */
+/** The input of a call as its options and --input gave it, and what the run is asked for. */
 export type Ready = { input: Record<string, unknown>; run: Run };
 
 /** The tool answers an invoke of its command with the steps after it and the hints of its codes. */
@@ -140,7 +140,7 @@ const SHARED: readonly (AdxOption & {
   everywhere: boolean;
 })[] = [
   {
-    option: '--json',
+    option: '--input',
     type: 'json',
     description: 'the whole input as one JSON object',
     for: 'every command',
@@ -317,7 +317,7 @@ export class Runner implements Sourced {
   /**
    * @param tokens - the tokens of the call after the command words
    * @param before - the issues of the tokens before the command words
-   * @param stdin - what the call reads from stdin, read only for `--json -` and never for --help
+   * @param stdin - what the call reads from stdin, read only for `--input -` and never for --help
    * @returns the answer when the call ends before its handler, else the call ready for it
    */
   async read(
@@ -332,8 +332,8 @@ export class Runner implements Sourced {
       listable: new Set([...(this.#hasFields() ? ['fields'] : []), ...listable.keys()]),
     });
     const json =
-      typeof read.adx.json === 'string'
-        ? await jsonInput(read.given, read.adx.json, read.adx.help === true ? undefined : stdin)
+      typeof read.adx.input === 'string'
+        ? await jsonInput(read.given, read.adx.input, read.adx.help === true ? undefined : stdin)
         : { input: read.given, issues: [] };
     const [first, ...rest] = this.#shown([...before, ...read.issues, ...json.issues]);
     if (first !== undefined) return refused([first, ...rest]);
@@ -363,7 +363,7 @@ export class Runner implements Sourced {
   }
 
   /**
-   * @param value - the input of the call, from its options and --json, or from invoke
+   * @param value - the input of the call, from its options and --input, or from invoke
    * @param run - whether it is a dry run, the fields the answer keeps, and a field to list
    * @param writer - the writes of the call, which a tool gives; none for a command no tool lists
    * @returns the answer, or the values of the field to list; a refusal of the schema, of a path,

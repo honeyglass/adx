@@ -551,7 +551,7 @@ test('a command that replaces always replaces a link at its target, and leaves w
     'export',
     '--file',
     'public/names.txt',
-    '--json',
+    '--input',
     '{"names":["ada"]}',
   );
   assert.equal(ran.exitCode, 0);

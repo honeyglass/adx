@@ -79,7 +79,7 @@ const LIMITS = [
     limit: 'stdin',
     most: STDIN_LIMIT,
     unit: 'characters',
-    description: 'the input --json - reads from stdin; more is INPUT_TOO_LARGE',
+    description: 'the input --input - reads from stdin; more is INPUT_TOO_LARGE',
   },
   {
     limit: 'page',

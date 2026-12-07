@@ -52,7 +52,7 @@
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
  * pathOutside, fileNotFound, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound,
  * storedInvalid, newerVersion: the codes of roots and files.
- * STDIN_LIMIT: how many characters of stdin `--json -` takes.
+ * STDIN_LIMIT: how many characters of stdin `--input -` takes.
  * LONG_LIST, LARGE_ANSWER, largeness: when an answer is a long list or a large document.
  * nameIssue: the issue of a name a tool gives that has not the form of its kind.
  * wordsOf, BARE: the words of one plain call of a command line, read as a shell reads them, and

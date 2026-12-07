@@ -46,7 +46,7 @@ adx braucht Node 24.2 oder neuer.
 ## Was der Aufrufer dafür bekommt
 
 - Text am Terminal, JSON in einer Pipe.
-- `--name` als Option, die ganze Eingabe als `--json`, oder beides in einem Aufruf.
+- `--name` als Option, die ganze Eingabe als `--input`, oder beides in einem Aufruf.
 - Alle Fehler eines Aufrufs in einer Antwort, jeder mit Hinweis.
 - `hello schema greet`: die genaue Eingabe als JSON Schema.
 - `hello schema`: jeder Code, was jede Art von Ablehnung verlangt, die Optionen, die adx jeder Art von Befehl gibt, und die Grenzen, an die ein Aufruf stößt.
@@ -59,7 +59,7 @@ adx braucht Node 24.2 oder neuer.
 ### Das Tool
 
 - `tool({ name, version, description, commands })`: legt das Tool an.
-- Jeder Name, den das Tool vergibt, hat eine Form, sonst beim Start ein `DECLARATION`-Fehler: Der Name des Tools hat die Form eines Skill-Namens, ein Root und eine Datenart sind Buchstaben, Ziffern und `-`, ein Code ist Großbuchstaben, Ziffern und `_`, und eine Variable Buchstaben, Ziffern und `_`, keine Ziffer zuerst. Die Version ist ein Token nach RFC 9110, etwa `2.1.0-rc.1`, ohne Leerzeichen. Kein Root heißt wie eine Option von adx, etwa `json` oder `version`.
+- Jeder Name, den das Tool vergibt, hat eine Form, sonst beim Start ein `DECLARATION`-Fehler: Der Name des Tools hat die Form eines Skill-Namens, ein Root und eine Datenart sind Buchstaben, Ziffern und `-`, ein Code ist Großbuchstaben, Ziffern und `_`, und eine Variable Buchstaben, Ziffern und `_`, keine Ziffer zuerst. Die Version ist ein Token nach RFC 9110, etwa `2.1.0-rc.1`, ohne Leerzeichen. Kein Root heißt wie eine Option von adx, etwa `input` oder `version`.
 - `commands`: die Tabelle der Befehle. Ein Schlüssel ist ein Wort des Aufrufs, und eine Tabelle in der Tabelle ist eine Gruppe: `friends: { add }` ist `hello friends add`. Kein Befehl und keine Gruppe oben in der Befehlstabelle darf `schema` heißen, sonst ein `DECLARATION`-Fehler beim Start.
 - `skill`: optional, der Name des Agent-Skills, der in `~/.claude/skills/<name>/SKILL.md` liegt: Kleinbuchstaben, Ziffern und Bindestriche, höchstens 64 Zeichen, sonst beim Start ein `DECLARATION`-Fehler. Das Tool öffnet die Datei nie. Nur das Testkit liest ihr Frontmatter.
 - `roots`, `remotes`: die Ordner und Server, die das Tool nutzen darf.
@@ -509,11 +509,11 @@ values  casual, formal
 Die Eingabe als JSON, als Optionen oder gemischt:
 
 ```console
-$ hello greet --json '{"name":"Ada","lang":"de"}' | cat
+$ hello greet --input '{"name":"Ada","lang":"de"}' | cat
 {"ok":true,"result":{"greeting":"Hallo, Ada!"}}
-$ hello greet --name Ada --json '{"lang":"de"}' | cat
+$ hello greet --name Ada --input '{"lang":"de"}' | cat
 {"ok":true,"result":{"greeting":"Hallo, Ada!"}}
-$ hello greet --name Ada --json '{"name":"Bob"}' | jq -r '.issues[0].code'
+$ hello greet --name Ada --input '{"name":"Bob"}' | jq -r '.issues[0].code'
 REPEATED_OPTION
 ```
 
@@ -649,7 +649,7 @@ Exit-Codes und Arten:
 
 adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 
-1. Rohes JSON als Eingabe: `--json` füllt dasselbe Schema wie die Optionen, auch zusammen mit ihnen.
+1. Rohes JSON als Eingabe: `--input` füllt dasselbe Schema wie die Optionen, auch zusammen mit ihnen.
 2. Schema zur Laufzeit: `tool schema` gibt das Schema aus, mit dem adx prüft, dazu Arten, Codes (die von adx und die des Tools), Roots, Remotes, Programme, angemeldete Schemas und Formatnummern.
 3. JSON in der Pipe: nur adx schreibt auf stdout.
 4. Harte Eingaben: `id()`, `dir`, `inFile`, `outFile`, jeder Pfad bleibt in seinem Root.
@@ -672,9 +672,9 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Kein CLI-Framework. adx liest argv mit `util.parseArgs` (`strict: false`, `tokens: true`) und prüft jedes Token selbst.
 - Eine Option, auf die eine Option folgt, gilt als ohne Wert gegeben. Eine unbekannte Option wird gesammelt, das Lesen geht weiter.
 - Alle Fehler eines Aufrufs kommen in einer Antwort.
-- Optionen und `--json` füllen ein Objekt. Ein Feld, das beide geben, wird abgelehnt (`REPEATED_OPTION`).
+- Optionen und `--input` füllen ein Objekt. Ein Feld, das beide geben, wird abgelehnt (`REPEATED_OPTION`).
 - Ein Feld `dueDate` ist die Option `--due-date`. Ein boolesches Feld ist eine Option vom Typ `boolean`, ohne Wert.
-- Ein Feld nimmt keinen Namen einer Option, die adx seinem Befehl gibt: `json`, `output` und `help` an jedem Befehl, `page` an einer Liste, `fields` an einer Liste und an einem `read` mit `output`. `dry-run` und `replace`, Optionen eines Effekts, sind auch an jedem Befehl vergeben. Ein Zusammenstoß kompiliert nicht. `version` ist frei.
+- Ein Feld nimmt keinen Namen einer Option, die adx seinem Befehl gibt: `input`, `output` und `help` an jedem Befehl, `page` an einer Liste, `fields` an einer Liste und an einem `read` mit `output`. `dry-run` und `replace`, Optionen eines Effekts, sind auch an jedem Befehl vergeben. Ein Zusammenstoß kompiliert nicht. `version` ist frei.
 - Routing und Hilfe kommen aus der Befehlstabelle von adx, die `commands` des Tools füllt.
 - adx setzt keinen Ordneraufbau voraus. Ein Befehl ist ein Wert, und die Tabelle nimmt ihn, wo immer er liegt.
 - Der Agent-Skill gehört nicht zum Toolkit. Das Tool liest ihn nie, bettet ihn nie ein und gibt ihn nie aus. Es nennt nur den Skill, die Startantwort zeigt den Namen.

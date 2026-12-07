@@ -5,7 +5,7 @@
  * unknownOption, unexpectedArgument: an option the command does not take, and a stray word.
  * missingValue, unexpectedValue, repeatedOption: an option without its value, a boolean with
  * one, and a field given twice.
- * invalidJson, missingInput, inputTooLarge: a --json that holds no JSON object, a --json - with
+ * invalidJson, missingInput, inputTooLarge: a --input that holds no JSON object, a --input - with
  * nothing piped in, and stdin past its limit.
  * notInList, notInListAt: a value outside the list of its option, and its issue at a field.
  * invalidInput: an input that fails the schema of its command.
@@ -32,9 +32,9 @@ export const invalidInput = code('INVALID_INPUT', 'fix', 'Pass the input the sch
 export const unexpectedArgument = code('UNEXPECTED_ARGUMENT', 'fix', 'Remove the word, or pass it as the value of an option');
 export const missingValue = code('MISSING_VALUE', 'fix', 'Give the option a value');
 export const unexpectedValue = code('UNEXPECTED_VALUE', 'fix', 'Give the boolean without a value');
-export const repeatedOption = code('REPEATED_OPTION', 'fix', 'Give each field once, as an option or in --json');
-export const invalidJson = code('INVALID_JSON', 'fix', 'Pass --json one JSON object');
-export const missingInput = code('MISSING_INPUT', 'fix', 'Pipe the JSON object into stdin, or pass it after --json');
+export const repeatedOption = code('REPEATED_OPTION', 'fix', 'Give each field once, as an option or in --input');
+export const invalidJson = code('INVALID_JSON', 'fix', 'Pass --input one JSON object');
+export const missingInput = code('MISSING_INPUT', 'fix', 'Pipe the JSON object into stdin, or pass it after --input');
 export const inputTooLarge = code('INPUT_TOO_LARGE', 'fix', 'Pass a smaller input');
 export const notInList = code('NOT_IN_LIST', 'fix', 'Use a value the list answers');
 /**

@@ -108,11 +108,11 @@ test('an option followed by an option, or at the end, came without a value', asy
   ]);
 });
 
-test('a field of objects has no option: it goes in through --json only', async () => {
+test('a field of objects has no option: it goes in through --input only', async () => {
   assert.deepEqual((await issuesOf('echo', '--name', 'Ada', '--people', 'Bob')).issues, [
     ['UNKNOWN_OPTION', 'people'],
   ]);
-  const answer = await resultOf('echo', '--name', 'Ada', '--json', '{"people":[{"name":"Bob"}]}');
+  const answer = await resultOf('echo', '--name', 'Ada', '--input', '{"people":[{"name":"Bob"}]}');
   assert.deepEqual(answer.result, { name: 'Ada', people: [{ name: 'Bob' }] });
 });
 

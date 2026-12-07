@@ -324,13 +324,13 @@ test('a plain string takes one line; multiline() takes line breaks and tabs', as
   const refused: [string[], string][] = [
     [['--word', 'a\nb'], 'word'],
     [['--word', 'a\u001b[2J'], 'word'],
-    [['--word', 'a', '--json', '{"text":"a\\u0007"}'], 'text'],
+    [['--word', 'a', '--input', '{"text":"a\\u0007"}'], 'text'],
   ];
   for (const [argv, path] of refused) {
     const answered = await answer(['echo', ...argv]);
     assert.deepEqual([codeOf(answered), answered.issues?.[0]?.path], ['INVALID_INPUT', path]);
   }
-  const passed = await answer(['echo', '--word', 'a', '--json', '{"text":"a\\nb\\tc"}']);
+  const passed = await answer(['echo', '--word', 'a', '--input', '{"text":"a\\nb\\tc"}']);
   assert.deepEqual(passed.result, { word: 'a', text: 'a\nb\tc' });
 });
 
@@ -662,7 +662,7 @@ test('id() takes letters, digits, - and _ only; multiline() takes line breaks', 
     'add',
     '--name',
     'Ada_1-x',
-    '--json',
+    '--input',
     '{"about":"a\\nb"}',
     '--dry-run',
   ]);

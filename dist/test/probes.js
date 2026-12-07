@@ -314,14 +314,14 @@ const isList = (command) => command.facts.options.some(o => o.option === '--page
 const isRead = (command) => isEffect(command) === false && isList(command) === false;
 /** A call with the example as its input; an effect runs for real, after its plan. */
 const exampleCall = (command, options = []) => ({
-    argv: [...command.words, '--json', JSON.stringify(command.example), ...options],
+    argv: [...command.words, '--input', JSON.stringify(command.example), ...options],
     command: command.words.join(' '),
 });
 /** A call that must be refused, so an effect runs as a dry run and never writes. */
 const inputCall = (command, input) => ({
     argv: [
         ...command.words,
-        '--json',
+        '--input',
         JSON.stringify(input),
         ...(isEffect(command) ? ['--dry-run'] : []),
     ],

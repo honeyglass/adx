@@ -160,7 +160,7 @@ Der Rest dieser Anleitung schreibt `hello` für `node hello.ts`. [Wie wird ein T
 
 1. `read` hat einen Befehl gemacht, der nur liest, und der Schlüssel `greet` in `commands` ist das Wort, das ihn aufruft. Seine Eingabe ist ein Zod-Schema. `.describe()` gibt jedem Feld den Text, den `schema` und `--help` ausgeben.
 2. `run` bekommt die geprüfte Eingabe. Ihr Typ, `{ name: string }`, kommt aus dem Schema. Du schreibst ihn nie. Schreibst du `({ nmae })`, lehnt der Compiler es ab.
-3. adx hat aus dem Feld `name` die Option `--name` gemacht. Ein Feld ohne `.optional()` oder `.default()` ist Pflicht. Dieselbe Eingabe geht auch als Ganzes hinein, als `--json '{"name":"Ada"}'`.
+3. adx hat aus dem Feld `name` die Option `--name` gemacht. Ein Feld ohne `.optional()` oder `.default()` ist Pflicht. Dieselbe Eingabe geht auch als Ganzes hinein, als `--input '{"name":"Ada"}'`.
 4. Deine Funktion hat einen Wert zurückgegeben. adx hat ihn geschrieben: Text am Terminal, ein JSON-Dokument in der Pipe. Dein Code schreibt nie selbst auf stdout.
 5. Der fehlerhafte Aufruf hat deine Funktion nie erreicht. adx hat jedes Argument gelesen, jeden Fehler gesammelt und alle zusammen mit Exit-Code 1 beantwortet.
 6. `example` ist eine gültige Eingabe, typisiert durch dasselbe Schema. adx prüft sie beim Start, gibt sie in `hello schema greet` aus, und das Testkit nutzt sie als Aufruf, der gelingen muss.
@@ -203,16 +203,16 @@ commands: { greet },
 ```console
 $ hello greet --name Ada --lang de
 Hallo, Ada!
-$ hello greet --json '{"name":"Ada","lang":"de"}' | cat
+$ hello greet --input '{"name":"Ada","lang":"de"}' | cat
 {"ok":true,"result":{"greeting":"Hallo, Ada!"}}
 ```
 
-Optionen und `--json` gehen in einem Aufruf zusammen. Beide füllen dasselbe Objekt. So kann ein Agent JSON an einen Befehl anhängen, den das Tool vorgeschlagen hat, ohne ihn umzuschreiben. Ein Feld, das beide geben, wird abgelehnt:
+Optionen und `--input` gehen in einem Aufruf zusammen. Beide füllen dasselbe Objekt. So kann ein Agent JSON an einen Befehl anhängen, den das Tool vorgeschlagen hat, ohne ihn umzuschreiben. Ein Feld, das beide geben, wird abgelehnt:
 
 ```console
-$ hello greet --name Ada --json '{"lang":"de"}' | cat
+$ hello greet --name Ada --input '{"lang":"de"}' | cat
 {"ok":true,"result":{"greeting":"Hallo, Ada!"}}
-$ hello greet --name Ada --json '{"name":"Bob"}' | jq -r '.issues[0].code'
+$ hello greet --name Ada --input '{"name":"Bob"}' | jq -r '.issues[0].code'
 REPEATED_OPTION
 ```
 
@@ -599,7 +599,7 @@ $ hello schema | jq -c '.result.kinds.ask, .result.codes[0]'
 
 Was kein Schritt ist, gehört in einen Agent-Skill: wann man das Tool nutzt, der Ablauf einer typischen Aufgabe, wann man anhält und die Person fragt. Ein Skill ist ein Markdown-Handbuch für Agenten. Er ist die eine Agent-DX-Regel, die adx nicht einbaut: Der Skill gehört dir, und das Tool öffnet ihn nie, bettet ihn nie ein und gibt ihn nie aus.
 
-Ein Tool kann seinen Skill mit `skill` nennen, mit dem Namen des Skills: Kleinbuchstaben, Ziffern und Bindestriche, ab einem Buchstaben oder einer Ziffer, höchstens 64 Zeichen, wie Claude Code Skills benennt. Jede andere Form ist beim Start ein `DECLARATION`-Fehler. Ebenso jeder andere Name des Tools ohne seine Form, denn die Namen landen in Pfaden und Befehlszeilen: Der Name des Tools hat die Form eines Skill-Namens, ein Root und eine Datenart sind Buchstaben, Ziffern und `-`, ein Code ist Großbuchstaben, Ziffern und `_`, und eine Variable Buchstaben, Ziffern und `_`, keine Ziffer zuerst. Die Version ist ein Token nach RFC 9110, etwa `0.1.0` oder `2.1.0-rc.1`: Buchstaben, Ziffern und ``!#$%&'*+-.^_`|~``, kein Leerzeichen, denn jede Anfrage nennt sie in `user-agent`. Kein Root heißt wie eine Option von adx, etwa `json`, die er verdecken würde. Der Skill liegt, wo Claude Code ihn sucht, in `~/.claude/skills/<name>/SKILL.md`, und die eigene Installation des Tools legt ihn dorthin. Das ist das Tool dieses Kapitels im Ganzen. `count` ist ein weiterer Befehl der Gruppe `friends`: Er zählt die Freunde.
+Ein Tool kann seinen Skill mit `skill` nennen, mit dem Namen des Skills: Kleinbuchstaben, Ziffern und Bindestriche, ab einem Buchstaben oder einer Ziffer, höchstens 64 Zeichen, wie Claude Code Skills benennt. Jede andere Form ist beim Start ein `DECLARATION`-Fehler. Ebenso jeder andere Name des Tools ohne seine Form, denn die Namen landen in Pfaden und Befehlszeilen: Der Name des Tools hat die Form eines Skill-Namens, ein Root und eine Datenart sind Buchstaben, Ziffern und `-`, ein Code ist Großbuchstaben, Ziffern und `_`, und eine Variable Buchstaben, Ziffern und `_`, keine Ziffer zuerst. Die Version ist ein Token nach RFC 9110, etwa `0.1.0` oder `2.1.0-rc.1`: Buchstaben, Ziffern und ``!#$%&'*+-.^_`|~``, kein Leerzeichen, denn jede Anfrage nennt sie in `user-agent`. Kein Root heißt wie eine Option von adx, etwa `input`, die er verdecken würde. Der Skill liegt, wo Claude Code ihn sucht, in `~/.claude/skills/<name>/SKILL.md`, und die eigene Installation des Tools legt ihn dorthin. Das ist das Tool dieses Kapitels im Ganzen. `count` ist ein weiterer Befehl der Gruppe `friends`: Er zählt die Freunde.
 
 ```ts
 export const hello = tool({
@@ -1600,7 +1600,7 @@ Ein Schritt von adx, den das System verweigert, etwa eine Datei von `inputs` auf
 
 ### Eine Eingabe mit Teilen
 
-`hello greet-all` grüßt mehrere Personen in einem Aufruf. Seine Eingabe ist eine Liste von Objekten, also kommt sie über `--json`. Zwei neue Teile:
+`hello greet-all` grüßt mehrere Personen in einem Aufruf. Seine Eingabe ist eine Liste von Objekten, also kommt sie über `--input`. Zwei neue Teile:
 
 - **Ein Pfad unterhalb eines Feldes**: `.at()` nimmt statt eines Feldes eine Liste. Der erste Teil ist das Feld, und jeder weitere Teil ist ein Schlüssel oder ein Index. So nennt ein Problem genau den Teil, der falsch ist.
 - **Ein angemeldetes Schema**: ein Schema, das ein Aufrufer schreibt und das kein Befehl als Ganzes nimmt. Das Tool meldet es unter einem Namen an, und `schema` gibt es aus.
@@ -1646,7 +1646,7 @@ export const hello = tool({
 **Ein Name, der zweimal kommt.** Das Schema kann diese Regel nicht sagen, also sagt sie `check`, und es zeigt auf die zweite Stelle, an der der Name steht:
 
 ```console
-$ hello greet-all --json '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada"}]}' | jq -c '.issues[0] | {code, path}'
+$ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada"}]}' | jq -c '.issues[0] | {code, path}'
 {"code":"NAME_TWICE","path":"people.2.name"}
 ```
 
@@ -1667,7 +1667,7 @@ $ hello schema person | jq -c '.result.schema.required'
 **Ein Teil, der sein Schema nicht erfüllt.** adx lehnt ihn mit `INVALID_INPUT` ab, an derselben Art von Pfad. Der Teil liegt in einem angemeldeten Schema, also zeigt der Befehl des Problems dieses Schema, nicht die ganze Eingabe des Befehls:
 
 ```console
-$ hello greet-all --json '{"people":[{"name":"Ada","lang":"xx"}]}' | jq -c '.issues[0] | {code, path, command}'
+$ hello greet-all --input '{"people":[{"name":"Ada","lang":"xx"}]}' | jq -c '.issues[0] | {code, path, command}'
 {"code":"INVALID_INPUT","path":"people.0.lang","command":"hello schema person"}
 ```
 
@@ -1700,7 +1700,7 @@ plan: async ({ name, about }, { files, refuse }) => {
 ```
 
 ```console
-$ hello friends describe --name ada --json '{"about":{"team":7}}' | jq -c '.issues[0] | {code, path, command}'
+$ hello friends describe --name ada --input '{"about":{"team":7}}' | jq -c '.issues[0] | {code, path, command}'
 {"code":"INVALID_INPUT","path":"about.team","command":"hello schema colleague"}
 ```
 
@@ -1971,7 +1971,7 @@ test('a person at a terminal reads text', async () => {
 
 test('the input can come through stdin', async () => {
   const stdin = '{"name":"Ada","lang":"de"}';
-  const { stdout } = await run(hello, ['greet', '--json', '-'], { ...samples, stdin });
+  const { stdout } = await run(hello, ['greet', '--input', '-'], { ...samples, stdin });
   assert.equal(JSON.parse(stdout).result.greeting, 'Hallo, Ada!');
 });
 ```
@@ -2046,7 +2046,7 @@ Routing und Hilfe kommen aus der Befehlstabelle von adx, die die `commands` dein
 
 **Optionen**
 
-- `--json '{...}'`, an jedem Befehl: die Eingabe als ein Objekt. `--json -` liest sie von stdin.
+- `--input '{...}'`, an jedem Befehl: die Eingabe als ein Objekt. `--input -` liest sie von stdin.
 - `--output text` oder `--output json`, an jedem Befehl: erzwingt die Form. Sonst Text am Terminal, JSON in der Pipe.
 - `--dry-run`, an jedem `effect`: führt nur `plan` aus und antwortet `"applied": false`.
 - `--replace`, an einem `effect` ohne `replace: false` oder `replace: 'always'`: erlaubt `files.write`, eine vorhandene Datei zu ersetzen.
@@ -2066,9 +2066,9 @@ adx nutzt kein CLI-Framework. Es liest die Argumente mit `util.parseArgs` von No
 - Eine Option, auf die eine weitere Option folgt, gilt als ohne Wert gegeben.
 - Eine unbekannte Option wird gesammelt, und das Lesen geht weiter. Alle Fehler eines Aufrufs kommen in einer Antwort zurück.
 - Eine Option darf nur für ein Array-Feld mehrfach kommen, etwa `--label bug --label payments`.
-- Optionen und `--json` füllen ein Objekt. Ein Feld, das beide geben, wird mit `REPEATED_OPTION` abgelehnt.
-- Objekte und Arrays von Objekten gehen nur über `--json` hinein.
-- Ein Feld darf nicht wie eine Option heißen, die adx seinem Befehl gibt. `json`, `output` und `help` sind an jedem Befehl vergeben, `page` an einem `list`, und `fields` an einem `list` und an einem `read` mit `output`. Ein `effect` darf also ein Feld `page` nennen. `dry-run` und `replace` sind Optionen nur eines `effect`, aber ihre Namen sind auch an jedem Befehl vergeben. `version` ist an jedem Befehl frei, denn `--version` gehört zum Tool allein. Ein Zusammenstoß kompiliert nicht: Der Compiler meldet ihn an `input`. Ein globales Feld erreicht jede Art von Befehl, also nimmt es keinen dieser Namen.
+- Optionen und `--input` füllen ein Objekt. Ein Feld, das beide geben, wird mit `REPEATED_OPTION` abgelehnt.
+- Objekte und Arrays von Objekten gehen nur über `--input` hinein.
+- Ein Feld darf nicht wie eine Option heißen, die adx seinem Befehl gibt. `input`, `output` und `help` sind an jedem Befehl vergeben, `page` an einem `list`, und `fields` an einem `list` und an einem `read` mit `output`. Ein `effect` darf also ein Feld `page` nennen. `dry-run` und `replace` sind Optionen nur eines `effect`, aber ihre Namen sind auch an jedem Befehl vergeben. `version` ist an jedem Befehl frei, denn `--version` gehört zum Tool allein. Ein Zusammenstoß kompiliert nicht: Der Compiler meldet ihn am `input` des Befehls. Ein globales Feld erreicht jede Art von Befehl, also nimmt es keinen dieser Namen.
 - Ein Feld darf auch nicht wie ein Root heißen, etwa `home`. Das ist ein `DECLARATION`-Fehler beim Start. Benenne das Feld um, oder den Root.
 
 **Befehle, die adx nennt**
@@ -2221,7 +2221,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Ein öffentlicher Remote hat in einem Programm keinen Mock.** Ein Mock davon antwortet im Prozess des Tests, in `run`, `invoke` und `conformance` eines Tool-Werts. Ein Tool, das das Kit als Programm startet, liest jede Adresse aus dem Feld, also kann das Kit es nicht auf einen Mock lenken, und lehnt einen solchen Mock mit `URL_NOT_ALLOWED` ab.
 - **Ein Hardlink wird gelesen wie jede Datei.** adx findet den Ordner eines Roots über seinen echten Pfad und folgt keinem symbolischen Link darunter, sieht aber keinen Hardlink. Ein Hardlink in einem Root auf eine Datei außerhalb wird gelesen, von jedem Lesen seines `File`, von `files.update` und von einem `files.write` darauf: Das Schreiben vergleicht seine Bytes mit der anderen Datei, seine `changes` zeigen die Pfade oder Zeilen der anderen Datei, und ohne eigenen `mode` bekommt die neue Datei den Modus der anderen Datei. Ein Schreiben ersetzt den Link und lässt die andere Datei, wie sie ist.
 - **Ein Wert kann das Bild der Textform ändern.** Am Terminal maskiert adx jedes Steuerzeichen außer dem Zeilenumbruch und dem Tab. Ein Zeilenumbruch in einem Wert oder einer Meldung kann den Text wie einen eigenen Block aussehen lassen, etwa `Next:`, und Zeichen, die die Richtung einer Zeile umkehren, gehen unmaskiert durch. Die JSON-Antwort ist nicht betroffen. Ein Befehl, den adx nennt, und die zitierte Antwort eines Servers sind auch nicht betroffen: Sie schreiben ein solches Zeichen als seine Bytes.
-- **Manche Zeichen gehen noch durch, wie sie sind.** U+2800 BRAILLE PATTERN BLANK ist ein Symbol, das sich als Leerraum zeigt, und U+16FE4 KHITAN SMALL SCRIPT FILLER ein kombinierendes Zeichen, das sich als nichts zeigt. Keine Eigenschaft schließt sie aus, ohne Buchstaben oder Vokalzeichen auszuschließen, also schreibt ein Befehl, den adx nennt, sie als sie selbst, und ein Wert mit einem davon kann wie ein anderer aussehen. NUL hat keine Form: Kein Argument kann es halten, also kann ein Wert mit NUL, den nur `--json` geben kann, in keinem Befehl stehen, der läuft. Ein kombinierendes Zeichen am Anfang eines Werts oder nach einem maskiert geschriebenen Zeichen liegt auf dem Anführungszeichen oder der Maskierung davor, wie in `'́a'` (U+0301 vor einem a). Verbinder und Auswahlzeichen einer Schrift, etwa U+2D7F TIFINAGH CONSONANT JOINER, ändern, wie die nächste oder die vorige Glyphe gezeichnet wird, und gestapelte kombinierende Zeichen stehen auf einer Zelle; keines davon verbirgt Text oder stellt ihn um. Außerhalb eines genannten Befehls und der zitierten Antwort eines Servers, etwa in einem Wert oder einer Meldung am Terminal, geht ein Zeichen, das sich nicht zeigt, durch, wie der Eintrag darüber sagt.
+- **Manche Zeichen gehen noch durch, wie sie sind.** U+2800 BRAILLE PATTERN BLANK ist ein Symbol, das sich als Leerraum zeigt, und U+16FE4 KHITAN SMALL SCRIPT FILLER ein kombinierendes Zeichen, das sich als nichts zeigt. Keine Eigenschaft schließt sie aus, ohne Buchstaben oder Vokalzeichen auszuschließen, also schreibt ein Befehl, den adx nennt, sie als sie selbst, und ein Wert mit einem davon kann wie ein anderer aussehen. NUL hat keine Form: Kein Argument kann es halten, also kann ein Wert mit NUL, den nur `--input` geben kann, in keinem Befehl stehen, der läuft. Ein kombinierendes Zeichen am Anfang eines Werts oder nach einem maskiert geschriebenen Zeichen liegt auf dem Anführungszeichen oder der Maskierung davor, wie in `'́a'` (U+0301 vor einem a). Verbinder und Auswahlzeichen einer Schrift, etwa U+2D7F TIFINAGH CONSONANT JOINER, ändern, wie die nächste oder die vorige Glyphe gezeichnet wird, und gestapelte kombinierende Zeichen stehen auf einer Zelle; keines davon verbirgt Text oder stellt ihn um. Außerhalb eines genannten Befehls und der zitierten Antwort eines Servers, etwa in einem Wert oder einer Meldung am Terminal, geht ein Zeichen, das sich nicht zeigt, durch, wie der Eintrag darüber sagt.
 - **Zwei Befehle, die einander nennen, brauchen einen Typ.** Nennt ein Befehl einen zweiten in `next` oder in `.command()`, und der zweite nennt den ersten, hält der Compiler mit "implicitly has type 'any'" an. `(): Step[] =>` an einer der beiden Funktionen behebt es, aber die Meldung sagt das nicht.
 - **Zwei Dateien, die einander beim Laden brauchen, scheitern an der Reihenfolge der Importe.** `detailOf(tickets)` und `keyOf(tickets)` lesen die Liste, wenn ihre Datei lädt. Importiert die Datei der Liste ihrerseits diese Datei, entscheidet die Datei, die zuerst lädt, ob es die Liste rechtzeitig gibt. Ein Befehl, der in einer Funktion genannt wird, etwa in `next`, `verify` oder `run`, wird erst gelesen, wenn die Funktion läuft. Die Liste braucht keinen Import ihres Befehls für einen Eintrag: adx leitet diesen Schritt ab.
 - **Ein `verify` nennt einen Befehl seines eigenen Ordners.** `after` verlegt ein `next` über Ordner hinweg an das Tool, und `hint` verlegt den Befehl eines Problems dorthin. Das `verify` eines Effekts steht im Handler. Unter einer Regel, nach der Features einander nicht importieren, kann es keinen Befehl eines anderen Features nennen.
@@ -2234,7 +2234,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `label`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `label` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein Hinweis für einen Befehl, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `verify`, ein Befehl, der in `commands` fehlt, und eine Mock-Route, die nicht zum Pfad in `api.get` passt.
 - **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Format 1.
 - **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.
-- **Eine boolesche Option setzt nur true.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--json` abgeschaltet.
+- **Eine boolesche Option setzt nur true.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--input` abgeschaltet.
 - **`schema` zeigt keine Antwortform für einen `effect` und für ein `read` ohne `output`.** Ihr Antworttyp wird aus deinem Code abgeleitet.
 - **Der Skill wird nicht gegen das Tool geprüft.** Das Testkit prüft, dass die Datei ein Skill ist. Es bemerkt keinen Befehl und keinen Code, den der Skill nennt und den das Tool nicht mehr hat.
 - **Node prüft keine Typen.** `node hello.ts` führt Code mit Typfehlern aus. Die Sicherheit gilt nur dort, wo `tsc --noEmit` läuft: im Editor, in einem Pre-Commit-Hook und in CI.

@@ -19,7 +19,7 @@ test('names the schema to write, and refuses a part that fails it', async t => {
     ['hello schema colleague', 'hello friends describe --name ada'],
   );
   const about = '{"about":{"team":7}}';
-  const refused = await hello(home, 'friends', 'describe', '--name', 'ada', '--json', about);
+  const refused = await hello(home, 'friends', 'describe', '--name', 'ada', '--input', about);
   const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(
@@ -32,7 +32,7 @@ test('checks a card against the schema of its kind, and names the listed card', 
   const home = await scratch(t);
   await hello(home, 'friends', 'add', '--name', 'ada', '--kind', 'colleague');
   const card = JSON.stringify({ card: { text: 'x'.repeat(90) } });
-  const refused = await hello(home, 'friends', 'card', '--name', 'ada', '--json', card);
+  const refused = await hello(home, 'friends', 'card', '--name', 'ada', '--input', card);
   const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(

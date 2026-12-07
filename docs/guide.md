@@ -160,7 +160,7 @@ The rest of this guide writes `hello` for `node hello.ts`. [How is a tool shippe
 
 1. `read` made a command that only reads, and the key `greet` in `commands` is the word that calls it. Its input is a Zod schema. `.describe()` gives each field the text that `schema` and `--help` print.
 2. `run` receives the parsed input. Its type, `{ name: string }`, comes from the schema. You never write it. Write `({ nmae })` and the compiler refuses it.
-3. adx made the option `--name` from the field `name`. A field without `.optional()` or `.default()` is required. The same input also goes in whole as `--json '{"name":"Ada"}'`.
+3. adx made the option `--name` from the field `name`. A field without `.optional()` or `.default()` is required. The same input also goes in whole as `--input '{"name":"Ada"}'`.
 4. Your function returned a value. adx wrote it: text at a terminal, one JSON document when piped. Your code never writes to stdout itself.
 5. The bad call never reached your function. adx read every argument, collected every mistake, and answered them together with exit code 1.
 6. `example` is a valid input, typed by the same schema. adx checks it at startup, prints it in `hello schema greet`, and the test kit uses it as a call that must succeed.
@@ -203,16 +203,16 @@ commands: { greet },
 ```console
 $ hello greet --name Ada --lang de
 Hallo, Ada!
-$ hello greet --json '{"name":"Ada","lang":"de"}' | cat
+$ hello greet --input '{"name":"Ada","lang":"de"}' | cat
 {"ok":true,"result":{"greeting":"Hallo, Ada!"}}
 ```
 
-Options and `--json` work in one call. Both fill the same object, so an agent can append JSON to a command the tool proposed, without rewriting it. A field given by both is refused:
+Options and `--input` work in one call. Both fill the same object, so an agent can append JSON to a command the tool proposed, without rewriting it. A field given by both is refused:
 
 ```console
-$ hello greet --name Ada --json '{"lang":"de"}' | cat
+$ hello greet --name Ada --input '{"lang":"de"}' | cat
 {"ok":true,"result":{"greeting":"Hallo, Ada!"}}
-$ hello greet --name Ada --json '{"name":"Bob"}' | jq -r '.issues[0].code'
+$ hello greet --name Ada --input '{"name":"Bob"}' | jq -r '.issues[0].code'
 REPEATED_OPTION
 ```
 
@@ -599,7 +599,7 @@ $ hello schema | jq -c '.result.kinds.ask, .result.codes[0]'
 
 What is no step belongs in an agent skill: when to use the tool, the flow of a typical task, when to stop and ask the person. A skill is a Markdown manual for agents. It is the one Agent DX rule adx does not build in: the skill is yours, and the tool never opens, embeds or prints it.
 
-A tool can name its skill with `skill`, the name of the skill: lowercase letters, digits and hyphens, from a letter or digit on, at most 64 characters, as Claude Code names skills. Any other form is a `DECLARATION` error at startup. So is every other name of the tool without its form, since the names end up in paths and command lines: the tool's name has the form of a skill name, a root and a stored kind are letters, digits and `-`, a code is capital letters, digits and `_`, and a variable letters, digits and `_`, no digit first. The version is a token of RFC 9110, such as `0.1.0` or `2.1.0-rc.1`: letters, digits and ``!#$%&'*+-.^_`|~``, no space, since every request names it in `user-agent`. No root is named like an option of adx, such as `json`, which it would hide. The skill lies where Claude Code looks for it, `~/.claude/skills/<name>/SKILL.md`, and the tool's own install puts it there. This is the tool of this chapter in full. `count` is one more command of the group `friends`: it counts the friends.
+A tool can name its skill with `skill`, the name of the skill: lowercase letters, digits and hyphens, from a letter or digit on, at most 64 characters, as Claude Code names skills. Any other form is a `DECLARATION` error at startup. So is every other name of the tool without its form, since the names end up in paths and command lines: the tool's name has the form of a skill name, a root and a stored kind are letters, digits and `-`, a code is capital letters, digits and `_`, and a variable letters, digits and `_`, no digit first. The version is a token of RFC 9110, such as `0.1.0` or `2.1.0-rc.1`: letters, digits and ``!#$%&'*+-.^_`|~``, no space, since every request names it in `user-agent`. No root is named like an option of adx, such as `input`, which it would hide. The skill lies where Claude Code looks for it, `~/.claude/skills/<name>/SKILL.md`, and the tool's own install puts it there. This is the tool of this chapter in full. `count` is one more command of the group `friends`: it counts the friends.
 
 ```ts
 export const hello = tool({
@@ -1600,7 +1600,7 @@ A step of adx that the system refuses, such as a file of `inputs` on a full disk
 
 ### Input that has parts
 
-`hello greet-all` greets several people in one call. Its input is a list of objects, so it goes in through `--json`. Two new parts:
+`hello greet-all` greets several people in one call. Its input is a list of objects, so it goes in through `--input`. Two new parts:
 
 - **A path below a field**: `.at()` takes a list in place of a field. The first part is the field, and each further part is a key or an index. So an issue names the one part that is wrong.
 - **A registered schema**: a schema that a caller writes and no command takes whole. The tool registers it under a name, and `schema` prints it.
@@ -1646,7 +1646,7 @@ export const hello = tool({
 **A name given twice.** The schema cannot say that rule, so `check` does, and it points at the second place the name stands:
 
 ```console
-$ hello greet-all --json '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada"}]}' | jq -c '.issues[0] | {code, path}'
+$ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada"}]}' | jq -c '.issues[0] | {code, path}'
 {"code":"NAME_TWICE","path":"people.2.name"}
 ```
 
@@ -1667,7 +1667,7 @@ $ hello schema person | jq -c '.result.schema.required'
 **A part that fails its schema.** adx refuses it with `INVALID_INPUT`, at the same kind of path. The part lies inside a registered schema, so the command of the issue shows that schema, not the whole input of the command:
 
 ```console
-$ hello greet-all --json '{"people":[{"name":"Ada","lang":"xx"}]}' | jq -c '.issues[0] | {code, path, command}'
+$ hello greet-all --input '{"people":[{"name":"Ada","lang":"xx"}]}' | jq -c '.issues[0] | {code, path, command}'
 {"code":"INVALID_INPUT","path":"people.0.lang","command":"hello schema person"}
 ```
 
@@ -1700,7 +1700,7 @@ plan: async ({ name, about }, { files, refuse }) => {
 ```
 
 ```console
-$ hello friends describe --name ada --json '{"about":{"team":7}}' | jq -c '.issues[0] | {code, path, command}'
+$ hello friends describe --name ada --input '{"about":{"team":7}}' | jq -c '.issues[0] | {code, path, command}'
 {"code":"INVALID_INPUT","path":"about.team","command":"hello schema colleague"}
 ```
 
@@ -1971,7 +1971,7 @@ test('a person at a terminal reads text', async () => {
 
 test('the input can come through stdin', async () => {
   const stdin = '{"name":"Ada","lang":"de"}';
-  const { stdout } = await run(hello, ['greet', '--json', '-'], { ...samples, stdin });
+  const { stdout } = await run(hello, ['greet', '--input', '-'], { ...samples, stdin });
   assert.equal(JSON.parse(stdout).result.greeting, 'Hallo, Ada!');
 });
 ```
@@ -2046,7 +2046,7 @@ Routing and help come from adx's own command table, which the `commands` of your
 
 **Options**
 
-- `--json '{...}'`, on every command: input as one object. `--json -` reads it from stdin.
+- `--input '{...}'`, on every command: input as one object. `--input -` reads it from stdin.
 - `--output text` or `--output json`, on every command: forces the form. Otherwise text at a terminal, JSON when piped.
 - `--dry-run`, on every `effect`: runs `plan` only and answers `"applied": false`.
 - `--replace`, on an `effect` without `replace: false` or `replace: 'always'`: allows `files.write` to replace an existing file.
@@ -2066,9 +2066,9 @@ adx uses no CLI framework. It reads the arguments with Node's `util.parseArgs` i
 - An option followed by another option counts as given without a value.
 - An unknown option is collected, and reading goes on. All mistakes of a call come back in one answer.
 - An option may come again only for an array field, such as `--label bug --label payments`.
-- Options and `--json` fill one object. A field given by both is refused with `REPEATED_OPTION`.
-- Objects and arrays of objects go in through `--json` only.
-- A field must not take the name of an option adx gives its command. `json`, `output` and `help` are taken on every command, `page` on a `list`, and `fields` on a `list` and on a `read` with `output`. So an `effect` may name a field `page`. `dry-run` and `replace` are options of an `effect` only, but their names are taken on every command too. `version` is free on every command, since `--version` belongs to the tool called alone. A clash does not compile: the compiler reports it at `input`. A global field reaches every kind of command, so it takes none of these names.
+- Options and `--input` fill one object. A field given by both is refused with `REPEATED_OPTION`.
+- Objects and arrays of objects go in through `--input` only.
+- A field must not take the name of an option adx gives its command. `input`, `output` and `help` are taken on every command, `page` on a `list`, and `fields` on a `list` and on a `read` with `output`. So an `effect` may name a field `page`. `dry-run` and `replace` are options of an `effect` only, but their names are taken on every command too. `version` is free on every command, since `--version` belongs to the tool called alone. A clash does not compile: the compiler reports it at the command's `input`. A global field reaches every kind of command, so it takes none of these names.
 - A field must not take the name of a root either, such as `home`. That is a `DECLARATION` error at startup. Rename the field, or the root.
 
 **Commands adx names**
@@ -2221,7 +2221,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A public remote has no mock in a program.** A mock of it answers in the process of the test, in `run`, `invoke` and `conformance` of a tool value. A tool the kit runs as a program reads every address from the field, so the kit cannot point it at a mock, and refuses such a mock with `URL_NOT_ALLOWED`.
 - **A hard link is read like any file.** adx finds the directory of a root by its real path and follows no symbolic link below it, but it cannot see a hard link. A hard link inside a root to a file outside it is read, by every read of its `File`, by `files.update` and by a `files.write` to it: the write compares its bytes with the other file, its `changes` show the other file's paths or lines, and without a `mode` of its own the new file takes the other file's mode. A write replaces the link and leaves the other file as it is.
 - **A value can change the look of the text form.** At a terminal adx escapes every control character but the line break and the tab. A line break in a value or a message can make the text look like a block of its own, such as `Next:`, and characters that reverse the direction of a line pass unescaped. The JSON answer is not affected. A command adx names and the quoted answer of a server are not affected either: they write such a character as its bytes.
-- **Some characters still pass as they are.** U+2800 BRAILLE PATTERN BLANK is a symbol that shows as blank space, and U+16FE4 KHITAN SMALL SCRIPT FILLER is a mark that shows as nothing. No property closes either without closing letters or vowel signs, so a command adx names writes them as themselves, and a value with one can look like another one. NUL has no form: no argument holds it, so a value with NUL, which only `--json` can give, cannot stand in a command that runs. A combining mark that starts a value, or follows a character written escaped, lies on the quote or the escape before it, as in `'́a'` (U+0301 before an a). Script joiners and selectors, such as U+2D7F TIFINAGH CONSONANT JOINER, change how the next or the previous glyph is drawn, and stacked marks draw on one cell; neither hides or reorders text. Outside a named command and the quoted answer of a server, such as in a value or a message at a terminal, a character that does not show passes as the entry above says.
+- **Some characters still pass as they are.** U+2800 BRAILLE PATTERN BLANK is a symbol that shows as blank space, and U+16FE4 KHITAN SMALL SCRIPT FILLER is a mark that shows as nothing. No property closes either without closing letters or vowel signs, so a command adx names writes them as themselves, and a value with one can look like another one. NUL has no form: no argument holds it, so a value with NUL, which only `--input` can give, cannot stand in a command that runs. A combining mark that starts a value, or follows a character written escaped, lies on the quote or the escape before it, as in `'́a'` (U+0301 before an a). Script joiners and selectors, such as U+2D7F TIFINAGH CONSONANT JOINER, change how the next or the previous glyph is drawn, and stacked marks draw on one cell; neither hides or reorders text. Outside a named command and the quoted answer of a server, such as in a value or a message at a terminal, a character that does not show passes as the entry above says.
 - **Two commands that name each other need a type.** If one command names a second in `next` or in `.command()`, and the second names the first, the compiler stops with "implicitly has type 'any'". Writing `(): Step[] =>` on one of the two functions fixes it, but the message does not say so.
 - **Two files that need each other while they load break on the import order.** `detailOf(tickets)` and `keyOf(tickets)` read the list when their file loads. If the file of the list imports that file in turn, the file that loads first decides whether the list exists in time. A command named inside a function, such as `next`, `verify` or `run`, is read only when the function runs. The list needs no import of its one-item command: adx derives that step.
 - **A `verify` names a command of its own directory.** `after` moves a `next` across directories to the tool, and `hint` moves the command of an issue there. The `verify` of an effect stands in the handler. Under a rule that features do not import each other, it cannot name a command of another feature.
@@ -2234,7 +2234,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `description`, a path field without `label`, a file of `root.file()` or a list of `root.list()` without `at` or `label` (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `verify`, a command left out of `commands`, and a mock route that does not match the path in `api.get`.
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for format 1.
 - **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.
-- **A boolean option only sets true.** A boolean field with the default `true` is switched off through `--json` only.
+- **A boolean option only sets true.** A boolean field with the default `true` is switched off through `--input` only.
 - **`schema` shows no answer shape for an `effect`, or for a `read` without `output`.** Their answer type is inferred from your code.
 - **The skill is not checked against the tool.** The kit checks that the file is a skill. It does not notice a command or a code the skill names and the tool no longer has.
 - **Node does not check types.** `node hello.ts` runs code with type errors. The safety exists only where `tsc --noEmit` runs: in the editor, a pre-commit hook and CI.

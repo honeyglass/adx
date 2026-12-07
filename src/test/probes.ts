@@ -363,7 +363,7 @@ const isRead = (command: Command) => isEffect(command) === false && isList(comma
 
 /** A call with the example as its input; an effect runs for real, after its plan. */
 const exampleCall = (command: Command, options: string[] = []) => ({
-  argv: [...command.words, '--json', JSON.stringify(command.example), ...options],
+  argv: [...command.words, '--input', JSON.stringify(command.example), ...options],
   command: command.words.join(' '),
 });
 
@@ -371,7 +371,7 @@ const exampleCall = (command: Command, options: string[] = []) => ({
 const inputCall = (command: Command, input: unknown) => ({
   argv: [
     ...command.words,
-    '--json',
+    '--input',
     JSON.stringify(input),
     ...(isEffect(command) ? ['--dry-run'] : []),
   ],

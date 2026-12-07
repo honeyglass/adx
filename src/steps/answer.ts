@@ -7,7 +7,7 @@
  * A step to a command carries the fields it gives, the global fields of the call that the
  * command takes, and the fields it carries as far as the command would take the call's values
  * together. The global fields stand first, then the command's own in the order of its schema,
- * then what only --json takes, then each directory the call moved, since a variable set for one
+ * then what only --input takes, then each directory the call moved, since a variable set for one
  * shell call does not reach the next; a listed field comes after them, alone, with no value, so
  * the call lists its values, and the options of adx come last. `requires` names each required
  * field the line leaves open, and each the step names, but never a listed one. A step to `schema`
@@ -137,7 +137,7 @@ async function valuesOf(parts: StepParts, fields: readonly TargetField[], contex
 const valueIn = (record: Readonly<Record<string, unknown>>, field: string) =>
   Object.hasOwn(record, field) ? record[field] : undefined;
 
-// A value no option can write, such as false or an object, goes into one --json after them.
+// A value no option can write, such as false or an object, goes into one --input after them.
 function optionsOf(fields: readonly TargetField[], values: ReadonlyMap<string, unknown>) {
   const given = fields
     .filter(field => values.has(field.field))
@@ -150,7 +150,7 @@ function optionsOf(fields: readonly TargetField[], values: ReadonlyMap<string, u
   const rest = given.filter(({ words }) => words === undefined);
   if (rest.length === 0) return options;
   const json = Object.fromEntries(rest.map(({ field, value }) => [field, value]));
-  return [...options, '--json', JSON.stringify(json)];
+  return [...options, '--input', JSON.stringify(json)];
 }
 
 // A boolean is true or absent; an array field takes its option once per string or number.
@@ -164,6 +164,6 @@ function wordsOf(field: TargetField, value: unknown) {
   return isWord(value) ? optionWords(option, `${value}`) : undefined;
 }
 
-// A number argv would not read as one, such as 1e21, goes into --json, which keeps it a number.
+// A number argv would not read as one, such as 1e21, goes into --input, which keeps it a number.
 const isWord = (value: unknown): value is string | number =>
   typeof value === 'string' || (typeof value === 'number' && isDecimal(`${value}`));

@@ -111,7 +111,7 @@ const pin = read({
   run: (_, { refuse }) => refuse(noFormal.at(['label', 1], 'the second label is taken')),
 });
 
-// A list whose items go in through --json, and an enum below a field.
+// A list whose items go in through --input, and an enum below a field.
 const sort = read({
   description: 'sorts notes',
   input: z.object({
@@ -351,14 +351,14 @@ test('an issue below a field with a source names no call that lists the field, a
   assert.deepEqual(await issuesOf(hello, 'tag', '--label', 'bug', '--label', 'x'), [
     ['NOT_IN_LIST', 'label.1', 'hello tag --label'],
   ]);
-  // a field of --json has no option, so no call lists its values, at an item or at the field
-  assert.deepEqual(await issuesOf(hello, 'sort', '--json', '{"keys":["bug","x"]}'), [
+  // a field of --input has no option, so no call lists its values, at an item or at the field
+  assert.deepEqual(await issuesOf(hello, 'sort', '--input', '{"keys":["bug","x"]}'), [
     ['NOT_IN_LIST', 'keys.1', undefined],
   ]);
   // an enum below a field is no list of the field: the schema refuses it as INVALID_INPUT, at its
   // place
   assert.deepEqual(
-    await issuesOf(hello, 'sort', '--json', '{"keys":["bug"],"pair":{"tone":"sad"}}'),
+    await issuesOf(hello, 'sort', '--input', '{"keys":["bug"],"pair":{"tone":"sad"}}'),
     [['INVALID_INPUT', 'pair.tone', 'hello schema sort']],
   );
 });

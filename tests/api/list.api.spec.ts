@@ -266,7 +266,7 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
   });
   for (const argv of [
     ['check', '--dir', './internal/billing/'],
-    ['check', '--json', '{"dir":"internal//billing"}'],
+    ['check', '--input', '{"dir":"internal//billing"}'],
   ]) {
     const { stdout } = await run(lintkit, argv, { cwd: project });
     assert.deepEqual(
@@ -372,7 +372,7 @@ test('schema of a list shows its item, key, outline, page size and options', asy
   );
   assert.deepEqual(
     shown.options.map(o => o.option),
-    ['--json', '--output', '--help', '--page', '--fields'],
+    ['--input', '--output', '--help', '--page', '--fields'],
   );
   const sized = Shown.parse((await answerOf('schema', 'tickets')).result);
   assert.deepEqual([sized.outline, sized.pageSize], [['id'], 50]);

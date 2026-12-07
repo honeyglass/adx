@@ -5,7 +5,7 @@
  * Started, Overview, Facts: the results of the start answer, of `schema`, and of
  * `schema <command>`, as far as the probes read them.
  * fingerprintsIn: the fingerprints adx.stored.json holds, per kind and format number.
- * keysIn: the fields a --json value of a named command gives.
+ * keysIn: the fields a --input value of a named command gives.
  *
  * This is the one file of test/ that calls Zod. A text that holds no answer of this shape is
  * no answer, and the probe that called says so.
@@ -93,7 +93,7 @@ export function fingerprintsIn(text) {
     return parsed.success ? parsed.data : {};
 }
 const Given = z.record(z.string(), z.unknown());
-/** @returns the keys of the object a --json value holds, none for any other text */
+/** @returns the keys of the object a --input value holds, none for any other text */
 export function keysIn(text) {
     const json = trySync$(() => JSON.parse(text ?? ''));
     const parsed = Given.safeParse(json.data);

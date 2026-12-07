@@ -418,8 +418,8 @@ test('a path part that would leave its place, or an address that is no http or h
   }
   // a lone surrogate has no encoding, in a part of the path and in the query
   for (const argv of [
-    ['show', '--json', '{"id":"\\ud800"}'],
-    ['search', '--json', '{"q":"\\udfff"}'],
+    ['show', '--input', '{"id":"\\ud800"}'],
+    ['search', '--input', '{"q":"\\udfff"}'],
   ]) {
     const answer = await answerOf(argv, { env });
     assert.deepEqual(codesOf(answer), ['URL_NOT_ALLOWED'], argv[0]);

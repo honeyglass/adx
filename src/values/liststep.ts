@@ -3,10 +3,10 @@
  *
  * listStep: the step to that call, carrying the fields of the call it answers.
  * listStepAt: the same for an issue, only where the list helps it.
- * optionText: how a message names the field, by its option, or by name for a field of --json.
+ * optionText: how a message names the field, by its option, or by name for a field of --input.
  *
  * A key of a list is listed by the list command; any other source by the field's own option
- * given without a value (rule 13), so a field of --json, which has no option, gets no step. The
+ * given without a value (rule 13), so a field of --input, which has no option, gets no step. The
  * step carries the fields of the call that its command has under the same name, but never the
  * listed field itself.
  *
