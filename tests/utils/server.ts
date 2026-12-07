@@ -23,7 +23,7 @@ export type Handler = (request: IncomingMessage, response: ServerResponse) => vo
 /**
  * @param t - the test the server belongs to; it closes after the test
  * @param routes - the JSON body of each route
- * @returns the address of the server, such as http://127.0.0.1:53211
+ * @returns the URL of the server, such as http://127.0.0.1:53211
  */
 export function serve(t: TestContext, routes: Routes) {
   return listen(t, (request, response) => answer(routes, request, response));
@@ -32,7 +32,7 @@ export function serve(t: TestContext, routes: Routes) {
 /**
  * @param t - the test the server belongs to; it closes after the test
  * @param handle - answers each request
- * @returns the address of the server, such as http://127.0.0.1:53211
+ * @returns the URL of the server, such as http://127.0.0.1:53211
  */
 export async function listen(t: TestContext, handle: Handler) {
   const server = createServer(handle);

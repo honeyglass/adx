@@ -9,7 +9,7 @@
  * Every mistake is collected and reading goes on, so one answer names them all. An option
  * without `=` takes the next word as its value, unless it is a boolean; an option followed by
  * another option, or by nothing, came without a value. An option nobody lists takes its value
- * too, so the answer names it and the word does not count as a stray one.
+ * too, so the answer names it and the word does not count as a stray argument.
  *
  * @example const read = argumentsOf(tokens, options, { command: 'greet', listable: new Set() });
  */
@@ -68,8 +68,8 @@ export function argumentsOf(
     if (waiting !== undefined) alone(read, waiting, call);
     waiting =
       token.kind === 'option' ? opened(read, token, options.get(token.name), call) : undefined;
-    if (token.kind === 'positional') read.issues.push(strayWord(token.value, call));
-    if (token.kind === 'option-terminator') read.issues.push(strayWord('--', call));
+    if (token.kind === 'positional') read.issues.push(strayArgument(token.value, call));
+    if (token.kind === 'option-terminator') read.issues.push(strayArgument('--', call));
   }
   if (waiting !== undefined) alone(read, waiting, call);
   return read;
@@ -144,8 +144,8 @@ function once(read: Read, option: Option, token: OptionToken) {
   return false;
 }
 
-const strayWord = (word: string, call: Call): Issue =>
-  unexpectedArgument.at(word, `${call.command} takes no word after its options`);
+const strayArgument = (argument: string, call: Call): Issue =>
+  unexpectedArgument.at(argument, `${call.command} takes no argument after its options`);
 
 // An issue at an option stands at its field, or at the option's name as the call wrote it.
 const pathOf = ({ option, token }: Waiting) => option?.field ?? token.name;

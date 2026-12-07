@@ -130,7 +130,7 @@ test('report answers JSON when piped, one entry per rule', async t => {
   );
 });
 
-test('run refuses one issue per broken rule, with the call in its message, and reruns itself', async t => {
+test('run refuses one issue per rule not met, with the call in its message, and reruns itself', async t => {
   const leaky = ['node', 'tests/fixtures/leaky.program.ts'];
   const { exitCode, stdout } = await adxcheck(t, 'run', '--', ...leaky);
   const answer = answerIn(stdout, z.unknown());
@@ -173,7 +173,7 @@ test('a missing file the tool ships answers action bug, and adxcheck finds the b
   const { stdout } = await adxcheck(t, 'report', '--', ...shipless);
   const rules = answerIn(stdout, Rules).result?.rules ?? [];
   const raw = rules.find(rule => rule.rule === 'Raw JSON input');
-  assert.equal(raw?.status, 'failed');
+  assert.equal(raw?.status, 'not met');
 });
 
 // a relative example of a field from the working directory passes, since the seed of `here` lands
@@ -205,7 +205,7 @@ test('the skill is checked with --skill-file only, never from the home', async t
     ],
     [
       'Agent skill              named',
-      'Agent skill              failed       the SKILL.md at tests/fixtures/skill/bare.md is no skill the kit can read',
+      'Agent skill              not met      the SKILL.md at tests/fixtures/skill/bare.md is no skill the kit can read',
       'Agent skill              not probed   pass --skill-file',
     ],
   );

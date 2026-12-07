@@ -408,7 +408,7 @@ test('a public request to a name asks the resolver, and goes nowhere when no add
   assert.equal(requests, 0);
 });
 
-test('a url that is no address is unreached, public or not, and throws nothing', async () => {
+test('a url that is no well-formed URL is unreached, public or not, and throws nothing', async () => {
   for (const open of [false, true]) {
     const answer = await lastValueFrom(
       network.send({ ...request('no address', 1_000, 100), public: open }),

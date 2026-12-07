@@ -11,7 +11,7 @@ const STORED = join(PROTO, 'examples', 'stored.ts');
 
 const hello = (home: string, ...argv: string[]) => program(STORED, argv, { home });
 
-test('reads a friend of the older format, and writes the new one', async t => {
+test('reads a friend of the older version, and writes the new one', async t => {
   const home = await scratch(t);
   const friends = join(home, '.hello', 'friends');
   await mkdir(friends, { recursive: true });

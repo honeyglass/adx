@@ -54,7 +54,7 @@ test('an error nobody mapped gets the code and kind of its row', () => {
     ['504', answered(504), 'SERVER_BUSY', 'retry'],
     ['401', answered(401), 'ACCESS_REFUSED', 'ask'],
     ['403', answered(403), 'ACCESS_REFUSED', 'ask'],
-    ['404', answered(404), 'REMOTE_REFUSED', 'ask'],
+    ['404', answered(404), 'SERVER_REFUSED', 'ask'],
     ['a program that exits 127', systemError({ status: 127, pid: 7 }), 'UNKNOWN_ERROR', 'bug'],
     [
       'a system error on no path',

@@ -48,6 +48,6 @@ const fingerprintsOf = (kind: Stored<unknown, never>) =>
 
 function changed(kind: Stored<unknown, never>, version: number) {
   if (version !== kind.version)
-    return `${kind.name}: the schema of format ${version} changed, and files of format ${version} still hold the old one. Put it back.`;
+    return `${kind.name}: the schema of version ${version} changed, and files of version ${version} still hold the old one. Put it back.`;
   return `${kind.name}: the schema changed, but its version is still ${version}.\nRaise it to ${version + 1} and add .from(${version}, ...) for the old files.`;
 }

@@ -5,7 +5,7 @@
  *
  * A file of a number above the current one is newer and refused, so a `.migrate` above it
  * could never be read, and of two formats with one number only the first ever is. A field
- * `version` in a format would share its key with the format number, so a file could not tell
+ * `version` in a format would share its key with the version, so a file could not tell
  * the two apart.
  *
  * @example const issues = shell.stored.flatMap(kindIssues);
@@ -26,11 +26,11 @@ export function kindIssues(kind) {
         ...(downward
             ? []
             : [
-                `the stored kind ${kind.name} has the format numbers ${numbers}: each is a whole number from 1, and each .migrate lies below the one before`,
+                `the stored kind ${kind.name} has the versions ${numbers}: each is a whole number from 1, and each .migrate lies below the one before`,
             ]),
         ...formats
             .filter(format => keysOf(format.schema).includes('version'))
-            .map(format => `format ${format.version} of the stored kind ${kind.name} has a field version, the key of the format number`),
+            .map(format => `version ${format.version} of the stored kind ${kind.name} has a field version, the key adx writes the version under`),
     ].map(message => declaration.issue(message));
 }
 const fitsAfter = (version, before) => isFormatNumber(version) && (before === undefined || version < before);

@@ -92,7 +92,7 @@ test('a probe that meets a program without a mock leaves its rule not probed', a
     assert.match(reason ?? '', /^\d+ calls? reached "converter", which no mock stands for/);
   }
   assert.deepEqual(
-    lines.filter(([, status]) => status === 'failed'),
+    lines.filter(([, status]) => status === 'not met'),
     [],
   );
 });

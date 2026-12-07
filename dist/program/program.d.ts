@@ -1,5 +1,5 @@
 import type { Code, Program } from '../core/index.ts';
-export declare function program(name: string, declared: {
+export declare function program(name: string, spec: {
     label: string;
     paths: readonly string[];
     timeout: number;

@@ -4,7 +4,7 @@
  * adxcheck: one call of adxcheck, from its arguments to what it writes and its exit code.
  *
  * `adxcheck report [options] -- <command line>` answers one line per Agent DX rule and exits 0.
- * `adxcheck run` refuses with exit 1, one issue per rule that a probe broke, each with the call
+ * `adxcheck run` refuses with exit 1, one issue per rule that is not met, each with the call
  * that showed it in its message; with every probed rule met it answers the same lines and exits 0.
  * The options are the samples of conformance that a command line can give: `--env NAME=value`,
  * repeatable, `--seed ROOT=directory`, repeatable, one per root, `--skill-file <path>`, and
@@ -14,7 +14,7 @@
  * A mock is a value of a test, so adxcheck has none, and the network of the program stays closed
  * to every request through an adx remote: such a call leaves its rule not probed. The skill is
  * checked only with --skill-file, in a scratch home, so adxcheck never reads the person's own.
- * The issue of a broken rule names no call of the checked tool as its command: that call would
+ * The issue of a rule not met names no call of the checked tool as its command: that call would
  * run the real tool, with the real home and network. It names adxcheck run again.
  *
  * @example const ran = await adxcheck(['report', '--', 'node', 'bin/tracker.ts'], false);
@@ -49,7 +49,7 @@ import { ruleLines } from './rules.ts';
 import type { Outcome, RuleLine } from './rules.ts';
 import type { Samples } from './run.ts';
 
-/** The code of a rule that a probe of adxcheck run broke. */
+/** The code of a rule that adxcheck run finds not met. */
 const ruleNotMet = code('RULE_NOT_MET', 'fix', 'Fix what the call shows, then run adxcheck again');
 
 type Mode = 'report' | 'run';
@@ -78,7 +78,7 @@ const STARTED = {
   skill: null,
   commands: [
     { command: 'adxcheck report', description: 'answers one line per rule, and exits 0' },
-    { command: 'adxcheck run', description: 'refuses with one issue per rule a probe broke' },
+    { command: 'adxcheck run', description: 'refuses with one issue per rule that is not met' },
   ],
 };
 
@@ -103,7 +103,7 @@ export async function adxcheck(args: readonly string[], tty: boolean): Promise<R
     const { answer, err } = answerOfError(error);
     return { ...written(answer, text), stderr: err };
   }
-  const broken = data.filter(line => line.status === 'failed');
+  const broken = data.filter(line => line.status === 'not met');
   if (asked.mode === 'run' && broken.length > 0) {
     const again = lineOf(['adxcheck', ...args]);
     return refusal(
@@ -155,7 +155,7 @@ function optionsOf(options: readonly string[]) {
     const word = options[at] ?? '';
     at += 1;
     if (word.startsWith('--') === false) {
-      issues.push(unexpectedArgument.issue(`adxcheck takes no word ${word} before --`));
+      issues.push(unexpectedArgument.issue(`adxcheck takes no argument ${word} before --`));
       continue;
     }
     const [name = '', inline] = word.slice(2).split(/=(.*)/s);

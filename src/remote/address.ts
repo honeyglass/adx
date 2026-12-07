@@ -1,26 +1,26 @@
 /**
  * Where a request of a remote goes, and the token it carries: the one place a request is let out.
  *
- * envUrl, bearer: the address from a variable with a fallback and the hosts it may name, and the
+ * envUrl, bearer: the URL from a variable with a fallback and the hosts it may name, and the
  * token from a variable.
  * Server, Given, made, serverOf: what a remote is, as adx reads it from what the tool gave.
- * addressOf, publicAddressOf, tokenOf, ready: the address of one request to a server or to the
+ * addressOf, publicAddressOf, tokenOf, ready: the URL of one request to a server or to the
  * open web, the token of its server, and both checked before a call writes a file.
  * setupIssuesOf: what the tool declared of a remote that no call can fix, checked at every start.
  * variablesOf: the variables a remote reads, which `schema` names, never their values.
- * urlVariableOf: the variable that moves the address of a remote, so the test kit points a
+ * urlVariableOf: the variable that moves the URL of a remote, so the test kit points a
  * program at its mock.
  *
  * Nothing is read when a remote is made: its file loads before any call, and each call has its
  * own variables. So envUrl answers a text that stands for the variable, and the call reads it.
- * An address is let out only when its scheme is http or https and it holds no user, query or
+ * A URL is let out only when its scheme is http or https and it holds no user, query or
  * fragment. A request goes out only when the WHATWG parser, the one fetch reads with, reads its
- * address back as adx built it, so each value stays one part of the path or the query, and none
- * leaves the address of the server. A value that is no well-formed text, such as a lone
+ * URL back as adx built it, so each value stays one part of the path or the query, and none
+ * leaves the URL of the server. A value that is no well-formed text, such as a lone
  * surrogate, has no encoding, so it is refused there too. A token is a header, so it holds
  * visible ASCII only, and it goes over https, or over plain http only to the machine itself:
  * anyone on the way reads plain http. An agent can set a variable per call, and the token goes
- * with every request, so the address from a variable names the host of the fallback or one the
+ * with every request, so the URL from a variable names the host of the fallback or one the
  * tool lists, an allow-list by the host as the parser writes it, port and all. Under the test
  * kit, its own check stands in its place: a request reaches only a mock the kit started. A public
  * remote reads only https on port 443, with no user, at an address that is public: an address the
@@ -120,7 +120,7 @@ export function variablesOf(remote: Remote) {
   return [
     ...(url === undefined
       ? []
-      : [{ variable: url.variable, description: `the address of ${server.name}` }]),
+      : [{ variable: url.variable, description: `the URL of ${server.name}` }]),
     ...(token === undefined
       ? []
       : [{ variable: token, description: `the token for ${server.name}` }]),
@@ -130,7 +130,7 @@ export function variablesOf(remote: Remote) {
 /** @returns the name the tool gave the remote, or undefined for a value remote() did not make */
 export const nameOf = (remote: Remote) => servers.get(remote)?.name;
 
-/** @returns the variable of envUrl() the remote reads its address from, or undefined */
+/** @returns the variable of envUrl() the remote reads its URL from, or undefined */
 export function urlVariableOf(remote: Remote) {
   const server = servers.get(remote);
   return server === undefined ? undefined : envUrls.get(server.url)?.variable;
@@ -140,12 +140,12 @@ export function urlVariableOf(remote: Remote) {
  * @param server - the remote that sends
  * @param env - the variables of the call
  * @param network - the parser of the call, the one its requests go through
- * @param path - the parts of the path below the address of the server
+ * @param path - the parts of the path below the URL of the server
  * @param query - the query; an undefined value is left out
  * @param kit - whether the call runs under the test kit, whose own check decides where it sends
- * @returns the address, and the path below the server, as a mock matches it
- * @throws a refusal URL_NOT_ALLOWED for an address adx does not send to, DECLARATION for a
- * fallback or a fixed address of the tool that is none
+ * @returns the URL, and the path below the server, as a mock matches it
+ * @throws a refusal URL_NOT_ALLOWED for a URL adx does not send to, DECLARATION for a
+ * fallback or a fixed URL of the tool that is none
  */
 export function addressOf(
   server: Server,
@@ -171,7 +171,7 @@ export function addressOf(
   const pathname = `${base.pathname.replace(/\/$/, '')}${rel}`;
   const url = `${base.origin}${pathname === '' ? '/' : pathname}${search}`;
   if (parts.includes('') || network.parse(url)?.href !== url) {
-    const message = `the path ${JSON.stringify(parts)} holds a part that is no one part of an address`;
+    const message = `the path ${JSON.stringify(parts)} holds a part that is no one part of a URL`;
     throw refused(urlNotAllowed.issue(message));
   }
   return { url, rel: rel === '' ? '/' : rel };
@@ -197,7 +197,7 @@ export function tokenOf(server: Server, env: Env) {
 /**
  * @param remote - a remote the tool lists
  * @param network - the parser of the call
- * @returns one DECLARATION issue for a remote no remote() made, a fallback or a fixed address
+ * @returns one DECLARATION issue for a remote no remote() made, a fallback or a fixed URL
  * that adx does not send to or that would carry the token over plain http beyond the machine,
  * a listed host that is no host as the parser writes it, and an auth no bearer() made
  */
@@ -236,13 +236,13 @@ const nameIssues = ({ name, given }: Server) => [
     : [declaration.issue(`${name} has public, which is true or left out`)]),
 ];
 
-// A public remote reads what any address holds, so it carries no token and has no address.
+// A public remote reads what any URL holds, so it carries no token and has no URL.
 function openIssues(server: Server) {
   const { url, auth } = server.given;
   return [
     ...(url === undefined
       ? []
-      : [declaration.issue(`${server.name} is public and has a url: it takes the whole address`)]),
+      : [declaration.issue(`${server.name} is public and has a url: it takes the whole URL`)]),
     ...(auth === undefined
       ? []
       : [declaration.issue(`${server.name} is public and has an auth: it sends no token`)]),
@@ -272,18 +272,18 @@ const limitOf = (value: unknown, highest: number) => (isLimit(value, highest) ? 
 const isAuth = (value: unknown): value is Auth => typeof value === 'object' && value !== null;
 
 /**
- * The address of one hop of a public remote, checked by its text: the address the host writes
+ * The URL of one hop of a public remote, checked by its text: the address the host writes
  * cannot change, while a name is checked where the request connects.
  *
- * The address a redirect led on to is the server's text, so its message names the first request
- * as its fixed part and quotes the address after it.
+ * The URL a redirect led on to is the server's text, so its message names the first request
+ * as its fixed part and quotes the URL after it.
  *
- * @param address - the whole address a field of the call named, or one a redirect led to
+ * @param address - the whole URL a field of the call named, or one a redirect led to
  * @param network - the parser of the call, and its definition of a public address
- * @param place - the field that named the address, where the refusal stands, and the first
+ * @param place - the field that named the URL, where the refusal stands, and the first
  * request of a redirect, such as `GET https://jobs.example.com/1 of the web`
- * @returns the address as the parser writes it, without its fragment, which is never sent
- * @throws a refusal URL_NOT_ALLOWED at the field for an address a public remote does not read
+ * @returns the URL as the parser writes it, without its fragment, which is never sent
+ * @throws a refusal URL_NOT_ALLOWED at the field for a URL a public remote does not read
  */
 export function publicAddressOf(
   address: string,
@@ -292,18 +292,18 @@ export function publicAddressOf(
 ) {
   const parsed = address.isWellFormed() ? network.parse(address) : undefined;
   const url = parsed?.href.slice(0, parsed.href.length - parsed.hash.length);
-  const problem = parsed === undefined ? 'is no address' : publicProblem(parsed, network);
+  const problem = parsed === undefined ? 'is no URL' : publicProblem(parsed, network);
   if (problem === undefined && url !== undefined) return url;
   const message =
     place.from === undefined
       ? `${url ?? JSON.stringify(address)} ${problem}`
-      : `${place.from}: the address a redirect led on to ${problem}: ${quoted(url ?? address)}`;
+      : `${place.from}: the URL a redirect led on to ${problem}: ${quoted(url ?? address)}`;
   throw refused(atField(urlNotAllowed.issue(message), [place.at]));
 }
 
 // An allow-list of one of each: https, its own port, no user, and a public address.
 function publicProblem(address: Address, network: Network) {
-  if (address.protocol !== 'https:') return 'is no https address';
+  if (address.protocol !== 'https:') return 'is no https URL';
   if (address.host !== address.hostname) return 'names a port other than 443';
   if (address.username !== '' || address.password !== '') return 'holds a user or a password';
   if (network.isPublic(address.hostname) === false) return 'is no public address';
@@ -313,7 +313,7 @@ function publicProblem(address: Address, network: Network) {
 /**
  * The check of a call before it writes a file, so a send that cannot leave refuses first.
  *
- * @throws as addressOf and tokenOf do for the address and the token of the server
+ * @throws as addressOf and tokenOf do for the URL and the token of the server
  */
 export function ready(server: Server, env: Env, network: Network, kit: boolean) {
   if (server.public) return;
@@ -321,7 +321,7 @@ export function ready(server: Server, env: Env, network: Network, kit: boolean) 
   tokenOf(server, env);
 }
 
-// A variable is the caller's, so its address is refused as a fix; the tool's own is a bug.
+// A variable is the caller's, so its URL is refused as a fix; the tool's own is a bug.
 function baseOf(server: Server, env: Env, network: Network, kit: boolean): Address {
   const declared = envUrls.get(server.url);
   const given = declared === undefined ? undefined : env[declared.variable];
@@ -352,7 +352,7 @@ function listedBase(
 function givenBase(server: Server, variable: string, parsed: Address | undefined) {
   const base = allowed(parsed);
   if (base === undefined) {
-    const message = `${variable} names no http or https address without user, query or fragment`;
+    const message = `${variable} names no http or https URL without user, query or fragment`;
     throw refused(urlNotAllowed.issue(message));
   }
   if (exposes(server, base)) {
@@ -362,7 +362,7 @@ function givenBase(server: Server, variable: string, parsed: Address | undefined
   return base;
 }
 
-// A remote with a token sends it with every request, so its address decides who can read it.
+// A remote with a token sends it with every request, so its URL decides who can read it.
 const exposes = (server: Server, base: Address) =>
   server.auth !== undefined && carriesToken(base) === false;
 
@@ -373,16 +373,16 @@ const carriesToken = (base: Address) =>
 const TOKEN_ROUTES = `goes only over https, or over http to ${[...LOOPBACK_HOSTS].join(', ')}`;
 
 const exposed = (server: Server) =>
-  `the address of ${server.name} may carry no token: its token ${TOKEN_ROUTES}`;
+  `the URL of ${server.name} may carry no token: its token ${TOKEN_ROUTES}`;
 
 const declaredBase = (server: Server, network: Network) =>
   allowed(network.parse(envUrls.get(server.url)?.fallback ?? server.url));
 
 const notHost = (server: Server, host: string) =>
-  `${server.name} lists ${JSON.stringify(host)}, which is no host as an address writes it, such as staging.example.com`;
+  `${server.name} lists ${JSON.stringify(host)}, which is no host as a URL writes it, such as staging.example.com`;
 
 const notAddress = (server: Server) =>
-  `the address of ${server.name} is no http or https address without user, query or fragment`;
+  `the URL of ${server.name} is no http or https URL without user, query or fragment`;
 
 const allowed = (address: Address | undefined) =>
   address !== undefined &&

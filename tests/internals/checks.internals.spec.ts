@@ -42,5 +42,5 @@ test('a check that finds nothing to call, or a code no call raised, leaves its r
 
 test("a refusal of the closed network without the kit's token is the program's own, and fails", async t => {
   const line = (await linesOf(t, LOOKALIKE)).find(({ rule }) => rule === 'Raw JSON input');
-  assert.equal(line?.status, 'failed');
+  assert.equal(line?.status, 'not met');
 });

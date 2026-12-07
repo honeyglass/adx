@@ -1,7 +1,7 @@
 /**
  * Remotes: the servers a tool talks to, the requests of `apply`, and the mocks of a test.
  *
- * remote, envUrl, bearer: a server, its address from a variable, and its token from one.
+ * remote, envUrl, bearer: a server, its URL from a variable, and its token from one.
  * act: the send of `apply`, which the tool hands every command.
  * Line: the remotes of one call, which the tool runs each call on.
  * nameOf, variablesOf, setupIssuesOf: the name and the variables of a remote, which `schema`

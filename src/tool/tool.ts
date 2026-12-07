@@ -52,7 +52,7 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
   remotes?: Remote[];
   /** Every program the tool runs; adx runs no other, and `schema` lists them. */
   programs?: Program[];
-  /** Every kind of data the tool keeps, so `schema` shows its format number and the test kit checks it. */
+  /** Every kind of data the tool keeps, so `schema` shows its version and the test kit checks it. */
   stored?: Stored<any, any>[];
   /** Leave out for a tool whose commands share no input. */
   global?: Global<G>;

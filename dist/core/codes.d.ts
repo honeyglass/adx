@@ -42,7 +42,7 @@ export declare const systemRefused: import("./code.ts").Code;
 export declare const networkFailed: import("./code.ts").Code;
 export declare const serverBusy: import("./code.ts").Code;
 export declare const accessRefused: import("./code.ts").Code;
-export declare const remoteRefused: import("./code.ts").Code;
+export declare const serverRefused: import("./code.ts").Code;
 export declare const unknownError: import("./code.ts").Code;
 /** In the order of the guide's list of adx's codes: those of action fix, then ask, retry, bug. */
 export declare const ADX_CODES: import("./code.ts").Code[];

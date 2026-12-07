@@ -78,8 +78,8 @@ $ node hello.ts greet --nmae Ada again | jq
     {
       "code": "UNEXPECTED_ARGUMENT",
       "path": "again",
-      "message": "greet takes no word after its options",
-      "hint": "Remove the word, or pass it as the value of an option",
+      "message": "greet takes no argument after its options",
+      "hint": "Remove the argument, or pass it as the value of an option",
       "command": "hello schema greet"
     }
   ]
@@ -99,8 +99,8 @@ UNKNOWN_OPTION at nmae
   command  hello schema greet
 
 UNEXPECTED_ARGUMENT at again
-  greet takes no word after its options
-  hint     Remove the word, or pass it as the value of an option
+  greet takes no argument after its options
+  hint     Remove the argument, or pass it as the value of an option
   command  hello schema greet
 ```
 
@@ -181,7 +181,7 @@ The rules and how to check a tool against them:
 - [x] Build the toolkit, with its test kit.
 - [ ] Publish adx on npm, so a tool installs it without a commit sha.
 - [ ] Help agents build tools with adx: a skill and an `llms.txt`.
-- [ ] Read a file or a web address the person names, through adx.
+- [ ] Read a file or a URL the person names, through adx.
 - [ ] Prove adx with a tool that talks to a server, and on Windows.
 - [ ] Review the design: a smaller API, common names, and rules for the agent that builds a tool.
 - [ ] A website for the docs.

@@ -134,8 +134,8 @@ UNKNOWN_OPTION at nmae
   command  hello schema greet
 
 UNEXPECTED_ARGUMENT at again
-  greet takes no word after its options
-  hint     Remove the word, or pass it as the value of an option
+  greet takes no argument after its options
+  hint     Remove the argument, or pass it as the value of an option
   command  hello schema greet
 $ echo $?
 1
@@ -506,7 +506,7 @@ Ein Aufruf, der anderen Inhalt unter denselben Namen schreibt, wird abgelehnt, w
 
 ```console
 $ hello friends add --name ada --lang en | jq -c '.issues[0] | {code, hint}'
-{"code":"ALREADY_EXISTS","hint":"add --replace to overwrite friends/ada.json"}
+{"code":"ALREADY_EXISTS","hint":"add --replace to replace friends/ada.json"}
 $ hello friends add --name ada --lang en | jq -r '.issues[0].command'
 hello friends add --name ada --lang en --replace --dry-run
 ```
@@ -1069,7 +1069,7 @@ tracker ticket list --project checkout-web
 
 Mit dem Label, das du `act.send` gegeben hast, "the new ticket", benennt `state` die Anfrage. Sendet ein Befehl mehrere Anfragen, wird jede als beantwortet, abgelehnt oder ohne Antwort gesendet gelistet.
 
-**Ein Server, der etwas anderes antwortet.** Lässt der Server ein Feld weg oder sendet er `"state": "archived"`, erfüllt die Antwort das Schema `Ticket` nicht. adx lehnt mit `REMOTE_REFUSED` ab, Art `ask`, mit den Problemen des Schemas in der Meldung. Dein Code sieht den falschen Wert nie.
+**Ein Server, der etwas anderes antwortet.** Lässt der Server ein Feld weg oder sendet er `"state": "archived"`, erfüllt die Antwort das Schema `Ticket` nicht. adx lehnt mit `SERVER_REFUSED` ab, Art `ask`, mit den Problemen des Schemas in der Meldung. Dein Code sieht den falschen Wert nie.
 
 **Kein Token.** Ohne `TRACKER_TOKEN` wird jeder Aufruf, der den Server erreicht, mit `ENV_MISSING` abgelehnt, Art `ask`.
 
@@ -1077,7 +1077,7 @@ Mit dem Label, das du `act.send` gegeben hast, "the new ticket", benennt `state`
 
 **Grenzen.** Jeder Remote nimmt `timeout`, die längste Dauer eines Versuchs einer Anfrage mit seiner Antwort, in Millisekunden, und `bytes`, die größte Antwort, die adx liest, gezählt, wie sie aus dem Netz kommt, und entpackt. Jede ist eine ganze Zahl bis zu adx' eigenem Wert, 30.000 Millisekunden und 16 MiB, der gilt, wenn du sie weglässt. Aus dem Netz liest adx höchstens `bytes` und die 16 KiB, die ein Kopf einnehmen darf, den Kopf, eine 1xx-Antwort, die Chunk-Rahmung und die Trailer eingeschlossen, wie auch immer der Server die Antwort rahmt. Du kannst eine Grenze nur senken: eine höhere, oder eine, die keine ganze Zahl ab 1 ist, ist beim Start ein `DECLARATION`-Fehler.
 
-**Was eine Anfrage sendet und liest.** Jede Anfrage jedes Remotes sendet `user-agent: <name>/<version>` deines Tools, etwa `user-agent: tracker/1.2.0`, denn viele Server lehnen eine Anfrage ohne ab. adx liest eine Antwort ohne Kodierung, mit `identity`, gzip, deflate oder br, den Namen in jeder Schreibweise. Jede andere Kodierung, auch eine Liste mehrerer, ist `REMOTE_REFUSED`, bevor adx den Body liest: Die Bytes wären nicht die Antwort.
+**Was eine Anfrage sendet und liest.** Jede Anfrage jedes Remotes sendet `user-agent: <name>/<version>` deines Tools, etwa `user-agent: tracker/1.2.0`, denn viele Server lehnen eine Anfrage ohne ab. adx liest eine Antwort ohne Kodierung, mit `identity`, gzip, deflate oder br, den Namen in jeder Schreibweise. Jede andere Kodierung, auch eine Liste mehrerer, ist `SERVER_REFUSED`, bevor adx den Body liest: Die Bytes wären nicht die Antwort.
 
 **Das offene Web lesen.** Manche Tools lesen eine Seite, die die Person nennt, etwa eine Stellenanzeige an beliebiger Adresse. Ein Remote mit `public: true` an Stelle von `url` steht für das offene Web. `notes clip` speichert eine solche Seite als Notiz und lädt sie über einen:
 
@@ -1096,9 +1096,9 @@ plan: async ({ url, file }, { files }) =>
   files.write(file, await web.get(url, 'text', { at: 'url' })),
 ```
 
-- `get` nimmt die ganze Adresse, die ein Feld des Aufrufs nannte, und `'bytes'` oder `'text'`. Der Text muss UTF-8 sein, sonst wird das Lesen mit `REMOTE_REFUSED` abgelehnt.
+- `get` nimmt die ganze Adresse, die ein Feld des Aufrufs nannte, und `'bytes'` oder `'text'`. Der Text muss UTF-8 sein, sonst wird das Lesen mit `SERVER_REFUSED` abgelehnt.
 - `at` ist das Feld, das die Adresse nannte. Jede Ablehnung des Lesens steht dort, so weiß der Agent, welchen Wert er ändern muss. Es muss ein oberstes Feld des laufenden Befehls sein, wie bei einer Datei; adx prüft es einmal beim Aufruf, bevor etwas gelesen wird, und jeder andere Name ist ein `DECLARATION`-Fehler. Ihre Meldung nennt diese Adresse; eine Adresse, zu der eine Weiterleitung führte, ist Text des Servers und folgt darum in Anführungszeichen: "GET https://jobs.example.com/1 of the web: the server responded 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
-- adx liest nur `https` auf Port 443, ohne Benutzer und an einer öffentlichen Adresse. Es prüft die Adresse bei jeder Weiterleitung neu und folgt höchstens `redirects` davon, bis zu adx' eigenen fünf. Jede andere Adresse ist `URL_NOT_ALLOWED`; eine Weiterleitung zu viel ist `REMOTE_REFUSED`. Ein Hostname wird dort aufgelöst, wo die Anfrage sich verbindet, also wird ein Name, der zum Rechner selbst oder in ein privates Netz führt, abgelehnt, bevor etwas gesendet wird.
+- adx liest nur `https` auf Port 443, ohne Benutzer und an einer öffentlichen Adresse. Es prüft die Adresse bei jeder Weiterleitung neu und folgt höchstens `redirects` davon, bis zu adx' eigenen fünf. Jede andere Adresse ist `URL_NOT_ALLOWED`; eine Weiterleitung zu viel ist `SERVER_REFUSED`. Ein Hostname wird dort aufgelöst, wo die Anfrage sich verbindet, also wird ein Name, der zum Rechner selbst oder in ein privates Netz führt, abgelehnt, bevor etwas gesendet wird.
 - `timeout` gilt für einen Versuch mit allen seinen Weiterleitungen, und einer Weiterleitung nach Ablauf des Zeitlimits folgt adx nicht mehr. Ein beschäftigter Server wird erneut versucht, wie bei jedem Lesen.
 - Ein öffentlicher Remote hat nur `get`. Er nimmt kein `auth`, und `post`, `put`, `patch` und `delete` kompilieren auf ihm nicht: ein Aufruf kann nicht an eine Adresse senden, die ein Agent gewählt hat. Auf `Remote` allein, dem Typ, als den ein Tool seine Remotes aufzählt, kompiliert nichts, also gilt keine Form als die andere.
 
@@ -2142,7 +2142,7 @@ plan: async ({ name, lang }, { files }) => {
 `tool schema` gibt diese Liste in jedem Tool aus, jeden Code mit Art und Hinweis, und danach jeden Code, den das Tool mit `code()` anlegt, ausgelöst oder nicht.
 
 - `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `INVALID_INPUT`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_DIRECTORY`, `ALREADY_EXISTS`, `PATH_REFUSED`, `URL_NOT_ALLOWED`
-- `ask`: `ROOT_NOT_FOUND`, `ENV_MISSING`, `SYSTEM_REFUSED`, `ACCESS_REFUSED`, `REMOTE_REFUSED`, `NEWER_VERSION`, `STORED_INVALID`
+- `ask`: `ROOT_NOT_FOUND`, `ENV_MISSING`, `SYSTEM_REFUSED`, `ACCESS_REFUSED`, `SERVER_REFUSED`, `NEWER_VERSION`, `STORED_INVALID`
 - `retry`: `NETWORK_FAILED`, `SERVER_BUSY`
 - `bug`: `DECLARATION`, `UNKNOWN_ERROR`
 
@@ -2154,7 +2154,7 @@ plan: async ({ name, lang }, { files }) => {
 
 - Keine Verbindung, ein Zeitlimit oder der Status 408, 429, 502, 503 oder 504: `NETWORK_FAILED` oder `SERVER_BUSY`, Art `retry`.
 - Der Status 401 oder 403, oder die Token-Variable ist nicht gesetzt: `ACCESS_REFUSED` oder `ENV_MISSING`, Art `ask`.
-- Jeder andere Status außerhalb von 2xx, oder eine Antwort, die ihr Schema nicht erfüllt: `REMOTE_REFUSED`, Art `ask`.
+- Jeder andere Status außerhalb von 2xx, oder eine Antwort, die ihr Schema nicht erfüllt: `SERVER_REFUSED`, Art `ask`.
 - Ein Systemfehler auf einem Pfad, etwa eine volle Platte: `SYSTEM_REFUSED`, Art `ask`. An einem Pfad, den der Aufrufer gewählt hat, einem Pfadfeld oder einem Ordner unter einem `dir`, ist ein fehlendes Recht (`EACCES`, `EPERM`), ein fehlender Ordner (`ENOENT`, `ENOTDIR`) oder ein Dateisystem, das nur gelesen werden kann (`EROFS`), `PATH_REFUSED`, Art `fix`, denn ein anderer Pfad kann helfen; die Liste ist die von POSIX. Seine Meldung nennt den Pfad relativ zu seinem Root, und einer am Ordner des Roots oder darüber steht am Root.
 - Ein `RefusalError` aus `@honeyglass/utils`, der nicht von adx stammt: `UNKNOWN_ERROR`, mit der Art, die er trägt, seinem reason als Meldung und seinem next als Hinweis.
 - Jeder andere geworfene Fehler: `UNKNOWN_ERROR`, Art `bug`.

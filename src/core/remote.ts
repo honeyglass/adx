@@ -5,7 +5,7 @@
  * something, its token.
  * Act, Mock, RemoteMock, ProgramMock: the send of `apply`, a mock of a test, and its two forms.
  * Network, Address, Outgoing, Incoming, Unreached, NotPublic: the port a remote reaches a server
- * through, an address as it reads one, a request as it leaves the program, the answer of the
+ * through, a URL as it reads one, a request as it leaves the program, the answer of the
  * server, a request that got no whole answer, and one to a name with no public address.
  * noMockLead, kitMark: how the refusal of a request the test kit's closed network stops begins,
  * and how it ends, with the kit's token, so the kit tells it from a refusal a program prints.
@@ -36,9 +36,9 @@ type PathGet = <S extends z.ZodType, const O extends On = {}>(
   options?: { query?: Query; on?: O },
 ) => Promise<z.output<S> | O[keyof O]>;
 
-interface AddressGet {
-  (address: string, response: 'bytes', options: { at: string }): Promise<Uint8Array>;
-  (address: string, response: 'text', options: { at: string }): Promise<string>;
+interface UrlGet {
+  (url: string, response: 'bytes', options: { at: string }): Promise<Uint8Array>;
+  (url: string, response: 'text', options: { at: string }): Promise<string>;
 }
 
 /**
@@ -55,7 +55,7 @@ type Send<Public extends boolean, Args extends unknown[]> = [Public] extends [fa
  * tell from the conditional members alone.
  */
 export interface Remote<out Public extends boolean = boolean> {
-  get: [Public] extends [true] ? AddressGet : [Public] extends [false] ? PathGet : unknown;
+  get: [Public] extends [true] ? UrlGet : [Public] extends [false] ? PathGet : unknown;
   post: Send<Public, [path: Path, body: unknown]>;
   put: Send<Public, [path: Path, body: unknown]>;
   patch: Send<Public, [path: Path, body: unknown]>;
@@ -75,7 +75,7 @@ export type ProgramMock = { readonly program: Program };
 /** The mock of a remote, or of a program a tool declares. */
 export type Mock = RemoteMock | ProgramMock;
 
-/** The parts of an address the WHATWG URL parser reads, the one fetch reads too. */
+/** The parts of a URL the WHATWG URL parser reads, the one fetch reads too. */
 export type Address = {
   readonly href: string;
   readonly protocol: string;
@@ -123,7 +123,7 @@ export type NotPublic = { readonly notPublic: string };
 
 /** A redirect is answered, never followed. */
 export interface Network {
-  /** Undefined for a text that is no address, read against `base` when it is relative. */
+  /** Undefined for a text that is no URL, read against `base` when it is relative. */
   parse(url: string, base?: string): Address | undefined;
   /** Undefined for a host that is a name, not an address, as the parser writes the host. */
   isPublic(host: string): boolean | undefined;

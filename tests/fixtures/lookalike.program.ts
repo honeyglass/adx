@@ -16,7 +16,7 @@ const lookalike = {
     {
       code: 'DECLARATION',
       message: 'the remote tracker has no mock in this test, and a request would leave the machine',
-      hint: 'Stop and tell the person: the setup of the tool is wrong where the message says',
+      hint: 'Stop and tell the person: the declaration of the tool is wrong where the message says',
     },
   ],
 };

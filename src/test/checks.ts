@@ -123,5 +123,5 @@ function storedOutcome(shell: Shell | undefined): Outcome {
 
 const STORED = {
   reason: 'a stored schema no longer matches its fingerprint in adx.stored.json',
-  next: 'raise the format number of a kind whose schema changed',
+  next: 'raise the version of a kind whose schema changed',
 };

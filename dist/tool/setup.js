@@ -7,8 +7,8 @@
  * a command or a group named `schema`, per name of `schemas` that is no word or has the word of a
  * command, per list whose pages or one-item command do not fit, per effect with `apply` and no
  * `verify`, per id() field without a source, per place where an example fails the input of its
- * command, per remote whose own address or token cannot work, per program whose declaration lacks a
- * part or has one without its form, per stored kind whose format numbers do not run from the newest
+ * command, per remote whose own URL or token cannot work, per program whose declaration lacks a
+ * part or has one without its form, per stored kind whose versions do not run from the newest
  * down or whose format has a field `version`, for a skill whose name has not the form of one, per
  * code made in two ways, under a name of adx or without the form of a code, and per name of the
  * tool, a root, a stored kind or a variable without its form, or a root named like an option of
@@ -40,7 +40,7 @@ import { knows, SCHEMA } from "./schema.js";
 import { VERSION } from "./version.js";
 /**
  * @param shell - what the call reads of the tool
- * @param network - the parser of the call, which reads each address as its requests would
+ * @param network - the parser of the call, which reads each URL as its requests would
  */
 export function setupIssues(shell, network) {
     return [

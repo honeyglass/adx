@@ -17,7 +17,7 @@
  *
  * The call runs on a line of the tool's remotes, and among the programs the tool declares. While it answers a refusal, every remote is
  * blocked, so a source a carried field asks sends no request. A real run of an
- * effect with `apply` checks the address and token of each remote before it writes a file, so
+ * effect with `apply` checks the URL and token of each remote before it writes a file, so
  * one that cannot send refuses with nothing written. After a file was written or a request sent,
  * the state of a refusal adds what the call left, to the state its refusal says: each file
  * written, and each request responded, refused or sent without a response. Only after a send,

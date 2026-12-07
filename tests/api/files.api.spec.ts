@@ -193,12 +193,7 @@ test('other bytes under a taken name are refused, and --replace replaces them', 
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(
     [answer.action, answer.state, answer.issues?.[0]?.code, answer.issues?.[0]?.hint],
-    [
-      'fix',
-      'Nothing was changed.',
-      'ALREADY_EXISTS',
-      'add --replace to overwrite friends/ada.json',
-    ],
+    ['fix', 'Nothing was changed.', 'ALREADY_EXISTS', 'add --replace to replace friends/ada.json'],
   );
   assert.equal(
     answer.issues?.[0]?.command,

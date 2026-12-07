@@ -10,7 +10,7 @@
  * @example const issue = issueOf(new TypeError('fetch failed', { cause }));
  */
 import { firstIn, isHttpAnswer } from "./cause.js";
-import { accessRefused, networkFailed, remoteRefused, serverBusy, systemRefused, unknownError, } from "./codes.js";
+import { accessRefused, networkFailed, serverRefused, serverBusy, systemRefused, unknownError, } from "./codes.js";
 /** The statuses a later call may pass: a definition, the guide's row of action retry. */
 const BUSY_STATUSES = new Set([408, 429, 502, 503, 504]);
 /** The statuses that refuse access: a definition, the guide's row of ACCESS_REFUSED. */
@@ -62,7 +62,7 @@ function statusIssue(status, said) {
     if (ACCESS_STATUSES.has(status)) {
         return accessRefused.issue(said(`the server refused access with ${status}`));
     }
-    return remoteRefused.issue(said(`the server responded ${status}`));
+    return serverRefused.issue(said(`the server responded ${status}`));
 }
 const isPathError = (link) => isText(link, 'syscall') && isText(link, 'path') && isText(link, 'code');
 /**

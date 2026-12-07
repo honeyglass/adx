@@ -37,7 +37,7 @@ export function heard(made, hear) {
 /**
  * @param made - the mock of the remote the request goes to
  * @param method - the method of the request
- * @param rel - the path below the address of the remote, or the whole address of a public one
+ * @param rel - the path below the URL of the remote, or the whole URL of a public one
  * @returns the answer of its route
  */
 export async function mockAnswer(made, method, rel) {

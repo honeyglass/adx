@@ -7,7 +7,7 @@
  * noisy, unlisted, unbounded, unwritten, broken, leaky, sending, loose, listless, commandless,
  * templated, unstarted, unprintable, unexampled, misgiven, unquoted: a tool that breaks one rule
  * each.
- * fixed: a remote with a fixed address, whose mock no program can reach.
+ * fixed: a remote with a fixed URL, whose mock no program can reach.
  * skilled: a tool that names its skill, which keeps the rules when its test names a skill file.
  * taking: a tool whose field takes a path from the working directory and one under the home
  * directory, which keeps the rules with a seed of its working directory.

@@ -79,7 +79,7 @@ const Overview = z.object({
   codes: z.array(z.object({ code: z.string(), action: z.string(), hint: z.string() })),
 });
 
-test('schema alone names every command with its input, the schemas, the stored kinds with their format numbers, the actions and the codes', async () => {
+test('schema alone names every command with its input, the schemas, the stored kinds with their versions, the actions and the codes', async () => {
   const { exitCode, stdout } = await run(hello, ['schema']);
   const schema = answerIn(stdout, Overview).result;
   assert.equal(exitCode, 0);
@@ -159,7 +159,7 @@ test('schema alone names the options adx gives each kind of command, and the lim
     [
       ['stdin', 1_048_576, 'characters'],
       ['page', 50, 'items'],
-      ['list', 50, 'entries'],
+      ['array', 50, 'entries'],
       ['output', 8192, 'bytes'],
       ['changes', 20, 'entries'],
       ['changes file', 1_048_576, 'bytes'],

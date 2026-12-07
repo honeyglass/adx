@@ -169,7 +169,7 @@ class Staging {
     // replace replaces the link.
     #taken(name, rel, entry) {
         const takes = this.#call.replace === undefined;
-        const hint = takes ? `add --replace to overwrite ${rel}` : 'pick another name';
+        const hint = takes ? `add --replace to replace ${rel}` : 'pick another name';
         const stands = entry === 'link' ? 'is a link' : 'exists and holds other bytes';
         const issue = withHint(alreadyExists.issue(`${name} ${stands}`), hint);
         return refusedWith([takes ? issue.command(this.#call.retry()) : issue], NOTHING_CHANGED);

@@ -2,7 +2,7 @@
  * The codes adx raises itself, with their actions and hints, as the guide lists adx's own codes.
  *
  * unknownCommand, optionBeforeCommand: a word that is no command, and an option before one.
- * unknownOption, unexpectedArgument: an option the command does not take, and a stray word.
+ * unknownOption, unexpectedArgument: an option the command does not take, and a stray argument.
  * missingValue, unexpectedValue, repeatedOption: an option without its value, a boolean with
  * one, and a field given twice.
  * invalidJson, missingInput, inputTooLarge: a --input that holds no JSON object, a --input - with
@@ -13,12 +13,12 @@
  * missing file, an entry of the wrong kind, and a file a write would replace without --replace.
  * pathRefused: a path the caller chose that the system refuses, for a right, a directory or a
  * read-only place.
- * urlNotAllowed: an address of a request that adx does not send to.
+ * urlNotAllowed: a URL of a request that adx does not send to.
  * rootNotFound, storedInvalid: a root that is not there, and a file that fails its schema.
- * newerVersion: a stored file of a newer format than the tool reads.
- * envMissing: a variable the tool reads, such as its token, that is not set.
- * declaration: a setup of the tool that is wrong in a way the compiler cannot see.
- * systemRefused, networkFailed, serverBusy, accessRefused, remoteRefused: an error nobody mapped.
+ * newerVersion: a stored file of a newer version than the tool reads.
+ * envMissing: an environment variable the tool reads, such as its token, that is not set.
+ * declaration: a declaration of the tool that is wrong in a way the compiler cannot see.
+ * systemRefused, networkFailed, serverBusy, accessRefused, serverRefused: an error nobody mapped.
  * unknownError: any other error, a bug.
  * ADX_CODES: every code above, in the order `schema` lists them.
  *
@@ -32,7 +32,7 @@ export const unknownCommand = code('UNKNOWN_COMMAND', 'fix', 'Use a command the 
 export const optionBeforeCommand = code(
   'OPTION_BEFORE_COMMAND',
   'fix',
-  'Put the command words first, then the options',
+  'Put the command first, then the options',
 );
 
 export const unknownOption = code('UNKNOWN_OPTION', 'fix', 'Use an option the command lists');
@@ -46,7 +46,7 @@ export const invalidInput = code(
 export const unexpectedArgument = code(
   'UNEXPECTED_ARGUMENT',
   'fix',
-  'Remove the word, or pass it as the value of an option',
+  'Remove the argument, or pass it as the value of an option',
 );
 
 export const missingValue = code('MISSING_VALUE', 'fix', 'Give the option a value');
@@ -110,7 +110,7 @@ export const notADirectory = code(
 export const alreadyExists = code(
   'ALREADY_EXISTS',
   'fix',
-  'Add --replace to overwrite the file, or pick another name',
+  'Add --replace to replace the file, or pick another name',
 );
 
 /** Only for a path the caller chose; the same error at a file of the tool is SYSTEM_REFUSED. */
@@ -123,7 +123,7 @@ export const pathRefused = code(
 export const urlNotAllowed = code(
   'URL_NOT_ALLOWED',
   'fix',
-  'Give a value that names one item, and an http or https address for the server',
+  'Give a value that names one item, and an http or https URL for the server',
 );
 
 export const rootNotFound = code(
@@ -135,7 +135,7 @@ export const rootNotFound = code(
 export const envMissing = code(
   'ENV_MISSING',
   'ask',
-  'Ask the person to set the variable the message names',
+  'Ask the person to set the environment variable the message names',
 );
 
 export const storedInvalid = code(
@@ -147,13 +147,13 @@ export const storedInvalid = code(
 export const newerVersion = code(
   'NEWER_VERSION',
   'ask',
-  'Ask the person to update the tool, which reads an older format of the data',
+  'Ask the person to update the tool, which reads an older version of the data',
 );
 
 export const declaration = code(
   'DECLARATION',
   'bug',
-  'Stop and tell the person: the setup of the tool is wrong where the message says',
+  'Stop and tell the person: the declaration of the tool is wrong where the message says',
 );
 
 export const systemRefused = code(
@@ -168,8 +168,8 @@ export const serverBusy = code('SERVER_BUSY', 'retry', 'Call again in a minute')
 
 export const accessRefused = code('ACCESS_REFUSED', 'ask', 'Ask the person for access');
 
-export const remoteRefused = code(
-  'REMOTE_REFUSED',
+export const serverRefused = code(
+  'SERVER_REFUSED',
   'ask',
   'Ask the person: the server refused the request',
 );
@@ -205,7 +205,7 @@ export const ADX_CODES = [
   envMissing,
   systemRefused,
   accessRefused,
-  remoteRefused,
+  serverRefused,
   newerVersion,
   storedInvalid,
   networkFailed,

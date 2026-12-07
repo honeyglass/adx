@@ -134,8 +134,8 @@ UNKNOWN_OPTION at nmae
   command  hello schema greet
 
 UNEXPECTED_ARGUMENT at again
-  greet takes no word after its options
-  hint     Remove the word, or pass it as the value of an option
+  greet takes no argument after its options
+  hint     Remove the argument, or pass it as the value of an option
   command  hello schema greet
 $ echo $?
 1
@@ -506,12 +506,12 @@ A call that writes other content to the same name is refused, because the file n
 
 ```console
 $ hello friends add --name ada --lang en | jq -c '.issues[0] | {code, hint}'
-{"code":"ALREADY_EXISTS","hint":"add --replace to overwrite friends/ada.json"}
+{"code":"ALREADY_EXISTS","hint":"add --replace to replace friends/ada.json"}
 $ hello friends add --name ada --lang en | jq -r '.issues[0].command'
 hello friends add --name ada --lang en --replace --dry-run
 ```
 
-The command is a dry run. It shows what the replacement changes, before anything is overwritten:
+The command is a dry run. It shows what the replacement changes, before anything is replaced:
 
 ```console
 $ hello friends add --name ada --lang en --replace --dry-run
@@ -525,7 +525,7 @@ Next:
   hello friends add --name ada --lang en --replace   remembers a friend
 ```
 
-Without `--dry-run` the same call replaces the file. Whether an agent may overwrite the person's data is for its skill to say. Most skills ask the person first.
+Without `--dry-run` the same call replaces the file. Whether an agent may replace the person's data is for its skill to say. Most skills ask the person first.
 
 Every effect takes `--replace`. A call with `--replace` to a new name passes. A call with `--replace` whose plan stages no `files.write` is refused with `UNKNOWN_OPTION`. An effect that never replaces a file switches the option off with `replace: false`. `schema` then does not list it. If such a command still writes over an existing file, the hint is "pick another name", never "add --replace". A file the tool builds again from its data needs no `--replace` at all: see [A file the tool builds again](#a-file-the-tool-builds-again).
 
@@ -782,7 +782,7 @@ A path stays inside its root, and a read follows no link: reading a link, a dire
 
 ### No secrets
 
-adx stores no secrets. A tool reads a token from an environment variable it declares, such as `bearer('TRACKER_TOKEN')`. `schema` names the variable, never its value. A missing variable is a refusal with action `ask`: only the person can supply a token. A token goes only over `https`, or over `http` to the machine itself (`localhost`, `127.0.0.1`, `[::1]`). Any other `http` address of a remote with a token is refused with `URL_NOT_ALLOWED` before a request leaves; one fixed in the tool is a `DECLARATION` error at startup. The address a variable names, such as `TRACKER_URL`, must lie on the host of the fallback or on a host the tool lists as the third argument of `envUrl`, such as `envUrl('TRACKER_URL', 'https://tracker.example.com/api', ['staging.tracker.example.com'])`, with its port when it is not the default one. Any other host is refused with `URL_NOT_ALLOWED` before a request leaves, with a token or without, since an agent can set the variable per call. Under the test kit (`ADX_MOCKS_ONLY`) a request goes only to a mock on `127.0.0.1`, and carries the token `adx-kit-token`, never the one of the variable: a program cannot tell the kit from a caller who sets the same variables, so a secret never reaches a mock or anything posing as one. adx's requests never go through a proxy the environment names, such as `HTTP_PROXY` with `NODE_USE_ENV_PROXY`, so the token reaches only the host of the address. adx has no keychain and no `login` command.
+adx stores no secrets. A tool reads a token from an environment variable it declares, such as `bearer('TRACKER_TOKEN')`. `schema` names the variable, never its value. A missing variable is a refusal with action `ask`: only the person can supply a token. A token goes only over `https`, or over `http` to the machine itself (`localhost`, `127.0.0.1`, `[::1]`). Any other `http` URL of a remote with a token is refused with `URL_NOT_ALLOWED` before a request leaves; one fixed in the tool is a `DECLARATION` error at startup. The URL a variable names, such as `TRACKER_URL`, must lie on the host of the fallback or on a host the tool lists as the third argument of `envUrl`, such as `envUrl('TRACKER_URL', 'https://tracker.example.com/api', ['staging.tracker.example.com'])`, with its port when it is not the default one. Any other host is refused with `URL_NOT_ALLOWED` before a request leaves, with a token or without, since an agent can set the variable per call. Under the test kit (`ADX_MOCKS_ONLY`) a request goes only to a mock on `127.0.0.1`, and carries the token `adx-kit-token`, never the one of the variable: a program cannot tell the kit from a caller who sets the same variables, so a secret never reaches a mock or anything posing as one. adx's requests never go through a proxy the environment names, such as `HTTP_PROXY` with `NODE_USE_ENV_PROXY`, so the token reaches only the host of the URL. adx has no keychain and no `login` command.
 
 ### What is not covered yet
 
@@ -800,7 +800,7 @@ Each use case below is a whole tool, shown piece by piece.
 
 Four new parts appear:
 
-- **A remote**: `remote()` binds the tool to one host. Your code reads through it with `get`, and each answer passes a Zod schema before your code sees it. A request that changes something is built with `post` and sent only by `act.send` in `apply`, so a dry run cannot send it. A remote for the open web reads an address the call names; [Reading the open web](#wrapping-a-remote-api) below shows it.
+- **A remote**: `remote()` binds the tool to one host. Your code reads through it with `get`, and each answer passes a Zod schema before your code sees it. A request that changes something is built with `post` and sent only by `act.send` in `apply`, so a dry run cannot send it. A remote for the open web reads a URL the call names; [Reading the open web](#wrapping-a-remote-api) below shows it.
 - **A global input**: `global()` declares input that every command shares, such as the project. adx carries it into every command it names.
 - **A long list as a source**: `detailOf` and `keyOf` point a field at `ticket list`, since ticket keys are too many to print.
 - **Directories**: `tracker` has seven commands, too many to read in one file. It is cut by feature, and one file holds the tool.
@@ -824,7 +824,7 @@ tracker/
 └── tests/tracker.test.ts   the tests
 ```
 
-**What the features share** lies in `core/tracker.ts`. First the remote, with the words a message names it by, the variable for its address and the variable for its token:
+**What the features share** lies in `core/tracker.ts`. First the remote, with the words a message names it by, the variable for its URL and the variable for its token:
 
 ```ts
 export const api = remote('tracker', {
@@ -924,7 +924,7 @@ export const show = read({
 });
 ```
 
-- A path is an array of segments, and adx encodes each one. A value can never add a `/` or a `?` to the address.
+- A path is an array of segments, and adx encodes each one. A value can never add a `/` or a `?` to the URL.
 - `on` maps a status to the value `get` answers for it. With `{ 404: undefined }` the answer is a ticket or `undefined`. Any other status can stand there too, such as a 409. Without `on`, a 404 is a failure like any other.
 - `output` is the schema of the answer. A ticket can be long, so the command declares it: the caller can then cut the answer with `--fields`, and `schema` shows the shape. `run` must answer what `output` declares. A `read` without `output` answers short: a list of more than 50 entries, or more than 8 KiB, is a `DECLARATION` bug at that call.
 
@@ -1069,7 +1069,7 @@ tracker ticket list --project checkout-web
 
 The label you gave `act.send`, "the new ticket", is how `state` names the request. A command that sends several requests gets each one listed as responded, refused, or sent without a response.
 
-**A server that answers something else.** If the server drops a field, or sends `"state": "archived"`, the answer fails the `Ticket` schema. adx refuses with `REMOTE_REFUSED`, action `ask`, and the schema's issues in the message. Your code never sees the bad value.
+**A server that answers something else.** If the server drops a field, or sends `"state": "archived"`, the answer fails the `Ticket` schema. adx refuses with `SERVER_REFUSED`, action `ask`, and the schema's issues in the message. Your code never sees the bad value.
 
 **No token.** Without `TRACKER_TOKEN`, every call that reaches the server is refused with `ENV_MISSING`, action `ask`.
 
@@ -1077,9 +1077,9 @@ The label you gave `act.send`, "the new ticket", is how `state` names the reques
 
 **Limits.** Every remote takes `timeout`, the longest one try of a request may take with its response, in milliseconds, and `bytes`, the largest response adx reads, counted as it comes off the network and once decoded. Each is a whole number up to adx's own, 30,000 milliseconds and 16 MiB, which holds when you leave it out. Off the network adx reads at most `bytes` and the 16 KiB a head may take, the head, a 1xx response, the chunk framing and the trailers included, however the server frames the response. You can only lower a limit: a higher one, or one that is no whole number from 1, is a `DECLARATION` error at the start.
 
-**What a request sends and reads.** Every request of every remote sends `user-agent: <name>/<version>` of your tool, such as `user-agent: tracker/1.2.0`, since many servers refuse a request without one. adx reads a response with no encoding, `identity`, gzip, deflate or br, the name in any case. Any other encoding, a list of several too, is `REMOTE_REFUSED` before adx reads the body: the bytes would not be the response.
+**What a request sends and reads.** Every request of every remote sends `user-agent: <name>/<version>` of your tool, such as `user-agent: tracker/1.2.0`, since many servers refuse a request without one. adx reads a response with no encoding, `identity`, gzip, deflate or br, the name in any case. Any other encoding, a list of several too, is `SERVER_REFUSED` before adx reads the body: the bytes would not be the response.
 
-**Reading the open web.** Some tools read a page the person names, such as a job posting at any address. A remote with `public: true` in place of `url` stands for the open web. `notes clip` stores such a page as a note, and loads it through one:
+**Reading the open web.** Some tools read a page the person names, such as a job posting at any URL. A remote with `public: true` in place of `url` stands for the open web. `notes clip` stores such a page as a note, and loads it through one:
 
 ```ts
 const web = remote('web', {
@@ -1096,11 +1096,11 @@ plan: async ({ url, file }, { files }) =>
   files.write(file, await web.get(url, 'text', { at: 'url' })),
 ```
 
-- `get` takes the whole address a field of the call named, and `'bytes'` or `'text'`. The text must be UTF-8, else the read is refused with `REMOTE_REFUSED`.
-- `at` is the field that named the address. Every refusal of the read stands there, so the agent knows which value to change. It must be a top field of the command that runs, as for a file; adx checks it once at the call, before anything is read, and any other name is a `DECLARATION` error. Its message names that address; an address a redirect led on to is the server's text, so it follows quoted: "GET https://jobs.example.com/1 of the web: the server responded 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
-- adx reads only `https` on port 443, with no user and at a public address. It checks the address again at every redirect, and follows at most `redirects` of them, up to adx's own five. Any other address is `URL_NOT_ALLOWED`; one redirect too many is `REMOTE_REFUSED`. A host name is resolved where the request connects, so a name that leads to the machine itself or to a private network is refused before anything is sent.
+- `get` takes the whole URL a field of the call named, and `'bytes'` or `'text'`. The text must be UTF-8, else the read is refused with `SERVER_REFUSED`.
+- `at` is the field that named the URL. Every refusal of the read stands there, so the agent knows which value to change. It must be a top field of the command that runs, as for a file; adx checks it once at the call, before anything is read, and any other name is a `DECLARATION` error. Its message names that URL; a URL a redirect led on to is the server's text, so it follows quoted: "GET https://jobs.example.com/1 of the web: the server responded 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
+- adx reads only `https` on port 443, with no user and at a public address. It checks the URL again at every redirect, and follows at most `redirects` of them, up to adx's own five. Any other URL is `URL_NOT_ALLOWED`; one redirect too many is `SERVER_REFUSED`. A host name is resolved where the request connects, so a name that leads to the machine itself or to a private network is refused before anything is sent.
 - `timeout` holds for one try with all its redirects, and a redirect after the timeout ran out is not followed. A busy server is tried again, as for any read.
-- A public remote has `get` alone. It takes no `auth`, and `post`, `put`, `patch` and `delete` do not compile on it: a call cannot send to an address an agent picked. On `Remote` alone, the type a tool lists its remotes as, nothing compiles, so neither form passes for the other.
+- A public remote has `get` alone. It takes no `auth`, and `post`, `put`, `patch` and `delete` do not compile on it: a call cannot send to a URL an agent picked. On `Remote` alone, the type a tool lists its remotes as, nothing compiles, so neither form passes for the other.
 
 **A list that needs two fields.** The milestones of `tracker` belong to a team of a project. Their source stands in `tickets/schedule.ts`. It has a name, so it says which fields it reads, with adx's type `Source`. It names every field that is surely missing at that point:
 
@@ -1737,9 +1737,9 @@ hello friends describe --name ada
 
 ### Stored data that changes its format
 
-A tool changes, and with it the fields it stores. `hello` 0.2 stored one language per friend. `hello` 0.3 stores several. The person's directory then holds files of both formats.
+A tool changes, and with it the fields it stores. `hello` 0.2 stored one language per friend. `hello` 0.3 stores several. The person's directory then holds files of both versions of the data.
 
-`stored` gives one kind of stored data a format number. `.migrate` declares an older format and the step to the next one:
+`stored` gives one kind of stored data a version. `.migrate` declares an older version and the step to the next one:
 
 ```ts
 const FriendV1 = z.object({ name: id(), lang: z.string() });
@@ -1771,9 +1771,9 @@ plan: ({ name, lang }, { files }) =>
   }),
 ```
 
-- `Friend.stringify` writes `"version": 2` into the text. `Friend.parse` and `file.json` read it back. A file without the field is format 1.
-- A read converts an older file in memory only. The next real write stores the new format.
-- A file of a newer format is refused with `NEWER_VERSION`, action `ask`. So an old tool never writes a file back without the fields it does not know.
+- `Friend.stringify` writes `"version": 2` into the text. `Friend.parse` and `file.json` read it back. A file without the field is version 1.
+- A read converts an older file in memory only. The next real write stores the new version.
+- A file of a newer version is refused with `NEWER_VERSION`, action `ask`. So an old tool never writes a file back without the fields it does not know.
 - A file that fails its schema is refused with `STORED_INVALID`, action `ask`. adx never guesses.
 
 ```console
@@ -1787,13 +1787,13 @@ $ cat ~/.hello/friends/ada.json
 {"version":2,"name":"ada","langs":["de","eo"]}
 ```
 
-The number counts the format of one kind of data, not the release of the tool:
+The number counts the version of one kind of data, not the release of the tool:
 
 - You raise it by hand, and only when the stored fields change.
 - It never goes down and is never given twice. A beta that changes the fields takes the next number too.
 - Each kind has its own number. A change to a `template` kind leaves the `friend` files untouched.
 
-With several older formats, name them from the newest down. Each step answers the format after it:
+With several older versions, name them from the newest down. Each step answers the version after it:
 
 ```ts
 const Friend3 = stored('friend', 3, FriendV3)
@@ -1801,7 +1801,7 @@ const Friend3 = stored('friend', 3, FriendV3)
   .migrate(1, FriendV1, old => ({ name: old.name, langs: [old.lang] }));
 ```
 
-The test kit guards the number. On its first run it writes a fingerprint of every stored schema, per format number, into a file next to `package.json`. Check that file in. After that the kit only compares. When a schema changes and its number does not, the test fails:
+The test kit guards the number. On its first run it writes a fingerprint of every stored schema, per version, into a file next to `package.json`. Check that file in. After that the kit only compares. When a schema changes and its number does not, the test fails:
 
 ```console
 ✖ hello keeps the agent rules > stored data
@@ -1878,7 +1878,7 @@ test('a busy server is a retry', async () => {
 });
 ```
 
-A mock of a public remote names the whole address in each route, such as `'GET https://jobs.example.com/1'`: a text answers as itself, bytes as bytes. `reply` takes the headers of its answer as a third argument, so a mock can lead on: `reply(302, undefined, { location: '/2' })`. It writes each name in lower case, as the network does, so `Location` leads on too. adx checks the address of every hop by its text; a host name is resolved only on the real network.
+A mock of a public remote names the whole URL in each route, such as `'GET https://jobs.example.com/1'`: a text answers as itself, bytes as bytes. `reply` takes the headers of its answer as a third argument, so a mock can lead on: `reply(302, undefined, { location: '/2' })`. It writes each name in lower case, as the network does, so `Location` leads on too. adx checks the URL of every hop by its text; a host name is resolved only on the real network.
 
 **A program has a mock too.** `mock(soffice, { 'cv.pdf': PDF })` names the files the program leaves, as bytes by their place in the directory of the run. adx plays the program: it makes the directory, writes `inputs`, lays the files in place of the start and reads `output` back. So a wrong `inputs`, or a mock that lacks `output`, fails in the test as it would for real. A file a mock leaves is a place like a key of `inputs`: a literal that names none does not compile, and none lies below another or below a key of `inputs`. A directory of `soffice.dir(...)` is an empty directory under a mock, since the mock stands for the whole program, which need not be installed where the test runs. The three ways a run fails are data as well: `exit(1, 'text')`, an import beside `reply`, plays a run that ended with that code, a whole number from 0 to 255, and wrote that to stderr; `'missing'` a program at none of its paths; `'timeout'` a run adx stopped, without waiting.
 
@@ -1987,7 +1987,7 @@ test('the input can come through stdin', async () => {
 Four more checks run when the tool has their subject:
 
 - **The skill.** If the tool names a `skill`, the `SKILL.md` that `samples.skillFile` names must exist and start with a frontmatter that has `name` and `description`.
-- **Stored data.** Each schema of a `stored` kind must match the fingerprint checked in for its format number.
+- **Stored data.** Each schema of a `stored` kind must match the fingerprint checked in for its version.
 - **`--replace`.** An effect that lists `--replace` and stages no `files.write` in any probe fails, with the fix: add `replace: false`.
 - **Large answers.** A `read` that answers a long list or a large document without `output` fails. adx refuses such an answer itself as a `DECLARATION` bug, by the same limits.
 
@@ -2013,7 +2013,7 @@ Nothing passes silently  met
 Context discipline       not probed   no read without an output schema answered
 ```
 
-It answers one line per Agent DX rule, in the order of the README: text at a terminal, as above, and JSON when piped, as a tool of adx answers. `report` only reports and exits 0. `adxcheck run` refuses instead: any rule a probe broke is a refusal with exit 1, `RULE_NOT_MET`, one issue per broken rule, its message beginning with the call that showed it. The command of the issue runs `adxcheck run` again, never the call itself, which would run the real tool. With every probed rule met, `run` answers the same lines and exits 0. `adxcheck` alone, or with `--help`, says what it takes.
+It answers one line per Agent DX rule, in the order of the README: text at a terminal, as above, and JSON when piped, as a tool of adx answers. `report` only reports and exits 0. `adxcheck run` refuses instead: any rule that is not met is a refusal with exit 1, `RULE_NOT_MET`, one issue per rule not met, its message beginning with the call that showed it. The command of the issue runs `adxcheck run` again, never the call itself, which would run the real tool. With every probed rule met, `run` answers the same lines and exits 0. `adxcheck` alone, or with `--help`, says what it takes.
 
 - `--env NAME=value`, once per variable: the variables of the program. It sees no other variable of yours.
 - `--seed ROOT=directory`, once per root: the files the directory of that root holds in every probe, as `seed` in the samples. A root the program does not have is refused before a probe runs.
@@ -2023,10 +2023,10 @@ It answers one line per Agent DX rule, in the order of the README: text at a ter
 
 A variable the kit sets itself, such as `HOME`, `TMPDIR` or `ADX_MOCKS_ONLY`, cannot come through `--env`, and a seed must be a directory; both are refused before a probe runs.
 
-A mock is a value of a test, so a command line has none. A request through an adx remote then reaches no server, and a call that makes one leaves its rule "not probed" instead of failing it.
+A mock is a value of a test, so a command line has none. A request through an adx remote then reaches no server, and a call that makes one leaves its rule "not probed" instead of "not met".
 
 > [!WARNING]
-> The test kit closes only the requests that go through an adx remote, and the programs a tool declares. Under the kit (`run`, `invoke`, `conformance`, `adxcheck`) such a request goes only to a mock the kit started itself; every other address is refused, the machine itself included, since a tunnel to production lies there too. A handler that calls `fetch` itself, or a program not built on adx, reaches the network with whatever token you pass it, and a handler that starts a program itself, with `node:child_process`, starts the real one.
+> The test kit closes only the requests that go through an adx remote, and the programs a tool declares. Under the kit (`run`, `invoke`, `conformance`, `adxcheck`) such a request goes only to a mock the kit started itself; every other URL is refused, the machine itself included, since a tunnel to production lies there too. A handler that calls `fetch` itself, or a program not built on adx, reaches the network with whatever token you pass it, and a handler that starts a program itself, with `node:child_process`, starts the real one.
 
 "Not probed" is honest: the black box without a mock server cannot see whether a dry run sends, and a code no probe raised cannot prove its hint runs. Raise such codes in a test of your own, and give the tracker its mocks there. Four rules are "not probed" in every tool: no probe can tell which layer refused a call, judge the words of a hint, make a write fail halfway or hold a plan against its file. "None named" is honest too: the agent skill is yours, and adx does not count a tool without one as having met that rule.
 
@@ -2036,7 +2036,7 @@ A mock is a value of a test, so a command line has none. A request through an ad
 
 - `tool`: name, version, what the tool does (`description`), the name of the skill or `null`, the commands, and the first steps.
 - `tool <group>`: the commands of the group.
-- `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four actions, every code with its action and hint, adx's own and then the tool's, the roots with what each holds, its default location, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of the output and of a page, and the timeout of one try of a request, the tries and the pause between them.
+- `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four actions, every code with its action and hint, adx's own and then the tool's, the roots with what each holds, its default location, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their version, the limits a call meets, such as the size of the input from stdin, of the output and of a page, and the timeout of one try of a request, the tries and the pause between them.
 - `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the key, fields and outline of a list, the fields of a `read` with `output`, the page size, `replace: 'always'` of an effect that replaces a derived file, the example.
 - `tool schema <name>`: one registered schema as JSON Schema.
 - `tool <command> --help`: the same facts as text for people.
@@ -2142,11 +2142,11 @@ plan: async ({ name, lang }, { files }) => {
 `tool schema` prints this list in every tool, each code with its action and hint, and after it every code the tool makes with `code()`, raised or not.
 
 - `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `INVALID_INPUT`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_DIRECTORY`, `ALREADY_EXISTS`, `PATH_REFUSED`, `URL_NOT_ALLOWED`
-- `ask`: `ROOT_NOT_FOUND`, `ENV_MISSING`, `SYSTEM_REFUSED`, `ACCESS_REFUSED`, `REMOTE_REFUSED`, `NEWER_VERSION`, `STORED_INVALID`
+- `ask`: `ROOT_NOT_FOUND`, `ENV_MISSING`, `SYSTEM_REFUSED`, `ACCESS_REFUSED`, `SERVER_REFUSED`, `NEWER_VERSION`, `STORED_INVALID`
 - `retry`: `NETWORK_FAILED`, `SERVER_BUSY`
 - `bug`: `DECLARATION`, `UNKNOWN_ERROR`
 
-`adxcheck` adds one code of its own: `RULE_NOT_MET`, action `fix`, for a rule a probe broke.
+`adxcheck` adds one code of its own: `RULE_NOT_MET`, action `fix`, for a rule that is not met.
 
 `INVALID_INPUT` covers every problem with the shape of the input. Its `path` tells them apart. A handler raises it with `check`. `MISSING_VALUE` stands at a field whose option came without a value and has no list to print, and at every field a list needs first. `DECLARATION` means the tool's own setup is wrong in a way the compiler cannot see, such as an `id()` field without a source, an example that fails a `.regex()`, an `apply` without `verify`, or a step to a command that no tool lists. adx checks the setup at every start, so you see it on the first run. A step from `start`, `next`, `after` or an issue is made only while a call runs, so adx checks it when that call writes it.
 
@@ -2154,7 +2154,7 @@ plan: async ({ name, lang }, { files }) => {
 
 - No connection, a timeout, or the status 408, 429, 502, 503 or 504: `NETWORK_FAILED` or `SERVER_BUSY`, action `retry`.
 - The status 401 or 403, or the token variable is not set: `ACCESS_REFUSED` or `ENV_MISSING`, action `ask`.
-- Any other status outside 2xx, or an answer that fails its schema: `REMOTE_REFUSED`, action `ask`.
+- Any other status outside 2xx, or an answer that fails its schema: `SERVER_REFUSED`, action `ask`.
 - A system error on a path, such as a full disk: `SYSTEM_REFUSED`, action `ask`. At a path the caller chose, a path field or a directory below a `dir`, a missing right (`EACCES`, `EPERM`), a missing directory (`ENOENT`, `ENOTDIR`) or a read-only file system (`EROFS`) is `PATH_REFUSED`, action `fix`, since another path can help; the list is the one of POSIX. Its message names the path relative to its root, and one at the directory of the root, or above it, stands at the root.
 - A `RefusalError` of `@honeyglass/utils` that is not adx's own: `UNKNOWN_ERROR`, with the kind it carries as its action, its reason as the message and its next as the hint.
 - Any other thrown error: `UNKNOWN_ERROR`, action `bug`.
@@ -2218,7 +2218,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A program can tell where it ran.** adx hands a handler no path of the directory of a run, and strikes its path out of every message. A file the program writes may still hold it, such as a log it leaves as `output`; the directory is gone by then. A program that writes the path in another form, escaped or in another case, keeps it in a message too, as a secret written in another form stays.
 - **A long output is counted from its end.** adx keeps the last mebibyte of each output of a program. The note of a cut text, such as "the last 20 of 340 lines", counts the lines of that end.
 - **A handler can go around adx.** A handler that calls `node:fs` or `fetch` itself can write half a file or send on a dry run. adx guards only what goes through `files` and a remote.
-- **A public remote has no mock in a program.** A mock of it answers in the process of the test, in `run`, `invoke` and `conformance` of a tool value. A tool the kit runs as a program reads every address from the field, so the kit cannot point it at a mock, and refuses such a mock with `URL_NOT_ALLOWED`.
+- **A public remote has no mock in a program.** A mock of it answers in the process of the test, in `run`, `invoke` and `conformance` of a tool value. A tool the kit runs as a program reads every URL from the field, so the kit cannot point it at a mock, and refuses such a mock with `URL_NOT_ALLOWED`.
 - **A hard link is read like any file.** adx finds the directory of a root by its real path and follows no symbolic link below it, but it cannot see a hard link. A hard link inside a root to a file outside it is read, by every read of its `File`, by `files.update` and by a `files.write` to it: the write compares its bytes with the other file, its `changes` show the other file's paths or lines, and without a `mode` of its own the new file takes the other file's mode. A write replaces the link and leaves the other file as it is.
 - **A value can change the look of the text form.** At a terminal adx escapes every control character but the line break and the tab. A line break in a value or a message can make the text look like a block of its own, such as `Next:`, and characters that reverse the direction of a line pass unescaped. The JSON answer is not affected. A command adx names and the quoted answer of a server are not affected either: they write such a character as its bytes.
 - **Some characters still pass as they are.** U+2800 BRAILLE PATTERN BLANK is a symbol that shows as blank space, and U+16FE4 KHITAN SMALL SCRIPT FILLER is a mark that shows as nothing. No property closes either without closing letters or vowel signs, so a command adx names writes them as themselves, and a value with one can look like another one. NUL has no form: no argument holds it, so a value with NUL, which only `--input` can give, cannot stand in a command that runs. A combining mark that starts a value, or follows a character written escaped, lies on the quote or the escape before it, as in `'́a'` (U+0301 before an a). Script joiners and selectors, such as U+2D7F TIFINAGH CONSONANT JOINER, change how the next or the previous glyph is drawn, and stacked marks draw on one cell; neither hides or reorders text. Outside a named command and the quoted answer of a server, such as in a value or a message at a terminal, a character that does not show passes as the entry above says.
@@ -2232,7 +2232,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **Two tools in one process share their codes.** Every `code()` lands in one list per process, and `schema` prints it all. A test that builds two tools in one file sees the codes of the other in each, and "Hints that run" can name a code of the other tool as never raised. A code name made with two actions or hints, or named like one of adx's, is a `DECLARATION` error at startup, in every tool of the process. A program runs one tool, so its list is its own.
 - **A named source without `Source` reports a typo in `requires` far from it.** A source written in `values`, and a named source typed with `Source<...>`, report the typo at the source. A named source with a parameter type of its own reports it at the `values` line that uses the source, in about ten lines and without a suggestion.
 - **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `description`, a path field without `label`, a file of `root.file()` or a list of `root.list()` without `at` or `label` (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `verify`, a command left out of `commands`, and a mock route that does not match the path in `api.get`.
-- **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for format 1.
+- **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for version 1.
 - **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.
 - **A boolean option only sets true.** A boolean field with the default `true` is switched off through `--input` only.
 - **`schema` shows no answer shape for an `effect`, or for a `read` without `output`.** Their answer type is inferred from your code.

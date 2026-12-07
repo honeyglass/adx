@@ -1,4 +1,4 @@
-// Guide, "Stored data that changes its format": a format number for one kind of stored data.
+// Guide, "Stored data that changes its format": a version for one kind of stored data.
 import { z } from 'zod';
 import { effect, envDir, id, read, root, stored, tool } from '@honeyglass/adx';
 
@@ -56,7 +56,7 @@ export const hello = tool({
   },
 });
 
-// Three formats: name them from the newest down, each step answers the format after it.
+// Three versions: name them from the newest down, each step answers the version after it.
 const FriendV3 = z.object({ name: id(), langs: z.array(z.string()), nick: z.string() });
 const Friend3 = stored('friend', 3, FriendV3)
   .migrate(2, FriendV2, old => ({ ...old, nick: old.name }))

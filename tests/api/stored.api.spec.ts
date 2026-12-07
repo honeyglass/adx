@@ -24,7 +24,7 @@ const Friend3 = stored('friend', 3, FriendV3)
   .migrate(2, FriendV2, old => ({ ...old, nick: old.name }))
   .migrate(1, FriendV1, old => ({ name: old.name, langs: [old.lang] }));
 
-// Format 2 was a beta that no release kept, so no step names it.
+// Version 2 was a beta that no release kept, so no step names it.
 const Note = stored('note', 3, z.object({ text: z.string() })).migrate(
   1,
   z.object({ line: z.string() }),
@@ -38,7 +38,7 @@ function refusalOf(parse: () => unknown) {
   return [error.kind, error.issues.map(issue => issue.code)];
 }
 
-test('stringify writes the format number of the kind before the fields, over a version of the value', () => {
+test('stringify writes the version of the kind before the fields, over a field version of the value', () => {
   assert.deepEqual([Friend.name, Friend.version], ['friend', 2]);
   assert.equal(
     Friend.stringify({ name: 'ada', langs: ['de', 'eo'] }),
@@ -48,14 +48,14 @@ test('stringify writes the format number of the kind before the fields, over a v
   assert.equal(Friend.stringify(carried), '{"version":2,"name":"ada","langs":["de"]}');
 });
 
-test('parse reads the current format, and a text without a number as format 1', () => {
+test('parse reads the current version, and a text without a number as version 1', () => {
   const ada = { name: 'ada', langs: ['de'] };
   assert.deepEqual(Friend.parse('{"version":2,"name":"ada","langs":["de"]}'), ada);
   assert.deepEqual(Friend.parse('{"version":1,"name":"ada","lang":"de"}'), ada);
   assert.deepEqual(Friend.parse('{"name":"ada","lang":"de"}'), ada);
 });
 
-test('an older format is converted one step after the other up to the current one', () => {
+test('an older version is converted one step after the other up to the current one', () => {
   assert.deepEqual(Friend3.parse('{"name":"ada","lang":"de"}'), {
     name: 'ada',
     langs: ['de'],
@@ -69,7 +69,7 @@ test('an older format is converted one step after the other up to the current on
   assert.deepEqual(Note.parse('{"line":"hi"}'), { text: 'hi' });
 });
 
-test('a newer format is refused with NEWER_VERSION, for the person, whatever its size', () => {
+test('a newer version is refused with NEWER_VERSION, for the person, whatever its size', () => {
   for (const version of ['3', '1e300', '9007199254740993'])
     assert.deepEqual(
       refusalOf(() => Friend.parse(`{"version":${version},"name":"ada","langs":["de"]}`)),
@@ -78,23 +78,23 @@ test('a newer format is refused with NEWER_VERSION, for the person, whatever its
     );
 });
 
-test('a text adx cannot read as a format of its kind is STORED_INVALID, for the person', () => {
+test('a text adx cannot read as a version of its kind is STORED_INVALID, for the person', () => {
   const texts: [string, () => unknown][] = [
     ['no JSON', () => Friend.parse('{"name":')],
-    ['the current format with a field missing', () => Friend.parse('{"version":2,"name":"ada"}')],
-    ['an older format with a field missing', () => Friend.parse('{"name":"ada"}')],
+    ['the current version with a field missing', () => Friend.parse('{"version":2,"name":"ada"}')],
+    ['an older version with a field missing', () => Friend.parse('{"name":"ada"}')],
     ['a number as a string', () => Friend.parse('{"version":"2","name":"ada","langs":[]}')],
     ['a newer number as a string', () => Friend.parse('{"version":"3","name":"ada","langs":[]}')],
     ['the number 0', () => Friend.parse('{"version":0,"name":"ada","langs":[]}')],
     ['a number that is no whole number', () => Friend.parse('{"version":1.5,"name":"ada"}')],
     ['a list', () => Friend.parse('[]')],
-    ['a format the kind does not declare', () => Note.parse('{"version":2,"text":"hi"}')],
+    ['a version the kind does not declare', () => Note.parse('{"version":2,"text":"hi"}')],
   ];
   for (const [what, parse] of texts)
     assert.deepEqual(refusalOf(parse), ['ask', ['STORED_INVALID']], what);
 });
 
-test('a step up that answers no item of the current format is a bug of the tool, DECLARATION', () => {
+test('a step up that answers no item of the current version is a bug of the tool, DECLARATION', () => {
   const Named = stored('friend', 2, z.object({ name: z.string().min(1) })).migrate(
     1,
     z.object({ nick: z.string() }),
@@ -213,11 +213,11 @@ test('a stored file adx cannot read is refused with its path, through file.json 
   };
   assert.equal(
     await said(['show']),
-    `The friend friends/ada.json is of format 3, and the tool reads format 2 at most, in ${newer}`,
+    `The friend friends/ada.json is of version 3, and the tool reads version 2 at most, in ${newer}`,
   );
   assert.equal(
     await said(['each', '--directory', 'friends']),
-    'the friend file friends/ada.json is of format 3, and the tool reads format 2 at most',
+    'the friend file friends/ada.json is of version 3, and the tool reads version 2 at most',
   );
 });
 

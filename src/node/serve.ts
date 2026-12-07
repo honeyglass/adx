@@ -2,7 +2,7 @@
  * A server on 127.0.0.1 that answers in place of the server of a remote, for a tool run as a
  * program by the test kit.
  *
- * serve: starts the server on a free port, and answers its address and the way to close it.
+ * serve: starts the server on a free port, and answers its URL and the way to close it.
  *
  * Each request is answered by the function the test kit gives, from its method and its path as
  * the request encodes it; the query is no part of the route, as for a mock. The body is handed
@@ -20,7 +20,7 @@ import { BODY_BYTES } from './limits.ts';
 
 type Answer = (method: string, path: string, body: string) => Promise<Incoming>;
 
-/** @returns the address of the server, such as http://127.0.0.1:53211, and its close */
+/** @returns the URL of the server, such as http://127.0.0.1:53211, and its close */
 export async function serve(answer: Answer) {
   const server = createServer((request, response) => void respond(answer, request, response));
   server.listen(0, '127.0.0.1');

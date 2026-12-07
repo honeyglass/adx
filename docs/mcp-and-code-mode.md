@@ -55,8 +55,8 @@ $ node hello.ts greet --nmae Ada again | jq
     {
       "code": "UNEXPECTED_ARGUMENT",
       "path": "again",
-      "message": "greet takes no word after its options",
-      "hint": "Remove the word, or pass it as the value of an option",
+      "message": "greet takes no argument after its options",
+      "hint": "Remove the argument, or pass it as the value of an option",
       "command": "hello schema greet"
     }
   ]
@@ -90,7 +90,7 @@ The script stops at the first refusal, so the model reads one error per run:
 
 - Run 1, action `ask`: the token is missing. Only the person can set it, so the model asks them.
 - Run 2, action `ask`: `old-shop` is archived, and only an admin can restore it. The model takes it out of the list, or asks the person.
-- Run 3, action `fix`: `friends/ada.json` exists. The model asks the person whether it may overwrite their data.
+- Run 3, action `fix`: `friends/ada.json` exists. The model asks the person whether it may replace their data.
 - Run 4 returns the report.
 
 The text of the third error, as the model reads it:
@@ -101,7 +101,7 @@ Next: read the issues of the answer.
 Nothing was changed.
 Issues:
   ALREADY_EXISTS at name: friends/ada.json exists and holds other bytes
-  Hint: pass replace: true to overwrite friends/ada.json
+  Hint: pass replace: true to replace friends/ada.json
 ```
 
 Each error also says who acts next. The error stops the script, so the model cannot miss it.

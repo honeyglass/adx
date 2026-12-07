@@ -12,9 +12,9 @@
  * root, envDir, marker, cwd: a directory the tool may use, and where it lies.
  * dir, inFile, outFile, id, multiline: the field schemas adx gives.
  * paged: one page of a list cut out of a whole array.
- * remote, envUrl, bearer: a server the tool talks to, its address and its token.
+ * remote, envUrl, bearer: a server the tool talks to, its URL and its token.
  * program, runDir: a program the tool runs, and a place inside the directory of its run.
- * stored: a kind of data the tool keeps, with the number of its format.
+ * stored: a kind of data the tool keeps, with its version.
  * tool: the tool, whose main() runs one call.
  *
  * @example import { code, read, tool } from '@honeyglass/adx';

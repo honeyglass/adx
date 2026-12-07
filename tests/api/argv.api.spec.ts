@@ -48,8 +48,8 @@ test('an unknown option names its value, and each mistake names the call that sh
     {
       code: 'UNEXPECTED_ARGUMENT',
       path: 'again',
-      message: 'echo takes no word after its options',
-      hint: 'Remove the word, or pass it as the value of an option',
+      message: 'echo takes no argument after its options',
+      hint: 'Remove the argument, or pass it as the value of an option',
       command: 'hello schema echo',
     },
   ]);

@@ -4,7 +4,7 @@
  * Answer, answerIn: one answer of adx, and the answer the last line of stdout holds.
  * Started, Overview, Facts: the results of the start answer, of `schema`, and of
  * `schema <command>`, as far as the probes read them.
- * fingerprintsIn: the fingerprints adx.stored.json holds, per kind and format number.
+ * fingerprintsIn: the fingerprints adx.stored.json holds, per kind and version.
  * keysIn: the fields a --input value of a named command gives.
  *
  * This is the one file of test/ that calls Zod. A text that holds no answer of this shape is
@@ -85,7 +85,7 @@ const Fingerprints = z.record(z.string(), z.record(z.string(), z.string()));
  * A file that holds no table of fingerprints counts as none, and the kit writes it anew.
  *
  * @param text - the text of adx.stored.json, or undefined when there is none
- * @returns the fingerprint of each format number, per kind
+ * @returns the fingerprint of each version, per kind
  */
 export function fingerprintsIn(text) {
     const json = trySync$(() => JSON.parse(text ?? '{}'));

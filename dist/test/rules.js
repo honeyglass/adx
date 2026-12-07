@@ -42,7 +42,7 @@ const RULES = [
 ];
 /**
  * @param outcomes - the outcome of each check of conformance, by its name
- * @returns one line per rule: failed when a check failed, else not probed when one did not run
+ * @returns one line per rule: not met when a check failed, else not probed when one did not run
  * in full or every one found nothing to call, else met, or named and none named for the skill
  */
 export function ruleLines(outcomes) {
@@ -58,7 +58,7 @@ function lineOf({ rule, checks, unprobed }, outcomes) {
         const [finding] = findings;
         return {
             rule,
-            status: 'failed',
+            status: 'not met',
             reason,
             next,
             ...(finding === undefined ? {} : { finding }),

@@ -57,7 +57,7 @@ test('one line per Agent DX rule, in the order of the README; four rules no prob
   ]);
 });
 
-test('a rule fails with any probe that covers it, a todo is not probed, a skill that passes is named', () => {
+test('a rule is not met when any probe that covers it fails, a todo is not probed, a skill that passes is named', () => {
   const failed = { reason: '1 of the probed calls broke --replace', next: 'x', findings: ['y'] };
   const outcomes = new Map([
     ...allMet,
@@ -71,7 +71,7 @@ test('a rule fails with any probe that covers it, a todo is not probed, a skill 
     [
       {
         rule: 'Dry runs',
-        status: 'failed',
+        status: 'not met',
         reason: '1 of the probed calls broke --replace',
         finding: 'y',
         next: 'x',

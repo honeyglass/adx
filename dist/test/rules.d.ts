@@ -30,12 +30,12 @@ export type Outcome = {
     subject?: boolean;
 };
 /**
- * A failed line also holds its first finding, what to do, and the words of the call that showed
+ * A line not met also holds its first finding, what to do, and the words of the call that showed
  * it, if one did.
  */
 export type RuleLine = {
     rule: string;
-    status: 'met' | 'failed' | 'not probed' | 'named' | 'none named';
+    status: 'met' | 'not met' | 'not probed' | 'named' | 'none named';
     reason?: string;
     finding?: string;
     next?: string;
@@ -43,7 +43,7 @@ export type RuleLine = {
 };
 /**
  * @param outcomes - the outcome of each check of conformance, by its name
- * @returns one line per rule: failed when a check failed, else not probed when one did not run
+ * @returns one line per rule: not met when a check failed, else not probed when one did not run
  * in full or every one found nothing to call, else met, or named and none named for the skill
  */
 export declare function ruleLines(outcomes: ReadonlyMap<string, Outcome>): RuleLine[];

@@ -156,7 +156,7 @@ async function dryRuns(probing, known) {
     }
     return findings;
 }
-// A word no tool knows, as a command, an option, a stray word and a field, and a group alone.
+// A word no tool knows, as a command, an option, a stray argument and a field, and a group alone.
 async function unknowns(probing, known) {
     const findings = await refusedWith(probing, [PROBE], ['UNKNOWN_COMMAND']);
     for (const command of known.commands) {

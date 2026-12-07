@@ -44,7 +44,7 @@
  * entered, valueOf, refusing, isRefusing, isHeld, Held: the values of the call that runs, and the
  * block of every remote while a refusal is answered.
  * listing, unlisted: the stored kinds of the call that runs, and the refusal of one it lacks.
- * urlNotAllowed, envMissing, remoteRefused, networkFailed: the codes of remotes.
+ * urlNotAllowed, envMissing, serverRefused, networkFailed: the codes of remotes.
  * Token, Piped, Stdin, Disk, Entry, Surroundings, Around, Ran: what one call gets and leaves.
  * File, Dir, Root, RootSource, Stored, Changes, Written, FileWriter, Writer: roots and files, and
  * the writes of one call.
@@ -70,7 +70,7 @@ export { listing, unlisted } from './listed.ts';
 export { exitCodeOf, refusalAnswer } from './answer.ts';
 export type { Code } from './code.ts';
 export { code, codesMade, factsOf } from './code.ts';
-export { ADX_CODES, alreadyExists, declaration, envMissing, fileNotFound, inputTooLarge, invalidInput, invalidJson, missingInput, missingValue, networkFailed, newerVersion, notAFile, notADirectory, notInList, notInListAt, optionBeforeCommand, pathOutside, pathRefused, remoteRefused, repeatedOption, rootNotFound, storedInvalid, systemRefused, unexpectedArgument, unexpectedValue, unknownCommand, unknownError, unknownOption, urlNotAllowed, } from './codes.ts';
+export { ADX_CODES, alreadyExists, declaration, envMissing, fileNotFound, inputTooLarge, invalidInput, invalidJson, missingInput, missingValue, networkFailed, newerVersion, notAFile, notADirectory, notInList, notInListAt, optionBeforeCommand, pathOutside, pathRefused, serverRefused, repeatedOption, rootNotFound, storedInvalid, systemRefused, unexpectedArgument, unexpectedValue, unknownCommand, unknownError, unknownOption, urlNotAllowed, } from './codes.ts';
 export { isDecimal } from './decimal.ts';
 export { escaped, oneLine } from './escape.ts';
 export { codePointsIn } from './length.ts';

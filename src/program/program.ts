@@ -19,7 +19,7 @@ import { besideOf, ran } from './run.ts';
 
 export function program(
   name: string,
-  declared: {
+  spec: {
     label: string;
     paths: readonly string[];
     timeout: number;
@@ -28,7 +28,7 @@ export function program(
   },
 ): Program {
   const runnable = new Runnable();
-  made(runnable, name, declared);
+  made(runnable, name, spec);
   return runnable;
 }
 

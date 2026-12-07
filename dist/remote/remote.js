@@ -1,7 +1,7 @@
 import { made } from "./address.js";
 import { fetched, read, request } from "./exchange.js";
-export function remote(name, at) {
-    const given = at;
+export function remote(name, spec) {
+    const given = spec;
     const server = given.public === true ? new Web() : new Server();
     made(server, name, given);
     return server;
@@ -25,7 +25,7 @@ class Server {
 }
 // The four sends are `unknown` on its type, so no call of one compiles, and none exists to run.
 class Web {
-    get(address, response, options) {
-        return fetched(this, address, response, options);
+    get(url, response, options) {
+        return fetched(this, url, response, options);
     }
 }

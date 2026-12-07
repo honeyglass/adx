@@ -5,7 +5,7 @@ import type { Samples } from './run.ts';
  * @param t - what closes the servers of the mocks when the check ends
  * @param words - the command line that starts the tool
  * @param samples - the variables, the seed and the mocks of every call
- * @throws a refusal URL_NOT_ALLOWED for a mock whose remote has a fixed address or is public,
+ * @throws a refusal URL_NOT_ALLOWED for a mock whose remote has a fixed URL or is public,
  * INVALID_INPUT at `env` for a variable of the samples the kit sets itself, and INVALID_INPUT at
  * `seed` for a seed of a root the program does not have
  */

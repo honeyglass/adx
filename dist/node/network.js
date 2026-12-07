@@ -4,7 +4,7 @@
  * network, networkWith: the port remote/ reaches a server through, and the same port with the
  * resolver of a test in place of the system's, so a test reaches the lookup of a public request.
  *
- * A request follows no redirect: a 3xx is answered as it came, so no request goes to an address
+ * A request follows no redirect: a 3xx is answered as it came, so no request goes to a URL
  * adx did not build. Nor does it go through a proxy the environment names: fetch and Node's own
  * agents take one from HTTP_PROXY once NODE_USE_ENV_PROXY is set, which an agent can set per
  * call, so each request goes through an agent of adx that knows no proxy, and checks every
@@ -80,8 +80,8 @@ export const networkWith = (resolve) => ({
 });
 export const network = networkWith(resolveAll);
 // The timeout unsubscribes, which destroys the request; its error and every other becomes
-// unreached, a url that is no address too. Node looks up no host that is an address, so a public
-// request checks such a host here, before any connect, and its lookup checks a name.
+// unreached, a url that is no well-formed URL too. Node looks up no host that is an address, so a
+// public request checks such a host here, before any connect, and its lookup checks a name.
 function send(request, resolve) {
     const answer = new Observable(subscriber => {
         const url = new URL(request.url);

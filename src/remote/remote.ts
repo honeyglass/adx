@@ -1,12 +1,12 @@
 /**
  * A remote: one server a tool talks to in JSON over HTTP, or the open web it reads from.
  *
- * remote: the remote under its name, at an address with a token if it needs one, or public.
+ * remote: the remote under its name, at a URL with a token if it needs one, or public.
  *
  * Nothing is checked when a remote is made: a tool makes it when its files load, and each call
- * checks the address and the token it reads. `get` reads at once; post, put, patch and delete
+ * checks the URL and the token it reads. `get` reads at once; post, put, patch and delete
  * only build a request, which act.send in `apply` sends, so a dry run cannot send it. A public
- * remote has `get` alone, which reads an address a field of the call named. A remote has the
+ * remote has `get` alone, which reads a URL a field of the call named. A remote has the
  * members its declaration names; what it is stands beside it, in address.ts.
  *
  * @example export const api = remote('tracker', { label: 'the tracker', url: envUrl('TRACKER_URL', fallback), auth });
@@ -32,10 +32,10 @@ type AtServer = {
 } & Limits;
 type Open = { label: string; public: true; redirects?: number; url?: never; auth?: never } & Limits;
 
-export function remote(name: string, at: AtServer): Remote<false>;
-export function remote(name: string, at: Open): Remote<true>;
-export function remote(name: string, at: AtServer | Open): Remote<false> | Remote<true> {
-  const given: Given = at;
+export function remote(name: string, spec: AtServer): Remote<false>;
+export function remote(name: string, spec: Open): Remote<true>;
+export function remote(name: string, spec: AtServer | Open): Remote<false> | Remote<true> {
+  const given: Given = spec;
   const server = given.public === true ? new Web() : new Server();
   made(server, name, given);
   return server;
@@ -74,9 +74,9 @@ class Web implements Remote<true> {
   declare readonly patch: unknown;
   declare readonly delete: unknown;
 
-  get(address: string, response: 'bytes', options: { at: string }): Promise<Uint8Array>;
-  get(address: string, response: 'text', options: { at: string }): Promise<string>;
-  get(address: string, response: 'bytes' | 'text', options: { at: string }) {
-    return fetched(this, address, response, options);
+  get(url: string, response: 'bytes', options: { at: string }): Promise<Uint8Array>;
+  get(url: string, response: 'text', options: { at: string }): Promise<string>;
+  get(url: string, response: 'bytes' | 'text', options: { at: string }) {
+    return fetched(this, url, response, options);
   }
 }

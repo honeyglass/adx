@@ -183,7 +183,7 @@ a group of commands. `next` is the list from `cli/next.ts` and `hints` the list 
   Every command file imports `read`, `list` or `effect` from here, never from
   `@honeyglass/adx`.
 
-- Server. `core/server.ts` is `remote('ship', ...)` with the address from `SHIP_URL` (default
+- Server. `core/server.ts` is `remote('ship', ...)` with the URL from `SHIP_URL` (default
   `https://ship.example.com/api`) and a bearer token from `SHIP_TOKEN`. Commands read with
   `api.get(path, response)`, which checks the response against the schema, and build sends with
   `api.post` and `api.put`.

@@ -29,16 +29,16 @@ inFile([here, 'files'], { label: 'file' });
 const web = remote('web', { label: 'the web', public: true, redirects: 3 });
 const tracker = remote('tracker', { label: 'the tracker', url: 'https://tracker.example.com' });
 
-// A public remote reads the whole address a field of the call named.
+// A public remote reads the whole URL a field of the call named.
 void web.get('https://jobs.example.com/1', 'text', { at: 'url' });
 
 // @ts-expect-error a public remote sends nothing: post, put, patch and delete are unknown
 web.post(['notes'], {});
-// @ts-expect-error the read of an address names the field that named it
+// @ts-expect-error the read of a URL names the field that named it
 void web.get('https://jobs.example.com/1', 'bytes');
 // @ts-expect-error a public remote takes no token
 remote('web', { label: 'the web', public: true, auth: bearer('WEB_TOKEN') });
-// @ts-expect-error a public remote takes no address of its own
+// @ts-expect-error a public remote takes no URL of its own
 remote('web', { label: 'the web', public: true, url: 'https://jobs.example.com' });
 // @ts-expect-error only a public remote follows redirects
 remote('tracker', { label: 'the tracker', url: 'https://tracker.example.com', redirects: 2 });
@@ -80,14 +80,14 @@ handed(web.post);
 Reflect.apply(web.post, web, [['notes'], {}]);
 // @ts-expect-error a read of both forms takes the arguments of neither
 void (flag ? web : tracker).get(['notes'], z.unknown());
-// @ts-expect-error nor an address
+// @ts-expect-error nor a URL
 void (flag ? web : tracker).get('https://jobs.example.com/1', 'text', { at: 'url' });
 void [send, patched];
 
 // The keys of the other form are refused from an object that is no literal too, which TypeScript
 // checks for no excess key.
 const both = { label: 'the web', url: 'https://jobs.example.com', public: true as const };
-// @ts-expect-error an address and public together are neither form, so nothing is sent through it
+// @ts-expect-error a URL and public together are neither form, so nothing is sent through it
 remote('notes', both).post(['notes'], {});
 const tokened = { label: 'the web', public: true as const, auth: bearer('WEB_TOKEN') };
 // @ts-expect-error a public remote takes no token, from a variable too

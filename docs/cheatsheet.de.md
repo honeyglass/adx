@@ -362,8 +362,8 @@ const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, old => ({
 
 - `remote('tracker', { label: 'the tracker', url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`. `label` ist Pflicht: eine Meldung nennt den Remote damit, "GET /tickets/7 of the tracker: ...".
 - `timeout`, `bytes`: ein Versuch einer Anfrage in Millisekunden, und die größte Antwort, gezählt aus dem Netz und entpackt. Eine ganze Zahl bis zu adx' 30.000 Millisekunden und 16 MiB, die gelten, wenn sie fehlen; eine höhere ist `DECLARATION`. Aus dem Netz liest adx höchstens `bytes` und 16 KiB Kopf, die Rahmung eingeschlossen.
-- Jede Anfrage sendet `user-agent: <name>/<version>` des Tools. Eine Antwort in einer anderen Kodierung als keiner, `identity`, gzip, deflate oder br ist `REMOTE_REFUSED`.
-- `remote('web', { label: 'the web', public: true, redirects: 5 })`: das offene Web, an Stelle von `url`. `web.get(address, 'bytes' | 'text', { at: 'posting' })` liest die ganze Adresse, die das Feld nannte, ein oberstes Feld des Befehls, sonst `DECLARATION`: https auf Port 443 an einer öffentlichen Adresse, neu geprüft bei jeder von höchstens `redirects` Weiterleitungen, sonst `URL_NOT_ALLOWED` am Feld. Kein `auth`, kein `post`: beides kompiliert nicht, und nichts auf `Remote` allein. Eine Meldung setzt eine Adresse, zu der eine Weiterleitung führte, in Anführungszeichen.
+- Jede Anfrage sendet `user-agent: <name>/<version>` des Tools. Eine Antwort in einer anderen Kodierung als keiner, `identity`, gzip, deflate oder br ist `SERVER_REFUSED`.
+- `remote('web', { label: 'the web', public: true, redirects: 5 })`: das offene Web, an Stelle von `url`. `web.get(url, 'bytes' | 'text', { at: 'posting' })` liest die ganze Adresse, die das Feld nannte, ein oberstes Feld des Befehls, sonst `DECLARATION`: https auf Port 443 an einer öffentlichen Adresse, neu geprüft bei jeder von höchstens `redirects` Weiterleitungen, sonst `URL_NOT_ALLOWED` am Feld. Kein `auth`, kein `post`: beides kompiliert nicht, und nichts auf `Remote` allein. Eine Meldung setzt eine Adresse, zu der eine Weiterleitung führte, in Anführungszeichen.
 - `envUrl('TRACKER_URL', fallback, ['staging.tracker.example.com'])`: die Variable darf nur den Host des Fallbacks oder einen aufgezählten nennen, sonst `URL_NOT_ALLOWED`. Kein Proxy der Umgebung wird benutzt. Unter dem Testkit bekommt ein Mock das Token `adx-kit-token`, nie das der Variable.
 - `api.get(path, response, { query, on })`: liest. Jede Antwort läuft durch ihr Schema.
 - `on: { 404: undefined }`: Bei diesem Status antwortet `get` mit dem Wert, hier `undefined`. Jeder andere Status geht auch, etwa ein 409.
@@ -560,7 +560,7 @@ Ersetzen:
 
 ```console
 $ hello friends add --name ada --lang en | jq -r '.issues[0].hint'
-add --replace to overwrite friends/ada.json
+add --replace to replace friends/ada.json
 $ hello friends add --name ada --lang en | jq -r '.issues[0].command'
 hello friends add --name ada --lang en --replace --dry-run
 $ hello friends add --name ada --lang en --replace --dry-run | jq -c '.result.changes'

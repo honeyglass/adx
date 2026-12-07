@@ -94,7 +94,7 @@ export declare const resultOf: <S extends z.ZodType>(answer: Answer | undefined,
  * A file that holds no table of fingerprints counts as none, and the kit writes it anew.
  *
  * @param text - the text of adx.stored.json, or undefined when there is none
- * @returns the fingerprint of each format number, per kind
+ * @returns the fingerprint of each version, per kind
  */
 export declare function fingerprintsIn(text: string | undefined): Record<string, Record<string, string>>;
 /** @returns the keys of the object a --input value holds, none for any other text */

@@ -3,10 +3,10 @@
  *
  * stored: the kind, which writes its number into every text and reads an older text converted.
  * formatsOf, isFormatNumber: the formats of a kind, in the order it declares them, and whether a
- * value is a format number, for the start checks.
+ * value is a version, for the start checks.
  *
  * The text of an item is one JSON object with `"version"` beside the fields; a text without it
- * is format 1. A read converts in memory only, so the file keeps its format until a write.
+ * is version 1. A read converts in memory only, so the file keeps its format until a write.
  * A text the kind cannot read is the person's to fix; a step up that answers no item of the
  * current format is the tool's bug. Nothing is checked when a kind is made: it is made when its
  * file loads, and the tool checks the kinds it lists at the start of every call. A read or a write
@@ -78,12 +78,12 @@ class Kind<T, Oldest> implements Stored<T, Oldest> {
     const format = this.formats.find(declared => declared.version === version);
     if (format === undefined)
       throw unreadable(name, of =>
-        storedInvalid.issue(`${of} is of format ${version}, which the tool does not declare`),
+        storedInvalid.issue(`${of} is of version ${version}, which the tool does not declare`),
       );
     const read = format.read(fields);
     if ('failure' in read)
       throw unreadable(name, of =>
-        storedInvalid.issue(`${of} of format ${version} fails its schema ${read.failure}`),
+        storedInvalid.issue(`${of} of version ${version} fails its schema ${read.failure}`),
       );
     return format === this.formats[0] ? read.data : this.#current(read.data, version);
   }
@@ -92,7 +92,7 @@ class Kind<T, Oldest> implements Stored<T, Oldest> {
   #current(value: T, from: number) {
     const checked = this.formats[0].read(value);
     if ('data' in checked) return checked.data;
-    const message = `the step up from format ${from} of the stored kind ${this.name} answers no ${this.name} of format ${this.version}: ${checked.failure}`;
+    const message = `the step up from version ${from} of the stored kind ${this.name} answers no ${this.name} of version ${this.version}: ${checked.failure}`;
     throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
   }
 }
@@ -146,7 +146,7 @@ const isNewer = (version: unknown, current: number): version is number =>
   typeof version === 'number' && Number.isFinite(version) && version > current;
 
 const newer = (of: string, version: number, current: number) =>
-  `${of} is of format ${version}, and the tool reads format ${current} at most`;
+  `${of} is of version ${version}, and the tool reads version ${current} at most`;
 
 // The text names no file; the reader of a file says the refusal again of it, by its word, or
 // as a file of the kind when it has none, such as an entry of a walk.

@@ -16,12 +16,12 @@ import type { Exit, Leaves } from '../program/index.ts';
 import { routed } from '../remote/index.ts';
 import type { Json, Reply } from '../remote/index.ts';
 
-/** Routes by the method and the path below the address of the remote, such as `GET /tickets`. */
+/** Routes by the method and the path below the URL of the remote, such as `GET /tickets`. */
 export function mock(
   remote: Remote<false>,
   routes: Record<string, Json | Reply>,
 ): { readonly remote: Remote };
-/** Routes of a public remote by the whole address; a text answers as itself, bytes as bytes. */
+/** Routes of a public remote by the whole URL; a text answers as itself, bytes as bytes. */
 export function mock(
   remote: Remote<true>,
   routes: Record<string, string | Uint8Array | Reply>,

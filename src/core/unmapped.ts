@@ -13,7 +13,7 @@ import { firstIn, isHttpAnswer } from './cause.ts';
 import {
   accessRefused,
   networkFailed,
-  remoteRefused,
+  serverRefused,
   serverBusy,
   systemRefused,
   unknownError,
@@ -73,7 +73,7 @@ function statusIssue(status: number, said: (text: string) => string) {
   if (ACCESS_STATUSES.has(status)) {
     return accessRefused.issue(said(`the server refused access with ${status}`));
   }
-  return remoteRefused.issue(said(`the server responded ${status}`));
+  return serverRefused.issue(said(`the server responded ${status}`));
 }
 
 /** A system error on a path, as Node raises it: the call, the path it took, and the code. */

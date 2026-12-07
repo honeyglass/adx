@@ -10,7 +10,7 @@
  * made. The seed of each root is copied into its directory, that of a root without a variable into the
  * working directory, which it follows; a root without a seed starts empty, and a seed of a root the
  * tool does not have is refused before a probe. Each mock answers on a local port, and the variable
- * of its remote's address points the program there. ADX_MOCKS_ONLY, a fresh token, closes the
+ * of its remote's URL points the program there. ADX_MOCKS_ONLY, a fresh token, closes the
  * program's network to the origins ADX_MOCK_ORIGINS names, those of the mocks, so a remote without
  * a mock reaches no server, not even one on the machine itself. The mock of a program reaches the
  * tool with no variable of its own: the first origin of ADX_MOCK_ORIGINS is the kit's own, a server
@@ -19,7 +19,7 @@
  * caller reads once in a bare session.
  *
  * The kit sets PATH, HOME, TMPDIR, the two variables above, the variable of each root and the
- * address of each mock; a variable of the samples cannot replace them, and naming one is refused.
+ * URL of each mock; a variable of the samples cannot replace them, and naming one is refused.
  *
  * @example const caller = await programCaller(t, ['node', 'bin/tracker.ts'], samples);
  */
@@ -55,7 +55,7 @@ type Placed = { root: string; variable?: string | undefined; location?: string |
  * @param t - what closes the servers of the mocks when the check ends
  * @param words - the command line that starts the tool
  * @param samples - the variables, the seed and the mocks of every call
- * @throws a refusal URL_NOT_ALLOWED for a mock whose remote has a fixed address or is public,
+ * @throws a refusal URL_NOT_ALLOWED for a mock whose remote has a fixed URL or is public,
  * INVALID_INPUT at `env` for a variable of the samples the kit sets itself, and INVALID_INPUT at
  * `seed` for a seed of a root the program does not have
  */
@@ -121,14 +121,14 @@ const NO_ROUTE: Incoming = {
   body: { text: 'this origin serves the mocks of programs only\n' },
 };
 
-// The address of the remote is the one value of its mock the program reads, from its variable.
-// A public remote reads every address from a field, so it has none either. Every mock is
+// The URL of the remote is the one value of its mock the program reads, from its variable.
+// A public remote reads every URL from a field, so it has none either. Every mock is
 // checked before the first server starts.
 function variableOf(made: RemoteMock) {
   const variable = urlVariableOf(made.remote);
   if (variable !== undefined) return variable;
   const message =
-    'a mock stands for a remote with a fixed address or a public one, so the program cannot reach it: give a server its address with envUrl, and mock a public remote in the process of the test';
+    'a mock stands for a remote with a fixed URL or a public one, so the program cannot reach it: give a server its URL with envUrl, and mock a public remote in the process of the test';
   throw refusedWith([urlNotAllowed.issue(message)], NOTHING_CHANGED);
 }
 

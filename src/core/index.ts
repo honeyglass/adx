@@ -44,7 +44,7 @@
  * entered, valueOf, refusing, isRefusing, isHeld, Held: the values of the call that runs, and the
  * block of every remote while a refusal is answered.
  * listing, unlisted: the stored kinds of the call that runs, and the refusal of one it lacks.
- * urlNotAllowed, envMissing, remoteRefused, networkFailed: the codes of remotes.
+ * urlNotAllowed, envMissing, serverRefused, networkFailed: the codes of remotes.
  * Token, Piped, Stdin, Disk, Entry, Surroundings, Around, Ran: what one call gets and leaves.
  * File, Dir, Root, RootSource, Stored, Changes, Written, FileWriter, Writer: roots and files, and
  * the writes of one call.
@@ -90,7 +90,7 @@ export {
   optionBeforeCommand,
   pathOutside,
   pathRefused,
-  remoteRefused,
+  serverRefused,
   repeatedOption,
   rootNotFound,
   storedInvalid,

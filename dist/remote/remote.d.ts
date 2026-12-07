@@ -17,6 +17,6 @@ type Open = {
     url?: never;
     auth?: never;
 } & Limits;
-export declare function remote(name: string, at: AtServer): Remote<false>;
-export declare function remote(name: string, at: Open): Remote<true>;
+export declare function remote(name: string, spec: AtServer): Remote<false>;
+export declare function remote(name: string, spec: Open): Remote<true>;
 export {};

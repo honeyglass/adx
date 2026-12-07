@@ -64,7 +64,7 @@ adx needs Node 24.2 or later.
 - `skill`: optional, the name of the agent skill, which lies in `~/.claude/skills/<name>/SKILL.md`: lowercase letters, digits and hyphens, at most 64 characters, else a `DECLARATION` error at startup. The tool never opens the file. Only the test kit reads its frontmatter.
 - `roots`, `remotes`: the directories and servers the tool may use.
 - `programs`: the programs the tool runs. adx runs no other, and `schema` lists each with its paths and limits.
-- `stored`: every kind of data the tool stores, with its format number.
+- `stored`: every kind of data the tool stores, with its version.
 - `global`: the input every command shares, declared with `global({...})` (see below).
 - `schemas`: schemas a caller writes and no command takes whole, each under a name (see Refusals).
 - `start`: the first steps of the start answer, as a function.
@@ -323,7 +323,7 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 - Every effect takes `--replace`. To a new name it passes. If the plan stages no `files.write`, it is refused.
 - With `replace: false`, `schema` does not list the option, and the hint for an existing file is "pick another name".
 - `changes`: `{ added, changed, removed, more }`. JSON paths, otherwise lines, at most 20 per list. `more` counts the rest. A plan may return its own `changes`.
-- adx stores no secrets. A token comes from an environment variable, such as `bearer('TRACKER_TOKEN')`. It goes only over `https`, or over `http` to `localhost`, `127.0.0.1` or `[::1]`. Any other `http` address of a remote with a token is refused before a request: a fixed address or fallback in the tool as a `DECLARATION` error at startup, one from the variable with `URL_NOT_ALLOWED` at the call.
+- adx stores no secrets. A token comes from an environment variable, such as `bearer('TRACKER_TOKEN')`. It goes only over `https`, or over `http` to `localhost`, `127.0.0.1` or `[::1]`. Any other `http` URL of a remote with a token is refused before a request: a fixed URL or fallback in the tool as a `DECLARATION` error at startup, one from the variable with `URL_NOT_ALLOWED` at the call.
 
 Rule of thumb: `add`, `create`, `save` use `files.write`. `edit`, `update`, `append` use `files.update`.
 
@@ -341,13 +341,13 @@ const edit = effect({
 
 ### Stored formats
 
-- `stored('friend', 2, FriendV2)`: a kind of data with its format number.
-- `.migrate(1, FriendV1, old => ...)`: an older format and the step to the next one. Name several from the newest down.
+- `stored('friend', 2, FriendV2)`: a kind of data with its version.
+- `.migrate(1, FriendV1, old => ...)`: an older version and the step to the next one. Name several from the newest down.
 - `stored: [Friend]` in the tool: required for every kind of data. A kind left out is refused where `file.json`, `Friend.parse` or `Friend.stringify` meets it during a call, as a `DECLARATION` bug. In `plan` nothing is written yet; in `apply` the plan's files are already written, and the state names them.
-- `Friend.stringify(value)` writes `"version": 2` into the text. `Friend.parse(text)` and `file.json(limit, Friend)` read it. A file without the field is format 1.
-- A read converts an older file in memory only. The next real write stores the new format.
-- A newer format: `NEWER_VERSION`. A schema not met: `STORED_INVALID`. Both have action `ask`.
-- The number counts the format of one kind of data, not the version of the tool. You raise it by hand when the stored fields change.
+- `Friend.stringify(value)` writes `"version": 2` into the text. `Friend.parse(text)` and `file.json(limit, Friend)` read it. A file without the field is version 1.
+- A read converts an older file in memory only. The next real write stores the new version.
+- A newer version: `NEWER_VERSION`. A schema not met: `STORED_INVALID`. Both have action `ask`.
+- The number counts the version of one kind of data, not the release of the tool. You raise it by hand when the stored fields change.
 - It never goes down and is never given twice. Each kind of data has its own number, and `tool schema` shows it.
 - On its first run the test kit writes a fingerprint of every schema, per number, into a file next to `package.json`. After that it compares. When the schema changes and the number does not, the test fails.
 
@@ -362,8 +362,8 @@ const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, old => ({
 
 - `remote('tracker', { label: 'the tracker', url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`. `label` is required: a message names the remote by it, "GET /tickets/7 of the tracker: ...".
 - `timeout`, `bytes`: one try of a request in milliseconds, and the largest answer, counted off the network and decoded. A whole number up to adx's 30,000 milliseconds and 16 MiB, which hold when left out; a higher one is `DECLARATION`. Off the network adx reads at most `bytes` and 16 KiB of head, framing included.
-- Every request sends `user-agent: <name>/<version>` of the tool. A response in an encoding other than none, `identity`, gzip, deflate or br is `REMOTE_REFUSED`.
-- `remote('web', { label: 'the web', public: true, redirects: 5 })`: the open web, in place of `url`. `web.get(address, 'bytes' | 'text', { at: 'posting' })` reads the whole address the field named, a top field of the command, else `DECLARATION`: https on port 443 at a public address, checked again at each of at most `redirects` redirects, else `URL_NOT_ALLOWED` at the field. No `auth`, no `post`: neither compiles, nor anything on `Remote` alone. A message quotes an address a redirect led on to.
+- Every request sends `user-agent: <name>/<version>` of the tool. A response in an encoding other than none, `identity`, gzip, deflate or br is `SERVER_REFUSED`.
+- `remote('web', { label: 'the web', public: true, redirects: 5 })`: the open web, in place of `url`. `web.get(url, 'bytes' | 'text', { at: 'posting' })` reads the whole URL the field named, a top field of the command, else `DECLARATION`: https on port 443 at a public address, checked again at each of at most `redirects` redirects, else `URL_NOT_ALLOWED` at the field. No `auth`, no `post`: neither compiles, nor anything on `Remote` alone. A message quotes a URL a redirect led on to.
 - `envUrl('TRACKER_URL', fallback, ['staging.tracker.example.com'])`: the variable may name only the host of the fallback or a listed one, else `URL_NOT_ALLOWED`. No proxy of the environment is used. Under the test kit a mock receives the token `adx-kit-token`, never the one of the variable.
 - `api.get(path, response, { query, on })`: reads. Every response passes its schema.
 - `on: { 404: undefined }`: on this status `get` answers the value, here `undefined`. Any other status works too, such as a 409.
@@ -454,7 +454,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 ```
 
 - `conformance`: checks every command against the 15 built-in rules, in-process or as a real program.
-- `mock(api, routes)`, `reply(503)`: a server for the test, as a table of routes. `reply(302, undefined, { location })` leads on; header names count in any case. A mock of a public remote names the whole address: `'GET https://jobs.example.com/1': 'text'`.
+- `mock(api, routes)`, `reply(503)`: a server for the test, as a table of routes. `reply(302, undefined, { location })` leads on; header names count in any case. A mock of a public remote names the whole URL: `'GET https://jobs.example.com/1': 'text'`.
 - `mock(soffice, { 'cv.pdf': PDF })`: a program for the test, as the files it leaves. adx plays the program: directory, `inputs`, the files in place of the start, `output` back. A file a mock leaves is a place like a key of `inputs`. `exit(1, 'text')` (a code from 0 to 255), `'missing'`, `'timeout'`: the three ways a run fails. Under the kit only a mock runs; a program without one is a `DECLARATION` bug and "not probed". A mock reaches a tool run as a program too.
 - `samples`: `env`, `mocks`, `seed`, `skillFile`. What only you know. `seed: { home: 'tests/seed/home' }`: one directory per root, by its name; a root without one starts empty, another name is refused at the start, and in the samples of a tool does not compile.
 - `tickets.invoke(input, options)`: one command without argv, with typed input. Options: the samples, `dryRun`, `replace`.
@@ -463,7 +463,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 - If the tool names a `skill`, the test names the repository's `SKILL.md` in `samples.skillFile`. The test kit copies it into a scratch home at `.claude/skills/<name>/SKILL.md`, finds it there by its name, and checks that it exists and has a frontmatter with `name` and `description`. It reads nothing more. Without `skillFile` the check fails.
 - An effect that lists `--replace` and never stages a `files.write` fails: add `replace: false`.
 - A `read` that answers a long list or a large document without `output` fails.
-- `adxcheck report` and `adxcheck run`: the same check as a command, one line per rule. Options: `--env NAME=value`, `--seed ROOT=directory`, `--skill-file <path>`, then `--` and the command line of the tool. Under the kit a request through an adx remote goes only to a mock the kit started, never to another address, loopback included; a call that makes one is "not probed". Without a skill the report says "none named", not "met". A broken rule is `RULE_NOT_MET`, action `fix`.
+- `adxcheck report` and `adxcheck run`: the same check as a command, one line per rule. Options: `--env NAME=value`, `--seed ROOT=directory`, `--skill-file <path>`, then `--` and the command line of the tool. Under the kit a request through an adx remote goes only to a mock the kit started, never to another URL, loopback included; a call that makes one is "not probed". Without a skill the report says "none named", not "met". A rule not met is `RULE_NOT_MET`, action `fix`.
 
 > [!WARNING]
 > Only requests through an adx remote, and the programs a tool declares, are closed. A handler that calls `fetch` itself, or a program not built on adx, reaches the network; a handler that starts a program itself starts the real one.
@@ -560,7 +560,7 @@ Replacing:
 
 ```console
 $ hello friends add --name ada --lang en | jq -r '.issues[0].hint'
-add --replace to overwrite friends/ada.json
+add --replace to replace friends/ada.json
 $ hello friends add --name ada --lang en | jq -r '.issues[0].command'
 hello friends add --name ada --lang en --replace --dry-run
 $ hello friends add --name ada --lang en --replace --dry-run | jq -c '.result.changes'
@@ -650,7 +650,7 @@ Exit codes and actions:
 adx builds in 15 rules. Rule 6 is the author's.
 
 1. Raw JSON input: `--input` fills the same schema as the options, also together with them.
-2. Schema at run time: `tool schema` prints the schema adx checks with, and the actions, codes (adx's and the tool's), roots, remotes, programs, registered schemas and format numbers.
+2. Schema at run time: `tool schema` prints the schema adx checks with, and the actions, codes (adx's and the tool's), roots, remotes, programs, registered schemas and the version of each stored kind.
 3. JSON when piped: only adx writes to stdout.
 4. Input hardening: `id()`, `dir`, `inFile`, `outFile`, every path stays in its root.
 5. Dry runs: `--dry-run` runs only `plan`. `act.send` exists only in `apply`. The real run answers the plan and what `apply` adds. Replacing needs `--replace`, or `replace: 'always'` on a command for derived files, and shows `changes`.

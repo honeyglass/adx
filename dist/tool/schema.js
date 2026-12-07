@@ -7,7 +7,7 @@
  *
  * `schema` alone names every command with its input, the schemas, the options adx gives each kind
  * of command, the roots with what each holds, its default location, its variable and option, the remotes by name and their variables,
- * never their values, the programs with the words, the paths and the limits of each, the stored kinds with the format number each is written in, what each action
+ * never their values, the programs with the words, the paths and the limits of each, the stored kinds with the version each is written in, what each action
  * asks the caller, adx's own codes followed by every other code made in the process, and the
  * limits a call meets. `schema <command>` shows the
  * input as JSON Schema with what --help shows, and of a list its item, key, outline and page
@@ -48,7 +48,7 @@ const LIMITS = [
         description: 'one page of a list that names no page size of its own',
     },
     {
-        limit: 'list',
+        limit: 'array',
         most: LONG_LIST,
         unit: 'entries',
         description: 'one array in the answer of a read without output; more is a DECLARATION bug',
@@ -87,7 +87,7 @@ const LIMITS = [
         limit: 'server timeout',
         most: TIMEOUT_MS,
         unit: 'milliseconds',
-        description: 'one attempt of a request to a server and its response',
+        description: 'one try of a request to a server and its response',
     },
     {
         limit: 'server redirects',
