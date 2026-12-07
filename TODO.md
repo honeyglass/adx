@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 37 -->
+<!-- last item number: 40 -->
 
 ## Next
 
@@ -26,7 +26,7 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #6 Decide how adx reads a file the person names and an https address the person names, which `oriko read --posting` needs and adx cannot do today; oriko migrates `read` last and keeps its own code for it until then (added 2026-11-22)
       after:#1
 
-- [ ] #9 Decide where the fingerprint file adx.stored.json lies (decision 37); it covers the fingerprint of a tool's stored formats and the case that adx itself changes its own format; until then the conformance probe "stored data" stays a todo and packageFolder() in src/test/package.ts answers undefined (added 2026-11-24)
+- [ ] #9 Decide where the fingerprint file adx.stored.json lies (decision 37); it covers the fingerprint of a tool's stored formats and the case that adx itself changes its own format; until then the conformance probe "stored data" stays a todo and packageDirectory() in src/test/package.ts answers undefined (added 2026-11-24)
       'src/test/package.ts', 'src/test/conformance.ts'
 
 - [ ] #27 After #25, with adx and oriko done: let adx own the refusals of a file the person names, so no tool needs codes of its own for them. A field takes a path or an address, and adx reads it, so `FILE_NOT_FOUND`, `NOT_A_FILE`, `INPUT_TOO_LARGE` and `PATH_REFUSED` stand at the field, enforced by the runtime. oriko's `SOURCE_*` codes (W46, `SOURCE_REFUSED` included) then fall away; the person asks, from the oriko migration (added 2026-11-29)
@@ -44,6 +44,17 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #33 Give `started` an `error` listener on the program's stdin, so a caller that hands a text to a program that ends without reading it meets no unhandled `EPIPE`; every run passes `stdin: null` today, so nothing reaches it yet (added 2026-12-01)
       'src/node/started.ts'
+
+- [ ] #38 After the naming rename, as its own change: refuse an unknown key of a declaration, such as the old `seconds` of `remote` or `program`, as a `DECLARATION` issue at startup, through an allow-list of the known keys; today a non-literal object with an unknown key is ignored and the limit falls back to adx's highest value without a word (the review of the timeout rename; the person, 2026-12-07) (added 2026-12-07)
+      'src/remote/address.ts', 'src/remote/remote.ts', 'src/program/declared.ts'
+
+- [ ] #39 Give a program's `timeout` an upper bound: above 2^31-1 ms `setTimeout` overflows and fires at once; the bound was the same before the rename (added 2026-12-07)
+      'src/node/started.ts', 'src/program/declared.ts'
+
+## Commands and input
+
+- [ ] #40 After the naming rename, as its own change: refuse a global field named like an option of adx, such as `input` or `output`, at runtime too; today only the type refuses it ('src/command/global.ts:33'), and a tool declared without the literal type runs with it (the review of the `--input` rename; the person, 2026-12-07) (added 2026-12-07)
+      'src/command/global.ts', 'src/command/runner.ts'
 
 ## Design reviews
 
@@ -63,8 +74,8 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #28 Analyse the names adx reserves (strings, variables and types), such as its own codes, options and commands, the field and root names it refuses, and its kit variables, to find which can be made simpler, fewer, or merged; list each with the simpler form and put the list to the person. Related: #19 (common words for names), #22 (what is larger than its job) and #26 (the sources of a root); the person asks (added 2026-11-29)
 
-- [ ] #29 Restructure adx by its core parts, so one sees at once what belongs together: the top folders follow the parts of adx (such as commands, files, remotes, programs and the test kit), and a folder with too many files, such as src/core/ with 30, src/node/ with 20 and src/command/ with 18, is cut further; the first case is the test kit, which `@honeyglass/adx/test` exports but whose code lies in src/test/, src/remote/fake.ts (`fake`, `reply`) and src/tool/scene.ts (`inScratch`), and which should come from one folder or one package inside adx. Ideas, not yet decided: first research how projects of this kind structure their code; after the restructuring, the folder READMEs are built from the structure (#30); the person asks. The rule ~/.claude/rules/ecmascript/layout.md (from lean-code) already asks for a layout by feature; the new structure may mix what fits of it with what the research and the new design bring, and the rule is then updated to that result, so this does not happen again, such as a ceiling for the files of one folder and a feature whose code lies in one folder (added 2026-11-30)
-      'src/', 'src/test/', 'src/remote/fake.ts', 'src/tool/scene.ts'
+- [ ] #29 Restructure adx by its core parts, so one sees at once what belongs together: the top folders follow the parts of adx (such as commands, files, remotes, programs and the test kit), and a folder with too many files, such as src/core/ with 30, src/node/ with 20 and src/command/ with 18, is cut further; the first case is the test kit, which `@honeyglass/adx/test` exports but whose code lies in src/test/, src/remote/mock.ts (`mock`, `reply`) and src/tool/scene.ts (`inScratch`), and which should come from one folder or one package inside adx. Ideas, not yet decided: first research how projects of this kind structure their code; after the restructuring, the folder READMEs are built from the structure (#30); the person asks. The rule ~/.claude/rules/ecmascript/layout.md (from lean-code) already asks for a layout by feature; the new structure may mix what fits of it with what the research and the new design bring, and the rule is then updated to that result, so this does not happen again, such as a ceiling for the files of one folder and a feature whose code lies in one folder (added 2026-11-30)
+      'src/', 'src/test/', 'src/remote/mock.ts', 'src/tool/scene.ts'
 - [ ] #37 Bring adx in line with the new layout rule '~/.claude/rules/ecmascript/layout.md' (rewritten 2026-12-07 with oriko as its base): no 'src/', so the folders move to the package root; an `index.ts` per folder, imported as `#<folder>` through `"imports": { "#*": "./*/index.ts" }` in 'package.json'; `<job>.<kind>.ts`, `issues.ts` and `limits.ts` per folder, a README per folder. This answers the rule half of #29. The restructuring may later be done by a skill that takes layout.md as its base, so wait for that skill or ask the person before moving files by hand (added 2026-12-07)
       Plan: '~/src/github.com/honeyglass/lean-code-next/plannings/architecture/layout-merge.md' section "Decided by the person"
       'src/', 'package.json'
@@ -80,7 +91,7 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 ## Tests and CI
 
-- [ ] #10 Move every type test of adx to tstyche and TypeScript 6, as utils and lean-code do (typescript npm:@typescript/typescript6@6.0.2, tstyche 7.2.5, only tstyche, no own type helpers): the four tests/api/*.api.types.ts, the proto *.types.ts files and proto/tracker tests/types.ts become .tst.ts, with no check lost; CLAUDE.md:30 and the docs follow; still open whether the checks inside proto/global.ts, needs.ts and lintkit.ts move out too (added 2026-11-25)
+- [ ] #10 Move every type test of adx to tstyche and TypeScript 6, as utils and lean-code do (typescript npm:@typescript/typescript6@6.0.2, tstyche 7.2.5, only tstyche, no own type helpers): the four tests/api/*.api.types.ts, the proto *.types.ts files and proto/tracker tests/types.ts become .tst.ts, with no check lost; CLAUDE.md:30 and the docs follow; still open whether the checks inside proto/global.ts, requires.ts and lintkit.ts move out too (added 2026-11-25)
       after:#1
       'tests/api/', 'proto/', 'CLAUDE.md', 'package.json'
 
