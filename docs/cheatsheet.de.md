@@ -531,8 +531,8 @@ refused (fix): Nothing was changed.
 
 UNKNOWN_OPTION at nmae
   greet has no option --nmae (its value was Ada)
-  hint  Use an option the command lists
-  run   hello schema greet
+  hint     Use an option the command lists
+  command  hello schema greet
 ```
 
 Felder und Seiten einer Liste:
@@ -670,7 +670,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Eine Option, auf die eine Option folgt, gilt als ohne Wert gegeben. Eine unbekannte Option wird gesammelt, das Lesen geht weiter.
 - Alle Fehler eines Aufrufs kommen in einer Antwort.
 - Optionen und `--json` füllen ein Objekt. Ein Feld, das beide geben, wird abgelehnt (`REPEATED_OPTION`).
-- Ein Feld `dueDate` ist die Option `--due-date`. Ein boolesches Feld ist ein Schalter ohne Wert.
+- Ein Feld `dueDate` ist die Option `--due-date`. Ein boolesches Feld ist eine Option vom Typ `boolean`, ohne Wert.
 - Ein Feld nimmt keinen Namen einer Option, die adx seinem Befehl gibt: `json`, `output` und `help` an jedem Befehl, `page` an einer Liste, `fields` an einer Liste und an einem `read` mit `output`. `dry-run` und `replace`, Optionen eines Effekts, sind auch an jedem Befehl vergeben. Ein Zusammenstoß kompiliert nicht. `version` ist frei.
 - Routing und Hilfe kommen aus der Befehlstabelle von adx, die `commands` des Tools füllt.
 - adx setzt keinen Ordneraufbau voraus. Ein Befehl ist ein Wert, und die Tabelle nimmt ihn, wo immer er liegt.

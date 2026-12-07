@@ -531,8 +531,8 @@ refused (fix): Nothing was changed.
 
 UNKNOWN_OPTION at nmae
   greet has no option --nmae (its value was Ada)
-  hint  Use an option the command lists
-  run   hello schema greet
+  hint     Use an option the command lists
+  command  hello schema greet
 ```
 
 Fields and pages of a list:
@@ -670,7 +670,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 - An option followed by an option counts as given without a value. An unknown option is collected, and reading goes on.
 - All mistakes of a call come back in one answer.
 - Options and `--json` fill one object. A field given by both is refused (`REPEATED_OPTION`).
-- A field `dueDate` is the option `--due-date`. A boolean field is a switch without a value.
+- A field `dueDate` is the option `--due-date`. A boolean field is an option of type `boolean`, without a value.
 - A field takes no name of an option adx gives its command: `json`, `output` and `help` on every command, `page` on a list, `fields` on a list and on a `read` with `output`. `dry-run` and `replace`, options of an effect, are taken on every command too. A clash does not compile. `version` is free.
 - Routing and help come from adx's own command table, which the `commands` of the tool fill.
 - adx assumes no directory layout. A command is a value, and the table takes it from wherever it lies.

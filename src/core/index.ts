@@ -230,7 +230,15 @@ export type {
 export { status } from './status.ts';
 export { issueOf, pathErrorOf } from './unmapped.ts';
 export type { PathError } from './unmapped.ts';
-export type { CommandStep, Step, StepOption, StepParts, Target, TargetField } from './step.ts';
+export type {
+  CommandStep,
+  OptionType,
+  Step,
+  StepOption,
+  StepParts,
+  Target,
+  TargetField,
+} from './step.ts';
 export { commandStep, partsOfStep } from './step.ts';
 export type {
   Around,

@@ -155,7 +155,7 @@ function rootDirectories(tokens: readonly Token[], roots: readonly string[], too
     (token, index) => values.has(index) || (token.kind === 'option' && roots.includes(token.name)),
   );
   const options = new Map<string, Option>(
-    roots.map(name => [name, { name, takes: 'text', repeats: false }]),
+    roots.map(name => [name, { name, type: 'string', repeats: false }]),
   );
   return argumentsOf(taken, options, { command: tool, listable: new Set() });
 }

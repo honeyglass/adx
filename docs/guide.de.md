@@ -130,13 +130,13 @@ refused (fix): Nothing was changed.
 
 UNKNOWN_OPTION at nmae
   greet has no option --nmae (its value was Ada)
-  hint  Use an option the command lists
-  run   hello schema greet
+  hint     Use an option the command lists
+  command  hello schema greet
 
 UNEXPECTED_ARGUMENT at again
   greet takes no word after its options
-  hint  Remove the word, or pass it as the value of an option
-  run   hello schema greet
+  hint     Remove the word, or pass it as the value of an option
+  command  hello schema greet
 $ echo $?
 1
 ```
@@ -2058,7 +2058,7 @@ adx nutzt kein CLI-Framework. Es liest die Argumente mit `util.parseArgs` von No
 
 - Befehlswörter stehen vorn, Optionen danach: `tracker ticket list --project checkout-web`.
 - Ein Feld wird zu einer Option mit demselben Namen, in Kebab-Case: Das Feld `dueDate` ist `--due-date`.
-- Ein boolesches Feld ist ein Schalter: `--strict` setzt es, und es nimmt keinen Wert. Eine Zahl wird aus ihrem Text gelesen.
+- Ein boolesches Feld ist eine Option vom Typ `boolean`: `--strict` setzt es, und es nimmt keinen Wert. Eine Zahl wird aus ihrem Text gelesen.
 - `--name=value` wirkt wie `--name value`. So gibt man einen Wert, der mit einem Bindestrich beginnt.
 - Eine Option, auf die eine weitere Option folgt, gilt als ohne Wert gegeben.
 - Eine unbekannte Option wird gesammelt, und das Lesen geht weiter. Alle Fehler eines Aufrufs kommen in einer Antwort zurück.
@@ -2231,7 +2231,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `as`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `as` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein Hinweis für einen Befehl, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `look`, ein Befehl, der in `commands` fehlt, und eine Mock-Route, die nicht zum Pfad in `api.get` passt.
 - **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Format 1.
 - **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.
-- **Ein Schalter lässt sich nicht mit einer Option auf false setzen.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--json` abgeschaltet.
+- **Eine boolesche Option setzt nur true.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--json` abgeschaltet.
 - **`schema` zeigt keine Antwortform für einen `effect` und für ein `read` ohne `output`.** Ihr Antworttyp wird aus deinem Code abgeleitet.
 - **Der Skill wird nicht gegen das Tool geprüft.** Das Testkit prüft, dass die Datei ein Skill ist. Es bemerkt keinen Befehl und keinen Code, den der Skill nennt und den das Tool nicht mehr hat.
 - **Node prüft keine Typen.** `node hello.ts` führt Code mit Typfehlern aus. Die Sicherheit gilt nur dort, wo `tsc --noEmit` läuft: im Editor, in einem Pre-Commit-Hook und in CI.

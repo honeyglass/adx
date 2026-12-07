@@ -143,8 +143,8 @@ test('an issue below a field answers its path with dots and the command it was g
       '',
       'NO_FORMAL_GREETING at people.1.lang',
       '  Esperanto has no formal greeting',
-      '  hint  Greet casually',
-      '  run   hello schema greet',
+      '  hint     Greet casually',
+      '  command  hello schema greet',
       '',
     ].join('\n'),
   );

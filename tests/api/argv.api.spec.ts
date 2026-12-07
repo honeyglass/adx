@@ -79,7 +79,7 @@ test('a number is read from its text, and a text that is no number fails the sch
   }
 });
 
-test('a boolean is a switch that takes no value', async () => {
+test('a boolean takes no value', async () => {
   assert.deepEqual((await resultOf('echo', '--name', 'Ada', '--strict')).result, {
     name: 'Ada',
     strict: true,

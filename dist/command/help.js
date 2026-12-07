@@ -17,8 +17,8 @@ export function helpFacts(help) {
 function fieldFacts(field) {
     return {
         field: field.field,
-        ...(field.takes === 'json' ? {} : { option: optionOf(field.field) }),
-        takes: field.takes,
+        ...(field.type === 'json' ? {} : { option: optionOf(field.field) }),
+        type: field.type,
         ...(field.description === undefined ? {} : { description: field.description }),
         ...(field.required ? { required: true } : {}),
         ...(field.default === undefined ? {} : { default: field.default }),
@@ -37,15 +37,15 @@ function fieldRow(field) {
         field.description,
         field.required ? 'required' : undefined,
         field.default === undefined ? undefined : `default ${JSON.stringify(field.default)}`,
-        field.repeats ? 'again for more' : undefined,
-        field.takes === 'json' ? 'only in --json' : undefined,
+        field.repeats ? 'repeats' : undefined,
+        field.type === 'json' ? 'only in --json' : undefined,
     ];
-    const left = field.takes === 'json' ? field.field : usageOf(optionOf(field.field), field.takes);
+    const left = field.type === 'json' ? field.field : usageOf(optionOf(field.field), field.type);
     return [left, notes.filter(note => note !== undefined).join('; ')];
 }
 const optionRow = (option) => [
-    usageOf(option.option, option.takes),
+    usageOf(option.option, option.type),
     option.description,
 ];
-const usageOf = (option, takes) => takes === 'switch' ? option : `${option} <${takes}>`;
+const usageOf = (option, type) => type === 'boolean' ? option : `${option} <${type}>`;
 const optionOf = (field) => `--${optionName(field)}`;

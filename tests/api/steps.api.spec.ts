@@ -144,7 +144,7 @@ test('a step needs an optional field only when it says so', async () => {
   });
 });
 
-test('every value is written for the shell: quoted, after = when it starts with a dash, repeated, as a switch, or in --json', async () => {
+test('every value is written for the shell: quoted, after = when it starts with a dash, repeated, as a boolean, or in --json', async () => {
   const answer = await answerOf(hello, 'probe');
   assert.deepEqual(commandsOf(answer), [
     "hello greet --name 'Ada O'\\''Hara'",

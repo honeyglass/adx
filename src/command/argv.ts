@@ -7,7 +7,7 @@
  * optionName: the option of a field, its name in kebab case: dueDate is due-date.
  *
  * Every mistake is collected and reading goes on, so one answer names them all. An option
- * without `=` takes the next word as its value, unless it is a switch; an option followed by
+ * without `=` takes the next word as its value, unless it is a boolean; an option followed by
  * another option, or by nothing, came without a value. An option nobody lists takes its value
  * too, so the answer names it and the word does not count as a stray one.
  *
@@ -21,16 +21,15 @@ import {
   unexpectedValue,
   unknownOption,
 } from '../core/index.ts';
-import type { Issue, Token } from '../core/index.ts';
-import type { Takes } from './input.ts';
+import type { Issue, OptionType, Token } from '../core/index.ts';
 
 /** `field` is set for the option of a field, and absent for an option of adx such as --json. */
-export type Option = { name: string; takes: Takes; repeats: boolean; field?: string };
+export type Option = { name: string; type: OptionType; repeats: boolean; field?: string };
 
 export type Read = {
   /** The value of each field an option gave, by the name of the field. */
   given: Record<string, unknown>;
-  /** The value of each option of adx, by its name; a switch is true. */
+  /** The value of each option of adx, by its name; a boolean is true. */
   adx: Record<string, unknown>;
   /** The option that came alone and lists its values; a second one is an issue. */
   listed: string | undefined;
@@ -79,9 +78,9 @@ export function argumentsOf(
 // The option of a token, set at once when it needs no word after it, else waiting for one.
 function opened(read: Read, token: OptionToken, option: Option | undefined, call: Call) {
   const waiting = { option, token };
-  if (option?.takes === 'switch') {
+  if (option?.type === 'boolean') {
     if (token.inlineValue === true) {
-      const message = `${token.rawName} is a switch and takes no value`;
+      const message = `${token.rawName} is a boolean and takes no value`;
       read.issues.push(unexpectedValue.at(pathOf(waiting), message));
       return undefined;
     }
@@ -100,7 +99,7 @@ function valued(read: Read, waiting: Waiting, value: string, call: Call) {
     read.issues.push(unknownOption.at(pathOf(waiting), message));
     return;
   }
-  set(read, option, option.takes === 'number' ? numberOf(value) : value, token);
+  set(read, option, option.type === 'number' ? numberOf(value) : value, token);
 }
 
 function alone(read: Read, waiting: Waiting, call: Call) {

@@ -111,7 +111,7 @@ function alone(table, before, read) {
 function rootDirectories(tokens, roots, tool) {
     const values = rootValues(tokens, roots);
     const taken = tokens.filter((token, index) => values.has(index) || (token.kind === 'option' && roots.includes(token.name)));
-    const options = new Map(roots.map(name => [name, { name, takes: 'text', repeats: false }]));
+    const options = new Map(roots.map(name => [name, { name, type: 'string', repeats: false }]));
     return argumentsOf(taken, options, { command: tool, listable: new Set() });
 }
 // An option given twice or without a value names no directory the call could carry.

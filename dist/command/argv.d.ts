@@ -1,16 +1,15 @@
-import type { Issue, Token } from '../core/index.ts';
-import type { Takes } from './input.ts';
+import type { Issue, OptionType, Token } from '../core/index.ts';
 /** `field` is set for the option of a field, and absent for an option of adx such as --json. */
 export type Option = {
     name: string;
-    takes: Takes;
+    type: OptionType;
     repeats: boolean;
     field?: string;
 };
 export type Read = {
     /** The value of each field an option gave, by the name of the field. */
     given: Record<string, unknown>;
-    /** The value of each option of adx, by its name; a switch is true. */
+    /** The value of each option of adx, by its name; a boolean is true. */
     adx: Record<string, unknown>;
     /** The option that came alone and lists its values; a second one is an issue. */
     listed: string | undefined;

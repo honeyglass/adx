@@ -52,7 +52,7 @@ export type Place = {
 /** The options adx gives some command, and the commands each goes to, as `schema` lists them. */
 export declare const SHARED_OPTIONS: {
     option: string;
-    takes: import("./input.ts").Takes;
+    type: import("../core/step.ts").OptionType;
     description: string;
     for: string;
 }[];
@@ -162,7 +162,7 @@ export declare class Runner implements Sourced {
             default?: {} | null | undefined;
             required?: boolean | undefined;
             description?: string | undefined;
-            takes: import("./input.ts").Takes;
+            type: import("../core/step.ts").OptionType;
             option?: string | undefined;
             field: string;
         }[];

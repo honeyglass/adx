@@ -129,12 +129,12 @@ function optionsOf(fields, values) {
     const json = Object.fromEntries(rest.map(({ field, value }) => [field, value]));
     return [...options, '--json', JSON.stringify(json)];
 }
-// A switch is true or absent; an array field takes its option once per text or number.
+// A boolean is true or absent; an array field takes its option once per string or number.
 function wordsOf(field, value) {
     const option = field.option;
     if (option === undefined)
         return undefined;
-    if (field.switch)
+    if (field.type === 'boolean')
         return value === true ? [`--${option}`] : undefined;
     if (field.repeats && Array.isArray(value) && value.length > 0 && value.every(isWord)) {
         return value.flatMap(item => optionWords(option, `${item}`));

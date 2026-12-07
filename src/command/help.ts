@@ -10,11 +10,12 @@
  *
  * @example return helpOf({ command: 'hello greet', description, fields, options, example });
  */
+import type { OptionType } from '../core/index.ts';
 import type { Answered } from './answered.ts';
 import { optionName } from './argv.ts';
-import type { FieldOf, Takes } from './input.ts';
+import type { FieldOf } from './input.ts';
 
-export type AdxOption = { option: string; takes: Takes; description: string };
+export type AdxOption = { option: string; type: OptionType; description: string };
 
 export type Help = {
   /** The words of the call, the tool's name first. */
@@ -46,8 +47,8 @@ export function helpFacts(help: Help) {
 function fieldFacts(field: FieldOf) {
   return {
     field: field.field,
-    ...(field.takes === 'json' ? {} : { option: optionOf(field.field) }),
-    takes: field.takes,
+    ...(field.type === 'json' ? {} : { option: optionOf(field.field) }),
+    type: field.type,
     ...(field.description === undefined ? {} : { description: field.description }),
     ...(field.required ? { required: true } : {}),
     ...(field.default === undefined ? {} : { default: field.default }),
@@ -69,19 +70,19 @@ function fieldRow(field: FieldOf): [string, string] {
     field.description,
     field.required ? 'required' : undefined,
     field.default === undefined ? undefined : `default ${JSON.stringify(field.default)}`,
-    field.repeats ? 'again for more' : undefined,
-    field.takes === 'json' ? 'only in --json' : undefined,
+    field.repeats ? 'repeats' : undefined,
+    field.type === 'json' ? 'only in --json' : undefined,
   ];
-  const left = field.takes === 'json' ? field.field : usageOf(optionOf(field.field), field.takes);
+  const left = field.type === 'json' ? field.field : usageOf(optionOf(field.field), field.type);
   return [left, notes.filter(note => note !== undefined).join('; ')];
 }
 
 const optionRow = (option: AdxOption): [string, string] => [
-  usageOf(option.option, option.takes),
+  usageOf(option.option, option.type),
   option.description,
 ];
 
-const usageOf = (option: string, takes: Takes) =>
-  takes === 'switch' ? option : `${option} <${takes}>`;
+const usageOf = (option: string, type: OptionType) =>
+  type === 'boolean' ? option : `${option} <${type}>`;
 
 const optionOf = (field: string) => `--${optionName(field)}`;

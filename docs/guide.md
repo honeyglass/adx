@@ -130,13 +130,13 @@ refused (fix): Nothing was changed.
 
 UNKNOWN_OPTION at nmae
   greet has no option --nmae (its value was Ada)
-  hint  Use an option the command lists
-  run   hello schema greet
+  hint     Use an option the command lists
+  command  hello schema greet
 
 UNEXPECTED_ARGUMENT at again
   greet takes no word after its options
-  hint  Remove the word, or pass it as the value of an option
-  run   hello schema greet
+  hint     Remove the word, or pass it as the value of an option
+  command  hello schema greet
 $ echo $?
 1
 ```
@@ -2058,7 +2058,7 @@ adx uses no CLI framework. It reads the arguments with Node's `util.parseArgs` i
 
 - Command words come first, options after: `tracker ticket list --project checkout-web`.
 - A field becomes an option of the same name, in kebab case: the field `dueDate` is `--due-date`.
-- A boolean field is a switch: `--strict` sets it, and it takes no value. A number is parsed from its text.
+- A boolean field is an option of type `boolean`: `--strict` sets it, and it takes no value. A number is parsed from its text.
 - `--name=value` works like `--name value`. It is the way to give a value that starts with a dash.
 - An option followed by another option counts as given without a value.
 - An unknown option is collected, and reading goes on. All mistakes of a call come back in one answer.
@@ -2231,7 +2231,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `description`, a path field without `as`, a file of `root.file()` or a list of `root.list()` without `at` or `as` (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `look`, a command left out of `commands`, and a mock route that does not match the path in `api.get`.
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for format 1.
 - **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.
-- **A switch cannot be set to false by an option.** A boolean field with the default `true` is switched off through `--json` only.
+- **A boolean option only sets true.** A boolean field with the default `true` is switched off through `--json` only.
 - **`schema` shows no answer shape for an `effect`, or for a `read` without `output`.** Their answer type is inferred from your code.
 - **The skill is not checked against the tool.** The kit checks that the file is a skill. It does not notice a command or a code the skill names and the tool no longer has.
 - **Node does not check types.** `node hello.ts` runs code with type errors. The safety exists only where `tsc --noEmit` runs: in the editor, a pre-commit hook and CI.

@@ -138,20 +138,20 @@ test('schema alone names every command with its input, the schemas, the stored k
 
 test('schema alone names the options adx gives each kind of command, and the limits a call meets', async () => {
   const Shared = z.object({
-    options: z.array(z.object({ option: z.string(), takes: z.string(), for: z.string() })),
+    options: z.array(z.object({ option: z.string(), type: z.string(), for: z.string() })),
     limits: z.array(z.object({ limit: z.string(), most: z.number(), unit: z.string() })),
   });
   const schema = answerIn((await run(hello, ['schema'])).out, Shared).result;
   assert.deepEqual(
-    schema?.options.map(o => [o.option, o.takes, o.for]),
+    schema?.options.map(o => [o.option, o.type, o.for]),
     [
       ['--json', 'json', 'every command'],
-      ['--output', 'text', 'every command'],
-      ['--help', 'switch', 'every command'],
-      ['--dry-run', 'switch', 'every effect'],
-      ['--replace', 'switch', 'every effect without replace: false or always'],
-      ['--page', 'text', 'every list'],
-      ['--fields', 'text', 'every list, and every read with output'],
+      ['--output', 'string', 'every command'],
+      ['--help', 'boolean', 'every command'],
+      ['--dry-run', 'boolean', 'every effect'],
+      ['--replace', 'boolean', 'every effect without replace: false or always'],
+      ['--page', 'string', 'every list'],
+      ['--fields', 'string', 'every list, and every read with output'],
     ],
   );
   assert.deepEqual(

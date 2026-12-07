@@ -3,7 +3,7 @@
  *
  * unknownCommand, optionBeforeCommand: a word that is no command, and an option before one.
  * unknownOption, unexpectedArgument: an option the command does not take, and a stray word.
- * missingValue, unexpectedValue, repeatedOption: an option without its value, a switch with
+ * missingValue, unexpectedValue, repeatedOption: an option without its value, a boolean with
  * one, and a field given twice.
  * invalidJson, missingInput, inputTooLarge: a --json that holds no JSON object, a --json - with
  * nothing piped in, and stdin past its limit.
@@ -31,7 +31,7 @@ export const unknownOption = code('UNKNOWN_OPTION', 'fix', 'Use an option the co
 export const invalidInput = code('INVALID_INPUT', 'fix', 'Pass the input the schema of the command shows');
 export const unexpectedArgument = code('UNEXPECTED_ARGUMENT', 'fix', 'Remove the word, or pass it as the value of an option');
 export const missingValue = code('MISSING_VALUE', 'fix', 'Give the option a value');
-export const unexpectedValue = code('UNEXPECTED_VALUE', 'fix', 'Give the switch without a value');
+export const unexpectedValue = code('UNEXPECTED_VALUE', 'fix', 'Give the boolean without a value');
 export const repeatedOption = code('REPEATED_OPTION', 'fix', 'Give each field once, as an option or in --json');
 export const invalidJson = code('INVALID_JSON', 'fix', 'Pass --json one JSON object');
 export const missingInput = code('MISSING_INPUT', 'fix', 'Pipe the JSON object into stdin, or pass it after --json');

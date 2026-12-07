@@ -3,7 +3,7 @@
  *
  * inputOf: the schema of a command with the global fields it takes.
  * sharedWithGlobal: the fields of a command the global input would replace.
- * fieldsOf, FieldOf, Takes: each field, the option it becomes and what that option takes.
+ * fieldsOf, FieldOf: each field, the option it becomes and the type of its value.
  * parsedBy: the input checked against the schema, or one INVALID_INPUT issue per problem, placed in
  * the schema, and one NOT_IN_LIST issue per value an enum field does not list.
  * knownOf: the fields a call gave, checked, for a source that gets the input as far as known.
@@ -27,16 +27,13 @@ import {
   placed,
   unknownKeysIn,
 } from '../core/index.ts';
-import type { Failure, Issue, Path } from '../core/index.ts';
+import type { Failure, Issue, OptionType, Path } from '../core/index.ts';
 import type { Choice } from '../core/index.ts';
 import type { Obj, Spec } from './types.ts';
 
-/** What an option takes: no value, a text, a number read from its text, or nothing (--json only). */
-export type Takes = 'switch' | 'text' | 'number' | 'json';
-
 export type FieldOf = {
   field: string;
-  takes: Takes;
+  type: OptionType;
   repeats: boolean;
   required: boolean;
   description?: string;
@@ -70,7 +67,7 @@ const isOptionalIn = (use: unknown, field: string) =>
   use !== null &&
   Object.getOwnPropertyDescriptor(use, field)?.value === 'optional';
 
-/** @returns each field of the schema in its order, with what its option takes */
+/** @returns each field of the schema in its order, with the type of its option */
 export function fieldsOf(schema: Obj): FieldOf[] {
   return Object.entries(schema.shape).map(([field, value]) => fieldOf(field, value));
 }
@@ -89,26 +86,26 @@ function fieldOf(field: string, schema: z.core.$ZodType): FieldOf {
   };
 }
 
-// An array of texts or numbers takes its option again; any other array goes in through --json.
-function optionOf(base: z.core.$ZodType): { takes: Takes; repeats: boolean } {
-  if (base instanceof z.ZodArray === false) return { takes: takesOf(base), repeats: false };
-  const takes = takesOf(baseOf(base.element));
-  if (takes === 'text' || takes === 'number') return { takes, repeats: true };
-  return { takes: 'json', repeats: false };
+// An array of strings or numbers takes its option again; any other array goes in through --json.
+function optionOf(base: z.core.$ZodType): { type: OptionType; repeats: boolean } {
+  if (base instanceof z.ZodArray === false) return { type: typeOf(base), repeats: false };
+  const type = typeOf(baseOf(base.element));
+  if (type === 'string' || type === 'number') return { type, repeats: true };
+  return { type: 'json', repeats: false };
 }
 
 // An allow-list: a type not named here, such as an object or a union, goes in through --json only.
-function takesOf(base: z.core.$ZodType): Takes {
+function typeOf(base: z.core.$ZodType): OptionType {
   switch (base._zod.def.type) {
     case 'boolean':
-      return 'switch';
+      return 'boolean';
     case 'number':
       return 'number';
     case 'string':
     case 'enum':
     case 'literal':
     case 'template_literal':
-      return 'text';
+      return 'string';
     default:
       return 'json';
   }

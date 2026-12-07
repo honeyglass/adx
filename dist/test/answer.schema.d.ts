@@ -50,7 +50,7 @@ export declare const Facts: z.ZodObject<{
     fields: z.ZodArray<z.ZodObject<{
         field: z.ZodString;
         option: z.ZodOptional<z.ZodString>;
-        takes: z.ZodString;
+        type: z.ZodString;
         required: z.ZodOptional<z.ZodBoolean>;
         repeats: z.ZodOptional<z.ZodBoolean>;
     }, z.core.$strip>>;

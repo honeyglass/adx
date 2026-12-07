@@ -141,7 +141,7 @@ const SHARED: readonly (AdxOption & {
 })[] = [
   {
     option: '--json',
-    takes: 'json',
+    type: 'json',
     description: 'the whole input as one JSON object',
     for: 'every command',
     given: () => true,
@@ -149,7 +149,7 @@ const SHARED: readonly (AdxOption & {
   },
   {
     option: '--output',
-    takes: 'text',
+    type: 'string',
     description: 'the form of the output, text or json, in place of the one stdout picks',
     for: 'every command',
     given: () => true,
@@ -157,7 +157,7 @@ const SHARED: readonly (AdxOption & {
   },
   {
     option: '--help',
-    takes: 'switch',
+    type: 'boolean',
     description: 'shows what the command takes',
     for: 'every command',
     given: () => true,
@@ -165,7 +165,7 @@ const SHARED: readonly (AdxOption & {
   },
   {
     option: '--dry-run',
-    takes: 'switch',
+    type: 'boolean',
     description: 'runs plan only and changes nothing',
     for: 'every effect',
     given: ({ kind }) => kind === 'effect',
@@ -173,7 +173,7 @@ const SHARED: readonly (AdxOption & {
   },
   {
     option: '--replace',
-    takes: 'switch',
+    type: 'boolean',
     description: 'lets a write replace a file that holds other bytes, or a link',
     for: 'every effect without replace: false or always',
     given: ({ kind, replace }) => kind === 'effect' && replace === undefined,
@@ -181,7 +181,7 @@ const SHARED: readonly (AdxOption & {
   },
   {
     option: '--page',
-    takes: 'text',
+    type: 'string',
     description: 'the page the previous answer named',
     for: 'every list',
     given: ({ kind }) => kind === 'list',
@@ -189,7 +189,7 @@ const SHARED: readonly (AdxOption & {
   },
   {
     option: '--fields',
-    takes: 'text',
+    type: 'string',
     description: 'the fields of the output, each whole; alone, it lists them',
     for: 'every list, and every read with output',
     given: ({ fields }) => fields,
@@ -198,9 +198,9 @@ const SHARED: readonly (AdxOption & {
 ];
 
 /** The options adx gives some command, and the commands each goes to, as `schema` lists them. */
-export const SHARED_OPTIONS = SHARED.map(({ option, takes, description, for: to }) => ({
+export const SHARED_OPTIONS = SHARED.map(({ option, type, description, for: to }) => ({
   option,
-  takes,
+  type,
   description,
   for: to,
 }));
@@ -246,10 +246,10 @@ export class Runner implements Sourced {
 
   /** @returns each field of the input with its option, the global fields marked */
   fields(): TargetField[] {
-    return fieldsOf(this.input).map(({ field, takes, repeats, required }) => ({
+    return fieldsOf(this.input).map(({ field, type, repeats, required }) => ({
       field,
-      ...(takes === 'json' ? {} : { option: optionName(field) }),
-      switch: takes === 'switch',
+      ...(type === 'json' ? {} : { option: optionName(field) }),
+      type,
       repeats,
       required,
       global: this.#takesGlobal(field),
@@ -607,12 +607,12 @@ export class Runner implements Sourced {
 
   #optionsOf(fields: readonly FieldOf[]) {
     const options = new Map<string, Option>();
-    for (const { field, takes, repeats } of fields) {
-      if (takes !== 'json')
-        options.set(optionName(field), { name: optionName(field), takes, repeats, field });
+    for (const { field, type, repeats } of fields) {
+      if (type !== 'json')
+        options.set(optionName(field), { name: optionName(field), type, repeats, field });
     }
-    for (const { option, takes } of this.#adxOptions()) {
-      options.set(option.slice(2), { name: option.slice(2), takes, repeats: false });
+    for (const { option, type } of this.#adxOptions()) {
+      options.set(option.slice(2), { name: option.slice(2), type, repeats: false });
     }
     return options;
   }
@@ -620,12 +620,12 @@ export class Runner implements Sourced {
   #adxOptions() {
     const roots = movable(this.#roots()).map(({ name, variable }): AdxOption => ({
       option: `--${name}`,
-      takes: 'text',
+      type: 'string',
       description: `the directory of the root ${name}, in place of ${variable}`,
     }));
     const taker = this.#taker();
     const given = SHARED.filter(shared => shared.given(taker)).map(
-      ({ option, takes, description }): AdxOption => ({ option, takes, description }),
+      ({ option, type, description }): AdxOption => ({ option, type, description }),
     );
     return [...given, ...roots];
   }
@@ -703,7 +703,7 @@ export class Runner implements Sourced {
   // Each field with a source and an option, by that option.
   #listable(fields: readonly FieldOf[]) {
     const listed = fields.filter(
-      ({ field, takes }) => takes !== 'json' && this.sourceOf(field) !== undefined,
+      ({ field, type }) => type !== 'json' && this.sourceOf(field) !== undefined,
     );
     return new Map(listed.map(({ field }) => [optionName(field), field]));
   }

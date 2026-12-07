@@ -100,7 +100,7 @@ export type { Arg, Beside, Inside, InsideKeys, Laid, Link, LinkedDir, Play, Prog
 export { status } from './status.ts';
 export { issueOf, pathErrorOf } from './unmapped.ts';
 export type { PathError } from './unmapped.ts';
-export type { CommandStep, Step, StepOption, StepParts, Target, TargetField } from './step.ts';
+export type { CommandStep, OptionType, Step, StepOption, StepParts, Target, TargetField, } from './step.ts';
 export { commandStep, partsOfStep } from './step.ts';
 export type { Around, Disk, Entry, Piped, Ran, Scope, Stdin, Surroundings, Token, } from './types.ts';
 export type { Changes, Dir, File, Files, Root, RootOption, RootSource, Stored, Writer, Written, } from './files.ts';

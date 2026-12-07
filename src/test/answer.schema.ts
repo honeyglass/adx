@@ -67,7 +67,7 @@ export const Facts = z.object({
     z.object({
       field: z.string(),
       option: z.string().optional(),
-      takes: z.string(),
+      type: z.string(),
       required: z.boolean().optional(),
       repeats: z.boolean().optional(),
     }),

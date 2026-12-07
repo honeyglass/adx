@@ -98,7 +98,7 @@ function refusalText(answer: Answer<unknown>) {
 
 function issueText(issue: AnswerIssue) {
   const at = issue.path === undefined ? issue.code : `${issue.code} at ${issue.path}`;
-  const lines = [at, `  ${issue.message}`, `  hint  ${issue.hint}`];
-  if (issue.command !== undefined) lines.push(`  run   ${issue.command}`);
+  const lines = [at, `  ${issue.message}`, `  hint     ${issue.hint}`];
+  if (issue.command !== undefined) lines.push(`  command  ${issue.command}`);
   return lines.join('\n');
 }

@@ -3,7 +3,7 @@
  *
  * inputOf: the schema of a command with the global fields it takes.
  * sharedWithGlobal: the fields of a command the global input would replace.
- * fieldsOf, FieldOf, Takes: each field, the option it becomes and what that option takes.
+ * fieldsOf, FieldOf: each field, the option it becomes and the type of its value.
  * parsedBy: the input checked against the schema, or one INVALID_INPUT issue per problem, placed in
  * the schema, and one NOT_IN_LIST issue per value an enum field does not list.
  * knownOf: the fields a call gave, checked, for a source that gets the input as far as known.
@@ -17,14 +17,12 @@
  * @example const parsed = parsedBy(inputOf(spec, global), { name: 'Ada' });
  */
 import { z } from 'zod';
-import type { Issue } from '../core/index.ts';
+import type { Issue, OptionType } from '../core/index.ts';
 import type { Choice } from '../core/index.ts';
 import type { Obj, Spec } from './types.ts';
-/** What an option takes: no value, a text, a number read from its text, or nothing (--json only). */
-export type Takes = 'switch' | 'text' | 'number' | 'json';
 export type FieldOf = {
     field: string;
-    takes: Takes;
+    type: OptionType;
     repeats: boolean;
     required: boolean;
     description?: string;
@@ -38,7 +36,7 @@ export type FieldOf = {
 export declare function inputOf(spec: Spec, global: Obj | undefined): Obj;
 /** @returns each field of the command's own input that the global input it takes also has */
 export declare function sharedWithGlobal(spec: Spec, global: Obj | undefined): string[];
-/** @returns each field of the schema in its order, with what its option takes */
+/** @returns each field of the schema in its order, with the type of its option */
 export declare function fieldsOf(schema: Obj): FieldOf[];
 /**
  * A key the schema does not name is refused at any depth, never dropped, and so is a line break

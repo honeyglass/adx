@@ -94,7 +94,7 @@ export const PROBES: readonly Probe[] = [
     next: 'keep every text field a string adx checks, such as z.string(), id() or a path',
     example: true,
     idle: known =>
-      withExample(known).some(command => command.facts.fields.some(f => f.takes === 'text'))
+      withExample(known).some(command => command.facts.fields.some(f => f.type === 'string'))
         ? undefined
         : 'no text field to probe',
     findings: hardening,
@@ -217,7 +217,7 @@ async function listing(probing: Probing, known: Known) {
   const findings: string[] = [];
   for (const command of known.commands) {
     for (const field of command.facts.fields) {
-      if (field.option === undefined || field.takes === 'switch') continue;
+      if (field.option === undefined || field.type === 'boolean') continue;
       const called = await probing.ask({ argv: [...command.words, field.option] });
       const issues = answerIn(called.out).answer?.issues ?? [];
       const listed = command.facts.lists.includes(field.field);
@@ -255,7 +255,7 @@ async function outside(probing: Probing, known: Known) {
 async function hardening(probing: Probing, known: Known) {
   const findings: string[] = [];
   for (const command of withExample(known)) {
-    for (const field of command.facts.fields.filter(f => f.takes === 'text')) {
+    for (const field of command.facts.fields.filter(f => f.type === 'string')) {
       const text = `${PROBE}\u0007`;
       const value = field.repeats === true ? [text] : text;
       const called = await probing.ask(

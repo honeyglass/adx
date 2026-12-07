@@ -7,7 +7,7 @@
  * optionName: the option of a field, its name in kebab case: dueDate is due-date.
  *
  * Every mistake is collected and reading goes on, so one answer names them all. An option
- * without `=` takes the next word as its value, unless it is a switch; an option followed by
+ * without `=` takes the next word as its value, unless it is a boolean; an option followed by
  * another option, or by nothing, came without a value. An option nobody lists takes its value
  * too, so the answer names it and the word does not count as a stray one.
  *
@@ -46,9 +46,9 @@ export function argumentsOf(tokens, options, call) {
 // The option of a token, set at once when it needs no word after it, else waiting for one.
 function opened(read, token, option, call) {
     const waiting = { option, token };
-    if (option?.takes === 'switch') {
+    if (option?.type === 'boolean') {
         if (token.inlineValue === true) {
-            const message = `${token.rawName} is a switch and takes no value`;
+            const message = `${token.rawName} is a boolean and takes no value`;
             read.issues.push(unexpectedValue.at(pathOf(waiting), message));
             return undefined;
         }
@@ -67,7 +67,7 @@ function valued(read, waiting, value, call) {
         read.issues.push(unknownOption.at(pathOf(waiting), message));
         return;
     }
-    set(read, option, option.takes === 'number' ? numberOf(value) : value, token);
+    set(read, option, option.type === 'number' ? numberOf(value) : value, token);
 }
 function alone(read, waiting, call) {
     const { option, token } = waiting;

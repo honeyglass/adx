@@ -69,7 +69,7 @@ const UNFIT_INPUT = new Set(['INVALID_INPUT', 'MISSING_VALUE', 'NOT_IN_LIST']);
 
 /**
  * The codes of an issue that says adx does not know a call: the command, an option, a word, a
- * value of a switch, an option given twice, or --json. A definition, from adx's own codes in the
+ * value of a boolean, an option given twice, or --json. A definition, from adx's own codes in the
  * guide's "What every tool gets".
  */
 const UNKNOWN_CALL = new Set([

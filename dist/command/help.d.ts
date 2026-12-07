@@ -10,11 +10,12 @@
  *
  * @example return helpOf({ command: 'hello greet', description, fields, options, example });
  */
+import type { OptionType } from '../core/index.ts';
 import type { Answered } from './answered.ts';
-import type { FieldOf, Takes } from './input.ts';
+import type { FieldOf } from './input.ts';
 export type AdxOption = {
     option: string;
-    takes: Takes;
+    type: OptionType;
     description: string;
 };
 export type Help = {
@@ -35,7 +36,7 @@ export declare function helpFacts(help: Help): {
         default?: {} | null | undefined;
         required?: boolean | undefined;
         description?: string | undefined;
-        takes: Takes;
+        type: OptionType;
         option?: string | undefined;
         field: string;
     }[];

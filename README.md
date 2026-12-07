@@ -95,13 +95,13 @@ refused (fix): Nothing was changed.
 
 UNKNOWN_OPTION at nmae
   greet has no option --nmae (its value was Ada)
-  hint  Use an option the command lists
-  run   hello schema greet
+  hint     Use an option the command lists
+  command  hello schema greet
 
 UNEXPECTED_ARGUMENT at again
   greet takes no word after its options
-  hint  Remove the word, or pass it as the value of an option
-  run   hello schema greet
+  hint     Remove the word, or pass it as the value of an option
+  command  hello schema greet
 ```
 
 </details>

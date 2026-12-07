@@ -3,7 +3,7 @@
  *
  * Step: what every step has, what it does and, for a command, the command.
  * CommandStep, commandStep: a step to a command, with the fields it gives, needs, carries and lists.
- * Target, TargetField: what a step reads of the command it names.
+ * Target, TargetField, OptionType: what a step reads of the command it names, and an option's type.
  * StepOption, StepParts, partsOfStep: an option of adx a step gives, and what a step to a
  * command holds.
  *
@@ -33,6 +33,9 @@ export interface CommandStep<
   lists<K extends L>(field: K): CommandStep<I, L, Exclude<N, K>>;
 }
 
+/** The type of an option: no value, a string, a number read from its text, or --json only. */
+export type OptionType = 'boolean' | 'string' | 'number' | 'json';
+
 /**
  * One field of the command a step names. `option` is absent for a field of --json only;
  * `global` marks a field of the tool's global input.
@@ -40,7 +43,7 @@ export interface CommandStep<
 export type TargetField = {
   field: string;
   option?: string;
-  switch: boolean;
+  type: OptionType;
   repeats: boolean;
   required: boolean;
   global: boolean;
