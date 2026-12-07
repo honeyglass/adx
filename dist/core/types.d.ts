@@ -14,7 +14,7 @@
  *
  * @example const ran = await call(spec, { tokens: tokensOf(['greet']), tty: false, stdin });
  */
-import type { Exit } from './answer.ts';
+import type { ExitCode } from './answer.ts';
 import type { Program, Programs } from './program.ts';
 import type { Mock, Network } from './remote.ts';
 /** An option without `=` has no value; the word after it, if any, is a positional of its own. */
@@ -125,9 +125,9 @@ export type Around = Surroundings & {
     readonly stdin: Stdin;
 };
 export interface Ran {
-    readonly exit: Exit;
+    readonly exitCode: ExitCode;
     /** What the call wrote to stdout. */
-    readonly out: string;
+    readonly stdout: string;
     /** What the call wrote to stderr. */
-    readonly err: string;
+    readonly stderr: string;
 }

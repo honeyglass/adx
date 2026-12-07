@@ -142,7 +142,7 @@ export const PROBES: readonly Probe[] = [
     idle: known => (unbounded(known).length > 0 ? undefined : 'no read without an output schema'),
     unprobed: (probing, known) => {
       const calls = callsOf(probing, unbounded(known));
-      const answered = calls.some(called => answerIn(called.out).answer?.ok === true);
+      const answered = calls.some(called => answerIn(called.stdout).answer?.ok === true);
       if (unbounded(known).length === 0 || answered) return undefined;
       return 'no read without an output schema answered';
     },
@@ -156,7 +156,7 @@ async function rawJson(probing: Probing, known: Known) {
   );
   for (const command of withExample(known)) {
     const called = await probing.ask(exampleCall(command));
-    if (called.exit !== 0 && reached(probing, called)) findings.push(refused(probing, called));
+    if (called.exitCode !== 0 && reached(probing, called)) findings.push(refused(probing, called));
   }
   return findings;
 }
@@ -165,10 +165,10 @@ async function dryRuns(probing: Probing, known: Known) {
   const findings: string[] = [];
   for (const command of withExample(known).filter(isEffect)) {
     const called = await probing.ask(exampleCall(command, ['--dry-run']));
-    const { answer } = answerIn(called.out);
+    const { answer } = answerIn(called.stdout);
     const line = probing.line(called);
-    if (called.exit !== 0 && reached(probing, called)) findings.push(refused(probing, called));
-    if (called.exit === 0 && answer?.applied !== false) findings.push(`${line} applied it`);
+    if (called.exitCode !== 0 && reached(probing, called)) findings.push(refused(probing, called));
+    if (called.exitCode === 0 && answer?.applied !== false) findings.push(`${line} applied it`);
     if (called.changed.length > 0)
       findings.push(`${line} changed ${called.changed.join(', ')} (${probing.watched})`);
     const sends = called.sent.filter(route => route.startsWith('GET ') === false);
@@ -187,15 +187,15 @@ async function unknowns(probing: Probing, known: Known) {
   for (const command of withExample(known)) {
     const input = { ...command.example, [PROBE]: 1 };
     const called = await probing.ask(inputCall(command, input));
-    const issues = answerIn(called.out).answer?.issues ?? [];
+    const issues = answerIn(called.stdout).answer?.issues ?? [];
     if (issues.some(issue => issue.code === 'INVALID_INPUT' && issue.path === PROBE) === false)
       findings.push(`${probing.line(called)} took the field ${PROBE}`);
   }
   for (const words of known.groups) {
     const called = await probing.ask({ argv: words });
-    if (called.exit !== 0)
+    if (called.exitCode !== 0)
       findings.push(
-        `${probing.line(called)} lists no commands: ${firstOf(answerIn(called.out).answer)}`,
+        `${probing.line(called)} lists no commands: ${firstOf(answerIn(called.stdout).answer)}`,
       );
   }
   return findings;
@@ -204,7 +204,7 @@ async function unknowns(probing: Probing, known: Known) {
 // All mistakes of one call come back in one answer (rule 7).
 async function refusedWith(probing: Probing, argv: string[], codes: readonly string[]) {
   const called = await probing.ask({ argv });
-  const issues = answerIn(called.out).answer?.issues ?? [];
+  const issues = answerIn(called.stdout).answer?.issues ?? [];
   const missing = codes.filter(code => issues.some(issue => issue.code === code) === false);
   return missing.length === 0
     ? []
@@ -219,13 +219,13 @@ async function listing(probing: Probing, known: Known) {
     for (const field of command.facts.fields) {
       if (field.option === undefined || field.type === 'boolean') continue;
       const called = await probing.ask({ argv: [...command.words, field.option] });
-      const issues = answerIn(called.out).answer?.issues ?? [];
+      const issues = answerIn(called.stdout).answer?.issues ?? [];
       const listed = command.facts.lists.includes(field.field);
       const missing = issues.every(issue => issue.code === 'MISSING_VALUE');
       const line = probing.line(called);
-      if (listed && called.exit !== 0 && missing === false && reached(probing, called))
+      if (listed && called.exitCode !== 0 && missing === false && reached(probing, called))
         findings.push(`${line} lists no values: ${messages(issues)}`);
-      if (listed === false && (called.exit !== 1 || missing === false))
+      if (listed === false && (called.exitCode !== 1 || missing === false))
         findings.push(`${line} was not refused with MISSING_VALUE`);
     }
   }
@@ -240,7 +240,7 @@ async function outside(probing: Probing, known: Known) {
       const called = await probing.ask(
         inputCall(command, { ...command.example, [field.field]: value }),
       );
-      const issues = (answerIn(called.out).answer?.issues ?? []).filter(issue =>
+      const issues = (answerIn(called.stdout).answer?.issues ?? []).filter(issue =>
         atField(issue.path, field.field),
       );
       const bare = issues.filter(issue => issue.command === undefined);
@@ -261,8 +261,8 @@ async function hardening(probing: Probing, known: Known) {
       const called = await probing.ask(
         inputCall(command, { ...command.example, [field.field]: value }),
       );
-      const issues = answerIn(called.out).answer?.issues ?? [];
-      if (called.exit !== 1 || issues.some(issue => atField(issue.path, field.field)) === false)
+      const issues = answerIn(called.stdout).answer?.issues ?? [];
+      if (called.exitCode !== 1 || issues.some(issue => atField(issue.path, field.field)) === false)
         findings.push(`${probing.line(called)} took a control character in ${field.field}`);
     }
   }
@@ -273,7 +273,7 @@ async function replacing(probing: Probing, known: Known) {
   const findings: string[] = [];
   for (const command of withExample(known).filter(isEffect).filter(takesReplace)) {
     const called = await probing.ask(exampleCall(command, ['--dry-run', '--replace']));
-    const issues = answerIn(called.out).answer?.issues ?? [];
+    const issues = answerIn(called.stdout).answer?.issues ?? [];
     if (issues.some(issue => issue.code === 'UNKNOWN_OPTION' && issue.path === 'replace'))
       findings.push(
         `${probing.line(called)}: its plan stages no files.write, so --replace guards nothing`,
@@ -285,20 +285,20 @@ async function replacing(probing: Probing, known: Known) {
 // Each answer so far, and --output, which forces the form, also into text when piped.
 async function piped(probing: Probing) {
   const findings = probing.calls.flatMap(called => {
-    const { answer, beside } = answerIn(called.out);
+    const { answer, beside } = answerIn(called.stdout);
     const line = probing.line(called);
     // what the tool wrote to stdout stands quoted, as its stderr does
     if (answer === undefined)
-      return [`${line} answered no JSON document${saidPart(called.out, [])}`];
+      return [`${line} answered no JSON document${saidPart(called.stdout, [])}`];
     if (beside === '') return [];
     const bytes = byteLength(beside);
     return [`${line} wrote ${bytes} bytes to stdout beside its answer${saidPart(beside, [])}`];
   });
   const text = await probing.alone({ argv: ['schema', '--output', 'text'] });
-  if (text.exit !== 0 || answerIn(text.out).answer !== undefined)
+  if (text.exitCode !== 0 || answerIn(text.stdout).answer !== undefined)
     findings.push(`${probing.line(text)} answered no text`);
   const other = await probing.alone({ argv: ['schema', '--output', PROBE] });
-  if (other.exit !== 1) findings.push(`${probing.line(other)} was not refused`);
+  if (other.exitCode !== 1) findings.push(`${probing.line(other)} was not refused`);
   return findings;
 }
 
@@ -306,26 +306,27 @@ async function exits(probing: Probing) {
   return probing.calls
     .filter(called => reached(probing, called))
     .flatMap(called => {
-      const { answer } = answerIn(called.out);
+      const { answer } = answerIn(called.stdout);
       const line = probing.line(called);
       // what the tool wrote to stderr stands quoted, as adx quotes the other side
-      if (called.exit === null) return [`${line} did not end in time${saidPart(called.err, [])}`];
-      if (called.exit === 2)
-        return [`${line} broke: ${firstOf(answer)}${saidPart(called.err, [])}`];
+      if (called.exitCode === null)
+        return [`${line} did not end in time${saidPart(called.stderr, [])}`];
+      if (called.exitCode === 2)
+        return [`${line} broke: ${firstOf(answer)}${saidPart(called.stderr, [])}`];
       if (answer === undefined) return [];
       const expected = answer.ok ? 0 : answer.kind === 'bug' ? 2 : 1;
-      return called.exit === expected
+      return called.exitCode === expected
         ? []
-        : [`${line} exited ${called.exit} for kind ${answer.kind ?? 'ok'}`];
+        : [`${line} exited ${called.exitCode} for kind ${answer.kind ?? 'ok'}`];
     });
 }
 
 // Only the calls a probe made of a known command count: their kind tells a read without output.
 async function large(probing: Probing, known: Known) {
   return callsOf(probing, unbounded(known)).flatMap(called => {
-    const { answer } = answerIn(called.out);
+    const { answer } = answerIn(called.stdout);
     if (answer?.ok !== true) return [];
-    const said = largeness(answer.result, called.out);
+    const said = largeness(answer.result, called.stdout);
     return said.length === 0 ? [] : [`${probing.line(called)} answers ${said.join(' ')}`];
   });
 }
@@ -381,7 +382,7 @@ const atField = (path: string | undefined, field: string) =>
   path === field || path?.startsWith(`${field}.`) === true;
 
 const refused = (probing: Probing, called: Called) =>
-  `${probing.line(called)} was refused: ${firstOf(answerIn(called.out).answer)}`;
+  `${probing.line(called)} was refused: ${firstOf(answerIn(called.stdout).answer)}`;
 
 const messages = (issues: readonly { code: string; message: string }[]) =>
   issues.map(issue => `${issue.code} ${issue.message}`).join('; ');

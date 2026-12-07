@@ -1,7 +1,7 @@
 /**
  * A mock of a program in a test: what stands in for the program when adx plays it.
  *
- * Exit, exit: a run that ends with an exit code and a text.
+ * Exit, exit: a run that ends with an exit code and what it wrote to stderr.
  * Leaves, mock, standing: the files a mock leaves, the mock of one program, and the same for
  * the test kit.
  * heard, hearerOf: a mock that tells the test kit each run it answers, and who hears a mock.
@@ -22,8 +22,8 @@ export interface Exit {
  * a literal and names no place there does not compile, as a key of `put`.
  */
 export type Leaves = Readonly<Record<string, Uint8Array>>;
-/** A run that ended with the code, a whole number from 0 to 255, and wrote the text as its error output. */
-export declare function exit(code: number, text?: string): Exit;
+/** A run that ended with the code, a whole number from 0 to 255, and wrote stderr. */
+export declare function exit(code: number, stderr?: string): Exit;
 export declare function mock<const L extends Leaves>(program: Program, stood: (L & InsideKeys<L>) | Exit | 'missing' | 'timeout'): ProgramMock;
 /**
  * The mock of a program, for the test kit, whose own mock() takes a remote too. What it stands

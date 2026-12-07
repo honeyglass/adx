@@ -10,7 +10,7 @@
  * This is the one file of test/ that calls Zod. A text that holds no answer of this shape is
  * no answer, and the probe that called says so.
  *
- * @example const answer = answerIn(called.out);
+ * @example const answer = answerIn(called.stdout);
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { z } from 'zod';
@@ -64,13 +64,13 @@ export const Facts = z.object({
     output: z.unknown().optional(),
 });
 /**
- * @param out - what a call wrote to stdout
+ * @param stdout - what a call wrote to stdout
  * @returns the answer of its last line, and what stands before that line
  */
-export function answerIn(out) {
-    const lines = out.endsWith('\n') ? out.slice(0, -1) : out;
+export function answerIn(stdout) {
+    const lines = stdout.endsWith('\n') ? stdout.slice(0, -1) : stdout;
     const cut = lines.lastIndexOf('\n');
-    const beside = cut === -1 ? '' : out.slice(0, cut + 1);
+    const beside = cut === -1 ? '' : stdout.slice(0, cut + 1);
     const json = trySync$(() => JSON.parse(lines.slice(cut + 1)));
     const answer = json.error === null ? Answer.safeParse(json.data) : undefined;
     return { answer: answer?.success === true ? answer.data : undefined, beside };

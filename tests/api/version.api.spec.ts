@@ -16,17 +16,17 @@ const hello = tool({ name: 'hello', version: '0.1.0', description: 'x', commands
 
 test('the tool called with --version answers its version', async () => {
   const piped = await run(hello, ['--version']);
-  assert.deepEqual([piped.exit, piped.out], [0, '{"ok":true,"result":"0.1.0"}\n']);
+  assert.deepEqual([piped.exitCode, piped.stdout], [0, '{"ok":true,"result":"0.1.0"}\n']);
   const shown = await run(hello, ['--version'], { tty: true });
-  assert.equal(shown.out, '0.1.0\n');
+  assert.equal(shown.stdout, '0.1.0\n');
 });
 
 test('--version with a command is that command field, and anywhere else no option', async () => {
   const recorded = await run(hello, ['release', '--version', '2.0.0', '--dry-run']);
-  assert.deepEqual(answerIn(recorded.out, z.unknown()).result, { version: '2.0.0' });
+  assert.deepEqual(answerIn(recorded.stdout, z.unknown()).result, { version: '2.0.0' });
   const valued = await run(hello, ['--version=1']);
   assert.deepEqual(
-    answerIn(valued.out, z.unknown()).issues?.map(i => i.code),
+    answerIn(valued.stdout, z.unknown()).issues?.map(i => i.code),
     ['OPTION_BEFORE_COMMAND'],
   );
 });

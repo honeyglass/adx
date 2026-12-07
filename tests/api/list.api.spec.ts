@@ -89,8 +89,8 @@ const Items = z.object({
 });
 
 const answerOf = async (...argv: string[]) => {
-  const { exit, out } = await run(hello, argv);
-  return { exit, ...answerIn(out, z.unknown()) };
+  const { exitCode, stdout } = await run(hello, argv);
+  return { exitCode, ...answerIn(stdout, z.unknown()) };
 };
 
 test('paged cuts one page out of an array, names the following one, and counts all', () => {
@@ -125,15 +125,15 @@ test('paged refuses a cursor it never names, at --page', () => {
 });
 
 test('a list answers the outline: the key first, then the fields the outline names', async () => {
-  const { exit, out } = await run(hello, ['languages']);
-  assert.equal(exit, 0);
-  const listed = answerIn(out, z.object({ items: z.array(z.unknown()), total: z.number() }));
+  const { exitCode, stdout } = await run(hello, ['languages']);
+  assert.equal(exitCode, 0);
+  const listed = answerIn(stdout, z.object({ items: z.array(z.unknown()), total: z.number() }));
   assert.deepEqual(listed.result?.items, [
     { code: 'ar', name: 'Arabic' },
     { code: 'de', name: 'German' },
   ]);
   assert.equal(listed.result?.total, 5);
-  assert.match(out, /"items":\[\{"code":"ar","name":"Arabic"\}/);
+  assert.match(stdout, /"items":\[\{"code":"ar","name":"Arabic"\}/);
 });
 
 test('the steps of a list: the following page, the command for one item, then its own', async () => {
@@ -186,14 +186,14 @@ test('a server cursor passes through to the handler and into the step', async ()
   const second = await answerOf('tickets', '--page', 'eyJvIjo1MH0');
   assert.deepEqual(second.next, undefined);
   const dashed = await answerOf('tickets', '--page=-x');
-  assert.equal(dashed.exit, 0);
+  assert.equal(dashed.exitCode, 0);
   assert.deepEqual(cursors, ['', 'eyJvIjo1MH0', '-x']);
 });
 
 test('a cursor paged never named is refused at --page, with the first page', async () => {
   const argv = ['languages', '--script', 'latin', '--fields', 'code', '--page', 'abc'];
-  const { exit, issues } = await answerOf(...argv);
-  assert.equal(exit, 1);
+  const { exitCode, issues } = await answerOf(...argv);
+  assert.equal(exitCode, 1);
   assert.deepEqual(
     issues?.map(i => [i.code, i.path, i.command]),
     [['NOT_IN_LIST', 'page', 'hello languages --script latin --fields code']],
@@ -225,7 +225,7 @@ test('a page whose items do not show the key names no command for one item', asy
     description: 'x',
     commands: { keyless, show },
   });
-  assert.equal(answerIn((await run(tooled, ['keyless'])).out, z.unknown()).next, undefined);
+  assert.equal(answerIn((await run(tooled, ['keyless'])).stdout, z.unknown()).next, undefined);
 });
 
 test('a path rides along in the steps of a list as adx shows it, relative to its root', async t => {
@@ -268,9 +268,9 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
     ['check', '--dir', './internal/billing/'],
     ['check', '--json', '{"dir":"internal//billing"}'],
   ]) {
-    const { out } = await run(lintkit, argv, { cwd: project });
+    const { stdout } = await run(lintkit, argv, { cwd: project });
     assert.deepEqual(
-      [argv, answerIn(out, z.unknown()).next?.map(step => step.command)],
+      [argv, answerIn(stdout, z.unknown()).next?.map(step => step.command)],
       [
         argv,
         ['lintkit check --dir internal/billing --page 1', 'lintkit finding --dir internal/billing'],
@@ -294,13 +294,13 @@ test('a list with no item names no command for one item', async () => {
     run: ({ id }) => ({ id }),
   });
   const tooled = tool({ name: 'x', version: '0.1.0', description: 'x', commands: { empty, show } });
-  const { exit, out } = await run(tooled, ['empty']);
-  assert.deepEqual([exit, answerIn(out, z.unknown()).next], [0, undefined]);
+  const { exitCode, stdout } = await run(tooled, ['empty']);
+  assert.deepEqual([exitCode, answerIn(stdout, z.unknown()).next], [0, undefined]);
 });
 
 test('--fields answers the named fields of each item, each whole', async () => {
-  const { exit, result } = await answerOf('languages', '--fields', 'code,formal');
-  assert.equal(exit, 0);
+  const { exitCode, result } = await answerOf('languages', '--fields', 'code,formal');
+  assert.equal(exitCode, 0);
   assert.deepEqual(Items.parse(result).items, [
     { code: 'ar', formal: 'As-salamu alaykum' },
     { code: 'de', formal: 'Guten Tag' },
@@ -308,8 +308,8 @@ test('--fields answers the named fields of each item, each whole', async () => {
 });
 
 test('--fields alone lists the fields of an item', async () => {
-  const { exit, result } = await answerOf('languages', '--fields');
-  assert.equal(exit, 0);
+  const { exitCode, result } = await answerOf('languages', '--fields');
+  assert.equal(exitCode, 0);
   assert.deepEqual(result, {
     option: 'fields',
     values: [
@@ -322,8 +322,8 @@ test('--fields alone lists the fields of an item', async () => {
 });
 
 test('a field an item does not have is refused with the call that lists them', async () => {
-  const { exit, issues } = await answerOf('languages', '--fields', 'code,nmae');
-  assert.equal(exit, 1);
+  const { exitCode, issues } = await answerOf('languages', '--fields', 'code,nmae');
+  assert.equal(exitCode, 1);
   assert.deepEqual(
     issues?.map(i => [i.code, i.path, i.command]),
     [['NOT_IN_LIST', 'fields', 'hello languages --fields']],
@@ -344,7 +344,7 @@ test('a read refuses --page, and a call that lists values refuses it beside', as
   ]) {
     const beside = await answerOf(...argv);
     assert.deepEqual(
-      [argv, beside.exit, beside.issues?.map(i => [i.code, i.path])],
+      [argv, beside.exitCode, beside.issues?.map(i => [i.code, i.path])],
       [argv, 1, [['UNKNOWN_OPTION', 'page']]],
     );
   }
@@ -352,9 +352,9 @@ test('a read refuses --page, and a call that lists values refuses it beside', as
 
 test('at a terminal, a list prints each whole item on a line by its text; a cut one in adx form', async () => {
   const whole = await run(hello, ['languages'], { tty: true });
-  assert.ok(whole.out.startsWith('ar:\\u{a}Marhaba\nde:\\u{a}Hallo\n\nNext:\n'), whole.out);
+  assert.ok(whole.stdout.startsWith('ar:\\u{a}Marhaba\nde:\\u{a}Hallo\n\nNext:\n'), whole.stdout);
   const cut = await run(hello, ['languages', '--fields', 'hello'], { tty: true });
-  assert.match(cut.out, /^items {7}\[\{"hello":"Marhaba"\},\{"hello":"Hallo"\}\]\n/);
+  assert.match(cut.stdout, /^items {7}\[\{"hello":"Marhaba"\},\{"hello":"Hallo"\}\]\n/);
 });
 
 test('schema of a list shows its item, key, outline, page size and options', async () => {
@@ -408,9 +408,9 @@ test('a global field rides along in the following page and the one-item command'
     global: project,
     commands: { ticket: { list: all, show } },
   });
-  const { out } = await run(tracker, ['ticket', 'list', '--project', 'web']);
+  const { stdout } = await run(tracker, ['ticket', 'list', '--project', 'web']);
   assert.deepEqual(
-    answerIn(out, z.unknown()).next?.map(step => step.command),
+    answerIn(stdout, z.unknown()).next?.map(step => step.command),
     ['tracker ticket list --project web --page 1', 'tracker ticket show --project web'],
   );
 });
@@ -440,9 +440,9 @@ test('a list whose outline hides a field needs exactly one command for one item'
   ];
   for (const commands of cases) {
     const broken = tool({ name: 'x', version: '0.1.0', description: 'x', commands });
-    const { exit, out } = await run(broken, ['all']);
+    const { exitCode, stdout } = await run(broken, ['all']);
     assert.deepEqual(
-      [exit, answerIn(out, z.unknown()).issues?.map(i => i.code)],
+      [exitCode, answerIn(stdout, z.unknown()).issues?.map(i => i.code)],
       [2, ['DECLARATION']],
     );
   }
@@ -453,7 +453,7 @@ test('a list whose outline hides a field needs exactly one command for one item'
     description: 'x',
     commands: { shown, one: shows(shown) },
   });
-  assert.equal((await run(fine, ['shown'])).exit, 0);
+  assert.equal((await run(fine, ['shown'])).exitCode, 0);
 });
 
 // A list that hides nothing, for a page size of its own.

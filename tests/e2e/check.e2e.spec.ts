@@ -15,13 +15,13 @@ test('names the schema to write, and refuses a part that fails it', async t => {
   const home = await scratch(t);
   const added = await hello(home, 'friends', 'add', '--name', 'ada', '--kind', 'colleague');
   assert.deepEqual(
-    answerIn(added.out, z.unknown()).next?.map(step => step.command),
+    answerIn(added.stdout, z.unknown()).next?.map(step => step.command),
     ['hello schema colleague', 'hello friends describe --name ada'],
   );
   const about = '{"about":{"team":7}}';
   const refused = await hello(home, 'friends', 'describe', '--name', 'ada', '--json', about);
-  const issue = answerIn(refused.out, z.unknown()).issues?.[0];
-  assert.equal(refused.exit, 1);
+  const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
+  assert.equal(refused.exitCode, 1);
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.command],
     ['INVALID_INPUT', 'about.team', 'hello schema colleague'],
@@ -33,8 +33,8 @@ test('checks a card against the schema of its kind, and names the listed card', 
   await hello(home, 'friends', 'add', '--name', 'ada', '--kind', 'colleague');
   const card = JSON.stringify({ card: { text: 'x'.repeat(90) } });
   const refused = await hello(home, 'friends', 'card', '--name', 'ada', '--json', card);
-  const issue = answerIn(refused.out, z.unknown()).issues?.[0];
-  assert.equal(refused.exit, 1);
+  const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
+  assert.equal(refused.exitCode, 1);
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.command],
     ['INVALID_INPUT', 'card.text', 'hello schema card'],
@@ -45,8 +45,8 @@ test('a hint carries the kind of the refused call and lists the friends of that 
   const home = await scratch(t);
   await hello(home, 'friends', 'add', '--name', 'bob', '--kind', 'relative');
   const refused = await hello(home, 'friends', 'greet', '--kind', 'colleague', '--name', 'bob');
-  const issue = answerIn(refused.out, z.unknown()).issues?.[0];
-  assert.equal(refused.exit, 1);
+  const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
+  assert.equal(refused.exitCode, 1);
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.command],
     ['WRONG_KIND', 'name', 'hello friends show --kind colleague --name'],

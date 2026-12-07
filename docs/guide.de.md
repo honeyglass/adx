@@ -593,7 +593,7 @@ Ein Tool auf adx enthält keinen Anleitungstext und keinen freien Hilfetext. Ein
 
 ```console
 $ hello schema | jq -c '.result.kinds.ask, .result.codes[0]'
-{"exit":1,"description":"only the person can solve it: stop and ask"}
+{"exitCode":1,"description":"only the person can solve it: stop and ask"}
 {"code":"UNKNOWN_COMMAND","kind":"fix","hint":"Use a command the tool lists"}
 ```
 
@@ -1880,7 +1880,7 @@ test('a busy server is a retry', async () => {
 
 Ein Mock eines öffentlichen Remotes nennt in jeder Route die ganze Adresse, etwa `'GET https://jobs.example.com/1'`: ein Text antwortet als er selbst, Bytes als Bytes. `reply` nimmt als drittes Argument die Header seiner Antwort, so kann ein Mock weiterleiten: `reply(302, undefined, { location: '/2' })`. Es schreibt jeden Namen klein, wie das Netz, also leitet auch `Location` weiter. adx prüft die Adresse jedes Sprungs an ihrem Text; ein Hostname wird nur im echten Netz aufgelöst.
 
-**Auch ein Programm hat einen Mock.** `mock(soffice, { 'cv.pdf': PDF })` nennt die Dateien, die das Programm hinterlässt, als Bytes nach ihrem Ort im Ordner des Laufs. adx spielt das Programm: Es legt den Ordner an, schreibt `put`, legt die Dateien anstelle des Starts hin und liest `take` zurück. Ein falsches `put` oder ein Mock, dem `take` fehlt, scheitert im Test also wie in echt. Eine Datei, die ein Mock hinterlässt, ist ein Ort wie ein Schlüssel von `put`: Ein Literal, das keinen nennt, kompiliert nicht, und keiner liegt unter einem anderen oder unter einem Schlüssel von `put`. Ein Ordner von `soffice.dir(...)` ist unter einem Mock ein leerer Ordner, denn der Mock steht für das ganze Programm, das dort, wo der Test läuft, nicht installiert sein muss. Die drei Arten, wie ein Lauf scheitert, sind ebenfalls Daten: `exit(1, 'text')`, ein Import neben `reply`, spielt einen Lauf, der mit diesem Code endete, einer ganzen Zahl von 0 bis 255, und diesen Text schrieb; `'missing'` ein Programm an keinem seiner Pfade; `'timeout'` einen Lauf, den adx angehalten hat, ohne zu warten.
+**Auch ein Programm hat einen Mock.** `mock(soffice, { 'cv.pdf': PDF })` nennt die Dateien, die das Programm hinterlässt, als Bytes nach ihrem Ort im Ordner des Laufs. adx spielt das Programm: Es legt den Ordner an, schreibt `put`, legt die Dateien anstelle des Starts hin und liest `take` zurück. Ein falsches `put` oder ein Mock, dem `take` fehlt, scheitert im Test also wie in echt. Eine Datei, die ein Mock hinterlässt, ist ein Ort wie ein Schlüssel von `put`: Ein Literal, das keinen nennt, kompiliert nicht, und keiner liegt unter einem anderen oder unter einem Schlüssel von `put`. Ein Ordner von `soffice.dir(...)` ist unter einem Mock ein leerer Ordner, denn der Mock steht für das ganze Programm, das dort, wo der Test läuft, nicht installiert sein muss. Die drei Arten, wie ein Lauf scheitert, sind ebenfalls Daten: `exit(1, 'text')`, ein Import neben `reply`, spielt einen Lauf, der mit diesem Code endete, einer ganzen Zahl von 0 bis 255, und das nach stderr schrieb; `'missing'` ein Programm an keinem seiner Pfade; `'timeout'` einen Lauf, den adx angehalten hat, ohne zu warten.
 
 ```ts
 const PDF = new TextEncoder().encode('%PDF-1.7');
@@ -1905,8 +1905,8 @@ Unter dem Kit ist ein Programm geschlossen wie das Netz: Nur sein Mock läuft. D
 ```ts
 test('the real program sets the page', async () => {
   const argv = ['pdf', '--docx', 'cv.docx', '--out', 'cv.pdf'];
-  const { exit } = await run(docs, argv, { seed: samples.seed, programs: [soffice] });
-  assert.equal(exit, 0);
+  const { exitCode } = await run(docs, argv, { seed: samples.seed, programs: [soffice] });
+  assert.equal(exitCode, 0);
 });
 ```
 
@@ -1957,19 +1957,22 @@ test('a taken name needs --replace', async () => {
 });
 ```
 
-**`run`** führt einen ganzen Aufruf im Prozess des Tests aus, von den Argumenten bis zum Exit-Code. Es ist ein weiterer Import aus `@honeyglass/adx/test`. Nutze es für das, was nur ein ganzer Aufruf zeigt: den Text, den eine Person liest, eine Eingabe über stdin, eine Gruppe allein, den Exit-Code. Es antwortet mit `exit`, `out` und `err`, dem Exit-Code und dem, was der Aufruf auf stdout und auf stderr geschrieben hat:
+**`run`** führt einen ganzen Aufruf im Prozess des Tests aus, von den Argumenten bis zum Exit-Code. Es ist ein weiterer Import aus `@honeyglass/adx/test`. Nutze es für das, was nur ein ganzer Aufruf zeigt: den Text, den eine Person liest, eine Eingabe über stdin, eine Gruppe allein, den Exit-Code. Es antwortet mit `exitCode`, `stdout` und `stderr`, dem Exit-Code und dem, was der Aufruf auf stdout und auf stderr geschrieben hat:
 
 ```ts
 test('a person at a terminal reads text', async () => {
-  const { exit, out } = await run(hello, ['greet', '--name', 'Ada'], { ...samples, tty: true });
-  assert.equal(exit, 0);
-  assert.equal(out, 'Hello, Ada!\n');
+  const { exitCode, stdout } = await run(hello, ['greet', '--name', 'Ada'], {
+    ...samples,
+    tty: true,
+  });
+  assert.equal(exitCode, 0);
+  assert.equal(stdout, 'Hello, Ada!\n');
 });
 
 test('the input can come through stdin', async () => {
   const stdin = '{"name":"Ada","lang":"de"}';
-  const { out } = await run(hello, ['greet', '--json', '-'], { ...samples, stdin });
-  assert.equal(JSON.parse(out).result.greeting, 'Hallo, Ada!');
+  const { stdout } = await run(hello, ['greet', '--json', '-'], { ...samples, stdin });
+  assert.equal(JSON.parse(stdout).result.greeting, 'Hallo, Ada!');
 });
 ```
 

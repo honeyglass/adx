@@ -204,7 +204,7 @@ test('a read whose name has no public address is not tried again: the lookup is 
     programs: made.programs,
   });
   made.remove();
-  const answer = answerIn(ran.out, z.unknown());
+  const answer = answerIn(ran.stdout, z.unknown());
   assert.deepEqual(
     answer.issues?.map(issue => [issue.code, issue.path]),
     [['URL_NOT_ALLOWED', 'address']],

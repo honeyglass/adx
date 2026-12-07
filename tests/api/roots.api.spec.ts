@@ -186,7 +186,7 @@ async function directory(t: TestContext) {
 
 const answer = async (argv: string[], options: Parameters<typeof run>[2] = {}) => {
   const ran = await run(hello, argv, options);
-  return { exit: ran.exit, ...answerIn(ran.out, z.unknown()) };
+  return { exitCode: ran.exitCode, ...answerIn(ran.stdout, z.unknown()) };
 };
 
 const codeOf = (a: { issues?: { code: string }[] }) => a.issues?.[0]?.code;
@@ -203,12 +203,15 @@ test('a data directory named by --home or the variable must exist, and the optio
   ];
   for (const [moved, env] of cases) {
     const refused = await answer(['add', '--name', ...moved], { env });
-    assert.deepEqual([refused.exit, refused.kind, codeOf(refused)], [1, 'ask', 'ROOT_NOT_FOUND']);
+    assert.deepEqual(
+      [refused.exitCode, refused.kind, codeOf(refused)],
+      [1, 'ask', 'ROOT_NOT_FOUND'],
+    );
   }
   const wins = await answer(['add', '--name', 'ada', '--home', data], {
     env: { HELLO_HOME: join(data, 'nope') },
   });
-  assert.equal(wins.exit, 0);
+  assert.equal(wins.exitCode, 0);
   assert.deepEqual(await readdir(join(data, 'friends')), ['ada.json']);
 });
 
@@ -240,7 +243,7 @@ test('the default directory may be missing: it counts as empty, and only a real 
   const listed = await answer(['add', '--name']);
   assert.deepEqual(listed.result, { option: 'name', taken: [] });
   const dry = await answer(['store', '--dry-run']);
-  assert.deepEqual([dry.exit, dry.applied], [0, false]);
+  assert.deepEqual([dry.exitCode, dry.applied], [0, false]);
   assert.deepEqual(dry.result, { file: 'friends/ada.json', bytes: 3, replaces: false, listed: 0 });
   const real = await answer(['store']);
   assert.deepEqual(
@@ -275,7 +278,7 @@ test('in the test kit a root at an absolute place of its own lies in the scratch
     roots: [placed],
     commands: { keep },
   });
-  assert.equal((await run(kit, ['keep'])).exit, 0);
+  assert.equal((await run(kit, ['keep'])).exitCode, 0);
   assert.equal(existsSync(place), false);
   // invoke runs no start check, so a root or tool of no name's form is refused where the directory is
   // made: in the scratch, `roots/<root>` and `~/.<tool>` would climb out of it
@@ -331,7 +334,7 @@ test('a name longer than 255 bytes is refused in the plan, and one of 255 bytes 
   const long = await answer(['save', '--file', `notes/${'a'.repeat(256)}`, '--dry-run'], { env });
   assert.deepEqual([long.kind, codeOf(long)], ['fix', 'INVALID_INPUT']);
   const fits = await answer(['save', '--file', `notes/${'a'.repeat(255)}`], { env });
-  assert.equal(fits.exit, 0);
+  assert.equal(fits.exitCode, 0);
   assert.deepEqual(await readdir(join(data, 'notes')), ['a'.repeat(255)]);
 });
 
@@ -411,7 +414,7 @@ test('a path that leaves its root by its form is PATH_OUTSIDE', async t => {
     assert.deepEqual([codeOf(refused), refused.issues?.[0]?.path], ['PATH_OUTSIDE', 'file']);
   }
   // a backslash is a sign of a name, as POSIX reads one
-  assert.equal((await answer(['save', '--file', 'a\\b.txt'], { env })).exit, 0);
+  assert.equal((await answer(['save', '--file', 'a\\b.txt'], { env })).exitCode, 0);
   assert.deepEqual(await readdir(data), ['a\\b.txt']);
 });
 
@@ -547,7 +550,7 @@ test('a link at the target is ALREADY_EXISTS at its field, and --replace replace
   assert.deepEqual([codeOf(refused), refused.issues?.[0]?.path], ['ALREADY_EXISTS', 'file']);
   assert.equal((await lstat(join(data, 'notes', 'a.txt'))).isSymbolicLink(), true);
   const saved = await answer(['save', '--file', 'notes/a.txt', '--replace'], { env });
-  assert.equal(saved.exit, 0);
+  assert.equal(saved.exitCode, 0);
   const shown = await answer(['show', '--file', 'notes/a.txt'], { env });
   assert.deepEqual(shown.result, { file: 'notes/a.txt', text: 'saved' });
   assert.deepEqual(await readdir(outside), ['kept']);
@@ -619,7 +622,7 @@ test('a marker root is the nearest directory up from the working directory, and 
   const found = { dir: 'pkg', found: ['pkg/b.go', 'pkg/sub/a.go'] };
   // as a program, outside the kit, the walk goes up from the working directory
   const ran = await program(MARKED, ['walk', '--dir', './pkg/'], { home: sub });
-  assert.deepEqual(answerIn(ran.out, z.unknown()).result, found);
+  assert.deepEqual(answerIn(ran.stdout, z.unknown()).result, found);
   const walked = await answer(['walk', '--dir', './pkg/'], { cwd: project });
   assert.deepEqual(walked.result, found);
   assert.equal(
@@ -657,7 +660,7 @@ test('id() takes letters, digits, - and _ only; multiline() takes line breaks', 
     '{"about":"a\\nb"}',
     '--dry-run',
   ]);
-  assert.equal(good.exit, 0);
+  assert.equal(good.exitCode, 0);
 });
 
 test('an id() field needs a source in values, however the field is written', async () => {
@@ -669,13 +672,13 @@ test('an id() field needs a source in values, however the field is written', asy
       commands: { show: read({ description: 'shows a friend', input, run: () => ({}) }) },
     });
   const bare = named(z.object({ name: id() }));
-  const ran = answerIn((await run(bare, ['show', '--name', 'ada'])).out, z.unknown());
+  const ran = answerIn((await run(bare, ['show', '--name', 'ada'])).stdout, z.unknown());
   assert.deepEqual(
     ran.issues?.map(i => [i.code, i.message]),
     [['DECLARATION', 'hello show has the id field name, and no source in values lists its values']],
   );
   const wrapped = named(z.object({ name: id().min(2).optional().describe('the friend') }));
-  assert.equal(codeOf(answerIn((await run(wrapped, ['show'])).out, z.unknown())), 'DECLARATION');
+  assert.equal(codeOf(answerIn((await run(wrapped, ['show'])).stdout, z.unknown())), 'DECLARATION');
   // an id inside a list, a union or a lazy schema is an id field too
   for (const field of [
     z.array(id()),
@@ -684,13 +687,13 @@ test('an id() field needs a source in values, however the field is written', asy
     z.array(z.lazy(() => id().optional())).default([]),
   ]) {
     const inner = named(z.object({ name: field }));
-    const declared = answerIn((await run(inner, ['show'])).out, z.unknown());
+    const declared = answerIn((await run(inner, ['show'])).stdout, z.unknown());
     assert.equal(codeOf(declared), 'DECLARATION');
   }
   const plain = named(z.object({ name: z.string() }));
-  assert.equal((await run(plain, ['show', '--name', 'ada'])).exit, 0);
+  assert.equal((await run(plain, ['show', '--name', 'ada'])).exitCode, 0);
   // add of the tool above gives its id() field the source fresh(), so hello starts
-  assert.equal((await answer(['add', '--name', 'ada', '--dry-run'])).exit, 0);
+  assert.equal((await answer(['add', '--name', 'ada', '--dry-run'])).exitCode, 0);
 });
 
 test('every command takes --home, and a field named like a root is a DECLARATION error', async () => {
@@ -712,7 +715,7 @@ test('every command takes --home, and a field named like a root is a DECLARATION
     roots: [work],
     commands: { clash },
   });
-  const ran = answerIn((await run(broken, ['clash', '--work', 'a'])).out, z.unknown());
+  const ran = answerIn((await run(broken, ['clash', '--work', 'a'])).stdout, z.unknown());
   assert.equal(codeOf(ran), 'DECLARATION');
 });
 
@@ -732,7 +735,7 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
   });
   const called = async (argv: string[], env: Record<string, string> = {}) => {
     const ran = await run(friendly, argv, { env });
-    return { exit: ran.exit, out: ran.out, ...answerIn(ran.out, z.unknown()) };
+    return { exitCode: ran.exitCode, stdout: ran.stdout, ...answerIn(ran.stdout, z.unknown()) };
   };
   const empty = await directory(t);
   const data = await directory(t);
@@ -741,7 +744,7 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
   // The answer of the tool alone depends on the directory; those of a group and of schema do not.
   const started = await called(['--home', data]);
   assert.deepEqual(
-    [started.exit, started.next?.map(step => step.command)],
+    [started.exitCode, started.next?.map(step => step.command)],
     [0, [`hello friends count --home ${data}`]],
   );
   const fresh = await called(['--home', empty]);
@@ -749,7 +752,7 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
   for (const argv of [['friends'], ['schema']]) {
     const there = await called(argv, { HELLO_HOME: data });
     const here = await called(argv, { HELLO_HOME: empty });
-    assert.equal(there.out, here.out);
+    assert.equal(there.stdout, here.stdout);
   }
   const unchanged = (place: string, value: string) => [
     'UNKNOWN_OPTION',
@@ -767,7 +770,7 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
     const refused = await called([...argv]);
     assert.deepEqual(
       [
-        refused.exit,
+        refused.exitCode,
         refused.issues?.map(issue => [issue.code, issue.path, issue.message, issue.command]),
       ],
       [1, [unchanged(place, data)]],
@@ -793,7 +796,7 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
   ];
   for (const [argv, codes] of cases) {
     const refused = await called(argv);
-    assert.deepEqual([refused.exit, refused.issues?.map(issue => issue.code)], [1, codes]);
+    assert.deepEqual([refused.exitCode, refused.issues?.map(issue => issue.code)], [1, codes]);
   }
 });
 
@@ -808,8 +811,8 @@ const lone = tool({
 
 const loneIssues = async (argv: string[], env: Record<string, string> = {}) => {
   const ran = await run(lone, argv, { env });
-  const answer = answerIn(ran.out, z.unknown());
-  return [ran.exit, answer.issues?.map(i => [i.code, i.path, i.message, i.command])];
+  const answer = answerIn(ran.stdout, z.unknown());
+  return [ran.exitCode, answer.issues?.map(i => [i.code, i.path, i.message, i.command])];
 };
 
 test('a step to the tool alone keeps the directory the call moved, by option or by variable', async t => {
@@ -1115,7 +1118,7 @@ async function cvData(t: TestContext) {
 
 const cvIssue = async (argv: string[], home: string) => {
   const ran = await run(cvs, argv, { env: { CVS_HOME: home } });
-  const [issue] = answerIn(ran.out, z.unknown()).issues ?? [];
+  const [issue] = answerIn(ran.stdout, z.unknown()).issues ?? [];
   return [issue?.code, issue?.path, issue?.message];
 };
 
@@ -1234,7 +1237,7 @@ test('an issue at a root stands at its name, its message ending with the directo
   const home = await directory(t);
   await writeFile(join(home, '.homed'), 'x');
   const ran = await program(HOMED, ['count'], { home });
-  const [issue] = answerIn(ran.out, z.unknown()).issues ?? [];
+  const [issue] = answerIn(ran.stdout, z.unknown()).issues ?? [];
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.message],
     [
@@ -1265,7 +1268,8 @@ test('root.file() and root.list() without at or as are a DECLARATION error at th
   });
   const env = { CVS_HOME: await directory(t) };
   const issueIn = async (command: string) => {
-    const [issue] = answerIn((await run(bare, [command], { env })).out, z.unknown()).issues ?? [];
+    const [issue] =
+      answerIn((await run(bare, [command], { env })).stdout, z.unknown()).issues ?? [];
     return [issue?.code, issue?.path, issue?.message];
   };
   assert.deepEqual(await issueIn('lone'), [
@@ -1289,7 +1293,10 @@ test('schema shows what each root holds and where it lies by default', async () 
     roots: [cvHome, notes, module, work],
     commands: { plain: read({ description: 'x', run: () => ({}) }) },
   });
-  const { result } = answerIn((await run(shown, ['schema'])).out, z.object({ roots: z.unknown() }));
+  const { result } = answerIn(
+    (await run(shown, ['schema'])).stdout,
+    z.object({ roots: z.unknown() }),
+  );
   assert.deepEqual(result?.roots, [
     {
       root: 'home',
@@ -1340,7 +1347,7 @@ test('a root the call cannot find stands at the root, without its directory, wha
   const data = await directory(t);
   const gone = ['ROOT_NOT_FOUND', 'module', `no directory from ${data} up holds go.mod`];
   const ran = async (argv: string[]) => {
-    const answer = answerIn((await run(cvs, argv, { cwd: data })).out, z.unknown());
+    const answer = answerIn((await run(cvs, argv, { cwd: data })).stdout, z.unknown());
     const [issue] = answer.issues ?? [];
     return [issue?.code, issue?.path, issue?.message, issue?.command];
   };
@@ -1360,7 +1367,7 @@ test('a root the call cannot find stands at the root, without its directory, wha
   const home = await directory(t);
   await writeFile(join(home, '.homed'), 'x');
   const shown = await program(HOMED, ['show', '--file', 'notes/a.md'], { home });
-  const [issue] = answerIn(shown.out, z.unknown()).issues ?? [];
+  const [issue] = answerIn(shown.stdout, z.unknown()).issues ?? [];
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.message],
     [

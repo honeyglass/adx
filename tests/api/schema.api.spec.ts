@@ -67,22 +67,22 @@ const hello = tool({
 });
 
 const answerOf = async (tool: typeof hello, ...argv: string[]) => {
-  const { exit, out } = await run(tool, argv);
-  return { exit, ...answerIn(out, z.unknown()) };
+  const { exitCode, stdout } = await run(tool, argv);
+  return { exitCode, ...answerIn(stdout, z.unknown()) };
 };
 
 const Overview = z.object({
   commands: z.array(z.object({ command: z.string(), description: z.string(), input: z.unknown() })),
   schemas: z.array(z.string()),
   stored: z.array(z.object({ name: z.string(), version: z.number() })),
-  kinds: z.record(z.string(), z.object({ exit: z.number(), description: z.string() })),
+  kinds: z.record(z.string(), z.object({ exitCode: z.number(), description: z.string() })),
   codes: z.array(z.object({ code: z.string(), kind: z.string(), hint: z.string() })),
 });
 
 test('schema alone names every command with its input, the schemas, the stored kinds with their format numbers, the kinds and the codes', async () => {
-  const { exit, out } = await run(hello, ['schema']);
-  const schema = answerIn(out, Overview).result;
-  assert.equal(exit, 0);
+  const { exitCode, stdout } = await run(hello, ['schema']);
+  const schema = answerIn(stdout, Overview).result;
+  assert.equal(exitCode, 0);
   assert.deepEqual(
     schema?.commands.map(c => c.command),
     ['hello greet', 'hello greet-all', 'hello profile set'],
@@ -104,11 +104,11 @@ test('schema alone names every command with its input, the schemas, the stored k
   assert.deepEqual(schema?.schemas, ['person', 'team', 'profile', 'cat']);
   assert.deepEqual(schema?.stored, [{ name: 'friend', version: 2 }]);
   assert.deepEqual(schema?.kinds.ask, {
-    exit: 1,
+    exitCode: 1,
     description: 'only the person can solve it: stop and ask',
   });
   assert.deepEqual(
-    Object.entries(schema?.kinds ?? {}).map(([kind, { exit }]) => [kind, exit]),
+    Object.entries(schema?.kinds ?? {}).map(([kind, { exitCode }]) => [kind, exitCode]),
     [
       ['fix', 1],
       ['ask', 1],
@@ -141,7 +141,7 @@ test('schema alone names the options adx gives each kind of command, and the lim
     options: z.array(z.object({ option: z.string(), type: z.string(), for: z.string() })),
     limits: z.array(z.object({ limit: z.string(), most: z.number(), unit: z.string() })),
   });
-  const schema = answerIn((await run(hello, ['schema'])).out, Shared).result;
+  const schema = answerIn((await run(hello, ['schema'])).stdout, Shared).result;
   assert.deepEqual(
     schema?.options.map(o => [o.option, o.type, o.for]),
     [
@@ -178,8 +178,8 @@ test("schema lists the tool's own codes after adx's, and one made the same way t
   code('TICKET_NOT_FOUND', 'fix', 'Use a key the list command answers');
   const show = read({ description: 'x', run: () => ({ ticket: noTicket.issue().code }) });
   const tracker = tool({ name: 'tracker', version: '0.1.0', description: 'x', commands: { show } });
-  const { out } = await run(tracker, ['schema']);
-  const names = (answerIn(out, Overview).result?.codes ?? []).map(c => c.code);
+  const { stdout } = await run(tracker, ['schema']);
+  const names = (answerIn(stdout, Overview).result?.codes ?? []).map(c => c.code);
   assert.deepEqual(
     [names.filter(name => name === 'TICKET_NOT_FOUND').length, names.at(-1)],
     [1, 'TICKET_NOT_FOUND'],
@@ -190,16 +190,16 @@ test("schema lists the tool's own codes after adx's, and one made the same way t
 // One registry per process, so the program runs alone: its codes would break every tool here.
 test('a code made twice with another kind or hint, named like one of adx, or without the form of a code, is a DECLARATION error', async t => {
   const home = await scratch(t);
-  const { exit, out } = await program(CODES, ['schema'], { home });
+  const { exitCode, stdout } = await program(CODES, ['schema'], { home });
   assert.deepEqual(
-    [exit, answerIn(out, z.unknown()).issues?.map(i => i.code)],
+    [exitCode, answerIn(stdout, z.unknown()).issues?.map(i => i.code)],
     [2, ['DECLARATION', 'DECLARATION', 'DECLARATION', 'DECLARATION']],
   );
 });
 
 test('schema of a command shows its input as JSON Schema, what it takes and its example', async () => {
-  const { exit, result } = await answerOf(hello, 'schema', 'greet');
-  assert.equal(exit, 0);
+  const { exitCode, result } = await answerOf(hello, 'schema', 'greet');
+  assert.equal(exitCode, 0);
   const Shown = z.object({
     command: z.string(),
     input: z.object({ required: z.array(z.string()) }),
@@ -253,7 +253,7 @@ test('schema of a command names the global fields it takes', async () => {
 
 test('schema of a registered schema prints it as JSON Schema; it wins over a group of its word', async () => {
   const person = await answerOf(hello, 'schema', 'person');
-  assert.equal(person.exit, 0);
+  assert.equal(person.exitCode, 0);
   assert.deepEqual(person.result, {
     schema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -286,13 +286,13 @@ test('schema refuses a name it does not know, and any option', async () => {
   ]) {
     const unknown = await answerOf(hello, ...argv);
     assert.deepEqual(
-      [unknown.exit, unknown.issues?.map(i => [i.code, i.command])],
+      [unknown.exitCode, unknown.issues?.map(i => [i.code, i.command])],
       [1, [['UNKNOWN_COMMAND', 'hello schema']]],
     );
   }
   const option = await answerOf(hello, 'schema', 'greet', '--json', '{}');
   assert.deepEqual(
-    [option.exit, option.issues?.map(i => [i.code, i.path, i.command])],
+    [option.exitCode, option.issues?.map(i => [i.code, i.path, i.command])],
     [1, [['UNKNOWN_OPTION', 'json', 'hello schema']]],
   );
 });
@@ -314,7 +314,7 @@ test('an INVALID_INPUT issue names the innermost schema its part lies in, else t
   for (const [json, path, command] of cases) {
     const refused = await answerOf(hello, 'greet-all', '--json', json ?? '');
     assert.deepEqual(
-      [json, refused.exit, refused.issues?.map(i => [i.code, i.path, i.command])],
+      [json, refused.exitCode, refused.issues?.map(i => [i.code, i.path, i.command])],
       [json, 1, [['INVALID_INPUT', path, command]]],
     );
   }
@@ -330,7 +330,7 @@ test('an unknown key is refused at any depth, at its path; a record and a loose 
   for (const [json, path, command] of cases) {
     const refused = await answerOf(hello, 'greet-all', '--json', json ?? '');
     assert.deepEqual(
-      [json, refused.exit, refused.issues?.map(i => [i.code, i.path, i.command])],
+      [json, refused.exitCode, refused.issues?.map(i => [i.code, i.path, i.command])],
       [json, 1, [['INVALID_INPUT', path, command]]],
     );
   }
@@ -343,7 +343,7 @@ test('a name of schemas that is no word, or the word of a command, is a DECLARAT
   for (const schemas of cases) {
     const broken = tool({ ...spec(), schemas });
     const answer = await answerOf(broken, 'greet', '--name', 'Ada');
-    assert.deepEqual([answer.exit, answer.issues?.map(i => i.code)], [2, ['DECLARATION']]);
+    assert.deepEqual([answer.exitCode, answer.issues?.map(i => i.code)], [2, ['DECLARATION']]);
   }
 });
 
@@ -356,14 +356,14 @@ test('a command or a group named schema at the top is a DECLARATION error, schem
   ];
   for (const commands of hidden) {
     const answer = await answerOf(tool({ ...spec(), commands }), 'greet', '--name', 'Ada');
-    assert.deepEqual([answer.exit, answer.issues?.map(i => i.code)], [2, ['DECLARATION']]);
+    assert.deepEqual([answer.exitCode, answer.issues?.map(i => i.code)], [2, ['DECLARATION']]);
     assert.match(answer.issues?.[0]?.message ?? '', /schema hides it/);
   }
   const near = tool({ ...spec(), commands: { greet: greet(), schemas: greet() } });
-  assert.equal((await answerOf(near, 'schemas', '--name', 'Ada')).exit, 0);
+  assert.equal((await answerOf(near, 'schemas', '--name', 'Ada')).exitCode, 0);
   // adx's own schema takes only the first word, so a nested schema stays reachable
   const nested = tool({ ...spec(), commands: { greet: greet(), profile: { schema: greet() } } });
-  assert.equal((await answerOf(nested, 'profile', 'schema', '--name', 'Ada')).exit, 0);
+  assert.equal((await answerOf(nested, 'profile', 'schema', '--name', 'Ada')).exitCode, 0);
 });
 
 test('a tool code at a part keeps its own command, not the schema it lies in', async () => {

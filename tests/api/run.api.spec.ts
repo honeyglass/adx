@@ -61,57 +61,63 @@ const hello = tool({
 test('a call through a pipe answers one JSON document and exit code 0', async () => {
   const ran = await run(hello, ['greet', '--name', 'Ada']);
   assert.deepEqual(ran, {
-    exit: 0,
-    out: '{"ok":true,"result":{"greeting":"Hello, Ada!"}}\n',
-    err: '',
+    exitCode: 0,
+    stdout: '{"ok":true,"result":{"greeting":"Hello, Ada!"}}\n',
+    stderr: '',
   });
 });
 
 test('a call at a terminal answers text, one field on a line', async () => {
-  const { exit, out } = await run(hello, ['greet', '--name', 'Ada'], { tty: true });
-  assert.equal(exit, 0);
-  assert.equal(out, 'greeting  Hello, Ada!\n');
+  const { exitCode, stdout } = await run(hello, ['greet', '--name', 'Ada'], { tty: true });
+  assert.equal(exitCode, 0);
+  assert.equal(stdout, 'greeting  Hello, Ada!\n');
 });
 
 test('a result without fields prints as its JSON at a terminal, and no result prints nothing', async () => {
-  assert.equal((await run(hello, ['empty'], { tty: true })).out, '{}\n');
-  assert.equal((await run(hello, ['nothing'], { tty: true })).out, '');
-  assert.equal((await run(hello, ['nothing'])).out, '{"ok":true}\n');
+  assert.equal((await run(hello, ['empty'], { tty: true })).stdout, '{}\n');
+  assert.equal((await run(hello, ['nothing'], { tty: true })).stdout, '');
+  assert.equal((await run(hello, ['nothing'])).stdout, '{"ok":true}\n');
 });
 
 test('the text form escapes control characters, the JSON keeps them', async () => {
   const argv = ['controlled'];
-  const { out } = await run(hello, argv, { tty: true });
-  assert.equal(out, 'greeting  Hello, Ada\\u{1b}[2J\\u{7}\\u{9b}!\n');
-  const piped = answerIn((await run(hello, argv)).out, z.object({ greeting: z.string() }));
+  const { stdout } = await run(hello, argv, { tty: true });
+  assert.equal(stdout, 'greeting  Hello, Ada\\u{1b}[2J\\u{7}\\u{9b}!\n');
+  const piped = answerIn((await run(hello, argv)).stdout, z.object({ greeting: z.string() }));
   assert.equal(piped.result?.greeting, 'Hello, Ada\u001b[2J\u0007\u009b!');
 });
 
 test('a bug in a handler is UNKNOWN_ERROR of kind bug with exit code 2, named on stderr', async () => {
-  const { exit, out, err } = await run(hello, ['crash']);
-  const answer = answerIn(out, z.unknown());
-  assert.equal(exit, 2);
+  const { exitCode, stdout, stderr } = await run(hello, ['crash']);
+  const answer = answerIn(stdout, z.unknown());
+  assert.equal(exitCode, 2);
   assert.equal(answer.ok, false);
   assert.equal(answer.kind, 'bug');
   assert.deepEqual(
     answer.issues?.map(i => i.code),
     ['UNKNOWN_ERROR'],
   );
-  assert.match(err, /TypeError: boom/);
+  assert.match(stderr, /TypeError: boom/);
 });
 
 test('a refusal a handler throws or returns is answered by its kind', async () => {
   const cases = [
-    { command: 'busy', exit: 1, kind: 'retry' },
-    { command: 'returned', exit: 1, kind: 'retry' },
-    { command: 'broken', exit: 2, kind: 'bug' },
-    { command: 'shut', exit: 1, kind: 'ask' },
+    { command: 'busy', exitCode: 1, kind: 'retry' },
+    { command: 'returned', exitCode: 1, kind: 'retry' },
+    { command: 'broken', exitCode: 2, kind: 'bug' },
+    { command: 'shut', exitCode: 1, kind: 'ask' },
   ];
   for (const expected of cases) {
-    const { exit, out } = await run(hello, [expected.command]);
-    const answer = answerIn(out, z.unknown());
+    const { exitCode, stdout } = await run(hello, [expected.command]);
+    const answer = answerIn(stdout, z.unknown());
     assert.deepEqual(
-      { command: expected.command, exit, kind: answer.kind, state: answer.state, ok: answer.ok },
+      {
+        command: expected.command,
+        exitCode,
+        kind: answer.kind,
+        state: answer.state,
+        ok: answer.ok,
+      },
       { ...expected, state: 'Nothing was greeted.', ok: false },
     );
   }
@@ -119,13 +125,13 @@ test('a refusal a handler throws or returns is answered by its kind', async () =
 
 test('a refusal without a state says what it left is not known, in JSON and as text', async () => {
   const state = 'The call stopped at an error; what it changed before is not known.';
-  assert.equal(answerIn((await run(hello, ['unsaid'])).out, z.unknown()).state, state);
-  const { out } = await run(hello, ['unsaid'], { tty: true });
-  assert.equal(out.split('\n')[0], `refused (bug): ${state}`);
+  assert.equal(answerIn((await run(hello, ['unsaid'])).stdout, z.unknown()).state, state);
+  const { stdout } = await run(hello, ['unsaid'], { tty: true });
+  assert.equal(stdout.split('\n')[0], `refused (bug): ${state}`);
 });
 
 test('an issue below a field answers its path with dots and the command it was given', async () => {
-  const answer = answerIn((await run(hello, ['part'])).out, z.unknown());
+  const answer = answerIn((await run(hello, ['part'])).stdout, z.unknown());
   assert.deepEqual(answer.issues, [
     {
       code: 'NO_FORMAL_GREETING',
@@ -135,9 +141,9 @@ test('an issue below a field answers its path with dots and the command it was g
       command: 'hello schema greet',
     },
   ]);
-  const { out } = await run(hello, ['part'], { tty: true });
+  const { stdout } = await run(hello, ['part'], { tty: true });
   assert.equal(
-    out,
+    stdout,
     [
       'refused (fix): Nothing was greeted.',
       '',
@@ -150,18 +156,18 @@ test('an issue below a field answers its path with dots and the command it was g
   );
 });
 
-test('what a handler writes with console stands before the answer in out and err', async () => {
-  const { exit, out, err } = await run(hello, ['noisy']);
+test('what a handler writes with console stands before the answer in stdout and stderr', async () => {
+  const { exitCode, stdout, stderr } = await run(hello, ['noisy']);
   assert.deepEqual(
-    { exit, out, err },
-    { exit: 0, out: 'debug\n{"ok":true,"result":{"done":true}}\n', err: 'working\n' },
+    { exitCode, stdout, stderr },
+    { exitCode: 0, stdout: 'debug\n{"ok":true,"result":{"done":true}}\n', stderr: 'working\n' },
   );
 });
 
 test('an unknown command is refused with exit code 1', async () => {
-  const { exit, out } = await run(hello, ['grete']);
-  const answer = answerIn(out, z.unknown());
-  assert.equal(exit, 1);
+  const { exitCode, stdout } = await run(hello, ['grete']);
+  const answer = answerIn(stdout, z.unknown());
+  assert.equal(exitCode, 1);
   assert.equal(answer.kind, 'fix');
   assert.deepEqual(
     answer.issues?.map(i => i.code),
@@ -170,9 +176,9 @@ test('an unknown command is refused with exit code 1', async () => {
 });
 
 test('an input that fails the schema is refused before the handler runs', async () => {
-  const { exit, out } = await run(hello, ['greet']);
-  const answer = answerIn(out, z.unknown());
-  assert.equal(exit, 1);
+  const { exitCode, stdout } = await run(hello, ['greet']);
+  const answer = answerIn(stdout, z.unknown());
+  assert.equal(exitCode, 1);
   assert.deepEqual(
     answer.issues?.map(i => [i.code, i.path]),
     [['INVALID_INPUT', 'name']],

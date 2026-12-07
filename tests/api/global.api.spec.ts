@@ -46,7 +46,8 @@ const tracker = tool({
   commands: { labels, whoami, projects, ticket: { create } },
 });
 
-const answerOf = async (...argv: string[]) => answerIn((await run(tracker, argv)).out, z.unknown());
+const answerOf = async (...argv: string[]) =>
+  answerIn((await run(tracker, argv)).stdout, z.unknown());
 
 test('every kind of command takes the global fields beside its own', async () => {
   const labelled = await answerOf('labels', '--project', 'web', '--team', 'core');
@@ -100,9 +101,9 @@ test('a field of a command that the global input also has is a DECLARATION error
       }),
     },
   });
-  const { exit, out } = await run(twice, ['show', '--project', 'web']);
+  const { exitCode, stdout } = await run(twice, ['show', '--project', 'web']);
   assert.deepEqual(
-    [exit, answerIn(out, z.unknown()).issues?.map(i => i.code)],
+    [exitCode, answerIn(stdout, z.unknown()).issues?.map(i => i.code)],
     [2, ['DECLARATION']],
   );
 });

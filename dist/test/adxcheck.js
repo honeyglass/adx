@@ -20,7 +20,7 @@
  * @example const ran = await adxcheck(['report', '--', 'node', 'bin/tracker.ts'], false);
  */
 import { $try } from '@honeyglass/utils/ts';
-import { answerOfError, answerOfRefused, code, exitOf, fileNotFound, invalidInput, missingValue, notADirectory, NOTHING_CHANGED, refusedWith, repeatedOption, unexpectedArgument, unknownCommand, unknownOption, withHint, } from "../core/index.js";
+import { answerOfError, answerOfRefused, code, exitCodeOf, fileNotFound, invalidInput, missingValue, notADirectory, NOTHING_CHANGED, refusedWith, repeatedOption, unexpectedArgument, unknownCommand, unknownOption, withHint, } from "../core/index.js";
 import { disk } from "../node/index.js";
 import { lineOf } from "../steps/index.js";
 import { textOf } from "../tool/index.js";
@@ -67,7 +67,7 @@ export async function adxcheck(args, tty) {
     const { data, error } = await $try(() => linesOf(asked));
     if (error !== null) {
         const { answer, err } = answerOfError(error);
-        return { ...written(answer, text), err };
+        return { ...written(answer, text), stderr: err };
     }
     const broken = data.filter(line => line.status === 'failed');
     if (asked.mode === 'run' && broken.length > 0) {
@@ -80,7 +80,7 @@ export async function adxcheck(args, tty) {
         ...(reason === undefined ? {} : { reason }),
     }));
     if (text)
-        return { exit: 0, out: reportOf(data), err: '' };
+        return { exitCode: 0, stdout: reportOf(data), stderr: '' };
     return written({ ok: true, result: { rules } }, false);
 }
 // Every mistake of the call comes back in one answer, as adx answers its own.
@@ -228,13 +228,13 @@ const formOf = (form, tty) => (form === undefined ? tty : form === 'text');
 function refusal(issues, text) {
     const [first, ...rest] = issues;
     if (first === undefined)
-        return { exit: 0, out: '', err: '' };
+        return { exitCode: 0, stdout: '', stderr: '' };
     const { answer } = answerOfRefused(refusedWith([first, ...rest], NOTHING_CHANGED));
     return written(answer, text);
 }
 // Text at a terminal, else one JSON document, as a tool of adx answers.
 const written = (answer, text) => ({
-    exit: exitOf(answer),
-    out: text ? textOf(answer) : `${JSON.stringify(answer)}\n`,
-    err: '',
+    exitCode: exitCodeOf(answer),
+    stdout: text ? textOf(answer) : `${JSON.stringify(answer)}\n`,
+    stderr: '',
 });

@@ -458,7 +458,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 - `mock(soffice, { 'cv.pdf': PDF })`: a program for the test, as the files it leaves. adx plays the program: directory, `put`, the files in place of the start, `take` back. A file a mock leaves is a place like a key of `put`. `exit(1, 'text')` (a code from 0 to 255), `'missing'`, `'timeout'`: the three ways a run fails. Under the kit only a mock runs; a program without one is a `DECLARATION` bug and "not probed". A mock reaches a tool run as a program too.
 - `samples`: `env`, `mocks`, `seed`, `skillFile`. What only you know. `seed: { home: 'tests/seed/home' }`: one directory per root, by its name; a root without one starts empty, another name is refused at the start, and in the samples of a tool does not compile.
 - `tickets.invoke(input, options)`: one command without argv, with typed input. Options: the samples, `dryRun`, `replace`.
-- `run(tool, argv, options)`: one whole call in the process of the test. Answers `{ exit, out, err }`. Options: the samples, `cwd`, `stdin` (a text or `null`), `tty` (text with `true`, JSON with `false`), `programs` (the declared programs that really run).
+- `run(tool, argv, options)`: one whole call in the process of the test. Answers `{ exitCode, stdout, stderr }`. Options: the samples, `cwd`, `stdin` (a text or `null`), `tty` (text with `true`, JSON with `false`), `programs` (the declared programs that really run).
 - The test kit splits every named command (in `next` or in an issue) with `unbash` and checks that adx knows it.
 - If the tool names a `skill`, the test names the repository's `SKILL.md` in `samples.skillFile`. The test kit copies it into a scratch home at `.claude/skills/<name>/SKILL.md`, finds it there by its name, and checks that it exists and has a frontmatter with `name` and `description`. It reads nothing more. Without `skillFile` the check fails.
 - An effect that lists `--replace` and never stages a `files.write` fails: add `replace: false`.
@@ -470,9 +470,12 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 ```ts
 test('a person at a terminal reads text', async () => {
-  const { exit, out } = await run(hello, ['greet', '--name', 'Ada'], { ...samples, tty: true });
-  assert.equal(exit, 0);
-  assert.equal(out, 'Hello, Ada!\n');
+  const { exitCode, stdout } = await run(hello, ['greet', '--name', 'Ada'], {
+    ...samples,
+    tty: true,
+  });
+  assert.equal(exitCode, 0);
+  assert.equal(stdout, 'Hello, Ada!\n');
 });
 ```
 
@@ -492,7 +495,7 @@ The schema:
 $ hello schema greet | jq -c '.result.input.required'
 ["name"]
 $ hello schema | jq -c '.result.kinds.ask'
-{"exit":1,"description":"only the person can solve it: stop and ask"}
+{"exitCode":1,"description":"only the person can solve it: stop and ask"}
 ```
 
 An option without a value lists its values:

@@ -240,8 +240,8 @@ const strict = tool({
 });
 
 const answerOf = async (made: typeof hello, ...argv: string[]) => {
-  const { exit, out } = await run(made, argv);
-  return { exit, ...answerIn(out, z.unknown()) };
+  const { exitCode, stdout } = await run(made, argv);
+  return { exitCode, ...answerIn(stdout, z.unknown()) };
 };
 
 const issuesOf = async (made: typeof hello, ...argv: string[]) => {
@@ -250,18 +250,18 @@ const issuesOf = async (made: typeof hello, ...argv: string[]) => {
 };
 
 test('an option without its value lists the values of its source, as JSON and as text', async () => {
-  const { exit, ok, result, next } = await answerOf(hello, 'greet', '--lang');
+  const { exitCode, ok, result, next } = await answerOf(hello, 'greet', '--lang');
   assert.deepEqual(
-    { exit, ok, result, next },
+    { exitCode, ok, result, next },
     {
-      exit: 0,
+      exitCode: 0,
       ok: true,
       result: { option: 'lang', values: LANGS },
       next: undefined,
     },
   );
-  const { out } = await run(hello, ['greet', '--name', 'Ada', '--lang'], { tty: true });
-  assert.equal(out, 'option  lang\nvalues  en, de\n');
+  const { stdout } = await run(hello, ['greet', '--name', 'Ada', '--lang'], { tty: true });
+  assert.equal(stdout, 'option  lang\nvalues  en, de\n');
   const town = await answerOf(hello, 'greet', '--home-town');
   assert.deepEqual(town.result, { option: 'home-town', values: [{ value: 'Rome' }] });
 });
@@ -273,7 +273,7 @@ test('an enum is a fixed list: alone it lists its values, and a value outside is
     values: [{ value: 'casual' }, { value: 'formal' }, { value: 'loud' }, { value: 'quiet' }],
   });
   const outside = await answerOf(hello, 'greet', '--name', 'Ada', '--style', 'shy');
-  assert.equal(outside.exit, 1);
+  assert.equal(outside.exitCode, 1);
   assert.deepEqual(
     outside.issues?.map(i => [i.code, i.path, i.command]),
     [['NOT_IN_LIST', 'style', 'hello greet --name Ada --style']],
@@ -282,7 +282,7 @@ test('an enum is a fixed list: alone it lists its values, and a value outside is
 
 test('a value outside the list of its source is refused with the call that lists the values', async () => {
   const outside = await answerOf(hello, 'greet', '--name', 'Ada', '--lang', 'xx');
-  assert.deepEqual([outside.exit, outside.kind, outside.next], [1, 'fix', undefined]);
+  assert.deepEqual([outside.exitCode, outside.kind, outside.next], [1, 'fix', undefined]);
   assert.deepEqual(
     outside.issues?.map(i => [i.code, i.path, i.command]),
     [['NOT_IN_LIST', 'lang', 'hello greet --name Ada --lang']],
@@ -366,15 +366,18 @@ test('an issue below a field with a source names no call that lists the field, a
 test('fresh lists the names already taken, and refuses none of them', async () => {
   const listed = await answerOf(hello, 'friends', 'add', '--name');
   assert.deepEqual(listed.result, { option: 'name', taken: ['ada', 'bob'] });
-  const { out } = await run(hello, ['friends', 'add', '--name'], { tty: true });
-  assert.equal(out, 'option  name\ntaken   ada, bob\n');
+  const { stdout } = await run(hello, ['friends', 'add', '--name'], { tty: true });
+  assert.equal(stdout, 'option  name\ntaken   ada, bob\n');
   const taken = await answerOf(hello, 'friends', 'add', '--name', 'ada', '--lang', 'de');
-  assert.deepEqual([taken.exit, taken.result], [0, { name: 'ada', lang: 'de' }]);
+  assert.deepEqual([taken.exitCode, taken.result], [0, { name: 'ada', lang: 'de' }]);
 });
 
 test('a source that needs another field refuses with MISSING_VALUE at it, before and after the schema', async () => {
   const answer = await answerOf(hello, 'visit', '--city');
-  assert.deepEqual([answer.exit, answer.kind, answer.state], [1, 'fix', 'Nothing was changed.']);
+  assert.deepEqual(
+    [answer.exitCode, answer.kind, answer.state],
+    [1, 'fix', 'Nothing was changed.'],
+  );
   assert.deepEqual(
     answer.issues?.map(i => [i.code, i.path, i.command]),
     [['MISSING_VALUE', 'region', undefined]],
@@ -425,7 +428,7 @@ test('a key of a list names the list without a value, is not checked against it,
     ['MISSING_VALUE', 'id', 'tracker tickets --project web --state open'],
   ]);
   const shown = await answerOf(tracker, 'show', '--project', 'web', '--id', 'CW-9');
-  assert.deepEqual([shown.exit, shown.result], [0, { id: 'CW-9' }]);
+  assert.deepEqual([shown.exitCode, shown.result], [0, { id: 'CW-9' }]);
   assert.deepEqual(await issuesOf(tracker, 'show', '--project', 'web', '--id', 'CW-0'), [
     ['TICKET_NOT_FOUND', 'id', 'tracker tickets --project web'],
   ]);
@@ -453,7 +456,7 @@ test('a keyOf or detailOf of a list the tool does not list is a DECLARATION erro
     for (const argv of [['one', '--code', 'a'], ['one', '--code'], []]) {
       const answer = await answerOf(made, ...argv);
       assert.deepEqual(
-        [argv, answer.exit, answer.issues?.map(i => i.message)],
+        [argv, answer.exitCode, answer.issues?.map(i => i.message)],
         [
           argv,
           2,
@@ -479,12 +482,12 @@ test('carry takes a value only when it stands in the list, is no taken name, and
 test('a source that refuses while a refusal carries its field leaves the value out, and the refusal stands', async () => {
   const answer = await answerOf(strict, 'refused', '--a', 'x');
   assert.deepEqual(
-    [answer.exit, answer.kind, answer.issues?.map(i => [i.code, i.command])],
+    [answer.exitCode, answer.kind, answer.issues?.map(i => [i.code, i.command])],
     [1, 'fix', [['BOOM', 'strict flaky']]],
   );
   // an error that is no refusal is a bug of the source, and flies on
   const bug = await answerOf(strict, 'refused', '--a', 'x', '--b', 'raw');
-  assert.deepEqual([bug.exit, bug.issues?.[0]?.code], [2, 'UNKNOWN_ERROR']);
+  assert.deepEqual([bug.exitCode, bug.issues?.[0]?.code], [2, 'UNKNOWN_ERROR']);
 });
 
 // A cookbook tool: the menu brunch belongs to the book baking, so the recipes of grill with brunch
@@ -656,7 +659,7 @@ test('a listing counts against a carried value only when it takes the call witho
 test('a source refuses the call with refuse, of the kind of its first issue, alone and when it checks a value', async () => {
   const answered = async (...argv: string[]) => {
     const answer = await answerOf(bookTool, ...argv);
-    return [answer.exit, answer.kind, answer.issues?.map(i => [i.code, i.path, i.command])];
+    return [answer.exitCode, answer.kind, answer.issues?.map(i => [i.code, i.path, i.command])];
   };
   const grill = ['show', '--book', 'grill', '--menu', 'brunch', '--recipe'];
   assert.deepEqual(await answered(...grill), [
@@ -686,7 +689,7 @@ test('a source refuses the call with refuse, of the kind of its first issue, alo
 test('a thrown refusal of a source answers as a returned one, of the kind its author wrote', async () => {
   const answered = async (...argv: string[]) => {
     const answer = await answerOf(bookTool, ...argv);
-    return [answer.exit, answer.kind, answer.issues?.map(i => [i.code, i.path, i.command])];
+    return [answer.exitCode, answer.kind, answer.issues?.map(i => [i.code, i.path, i.command])];
   };
   assert.deepEqual(await answered('show', '--book', 'thrown', '--recipe'), [
     1,
@@ -735,7 +738,7 @@ test('a source that answers neither a list nor needs() is a DECLARATION bug', as
   ]) {
     const answer = await answerOf(strict, ...argv);
     assert.deepEqual(
-      [argv, answer.exit, answer.kind, answer.issues?.map(i => i.code)],
+      [argv, answer.exitCode, answer.kind, answer.issues?.map(i => i.code)],
       [argv, 2, 'bug', ['DECLARATION']],
     );
   }
@@ -748,15 +751,15 @@ test('a needs() that names a field the source got is a DECLARATION bug', async (
   ]) {
     const answer = await answerOf(strict, ...argv);
     assert.deepEqual(
-      [argv, answer.exit, answer.kind, answer.issues?.map(i => i.code)],
+      [argv, answer.exitCode, answer.kind, answer.issues?.map(i => i.code)],
       [argv, 2, 'bug', ['DECLARATION']],
     );
   }
 });
 
 test('a listed value at a terminal keeps to its line: line breaks and control characters are escaped', async () => {
-  const { out } = await run(strict, ['mark', '--mark'], { tty: true });
-  assert.equal(out, 'option  mark\nvalues  a\\u{1b}[31m\\u{a}b\n');
+  const { stdout } = await run(strict, ['mark', '--mark'], { tty: true });
+  assert.equal(stdout, 'option  mark\nvalues  a\\u{1b}[31m\\u{a}b\n');
 });
 
 test('an option alone lists its values only as the one thing the call asks', async () => {

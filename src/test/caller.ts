@@ -34,9 +34,9 @@ import type { Checked, Samples } from './run.ts';
 export type Asked = { argv: readonly string[]; stdin?: string; command?: string };
 
 export type Called = Asked & {
-  exit: number | null;
-  out: string;
-  err: string;
+  exitCode: number | null;
+  stdout: string;
+  stderr: string;
   /** Each path of the scratch directory the call made, changed or removed. */
   changed: string[];
   /** Each request a mock answered, such as `POST /tickets`. */
@@ -127,9 +127,9 @@ function sessionIn(shell: Shell, around: Surroundings, heardOf: Heard): Session 
       const ran = await captured(() => call(shell, { ...around, tokens, tty: false, stdin }));
       return {
         ...asked,
-        exit: ran.data.exit,
-        out: `${ran.out}${ran.data.out}`,
-        err: `${ran.err}${ran.data.err}`,
+        exitCode: ran.data.exitCode,
+        stdout: `${ran.out}${ran.data.stdout}`,
+        stderr: `${ran.err}${ran.data.stderr}`,
         changed: [
           ...changedIn(before, snapshot(directory)),
           ...changedIn(outside, testDirectory()).map(

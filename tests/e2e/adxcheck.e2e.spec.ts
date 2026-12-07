@@ -53,11 +53,11 @@ function started(t: TestContext, args: readonly string[], tmp = directory(t, 'tm
 async function adxcheck(t: TestContext, ...args: string[]) {
   const { home, ended } = started(t, args);
   const before = listing(home);
-  const [out, err, [exit, signal]] = await ended;
+  const [stdout, stderr, [exitCode, signal]] = await ended;
   assert.equal(signal, null, `adxcheck ${args.join(' ')} ran past ${TIMEOUT_MS} ms`);
   // adxcheck never touches the home it runs with
   assert.deepEqual(listing(home), before);
-  return { exit, out, err };
+  return { exitCode, stdout, stderr };
 }
 
 /** Every path below the directory with its bytes. */
@@ -81,10 +81,18 @@ test('report prints one line per rule of the tracker, and no request reaches a l
     response.end('{}');
   });
   const env = ['--env', 'TRACKER_TOKEN=test-token', '--env', `TRACKER_URL=${url}`];
-  const { exit, out } = await adxcheck(t, 'report', '--output', 'text', ...env, '--', ...TRACKER);
-  assert.deepEqual([exit, requests], [0, 0]);
+  const { exitCode, stdout } = await adxcheck(
+    t,
+    'report',
+    '--output',
+    'text',
+    ...env,
+    '--',
+    ...TRACKER,
+  );
+  assert.deepEqual([exitCode, requests], [0, 0]);
   assert.equal(
-    out,
+    stdout,
     [
       'Raw JSON input           not probed   7 calls reached "tracker", which no mock stands for',
       'Schema at run time       met',
@@ -108,25 +116,25 @@ test('report prints one line per rule of the tracker, and no request reaches a l
 });
 
 test('report answers JSON when piped, one entry per rule', async t => {
-  const { exit, out } = await adxcheck(
+  const { exitCode, stdout } = await adxcheck(
     t,
     'report',
     '--',
     'node',
     'tests/fixtures/hello.program.ts',
   );
-  const { ok, result } = answerIn(out, Rules);
+  const { ok, result } = answerIn(stdout, Rules);
   assert.deepEqual(
-    [exit, ok, result?.rules.length, result?.rules[1]],
+    [exitCode, ok, result?.rules.length, result?.rules[1]],
     [0, true, 16, { rule: 'Schema at run time', status: 'met' }],
   );
 });
 
 test('run refuses one issue per broken rule, with the call in its message, and reruns itself', async t => {
   const leaky = ['node', 'tests/fixtures/leaky.program.ts'];
-  const { exit, out } = await adxcheck(t, 'run', '--', ...leaky);
-  const answer = answerIn(out, z.unknown());
-  assert.equal(exit, 1);
+  const { exitCode, stdout } = await adxcheck(t, 'run', '--', ...leaky);
+  const answer = answerIn(stdout, z.unknown());
+  assert.equal(exitCode, 1);
   assert.deepEqual(
     [answer.kind, answer.issues?.map(i => [i.code, i.command])],
     ['fix', [['RULE_NOT_MET', 'adxcheck run -- node tests/fixtures/leaky.program.ts']]],
@@ -136,8 +144,14 @@ test('run refuses one issue per broken rule, with the call in its message, and r
 });
 
 test('run exits 0 when every probed rule is met', async t => {
-  const { exit, out } = await adxcheck(t, 'run', '--', 'node', 'tests/fixtures/hello.program.ts');
-  assert.deepEqual([exit, answerIn(out, Rules).ok], [0, true]);
+  const { exitCode, stdout } = await adxcheck(
+    t,
+    'run',
+    '--',
+    'node',
+    'tests/fixtures/hello.program.ts',
+  );
+  assert.deepEqual([exitCode, answerIn(stdout, Rules).ok], [0, true]);
 });
 
 // a file the tool ships that is missing is a bug of its install, in the program and under adxcheck,
@@ -153,8 +167,8 @@ test('a missing file the tool ships answers kind bug, and adxcheck finds the bro
     [ran.status, answer.kind, answer.issues?.map(issue => [issue.code, issue.path])],
     [2, 'bug', [['FILE_NOT_FOUND', 'assets']]],
   );
-  const { out } = await adxcheck(t, 'report', '--', ...shipless);
-  const rules = answerIn(out, Rules).result?.rules ?? [];
+  const { stdout } = await adxcheck(t, 'report', '--', ...shipless);
+  const rules = answerIn(stdout, Rules).result?.rules ?? [];
   const raw = rules.find(rule => rule.rule === 'Raw JSON input');
   assert.equal(raw?.status, 'failed');
 });
@@ -163,7 +177,7 @@ test('a missing file the tool ships answers kind bug, and adxcheck finds the bro
 // in the working directory the kit makes
 test('run exits 0 for a relative example of a root on cwd, with its seed', async t => {
   const taking = ['node', 'tests/fixtures/taking.program.ts'];
-  const { exit, out } = await adxcheck(
+  const { exitCode, stdout } = await adxcheck(
     t,
     'run',
     '--seed',
@@ -171,14 +185,14 @@ test('run exits 0 for a relative example of a root on cwd, with its seed', async
     '--',
     ...taking,
   );
-  assert.deepEqual([exit, answerIn(out, Rules).ok], [0, true]);
+  assert.deepEqual([exitCode, answerIn(stdout, Rules).ok], [0, true]);
 });
 
 test('the skill is checked with --skill-file only, never from the home', async t => {
   const skilled = ['--', 'node', 'tests/fixtures/skilled.program.ts'];
   const lineOf = async (...file: string[]) => {
-    const { out } = await adxcheck(t, 'report', '--output', 'text', ...file, ...skilled);
-    return out.split('\n').find(line => line.startsWith('Agent skill'));
+    const { stdout } = await adxcheck(t, 'report', '--output', 'text', ...file, ...skilled);
+    return stdout.split('\n').find(line => line.startsWith('Agent skill'));
   };
   assert.deepEqual(
     [
@@ -196,14 +210,14 @@ test('the skill is checked with --skill-file only, never from the home', async t
 
 test('adxcheck alone and --help answer what it takes, as a tool alone does', async t => {
   for (const args of [[], ['--help']]) {
-    const { exit, out } = await adxcheck(t, ...args);
+    const { exitCode, stdout } = await adxcheck(t, ...args);
     const Started = z.object({
       name: z.string(),
       commands: z.array(z.object({ command: z.string() })),
     });
-    const { result } = answerIn(out, Started);
+    const { result } = answerIn(stdout, Started);
     assert.deepEqual(
-      [exit, result?.name, result?.commands.map(c => c.command)],
+      [exitCode, result?.name, result?.commands.map(c => c.command)],
       [0, 'adxcheck', ['adxcheck report', 'adxcheck run']],
     );
   }
@@ -264,16 +278,16 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
     [['report', '--', 'no-such-program-of-adx'], ['FILE_NOT_FOUND']],
     [['report', '--', 'node', '-e', 'console.log(1)'], ['INVALID_INPUT']],
   ] as const) {
-    const { exit, out } = await adxcheck(t, ...args);
-    const answer = answerIn(out, z.unknown());
-    assert.deepEqual([exit, answer.kind, answer.issues?.map(i => i.code)], [1, 'fix', codes]);
+    const { exitCode, stdout } = await adxcheck(t, ...args);
+    const answer = answerIn(stdout, z.unknown());
+    assert.deepEqual([exitCode, answer.kind, answer.issues?.map(i => i.code)], [1, 'fix', codes]);
   }
 });
 
 test('a program that leaves a child behind does not hold adxcheck', async t => {
   const started = Date.now();
-  const { exit } = await adxcheck(t, 'report', '--', 'sh', '-c', 'sleep 30 & echo {}');
-  assert.deepEqual([exit, Date.now() - started < 20_000], [1, true]);
+  const { exitCode } = await adxcheck(t, 'report', '--', 'sh', '-c', 'sleep 30 & echo {}');
+  assert.deepEqual([exitCode, Date.now() - started < 20_000], [1, true]);
 });
 
 test('a signal to adxcheck removes its scratch directories and ends the program it checks', async t => {
@@ -282,6 +296,6 @@ test('a signal to adxcheck removes its scratch directories and ends the program 
   for (let waited = 0; scratched().length === 0 && waited < 5_000; waited += 50)
     await new Promise(resolve => setTimeout(resolve, 50));
   child.kill('SIGTERM');
-  const [, , [exit]] = await ended;
-  assert.deepEqual([scratched().length > 0 ? 'left' : 'removed', exit], ['removed', 143]);
+  const [, , [exitCode]] = await ended;
+  assert.deepEqual([scratched().length > 0 ? 'left' : 'removed', exitCode], ['removed', 143]);
 });

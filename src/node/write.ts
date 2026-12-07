@@ -39,9 +39,9 @@ export class Output {
   answer(ran: Ran) {
     if (this.#ended) return;
     this.#answered = true;
-    process.exitCode = ran.exit;
-    writeTo(process.stdout, ran.out, this.#stdout);
-    writeTo(process.stderr, ran.err);
+    process.exitCode = ran.exitCode;
+    writeTo(process.stdout, ran.stdout, this.#stdout);
+    writeTo(process.stderr, ran.stderr);
     process.stdout.write = this.#own;
   }
 
@@ -50,8 +50,8 @@ export class Output {
     if (this.#ended) return;
     this.#ended = true;
     process.exitCode = 2;
-    if (this.#answered === false) writeTo(process.stdout, ran.out, this.#stdout);
-    writeTo(process.stderr, ran.err);
+    if (this.#answered === false) writeTo(process.stdout, ran.stdout, this.#stdout);
+    writeTo(process.stderr, ran.stderr);
     exitWhenWritten(this.#stdout);
   }
 

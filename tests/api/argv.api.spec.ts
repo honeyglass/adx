@@ -23,18 +23,19 @@ const echo = read({
 
 const hello = tool({ name: 'hello', version: '0.1.0', description: 'echoes', commands: { echo } });
 
-const resultOf = async (...argv: string[]) => answerIn((await run(hello, argv)).out, z.unknown());
+const resultOf = async (...argv: string[]) =>
+  answerIn((await run(hello, argv)).stdout, z.unknown());
 
 const issuesOf = async (...argv: string[]) => {
-  const { exit, out } = await run(hello, argv);
-  const answer = answerIn(out, z.unknown());
-  return { exit, kind: answer.kind, issues: answer.issues?.map(i => [i.code, i.path]) };
+  const { exitCode, stdout } = await run(hello, argv);
+  const answer = answerIn(stdout, z.unknown());
+  return { exitCode, kind: answer.kind, issues: answer.issues?.map(i => [i.code, i.path]) };
 };
 
 test('an unknown option names its value, and each mistake names the call that shows the input', async () => {
-  const { exit, out } = await run(hello, ['echo', '--nmae', 'Ada', 'again']);
-  const answer = answerIn(out, z.unknown());
-  assert.equal(exit, 1);
+  const { exitCode, stdout } = await run(hello, ['echo', '--nmae', 'Ada', 'again']);
+  const answer = answerIn(stdout, z.unknown());
+  assert.equal(exitCode, 1);
   assert.equal(answer.state, 'Nothing was changed.');
   assert.deepEqual(answer.issues, [
     {
@@ -124,8 +125,8 @@ test('a short option, a bare -- and every word after it are refused', async () =
 });
 
 test('an option before the command word is refused with the mistakes after it', async () => {
-  const { exit, issues } = await issuesOf('--name', 'echo', '--nmae', 'Ada');
-  assert.equal(exit, 1);
+  const { exitCode, issues } = await issuesOf('--name', 'echo', '--nmae', 'Ada');
+  assert.equal(exitCode, 1);
   assert.deepEqual(issues, [
     ['OPTION_BEFORE_COMMAND', 'name'],
     ['UNKNOWN_OPTION', 'nmae'],

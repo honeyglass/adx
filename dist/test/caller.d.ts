@@ -6,9 +6,9 @@ export type Asked = {
     command?: string;
 };
 export type Called = Asked & {
-    exit: number | null;
-    out: string;
-    err: string;
+    exitCode: number | null;
+    stdout: string;
+    stderr: string;
     /** Each path of the scratch directory the call made, changed or removed. */
     changed: string[];
     /** Each request a mock answered, such as `POST /tickets`. */

@@ -139,7 +139,7 @@ export function kitVariableIssues(env, more = []) {
 // Each root, with its variable when it has one.
 async function rootsOf(bare, heardOf) {
     const called = await inSession(bare, [], heardOf, session => session.call({ argv: ['schema'] }));
-    const overview = resultOf(answerIn(called.out).answer, Overview);
+    const overview = resultOf(answerIn(called.stdout).answer, Overview);
     return overview?.roots ?? [];
 }
 // A root's name and variable come from the program, which may be no tool of adx, and the name
@@ -171,7 +171,9 @@ async function inSession(run, roots, heardOf, work) {
             });
             return {
                 ...asked,
-                ...ran,
+                exitCode: ran.exit,
+                stdout: ran.out,
+                stderr: ran.err,
                 changed: changedIn(before, snapshot(made.directory)),
                 sent: [...heardOf.sent],
                 ran: [...heardOf.ran],

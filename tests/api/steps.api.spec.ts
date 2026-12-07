@@ -119,16 +119,24 @@ const hello = tool({
 });
 
 const answerOf = async (made: typeof hello, ...argv: string[]) => {
-  const { exit, out } = await run(made, argv);
-  return { exit, ...answerIn(out, z.unknown()) };
+  const { exitCode, stdout } = await run(made, argv);
+  return { exitCode, ...answerIn(stdout, z.unknown()) };
 };
 
 const commandsOf = (answer: { next?: { command?: string }[] }) =>
   answer.next?.map(step => step.command);
 
 test('next names a command with the fields it gives, and needs the required ones it leaves open', async () => {
-  const { exit, next } = await answerOf(hello, 'friends', 'add', '--name', 'bob', '--lang', 'de');
-  assert.equal(exit, 0);
+  const { exitCode, next } = await answerOf(
+    hello,
+    'friends',
+    'add',
+    '--name',
+    'bob',
+    '--lang',
+    'de',
+  );
+  assert.equal(exitCode, 0);
   assert.deepEqual(next?.slice(0, 2), [
     { description: 'greets one person', command: 'hello greet --lang de', needs: ['name'] },
     { description: 'wave to the friend' },
@@ -192,14 +200,14 @@ test('invoke answers the steps the tool prints', async () => {
 });
 
 test('a line break in a step at a terminal stands as its bytes, so each step keeps one line and runs as shown', async () => {
-  const { out } = await run(hello, ['note', '--text', 'A\nB'], { tty: true });
-  assert.ok(out.includes("  hello greet --name $'A\\012B'   greets one person; needs style\n"));
+  const { stdout } = await run(hello, ['note', '--text', 'A\nB'], { tty: true });
+  assert.ok(stdout.includes("  hello greet --name $'A\\012B'   greets one person; needs style\n"));
 });
 
 test('a success at a terminal prints its next steps below the result', async () => {
-  const { out } = await run(hello, ['note', '--text', 'Ada'], { tty: true });
+  const { stdout } = await run(hello, ['note', '--text', 'Ada'], { tty: true });
   assert.equal(
-    out,
+    stdout,
     [
       'text  Ada',
       '',
@@ -213,7 +221,7 @@ test('a success at a terminal prints its next steps below the result', async () 
 
 test('a hint gives every issue of its code the command that helps, unless the issue names one', async () => {
   const handler = await answerOf(hello, 'apply', '--cv', 'jane', '--block', 'nobody');
-  assert.equal(handler.exit, 1);
+  assert.equal(handler.exitCode, 1);
   assert.deepEqual(
     handler.issues?.map(i => [i.code, i.path, i.command]),
     [['UNKNOWN_BLOCK', 'block', 'hello show --cv jane --block']],
@@ -226,12 +234,12 @@ test('a hint gives every issue of its code the command that helps, unless the is
 
 test('a refusal of kind bug names the command of its issue, and the hint of its code', async () => {
   const own = await run(hello, ['crash', '--which', 'own']);
-  const answer = answerIn(own.out, z.unknown());
+  const answer = answerIn(own.stdout, z.unknown());
   assert.deepEqual(
-    [own.exit, answer.kind, answer.issues?.[0]?.command],
+    [own.exitCode, answer.kind, answer.issues?.[0]?.command],
     [2, 'bug', 'hello show --cv x'],
   );
-  assert.match(own.err, /BROKEN/);
+  assert.match(own.stderr, /BROKEN/);
   const hinted = await answerOf(hello, 'crash', '--which', 'hinted');
   assert.equal(hinted.issues?.[0]?.command, 'hello show');
 });
@@ -296,11 +304,11 @@ test('the tool alone answers its name, version, skill, commands and the step to 
     description: 'greets people',
     commands: { greet: greetOne() },
   });
-  const { exit, ok, result, next } = await answerOf(solo);
+  const { exitCode, ok, result, next } = await answerOf(solo);
   assert.deepEqual(
-    { exit, ok, result, next },
+    { exitCode, ok, result, next },
     {
-      exit: 0,
+      exitCode: 0,
       ok: true,
       result: {
         name: 'hello',
@@ -312,9 +320,9 @@ test('the tool alone answers its name, version, skill, commands and the step to 
       next: [{ description: 'shows every command and its input', command: 'hello schema' }],
     },
   );
-  const { out } = await run(solo, [], { tty: true });
+  const { stdout } = await run(solo, [], { tty: true });
   assert.equal(
-    out,
+    stdout,
     [
       'hello 0.1.0: greets people',
       '',
@@ -352,11 +360,11 @@ test('a skill whose name has not the form Claude Code gives one is a DECLARATION
       commands: { greet: greetOne() },
     });
   for (const skill of ['SKILL.md', '../x', 'a/b', 'Hello', '-x', '', 'a'.repeat(65)]) {
-    const { exit, issues } = await answerOf(named(skill), 'greet');
-    assert.deepEqual([exit, issues?.map(i => i.code)], [2, ['DECLARATION']], skill);
+    const { exitCode, issues } = await answerOf(named(skill), 'greet');
+    assert.deepEqual([exitCode, issues?.map(i => i.code)], [2, ['DECLARATION']], skill);
   }
   for (const skill of ['cookbook', '9-lives', 'a'.repeat(64)]) {
-    assert.equal((await answerOf(named(skill), 'greet')).exit, 0, skill);
+    assert.equal((await answerOf(named(skill), 'greet')).exitCode, 0, skill);
   }
 });
 
@@ -395,7 +403,7 @@ test('an after, a hint or a step that names a command the tool does not list, an
     next: [after(stray, () => [])],
   });
   const declared = await answerOf(followed, 'greet');
-  assert.deepEqual([declared.exit, declared.issues?.map(i => i.code)], [2, ['DECLARATION']]);
+  assert.deepEqual([declared.exitCode, declared.issues?.map(i => i.code)], [2, ['DECLARATION']]);
   const twice = code('TWICE', 'fix', 'x');
   const listed = greetOne();
   const hinted = tool({
@@ -406,7 +414,7 @@ test('an after, a hint or a step that names a command the tool does not list, an
     hints: [hint(twice, () => listed.step()), hint(twice, () => listed.step())],
   });
   const doubled = await answerOf(hinted, 'greet');
-  assert.deepEqual([doubled.exit, doubled.issues?.map(i => i.code)], [2, ['DECLARATION']]);
+  assert.deepEqual([doubled.exitCode, doubled.issues?.map(i => i.code)], [2, ['DECLARATION']]);
   // the function of a hint gets nothing, so its step is checked before the call runs
   const strayHint = tool({
     name: 'hello',
@@ -417,7 +425,7 @@ test('an after, a hint or a step that names a command the tool does not list, an
   });
   const hintedAway = await answerOf(strayHint, 'greet');
   assert.deepEqual(
-    [hintedAway.exit, hintedAway.issues?.map(i => i.message)],
+    [hintedAway.exitCode, hintedAway.issues?.map(i => i.message)],
     [
       2,
       ['the hint for TWICE names the command that is listed nowhere, and hello does not list it'],
@@ -425,7 +433,7 @@ test('an after, a hint or a step that names a command the tool does not list, an
   );
   const stepped = tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { named } });
   const answered = await answerOf(stepped, 'named');
-  assert.deepEqual([answered.exit, answered.issues?.map(i => i.code)], [2, ['DECLARATION']]);
+  assert.deepEqual([answered.exitCode, answered.issues?.map(i => i.code)], [2, ['DECLARATION']]);
 });
 
 test('a step to schema with a name schema does not know is a DECLARATION error', async () => {
@@ -453,7 +461,7 @@ test('a step to schema with a name schema does not know is a DECLARATION error',
   });
   const refused = await answerOf(typo, 'typo');
   assert.deepEqual(
-    [refused.exit, refused.issues?.map(i => i.message)],
+    [refused.exitCode, refused.issues?.map(i => i.message)],
     [2, ['a step names hello schema persn, and schema knows no persn']],
   );
 });
@@ -496,7 +504,11 @@ test('a step written by hand must be one plain call of the tool, else it is a DE
   for (const line of lines) {
     for (const command of ['handed', 'refused']) {
       const answer = await answerOf(made, command, `--line=${line}`);
-      assert.deepEqual([answer.exit, answer.issues?.map(i => i.code)], [2, ['DECLARATION']], line);
+      assert.deepEqual(
+        [answer.exitCode, answer.issues?.map(i => i.code)],
+        [2, ['DECLARATION']],
+        line,
+      );
     }
   }
 });

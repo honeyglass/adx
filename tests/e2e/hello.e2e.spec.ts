@@ -12,22 +12,22 @@ const hello = (home: string, ...argv: string[]) => program(HELLO, argv, { home }
 
 test('greets Ada in one JSON document', async t => {
   const home = await scratch(t);
-  const { exit, out } = await hello(home, 'greet', '--name', 'Ada');
-  assert.equal(exit, 0);
-  assert.equal(out, '{"ok":true,"result":{"greeting":"Hello, Ada!"}}\n');
+  const { exitCode, stdout } = await hello(home, 'greet', '--name', 'Ada');
+  assert.equal(exitCode, 0);
+  assert.equal(stdout, '{"ok":true,"result":{"greeting":"Hello, Ada!"}}\n');
 });
 
 test('a reader that leaves before the answer ends the call quietly', async t => {
   const home = await scratch(t);
   const ran = await program(HELLO, ['greet', '--name', 'Ada'], { home, gone: true });
-  assert.deepEqual({ exit: ran.exit, err: ran.err }, { exit: 0, err: '' });
+  assert.deepEqual({ exitCode: ran.exitCode, stderr: ran.stderr }, { exitCode: 0, stderr: '' });
 });
 
 test('refuses both mistakes of one call at once', async t => {
   const home = await scratch(t);
-  const { exit, out } = await hello(home, 'greet', '--nmae', 'Ada', 'again');
-  const answer = answerIn(out, z.unknown());
-  assert.equal(exit, 1);
+  const { exitCode, stdout } = await hello(home, 'greet', '--nmae', 'Ada', 'again');
+  const answer = answerIn(stdout, z.unknown());
+  assert.equal(exitCode, 1);
   assert.equal(answer.ok, false);
   assert.equal(answer.kind, 'fix');
   assert.deepEqual(
@@ -41,10 +41,10 @@ test('refuses both mistakes of one call at once', async t => {
 
 test('called alone, names itself and the step to schema', async t => {
   const home = await scratch(t);
-  const { exit, out } = await hello(home);
+  const { exitCode, stdout } = await hello(home);
   const Start = z.object({ name: z.string(), skill: z.string().nullable() });
-  const answer = answerIn(out, Start);
-  assert.equal(exit, 0);
+  const answer = answerIn(stdout, Start);
+  assert.equal(exitCode, 0);
   assert.deepEqual(answer.result, { name: 'hello', skill: null });
   assert.deepEqual(answer.next, [
     { description: 'shows every command and its input', command: 'hello schema' },

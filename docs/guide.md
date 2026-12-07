@@ -593,7 +593,7 @@ A tool built on adx holds no guide text and no free help text. An agent learns i
 
 ```console
 $ hello schema | jq -c '.result.kinds.ask, .result.codes[0]'
-{"exit":1,"description":"only the person can solve it: stop and ask"}
+{"exitCode":1,"description":"only the person can solve it: stop and ask"}
 {"code":"UNKNOWN_COMMAND","kind":"fix","hint":"Use a command the tool lists"}
 ```
 
@@ -1880,7 +1880,7 @@ test('a busy server is a retry', async () => {
 
 A mock of a public remote names the whole address in each route, such as `'GET https://jobs.example.com/1'`: a text answers as itself, bytes as bytes. `reply` takes the headers of its answer as a third argument, so a mock can lead on: `reply(302, undefined, { location: '/2' })`. It writes each name in lower case, as the network does, so `Location` leads on too. adx checks the address of every hop by its text; a host name is resolved only on the real network.
 
-**A program has a mock too.** `mock(soffice, { 'cv.pdf': PDF })` names the files the program leaves, as bytes by their place in the directory of the run. adx plays the program: it makes the directory, writes `put`, lays the files in place of the start and reads `take` back. So a wrong `put`, or a mock that lacks `take`, fails in the test as it would for real. A file a mock leaves is a place like a key of `put`: a literal that names none does not compile, and none lies below another or below a key of `put`. A directory of `soffice.dir(...)` is an empty directory under a mock, since the mock stands for the whole program, which need not be installed where the test runs. The three ways a run fails are data as well: `exit(1, 'text')`, an import beside `reply`, plays a run that ended with that code, a whole number from 0 to 255, and wrote that text; `'missing'` a program at none of its paths; `'timeout'` a run adx stopped, without waiting.
+**A program has a mock too.** `mock(soffice, { 'cv.pdf': PDF })` names the files the program leaves, as bytes by their place in the directory of the run. adx plays the program: it makes the directory, writes `put`, lays the files in place of the start and reads `take` back. So a wrong `put`, or a mock that lacks `take`, fails in the test as it would for real. A file a mock leaves is a place like a key of `put`: a literal that names none does not compile, and none lies below another or below a key of `put`. A directory of `soffice.dir(...)` is an empty directory under a mock, since the mock stands for the whole program, which need not be installed where the test runs. The three ways a run fails are data as well: `exit(1, 'text')`, an import beside `reply`, plays a run that ended with that code, a whole number from 0 to 255, and wrote that to stderr; `'missing'` a program at none of its paths; `'timeout'` a run adx stopped, without waiting.
 
 ```ts
 const PDF = new TextEncoder().encode('%PDF-1.7');
@@ -1905,8 +1905,8 @@ Under the kit a program is closed as the network is: only its mock runs. A run o
 ```ts
 test('the real program sets the page', async () => {
   const argv = ['pdf', '--docx', 'cv.docx', '--out', 'cv.pdf'];
-  const { exit } = await run(docs, argv, { seed: samples.seed, programs: [soffice] });
-  assert.equal(exit, 0);
+  const { exitCode } = await run(docs, argv, { seed: samples.seed, programs: [soffice] });
+  assert.equal(exitCode, 0);
 });
 ```
 
@@ -1957,19 +1957,22 @@ test('a taken name needs --replace', async () => {
 });
 ```
 
-**`run`** runs one whole call in the process of the test, from the arguments to the exit code. It is one more import from `@honeyglass/adx/test`. Use it for what only a whole call shows: the text a person reads, input through stdin, a group called alone, the exit code. It answers `exit`, `out` and `err`, the exit code and what the call wrote to stdout and to stderr:
+**`run`** runs one whole call in the process of the test, from the arguments to the exit code. It is one more import from `@honeyglass/adx/test`. Use it for what only a whole call shows: the text a person reads, input through stdin, a group called alone, the exit code. It answers `exitCode`, `stdout` and `stderr`, the exit code and what the call wrote to stdout and to stderr:
 
 ```ts
 test('a person at a terminal reads text', async () => {
-  const { exit, out } = await run(hello, ['greet', '--name', 'Ada'], { ...samples, tty: true });
-  assert.equal(exit, 0);
-  assert.equal(out, 'Hello, Ada!\n');
+  const { exitCode, stdout } = await run(hello, ['greet', '--name', 'Ada'], {
+    ...samples,
+    tty: true,
+  });
+  assert.equal(exitCode, 0);
+  assert.equal(stdout, 'Hello, Ada!\n');
 });
 
 test('the input can come through stdin', async () => {
   const stdin = '{"name":"Ada","lang":"de"}';
-  const { out } = await run(hello, ['greet', '--json', '-'], { ...samples, stdin });
-  assert.equal(JSON.parse(out).result.greeting, 'Hallo, Ada!');
+  const { stdout } = await run(hello, ['greet', '--json', '-'], { ...samples, stdin });
+  assert.equal(JSON.parse(stdout).result.greeting, 'Hallo, Ada!');
 });
 ```
 

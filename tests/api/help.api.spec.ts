@@ -33,9 +33,9 @@ const tracker = tool({
 });
 
 test('--help answers the fields, the options of adx and the example, and runs nothing', async () => {
-  const { exit, out } = await run(tracker, ['friends', 'add', '--help']);
-  assert.equal(exit, 0);
-  assert.deepEqual(answerIn(out, z.unknown()).result, {
+  const { exitCode, stdout } = await run(tracker, ['friends', 'add', '--help']);
+  assert.equal(exitCode, 0);
+  assert.deepEqual(answerIn(stdout, z.unknown()).result, {
     command: 'tracker friends add',
     description: 'remembers a friend',
     fields: [
@@ -84,15 +84,15 @@ test('--help answers the fields, the options of adx and the example, and runs no
   // a command without a required field of its own has the global example as its own
   const count = await run(tracker, ['friends', 'count', '--help']);
   assert.deepEqual(
-    z.object({ example: z.unknown() }).parse(answerIn(count.out, z.unknown()).result).example,
+    z.object({ example: z.unknown() }).parse(answerIn(count.stdout, z.unknown()).result).example,
     { project: 'web' },
   );
 });
 
 test('--help at a terminal is text for people', async () => {
-  const { out } = await run(tracker, ['friends', 'add', '--help'], { tty: true });
+  const { stdout } = await run(tracker, ['friends', 'add', '--help'], { tty: true });
   assert.equal(
-    out,
+    stdout,
     [
       'tracker friends add: remembers a friend',
       '',
@@ -114,10 +114,10 @@ test('--help at a terminal is text for people', async () => {
 });
 
 test('--help still refuses the mistakes of the call', async () => {
-  const { exit, out } = await run(tracker, ['friends', 'add', '--help', '--nmae', 'x']);
-  assert.equal(exit, 1);
+  const { exitCode, stdout } = await run(tracker, ['friends', 'add', '--help', '--nmae', 'x']);
+  assert.equal(exitCode, 1);
   assert.deepEqual(
-    answerIn(out, z.unknown()).issues?.map(i => i.code),
+    answerIn(stdout, z.unknown()).issues?.map(i => i.code),
     ['UNKNOWN_OPTION'],
   );
 });

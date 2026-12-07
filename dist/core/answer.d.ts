@@ -19,8 +19,8 @@ export interface Answer<O> {
         command?: string;
     }[];
 }
-export type Exit = 0 | 1 | 2;
-export declare function exitOf(answer: Answer<unknown>): Exit;
+export type ExitCode = 0 | 1 | 2;
+export declare function exitCodeOf(answer: Answer<unknown>): ExitCode;
 /**
  * @param refused - the refusal of a call
  * @param issues - its issues as the answer names them, the refusal's own by default

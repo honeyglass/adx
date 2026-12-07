@@ -22,6 +22,6 @@ test('a run that fails says what the program said', async () => {
 
 test('the real program sets the page', async () => {
   const argv = ['pdf', '--docx', 'cv.docx', '--out', 'cv.pdf'];
-  const { exit } = await run(docs, argv, { seed: samples.seed, programs: [soffice] });
-  assert.equal(exit, 0);
+  const { exitCode } = await run(docs, argv, { seed: samples.seed, programs: [soffice] });
+  assert.equal(exitCode, 0);
 });

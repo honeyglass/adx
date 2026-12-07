@@ -18,13 +18,16 @@ test('a taken name needs --replace', async () => {
 });
 
 test('a person at a terminal reads text', async () => {
-  const { exit, out } = await run(hello, ['greet', '--name', 'Ada'], { ...samples, tty: true });
-  assert.equal(exit, 0);
-  assert.equal(out, 'Hello, Ada!\n');
+  const { exitCode, stdout } = await run(hello, ['greet', '--name', 'Ada'], {
+    ...samples,
+    tty: true,
+  });
+  assert.equal(exitCode, 0);
+  assert.equal(stdout, 'Hello, Ada!\n');
 });
 
 test('the input can come through stdin', async () => {
   const stdin = '{"name":"Ada","lang":"de"}';
-  const { out } = await run(hello, ['greet', '--json', '-'], { ...samples, stdin });
-  assert.equal(JSON.parse(out).result.greeting, 'Hallo, Ada!');
+  const { stdout } = await run(hello, ['greet', '--json', '-'], { ...samples, stdin });
+  assert.equal(JSON.parse(stdout).result.greeting, 'Hallo, Ada!');
 });

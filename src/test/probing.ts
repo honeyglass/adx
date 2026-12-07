@@ -110,9 +110,9 @@ export class Probing {
     // answer, else from the commands `schema` lists, so a broken start answer is a finding.
     const first = await this.alone({ argv: [] });
     const listed = await this.alone({ argv: ['schema'] });
-    const [command] = resultOf(answerIn(listed.out).answer, Overview)?.commands ?? [];
+    const [command] = resultOf(answerIn(listed.stdout).answer, Overview)?.commands ?? [];
     const name =
-      resultOf(answerIn(first.out).answer, Started)?.name ?? command?.command.split(' ')[0];
+      resultOf(answerIn(first.stdout).answer, Started)?.name ?? command?.command.split(' ')[0];
     if (name === undefined) {
       const message = 'neither the tool called alone nor its schema answers as a tool of adx does';
       throw refusedWith([invalidInput.at('command', message)], NOTHING_CHANGED);
@@ -120,7 +120,7 @@ export class Probing {
     this.#name = name;
     const start = await this.ask({ argv: [] });
     const schema = await this.ask({ argv: ['schema'] });
-    const overview = resultOf(answerIn(schema.out).answer, Overview);
+    const overview = resultOf(answerIn(schema.stdout).answer, Overview);
     // One call after another, so the requests a mock hears belong to the call that runs.
     const commands: Command[] = [];
     const shown: Called[] = [];
@@ -129,7 +129,7 @@ export class Probing {
       const words = command.split(' ').slice(1);
       const called = await this.ask({ argv: ['schema', ...words] });
       shown.push(called);
-      const facts = resultOf(answerIn(called.out).answer, Facts);
+      const facts = resultOf(answerIn(called.stdout).answer, Facts);
       if (facts === undefined) unread.push(`${this.line(called)} answers no facts of the command`);
       else commands.push(commandOf(words, facts));
     }
@@ -149,7 +149,7 @@ export class Probing {
       codes: (overview?.codes ?? [])
         .map(({ code }) => code)
         .filter(code => ADX_NAMES.has(code) === false),
-      skill: resultOf(answerIn(first.out).answer, Started)?.skill ?? undefined,
+      skill: resultOf(answerIn(first.stdout).answer, Started)?.skill ?? undefined,
       groups: groupsOf(commands.map(command => command.words)),
       started: refusedOf([start]),
       unexampled: commands
@@ -187,7 +187,7 @@ export class Probing {
    * @returns the remote or the program without a mock that refused the call, or undefined
    */
   unreached(called: Called) {
-    const issues = answerIn(called.out).answer?.issues ?? [];
+    const issues = answerIn(called.stdout).answer?.issues ?? [];
     const mark = kitMark(this.#caller.closedBy);
     const refusedBy = (lead: string) =>
       issues.some(
@@ -214,7 +214,7 @@ export class Probing {
   raised() {
     return new Set(
       this.calls
-        .flatMap(called => answerIn(called.out).answer?.issues ?? [])
+        .flatMap(called => answerIn(called.stdout).answer?.issues ?? [])
         .map(issue => issue.code),
     );
   }
@@ -235,7 +235,7 @@ export class Probing {
   }
 
   async #namedIn(session: Session, called: Called) {
-    const { answer } = answerIn(called.out);
+    const { answer } = answerIn(called.stdout);
     const steps = (answer?.next ?? []).flatMap(({ command, needs }) =>
       command === undefined ? [] : [{ command, runs: needs === undefined }],
     );
@@ -260,7 +260,7 @@ export class Probing {
     const named = await session.call({ argv });
     this.calls.push(named);
     this.namedCalls.push(named);
-    const { answer } = answerIn(named.out);
+    const { answer } = answerIn(named.stdout);
     const unknown = (answer?.issues ?? []).filter(issue => UNKNOWN_CALL.has(issue.code));
     if (unknown.length > 0) return [`${said}, and adx does not know it: ${messagesOf(unknown)}`];
     const unfit = (answer?.issues ?? []).filter(issue => UNFIT_INPUT.has(issue.code));
@@ -309,8 +309,8 @@ function commandOf(words: string[], facts: Facts): Command {
 /** @returns each call that was refused, with its first issue */
 function refusedOf(calls: readonly Called[]) {
   return calls.flatMap(called => {
-    const { answer } = answerIn(called.out);
-    return called.exit === 0 && answer?.ok === true
+    const { answer } = answerIn(called.stdout);
+    return called.exitCode === 0 && answer?.ok === true
       ? []
       : [`${lineOf(called.argv)}: ${firstOf(answer)}`];
   });

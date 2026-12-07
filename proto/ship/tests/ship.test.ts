@@ -71,7 +71,7 @@ test('a taken draft name needs --replace', async () => {
 });
 
 test('a mistyped command exits with 1', async () => {
-  const { exit, out } = await run(ship, ['relase', 'list', '--app', 'shop-web'], samples);
-  assert.equal(exit, 1);
-  assert.equal(JSON.parse(out).issues[0].code, 'UNKNOWN_COMMAND');
+  const { exitCode, stdout } = await run(ship, ['relase', 'list', '--app', 'shop-web'], samples);
+  assert.equal(exitCode, 1);
+  assert.equal(JSON.parse(stdout).issues[0].code, 'UNKNOWN_COMMAND');
 });

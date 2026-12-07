@@ -17,15 +17,15 @@ const hello = (home: string, ...argv: string[]) => program(HELLO2, argv, { home 
 
 test('lists the languages in an outline, and names the command for one', async t => {
   const home = await scratch(t);
-  const listed = answerIn((await hello(home, 'languages')).out, Items);
+  const listed = answerIn((await hello(home, 'languages')).stdout, Items);
   assert.deepEqual(listed.result?.items[0], { code: 'ar', name: 'Arabic' });
   assert.deepEqual(listed.next, [
     { description: 'shows one language in full', command: 'hello language', needs: ['code'] },
   ]);
-  const named = answerIn((await hello(home, 'languages', '--fields', 'code,formal')).out, Items);
+  const named = answerIn((await hello(home, 'languages', '--fields', 'code,formal')).stdout, Items);
   assert.deepEqual(named.result?.items[0], { code: 'ar', formal: 'As-salamu alaykum' });
   const Values = z.object({ values: z.array(z.object({ value: z.string() })) });
-  const fields = answerIn((await hello(home, 'languages', '--fields')).out, Values);
+  const fields = answerIn((await hello(home, 'languages', '--fields')).stdout, Values);
   assert.deepEqual(
     fields.result?.values.map(v => v.value),
     ['code', 'name', 'hello', 'formal'],
@@ -34,14 +34,14 @@ test('lists the languages in an outline, and names the command for one', async t
 
 test('the start leads to a first friend, and a new friend to a greeting', async t => {
   const home = await scratch(t);
-  const start = answerIn((await hello(home)).out, z.unknown());
+  const start = answerIn((await hello(home)).stdout, z.unknown());
   assert.deepEqual(start.next?.[0], {
     description: 'remembers a friend',
     command: 'hello friends add',
     needs: ['name', 'lang'],
   });
   const added = await hello(home, 'friends', 'add', '--name', 'bob', '--lang', 'de');
-  assert.deepEqual(answerIn(added.out, z.unknown()).next?.[0], {
+  assert.deepEqual(answerIn(added.stdout, z.unknown()).next?.[0], {
     description: 'greets one person',
     command: 'hello greet --lang de',
     needs: ['name'],
@@ -51,9 +51,9 @@ test('the start leads to a first friend, and a new friend to a greeting', async 
 test('a refusal names the language that has no formal greeting', async t => {
   const home = await scratch(t);
   const argv = ['greet', '--name', 'Ada', '--lang', 'eo', '--style', 'formal'];
-  const { exit, out } = await hello(home, ...argv);
-  assert.equal(exit, 1);
-  assert.equal(answerIn(out, z.unknown()).issues?.[0]?.command, 'hello language --code eo');
+  const { exitCode, stdout } = await hello(home, ...argv);
+  assert.equal(exitCode, 1);
+  assert.equal(answerIn(stdout, z.unknown()).issues?.[0]?.command, 'hello language --code eo');
 });
 
 test('a data directory moved by its variable rides along in the next step', async t => {
@@ -61,9 +61,9 @@ test('a data directory moved by its variable rides along in the next step', asyn
   const moved = join(home, 'h');
   await mkdir(moved);
   const argv = ['friends', 'add', '--name', 'eve', '--lang', 'de'];
-  const { out } = await program(HELLO2, argv, { home, env: { HELLO_HOME: moved } });
+  const { stdout } = await program(HELLO2, argv, { home, env: { HELLO_HOME: moved } });
   assert.equal(
-    answerIn(out, z.unknown()).next?.[0]?.command,
+    answerIn(stdout, z.unknown()).next?.[0]?.command,
     `hello greet --lang de --home ${moved}`,
   );
 });
@@ -71,12 +71,12 @@ test('a data directory moved by its variable rides along in the next step', asyn
 test('the schema says what each kind asks, and every code', async t => {
   const home = await scratch(t);
   const Schema = z.object({
-    kinds: z.object({ ask: z.object({ exit: z.number() }) }),
+    kinds: z.object({ ask: z.object({ exitCode: z.number() }) }),
     codes: z.array(z.object({ code: z.string(), kind: z.string() })),
   });
-  const { exit, out } = await hello(home, 'schema');
-  const schema = answerIn(out, Schema).result;
-  assert.equal(exit, 0);
-  assert.equal(schema?.kinds.ask.exit, 1);
+  const { exitCode, stdout } = await hello(home, 'schema');
+  const schema = answerIn(stdout, Schema).result;
+  assert.equal(exitCode, 0);
+  assert.equal(schema?.kinds.ask.exitCode, 1);
   assert.deepEqual(schema?.codes[0], { code: 'UNKNOWN_COMMAND', kind: 'fix' });
 });

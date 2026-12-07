@@ -458,7 +458,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 - `mock(soffice, { 'cv.pdf': PDF })`: ein Programm für den Test, als die Dateien, die es hinterlässt. adx spielt das Programm: Ordner, `put`, die Dateien anstelle des Starts, `take` zurück. Eine Datei, die ein Mock hinterlässt, ist ein Ort wie ein Schlüssel von `put`. `exit(1, 'text')` (ein Code von 0 bis 255), `'missing'`, `'timeout'`: die drei Arten, wie ein Lauf scheitert. Unter dem Kit läuft nur ein Mock; ein Programm ohne Mock ist ein `DECLARATION`-Fehler und "not probed". Ein Mock erreicht auch ein Tool, das als Programm läuft.
 - `samples`: `env`, `mocks`, `seed`, `skillFile`. Das, was nur du weißt. `seed: { home: 'tests/seed/home' }`: ein Ordner pro Root, nach seinem Namen; ein Root ohne beginnt leer, ein anderer Name wird beim Start abgelehnt und kompiliert in den Samples eines Tools nicht.
 - `tickets.invoke(input, options)`: ein Befehl ohne argv, mit typisierter Eingabe. Optionen: die Samples, `dryRun`, `replace`.
-- `run(tool, argv, options)`: ein ganzer Aufruf im Prozess des Tests. Antwortet mit `{ exit, out, err }`. Optionen: die Samples, `cwd`, `stdin` (ein Text oder `null`), `tty` (Text mit `true`, JSON mit `false`), `programs` (die deklarierten Programme, die wirklich laufen).
+- `run(tool, argv, options)`: ein ganzer Aufruf im Prozess des Tests. Antwortet mit `{ exitCode, stdout, stderr }`. Optionen: die Samples, `cwd`, `stdin` (ein Text oder `null`), `tty` (Text mit `true`, JSON mit `false`), `programs` (die deklarierten Programme, die wirklich laufen).
 - Das Testkit zerlegt jeden genannten Befehl (in `next` oder in einem Problem) mit `unbash` und prüft, dass adx ihn kennt.
 - Nennt das Tool einen `skill`, nennt der Test die `SKILL.md` des Repositorys in `samples.skillFile`. Das Testkit kopiert sie in ein Scratch-Home nach `.claude/skills/<name>/SKILL.md`, findet sie dort über ihren Namen und prüft: Sie existiert und hat ein Frontmatter mit `name` und `description`. Mehr liest es nicht. Ohne `skillFile` fällt die Prüfung durch.
 - Ein Effekt, der `--replace` listet und nie ein `files.write` vormerkt, schlägt fehl: `replace: false` ergänzen.
@@ -470,9 +470,12 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 ```ts
 test('a person at a terminal reads text', async () => {
-  const { exit, out } = await run(hello, ['greet', '--name', 'Ada'], { ...samples, tty: true });
-  assert.equal(exit, 0);
-  assert.equal(out, 'Hello, Ada!\n');
+  const { exitCode, stdout } = await run(hello, ['greet', '--name', 'Ada'], {
+    ...samples,
+    tty: true,
+  });
+  assert.equal(exitCode, 0);
+  assert.equal(stdout, 'Hello, Ada!\n');
 });
 ```
 
@@ -492,7 +495,7 @@ Das Schema:
 $ hello schema greet | jq -c '.result.input.required'
 ["name"]
 $ hello schema | jq -c '.result.kinds.ask'
-{"exit":1,"description":"only the person can solve it: stop and ask"}
+{"exitCode":1,"description":"only the person can solve it: stop and ask"}
 ```
 
 Eine Option ohne Wert listet ihre Werte:

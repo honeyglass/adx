@@ -53,10 +53,10 @@ const hello = tool({
 
 test('check answers every issue at once, and the handler runs only when it passed', async () => {
   ran.length = 0;
-  const { exit, out } = await run(hello, ['greet', '--name', ' ']);
-  assert.equal(exit, 1);
+  const { exitCode, stdout } = await run(hello, ['greet', '--name', ' ']);
+  assert.equal(exitCode, 1);
   assert.deepEqual(
-    answerIn(out, z.unknown()).issues?.map(i => [i.code, i.path]),
+    answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.path]),
     [
       ['BLANK_NAME', 'name'],
       ['SHORT_NAME', 'name'],
@@ -67,37 +67,43 @@ test('check answers every issue at once, and the handler runs only when it passe
 
 test('check runs only on an input that passed the schema', async () => {
   ran.length = 0;
-  const { out } = await run(hello, ['greet', '--times', 'x']);
+  const { stdout } = await run(hello, ['greet', '--times', 'x']);
   assert.deepEqual(
-    answerIn(out, z.unknown()).issues?.map(i => i.code),
+    answerIn(stdout, z.unknown()).issues?.map(i => i.code),
     ['INVALID_INPUT', 'INVALID_INPUT'],
   );
   assert.deepEqual(ran, []);
 });
 
 test('text sets the terminal form of a read, and JSON stays whole', async () => {
-  assert.equal((await run(hello, ['greet', '--name', 'Ada'], { tty: true })).out, 'Hello, Ada!\n');
   assert.equal(
-    (await run(hello, ['greet', '--name', 'Ada'])).out,
+    (await run(hello, ['greet', '--name', 'Ada'], { tty: true })).stdout,
+    'Hello, Ada!\n',
+  );
+  assert.equal(
+    (await run(hello, ['greet', '--name', 'Ada'])).stdout,
     '{"ok":true,"result":{"greeting":"Hello, Ada!"}}\n',
   );
 });
 
 test('a list answers what its handler returns for the page', async () => {
-  const { exit, out } = await run(hello, ['languages']);
-  assert.equal(exit, 0);
-  assert.equal(out, '{"ok":true,"result":{"items":[{"code":"de","name":"German"}],"total":2}}\n');
+  const { exitCode, stdout } = await run(hello, ['languages']);
+  assert.equal(exitCode, 0);
+  assert.equal(
+    stdout,
+    '{"ok":true,"result":{"items":[{"code":"de","name":"German"}],"total":2}}\n',
+  );
 });
 
 test('a read and a list refuse --dry-run as an unknown option', async () => {
   for (const command of ['greet', 'languages']) {
-    const { exit, out } = await run(hello, [command, '--dry-run']);
-    const issues = answerIn(out, z.unknown()).issues?.map(i => [i.code, i.path]);
-    assert.deepEqual([command, exit, issues], [command, 1, [['UNKNOWN_OPTION', 'dry-run']]]);
+    const { exitCode, stdout } = await run(hello, [command, '--dry-run']);
+    const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.path]);
+    assert.deepEqual([command, exitCode, issues], [command, 1, [['UNKNOWN_OPTION', 'dry-run']]]);
   }
 });
 
 test('a list that names no page size gets a page of 50', async () => {
-  const { out } = await run(hello, ['sized']);
-  assert.equal(out, '{"ok":true,"result":{"items":[],"total":50}}\n');
+  const { stdout } = await run(hello, ['sized']);
+  assert.equal(stdout, '{"ok":true,"result":{"items":[],"total":50}}\n');
 });

@@ -180,7 +180,7 @@ export function kitVariableIssues(
 // Each root, with its variable when it has one.
 async function rootsOf(bare: Program, heardOf: Heard): Promise<Placed[]> {
   const called = await inSession(bare, [], heardOf, session => session.call({ argv: ['schema'] }));
-  const overview = resultOf(answerIn(called.out).answer, Overview);
+  const overview = resultOf(answerIn(called.stdout).answer, Overview);
   return overview?.roots ?? [];
 }
 
@@ -221,7 +221,9 @@ async function inSession<T>(
       });
       return {
         ...asked,
-        ...ran,
+        exitCode: ran.exit,
+        stdout: ran.out,
+        stderr: ran.err,
         changed: changedIn(before, snapshot(made.directory)),
         sent: [...heardOf.sent],
         ran: [...heardOf.ran],

@@ -24,7 +24,7 @@ import {
   answerOfError,
   answerOfRefused,
   code,
-  exitOf,
+  exitCodeOf,
   fileNotFound,
   invalidInput,
   missingValue,
@@ -101,7 +101,7 @@ export async function adxcheck(args: readonly string[], tty: boolean): Promise<R
   const { data, error } = await $try(() => linesOf(asked));
   if (error !== null) {
     const { answer, err } = answerOfError(error);
-    return { ...written(answer, text), err };
+    return { ...written(answer, text), stderr: err };
   }
   const broken = data.filter(line => line.status === 'failed');
   if (asked.mode === 'run' && broken.length > 0) {
@@ -116,7 +116,7 @@ export async function adxcheck(args: readonly string[], tty: boolean): Promise<R
     status,
     ...(reason === undefined ? {} : { reason }),
   }));
-  if (text) return { exit: 0, out: reportOf(data), err: '' };
+  if (text) return { exitCode: 0, stdout: reportOf(data), stderr: '' };
   return written({ ok: true, result: { rules } }, false);
 }
 
@@ -267,14 +267,14 @@ const formOf = (form: Form, tty: boolean) => (form === undefined ? tty : form ==
 
 function refusal(issues: readonly Issue[], text: boolean): Ran {
   const [first, ...rest] = issues;
-  if (first === undefined) return { exit: 0, out: '', err: '' };
+  if (first === undefined) return { exitCode: 0, stdout: '', stderr: '' };
   const { answer } = answerOfRefused(refusedWith([first, ...rest], NOTHING_CHANGED));
   return written(answer, text);
 }
 
 // Text at a terminal, else one JSON document, as a tool of adx answers.
 const written = (answer: Answer<unknown>, text: boolean): Ran => ({
-  exit: exitOf(answer),
-  out: text ? textOf(answer) : `${JSON.stringify(answer)}\n`,
-  err: '',
+  exitCode: exitCodeOf(answer),
+  stdout: text ? textOf(answer) : `${JSON.stringify(answer)}\n`,
+  stderr: '',
 });

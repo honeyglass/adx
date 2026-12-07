@@ -31,7 +31,7 @@ import type { Answered, Runner } from '../command/index.ts';
 import {
   ADX_CODES,
   codesMade,
-  exitOf,
+  exitCodeOf,
   factsOf,
   LARGE_ANSWER,
   LONG_LIST,
@@ -206,7 +206,10 @@ function overviewOf(shell: Shell) {
     input: jsonSchemaOf(runner.input, 'input'),
   }));
   const kinds = Object.fromEntries(
-    KINDS.map(([kind, description]) => [kind, { exit: exitOf({ ok: false, kind }), description }]),
+    KINDS.map(([kind, description]) => [
+      kind,
+      { exitCode: exitCodeOf({ ok: false, kind }), description },
+    ]),
   );
   const roots = shell.roots.map(root => {
     const [{ variable } = {}] = rootOptions([root]);

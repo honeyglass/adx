@@ -119,7 +119,7 @@ const text = (data: Uint8Array) => new TextDecoder().decode(data);
 async function answer(job: () => Promise<Uint8Array>, options: RunOptions = { programs: all }) {
   work = job;
   const ran = await run(kit, ['go', '--out', 'a.txt'], options);
-  return answerIn(ran.out, Result);
+  return answerIn(ran.stdout, Result);
 }
 
 /** The first issue of a refused call, with the kind and the state of its answer. */
@@ -145,7 +145,7 @@ test('a run writes its files, starts the program and answers the file it left, o
   assert.deepEqual((await answer(copy)).result, { file: 'a.txt', bytes: 2, replaces: false });
   work = copy;
   const dry = await run(kit, ['go', '--out', 'a.txt', '--dry-run'], { programs: all });
-  const planned = answerIn(dry.out, Result);
+  const planned = answerIn(dry.stdout, Result);
   assert.deepEqual([planned.applied, planned.result?.bytes], [false, 2]);
 });
 
@@ -457,7 +457,7 @@ test('a declaration that lacks a part or has one without its form is refused at 
     ],
     commands: {},
   });
-  const { issues = [] } = answerIn((await run(wrong, ['schema'])).out, z.unknown());
+  const { issues = [] } = answerIn((await run(wrong, ['schema'])).stdout, z.unknown());
   assert.deepEqual(
     issues.map(issue => [issue.code, issue.message]),
     [
@@ -482,7 +482,7 @@ test('a declaration that lacks a part or has one without its form is refused at 
 
 test('schema lists each program with its words, its paths and its limits', async () => {
   const Programs = z.object({ programs: z.array(z.unknown()) });
-  const { result } = answerIn((await run(kit, ['schema'])).out, Programs);
+  const { result } = answerIn((await run(kit, ['schema'])).stdout, Programs);
   assert.deepEqual(result?.programs[0], {
     program: 'converter',
     as: 'The converter',

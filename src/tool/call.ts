@@ -17,7 +17,7 @@ import type { Answered, Runner } from '../command/index.ts';
 import {
   answerOfError,
   answerOfRefused,
-  exitOf,
+  exitCodeOf,
   listing,
   movable,
   refusedWith,
@@ -51,7 +51,7 @@ export async function call(shell: Shell, around: Around): Promise<Ran> {
   const { data, error } = await $try(answering);
   if (error === null) return data;
   const { answer, err } = answerOfError(error);
-  return { ...written({ answer }, tty), err };
+  return { ...written({ answer }, tty), stderr: err };
 }
 
 /**
@@ -66,7 +66,7 @@ export async function call(shell: Shell, around: Around): Promise<Ran> {
 export function lostAnswer(shell: Shell, around: Around, error: unknown): Ran {
   const issue = unknownError.issue('the tool broke on an error that no call awaited');
   const { answer, err } = answerOfRefused(refusedWith([issue], UNKNOWN_STATE, error));
-  return { ...written({ answer }, ttyOf(formOf(around.tokens, shell.name), around)), err };
+  return { ...written({ answer }, ttyOf(formOf(around.tokens, shell.name), around)), stderr: err };
 }
 
 // The form --output forces, else text at a terminal.
@@ -160,6 +160,6 @@ async function startedIn(
 
 // Text at a terminal, else one JSON document, so a program that reads the answer parses it.
 function written({ answer, text, err }: Answered, tty: boolean): Ran {
-  const out = tty ? textOf(answer, text) : `${JSON.stringify(answer)}\n`;
-  return { exit: exitOf(answer), out, err: err ?? '' };
+  const stdout = tty ? textOf(answer, text) : `${JSON.stringify(answer)}\n`;
+  return { exitCode: exitCodeOf(answer), stdout, stderr: err ?? '' };
 }

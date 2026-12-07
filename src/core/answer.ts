@@ -2,12 +2,12 @@
  * The answer every call writes, and the exit code it ends with.
  *
  * Answer: that answer, of a success or of a refusal.
- * Exit, exitOf: 0 for a success, 1 for a refusal of kind fix, ask or retry, 2 for kind bug.
+ * ExitCode, exitCodeOf: 0 for a success, 1 for a refusal of kind fix, ask or retry, 2 for kind bug.
  * refusalAnswer: the answer of a refusal, issues only, since next belongs to a success; a
  * refusal without a state, such as failed('', error), states that its changes are not known.
  * The issues may come apart from the refusal, once their commands are written out.
  *
- * @example const exit = exitOf(refusalAnswer(refusedOf(error)));
+ * @example const exitCode = exitCodeOf(refusalAnswer(refusedOf(error)));
  */
 import { readRefusal } from '@honeyglass/utils/ts';
 import { issueAnswer } from './issue.ts';
@@ -26,9 +26,9 @@ export interface Answer<O> {
   issues?: { code: string; path?: string; message: string; hint: string; command?: string }[];
 }
 
-export type Exit = 0 | 1 | 2;
+export type ExitCode = 0 | 1 | 2;
 
-export function exitOf(answer: Answer<unknown>): Exit {
+export function exitCodeOf(answer: Answer<unknown>): ExitCode {
   if (answer.ok) return 0;
   return answer.kind === 'bug' ? 2 : 1;
 }

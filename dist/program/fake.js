@@ -2,10 +2,10 @@ import { EXIT_MAX } from "./limits.js";
 const exits = new WeakMap();
 const stands = new WeakMap();
 const hearers = new WeakMap();
-/** A run that ended with the code, a whole number from 0 to 255, and wrote the text as its error output. */
-export function exit(code, text = '') {
+/** A run that ended with the code, a whole number from 0 to 255, and wrote stderr. */
+export function exit(code, stderr = '') {
     const made = { code };
-    exits.set(made, text);
+    exits.set(made, stderr);
     return made;
 }
 export function mock(program, stood) {

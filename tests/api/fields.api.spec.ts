@@ -44,8 +44,8 @@ const hello = tool({
 });
 
 const answerOf = async (...argv: string[]) => {
-  const { exit, out } = await run(hello, argv);
-  return { exit, ...answerIn(out, z.unknown()) };
+  const { exitCode, stdout } = await run(hello, argv);
+  return { exitCode, ...answerIn(stdout, z.unknown()) };
 };
 
 test('without --fields a read with output answers everything', async () => {
@@ -64,8 +64,8 @@ test('--fields answers the named fields, each whole, of an object or of each ite
 });
 
 test('--fields alone lists the fields of the answer', async () => {
-  const { exit, result } = await answerOf('language', '--fields');
-  assert.equal(exit, 0);
+  const { exitCode, result } = await answerOf('language', '--fields');
+  assert.equal(exitCode, 0);
   assert.deepEqual(result, {
     option: 'fields',
     values: [
@@ -74,13 +74,13 @@ test('--fields alone lists the fields of the answer', async () => {
       { value: 'formal' },
     ],
   });
-  const { out } = await run(hello, ['language', '--fields'], { tty: true });
-  assert.equal(out, 'option  fields\nvalues  code, name, formal\n');
+  const { stdout } = await run(hello, ['language', '--fields'], { tty: true });
+  assert.equal(stdout, 'option  fields\nvalues  code, name, formal\n');
 });
 
 test('a field the answer does not have is refused with the call that lists them', async () => {
-  const { exit, issues } = await answerOf('language', '--code', 'de', '--fields', 'code,nmae');
-  assert.equal(exit, 1);
+  const { exitCode, issues } = await answerOf('language', '--code', 'de', '--fields', 'code,nmae');
+  assert.equal(exitCode, 1);
   assert.deepEqual(
     issues?.map(i => [i.code, i.path, i.command]),
     [['NOT_IN_LIST', 'fields', 'hello language --fields']],
@@ -97,9 +97,9 @@ test('a read without output refuses --fields as an unknown option', async () => 
 
 test("at a terminal, a cut answer prints in adx's own form, not by the text of the whole", async () => {
   const whole = await run(hello, ['greeting'], { tty: true });
-  assert.equal(whole.out, 'formal,casual\n');
+  assert.equal(whole.stdout, 'formal,casual\n');
   const cut = await run(hello, ['greeting', '--fields', 'name'], { tty: true });
-  assert.deepEqual([cut.exit, cut.out], [0, 'name  German\n']);
+  assert.deepEqual([cut.exitCode, cut.stdout], [0, 'name  German\n']);
 });
 
 test('--fields comes once, with a value or alone', async () => {
@@ -107,9 +107,9 @@ test('--fields comes once, with a value or alone', async () => {
     ['language', '--fields', 'code', '--fields'],
     ['language', '--fields', '--fields'],
   ]) {
-    const { exit, issues } = await answerOf(...argv);
+    const { exitCode, issues } = await answerOf(...argv);
     assert.deepEqual(
-      [argv, exit, issues?.map(i => [i.code, i.path])],
+      [argv, exitCode, issues?.map(i => [i.code, i.path])],
       [argv, 1, [['REPEATED_OPTION', 'fields']]],
     );
   }

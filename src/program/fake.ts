@@ -1,7 +1,7 @@
 /**
  * A mock of a program in a test: what stands in for the program when adx plays it.
  *
- * Exit, exit: a run that ends with an exit code and a text.
+ * Exit, exit: a run that ends with an exit code and what it wrote to stderr.
  * Leaves, mock, standing: the files a mock leaves, the mock of one program, and the same for
  * the test kit.
  * heard, hearerOf: a mock that tells the test kit each run it answers, and who hears a mock.
@@ -30,10 +30,10 @@ const exits = new WeakMap<object, string>();
 const stands = new WeakMap<ProgramMock, unknown>();
 const hearers = new WeakMap<ProgramMock, (run: string) => void>();
 
-/** A run that ended with the code, a whole number from 0 to 255, and wrote the text as its error output. */
-export function exit(code: number, text = ''): Exit {
+/** A run that ended with the code, a whole number from 0 to 255, and wrote stderr. */
+export function exit(code: number, stderr = ''): Exit {
   const made = { code };
-  exits.set(made, text);
+  exits.set(made, stderr);
   return made;
 }
 

@@ -51,25 +51,25 @@ const REAL_RUN = { description: 'remembers a friend', command: 'hello friends ad
 
 test('a dry run answers the plan, applies nothing, and names the call for real', async () => {
   sent.length = 0;
-  const { exit, out } = await run(hello, ['friends', 'add', '--name', 'ada', '--dry-run']);
-  assert.equal(exit, 0);
+  const { exitCode, stdout } = await run(hello, ['friends', 'add', '--name', 'ada', '--dry-run']);
+  assert.equal(exitCode, 0);
   const next = JSON.stringify([REAL_RUN]);
-  assert.equal(out, `{"ok":true,"applied":false,"result":{"name":"ada"},"next":${next}}\n`);
+  assert.equal(stdout, `{"ok":true,"applied":false,"result":{"name":"ada"},"next":${next}}\n`);
   assert.deepEqual(sent, []);
 });
 
 test('the real run answers the plan plus what apply returns', async () => {
   sent.length = 0;
-  const { out } = await run(hello, ['friends', 'add', '--name', 'ada']);
-  assert.equal(out, '{"ok":true,"applied":true,"result":{"name":"ada","id":"ada-1"}}\n');
+  const { stdout } = await run(hello, ['friends', 'add', '--name', 'ada']);
+  assert.equal(stdout, '{"ok":true,"applied":true,"result":{"name":"ada","id":"ada-1"}}\n');
   assert.deepEqual(sent, ['ada']);
 });
 
 test('a refusal in plan stops the call before apply', async () => {
   sent.length = 0;
-  const { exit, out } = await run(hello, ['friends', 'add', '--name', 'bob']);
-  const answer = answerIn(out, z.unknown());
-  assert.equal(exit, 1);
+  const { exitCode, stdout } = await run(hello, ['friends', 'add', '--name', 'bob']);
+  const answer = answerIn(stdout, z.unknown());
+  assert.equal(exitCode, 1);
   assert.deepEqual(
     answer.issues?.map(i => [i.code, i.path]),
     [['NAME_TAKEN', 'name']],
@@ -89,11 +89,11 @@ test('invoke runs a dry run when asked to', async () => {
 });
 
 test('at a terminal, an effect prints its text and whether it applied', async () => {
-  const { out } = await run(hello, ['note', '--word', 'hi'], { tty: true });
-  assert.equal(out, 'noted hi\napplied  true\n');
+  const { stdout } = await run(hello, ['note', '--word', 'hi'], { tty: true });
+  assert.equal(stdout, 'noted hi\napplied  true\n');
   const fields = await run(hello, ['friends', 'add', '--name', 'ada', '--dry-run'], { tty: true });
   assert.equal(
-    fields.out,
+    fields.stdout,
     'name     ada\napplied  false\n\nNext:\n  hello friends add --name ada   remembers a friend\n',
   );
 });
@@ -101,9 +101,9 @@ test('at a terminal, an effect prints its text and whether it applied', async ()
 test('with apply, a plan that answers no object is a DECLARATION error before apply runs', async () => {
   sent.length = 0;
   for (const argv of [['text'], ['text', '--dry-run'], ['list']]) {
-    const { exit, out } = await run(hello, argv);
-    const issues = answerIn(out, z.unknown()).issues?.map(i => i.code);
-    assert.deepEqual([argv, exit, issues], [argv, 2, ['DECLARATION']]);
+    const { exitCode, stdout } = await run(hello, argv);
+    const issues = answerIn(stdout, z.unknown()).issues?.map(i => i.code);
+    assert.deepEqual([argv, exitCode, issues], [argv, 2, ['DECLARATION']]);
   }
   assert.deepEqual(sent, []);
 });

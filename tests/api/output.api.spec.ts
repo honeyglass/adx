@@ -21,16 +21,16 @@ const hello = tool({
 
 test('--output forces the form of every call, whatever stdout is', async () => {
   const json = await run(hello, ['greet', '--name', 'Ada', '--output', 'json'], { tty: true });
-  assert.equal(json.out, '{"ok":true,"result":{"greeting":"Hello, Ada!"}}\n');
+  assert.equal(json.stdout, '{"ok":true,"result":{"greeting":"Hello, Ada!"}}\n');
   const text = await run(hello, ['greet', '--name', 'Ada', '--output=text']);
-  assert.equal(text.out, 'Hello, Ada!\n');
+  assert.equal(text.stdout, 'Hello, Ada!\n');
   const alone = await run(hello, ['--output', 'text']);
-  assert.match(alone.out, /^hello 0\.1\.0: greets people\n/);
+  assert.match(alone.stdout, /^hello 0\.1\.0: greets people\n/);
   const schema = await run(hello, ['schema', '--output', 'json'], { tty: true });
-  assert.equal(answerIn(schema.out, z.unknown()).ok, true);
+  assert.equal(answerIn(schema.stdout, z.unknown()).ok, true);
   const refused = await run(hello, ['greet', '--output', 'json'], { tty: true });
   assert.deepEqual(
-    answerIn(refused.out, z.unknown()).issues?.map(i => i.code),
+    answerIn(refused.stdout, z.unknown()).issues?.map(i => i.code),
     ['INVALID_INPUT'],
   );
 });
@@ -40,15 +40,15 @@ test('--output alone lists the two forms, and beside anything else is refused', 
     ['greet', '--name', 'Ada', '--output'],
     ['greet', '--output'],
   ]) {
-    const beside = answerIn((await run(hello, argv)).out, z.unknown());
+    const beside = answerIn((await run(hello, argv)).stdout, z.unknown());
     assert.deepEqual(
       beside.issues?.map(i => [i.code, i.path, i.command]),
       [['MISSING_VALUE', 'output', 'hello --output']],
     );
   }
-  const { exit, out } = await run(hello, ['--output']);
-  assert.equal(exit, 0);
-  assert.deepEqual(answerIn(out, z.unknown()).result, {
+  const { exitCode, stdout } = await run(hello, ['--output']);
+  assert.equal(exitCode, 0);
+  assert.deepEqual(answerIn(stdout, z.unknown()).result, {
     option: 'output',
     values: [
       { value: 'text', description: 'text for a person' },
@@ -59,16 +59,16 @@ test('--output alone lists the two forms, and beside anything else is refused', 
 
 test('another form, or --output twice, is refused and never falls back', async () => {
   const other = await run(hello, ['greet', '--name', 'Ada', '--output', 'xml'], { tty: true });
-  assert.equal(other.exit, 1);
-  assert.match(other.out, /^refused \(fix\)/);
-  const outside = answerIn((await run(hello, ['greet', '--output', 'xml'])).out, z.unknown());
+  assert.equal(other.exitCode, 1);
+  assert.match(other.stdout, /^refused \(fix\)/);
+  const outside = answerIn((await run(hello, ['greet', '--output', 'xml'])).stdout, z.unknown());
   assert.deepEqual(
     outside.issues?.map(i => [i.code, i.path, i.command]),
     [['NOT_IN_LIST', 'output', 'hello --output']],
   );
   const twice = await run(hello, ['greet', '--output', 'json', '--output', 'text']);
   assert.deepEqual(
-    answerIn(twice.out, z.unknown()).issues?.map(i => [i.code, i.path]),
+    answerIn(twice.stdout, z.unknown()).issues?.map(i => [i.code, i.path]),
     [['REPEATED_OPTION', 'output']],
   );
 });

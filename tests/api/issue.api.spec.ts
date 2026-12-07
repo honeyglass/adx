@@ -45,7 +45,7 @@ async function issuesOf(...argv: string[]) {
     env: { BLOCKS_HOME: directory },
   });
   rmSync(directory, { recursive: true, force: true });
-  return answerIn(ran.out, z.unknown()).issues ?? [];
+  return answerIn(ran.stdout, z.unknown()).issues ?? [];
 }
 
 test('an issue placed below a field answers what an issue made there answers', async () => {

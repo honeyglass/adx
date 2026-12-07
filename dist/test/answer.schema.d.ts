@@ -63,10 +63,10 @@ export declare const Facts: z.ZodObject<{
 }, z.core.$strip>;
 export type Facts = z.output<typeof Facts>;
 /**
- * @param out - what a call wrote to stdout
+ * @param stdout - what a call wrote to stdout
  * @returns the answer of its last line, and what stands before that line
  */
-export declare function answerIn(out: string): {
+export declare function answerIn(stdout: string): {
     answer: {
         ok: boolean;
         applied?: boolean | undefined;

@@ -19,7 +19,7 @@
  * @example if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
  */
 import { commandWords, PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, } from "../command/index.js";
-import { ADX_CODES, codesMade, exitOf, factsOf, LARGE_ANSWER, LONG_LIST, movable, STDIN_LIMIT, unknownCommand, unknownOption, } from "../core/index.js";
+import { ADX_CODES, codesMade, exitCodeOf, factsOf, LARGE_ANSWER, LONG_LIST, movable, STDIN_LIMIT, unknownCommand, unknownOption, } from "../core/index.js";
 import { CHANGES_BYTES, CHANGES_LIMIT, descriptionOf, NAME_BYTES, rootOptions, shownLocation, } from "../files/index.js";
 import { ANSWER_BYTES, nameOf, PAUSE_MS, REDIRECTS, RETRIES, TIMEOUT_MS, variablesOf, } from "../remote/index.js";
 import { declaredOf, shownOf } from "../program/index.js";
@@ -161,7 +161,10 @@ function overviewOf(shell) {
         description: runner.description,
         input: jsonSchemaOf(runner.input, 'input'),
     }));
-    const kinds = Object.fromEntries(KINDS.map(([kind, description]) => [kind, { exit: exitOf({ ok: false, kind }), description }]));
+    const kinds = Object.fromEntries(KINDS.map(([kind, description]) => [
+        kind,
+        { exitCode: exitCodeOf({ ok: false, kind }), description },
+    ]));
     const roots = shell.roots.map(root => {
         const [{ variable } = {}] = rootOptions([root]);
         return {

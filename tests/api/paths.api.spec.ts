@@ -303,10 +303,10 @@ async function directories(t: TestContext) {
 
 const answered = async (argv: string[], env: Record<string, string>, cwd?: string) => {
   const ran = await run(paths, argv, { env, ...(cwd === undefined ? {} : { cwd }) });
-  const answer = answerIn(ran.out, z.unknown());
+  const answer = answerIn(ran.stdout, z.unknown());
   const [issue] = answer.issues ?? [];
   return {
-    exit: ran.exit,
+    exitCode: ran.exitCode,
     result: answer.result,
     issue: [issue?.code, answer.kind, issue?.path, issue?.message],
   };
@@ -433,10 +433,10 @@ test('a refusal a handler takes holds no path of the root, in its message or any
   for (const text of [held.file, held.listed]) assert.equal(text.includes(top), false, text);
   // the error stays whole where adx shows a cause: the answer of a bug
   const ran = await run(paths, ['broke'], { env });
-  assert.equal(ran.exit, 2);
-  assert.match(ran.err, /EACCES: permission denied, lstat/);
-  assert.equal(ran.err.includes(join(real, 'locked', 'b.txt')), true);
-  assert.equal(ran.out.includes(top), false);
+  assert.equal(ran.exitCode, 2);
+  assert.match(ran.stderr, /EACCES: permission denied, lstat/);
+  assert.equal(ran.stderr.includes(join(real, 'locked', 'b.txt')), true);
+  assert.equal(ran.stdout.includes(top), false);
 });
 
 test('a system error outside the root names the path as the caller wrote it', async t => {
@@ -462,23 +462,23 @@ test('a start check a handler meets keeps its system error for the answer of a b
   assert.match(held.held, /lstat failed with EACCES/);
   assert.equal(held.held.includes(top), false, held.held);
   const ran = await run(paths, ['mod-broke'], { env, cwd: blind });
-  assert.equal(ran.exit, 2);
-  assert.match(ran.err, /EACCES: permission denied, lstat/);
-  assert.equal(ran.err.includes(join(blind, 'go.mod')), true);
+  assert.equal(ran.exitCode, 2);
+  assert.match(ran.stderr, /EACCES: permission denied, lstat/);
+  assert.equal(ran.stderr.includes(join(blind, 'go.mod')), true);
 });
 
 test('a root that only reads takes no write, by any way a plan writes', async t => {
   const { mine, env } = await directories(t);
   for (const command of ['into', 'changed', 'listed']) {
-    const { exit, issue } = await answered([command], env);
-    assert.equal(exit, 2, command);
+    const { exitCode, issue } = await answered([command], env);
+    assert.equal(exitCode, 2, command);
     assert.equal(issue[0], 'DECLARATION', command);
     assert.match(String(issue[3]), /into the root files, which only reads$/, command);
   }
   assert.deepEqual(await readdir(mine), ['a.txt']);
   // reading from it is what it is for
   const taken = await answered(['take', '--from', 'a.txt', '--file', 'b.txt'], env);
-  assert.equal(taken.exit, 0);
+  assert.equal(taken.exitCode, 0);
 });
 
 test('a file to write into a root that only reads, and a readOnly of no boolean, are DECLARATION at startup', async () => {
@@ -501,8 +501,8 @@ test('a file to write into a root that only reads, and a readOnly of no boolean,
     commands: { put },
   });
   const ran = await run(kit, ['schema']);
-  const answer = answerIn(ran.out, z.unknown());
-  assert.equal(ran.exit, 2);
+  const answer = answerIn(ran.stdout, z.unknown());
+  assert.equal(ran.exitCode, 2);
   assert.deepEqual(answer.issues?.map(issue => issue.message).sort(), [
     'kit put has a file to write at out in the root shut, which only reads',
     'the root odd has a readOnly that is no boolean',
@@ -515,13 +515,13 @@ test('a path field takes an absolute path whose real place lies inside its root'
   const shown = await answered(['show', '--file', join(data, 'a.txt')], env);
   assert.deepEqual(shown.result, { file: 'a.txt', text: 'note' });
   const saved = await answered(['save', '--file', join(data, 'new', 'b.txt')], env);
-  assert.deepEqual([saved.exit, (saved.result as { file: string }).file], [0, 'new/b.txt']);
+  assert.deepEqual([saved.exitCode, (saved.result as { file: string }).file], [0, 'new/b.txt']);
   // a way in from outside counts by its real place
   await symlink(data, join(top, 'into'));
   const entered = await answered(['show', '--file', join(top, 'into', 'a.txt')], env);
   assert.deepEqual(entered.result, { file: 'a.txt', text: 'note' });
   const taken = await answered(['take', '--from', join(mine, 'a.txt'), '--file', 'c.txt'], env);
-  assert.equal(taken.exit, 0);
+  assert.equal(taken.exitCode, 0);
 });
 
 test('an absolute path that enters the root through a link follows no link below the root', async t => {
@@ -582,7 +582,7 @@ test('an absolute path that enters the root through a link follows no link below
   // a link inside the root as the last part keeps 92: it exists, and --replace replaces it
   const inside = join(data, 'inlink.txt');
   assert.equal((await answered(['save', '--file', inside], env)).issue[0], 'ALREADY_EXISTS');
-  assert.equal((await answered(['save', '--file', inside, '--replace'], env)).exit, 0);
+  assert.equal((await answered(['save', '--file', inside, '--replace'], env)).exitCode, 0);
   assert.deepEqual(
     [(await lstat(inside)).isFile(), await readFile(join(data, 'a.txt'), 'utf8')],
     [true, 'note'],
@@ -606,8 +606,8 @@ test('a write of a file the caller chose to read follows no link at its end eith
   }
   assert.equal(await readFile(join(data, 'target.txt'), 'utf8'), 'target');
   // a read follows the link, and the same file named inside the root is changed
-  assert.equal((await answered(['show', '--file', join(out, 'toTarget')], env)).exit, 0);
-  assert.equal((await answered(['append', '--file', join(data, 'target.txt')], env)).exit, 0);
+  assert.equal((await answered(['show', '--file', join(out, 'toTarget')], env)).exitCode, 0);
+  assert.equal((await answered(['append', '--file', join(data, 'target.txt')], env)).exitCode, 0);
   assert.equal(await readFile(join(data, 'target.txt'), 'utf8'), 'target!');
 });
 
@@ -637,7 +637,7 @@ test('the way in resolves no link below the root, and counts the links it follow
   await symlink('.', join(out, 'dot'));
   await symlink(data, join(out, 'toData'));
   const through = (dots: number) => `${out}/${'dot/'.repeat(dots)}toData/a.txt`;
-  assert.equal((await answered(['show', '--file', through(31)], env)).exit, 0);
+  assert.equal((await answered(['show', '--file', through(31)], env)).exitCode, 0);
   for (const dots of [32, 40]) {
     const { issue } = await answered(['show', '--file', through(dots)], env);
     assert.deepEqual(issue.slice(0, 3), ['SYSTEM_REFUSED', 'ask', 'file'], `${dots}`);
@@ -650,7 +650,7 @@ test('the way into the root takes time in step with its parts', async t => {
   const timed = async (parts: number) => {
     const path = `${top}/${'./'.repeat(parts)}toData/a.txt`;
     const start = performance.now();
-    assert.equal((await answered(['show', '--file', path], env)).exit, 0);
+    assert.equal((await answered(['show', '--file', path], env)).exitCode, 0);
     return performance.now() - start;
   };
   const small = await timed(32_000);
@@ -729,8 +729,8 @@ test('a refusal of a moved root at the start stands at the root, and no marker i
   const blind = join(top, 'blind');
   await mkdir(blind);
   await seal(t, blind, 0o600);
-  assert.equal((await answered(['free'], env, blind)).exit, 0);
-  assert.equal((await answered(['show', '--file', join(data, 'a.txt')], env, blind)).exit, 0);
+  assert.equal((await answered(['free'], env, blind)).exitCode, 0);
+  assert.equal((await answered(['show', '--file', join(data, 'a.txt')], env, blind)).exitCode, 0);
   assert.deepEqual((await answered(['mod'], env, blind)).issue, [
     'SYSTEM_REFUSED',
     'ask',
@@ -770,7 +770,7 @@ test('a root at a fixed path reads its real directory, takes no option and no se
     commands: { tpl, pick },
   });
   const answer = async (argv: string[], options: Parameters<typeof run>[2] = {}) =>
-    answerIn((await run(kit, argv, options)).out, z.unknown());
+    answerIn((await run(kit, argv, options)).stdout, z.unknown());
   assert.deepEqual((await answer(['tpl'])).result, { text: 'tpl' });
   assert.deepEqual((await answer(['pick', '--file', 'note.md'])).result, {
     file: 'note.md',
@@ -800,7 +800,7 @@ test('a fixed path that is not absolute, or that may be written, is DECLARATION,
       commands: { idle },
     });
     const ran = await run(kit, ['idle']);
-    return [ran.exit, answerIn(ran.out, z.unknown()).issues?.map(issue => issue.message)];
+    return [ran.exitCode, answerIn(ran.stdout, z.unknown()).issues?.map(issue => issue.message)];
   };
   const loose = root('loose', 'assets', { description: 'x', readOnly: true });
   const open = root('open', top, { description: 'x' } as { description: string; readOnly: true });
@@ -841,7 +841,7 @@ test('a fixed path that is not absolute, or that may be written, is DECLARATION,
     ['use', 'gone'],
     ['lay', 'flat'],
   ]) {
-    const ran = answerIn((await run(kit, [command])).out, z.unknown());
+    const ran = answerIn((await run(kit, [command])).stdout, z.unknown());
     assert.deepEqual(
       ran.issues?.map(issue => [issue.code, issue.path]),
       [['ROOT_NOT_FOUND', at]],
@@ -861,7 +861,7 @@ test('a field of several roots takes a relative path in the first and an absolut
   await symlink(mine, join(top, 'toMine'));
   await symlink(mine, join(work, 'toMine'));
   const at = async (argv: string[], cwd: string) => {
-    const answer = answerIn((await run(several, argv, { env, cwd })).out, z.unknown());
+    const answer = answerIn((await run(several, argv, { env, cwd })).stdout, z.unknown());
     const [issue] = answer.issues ?? [];
     return issue === undefined ? answer.result : [issue.code, issue.message];
   };
@@ -907,7 +907,7 @@ test('a field of several roots takes a relative path in the first and an absolut
     env,
     cwd: work,
   });
-  const [step] = answerIn(dry.out, z.unknown()).next ?? [];
+  const [step] = answerIn(dry.stdout, z.unknown()).next ?? [];
   assert.match(String(step?.command), new RegExp(` --from ${join(work, 'w.txt')} `));
   assert.deepEqual(await readdir(data), ['a.txt']);
 });
@@ -935,9 +935,9 @@ test('a field of several roots takes only roots of the tool, at startup', async 
     commands: { both },
   });
   const ran = await run(kit, ['schema']);
-  assert.equal(ran.exit, 2);
+  assert.equal(ran.exitCode, 2);
   assert.deepEqual(
-    answerIn(ran.out, z.unknown()).issues?.map(issue => [issue.code, issue.message]),
+    answerIn(ran.stdout, z.unknown()).issues?.map(issue => [issue.code, issue.message]),
     [
       [
         'DECLARATION',
@@ -1018,7 +1018,7 @@ test('a `..` out of the first root of a field steps from the real place of its d
     R_BOX: join(top, 'h'),
   };
   const at = async (argv: string[], cwd = join(top, 'w')) => {
-    const answer = answerIn((await run(kit, argv, { env, cwd })).out, z.unknown());
+    const answer = answerIn((await run(kit, argv, { env, cwd })).stdout, z.unknown());
     const [issue] = answer.issues ?? [];
     return issue === undefined ? answer.result : [issue.code, issue.path, issue.message];
   };
@@ -1073,7 +1073,7 @@ test('a NUL in a location is DECLARATION at startup, and in a moved directory a 
     roots: [nul],
     commands: { idle },
   });
-  const ran = answerIn((await run(declared, ['idle'])).out, z.unknown());
+  const ran = answerIn((await run(declared, ['idle'])).stdout, z.unknown());
   assert.deepEqual(
     ran.issues?.map(issue => [issue.code, issue.message]),
     [['DECLARATION', `the root nul lies at ${shown('~/a\0b')}, no path`]],
@@ -1094,7 +1094,7 @@ test('a NUL in a location is DECLARATION at startup, and in a moved directory a 
     [['use', '--moved', '/tmp/a\0b'], {}],
   ];
   for (const [argv, env] of moves) {
-    const answer = answerIn((await run(kit, argv, { env })).out, z.unknown());
+    const answer = answerIn((await run(kit, argv, { env })).stdout, z.unknown());
     assert.deepEqual(
       [answer.kind, answer.issues?.map(issue => [issue.code, issue.path])],
       ['fix', [['INVALID_INPUT', 'moved']]],
@@ -1192,7 +1192,7 @@ test('a refusal of a file or directory the tool ships is a bug of its install, a
     },
   });
   const kindOf = async (argv: string[]) => {
-    const answer = answerIn((await run(kit, argv)).out, z.unknown());
+    const answer = answerIn((await run(kit, argv)).stdout, z.unknown());
     const [issue] = answer.issues ?? [];
     return [answer.kind, issue?.code, issue?.path, issue?.hint];
   };

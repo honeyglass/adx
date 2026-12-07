@@ -13,7 +13,7 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { formOf, listed, refused, route } from "../command/index.js";
-import { answerOfError, answerOfRefused, exitOf, listing, movable, refusedWith, stepOf, UNKNOWN_STATE, unknownError, } from "../core/index.js";
+import { answerOfError, answerOfRefused, exitCodeOf, listing, movable, refusedWith, stepOf, UNKNOWN_STATE, unknownError, } from "../core/index.js";
 import { Located, rootOptions, within } from "../files/index.js";
 import { Runs } from "../program/index.js";
 import { Line } from "../remote/index.js";
@@ -37,7 +37,7 @@ export async function call(shell, around) {
     if (error === null)
         return data;
     const { answer, err } = answerOfError(error);
-    return { ...written({ answer }, tty), err };
+    return { ...written({ answer }, tty), stderr: err };
 }
 /**
  * Such an error, a timer that throws or a promise nobody awaits, is a bug whatever it holds, so
@@ -51,7 +51,7 @@ export async function call(shell, around) {
 export function lostAnswer(shell, around, error) {
     const issue = unknownError.issue('the tool broke on an error that no call awaited');
     const { answer, err } = answerOfRefused(refusedWith([issue], UNKNOWN_STATE, error));
-    return { ...written({ answer }, ttyOf(formOf(around.tokens, shell.name), around)), err };
+    return { ...written({ answer }, ttyOf(formOf(around.tokens, shell.name), around)), stderr: err };
 }
 // The form --output forces, else text at a terminal.
 const ttyOf = (read, around) => 'form' in read && read.form !== undefined ? read.form === 'text' : around.tty;
@@ -132,6 +132,6 @@ async function startedIn(shell, around, directories) {
 }
 // Text at a terminal, else one JSON document, so a program that reads the answer parses it.
 function written({ answer, text, err }, tty) {
-    const out = tty ? textOf(answer, text) : `${JSON.stringify(answer)}\n`;
-    return { exit: exitOf(answer), out, err: err ?? '' };
+    const stdout = tty ? textOf(answer, text) : `${JSON.stringify(answer)}\n`;
+    return { exitCode: exitCodeOf(answer), stdout, stderr: err ?? '' };
 }

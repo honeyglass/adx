@@ -90,13 +90,13 @@ async function server(t: TestContext, answer: (seen: Seen, count: number) => Rep
  */
 async function answerOf(argv: string[], options: Parameters<typeof run>[2] = {}) {
   if (options.mocks !== undefined) {
-    const { exit, out } = await run(shop, argv, options);
-    return { exit, ...answerIn(out, z.unknown()) };
+    const { exitCode, stdout } = await run(shop, argv, options);
+    return { exitCode, ...answerIn(stdout, z.unknown()) };
   }
   const home = options.cwd ?? mkdtempSync(join(tmpdir(), 'adx-shop-'));
-  const { exit, out } = await program(SHOP, argv, { home, env: options.env ?? {} });
+  const { exitCode, stdout } = await program(SHOP, argv, { home, env: options.env ?? {} });
   if (options.cwd === undefined) rmSync(home, { recursive: true, force: true });
-  return { exit, ...answerIn(out, z.unknown()) };
+  return { exitCode, ...answerIn(stdout, z.unknown()) };
 }
 
 const codesOf = (answer: { issues?: { code: string }[] }) => answer.issues?.map(i => i.code);
@@ -131,7 +131,7 @@ test('a status named in on answers its value, and any other is refused by its ki
   const locked = await answerOf(['show', '--id', 'locked'], { env });
   const broken = await answerOf(['show', '--id', 'broken'], { env });
   assert.deepEqual([gone.kind, codesOf(gone)], ['fix', ['ITEM_NOT_FOUND']]);
-  assert.deepEqual([locked.exit, locked.kind, codesOf(locked)], [1, 'ask', ['ACCESS_REFUSED']]);
+  assert.deepEqual([locked.exitCode, locked.kind, codesOf(locked)], [1, 'ask', ['ACCESS_REFUSED']]);
   assert.deepEqual([broken.kind, codesOf(broken)], ['ask', ['REMOTE_REFUSED']]);
   assert.equal(broken.state, 'Nothing was changed.');
   // a 500 is not tried again
@@ -256,7 +256,7 @@ async function oddMessage(
   routes: Record<string, ReturnType<typeof reply> | NonNullable<Parameters<typeof reply>[1]>>,
 ) {
   const ran = await run(oddTool, argv, { mocks: [mock(odd, routes)] });
-  return messageOf(answerIn(ran.out, z.unknown())).replace(
+  return messageOf(answerIn(ran.stdout, z.unknown())).replace(
     /after \d+\.\d seconds/,
     'after N seconds',
   );
@@ -384,7 +384,10 @@ test(
 test('a response that is no HTTP is a network failure, and a read tries it again', async t => {
   const { env, seen } = await server(t, () => 'garbage');
   const answer = await answerOf(['show', '--id', 'a1'], { env });
-  assert.deepEqual([answer.exit, answer.kind, codesOf(answer)], [1, 'retry', ['NETWORK_FAILED']]);
+  assert.deepEqual(
+    [answer.exitCode, answer.kind, codesOf(answer)],
+    [1, 'retry', ['NETWORK_FAILED']],
+  );
   assert.equal(seen.length, 4);
 });
 
@@ -529,8 +532,8 @@ test('a token goes over https or over http to the machine itself, and any other 
     commands: { peek },
   });
   const env = { OPEN_URL: 'http://open.example.com' };
-  const { exit } = await run(bare, ['peek'], { env, mocks: [mock(open, { 'GET /x': {} })] });
-  assert.equal(exit, 0);
+  const { exitCode } = await run(bare, ['peek'], { env, mocks: [mock(open, { 'GET /x': {} })] });
+  assert.equal(exitCode, 0);
 });
 
 test('a redirect is not followed', async t => {
@@ -564,7 +567,10 @@ test('a dry run sends nothing, and the real run sends through act and adds its r
 test('a send is never tried again, and its refusal says what was sent and names the look', async t => {
   const { env, seen } = await server(t, () => 'drop');
   const answer = await answerOf(['create', '--name', 'pen'], { env });
-  assert.deepEqual([answer.exit, answer.kind, codesOf(answer)], [1, 'retry', ['NETWORK_FAILED']]);
+  assert.deepEqual(
+    [answer.exitCode, answer.kind, codesOf(answer)],
+    [1, 'retry', ['NETWORK_FAILED']],
+  );
   assert.equal(answer.state, 'Sent without a response, may have taken effect: the new item.');
   assert.equal(answer.issues?.[0]?.command, 'shop search --q pen');
   assert.equal(seen.length, 1);
@@ -652,19 +658,19 @@ test('a source a refusal asks sends no request, and the issue names the call tha
 });
 
 test('schema names each remote and its variables, never their values', async () => {
-  const { out } = await run(shop, ['schema'], { env: { SHOP_TOKEN: 'secret-token' } });
+  const { stdout } = await run(shop, ['schema'], { env: { SHOP_TOKEN: 'secret-token' } });
   const Variables = z.object({
     remotes: z.array(z.string()),
     variables: z.array(z.object({ variable: z.string() })),
   });
-  const { result } = answerIn(out, Variables);
+  const { result } = answerIn(stdout, Variables);
   assert.deepEqual(result?.remotes, ['shop', 'stockroom', 'web']);
   // a public remote has no address of its own, so it reads no variable
   assert.deepEqual(
     result?.variables.map(v => v.variable),
     ['SHOP_URL', 'SHOP_TOKEN', 'STOCKROOM_URL'],
   );
-  assert.equal(out.includes('secret-token'), false);
+  assert.equal(stdout.includes('secret-token'), false);
 });
 
 test('a remote the tool does not list, a fallback that is no address or sends a token over http, a listed host that is no host, and apply without look are DECLARATION errors', async () => {
@@ -727,9 +733,9 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
     [listed, []],
     [unlooked, ['blind', '--dry-run']],
   ] as const) {
-    const { exit, out } = await run(made, argv, { env });
-    const answer = answerIn(out, z.unknown());
-    assert.deepEqual([exit, answer.kind, codesOf(answer)], [2, 'bug', ['DECLARATION']]);
+    const { exitCode, stdout } = await run(made, argv, { env });
+    const answer = answerIn(stdout, z.unknown());
+    assert.deepEqual([exitCode, answer.kind, codesOf(answer)], [2, 'bug', ['DECLARATION']]);
   }
   // invoke() skips the start checks, so the check before the request is its only guard
   const routes: string[] = [];
@@ -753,7 +759,7 @@ test('under the test kit a request goes only to a mock, never to another address
     remotes: [away],
     commands: { reads },
   });
-  const answer = answerIn((await run(far, ['reads'])).out, z.unknown());
+  const answer = answerIn((await run(far, ['reads'])).stdout, z.unknown());
   assert.deepEqual(
     [answer.kind, answer.issues?.map(i => [i.code, i.message])],
     [
@@ -768,7 +774,7 @@ test('under the test kit a request goes only to a mock, never to another address
   );
   // a server on the machine itself is no mock either, as a tunnel to production lies there too
   const { env, seen } = await server(t, () => ({ status: 200, body: item }));
-  const ran = answerIn((await run(shop, ['show', '--id', 'a1'], { env })).out, z.unknown());
+  const ran = answerIn((await run(shop, ['show', '--id', 'a1'], { env })).stdout, z.unknown());
   const invoked = await show.invoke({ id: 'a1' }, { env });
   assert.deepEqual(
     [ran.issues?.map(i => i.code), invoked.issues?.map(i => i.code), seen.length],
@@ -783,7 +789,7 @@ test('a program the kit runs sends only to the origins of the mocks the kit star
   const kit = { ...env, ADX_MOCKS_ONLY: 'kit-7' };
   const closed = await program(SHOP, ['show', '--id', 'a1'], { home, env: kit });
   assert.deepEqual(
-    [answerIn(closed.out, z.unknown()).issues?.map(i => i.message), seen.length],
+    [answerIn(closed.stdout, z.unknown()).issues?.map(i => i.message), seen.length],
     [
       [
         `the remote shop has no mock in this test, and the test kit sends only to its mocks, not to ${new URL(env.SHOP_URL).origin}: add a mock of shop to the samples [kit kit-7]`,
@@ -797,14 +803,14 @@ test('a program the kit runs sends only to the origins of the mocks the kit star
   const started = { ...kit, ADX_MOCK_ORIGINS: served, SHOP_TOKEN: 'real-secret' };
   const opened = await program(SHOP, ['show', '--id', 'a1'], { home, env: started });
   assert.deepEqual(
-    [answerIn(opened.out, z.unknown()).result, seen.map(one => one.auth)],
+    [answerIn(opened.stdout, z.unknown()).result, seen.map(one => one.auth)],
     [item, ['Bearer adx-kit-token']],
   );
   // the kit serves its mocks on 127.0.0.1 only, so an origin elsewhere is none, whoever names it
   for (const origin of ['https://attacker.example', 'http://localhost:1']) {
     const forged = { ...kit, SHOP_URL: `${origin}/x`, ADX_MOCK_ORIGINS: origin };
     const sent = await program(SHOP, ['show', '--id', 'a1'], { home, env: forged });
-    assert.deepEqual(codesOf(answerIn(sent.out, z.unknown())), ['DECLARATION'], origin);
+    assert.deepEqual(codesOf(answerIn(sent.stdout, z.unknown())), ['DECLARATION'], origin);
   }
 });
 
@@ -868,7 +874,7 @@ async function postingOf(
   // the ledger has a mock too, so a request that reaches it shows among the routes heard
   const mocks = [heard(mock(board, routes), heardBy), heard(mock(ledger, {}), heardBy)];
   const ran = await run(reader, ['posting', '--posting', address, '--form', form], { mocks });
-  return { ...answerIn(ran.out, z.unknown()), asked };
+  return { ...answerIn(ran.stdout, z.unknown()), asked };
 }
 
 const placesOf = (answer: { issues?: { code: string; path?: string }[] }) =>
@@ -1017,9 +1023,9 @@ test('a remote without as, a public remote with an address or a token, redirects
       remotes: [made],
       commands: reads(),
     });
-    const { exit, out } = await run(one, []);
-    const answer = answerIn(out, z.unknown());
-    assert.deepEqual([exit, codesOf(answer)], [2, ['DECLARATION']], JSON.stringify(given));
+    const { exitCode, stdout } = await run(one, []);
+    const answer = answerIn(stdout, z.unknown());
+    assert.deepEqual([exitCode, codesOf(answer)], [2, ['DECLARATION']], JSON.stringify(given));
   }
   const highest = remote('a', {
     as: 'a',
@@ -1035,7 +1041,7 @@ test('a remote without as, a public remote with an address or a token, redirects
     remotes: [highest],
     commands: reads(),
   });
-  assert.equal((await run(fine, [])).exit, 0);
+  assert.equal((await run(fine, [])).exitCode, 0);
 });
 
 test('each redirect status leads on, and no other 3xx does', async () => {
@@ -1241,7 +1247,7 @@ async function scripted(
     programs: made.programs,
   });
   made.remove();
-  return answerIn(ran.out, z.unknown());
+  return answerIn(ran.stdout, z.unknown());
 }
 
 test('a later hop the network refuses names the first address and quotes its own', async () => {

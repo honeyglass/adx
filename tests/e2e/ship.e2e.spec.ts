@@ -49,27 +49,27 @@ const ship = (call: Call, ...argv: string[]) => program(SHIP, argv, call);
 
 test('called alone, names the two lists to begin with', async t => {
   const call = await callWith(t, ROUTES);
-  const { exit, out } = await ship(call);
-  assert.equal(exit, 0);
+  const { exitCode, stdout } = await ship(call);
+  assert.equal(exitCode, 0);
   assert.deepEqual(
-    answerIn(out, z.unknown()).next?.map(step => step.command),
+    answerIn(stdout, z.unknown()).next?.map(step => step.command),
     ['ship app list', 'ship release list'],
   );
 });
 
 test('a mistyped command exits with 1', async t => {
   const call = await callWith(t, ROUTES);
-  const { exit, out } = await ship(call, 'relase', 'list', '--app', 'shop-web');
-  assert.equal(exit, 1);
-  assert.equal(answerIn(out, z.unknown()).issues?.[0]?.code, 'UNKNOWN_COMMAND');
+  const { exitCode, stdout } = await ship(call, 'relase', 'list', '--app', 'shop-web');
+  assert.equal(exitCode, 1);
+  assert.equal(answerIn(stdout, z.unknown()).issues?.[0]?.code, 'UNKNOWN_COMMAND');
 });
 
 test('a frozen environment stops a promotion', async t => {
   const call = await callWith(t, { ...ROUTES, [`GET ${staging}`]: { ...env, frozen: true } });
   const promote = ['release', 'promote', '--app', 'shop-web', '--release', 'r214'];
-  const { exit, out } = await ship(call, ...promote, '--env', 'staging', '--dry-run');
-  const answer = answerIn(out, z.unknown());
-  assert.equal(exit, 1);
+  const { exitCode, stdout } = await ship(call, ...promote, '--env', 'staging', '--dry-run');
+  const answer = answerIn(stdout, z.unknown());
+  assert.equal(exitCode, 1);
   assert.equal(answer.kind, 'ask');
   assert.equal(answer.issues?.[0]?.code, 'ENV_FROZEN');
   // the hint of cli/hints.ts: releases/ refuses, and the command lies in env/
@@ -82,10 +82,10 @@ test('a taken draft name needs --replace', async t => {
   // a value that starts with a dash goes in the --name=value form
   const text = ['--text=- gift cards at checkout'];
   const refused = await ship(call, ...draft, ...text);
-  assert.equal(refused.exit, 1);
-  assert.equal(answerIn(refused.out, z.unknown()).issues?.[0]?.code, 'ALREADY_EXISTS');
+  assert.equal(refused.exitCode, 1);
+  assert.equal(answerIn(refused.stdout, z.unknown()).issues?.[0]?.code, 'ALREADY_EXISTS');
   const replaced = await ship(call, ...draft, ...text, '--replace');
   const Written = z.object({ replaces: z.boolean() });
-  assert.equal(replaced.exit, 0);
-  assert.equal(answerIn(replaced.out, Written).result?.replaces, true);
+  assert.equal(replaced.exitCode, 0);
+  assert.equal(answerIn(replaced.stdout, Written).result?.replaces, true);
 });

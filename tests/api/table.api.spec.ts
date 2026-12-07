@@ -36,8 +36,8 @@ const hello = tool({
 });
 
 const answerOf = async (tool: Tool, ...argv: string[]) => {
-  const { exit, out } = await run(tool, argv);
-  return { exit, ...answerIn(out, z.unknown()) };
+  const { exitCode, stdout } = await run(tool, argv);
+  return { exitCode, ...answerIn(stdout, z.unknown()) };
 };
 
 test('a nested table is a group, and its words call its commands', async () => {
@@ -46,8 +46,8 @@ test('a nested table is a group, and its words call its commands', async () => {
 });
 
 test('a group called alone lists every command below it', async () => {
-  const { exit, result } = await answerOf(hello, 'friends');
-  assert.equal(exit, 0);
+  const { exitCode, result } = await answerOf(hello, 'friends');
+  assert.equal(exitCode, 0);
   assert.deepEqual(result, {
     commands: [
       { command: 'hello friends add', description: 'remembers a friend' },
@@ -55,9 +55,9 @@ test('a group called alone lists every command below it', async () => {
       { command: 'hello friends old show', description: 'shows the friends' },
     ],
   });
-  const { out } = await run(hello, ['friends'], { tty: true });
+  const { stdout } = await run(hello, ['friends'], { tty: true });
   assert.equal(
-    out,
+    stdout,
     [
       'hello friends add       remembers a friend',
       'hello friends count     counts the friends',
@@ -69,7 +69,7 @@ test('a group called alone lists every command below it', async () => {
 
 test('an unknown word names the call that lists the words in its place', async () => {
   const top = await answerOf(hello, 'grete');
-  assert.equal(top.exit, 1);
+  assert.equal(top.exitCode, 1);
   assert.deepEqual(
     top.issues?.map(i => [i.code, i.message, i.command]),
     [['UNKNOWN_COMMAND', 'hello has no command grete', 'hello']],
@@ -99,8 +99,8 @@ test('a key of more than one word, or with other signs, is a DECLARATION error',
     description: 'x',
     commands: { one, 'add indexed': two, notes: { 'a.b': three } },
   });
-  const { exit, kind, issues } = await answerOf(broken, 'one');
-  assert.equal(exit, 2);
+  const { exitCode, kind, issues } = await answerOf(broken, 'one');
+  assert.equal(exitCode, 2);
   assert.equal(kind, 'bug');
   assert.deepEqual(
     issues?.map(i => i.code),
@@ -152,8 +152,8 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
     ],
   ];
   for (const [name, parts] of broken) {
-    const { exit, issues } = await answerOf(made(parts), 'greet');
-    assert.deepEqual([exit, issues?.map(i => i.code)], [2, ['DECLARATION']], name);
+    const { exitCode, issues } = await answerOf(made(parts), 'greet');
+    assert.deepEqual([exitCode, issues?.map(i => i.code)], [2, ['DECLARATION']], name);
   }
   const fine: Parts[] = [
     { name: '9-lives' },
@@ -166,7 +166,7 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
     { stored: [stored('friend', 1, z.object({ n: z.number() }))] },
     { remotes: [at(envUrl('HELLO_URL', 'https://hello.example.com'), 'hello_token')] },
   ];
-  for (const parts of fine) assert.equal((await answerOf(made(parts), 'greet')).exit, 0);
+  for (const parts of fine) assert.equal((await answerOf(made(parts), 'greet')).exitCode, 0);
 });
 
 test('a version that is no token of RFC 9110 is a DECLARATION error, as user-agent names it', async () => {
@@ -179,8 +179,8 @@ test('a version that is no token of RFC 9110 is a DECLARATION error, as user-age
     });
   // a space, a slash, a line feed, a sign outside ASCII and the empty text
   for (const version of ['1.0 beta', '1.0/2', '1.0\n', '1.0.0é', '']) {
-    const { exit, issues } = await answerOf(made(version), 'greet');
-    assert.deepEqual([exit, issues?.map(i => i.code)], [2, ['DECLARATION']], version);
+    const { exitCode, issues } = await answerOf(made(version), 'greet');
+    assert.deepEqual([exitCode, issues?.map(i => i.code)], [2, ['DECLARATION']], version);
     assert.equal(
       issues?.[0]?.message,
       `the version ${JSON.stringify(version)} is no token of RFC 9110: letters, digits and !#$%&'*+-.^_\`|~`,
@@ -189,7 +189,7 @@ test('a version that is no token of RFC 9110 is a DECLARATION error, as user-age
   // and every sign of a token, one at a time
   const signs = [..."!#$%&'*+-.^_`|~"].map(sign => `1.0${sign}1`);
   for (const version of ['1.0.0', '2.1.0-rc.1', '1.0.0+build.5', ...signs]) {
-    assert.equal((await answerOf(made(version), 'greet')).exit, 0, version);
+    assert.equal((await answerOf(made(version), 'greet')).exitCode, 0, version);
   }
 });
 
@@ -201,8 +201,8 @@ test('a command listed in two places is a DECLARATION error', async () => {
     description: 'x',
     commands: { a: once, b: once },
   });
-  const { exit, issues } = await answerOf(twice, 'a');
-  assert.equal(exit, 2);
+  const { exitCode, issues } = await answerOf(twice, 'a');
+  assert.equal(exitCode, 2);
   assert.deepEqual(
     issues?.map(i => i.code),
     ['DECLARATION'],
@@ -233,7 +233,7 @@ test('a field named like an option adx gives the command is a DECLARATION error'
     fields(z.object({ page: z.string(), dryRun: z.boolean() })),
     'each',
   );
-  assert.equal(clashes.exit, 2);
+  assert.equal(clashes.exitCode, 2);
   // page clashes only on the list, dry-run on both
   assert.equal(clashes.issues?.length, 3);
   const free = await answerOf(
@@ -242,7 +242,7 @@ test('a field named like an option adx gives the command is a DECLARATION error'
     '--version',
     '3',
   );
-  assert.deepEqual([free.exit, free.result], [0, {}]);
+  assert.deepEqual([free.exitCode, free.result], [0, {}]);
 });
 
 test('a field named like a root is a DECLARATION error, for a root from envDir or not', async () => {
@@ -258,9 +258,9 @@ test('a field named like a root is a DECLARATION error, for a root from envDir o
     roots: [home, module, here],
     commands: { one: takes('home'), two: takes('module'), three: takes('here') },
   });
-  const { exit, issues } = await answerOf(clash, 'one');
+  const { exitCode, issues } = await answerOf(clash, 'one');
   assert.deepEqual(
-    [exit, issues?.map(i => i.message)],
+    [exitCode, issues?.map(i => i.message)],
     [
       2,
       [
@@ -304,9 +304,9 @@ test('a root without description and a path field without as are a DECLARATION e
     roots: [bare, blank, home],
     commands: { note },
   });
-  const { exit, issues } = await answerOf(unsaid, 'note');
+  const { exitCode, issues } = await answerOf(unsaid, 'note');
   assert.deepEqual(
-    [exit, issues?.map(i => i.message)],
+    [exitCode, issues?.map(i => i.message)],
     [
       2,
       [
@@ -337,8 +337,8 @@ test('two fields that make one option are a DECLARATION error', async () => {
       }),
     },
   });
-  const { exit, issues } = await answerOf(both, 'due', '--due-date', 'x');
-  assert.deepEqual([exit, issues?.map(i => i.code)], [2, ['DECLARATION']]);
+  const { exitCode, issues } = await answerOf(both, 'due', '--due-date', 'x');
+  assert.deepEqual([exitCode, issues?.map(i => i.code)], [2, ['DECLARATION']]);
 });
 
 test('an option with no command after it names the call that lists the commands', async () => {
@@ -346,9 +346,9 @@ test('an option with no command after it names the call that lists the commands'
     [['--help'], 'hello'],
     [['friends', '--help'], 'hello friends'],
   ] as const) {
-    const { exit, issues } = await answerOf(hello, ...argv);
+    const { exitCode, issues } = await answerOf(hello, ...argv);
     assert.deepEqual(
-      [exit, issues?.map(i => [i.code, i.message, i.command])],
+      [exitCode, issues?.map(i => [i.code, i.message, i.command])],
       [1, [['OPTION_BEFORE_COMMAND', `--help needs a command, and ${place} names none`, place]]],
     );
   }
@@ -372,7 +372,7 @@ test('an example that fails the schema of its command is a DECLARATION error, on
     tool({ name: 'tracker', version: '0.1.0', description: 'x', commands: { show: command } });
   const failed = await answerOf(shows(show), 'show', '--key', 'CW-112', '--count', '2');
   assert.deepEqual(
-    [failed.exit, failed.kind, failed.issues?.map(i => i.code)],
+    [failed.exitCode, failed.kind, failed.issues?.map(i => i.code)],
     [2, 'bug', ['DECLARATION', 'DECLARATION']],
   );
   // the message up to the reason of Zod, which is Zod's wording
@@ -384,7 +384,7 @@ test('an example that fails the schema of its command is a DECLARATION error, on
     ],
   );
   const passed = await answerOf(shows(fine), 'show', '--key', 'CW-112', '--count', '2');
-  assert.deepEqual([passed.exit, passed.result], [0, {}]);
+  assert.deepEqual([passed.exitCode, passed.result], [0, {}]);
 });
 
 test('an example on which the input throws is one DECLARATION error that names it', async () => {
@@ -392,9 +392,9 @@ test('an example on which the input throws is one DECLARATION error that names i
   const input = z.object({ n: z.string().transform(text => JSON.parse(text)) });
   const show = read({ description: 'x', input, example: { n: 'boom' }, run: () => ({}) });
   const broken = tool({ name: 'tracker', version: '0.1.0', description: 'x', commands: { show } });
-  const { exit, issues } = await answerOf(broken, 'show', '--n', '1');
+  const { exitCode, issues } = await answerOf(broken, 'show', '--n', '1');
   assert.deepEqual(
-    [exit, issues?.map(i => [i.code, i.message.slice(0, i.message.indexOf(': '))])],
+    [exitCode, issues?.map(i => [i.code, i.message.slice(0, i.message.indexOf(': '))])],
     [2, [['DECLARATION', 'tracker show has the example {"n":"boom"}, and its input threw on it']]],
   );
 });
@@ -413,6 +413,6 @@ test('a global example that fails the global input is a DECLARATION error of eac
     global: project,
     commands: { labels, whoami },
   });
-  const { exit, issues } = await answerOf(tracker, 'whoami');
-  assert.deepEqual([exit, issues?.map(i => i.code)], [2, ['DECLARATION']]);
+  const { exitCode, issues } = await answerOf(tracker, 'whoami');
+  assert.deepEqual([exitCode, issues?.map(i => i.code)], [2, ['DECLARATION']]);
 });

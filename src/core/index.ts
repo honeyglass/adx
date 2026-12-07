@@ -1,7 +1,7 @@
 /**
  * What every feature of adx shares: the answer, its kinds and exit codes, issues and refusals.
  *
- * Answer, exitOf, refusalAnswer: the answer and the exit code it ends with.
+ * Answer, exitCodeOf, refusalAnswer: the answer and the exit code it ends with.
  * Kind: who acts after a refusal.
  * Path, Issue, withCommand, withHint, asBug, atField, stepOf: an issue, its place, command, hint, field
  * and step.
@@ -67,7 +67,7 @@
 export type { Answer } from './answer.ts';
 export { entered, Held, isHeld, isRefusing, refusing, valueOf } from './call.ts';
 export { listing, unlisted } from './listed.ts';
-export { exitOf, refusalAnswer } from './answer.ts';
+export { exitCodeOf, refusalAnswer } from './answer.ts';
 export type { Code } from './code.ts';
 export { code, codesMade, factsOf } from './code.ts';
 export {

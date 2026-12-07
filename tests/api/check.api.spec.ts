@@ -48,9 +48,9 @@ const hello = tool({
 });
 
 const issuesOf = async (...argv: string[]) => {
-  const { exit, out } = await run(hello, argv);
-  const answer = answerIn(out, z.unknown());
-  return { exit, issues: answer.issues?.map(i => [i.code, i.path, i.command]), answer };
+  const { exitCode, stdout } = await run(hello, argv);
+  const answer = answerIn(stdout, z.unknown());
+  return { exitCode, issues: answer.issues?.map(i => [i.code, i.path, i.command]), answer };
 };
 
 test('check answers the checked value, with its defaults, and no issues', () => {
@@ -91,7 +91,7 @@ test('the issues of check name the schema the tool lists, else the command that 
     '--json',
     '{"name":"ada","about":{"team":7},"kin":{}}',
   );
-  assert.equal(refused.exit, 1);
+  assert.equal(refused.exitCode, 1);
   assert.deepEqual(refused.issues, [
     ['INVALID_INPUT', 'about.team', 'hello schema colleague'],
     ['INVALID_INPUT', 'kin.relation', 'hello schema friends describe'],
@@ -169,7 +169,7 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
     plan: ({ value }) => ({ value }),
   });
   const keeping = tool({ name: 'keeping', version: '0.1.0', description: 'x', commands: { kept } });
-  const started = answerIn((await run(keeping, [])).out, z.unknown());
+  const started = answerIn((await run(keeping, [])).stdout, z.unknown());
   assert.deepEqual(
     started.issues?.map(i => i.code),
     ['DECLARATION'],
@@ -185,9 +185,9 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
   });
   const odd = tool({ name: 'odd', version: '0.1.0', description: 'x', commands: { peek } });
   const ran = await run(odd, ['peek', '--json', '{"value":{"a":"x\\ny"}}', '--dry-run']);
-  const answer = answerIn(ran.out, z.unknown());
+  const answer = answerIn(ran.stdout, z.unknown());
   assert.deepEqual(
-    [ran.exit, answer.issues?.map(i => i.code), answer.state],
+    [ran.exitCode, answer.issues?.map(i => i.code), answer.state],
     [2, ['DECLARATION'], 'The call stopped at an error; what it changed before is not known.'],
   );
 });

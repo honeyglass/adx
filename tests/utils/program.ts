@@ -11,7 +11,7 @@
  * answer is JSON. A call that does not end in time is killed, and its test fails. With `gone`,
  * the reader of stdout leaves before the program writes, as `| true` does.
  *
- * @example const { exit, out } = await program(join(PROTO, 'hello.ts'), ['greet'], { home });
+ * @example const { exitCode, stdout } = await program(join(PROTO, 'hello.ts'), ['greet'], { home });
  */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -28,7 +28,7 @@ export const PROTO = fileURLToPath(new URL('../../proto', import.meta.url));
 /** Ten seconds, far beyond the tenth of a second one call takes, so only a hang reaches it. */
 const TIMEOUT_MS = 10_000;
 
-export type Ran = { exit: number | null; out: string; err: string };
+export type Ran = { exitCode: number | null; stdout: string; stderr: string };
 
 export type Call = {
   /** The home directory of the call, so `~/.hello` lies below it. */
@@ -53,13 +53,13 @@ export async function program(file: string, argv: readonly string[], call: Call)
   const child = spawn(process.execPath, [file, ...argv], options);
   child.stdin.end(call.stdin);
   if (call.gone === true) child.stdout.destroy();
-  const [out, err, [exit, signal]] = await Promise.all([
+  const [stdout, stderr, [exitCode, signal]] = await Promise.all([
     call.gone === true ? '' : text(child.stdout),
     text(child.stderr),
     once(child, 'close'),
   ]);
   assert.equal(signal, null, `${file} ${argv.join(' ')} ran past ${TIMEOUT_MS} ms and was killed`);
-  return { exit, out, err };
+  return { exitCode, stdout, stderr };
 }
 
 /** A fresh directory that the test `t` removes when it ends. */

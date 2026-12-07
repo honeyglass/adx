@@ -116,9 +116,9 @@ const answerOf = async (kind: Stored<unknown, never>) => {
     stored: [kind],
     commands: { show },
   });
-  const { exit, out } = await run(hello, ['show']);
-  const answer = answerIn(out, z.unknown());
-  return [exit, answer.kind, answer.issues?.map(issue => issue.code)];
+  const { exitCode, stdout } = await run(hello, ['show']);
+  const answer = answerIn(stdout, z.unknown());
+  return [exitCode, answer.kind, answer.issues?.map(issue => issue.code)];
 };
 
 test('a listed kind whose numbers do not run from the newest down, or whose schema has a version, is a DECLARATION error', async () => {
@@ -189,10 +189,10 @@ async function holding(t: TestContext, text: string) {
 }
 
 const called = async (data: string, command: string) => {
-  const { exit, out } = await run(hello, [command], { env: { HELLO_HOME: data } });
-  const answer = answerIn(out, z.unknown());
+  const { exitCode, stdout } = await run(hello, [command], { env: { HELLO_HOME: data } });
+  const answer = answerIn(stdout, z.unknown());
   const [issue] = answer.issues ?? [];
-  return [exit, answer.kind, issue?.code, issue?.message.includes('friends/ada.json')];
+  return [exitCode, answer.kind, issue?.code, issue?.message.includes('friends/ada.json')];
 };
 
 test('a stored file adx cannot read is refused with its path, through file.json and files.update', async t => {
@@ -208,8 +208,8 @@ test('a stored file adx cannot read is refused with its path, through file.json 
   // a file with a word is named by it, one without by its kind
   const newer = await holding(t, '{"version":3,"name":"ada","langs":[]}');
   const said = async (argv: string[]) => {
-    const { out } = await run(hello, argv, { env: { HELLO_HOME: newer } });
-    return answerIn(out, z.unknown()).issues?.[0]?.message;
+    const { stdout } = await run(hello, argv, { env: { HELLO_HOME: newer } });
+    return answerIn(stdout, z.unknown()).issues?.[0]?.message;
   };
   assert.equal(
     await said(['show']),
@@ -251,10 +251,10 @@ test('a kind left out of stored is refused at the call, through file.json, parse
     ['reread', 'reads'],
     ['swap', 'writes'],
   ]) {
-    const { exit, out } = await run(forgetful, [command], { env: { HELLO_HOME: data } });
-    const answer = answerIn(out, z.unknown());
+    const { exitCode, stdout } = await run(forgetful, [command], { env: { HELLO_HOME: data } });
+    const answer = answerIn(stdout, z.unknown());
     const codes = answer.issues?.map(issue => issue.code);
-    assert.deepEqual([exit, answer.kind, codes], [2, 'bug', ['DECLARATION']], command);
+    assert.deepEqual([exitCode, answer.kind, codes], [2, 'bug', ['DECLARATION']], command);
     const said = `hello ${use} the stored kind friend, and does not list it in stored`;
     assert.equal(answer.issues?.[0]?.message, said, command);
   }
@@ -262,7 +262,7 @@ test('a kind left out of stored is refused at the call, through file.json, parse
   const empty = await mkdtemp(join(tmpdir(), 'adx-stored-'));
   t.after(() => rm(empty, { recursive: true, force: true }));
   const missing = answerIn(
-    (await run(forgetful, ['peek'], { env: { HELLO_HOME: empty } })).out,
+    (await run(forgetful, ['peek'], { env: { HELLO_HOME: empty } })).stdout,
     z.unknown(),
   );
   assert.deepEqual(
@@ -271,9 +271,9 @@ test('a kind left out of stored is refused at the call, through file.json, parse
   );
   // a stringify that is refused writes nothing, neither a new file nor over an old one
   const saving = await run(forgetful, ['save'], { env: { HELLO_HOME: empty } });
-  const saved = answerIn(saving.out, z.unknown());
+  const saved = answerIn(saving.stdout, z.unknown());
   assert.deepEqual(
-    [saving.exit, saved.kind, saved.issues?.map(issue => [issue.code, issue.message])],
+    [saving.exitCode, saved.kind, saved.issues?.map(issue => [issue.code, issue.message])],
     [
       2,
       'bug',
@@ -286,10 +286,10 @@ test('a kind left out of stored is refused at the call, through file.json, parse
     '{"name":"ada","lang":"de"}',
   );
   // the tool starts, since adx cannot see at startup which kinds a handler reads or writes
-  assert.equal((await run(forgetful, [], { env: { HELLO_HOME: data } })).exit, 0);
+  assert.equal((await run(forgetful, [], { env: { HELLO_HOME: data } })).exitCode, 0);
   // a tool that lists the kind stringifies it in a call
   const learned = await run(hello, ['learn'], { env: { HELLO_HOME: data } });
-  assert.equal(learned.exit, 0);
+  assert.equal(learned.exitCode, 0);
   assert.equal(
     await readFile(join(data, 'friends', 'ada.json'), 'utf8'),
     '{"version":2,"name":"ada","langs":["de","eo"]}',

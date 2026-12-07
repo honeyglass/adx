@@ -49,7 +49,7 @@ for (const [where, callerOf] of [
   test(`${where}, a mock answers the run and the kit hears it as one command line`, async t => {
     const caller: Caller = await (await callerOf(t))(samples);
     const called = await caller.session(session => session.call({ argv }));
-    assert.deepEqual(answerIn(called.out, Written).result, { file: 'copy.txt', bytes: 6 });
+    assert.deepEqual(answerIn(called.stdout, Written).result, { file: 'copy.txt', bytes: 6 });
     // a place of the directory of the run stands by its name in it
     assert.deepEqual(called.ran, ['converter copy in.txt out.txt --profile=profile']);
     assert.deepEqual(called.sent, []);
@@ -59,8 +59,8 @@ for (const [where, callerOf] of [
     const failing = { mocks: [mock(converter, exit(2, 'no filter'))] };
     const caller: Caller = await (await callerOf(t))(failing);
     const called = await caller.session(session => session.call({ argv }));
-    const [issue] = answerIn(called.out, z.unknown()).issues ?? [];
-    assert.deepEqual([called.exit, issue?.code, issue?.path], [1, 'CONVERSION_FAILED', 'out']);
+    const [issue] = answerIn(called.stdout, z.unknown()).issues ?? [];
+    assert.deepEqual([called.exitCode, issue?.code, issue?.path], [1, 'CONVERSION_FAILED', 'out']);
     assert.equal(
       issue?.message,
       "The converter ended with exit code 2 after 0.0 seconds and said 'no filter'",
@@ -70,8 +70,8 @@ for (const [where, callerOf] of [
   test(`${where}, a program without a mock is closed with the kit's mark`, async t => {
     const caller: Caller = await (await callerOf(t))({ mocks: [] });
     const called = await caller.session(session => session.call({ argv }));
-    const [issue] = answerIn(called.out, z.unknown()).issues ?? [];
-    assert.deepEqual([called.exit, issue?.code], [2, 'DECLARATION']);
+    const [issue] = answerIn(called.stdout, z.unknown()).issues ?? [];
+    assert.deepEqual([called.exitCode, issue?.code], [2, 'DECLARATION']);
     assert.equal(
       issue?.message,
       `the program converter has no mock in this test, and the test kit runs only its mocks: add a mock of converter to the samples [kit ${caller.closedBy}]`,
@@ -121,12 +121,12 @@ test("the kit's route for a program and a route of a remote's mock never share a
   const both = { mocks: [mock(desk, { [route]: { of: 'the desk' } }), ...samples.mocks] };
   const asking = await programCaller(t, ROUTING, both);
   const asked = await asking.session(session => session.call({ argv: ['ask'] }));
-  assert.deepEqual(answerIn(asked.out, z.unknown()).result, { answer: { of: 'the desk' } });
+  assert.deepEqual(answerIn(asked.stdout, z.unknown()).result, { answer: { of: 'the desk' } });
   assert.deepEqual([asked.sent, asked.ran], [[route], []]);
   // and the tool with the program reads its mock from the kit, which the remote's mock never hears
   const converting = await programCaller(t, PROGRAM, both);
   const converted = await converting.session(session => session.call({ argv }));
-  assert.deepEqual(answerIn(converted.out, Written).result, { file: 'copy.txt', bytes: 6 });
+  assert.deepEqual(answerIn(converted.stdout, Written).result, { file: 'copy.txt', bytes: 6 });
   assert.deepEqual(
     [converted.sent, converted.ran],
     [[], ['converter copy in.txt out.txt --profile=profile']],

@@ -22,31 +22,32 @@ async function afterAnswer(command: string, home: string) {
   const env = { PATH: process.env.PATH, HOME: home };
   const options = { cwd: home, env, timeout: TIMEOUT_MS, killSignal: 'SIGKILL' as const };
   const child = spawn(process.execPath, [LOST, command], options);
-  const err = text(child.stderr);
+  const stderr = text(child.stderr);
   const closed = once(child, 'close');
-  let out = '';
+  let stdout = '';
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', (chunk: string) => {
-    if (out.endsWith('\n') === false && (out + chunk).endsWith('\n')) child.stdin.write('go\n');
-    out += chunk;
+    if (stdout.endsWith('\n') === false && (stdout + chunk).endsWith('\n'))
+      child.stdin.write('go\n');
+    stdout += chunk;
   });
-  const [exit, signal] = await closed;
+  const [exitCode, signal] = await closed;
   assert.equal(signal, null, `lost ${command} ran past ${TIMEOUT_MS} ms and was killed`);
-  return { exit, out, err: await err };
+  return { exitCode, stdout, stderr: await stderr };
 }
 
 test('a rejection no await reaches, before the answer, is the one bug answer with exit 2', async t => {
   const home = await scratch(t);
-  const { exit, out, err } = await program(LOST, ['early'], { home });
-  assert.equal(exit, 2);
-  const lines = out.trimEnd().split('\n');
+  const { exitCode, stdout, stderr } = await program(LOST, ['early'], { home });
+  assert.equal(exitCode, 2);
+  const lines = stdout.trimEnd().split('\n');
   assert.equal(lines.length, 1);
   const answer = JSON.parse(lines[0] ?? '');
   assert.deepEqual(
     [answer.ok, answer.kind, answer.issues.map((i: { code: string }) => i.code)],
     [false, 'bug', ['UNKNOWN_ERROR']],
   );
-  assert.match(err, /lost before the answer/);
+  assert.match(stderr, /lost before the answer/);
 });
 
 test('an error no await reaches, after the answer, goes to stderr with exit 2', async t => {
@@ -55,9 +56,9 @@ test('an error no await reaches, after the answer, goes to stderr with exit 2', 
     ['late', /lost after the answer/],
     ['thrown', /SyntaxError/],
   ] as const) {
-    const { exit, out, err } = await afterAnswer(command, home);
-    assert.deepEqual([exit, out], [2, '{"ok":true,"result":{"done":true}}\n']);
-    assert.match(err, said);
+    const { exitCode, stdout, stderr } = await afterAnswer(command, home);
+    assert.deepEqual([exitCode, stdout], [2, '{"ok":true,"result":{"done":true}}\n']);
+    assert.match(stderr, said);
   }
 });
 
@@ -68,19 +69,19 @@ test('the first lost error ends the program, beside an open timer and when it co
     ['repeated', 'lost again'],
   ] as const) {
     // program() kills a call that does not end within its time limit, and the test fails
-    const { exit, out, err } = await program(LOST, [command], { home });
-    assert.deepEqual([exit, out.trimEnd().split('\n').length], [2, 1]);
+    const { exitCode, stdout, stderr } = await program(LOST, [command], { home });
+    assert.deepEqual([exitCode, stdout.trimEnd().split('\n').length], [2, 1]);
     // one bug, whose cause line names the error once
-    assert.equal(err.split(`Cause: Error: ${said}`).length - 1, 1);
+    assert.equal(stderr.split(`Cause: Error: ${said}`).length - 1, 1);
   }
 });
 
 test('while a call runs, every other write to stdout goes to stderr, so stdout holds its JSON answer alone', async t => {
   const home = await scratch(t);
-  const { exit, out, err } = await program(CHATTY, ['say'], { home });
+  const { exitCode, stdout, stderr } = await program(CHATTY, ['say'], { home });
   const answer = '{"ok":true,"result":{"said":true}}\n';
-  assert.deepEqual([exit, out], [0, `${answer}${answer}`]);
-  assert.equal(err, 'a line of console.log\na write to stdout\n'.repeat(2));
+  assert.deepEqual([exitCode, stdout], [0, `${answer}${answer}`]);
+  assert.equal(stderr, 'a line of console.log\na write to stdout\n'.repeat(2));
 });
 
 test('run in the process of a test leaves no handler on the process, and stdout as it was', async () => {
@@ -94,9 +95,9 @@ test('run in the process of a test leaves no handler on the process, and stdout 
   const events = ['uncaughtException', 'unhandledRejection'] as const;
   const before = events.map(event => process.listenerCount(event));
   const write = process.stdout.write;
-  const { exit } = await run(hello, ['greet']);
+  const { exitCode } = await run(hello, ['greet']);
   await greet.invoke({});
-  assert.deepEqual([exit, events.map(event => process.listenerCount(event))], [0, before]);
+  assert.deepEqual([exitCode, events.map(event => process.listenerCount(event))], [0, before]);
   // and stdout writes where it wrote before
   assert.equal(process.stdout.write, write);
 });

@@ -71,9 +71,9 @@ function sessionIn(shell, around, heardOf) {
             const ran = await captured(() => call(shell, { ...around, tokens, tty: false, stdin }));
             return {
                 ...asked,
-                exit: ran.data.exit,
-                out: `${ran.out}${ran.data.out}`,
-                err: `${ran.err}${ran.data.err}`,
+                exitCode: ran.data.exitCode,
+                stdout: `${ran.out}${ran.data.stdout}`,
+                stderr: `${ran.err}${ran.data.stderr}`,
                 changed: [
                     ...changedIn(before, snapshot(directory)),
                     ...changedIn(outside, testDirectory()).map(name => `${name} in the working directory of the test`),
