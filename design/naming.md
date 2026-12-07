@@ -7,6 +7,9 @@ and the name the research proposes. The last column is for the person: yes or no
   projects that was fixed before the search. The reports with all sources stand in
   `naming-evidence.md` beside this file. A name the reports mark "(unverified)" does not count.
 - Nothing is changed in adx yet.
+- Every row with a proposed or a candidate name has the person's answer (2026-12-07), and so
+  has every place of sections 9 and 10. The rows of sections 6 to 8 that have no answer keep
+  their names: the projects confirm the name, no word wins, or no project has the thing.
 - This file is a working list. Delete it and `naming-evidence.md` once the renaming of adx is
   done (TODO #19).
 
@@ -40,7 +43,9 @@ results for the same count. This version applies one exact rule to every row.
 The votes of the renames and conflicts were counted again for this version. For the other rows
 the count is the one the report states. "No comparison" and "undecided" hold several words the
 person named as unusual, such as `needs`, `take`, `put`, `as`, `at`, `tell`, `fresh`, `outline`
-and `look`. They wait for the person's own word.
+and `look`. The person gave each its word on 2026-12-07: `needs` is `requires`, `take` and `put`
+are `output` and `inputs`, `as` is `label`, `at` stays, `tell` is `step`, `fresh` is `existing`,
+`outline` is `fields`, and `look` is `verify`.
 
 ## 1. Decisions that span more than one row
 
@@ -108,7 +113,7 @@ Another word wins, but adx already uses it for another thing.
 | Name today | Kind | What it means or does | Proposed name | How the projects name it | Note | OK? |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
 | `seconds` | option of `remote`, `program` | Time limit of one try, or of a run | `timeout` | ky, axios, got: `timeout` [32][33][34]; undici: `headersTimeout`, `bodyTimeout` [27]; Node, execa, zx, Python: `timeout` [4][36][39][41]; Deno: `signal` [5] | 5 of 6 votes (ky, axios, got, Node with execa and zx, Python). With `program › timeout`, a code option. The value there is in milliseconds, in Python in seconds | yes, with decision 7; the value counts milliseconds (2026-12-07) |
-| `program(name, …)`, `Program`, `tool › programs` | function, type | Declares an external executable the tool runs | `command` | Node: `command` (`spawn`), `file` (`execFile`) [4]; Deno: `Deno.Command` [5]; zx: "command" [39]; Python: "command" [41]; execa: `file` [36] | 3 of 3 votes (Node with execa and zx, Deno, Python). With adx's commands (`Command`, `commands`, `step.command`) | |
+| `program(name, …)`, `Program`, `tool › programs` | function, type | Declares an external executable the tool runs | `command` | Node: `command` (`spawn`), `file` (`execFile`) [4]; Deno: `Deno.Command` [5]; zx: "command" [39]; Python: "command" [41]; execa: `file` [36] | 3 of 3 votes (Node with execa and zx, Deno, Python). With adx's commands (`Command`, `commands`, `step.command`) | no, it stays: `command` is a command of the tool in adx (2026-12-07) |
 
 ### What the caller reads or types (1)
 
@@ -133,20 +138,20 @@ No word wins, but the research names a candidate. The name stays unless the pers
 
 | Name today | Kind | What it means or does | Candidate | How the projects name it | Note | OK? |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
-| `root.list(folder, suffix, { at, as })` | method | The entries of one folder whose names end in the suffix | `readDir` | Node: `readdir()` [1]; Deno: `readDir()` [5]; Web FS: `values()`, `entries()` [11]; Bun: points to `readdir` of `node:fs` [9] | 2 of 3 (Node, Deno): fewer than three votes. Bun has no word of its own. Today `list` is also the command kind `list()` | |
-| `stored.from(version, shape, up)` | method | Declares an older format and the step that converts it up | `migrate` | Redux Persist: `migrate`, `createMigrate(migrations)` [51]; Prisma: "migration", `prisma migrate` [45]; Dexie: `.upgrade(fn)` [48]; Zod: none | 2 of 3 (Redux Persist, Prisma): fewer than three votes | |
+| `root.list(folder, suffix, { at, as })` | method | The entries of one folder whose names end in the suffix | `readDir` | Node: `readdir()` [1]; Deno: `readDir()` [5]; Web FS: `values()`, `entries()` [11]; Bun: points to `readdir` of `node:fs` [9] | 2 of 3 (Node, Deno): fewer than three votes. Bun has no word of its own. Today `list` is also the command kind `list()` | no, it stays: fewer than three votes. The argument `folder` becomes `dir` and the option `as` becomes `label`, with rows A2-6 and A2-3 of section 9 (2026-12-07) |
+| `stored.from(version, shape, up)` | method | Declares an older format and the step that converts it up | `migrate` | Redux Persist: `migrate`, `createMigrate(migrations)` [51]; Prisma: "migration", `prisma migrate` [45]; Dexie: `.upgrade(fn)` [48]; Zod: none | 2 of 3 (Redux Persist, Prisma): fewer than three votes | yes, `migrate`: the word developers know for it, although 2 of 3 votes is no result of the count; `from` says little and is also the second argument of `root` (2026-12-07) |
 | `redirects` | option of `remote` | Most redirects followed | `maxRedirects` | axios: `maxRedirects` [33]; got: `maxRedirects` [34]; undici: `maxRedirections` [29]; Fetch, ky: `redirect: 'follow' \| 'error' \| 'manual'`, no count [23][32] | 2 of 3 (axios, got; undici says `maxRedirections`): fewer than three votes | no, it stays, with decision 7 (2026-12-07) |
 | `bytes` | option of `remote` | Largest answer | `maxResponseSize` | ky: `maxResponseSize` [32]; undici: `maxResponseSize` [28]; axios: `maxContentLength` [33]; got, Fetch: none | 2 of 3 (ky, undici; axios says `maxContentLength`): fewer than three votes | no, it stays, with decision 7 (2026-12-07) |
 | `timeout` | option of `program` (a code) | Code when the run takes too long | `timedOut` | Node: `subprocess.timedOut`, `error.timedOut` [4]; execa: `error.timedOut` [36]; Python: `TimeoutExpired` [41] | 1 vote of 2: execa builds on Node and counts with it; Python says `TimeoutExpired`. There `timeout` is the limit and `timedOut` the outcome | no, with decision 7: it stays `timeout`, inside the group `codes` (2026-12-07) |
 | `Ran.exit` | field | The exit code | `exitCode` | Node: `subprocess.exitCode` [4]; execa: `exitCode` [36]; zx: `exitCode` [37]; Deno: `code` [5]; Python: `returncode` [41] | 1 vote of 3: Node, execa and zx count once; Deno says `code`, Python `returncode` | `exitCode`, with row A2-8 of section 9 (2026-12-07) |
-| `stdin` | option of `run` | The text piped in, or `null` | `input` | Node (`spawnSync`), execa, Python: `input` [4][36][41]; `stdin` there sets up the stream; Deno: `stdin: 'piped'` [5] | 2 votes (Node with execa, Python): fewer than three. The word would also collide with `input` of a command | |
+| `stdin` | option of `run` | The text piped in, or `null` | `input` | Node (`spawnSync`), execa, Python: `input` [4][36][41]; `stdin` there sets up the stream; Deno: `stdin: 'piped'` [5] | 2 votes (Node with execa, Python): fewer than three. The word would also collide with `input` of a command | no, it stays, beside `stdout` and `stderr` (2026-12-07) |
 
 ### What the caller reads or types (7)
 
 | Name today | Kind | What it means or does | Candidate | How the projects name it | Note | OK? |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
 | `--replace` | switch | Lets a write replace an existing file | `--force` | git `-f, --force` [59]; npm `--force` [22]; cargo `-f, --force` [52]; clig.dev `-f, --force` [1]; terraform `-force-copy` [37]; kubectl `--overwrite` (label), `--force` (replace) [15,14]; gh `--clobber` [7,8]; aws `--no-overwrite`, overwrites by default [46]; docker cp: no flag, overwrites [28] | 4 of 8, a tie. `--force` is wider in the projects (any safety check); the narrow words are `--overwrite` and `--clobber` | no, it stays, with decision 9 (2026-12-07) |
-| start answer (tool alone), group alone | built-in answer | Name, version, does, commands, first steps | help | clig.dev "concise help text" [1]; git: common commands [64]; npm "Usage:" [24]; terraform "Usage:" [36]; docker usage template [29]; gh help [9,10] | `help` 3 of 6, `usage` 3 of 6, a tie. A docs term only; nobody types it. In adx `--help` already means "what one command takes" | |
+| start answer (tool alone), group alone | built-in answer | Name, version, does, commands, first steps | help | clig.dev "concise help text" [1]; git: common commands [64]; npm "Usage:" [24]; terraform "Usage:" [36]; docker usage template [29]; gh help [9,10] | `help` 3 of 6, `usage` 3 of 6, a tie. A docs term only; nobody types it. In adx `--help` already means "what one command takes" | it stays: a word of the docs that nobody types (2026-12-07) |
 | `SCHEMA` | code | The input fails the schema | `INVALID_INPUT` | JSON-RPC "Invalid params" [69]; MCP `INVALID_PARAMS` [72]; Google `INVALID_ARGUMENT` [87]; Stripe `invalid_request_error` [83]; GitHub `invalid`, "Validation Failed" [92]; k8s `Invalid` [95]; Node `ERR_INVALID_ARG_VALUE` [82]; Zod message "Invalid input" [78]; RFC 9457 "validation-error" [75] | 8 of 9 share the word "invalid", but no project has this name; a pattern, not a name. `SCHEMA` names the checker, the other codes name the fault | yes, with decision 4 |
 | `NOT_A_FOLDER` | code | The entry is no folder | `NOT_A_DIRECTORY` | Node `ENOTDIR` "Not a directory" [82] | One project has the code (Node `ENOTDIR`). "directory" is the word of git, cargo, gh, kubectl and terraform; the npm CLI and docker cp say "folder". Decide folder against directory once | yes, with decision 10 (2026-12-07) |
 | `SYSTEM_REFUSED` | code | A system error at a file of the tool | `SYSTEM_ERROR` | Node `SystemError`, `ERR_SYSTEM_ERROR` [82]; sysexits `EX_OSERR` "system error", `EX_IOERR` [98]; k8s `StorageReadError` [95] | 2 of 3: fewer than three votes | no, with decision 2 |
@@ -161,8 +166,8 @@ Each is decided with the row its note names.
 
 | Name today | Kind | What it means or does | Proposed name | Note | OK? |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| `Global` | type | What `global()` returns |  | Follows `global` | |
-| `Needs`, `After`, `Hint`, `Tool` | types | What `needs()`, `after()`, `hint()`, `tool()` return |  | Each follows its function | |
+| `Global` | type | What `global()` returns |  | Follows `global` | it stays, as `global` does (2026-12-07) |
+| `Needs`, `After`, `Hint`, `Tool` | types | What `needs()`, `after()`, `hint()`, `tool()` return |  | Each follows its function | `Needs` becomes `Requirement`, the noun to `requires`; the three others follow their functions unchanged (2026-12-07) |
 | `Listing.next` | member | Cursor of the following page | `nextCursor` | Follows `next` (list) of the caller area, which is undecided. Only MCP has pages here; it says `nextCursor` | yes, with decision 11 (2026-12-07) |
 
 ### Files, roots, remotes, programs, stored data, test kit (3)
@@ -171,7 +176,7 @@ Each is decided with the row its note names.
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | `does` | option of `root` | One line on what the root holds | `description` | Follows `does` of the commands. Here 2 of 3 (Web FS, Zod) | yes, with decision 1 |
 | `shape` | argument of `file.json`, `stored`, `stored.from` | The Zod schema of the content | `schema` | Follows `shapes` of the commands (rename). Here 2 of 3 | yes, with decision 3 |
-| `'missing'`, `'timeout'` | values of `fake(program, …)` | How a faked run fails |  | Follow `program › missing` and `program › timeout` | |
+| `'missing'`, `'timeout'` | values of `fake(program, …)` | How a faked run fails |  | Follow `program › missing` and `program › timeout` | they stay: the codes keep their names, inside the group `codes`, with decision 7 (2026-12-07) |
 
 ### What the caller reads or types (3)
 
@@ -373,18 +378,18 @@ No project of the list has the concept. The research decides nothing; the person
 | `next` | option of a command and of `tool` | The steps after a success | `next` is also the cursor in `Listing.next` | it stays, with decision 11 (2026-12-07) |
 | `hint` | function | Names the command that helps with one code | It fills the issue's `command`, not its `hint`. #22? | |
 | `hints` | option of `tool` | The list of `hint()` values | Follows `hint()` | |
-| `tell` | function | A step for the person: text, no command | #22? | |
+| `tell` | function | A step for the person: text, no command | #22? | `step`: the word adx has for the same thing, beside `command.step()`; both answer a `Step`. #22 may still drop the function (2026-12-07) |
 | `schema`, `schema.step` | const, method | A step to the built-in `schema` command | No project has such a step. The word "schema" itself is that of Zod, MCP, OpenAPI and Terraform. #22? | |
 | `start` | option of `tool` | First steps of the answer when the tool is called alone |  | |
 | `skill` | option of `tool` | Name of the agent skill |  | |
-| `needs` | function | A source answers: these fields first | `needs` is also a method of `CommandStep` with another meaning | |
-| `fresh`, `Fresh` | function, type | Source of a new name: answers the names taken |  | |
+| `needs` | function | A source answers: these fields first | `needs` is also a method of `CommandStep` with another meaning | `requires`: the usual word, and the word clap has for an argument that requires another (`Arg::requires`); one project, so not a result of the count (2026-12-07) |
+| `fresh`, `Fresh` | function, type | Source of a new name: answers the names taken |  | `existing` and `Existing`: the names that already exist, the word of the code `ALREADY_EXISTS`. The word `taken` a caller reads for the same list follows and becomes `existing`. The person found `taken` as odd as `fresh` (2026-12-07) |
 | `keyOf`, `detailOf`, `ListRef` | functions, type | The field takes a key of a list command; `detailOf` also marks the one-item command | #22? (one function with a role) | |
 | `key` | option of `list` | The field that names an item |  | |
-| `outline` | option of `list` | The fields a page shows by default | #22? | |
+| `outline` | option of `list` | The fields a page shows by default | #22? | `fields`: the caller changes the same choice with `--fields`, so author and caller have one word; like `pageSize` it names the default without saying so (2026-12-07) |
 | `paged` | function | Cuts one page out of a whole array | #22? | |
 | `replace` | option of `effect` | `false` or `'always'` for `--replace` |  | |
-| `look` | option of `effect` | The call that shows whether a send took effect | 1 project. #22? | |
+| `look` | option of `effect` | The call that shows whether a send took effect | 1 project. #22? | `verify`: the usual word for looking whether a send took effect, beside `plan` and `apply`; `check` is taken in the same spec, and `refresh` of Terraform means reading the state again (2026-12-07) |
 | ctx `act` | handler context of `apply` | The sender of `apply` |  | |
 | ctx `files` | handler context of `plan` | The staged writes | Type `Files` is another slice | |
 | `Kind`, argument `kind` of `code` | type | Who acts next: `fix`, `retry`, `ask`, `bug` | adx uses "kind" for four things, and `Kinds` means command kinds | `Action` and `action`, with decision 19 (2026-12-07) |
@@ -411,8 +416,8 @@ No project of the list has the concept. The research decides nothing; the person
 | `on` | option of `get` | Maps a status to the value `get` answers instead of failing | In got `on` registers a listener (`stream.on('response', …)`) [35] | |
 | `paths` | option of `program` | Absolute paths to look at, in order |  | |
 | `bytes` | option of `program` | Most bytes read back of `take` | adx caps a file, not stdout | |
-| `put` | option of `program.run` | Files written and folders linked in before the start |  | |
-| `take` | option of `program.run` | The file whose bytes the run answers |  | |
+| `put` | option of `program.run` | Files written and folders linked in before the start |  | `inputs`: the person's choice among three; the coordinator named Turborepo, Nx and Gradle for the pair from memory, not from a fetched source (2026-12-07) |
+| `take` | option of `program.run` | The file whose bytes the run answers |  | `output`, one file, beside `inputs`: the person's choice among three; the coordinator named Turborepo, Nx and Gradle for the pair from memory, not from a fetched source (2026-12-07) |
 | `program.dir(rel)` | method | A folder beside the program | Third meaning of `dir`. #22? | |
 | `runDir(rel?)` | function | A place inside the fresh folder a run starts in | `cwd` is taken (root source). #22? | |
 | `tty` | option of `run` | Whether stdout is a terminal |  | |
@@ -435,7 +440,7 @@ No project of the list has the concept. The research decides nothing; the person
 | `state` | JSON word | What a refused call left |  | |
 | `next` (top level); label `Next:` | JSON word, text label | The steps after a success | Same word as the cursor of a list, `result.next` | it stays, with decision 11 (2026-12-07) |
 | `command` (step, issue); text label `run` (TODO #34) | JSON word, text label | The command line to run next | For #34: 4 of 7 use the verb "run", always inside a sentence, never as a label. No JSON precedent for either word | the label becomes `command`, with decision 13 (2026-12-07) |
-| `needs` (step); text `; needs` | JSON word, text label | The fields a step leaves open |  | |
+| `needs` (step); text `; needs` | JSON word, text label | The fields a step leaves open |  | `requires`, with the function `requires` (2026-12-07) |
 | `programs`, `stored`, `skill`, `taken`, `lists`, `key`, `outline`, `global`, `kinds`, `codes`, `limits`, `limit`, `unit` | JSON words | Lists and facts of `schema`, `--help` and the start answer | Most mirror the author's API (other slices). For `outline`, GitHub says "summary representation" [93] | |
 | `only in --json`, `option`, `values`, `taken`, "Nothing was changed." and the other state sentences | text labels, sentences | adx's own notes and sentences | Nearest: kubectl "unchanged" [20] | |
 

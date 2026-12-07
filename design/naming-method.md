@@ -263,6 +263,11 @@ Lines the person set before the rule is written. Each goes into the rule of step
   `kind` of a refusal became `action`, and `as` became `label`, a word adx already had for the
   same thing (decision 19, row A2-3). Such a name is the person's word; the list says that it
   does not come from the count.
+- **A word the project already has wins over a new one.** Where the person disliked a word and
+  the count had none to offer, the word that held was most often one adx already used for the
+  same thing: `step` for `tell`, `fields` for `outline`, `existing` for `fresh` (from the code
+  `ALREADY_EXISTS`), `label` for `as`. Look inside the project before proposing a new word
+  (2026-12-07).
 - **The person's word decides where the count does not.** With no winner, the most common word
   may stay when the person holds it to be the common one: `--page` stayed, although the answer
   names the value `nextCursor` (row D-5).
