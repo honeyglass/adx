@@ -3,7 +3,11 @@ import { list } from '../core/app.ts';
 import { api } from '../core/server.ts';
 import { Release } from './release.schema.ts';
 
-const Page = z.object({ items: z.array(Release), next: z.string().optional(), total: z.number() });
+const Page = z.object({
+  items: z.array(Release),
+  nextCursor: z.string().optional(),
+  total: z.number(),
+});
 
 export const releases = list({
   description: 'lists the releases of an app',

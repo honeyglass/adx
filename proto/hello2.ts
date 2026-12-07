@@ -71,7 +71,7 @@ const greet = read({
     const word = style === 'formal' ? l.formal : l.hello;
     return { greeting: `${word}, ${name}!` };
   },
-  text: out => out.greeting,
+  text: result => result.greeting,
 });
 
 const Language = z.object({

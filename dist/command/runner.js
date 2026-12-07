@@ -48,7 +48,7 @@ const SHARED = [
     {
         option: '--output',
         takes: 'text',
-        description: 'the form of the answer, text or json, in place of the one stdout picks',
+        description: 'the form of the output, text or json, in place of the one stdout picks',
         for: 'every command',
         given: () => true,
         everywhere: true,
@@ -88,7 +88,7 @@ const SHARED = [
     {
         option: '--fields',
         takes: 'text',
-        description: 'the fields of the answer, each whole; alone, it lists them',
+        description: 'the fields of the output, each whole; alone, it lists them',
         for: 'every list, and every read with output',
         given: ({ fields }) => fields,
         everywhere: false,

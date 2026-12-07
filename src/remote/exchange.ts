@@ -88,15 +88,15 @@ export function request(method: Request['method'], parts: Parts): Request {
 /**
  * @param remote - the remote that reads
  * @param path - the parts of the path
- * @param answer - the schema of the answer
+ * @param response - the schema of the response
  * @param options - the query, and a value for each status that is no failure here
- * @returns the checked answer, or the value of a status `on` names
+ * @returns the checked response, or the value of a status `on` names
  * @throws a refusal of the request, kind by the guide's table, after the last try
  */
 export async function read<S extends z.ZodType, O extends On>(
   remote: Remote,
   path: Path,
-  answer: S,
+  response: S,
   options: { query?: Query; on?: O },
 ): Promise<z.output<S> | O[keyof O]> {
   const line = lineReady();
@@ -108,7 +108,7 @@ export async function read<S extends z.ZodType, O extends On>(
   if ('notPublic' in incoming) throw refused(notPublicIssue(incoming, target, ms));
   const status: PropertyKey = incoming.status;
   if (on !== undefined && isKey(on, status)) return valueAt(on, status);
-  if (isOk(incoming.status)) return checked(line, incoming, answer, target, ms);
+  if (isOk(incoming.status)) return checked(line, incoming, response, target, ms);
   throw refused(statusIssue(line, incoming, target, ms), incoming);
 }
 
@@ -158,11 +158,11 @@ export const act: Act = { send };
  *
  * @param label - how the state of a refusal names the request
  * @param made - the request, from post, put, patch or delete
- * @param answer - the schema of the answer
- * @returns the checked answer
+ * @param response - the schema of the response
+ * @returns the checked response
  * @throws a refusal of the request, kind by the guide's table
  */
-async function send<S extends z.ZodType>(label: string, made: Request, answer: S) {
+async function send<S extends z.ZodType>(label: string, made: Request, response: S) {
   const line = lineReady();
   const parts = requests.get(made);
   if (parts === undefined) {
@@ -181,13 +181,13 @@ async function send<S extends z.ZodType>(label: string, made: Request, answer: S
     throw refused(statusIssue(line, incoming, target, ms), incoming);
   }
   sent.outcome = 'answered';
-  return checked(line, incoming, answer, target, ms);
+  return checked(line, incoming, response, target, ms);
 }
 
 /**
  * @param remote - the public remote that reads
  * @param address - the whole address a field of the call named
- * @param answer - whether the call reads the bytes, or the text, which must be UTF-8
+ * @param response - whether the call reads the bytes, or the text, which must be UTF-8
  * @param at - that field, where every refusal of the read stands
  * @returns the bytes or the text of the last answer, after its redirects
  * @throws a refusal of the read at the field, kind by the guide's table, after the last try
@@ -195,10 +195,10 @@ async function send<S extends z.ZodType>(label: string, made: Request, answer: S
 export async function fetched(
   remote: Remote,
   address: unknown,
-  answer: unknown,
+  response: unknown,
   options: unknown,
 ): Promise<Uint8Array | string> {
-  const asked = askedOf(address, answer, options);
+  const asked = askedOf(address, response, options);
   const line = lineReady();
   const { at } = asked;
   line.standsAt(at);
@@ -220,14 +220,16 @@ export async function fetched(
   const { body } = incoming;
   const after = afterPart(target, ms);
   if ('tooLarge' in body) {
-    const message = `${target.what} answered more than ${reading.bytes} bytes${after}`;
+    const message = `${target.what} responded with more than ${reading.bytes} bytes${after}`;
     throw refused(place(remoteRefused.issue(message)));
   }
   if ('encoding' in body) throw refused(place(encodingIssue(target.what, after, body.encoding)));
-  if (asked.answer === 'bytes') return line.bytes(body);
+  if (asked.response === 'bytes') return line.bytes(body);
   const text = line.text(body);
   if (text === undefined) {
-    throw refused(place(remoteRefused.issue(`${target.what} answered no UTF-8 text${after}`)));
+    throw refused(
+      place(remoteRefused.issue(`${target.what} responded with no UTF-8 text${after}`)),
+    );
   }
   return text;
 }
@@ -273,20 +275,20 @@ function hopsFrom(
 }
 
 /** The two forms a public read answers in: an allow-list, which only the person widens. */
-const ANSWERS = new Set(['bytes', 'text']);
+const RESPONSES = new Set(['bytes', 'text']);
 
 // A tool without types can give anything; what no call can fix is the tool's bug. `at` counts
 // only as the options' own key, not one a prototype lends them.
-function askedOf(address: unknown, answer: unknown, options: unknown) {
+function askedOf(address: unknown, response: unknown, options: unknown) {
   const own = typeof options === 'object' && options !== null && Object.hasOwn(options, 'at');
   const at: unknown = own ? Reflect.get(options, 'at') : '';
-  const read = { address, answer, at };
+  const read = { address, response, at };
   if (isAsked(read)) return read;
-  const message = `a get of a public remote takes an address, 'bytes' or 'text', and { at } with a field, and got ${kindOf(address)}, ${shown(answer)} and ${shown(at)}`;
+  const message = `a get of a public remote takes an address, 'bytes' or 'text', and { at } with a field, and got ${kindOf(address)}, ${shown(response)} and ${shown(at)}`;
   throw refused(declaration.issue(message));
 }
 
-// The address is the caller's, so only its kind shows; the answer and the field are the tool's.
+// The address is the caller's, so only its kind shows; the response and the field are the tool's.
 const shown = (value: unknown) =>
   typeof value === 'string' ? JSON.stringify(value) : kindOf(value);
 
@@ -299,12 +301,12 @@ const kindOf = (value: unknown) => {
 
 const isAsked = (read: {
   address: unknown;
-  answer: unknown;
+  response: unknown;
   at: unknown;
-}): read is { address: string; answer: 'bytes' | 'text'; at: string } =>
+}): read is { address: string; response: 'bytes' | 'text'; at: string } =>
   typeof read.address === 'string' &&
-  typeof read.answer === 'string' &&
-  ANSWERS.has(read.answer) &&
+  typeof read.response === 'string' &&
+  RESPONSES.has(read.response) &&
   typeof read.at === 'string' &&
   read.at !== '';
 
@@ -329,37 +331,38 @@ function lineReady(): Line {
 function checked<S extends z.ZodType>(
   line: Line,
   { body }: Incoming,
-  answer: S,
+  response: S,
   target: Target,
   ms: number,
 ): z.output<S> {
   const { what } = target;
   const after = secondsPart(ms);
-  if ('tooLarge' in body) throw refused(remoteRefused.issue(`${what} answered too much${after}`));
+  if ('tooLarge' in body)
+    throw refused(remoteRefused.issue(`${what} responded with too much${after}`));
   if ('encoding' in body) throw refused(encodingIssue(what, after, body.encoding));
   const text = line.text(body);
   if (text === undefined) {
-    throw refused(remoteRefused.issue(`${what} answered no UTF-8 text${after}`));
+    throw refused(remoteRefused.issue(`${what} responded with no UTF-8 text${after}`));
   }
   const said = saidPart(text, target.secrets);
   const json = trySync$((): unknown => (text === '' ? undefined : JSON.parse(text)));
   if (json.error !== null) {
-    throw refused(remoteRefused.issue(`${what} answered no JSON${after}${said}`), json.error);
+    throw refused(remoteRefused.issue(`${what} responded with no JSON${after}${said}`), json.error);
   }
-  const parsed = answer.safeParse(json.data);
+  const parsed = response.safeParse(json.data);
   if (parsed.success) return parsed.data;
   const problems = parsed.error.issues
-    .map(issue => `${issue.path.join('.') || 'the answer'}: ${issue.message}`)
+    .map(issue => `${issue.path.join('.') || 'the response'}: ${issue.message}`)
     .map(quoted)
     .join('; ');
-  const message = `${what} answered what its schema does not take${after}: ${problems}${said}`;
+  const message = `${what} responded with what its schema does not take${after}: ${problems}${said}`;
   throw refused(remoteRefused.issue(message), parsed.error);
 }
 
 // The same request gets the same encoding, so it is not tried again; its name is the server's.
 const encodingIssue = (what: string, after: string, encoding: string) =>
   remoteRefused.issue(
-    `${what} answered in an encoding adx does not read${after}: ${quoted(encoding)}`,
+    `${what} responded in an encoding adx does not read${after}: ${quoted(encoding)}`,
   );
 
 // The status and the seconds first, then what the server said, which a body past the limit, in
@@ -376,7 +379,7 @@ function unreachedIssue({ unreached: error }: Unreached, target: Target, ms: num
   const known = issueOf(error, target.what, afterPart(target, ms));
   return known.code === NETWORK_FAILED
     ? known
-    : networkFailed.issue(`${target.what}: no whole answer came${afterPart(target, ms)}`);
+    : networkFailed.issue(`${target.what}: no whole response came${afterPart(target, ms)}`);
 }
 
 // Nothing was sent: the network connects a public request only to a public address. The host of

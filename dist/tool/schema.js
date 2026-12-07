@@ -54,10 +54,10 @@ const LIMITS = [
         description: 'one array in the answer of a read without output; more is a DECLARATION bug',
     },
     {
-        limit: 'answer',
+        limit: 'output',
         most: LARGE_ANSWER,
         unit: 'bytes',
-        description: 'the answer of a read without output; more is a DECLARATION bug',
+        description: 'the output of a read without output; more is a DECLARATION bug',
     },
     {
         limit: 'changes',
@@ -78,16 +78,16 @@ const LIMITS = [
         description: 'one name of a file or directory in a path',
     },
     {
-        limit: 'server answer',
+        limit: 'server response',
         most: ANSWER_BYTES,
         unit: 'bytes',
-        description: 'the answer adx reads from a server',
+        description: 'the response adx reads from a server',
     },
     {
         limit: 'server timeout',
         most: TIMEOUT_MS,
         unit: 'milliseconds',
-        description: 'one attempt of a request to a server and its answer',
+        description: 'one attempt of a request to a server and its response',
     },
     {
         limit: 'server redirects',

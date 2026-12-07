@@ -185,7 +185,7 @@ const greet = read({
   }),
   example: { name: 'Ada' },
   run: ({ name, lang }) => ({ greeting: `${hellos[lang]}, ${name}!` }),
-  text: out => out.greeting,
+  text: result => result.greeting,
 });
 ```
 
@@ -426,7 +426,7 @@ $ hello languages --fields | jq -c '[.result.values[].value]'
 ["code","name","hello","formal"]
 ```
 
-`--page` nimmt den Cursor, den die vorige Antwort genannt hat. Ein Handler, der auf seinem eigenen Server blättert, liest `page.cursor` und `page.size` und gibt `{ items, next, total }` zurück. Ein fehlendes `next` beendet die Liste. Der [Tracker](#eine-remote-api-einbinden) macht das so.
+`--page` nimmt den Cursor, den die vorige Antwort genannt hat. Ein Handler, der auf seinem eigenen Server blättert, liest `page.cursor` und `page.size` und gibt `{ items, nextCursor, total }` zurück. Ein fehlendes `nextCursor` beendet die Liste. Der [Tracker](#eine-remote-api-einbinden) macht das so.
 
 ### Ein Befehl, der etwas ändert
 
@@ -880,7 +880,7 @@ export const Ticket = z.object({
 ```ts
 const TicketPage = z.object({
   items: z.array(Ticket),
-  next: z.string().optional(),
+  nextCursor: z.string().optional(),
   total: z.number(),
 });
 ```
@@ -1062,7 +1062,7 @@ $ tracker ticket list --project checkout-web | jq -c '{kind, state, code: .issue
 ```console
 $ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.kind, .state'
 retry
-Sent without an answer, may have taken effect: the new ticket.
+Sent without a response, may have taken effect: the new ticket.
 $ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.issues[0].command'
 tracker ticket list --project checkout-web
 ```
@@ -1073,7 +1073,7 @@ Mit dem Label, das du `act.send` gegeben hast, "the new ticket", benennt `state`
 
 **Kein Token.** Ohne `TRACKER_TOKEN` wird jeder Aufruf, der den Server erreicht, mit `ENV_MISSING` abgelehnt, Art `ask`.
 
-**Was eine Meldung nennt.** Das erste Argument von `remote()` ist sein Schlüssel: `schema` listet ihn, und eine Meldung an dich, den Autor, nennt ihn auch, etwa für einen Remote, den in einem Test kein Mock beantwortet. `as` ist Pflicht und nennt den Remote in einer Meldung an den Aufrufer: "GET /tickets/CW-112 of the tracker: the server answered 503 after 1.4 seconds".
+**Was eine Meldung nennt.** Das erste Argument von `remote()` ist sein Schlüssel: `schema` listet ihn, und eine Meldung an dich, den Autor, nennt ihn auch, etwa für einen Remote, den in einem Test kein Mock beantwortet. `as` ist Pflicht und nennt den Remote in einer Meldung an den Aufrufer: "GET /tickets/CW-112 of the tracker: the server responded 503 after 1.4 seconds".
 
 **Grenzen.** Jeder Remote nimmt `timeout`, die längste Dauer eines Versuchs einer Anfrage mit seiner Antwort, in Millisekunden, und `bytes`, die größte Antwort, die adx liest, gezählt, wie sie aus dem Netz kommt, und entpackt. Jede ist eine ganze Zahl bis zu adx' eigenem Wert, 30.000 Millisekunden und 16 MiB, der gilt, wenn du sie weglässt. Aus dem Netz liest adx höchstens `bytes` und die 16 KiB, die ein Kopf einnehmen darf, den Kopf, eine 1xx-Antwort, die Chunk-Rahmung und die Trailer eingeschlossen, wie auch immer der Server die Antwort rahmt. Du kannst eine Grenze nur senken: eine höhere, oder eine, die keine ganze Zahl ab 1 ist, ist beim Start ein `DECLARATION`-Fehler.
 
@@ -1097,7 +1097,7 @@ plan: async ({ url, file }, { files }) =>
 ```
 
 - `get` nimmt die ganze Adresse, die ein Feld des Aufrufs nannte, und `'bytes'` oder `'text'`. Der Text muss UTF-8 sein, sonst wird das Lesen mit `REMOTE_REFUSED` abgelehnt.
-- `at` ist das Feld, das die Adresse nannte. Jede Ablehnung des Lesens steht dort, so weiß der Agent, welchen Wert er ändern muss. Es muss ein oberstes Feld des laufenden Befehls sein, wie bei einer Datei; adx prüft es einmal beim Aufruf, bevor etwas gelesen wird, und jeder andere Name ist ein `DECLARATION`-Fehler. Ihre Meldung nennt diese Adresse; eine Adresse, zu der eine Weiterleitung führte, ist Text des Servers und folgt darum in Anführungszeichen: "GET https://jobs.example.com/1 of the web: the server answered 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
+- `at` ist das Feld, das die Adresse nannte. Jede Ablehnung des Lesens steht dort, so weiß der Agent, welchen Wert er ändern muss. Es muss ein oberstes Feld des laufenden Befehls sein, wie bei einer Datei; adx prüft es einmal beim Aufruf, bevor etwas gelesen wird, und jeder andere Name ist ein `DECLARATION`-Fehler. Ihre Meldung nennt diese Adresse; eine Adresse, zu der eine Weiterleitung führte, ist Text des Servers und folgt darum in Anführungszeichen: "GET https://jobs.example.com/1 of the web: the server responded 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
 - adx liest nur `https` auf Port 443, ohne Benutzer und an einer öffentlichen Adresse. Es prüft die Adresse bei jeder Weiterleitung neu und folgt höchstens `redirects` davon, bis zu adx' eigenen fünf. Jede andere Adresse ist `URL_NOT_ALLOWED`; eine Weiterleitung zu viel ist `REMOTE_REFUSED`. Ein Hostname wird dort aufgelöst, wo die Anfrage sich verbindet, also wird ein Name, der zum Rechner selbst oder in ein privates Netz führt, abgelehnt, bevor etwas gesendet wird.
 - `timeout` gilt für einen Versuch mit allen seinen Weiterleitungen, und einer Weiterleitung nach Ablauf des Zeitlimits folgt adx nicht mehr. Ein beschäftigter Server wird erneut versucht, wie bei jedem Lesen.
 - Ein öffentlicher Remote hat nur `get`. Er nimmt kein `auth`, und `post`, `put`, `patch` und `delete` kompilieren auf ihm nicht: ein Aufruf kann nicht an eine Adresse senden, die ein Agent gewählt hat. Auf `Remote` allein, dem Typ, als den ein Tool seine Remotes aufzählt, kompiliert nichts, also gilt keine Form als die andere.
@@ -1274,7 +1274,7 @@ const findings = list({
   outline: ['rule', 'file', 'line'],
   check: ({ rule, strict }) => (strict && rule.length === 0 ? [noRule.at('rule')] : []),
   run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
-  next: out => (out.items.length > 0 ? [tell('fix the findings, then check again')] : []),
+  next: result => (result.items.length > 0 ? [tell('fix the findings, then check again')] : []),
 });
 ```
 
@@ -2159,7 +2159,7 @@ plan: async ({ name, lang }, { files }) => {
 
 Ein Lesen wird bis zu 3-mal erneut versucht, bevor es abgelehnt wird, mit wachsender Pause, bei einem Netzwerkfehler, einem 429 oder einem 503. Ein Senden versucht adx nie erneut: Der Agent bekommt die Art `retry` und den `look`-Schritt. Jede Ablehnung behält den Fehler, der zu ihr geführt hat, als ihre `cause`, außer bei einem Fehler des Systems an einem Pfad eines Roots: Ein Handler bekommt keinen Pfad eines Roots, also ist diese `cause` ein Fehler, den adx aus dem Problem baut, etwa "lstat of locked/b.txt failed with EACCES", mit `syscall` und `code` des Systemfehlers. adx behält den Systemfehler ganz an einer Stelle, die kein Handler erreicht, und zeigt ihn in der Antwort eines Bugs. Eine Startprüfung eines Roots, etwa die Suche nach einer Markierung, behält ihren Systemfehler ebenso, hinter einer `cause`, die keinen Ordner nennt.
 
-Die Meldung einer abgelehnten Anfrage nennt die Anfrage, den Status oder den Fehler und die Sekunden ihres letzten Versuchs. Ein 2xx, das adx nicht lesen kann, etwa eine HTML-Seite oder eine Antwort, die ihr Schema nicht nimmt, wird ebenso abgelehnt. Nach diesen festen Teilen folgt, was der Server geantwortet hat, in Anführungszeichen: seine letzten 20 Zeilen und höchstens 2.000 Zeichen, mit einem Hinweis, wenn gekürzt wurde, etwa "in the last 20 of 340 lines". Das Token des Remotes ist als `***` gestrichen, so wie es geschrieben ist; ein Server, der es in anderer Form zurückgibt, etwa für JSON maskiert, behält es. Jedes Problem des Schemas steht nach den Sekunden ganz in Anführungszeichen, da es Schlüssel des Servers nennt, und ein Zeichen, das sich nicht zeigt, steht als seine Bytes in `$'...'`, sodass die Meldung auf einer Zeile bleibt: `GET /tickets/CW-132: the server answered 500 after 0.4 seconds and said 'database down'`. Was der Server geantwortet hat, steht nur in der Meldung. Der Hinweis eines Codes bleibt für jedes seiner Probleme derselbe.
+Die Meldung einer abgelehnten Anfrage nennt die Anfrage, den Status oder den Fehler und die Sekunden ihres letzten Versuchs. Ein 2xx, das adx nicht lesen kann, etwa eine HTML-Seite oder eine Antwort, die ihr Schema nicht nimmt, wird ebenso abgelehnt. Nach diesen festen Teilen folgt, was der Server geantwortet hat, in Anführungszeichen: seine letzten 20 Zeilen und höchstens 2.000 Zeichen, mit einem Hinweis, wenn gekürzt wurde, etwa "in the last 20 of 340 lines". Das Token des Remotes ist als `***` gestrichen, so wie es geschrieben ist; ein Server, der es in anderer Form zurückgibt, etwa für JSON maskiert, behält es. Jedes Problem des Schemas steht nach den Sekunden ganz in Anführungszeichen, da es Schlüssel des Servers nennt, und ein Zeichen, das sich nicht zeigt, steht als seine Bytes in `$'...'`, sodass die Meldung auf einer Zeile bleibt: `GET /tickets/CW-132: the server responded 500 after 0.4 seconds and said 'database down'`. Was der Server geantwortet hat, steht nur in der Meldung. Der Hinweis eines Codes bleibt für jedes seiner Probleme derselbe.
 
 adx behandelt jeden dieser Fehler intern, dort, wo er entsteht. Ein Handler schreibt darum kein `try` für das, was durch adx läuft: `api.get` antwortet mit einem Wert, `files.update` übergibt den Text, und ein Fehlschlag beendet den Aufruf mit der Ablehnung von adx.
 

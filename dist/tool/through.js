@@ -20,7 +20,7 @@
  * effect with `apply` checks the address and token of each remote before it writes a file, so
  * one that cannot send refuses with nothing written. After a file was written or a request sent,
  * the state of a refusal adds what the call left, to the state its refusal says: each file
- * written, and each request answered, refused or sent without an answer. Only after a send,
+ * written, and each request responded, refused or sent without a response. Only after a send,
  * which may have taken effect, does an issue name the look of the command.
  *
  * The $try here answers a refusal of adx only, which the schema, a list, `check`, a handler and

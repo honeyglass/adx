@@ -11,9 +11,9 @@ export interface Page {
     readonly cursor: string;
     readonly size: number;
 }
-/** A missing `next` ends the list. */
+/** A missing `nextCursor` ends the list. */
 export interface Listing<T> {
     items: T[];
-    next?: string;
+    nextCursor?: string;
     total?: number;
 }

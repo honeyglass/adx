@@ -33,7 +33,7 @@ const greeting = read({
   description: 'shows a greeting',
   output: z.object({ name: z.string(), tags: z.array(z.string()) }),
   run: () => ({ name: 'German', tags: ['formal', 'casual'] }),
-  text: out => out.tags.join(','),
+  text: result => result.tags.join(','),
 });
 
 const hello = tool({

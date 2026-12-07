@@ -14,7 +14,7 @@
  * the message keeps to one line. An empty text adds nothing. The text stands in the message
  * only: the hint of a code is fixed, so no text of the other side reaches it.
  *
- * @example const message = `${what}: the server answered 500${secondsPart(ms)}${saidPart(text, [token])}`;
+ * @example const message = `${what}: the server responded 500${secondsPart(ms)}${saidPart(text, [token])}`;
  */
 import { SAID_CHARACTERS, SAID_LINES } from './limits.ts';
 import { quoted } from './quote.ts';

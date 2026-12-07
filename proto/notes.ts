@@ -79,7 +79,7 @@ const addIndexed = effect({
         : files.write(index, indexWith('', note)),
     };
   },
-  text: out => `${out.note.file} (${out.note.bytes} bytes)`,
+  text: result => `${result.note.file} (${result.note.bytes} bytes)`,
 });
 
 // A file the person names anywhere below the home directory, read from a root that only reads.

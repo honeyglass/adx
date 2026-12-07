@@ -68,7 +68,7 @@ test('--help answers the fields, the options of adx and the example, and runs no
       {
         option: '--output',
         takes: 'text',
-        description: 'the form of the answer, text or json, in place of the one stdout picks',
+        description: 'the form of the output, text or json, in place of the one stdout picks',
       },
       { option: '--help', takes: 'switch', description: 'shows what the command takes' },
       { option: '--dry-run', takes: 'switch', description: 'runs plan only and changes nothing' },
@@ -102,7 +102,7 @@ test('--help at a terminal is text for people', async () => {
       '  people            only in --json',
       '  --project <text>  the project key; required',
       '  --json <json>     the whole input as one JSON object',
-      '  --output <text>   the form of the answer, text or json, in place of the one stdout picks',
+      '  --output <text>   the form of the output, text or json, in place of the one stdout picks',
       '  --help            shows what the command takes',
       '  --dry-run         runs plan only and changes nothing',
       '  --replace         lets a write replace a file that holds other bytes, or a link',

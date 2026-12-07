@@ -88,7 +88,7 @@ interface Common<I extends Obj, G extends Obj, U, R, Taken extends string, L ext
   global?: U;
   values?: Values<I, G, L>;
   check?: (input: All<I, G, U>) => Issue<Fields<I, G, U>>[];
-  next?: (out: R, input: All<I, G, U>) => Step[];
+  next?: (result: R, input: All<I, G, U>) => Step[];
 }
 export interface ReadSpec<
   I extends Obj,
@@ -104,7 +104,7 @@ export interface ReadSpec<
    */
   output?: S;
   run: (input: All<I, G, U>, ctx: { refuse: Refuse<Fields<I, G, U>> }) => Out<O, I, G, U>;
-  text?: (out: O) => string;
+  text?: (result: O) => string;
 }
 export interface ListSpec<
   I extends Obj,
@@ -153,7 +153,7 @@ export interface EffectSpec<
   ) => Out<A, I, G, U>;
   /** The call that shows whether a send took effect. adx refuses to start when `apply` stands without it. */
   look?: (input: All<I, G, U>) => Step;
-  text?: (out: Either<O, A>) => string;
+  text?: (result: Either<O, A>) => string;
 }
 
 /** The refuse of any handler, as a method, so the refuse of each typed spec fits it. */
@@ -181,8 +181,8 @@ export interface Spec {
   plan?(input: unknown, ctx: LooseRefuse & { files?: Files }): unknown;
   apply?(input: unknown, ctx: LooseRefuse & { act: Act; planned: unknown }): unknown;
   look?(input: unknown): Step;
-  text?(out: unknown): string;
-  next?(out: unknown, input: unknown): readonly Step[];
+  text?(result: unknown): string;
+  next?(result: unknown, input: unknown): readonly Step[];
 }
 
 /** The command table: a key is one word of the call, and a nested table is a group. */

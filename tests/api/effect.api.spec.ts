@@ -26,7 +26,7 @@ const note = effect({
   input: z.object({ word: z.string() }),
   example: { word: 'hi' },
   plan: ({ word }) => ({ word }),
-  text: out => `noted ${out.word}`,
+  text: result => `noted ${result.word}`,
 });
 
 const odd = (planned: unknown) =>

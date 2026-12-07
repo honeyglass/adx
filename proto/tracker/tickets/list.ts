@@ -4,7 +4,7 @@ import { Ticket } from './ticket.schema.ts';
 
 const TicketPage = z.object({
   items: z.array(Ticket),
-  next: z.string().optional(),
+  nextCursor: z.string().optional(),
   total: z.number(),
 });
 

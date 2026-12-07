@@ -18,7 +18,7 @@ export interface After<G extends Obj> {
 /** The function as a method, so the one of every typed after fits it without a cast. */
 type Follows = {
     commands: readonly object[];
-    next(out: unknown, input: unknown): readonly Step[];
+    next(result: unknown, input: unknown): readonly Step[];
 };
 /** @returns the commands and the function of an after, or undefined for any other value */
 export declare const followsOf: (value: object) => Follows | undefined;
@@ -26,7 +26,7 @@ export declare const followsOf: (value: object) => Follows | undefined;
  * Next steps for a command, given where the tool is put together. They follow the steps of the
  * command's own `next`. For a step to a command that the command's own directory does not import.
  */
-export declare function after<I extends Obj, O, G extends Obj, U, R>(command: Command<I, O, G, U, R>, next: (out: R, input: All<I, G, U>) => Step[]): After<G>;
+export declare function after<I extends Obj, O, G extends Obj, U, R>(command: Command<I, O, G, U, R>, next: (result: R, input: All<I, G, U>) => Step[]): After<G>;
 /** The same steps after each command of a list. `next` must fit every command of the list. */
-export declare function after<const C extends readonly [AnyCommand, ...AnyCommand[]]>(commands: C, next: (out: RealOf<C[number]>, input: InputOf<C[number]>) => Step[]): After<GlobalOf<C[number]>>;
+export declare function after<const C extends readonly [AnyCommand, ...AnyCommand[]]>(commands: C, next: (result: RealOf<C[number]>, input: InputOf<C[number]>) => Step[]): After<GlobalOf<C[number]>>;
 export {};

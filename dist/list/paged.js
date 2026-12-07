@@ -16,14 +16,14 @@ const OFFSET = /^[1-9][0-9]*$/;
 /**
  * @param all - every item of the list
  * @param page - the page the call asks for
- * @returns the items of the page, `next` while items follow, and `total`
+ * @returns the items of the page, `nextCursor` while items follow, and `total`
  * @throws a refusal NOT_IN_LIST at `page` for a cursor paged never names
  */
 export function paged(all, page) {
     const start = offsetOf(page.cursor);
     const end = start + page.size;
-    const next = end < all.length ? { next: `${end}` } : {};
-    return { items: all.slice(start, end), ...next, total: all.length };
+    const nextCursor = end < all.length ? { nextCursor: `${end}` } : {};
+    return { items: all.slice(start, end), ...nextCursor, total: all.length };
 }
 function offsetOf(cursor) {
     if (cursor === '')

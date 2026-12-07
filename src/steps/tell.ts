@@ -3,7 +3,7 @@
  *
  * tell: the step.
  *
- * @example next: out => (out.items.length > 0 ? [tell('fix the findings, then check again')] : []),
+ * @example next: result => (result.items.length > 0 ? [tell('fix the findings, then check again')] : []),
  */
 import type { Step } from '../core/index.ts';
 

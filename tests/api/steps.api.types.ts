@@ -74,9 +74,9 @@ hint(unknownRecipe.issue(), () => show.step());
 after(add, ({ fits }, { recipe }) => (fits ? [show.step({ recipe })] : []));
 // @ts-expect-error fist is no field of the answer of add
 after(add, ({ fist }) => [show.step({ book: fist })]);
-after([add, move], (out, { book }) => (out.fits ? [show.step({ book })] : []));
+after([add, move], (result, { book }) => (result.fits ? [show.step({ book })] : []));
 // @ts-expect-error init answers no fits, so the function does not fit every command
-after([add, init], out => (out.fits ? [show.step()] : []));
+after([add, init], result => (result.fits ? [show.step()] : []));
 // @ts-expect-error move has no field recipe, so the function does not fit every command
 after([add, move], (_, { recipe }) => [show.step({ recipe })]);
 // @ts-expect-error a list names one command at least

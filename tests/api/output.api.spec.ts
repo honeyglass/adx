@@ -14,7 +14,7 @@ const hello = tool({
       description: 'greets one person',
       input: z.object({ name: z.string() }),
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
-      text: out => out.greeting,
+      text: result => result.greeting,
     }),
   },
 });

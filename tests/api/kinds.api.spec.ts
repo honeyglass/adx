@@ -22,7 +22,7 @@ const greet = read({
     ran.push(name);
     return { greeting: `Hello, ${name}!` };
   },
-  text: out => out.greeting,
+  text: result => result.greeting,
 });
 
 const Language = z.object({ code: z.string(), name: z.string() });

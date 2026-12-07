@@ -6,8 +6,8 @@
  * A handler reads through a remote it imported, with no call at hand, so a call keeps its line
  * among its values. The line lets a request out only to a remote its tool lists, through the
  * mock a test gave for that remote, else through the network. It counts each send by its label
- * and outcome, so a refusal after a send says what the call left (the guide: answered, refused,
- * or sent without an answer). Before a call writes a file, ready() checks the address and the
+ * and outcome, so a refusal after a send says what the call left (the guide: responded, refused,
+ * or sent without a response). Before a call writes a file, ready() checks the address and the
  * token of every remote, since adx cannot know which one `apply` sends through.
  *
  * Under the test kit, a request reaches only a mock the kit started, so a test never sends to a
@@ -69,9 +69,9 @@ type Sent = { label: string; outcome: 'answered' | 'refused' | 'unanswered' };
 
 /** Each outcome with the words a state names it by, in the order the state lists them. */
 const OUTCOMES: readonly [Sent['outcome'], string][] = [
-  ['answered', 'Answered'],
+  ['answered', 'Responded'],
   ['refused', 'Refused'],
-  ['unanswered', 'Sent without an answer, may have taken effect'],
+  ['unanswered', 'Sent without a response, may have taken effect'],
 ];
 
 type Named = { name: string; version: string; remotes: readonly Remote[] };

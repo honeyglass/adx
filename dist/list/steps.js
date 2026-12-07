@@ -19,13 +19,13 @@ import { commandStep } from "../core/index.js";
  * @param listing - the page as the call answers it, cut to its outline or to --fields
  * @param call - the list call that answered
  * @param detail - the command that shows one item of the list in full, if the tool has one
- * @returns the step to the following page while `next` names one, then the step to the command
- * for one item while the page holds items that show the key
+ * @returns the step to the following page while `nextCursor` names one, then the step to the
+ * command for one item while the page holds items that show the key
  */
 export function listSteps(listing, call, detail) {
-    const next = isRecord(listing) ? listing.next : undefined;
+    const nextCursor = isRecord(listing) ? listing.nextCursor : undefined;
     const items = isRecord(listing) ? listing.items : undefined;
-    const page = typeof next === 'string' && next !== '' ? [pageStep(call, next)] : [];
+    const page = typeof nextCursor === 'string' && nextCursor !== '' ? [pageStep(call, nextCursor)] : [];
     const keyed = Array.isArray(items) &&
         items.length > 0 &&
         items.every(item => isRecord(item) && call.key !== undefined && Object.hasOwn(item, call.key));

@@ -21,7 +21,7 @@ export interface After<G extends Obj> {
 /** The function as a method, so the one of every typed after fits it without a cast. */
 type Follows = {
   commands: readonly object[];
-  next(out: unknown, input: unknown): readonly Step[];
+  next(result: unknown, input: unknown): readonly Step[];
 };
 
 const followed = new WeakMap<object, Follows>();
@@ -35,16 +35,16 @@ export const followsOf = (value: object) => followed.get(value);
  */
 export function after<I extends Obj, O, G extends Obj, U, R>(
   command: Command<I, O, G, U, R>,
-  next: (out: R, input: All<I, G, U>) => Step[],
+  next: (result: R, input: All<I, G, U>) => Step[],
 ): After<G>;
 /** The same steps after each command of a list. `next` must fit every command of the list. */
 export function after<const C extends readonly [AnyCommand, ...AnyCommand[]]>(
   commands: C,
-  next: (out: RealOf<C[number]>, input: InputOf<C[number]>) => Step[],
+  next: (result: RealOf<C[number]>, input: InputOf<C[number]>) => Step[],
 ): After<GlobalOf<C[number]>>;
 export function after<G extends Obj>(
   commands: object | readonly object[],
-  next: (out: never, input: never) => readonly Step[],
+  next: (result: never, input: never) => readonly Step[],
 ): After<G> {
   const made = new Following<G>();
   followed.set(made, { commands: Array.isArray(commands) ? commands : [commands], next });

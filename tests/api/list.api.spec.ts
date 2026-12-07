@@ -70,8 +70,8 @@ const tickets = list({
   outline: [],
   run: (_, { page }) => {
     cursors.push(page.cursor);
-    const next = page.cursor === '' ? { next: 'eyJvIjo1MH0' } : {};
-    return { items: [{ id: `CW-${page.size}` }], ...next, total: 73 };
+    const nextCursor = page.cursor === '' ? { nextCursor: 'eyJvIjo1MH0' } : {};
+    return { items: [{ id: `CW-${page.size}` }], ...nextCursor, total: 73 };
   },
 });
 
@@ -84,7 +84,7 @@ const hello = tool({
 
 const Items = z.object({
   items: z.array(z.unknown()),
-  next: z.string().optional(),
+  nextCursor: z.string().optional(),
   total: z.number().optional(),
 });
 
@@ -97,12 +97,12 @@ test('paged cuts one page out of an array, names the following one, and counts a
   const all = ['a', 'b', 'c', 'd', 'e'];
   assert.deepEqual(paged(all, { cursor: '', size: 2 }), {
     items: ['a', 'b'],
-    next: '2',
+    nextCursor: '2',
     total: 5,
   });
   assert.deepEqual(paged(all, { cursor: '2', size: 2 }), {
     items: ['c', 'd'],
-    next: '4',
+    nextCursor: '4',
     total: 5,
   });
   assert.deepEqual(paged(all, { cursor: '4', size: 2 }), { items: ['e'], total: 5 });
@@ -175,7 +175,11 @@ test('the following page and the one-item command carry the fields of the call',
 test('a server cursor passes through to the handler and into the step', async () => {
   cursors.length = 0;
   const first = await answerOf('tickets');
-  assert.deepEqual(first.result, { items: [{ id: 'CW-50' }], next: 'eyJvIjo1MH0', total: 73 });
+  assert.deepEqual(first.result, {
+    items: [{ id: 'CW-50' }],
+    nextCursor: 'eyJvIjo1MH0',
+    total: 73,
+  });
   assert.deepEqual(first.next, [
     { description: 'the following page', command: 'hello tickets --page eyJvIjo1MH0' },
   ]);
@@ -350,7 +354,7 @@ test('at a terminal, a list prints each whole item on a line by its text; a cut 
   const whole = await run(hello, ['languages'], { tty: true });
   assert.ok(whole.out.startsWith('ar:\\u{a}Marhaba\nde:\\u{a}Hallo\n\nNext:\n'), whole.out);
   const cut = await run(hello, ['languages', '--fields', 'hello'], { tty: true });
-  assert.match(cut.out, /^items {2}\[\{"hello":"Marhaba"\},\{"hello":"Hallo"\}\]\n/);
+  assert.match(cut.out, /^items {7}\[\{"hello":"Marhaba"\},\{"hello":"Hallo"\}\]\n/);
 });
 
 test('schema of a list shows its item, key, outline, page size and options', async () => {

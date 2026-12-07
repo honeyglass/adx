@@ -32,13 +32,13 @@ export interface Request {
 
 type PathGet = <S extends z.ZodType, const O extends On = {}>(
   path: Path,
-  answer: S,
+  response: S,
   options?: { query?: Query; on?: O },
 ) => Promise<z.output<S> | O[keyof O]>;
 
 interface AddressGet {
-  (address: string, answer: 'bytes', options: { at: string }): Promise<Uint8Array>;
-  (address: string, answer: 'text', options: { at: string }): Promise<string>;
+  (address: string, response: 'bytes', options: { at: string }): Promise<Uint8Array>;
+  (address: string, response: 'text', options: { at: string }): Promise<string>;
 }
 
 /**
@@ -65,7 +65,7 @@ export interface Remote<out Public extends boolean = boolean> {
 export interface Auth {}
 
 export interface Act {
-  send<S extends z.ZodType>(label: string, request: Request, answer: S): Promise<z.output<S>>;
+  send<S extends z.ZodType>(label: string, request: Request, response: S): Promise<z.output<S>>;
 }
 
 export type RemoteMock = { readonly remote: Remote };

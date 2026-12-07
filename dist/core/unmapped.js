@@ -58,11 +58,11 @@ function knownIssue(link, said) {
 }
 function statusIssue(status, said) {
     if (BUSY_STATUSES.has(status))
-        return serverBusy.issue(said(`the server answered ${status}`));
+        return serverBusy.issue(said(`the server responded ${status}`));
     if (ACCESS_STATUSES.has(status)) {
         return accessRefused.issue(said(`the server refused access with ${status}`));
     }
-    return remoteRefused.issue(said(`the server answered ${status}`));
+    return remoteRefused.issue(said(`the server responded ${status}`));
 }
 const isPathError = (link) => isText(link, 'syscall') && isText(link, 'path') && isText(link, 'code');
 /**

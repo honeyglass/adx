@@ -12,7 +12,7 @@ const greet = read({
   }),
   example: { name: 'Ada' },
   run: ({ name, lang }) => ({ greeting: `${hellos[lang]}, ${name}!` }),
-  text: out => out.greeting,
+  text: result => result.greeting,
 });
 
 const hello = tool({

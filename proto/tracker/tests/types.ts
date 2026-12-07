@@ -34,7 +34,7 @@ effect({
   },
   look: () => tickets.step(),
   // @ts-expect-error a dry run answers the plan only, so ticket may be missing
-  text: out => out.ticket.id,
+  text: result => result.ticket.id,
 });
 effect({
   description: 'x',

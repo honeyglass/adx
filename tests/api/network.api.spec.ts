@@ -50,13 +50,13 @@ test('a body past the limit of the request is not read on', async t => {
   assert.deepEqual('body' in within ? within.body : within, { bytes: Buffer.from('12345678901') });
 });
 
-test('an answer that is no HTTP is unreached, whatever its error is named', async t => {
+test('a response that is no HTTP is unreached, whatever its error is named', async t => {
   const url = await listen(t, request => void request.socket.end('no http at all\r\n\r\n'));
   const answer = await lastValueFrom(network.send(request(url, 1_000, 1_000)));
   assert.ok('unreached' in answer);
 });
 
-test('an answer in gzip, deflate or br is decoded, and the limit counts the decoded bytes', async t => {
+test('a response in gzip, deflate or br is decoded, and the limit counts the decoded bytes', async t => {
   const encoders = new Map([
     ['gzip', gzipSync],
     ['deflate', deflateSync],
@@ -86,7 +86,7 @@ test('an answer in gzip, deflate or br is decoded, and the limit counts the deco
 
 const bodyIn = (answer: object) => ('body' in answer ? answer.body : answer);
 
-test('an encoded answer with no body is its empty body, not a cut stream', async t => {
+test('an encoded response with no body is its empty body, not a cut stream', async t => {
   const url = await listen(t, (request, response) => {
     // a 204 that names its length, and a second case: a HEAD-like answer in chunks of nothing
     if (request.url === '/none')
@@ -240,7 +240,7 @@ test('no encoding, an empty one and identity read the body as it came', async t 
   }
 });
 
-test('an answer that can hold no body is empty, whatever its encoding', async t => {
+test('a response that can hold no body is empty, whatever its encoding', async t => {
   const url = await listen(t, (request, response) => {
     if (request.url === '/none') response.writeHead(204, { 'content-encoding': 'zstd' });
     else if (request.url === '/same') response.writeHead(304, { 'content-encoding': 'zstd' });
@@ -445,7 +445,7 @@ test('the lookup of a public request hands on only the public addresses of a nam
     assert.ok((await looked({ all }, odd)) instanceof NoPublicAddress);
 });
 
-test("every error of the lookup reaches the request, the resolver's and one of reading its answer", async () => {
+test("every error of the lookup reaches the request, the resolver's and one of reading its response", async () => {
   const failed = new Error('getaddrinfo ENOTFOUND jobs.example.com');
   const answers = new Map<string, () => Promise<unknown>>([
     ['rejects', async () => Promise.reject(failed)],
@@ -463,7 +463,7 @@ test("every error of the lookup reaches the request, the resolver's and one of r
   }
 });
 
-test('the limit counts the bytes off the network too, so an answer that decodes to nothing stops at it', async t => {
+test('the limit counts the bytes off the network too, so a response that decodes to nothing stops at it', async t => {
   // the zlib header of deflate, then empty stored blocks; raw deflate: the blocks alone; gzip:
   // empty members back to back, its name in capitals too
   const stored = Buffer.concat(
@@ -542,7 +542,7 @@ test('the chunk framing counts off the socket: an endless run of small chunks st
   }
 });
 
-test('a chunked answer just under the bound is read, and one chunk more is past it', async t => {
+test('a chunked response just under the bound is read, and one chunk more is past it', async t => {
   for (const [name, chunk] of CHUNKS) {
     const fits = Math.floor((BOUND - CHUNKED.length - 5) / chunk.length);
     for (const count of [fits, fits + 1]) {
@@ -556,7 +556,7 @@ test('a chunked answer just under the bound is read, and one chunk more is past 
   }
 });
 
-test('an endless run of 1xx answers before the answer stops at the bound, unreached', async t => {
+test('an endless run of 1xx responses before the response stops at the bound, unreached', async t => {
   const early = 'HTTP/1.1 103 Early Hints\r\nlink: </style.css>; rel=preload\r\n\r\n';
   const { url, sent } = await byHand(t, socket => without(socket, '', early.repeat(64)));
   const answer = await lastValueFrom(network.send(request(url, 10_000, LIMIT)));

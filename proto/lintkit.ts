@@ -55,7 +55,7 @@ const findings = list({
   outline: ['rule', 'file', 'line'],
   check: ({ rule, strict }) => (strict && rule.length === 0 ? [noRule.at('rule')] : []),
   run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
-  next: out => (out.items.length > 0 ? [tell('fix the findings, then check again')] : []),
+  next: result => (result.items.length > 0 ? [tell('fix the findings, then check again')] : []),
 });
 
 const finding = read({

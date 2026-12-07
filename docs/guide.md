@@ -185,7 +185,7 @@ const greet = read({
   }),
   example: { name: 'Ada' },
   run: ({ name, lang }) => ({ greeting: `${hellos[lang]}, ${name}!` }),
-  text: out => out.greeting,
+  text: result => result.greeting,
 });
 ```
 
@@ -426,7 +426,7 @@ $ hello languages --fields | jq -c '[.result.values[].value]'
 ["code","name","hello","formal"]
 ```
 
-`--page` takes the cursor the previous answer named. A handler that pages on its own server reads `page.cursor` and `page.size` and returns `{ items, next, total }`. A missing `next` ends the list. The [tracker](#wrapping-a-remote-api) does that.
+`--page` takes the cursor the previous answer named. A handler that pages on its own server reads `page.cursor` and `page.size` and returns `{ items, nextCursor, total }`. A missing `nextCursor` ends the list. The [tracker](#wrapping-a-remote-api) does that.
 
 ### A command that changes something
 
@@ -880,7 +880,7 @@ export const Ticket = z.object({
 ```ts
 const TicketPage = z.object({
   items: z.array(Ticket),
-  next: z.string().optional(),
+  nextCursor: z.string().optional(),
   total: z.number(),
 });
 ```
@@ -1062,22 +1062,22 @@ $ tracker ticket list --project checkout-web | jq -c '{kind, state, code: .issue
 ```console
 $ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.kind, .state'
 retry
-Sent without an answer, may have taken effect: the new ticket.
+Sent without a response, may have taken effect: the new ticket.
 $ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.issues[0].command'
 tracker ticket list --project checkout-web
 ```
 
-The label you gave `act.send`, "the new ticket", is how `state` names the request. A command that sends several requests gets each one listed as answered, refused, or sent without an answer.
+The label you gave `act.send`, "the new ticket", is how `state` names the request. A command that sends several requests gets each one listed as responded, refused, or sent without a response.
 
 **A server that answers something else.** If the server drops a field, or sends `"state": "archived"`, the answer fails the `Ticket` schema. adx refuses with `REMOTE_REFUSED`, kind `ask`, and the schema's issues in the message. Your code never sees the bad value.
 
 **No token.** Without `TRACKER_TOKEN`, every call that reaches the server is refused with `ENV_MISSING`, kind `ask`.
 
-**What a message names.** The first argument of `remote()` is its key: `schema` lists it, and so does a message to you, the author, such as a remote no mock answers in a test. `as` is required and names the remote in a message to the caller: "GET /tickets/CW-112 of the tracker: the server answered 503 after 1.4 seconds".
+**What a message names.** The first argument of `remote()` is its key: `schema` lists it, and so does a message to you, the author, such as a remote no mock answers in a test. `as` is required and names the remote in a message to the caller: "GET /tickets/CW-112 of the tracker: the server responded 503 after 1.4 seconds".
 
-**Limits.** Every remote takes `timeout`, the longest one try of a request may take with its answer, in milliseconds, and `bytes`, the largest answer adx reads, counted as it comes off the network and once decoded. Each is a whole number up to adx's own, 30,000 milliseconds and 16 MiB, which holds when you leave it out. Off the network adx reads at most `bytes` and the 16 KiB a head may take, the head, a 1xx answer, the chunk framing and the trailers included, however the server frames the answer. You can only lower a limit: a higher one, or one that is no whole number from 1, is a `DECLARATION` error at the start.
+**Limits.** Every remote takes `timeout`, the longest one try of a request may take with its response, in milliseconds, and `bytes`, the largest response adx reads, counted as it comes off the network and once decoded. Each is a whole number up to adx's own, 30,000 milliseconds and 16 MiB, which holds when you leave it out. Off the network adx reads at most `bytes` and the 16 KiB a head may take, the head, a 1xx response, the chunk framing and the trailers included, however the server frames the response. You can only lower a limit: a higher one, or one that is no whole number from 1, is a `DECLARATION` error at the start.
 
-**What a request sends and reads.** Every request of every remote sends `user-agent: <name>/<version>` of your tool, such as `user-agent: tracker/1.2.0`, since many servers refuse a request without one. adx reads an answer with no encoding, `identity`, gzip, deflate or br, the name in any case. Any other encoding, a list of several too, is `REMOTE_REFUSED` before adx reads the body: the bytes would not be the answer.
+**What a request sends and reads.** Every request of every remote sends `user-agent: <name>/<version>` of your tool, such as `user-agent: tracker/1.2.0`, since many servers refuse a request without one. adx reads a response with no encoding, `identity`, gzip, deflate or br, the name in any case. Any other encoding, a list of several too, is `REMOTE_REFUSED` before adx reads the body: the bytes would not be the response.
 
 **Reading the open web.** Some tools read a page the person names, such as a job posting at any address. A remote with `public: true` in place of `url` stands for the open web. `notes clip` stores such a page as a note, and loads it through one:
 
@@ -1097,7 +1097,7 @@ plan: async ({ url, file }, { files }) =>
 ```
 
 - `get` takes the whole address a field of the call named, and `'bytes'` or `'text'`. The text must be UTF-8, else the read is refused with `REMOTE_REFUSED`.
-- `at` is the field that named the address. Every refusal of the read stands there, so the agent knows which value to change. It must be a top field of the command that runs, as for a file; adx checks it once at the call, before anything is read, and any other name is a `DECLARATION` error. Its message names that address; an address a redirect led on to is the server's text, so it follows quoted: "GET https://jobs.example.com/1 of the web: the server answered 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
+- `at` is the field that named the address. Every refusal of the read stands there, so the agent knows which value to change. It must be a top field of the command that runs, as for a file; adx checks it once at the call, before anything is read, and any other name is a `DECLARATION` error. Its message names that address; an address a redirect led on to is the server's text, so it follows quoted: "GET https://jobs.example.com/1 of the web: the server responded 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
 - adx reads only `https` on port 443, with no user and at a public address. It checks the address again at every redirect, and follows at most `redirects` of them, up to adx's own five. Any other address is `URL_NOT_ALLOWED`; one redirect too many is `REMOTE_REFUSED`. A host name is resolved where the request connects, so a name that leads to the machine itself or to a private network is refused before anything is sent.
 - `timeout` holds for one try with all its redirects, and a redirect after the timeout ran out is not followed. A busy server is tried again, as for any read.
 - A public remote has `get` alone. It takes no `auth`, and `post`, `put`, `patch` and `delete` do not compile on it: a call cannot send to an address an agent picked. On `Remote` alone, the type a tool lists its remotes as, nothing compiles, so neither form passes for the other.
@@ -1274,7 +1274,7 @@ const findings = list({
   outline: ['rule', 'file', 'line'],
   check: ({ rule, strict }) => (strict && rule.length === 0 ? [noRule.at('rule')] : []),
   run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
-  next: out => (out.items.length > 0 ? [tell('fix the findings, then check again')] : []),
+  next: result => (result.items.length > 0 ? [tell('fix the findings, then check again')] : []),
 });
 ```
 
@@ -2033,7 +2033,7 @@ A mock is a value of a test, so a command line has none. A request through an ad
 
 - `tool`: name, version, what the tool does (`description`), the name of the skill or `null`, the commands, and the first steps.
 - `tool <group>`: the actions of the group.
-- `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four kinds, every code with its kind and hint, adx's own and then the tool's, the roots with what each holds, its default location, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of an answer and of a page, and the timeout of one try of a request, the tries and the pause between them.
+- `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four kinds, every code with its kind and hint, adx's own and then the tool's, the roots with what each holds, its default location, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of the output and of a page, and the timeout of one try of a request, the tries and the pause between them.
 - `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the key, fields and outline of a list, the fields of a `read` with `output`, the page size, `replace: 'always'` of an effect that replaces a derived file, the example.
 - `tool schema <name>`: one registered schema as JSON Schema.
 - `tool <command> --help`: the same facts as text for people.
@@ -2159,7 +2159,7 @@ plan: async ({ name, lang }, { files }) => {
 
 A read is tried again up to 3 times before it is refused, with a growing pause, on a network error, a 429 or a 503. A send is never tried again by adx: the agent gets kind `retry` and the `look` step. Every refusal keeps the error that led to it as its `cause`, but for a system error at a path of a root: a handler gets no path of a root, so that cause is an error adx builds from the issue, such as "lstat of locked/b.txt failed with EACCES", with the `syscall` and `code` of the system error. adx keeps the system error whole where no handler reaches it, and shows it in the answer of a bug. A start check of a root, such as the look-up of a marker, keeps its system error the same way, behind a cause that names no directory.
 
-The message of a refused request names the request, the status or the error, and the seconds of its last try. A 2xx that adx cannot read, such as an HTML page or an answer its schema does not take, is refused the same way. After these fixed parts comes what the server answered, in quotes: its last 20 lines and at most 2,000 characters, with a note when it was cut, such as "in the last 20 of 340 lines". The token of the remote is struck out as `***`, as it is written; a server that echoes it in another form, such as escaped for JSON, keeps it. Each problem of the schema stands quoted whole after the seconds, since it names keys of the server, and a character that does not show stands as its bytes in `$'...'`, so the message keeps to one line: `GET /tickets/CW-132: the server answered 500 after 0.4 seconds and said 'database down'`. What the server answered stands in the message only. The hint of a code stays the same for every issue of it.
+The message of a refused request names the request, the status or the error, and the seconds of its last try. A 2xx that adx cannot read, such as an HTML page or a response its schema does not take, is refused the same way. After these fixed parts comes what the server responded, in quotes: its last 20 lines and at most 2,000 characters, with a note when it was cut, such as "in the last 20 of 340 lines". The token of the remote is struck out as `***`, as it is written; a server that echoes it in another form, such as escaped for JSON, keeps it. Each problem of the schema stands quoted whole after the seconds, since it names keys of the server, and a character that does not show stands as its bytes in `$'...'`, so the message keeps to one line: `GET /tickets/CW-132: the server responded 500 after 0.4 seconds and said 'database down'`. What the server responded stands in the message only. The hint of a code stays the same for every issue of it.
 
 adx handles each of these errors inside itself, where the error starts. So a handler writes no `try` for anything that goes through adx: `api.get` answers a value, `files.update` hands over the text, and a failure ends the call with adx's refusal.
 

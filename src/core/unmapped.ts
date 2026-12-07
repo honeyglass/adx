@@ -69,11 +69,11 @@ function knownIssue(link: object, said: (text: string) => string) {
 }
 
 function statusIssue(status: number, said: (text: string) => string) {
-  if (BUSY_STATUSES.has(status)) return serverBusy.issue(said(`the server answered ${status}`));
+  if (BUSY_STATUSES.has(status)) return serverBusy.issue(said(`the server responded ${status}`));
   if (ACCESS_STATUSES.has(status)) {
     return accessRefused.issue(said(`the server refused access with ${status}`));
   }
-  return remoteRefused.issue(said(`the server answered ${status}`));
+  return remoteRefused.issue(said(`the server responded ${status}`));
 }
 
 /** A system error on a path, as Node raises it: the call, the path it took, and the code. */
