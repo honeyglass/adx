@@ -100,7 +100,7 @@ const web = remote('web', {
   as: 'the web',
   public: true,
   redirects: 3,
-  seconds: 20,
+  timeout: 20_000,
   bytes: LIMIT,
 });
 

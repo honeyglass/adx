@@ -44,7 +44,7 @@ export async function ran(program, options) {
         take: given.take,
         limit: declared.bytes,
         env: given.env,
-        ms: declared.seconds * 1_000,
+        ms: declared.timeout,
         keep: OUTPUT_BYTES,
         play,
     });

@@ -14,11 +14,9 @@ const timeout = code('CONVERTER_SLOW', 'retry', 'Call again');
 export const converter = program('converter', {
   as: 'The converter',
   paths: ['/no/such/converter', STAND_IN],
-  seconds: 5,
+  timeout: 5_000,
   bytes: 1_000,
-  missing,
-  failed,
-  timeout,
+  codes: { missing, failed, timeout },
 });
 
 const here = root('here', cwd, { description: 'takes the copies' });

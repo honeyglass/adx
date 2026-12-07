@@ -26,11 +26,9 @@ const tooSlow = code('CONVERSION_TOO_SLOW', 'retry', 'Call again: a first run ta
 export const soffice = program('soffice', {
   as: 'LibreOffice',
   paths: ['/Applications/LibreOffice.app/Contents/MacOS/soffice', '/usr/bin/soffice'],
-  seconds: 120,
+  timeout: 120_000,
   bytes: LIMIT,
-  missing: notInstalled,
-  failed: conversionFailed,
-  timeout: tooSlow,
+  codes: { missing: notInstalled, failed: conversionFailed, timeout: tooSlow },
 });
 
 // fontconfig reads each folder from the folder of the run.

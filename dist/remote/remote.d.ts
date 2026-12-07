@@ -1,6 +1,6 @@
 import type { Auth, Remote } from '../core/index.ts';
 type Limits = {
-    seconds?: number;
+    timeout?: number;
     bytes?: number;
 };
 type AtServer = {

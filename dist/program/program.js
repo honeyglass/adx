@@ -10,7 +10,7 @@
  * names a folder beside the program for a run to link in; nothing is looked up until the run.
  * A program has the members its declaration names; what it is stands beside it, in declared.ts.
  *
- * @example export const soffice = program('soffice', { as: 'LibreOffice', paths, seconds: 120, bytes: 20_000_000, missing, failed, timeout });
+ * @example export const soffice = program('soffice', { as: 'LibreOffice', paths, timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } });
  */
 import { linkedDir } from "../core/index.js";
 import { made } from "./declared.js";

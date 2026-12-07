@@ -20,7 +20,7 @@ import { fetched, read, request } from './exchange.ts';
 type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
 type On = { readonly [status: number]: unknown };
-type Limits = { seconds?: number; bytes?: number };
+type Limits = { timeout?: number; bytes?: number };
 // Each form refuses the other's keys, from an object that is no literal too, where TypeScript
 // checks no excess key; the same pattern as UseGiven of core/command.ts.
 type AtServer = {

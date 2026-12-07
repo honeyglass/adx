@@ -11,9 +11,9 @@ type Asked = {
  * @param asked - where the run stands, the file it reads back, and what its message strikes out
  * @param result - what the port answered
  * @returns the bytes of the file the run left
- * @throws the refusal of the run: `failed` or `timeout` of the program, SYSTEM_REFUSED for a
- * step the system refused, DECLARATION for a place outside the folder of the run or below
- * another, which names the mock of the test when the place is one of its files
+ * @throws the refusal of the run: `failed` or `timeout` of the codes of the program,
+ * SYSTEM_REFUSED for a step the system refused, DECLARATION for a place outside the folder of
+ * the run or below another, which names the mock of the test when the place is one of its files
  */
 export declare function takenOf(declared: Declared, asked: Asked, result: RunResult): Uint8Array;
 /** @returns the refusal `missing` of a program that lies at none of its paths */

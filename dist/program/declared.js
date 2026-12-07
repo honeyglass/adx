@@ -22,11 +22,9 @@ export function made(program, name, given) {
         name,
         as: isWord(given.as) ? given.as : name,
         paths: isList(given.paths) ? given.paths.filter(isPath) : [],
-        seconds: isCount(given.seconds) ? given.seconds : 0,
+        timeout: isCount(given.timeout) ? given.timeout : 0,
         bytes: isCount(given.bytes) ? given.bytes : 0,
-        missing: codeOf(given.missing),
-        failed: codeOf(given.failed),
-        timeout: codeOf(given.timeout),
+        codes: codesOf(isRecord(given.codes) ? given.codes : {}),
         given,
     });
 }
@@ -43,26 +41,26 @@ export function setupIssuesOf(program) {
     if (declared === undefined) {
         return [declaration.issue('a program of the tool was not made by program()')];
     }
-    const { name, given } = declared;
+    const { name, given, codes } = declared;
     const named = nameIssue('program', name);
     return [
         ...(named === undefined ? [] : [named]),
         ...(isWord(given.as) ? [] : [`${name} has no as, the words a message names it by`]).map(said),
         ...pathIssues(name, given.paths),
-        ...['seconds', 'bytes']
+        ...['timeout', 'bytes']
             .filter(key => isCount(given[key]) === false)
             .map(key => said(`${name} has ${key} ${saidOf(given[key])}, no whole number from 1 on`)),
         ...['missing', 'failed', 'timeout']
-            .filter(key => codeOf(given[key]) === undefined)
-            .map(key => said(`${name} has a ${key} that is no code made by code()`)),
+            .filter(key => codes[key] === undefined)
+            .map(key => said(`${name} has a codes.${key} that is no code made by code()`)),
     ];
 }
 /** @returns what `schema` lists of the program */
-export const shownOf = ({ name, as, paths, seconds, bytes }) => ({
+export const shownOf = ({ name, as, paths, timeout, bytes }) => ({
     program: name,
     as,
     paths,
-    seconds,
+    timeout,
     bytes,
 });
 // An allow-list: a list of at least one path, each POSIX's pathname that begins with a slash and
@@ -76,12 +74,18 @@ function pathIssues(name, paths) {
         .map(path => said(`${name} has the path ${saidOf(path)}, no absolute path`));
 }
 const said = (message) => declaration.issue(message);
+const isRecord = (value) => typeof value === 'object' && value !== null;
 const isList = (value) => Array.isArray(value);
 const isPath = (value) => typeof value === 'string' && value.startsWith('/') && value.includes('\0') === false;
 const isWord = (value) => typeof value === 'string' && value !== '';
 const isCount = (value) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
 // A code is one that code() made: the one registry of the process knows each.
 const codeOf = (value) => codesMade().find(made => made === value);
+const codesOf = (given) => ({
+    missing: codeOf(given.missing),
+    failed: codeOf(given.failed),
+    timeout: codeOf(given.timeout),
+});
 const saidOf = (value) => typeof value === 'number' || typeof value === 'string'
     ? JSON.stringify(value)
     : `a ${typeof value}`;

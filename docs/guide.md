@@ -1075,7 +1075,7 @@ The label you gave `act.send`, "the new ticket", is how `state` names the reques
 
 **What a message names.** The first argument of `remote()` is its key: `schema` lists it, and so does a message to you, the author, such as a remote no mock answers in a test. `as` is required and names the remote in a message to the caller: "GET /tickets/CW-112 of the tracker: the server answered 503 after 1.4 seconds".
 
-**Limits.** Every remote takes `seconds`, the longest one try of a request may take with its answer, and `bytes`, the largest answer adx reads, counted as it comes off the network and once decoded. Each is a whole number up to adx's own, 30 seconds and 16 MiB, which holds when you leave it out. Off the network adx reads at most `bytes` and the 16 KiB a head may take, the head, a 1xx answer, the chunk framing and the trailers included, however the server frames the answer. You can only lower a limit: a higher one, or one that is no whole number from 1, is a `DECLARATION` error at the start.
+**Limits.** Every remote takes `timeout`, the longest one try of a request may take with its answer, in milliseconds, and `bytes`, the largest answer adx reads, counted as it comes off the network and once decoded. Each is a whole number up to adx's own, 30,000 milliseconds and 16 MiB, which holds when you leave it out. Off the network adx reads at most `bytes` and the 16 KiB a head may take, the head, a 1xx answer, the chunk framing and the trailers included, however the server frames the answer. You can only lower a limit: a higher one, or one that is no whole number from 1, is a `DECLARATION` error at the start.
 
 **What a request sends and reads.** Every request of every remote sends `user-agent: <name>/<version>` of your tool, such as `user-agent: tracker/1.2.0`, since many servers refuse a request without one. adx reads an answer with no encoding, `identity`, gzip, deflate or br, the name in any case. Any other encoding, a list of several too, is `REMOTE_REFUSED` before adx reads the body: the bytes would not be the answer.
 
@@ -1086,7 +1086,7 @@ const web = remote('web', {
   as: 'the web',
   public: true,
   redirects: 3,
-  seconds: 20,
+  timeout: 20_000,
   bytes: LIMIT,
 });
 ```
@@ -1099,7 +1099,7 @@ plan: async ({ url, file }, { files }) =>
 - `get` takes the whole address a field of the call named, and `'bytes'` or `'text'`. The text must be UTF-8, else the read is refused with `REMOTE_REFUSED`.
 - `at` is the field that named the address. Every refusal of the read stands there, so the agent knows which value to change. It must be a top field of the command that runs, as for a file; adx checks it once at the call, before anything is read, and any other name is a `DECLARATION` error. Its message names that address; an address a redirect led on to is the server's text, so it follows quoted: "GET https://jobs.example.com/1 of the web: the server answered 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
 - adx reads only `https` on port 443, with no user and at a public address. It checks the address again at every redirect, and follows at most `redirects` of them, up to adx's own five. Any other address is `URL_NOT_ALLOWED`; one redirect too many is `REMOTE_REFUSED`. A host name is resolved where the request connects, so a name that leads to the machine itself or to a private network is refused before anything is sent.
-- `seconds` holds for one try with all its redirects, and a redirect after the seconds ran out is not followed. A busy server is tried again, as for any read.
+- `timeout` holds for one try with all its redirects, and a redirect after the timeout ran out is not followed. A busy server is tried again, as for any read.
 - A public remote has `get` alone. It takes no `auth`, and `post`, `put`, `patch` and `delete` do not compile on it: a call cannot send to an address an agent picked. On `Remote` alone, the type a tool lists its remotes as, nothing compiles, so neither form passes for the other.
 
 **A list that needs two fields.** The milestones of `tracker` belong to a team of a project. Their source stands in `tickets/schedule.ts`. It has a name, so it says which fields it reads, with adx's type `Source`. It names every field that is surely missing at that point:
@@ -1483,11 +1483,9 @@ The example is `docs`, a tool with one command that writes the PDF of a Word fil
 export const soffice = program('soffice', {
   as: 'LibreOffice',
   paths: ['/Applications/LibreOffice.app/Contents/MacOS/soffice', '/usr/bin/soffice'],
-  seconds: 120,
+  timeout: 120_000,
   bytes: LIMIT,
-  missing: notInstalled,
-  failed: conversionFailed,
-  timeout: tooSlow,
+  codes: { missing: notInstalled, failed: conversionFailed, timeout: tooSlow },
 });
 ```
 
@@ -1495,8 +1493,8 @@ Every part is required.
 
 - `'soffice'` is the key: `schema` and a message to you name the program by it. `as` is the word in a sentence to the caller, such as "LibreOffice ended with exit code 1".
 - `paths` are the places adx looks at, in order. Each is absolute. The first that is a file the system can run is the program. adx looks nowhere else, not in `PATH`, so a file named `soffice` in a folder the caller controls is never run.
-- `seconds` is the longest run. After it adx stops the program with every child in its process group, and the run ends then, whatever a child does. `bytes` is the largest file adx reads back.
-- `missing`, `failed` and `timeout` are three codes of yours, made with `code()`. adx raises `missing` when the program lies at none of its paths, `failed` when it ends with an error, leaves no file or leaves a larger one than `bytes`, and `timeout` when adx stops it. You write the kind and the hint; adx writes the message.
+- `timeout` is the longest run, in milliseconds. After it adx stops the program with every child in its process group, and the run ends then, whatever a child does. `bytes` is the largest file adx reads back.
+- `codes` holds `missing`, `failed` and `timeout`, three codes of yours, made with `code()`. adx raises `missing` when the program lies at none of its paths, `failed` when it ends with an error, leaves no file or leaves a larger one than `bytes`, and `timeout` when adx stops it. You write the kind and the hint; adx writes the message.
 
 ```ts
 const notInstalled = code(
@@ -1594,7 +1592,7 @@ $ docs pdf --docx cv.docx --out cv.pdf | jq '.kind, .issues[0]'
 | It left no file `take` | `failed` | `LibreOffice ended with exit code 0 after 3.2 seconds and left no file cv.pdf and said nothing` |
 | It left a larger file than `bytes` | `failed` | `… and left a file cv.pdf of more than 20000000 bytes and said nothing` |
 | The system did not start it | `failed` | `LibreOffice did not start: spawn failed with EACCES` |
-| It ran longer than `seconds` | `timeout` | `LibreOffice did not end within 120 seconds and was stopped and said '…'` |
+| It ran longer than `timeout` | `timeout` | `LibreOffice did not end within 120000 milliseconds and was stopped and said '…'` |
 
 A step of adx that the system refuses, such as a file of `put` on a full disk, is `SYSTEM_REFUSED` at the field. The program is looked for at each run, not when the tool starts. A tool whose program is missing still runs every other command.
 
@@ -2035,7 +2033,7 @@ A mock is a value of a test, so a command line has none. A request through an ad
 
 - `tool`: name, version, what the tool does (`description`), the name of the skill or `null`, the commands, and the first steps.
 - `tool <group>`: the actions of the group.
-- `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four kinds, every code with its kind and hint, adx's own and then the tool's, the roots with what each holds, its default place, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of an answer and of a page, and the time of one try of a request, the tries and the pause between them.
+- `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four kinds, every code with its kind and hint, adx's own and then the tool's, the roots with what each holds, its default place, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of an answer and of a page, and the timeout of one try of a request, the tries and the pause between them.
 - `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the key, fields and outline of a list, the fields of a `read` with `output`, the page size, `replace: 'always'` of an effect that replaces a derived file, the example.
 - `tool schema <name>`: one registered schema as JSON Schema.
 - `tool <command> --help`: the same facts as text for people.
@@ -2210,7 +2208,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A stored file cannot be deleted through adx.** There is no `files.remove` yet. A command that deletes must call Node's `fs` in `apply` itself and throw `failed` with its own sentence. Such a delete has no check in `plan`, and it is not part of "all or none" with other files.
 - **Parallel writes are not covered.** Two calls that write the same file at the same moment are not coordinated. The later write wins, and `files.update` can lose a change made between its read and its write.
 - **A hard kill leaves a run behind.** adx removes the folder of a run on every way out it can see, an interrupt included. When the tool itself is killed hard, with SIGKILL or by a power cut, or ended by any signal other than SIGINT, SIGTERM and SIGHUP, such as SIGQUIT (Ctrl-\\), three things stay: the folder `adx-run-…` in the temp folder of the system; the program, which leads a process group of its own and runs to its own end, since nobody is left to stop it; and whatever that program keeps outside its folder, for LibreOffice a socket in `/tmp`. The timeout of the test kit kills the tool it runs, not a real program that tool started.
-- **A child that leaves the program's process group runs on.** adx stops a program together with its process group, after `seconds` and when the program ends, and the run ends then. A child that left that group, such as a daemon the program started, is not stopped: it runs on, and what it writes after that is not read. What it writes into the folder of the run while adx removes it keeps the folder, and the run answers `SYSTEM_REFUSED`.
+- **A child that leaves the program's process group runs on.** adx stops a program together with its process group, after `timeout` and when the program ends, and the run ends then. A child that left that group, such as a daemon the program started, is not stopped: it runs on, and what it writes after that is not read. What it writes into the folder of the run while adx removes it keeps the folder, and the run answers `SYSTEM_REFUSED`.
 - **A file flag keeps the folder of a run.** adx removes the folder whatever modes the program gave the folders in it. A flag the system itself honours, such as `chflags uchg` on a file, is not a mode: the folder stays, and the run answers `SYSTEM_REFUSED`. The same holds for a folder the program locks deeper than the longest path the system takes, since adx reaches a folder by its path.
 - **A tool that takes adx's listener away loses the cleanup.** While a run is live, adx keeps its listener for an interrupt before every listener of your tool. A tool that takes it away itself, such as with `process.removeAllListeners('SIGINT')`, leaves on an interrupt what a hard kill leaves.
 - **adx cannot shut a program in.** `run` gives a program a fresh folder and a closed environment, not a sandbox. The program reads and writes wherever the user may, and reaches the network. A folder a run links in can be written through its link, whatever `readOnly` says: that word is adx's, not the system's.

@@ -73,7 +73,7 @@ export class Line {
             method,
             headers,
             body: more.body,
-            timeout: server.seconds * 1_000,
+            timeout: server.timeout,
             limit: server.bytes,
             public: false,
         };
@@ -144,8 +144,8 @@ export class Line {
     }
     /** @returns the limits of the remote, which the tool lists */
     limits(remote) {
-        const { seconds, bytes, redirects } = this.#listed(remote);
-        return { seconds, bytes, redirects };
+        const { timeout, bytes, redirects } = this.#listed(remote);
+        return { timeout, bytes, redirects };
     }
     /**
      * Cold, as the network: a remote with a mock of the test answers from it, in the process, and

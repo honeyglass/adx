@@ -84,7 +84,7 @@ const LIMITS = [
         description: 'the answer adx reads from a server',
     },
     {
-        limit: 'server time',
+        limit: 'server timeout',
         most: TIMEOUT_MS,
         unit: 'milliseconds',
         description: 'one attempt of a request to a server and its answer',

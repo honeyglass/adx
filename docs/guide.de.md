@@ -1075,7 +1075,7 @@ Mit dem Label, das du `act.send` gegeben hast, "the new ticket", benennt `state`
 
 **Was eine Meldung nennt.** Das erste Argument von `remote()` ist sein Schlüssel: `schema` listet ihn, und eine Meldung an dich, den Autor, nennt ihn auch, etwa für einen Remote, den in einem Test kein Mock beantwortet. `as` ist Pflicht und nennt den Remote in einer Meldung an den Aufrufer: "GET /tickets/CW-112 of the tracker: the server answered 503 after 1.4 seconds".
 
-**Grenzen.** Jeder Remote nimmt `seconds`, die längste Dauer eines Versuchs einer Anfrage mit seiner Antwort, und `bytes`, die größte Antwort, die adx liest, gezählt, wie sie aus dem Netz kommt, und entpackt. Jede ist eine ganze Zahl bis zu adx' eigenem Wert, 30 Sekunden und 16 MiB, der gilt, wenn du sie weglässt. Aus dem Netz liest adx höchstens `bytes` und die 16 KiB, die ein Kopf einnehmen darf, den Kopf, eine 1xx-Antwort, die Chunk-Rahmung und die Trailer eingeschlossen, wie auch immer der Server die Antwort rahmt. Du kannst eine Grenze nur senken: eine höhere, oder eine, die keine ganze Zahl ab 1 ist, ist beim Start ein `DECLARATION`-Fehler.
+**Grenzen.** Jeder Remote nimmt `timeout`, die längste Dauer eines Versuchs einer Anfrage mit seiner Antwort, in Millisekunden, und `bytes`, die größte Antwort, die adx liest, gezählt, wie sie aus dem Netz kommt, und entpackt. Jede ist eine ganze Zahl bis zu adx' eigenem Wert, 30.000 Millisekunden und 16 MiB, der gilt, wenn du sie weglässt. Aus dem Netz liest adx höchstens `bytes` und die 16 KiB, die ein Kopf einnehmen darf, den Kopf, eine 1xx-Antwort, die Chunk-Rahmung und die Trailer eingeschlossen, wie auch immer der Server die Antwort rahmt. Du kannst eine Grenze nur senken: eine höhere, oder eine, die keine ganze Zahl ab 1 ist, ist beim Start ein `DECLARATION`-Fehler.
 
 **Was eine Anfrage sendet und liest.** Jede Anfrage jedes Remotes sendet `user-agent: <name>/<version>` deines Tools, etwa `user-agent: tracker/1.2.0`, denn viele Server lehnen eine Anfrage ohne ab. adx liest eine Antwort ohne Kodierung, mit `identity`, gzip, deflate oder br, den Namen in jeder Schreibweise. Jede andere Kodierung, auch eine Liste mehrerer, ist `REMOTE_REFUSED`, bevor adx den Body liest: Die Bytes wären nicht die Antwort.
 
@@ -1086,7 +1086,7 @@ const web = remote('web', {
   as: 'the web',
   public: true,
   redirects: 3,
-  seconds: 20,
+  timeout: 20_000,
   bytes: LIMIT,
 });
 ```
@@ -1099,7 +1099,7 @@ plan: async ({ url, file }, { files }) =>
 - `get` nimmt die ganze Adresse, die ein Feld des Aufrufs nannte, und `'bytes'` oder `'text'`. Der Text muss UTF-8 sein, sonst wird das Lesen mit `REMOTE_REFUSED` abgelehnt.
 - `at` ist das Feld, das die Adresse nannte. Jede Ablehnung des Lesens steht dort, so weiß der Agent, welchen Wert er ändern muss. Es muss ein oberstes Feld des laufenden Befehls sein, wie bei einer Datei; adx prüft es einmal beim Aufruf, bevor etwas gelesen wird, und jeder andere Name ist ein `DECLARATION`-Fehler. Ihre Meldung nennt diese Adresse; eine Adresse, zu der eine Weiterleitung führte, ist Text des Servers und folgt darum in Anführungszeichen: "GET https://jobs.example.com/1 of the web: the server answered 404 after 0.4 seconds, led on to 'https://jobs.example.com/2'".
 - adx liest nur `https` auf Port 443, ohne Benutzer und an einer öffentlichen Adresse. Es prüft die Adresse bei jeder Weiterleitung neu und folgt höchstens `redirects` davon, bis zu adx' eigenen fünf. Jede andere Adresse ist `URL_NOT_ALLOWED`; eine Weiterleitung zu viel ist `REMOTE_REFUSED`. Ein Hostname wird dort aufgelöst, wo die Anfrage sich verbindet, also wird ein Name, der zum Rechner selbst oder in ein privates Netz führt, abgelehnt, bevor etwas gesendet wird.
-- `seconds` gilt für einen Versuch mit allen seinen Weiterleitungen, und einer Weiterleitung nach Ablauf der Sekunden folgt adx nicht mehr. Ein beschäftigter Server wird erneut versucht, wie bei jedem Lesen.
+- `timeout` gilt für einen Versuch mit allen seinen Weiterleitungen, und einer Weiterleitung nach Ablauf des Zeitlimits folgt adx nicht mehr. Ein beschäftigter Server wird erneut versucht, wie bei jedem Lesen.
 - Ein öffentlicher Remote hat nur `get`. Er nimmt kein `auth`, und `post`, `put`, `patch` und `delete` kompilieren auf ihm nicht: ein Aufruf kann nicht an eine Adresse senden, die ein Agent gewählt hat. Auf `Remote` allein, dem Typ, als den ein Tool seine Remotes aufzählt, kompiliert nichts, also gilt keine Form als die andere.
 
 **Eine Liste, die zwei Felder braucht.** Die Meilensteine von `tracker` gehören zu einem Team eines Projekts. Ihre Quelle steht in `tickets/schedule.ts`. Sie hat einen Namen, also sagt sie mit dem Typ `Source` von adx, welche Felder sie liest. Sie nennt jedes Feld, das an dieser Stelle sicher fehlt:
@@ -1483,11 +1483,9 @@ Das Beispiel ist `docs`, ein Tool mit einem Befehl, der das PDF einer Word-Datei
 export const soffice = program('soffice', {
   as: 'LibreOffice',
   paths: ['/Applications/LibreOffice.app/Contents/MacOS/soffice', '/usr/bin/soffice'],
-  seconds: 120,
+  timeout: 120_000,
   bytes: LIMIT,
-  missing: notInstalled,
-  failed: conversionFailed,
-  timeout: tooSlow,
+  codes: { missing: notInstalled, failed: conversionFailed, timeout: tooSlow },
 });
 ```
 
@@ -1495,8 +1493,8 @@ Jeder Teil ist Pflicht.
 
 - `'soffice'` ist der Schlüssel: `schema` und eine Meldung an dich nennen das Programm so. `as` ist das Wort in einem Satz an den Aufrufer, etwa "LibreOffice ended with exit code 1".
 - `paths` sind die Orte, an denen adx nachsieht, der Reihe nach. Jeder ist absolut. Der erste, an dem eine Datei liegt, die das System ausführen kann, ist das Programm. adx sieht nirgends sonst nach, auch nicht in `PATH`. Eine Datei namens `soffice` in einem Ordner, den der Aufrufer bestimmt, läuft also nie.
-- `seconds` ist der längste Lauf. Danach hält adx das Programm an, mit jedem Kind in seiner Prozessgruppe, und der Lauf endet dann, was immer ein Kind tut. `bytes` ist die größte Datei, die adx zurückliest.
-- `missing`, `failed` und `timeout` sind drei Codes von dir, mit `code()` gemacht. adx meldet `missing`, wenn das Programm an keinem seiner Pfade liegt, `failed`, wenn es mit einem Fehler endet, keine Datei hinterlässt oder eine größere als `bytes`, und `timeout`, wenn adx es anhält. Du schreibst die Art und den Hinweis; adx schreibt die Meldung.
+- `timeout` ist der längste Lauf, in Millisekunden. Danach hält adx das Programm an, mit jedem Kind in seiner Prozessgruppe, und der Lauf endet dann, was immer ein Kind tut. `bytes` ist die größte Datei, die adx zurückliest.
+- `codes` hält `missing`, `failed` und `timeout`, drei Codes von dir, mit `code()` gemacht. adx meldet `missing`, wenn das Programm an keinem seiner Pfade liegt, `failed`, wenn es mit einem Fehler endet, keine Datei hinterlässt oder eine größere als `bytes`, und `timeout`, wenn adx es anhält. Du schreibst die Art und den Hinweis; adx schreibt die Meldung.
 
 ```ts
 const notInstalled = code(
@@ -1594,7 +1592,7 @@ $ docs pdf --docx cv.docx --out cv.pdf | jq '.kind, .issues[0]'
 | Es hinterließ keine Datei `take` | `failed` | `LibreOffice ended with exit code 0 after 3.2 seconds and left no file cv.pdf and said nothing` |
 | Es hinterließ eine größere Datei als `bytes` | `failed` | `… and left a file cv.pdf of more than 20000000 bytes and said nothing` |
 | Das System startete es nicht | `failed` | `LibreOffice did not start: spawn failed with EACCES` |
-| Es lief länger als `seconds` | `timeout` | `LibreOffice did not end within 120 seconds and was stopped and said '…'` |
+| Es lief länger als `timeout` | `timeout` | `LibreOffice did not end within 120000 milliseconds and was stopped and said '…'` |
 
 Ein Schritt von adx, den das System verweigert, etwa eine Datei von `put` auf einer vollen Platte, ist `SYSTEM_REFUSED` am Feld. Das Programm wird bei jedem Lauf gesucht, nicht beim Start des Tools. Ein Tool, dessen Programm fehlt, führt jeden anderen Befehl trotzdem aus.
 
@@ -2035,7 +2033,7 @@ Ein Mock ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfra
 
 - `tool`: Name, Version, was das Tool tut (`description`), der Name des Skills oder `null`, die Befehle und die ersten Schritte.
 - `tool <group>`: die Aktionen der Gruppe.
-- `tool schema`: jeder Befehl, die angemeldeten Schemas, die Optionen, die adx jeder Art von Befehl gibt, die vier Arten, jeder Code mit Art und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die Programme mit ihren Pfaden und Grenzen, die gespeicherten Datenarten mit ihrer Formatnummer, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin, einer Antwort und einer Seite, und die Zeit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
+- `tool schema`: jeder Befehl, die angemeldeten Schemas, die Optionen, die adx jeder Art von Befehl gibt, die vier Arten, jeder Code mit Art und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die Programme mit ihren Pfaden und Grenzen, die gespeicherten Datenarten mit ihrer Formatnummer, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin, einer Antwort und einer Seite, und das Zeitlimit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
 - `tool schema <command>`: das Eingabeschema, die globalen Felder, die der Befehl nimmt, die Optionen, die er nimmt, welche Felder Listen haben, Schlüssel, Felder und Kurzform einer Liste, die Felder eines `read` mit `output`, die Seitengröße, `replace: 'always'` eines Effekts, der eine abgeleitete Datei ersetzt, das Beispiel.
 - `tool schema <name>`: ein angemeldetes Schema als JSON Schema.
 - `tool <command> --help`: dieselben Tatsachen als Text für Menschen.
@@ -2210,7 +2208,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Eine gespeicherte Datei lässt sich über adx nicht löschen.** Ein `files.remove` gibt es noch nicht. Ein Befehl, der löscht, muss in `apply` selbst `fs` von Node aufrufen und `failed` mit einem eigenen Satz werfen. Ein solches Löschen hat keine Prüfung in `plan`, und es gehört nicht zu "alle oder keine" mit anderen Dateien.
 - **Parallele Schreibvorgänge sind nicht abgedeckt.** Zwei Aufrufe, die dieselbe Datei im selben Moment schreiben, werden nicht abgestimmt. Der spätere Schreibvorgang gewinnt, und `files.update` kann eine Änderung verlieren, die zwischen seinem Lesen und seinem Schreiben geschieht.
 - **Ein hartes Beenden lässt einen Lauf zurück.** adx entfernt den Ordner eines Laufs auf jedem Weg hinaus, den es sehen kann, auch bei einer Unterbrechung. Wird das Tool selbst hart beendet, mit SIGKILL oder durch einen Stromausfall, oder durch ein anderes Signal als SIGINT, SIGTERM und SIGHUP beendet, etwa SIGQUIT (Strg-\\), bleiben drei Dinge: der Ordner `adx-run-…` im Temp-Ordner des Systems; das Programm, das eine eigene Prozessgruppe führt und bis zu seinem eigenen Ende läuft, weil niemand mehr da ist, der es anhält; und was dieses Programm außerhalb seines Ordners hält, bei LibreOffice ein Socket in `/tmp`. Das Zeitlimit des Test-Kits beendet das Tool, das es ausführt, nicht ein echtes Programm, das dieses Tool gestartet hat.
-- **Ein Kind, das die Prozessgruppe des Programms verlässt, läuft weiter.** adx hält ein Programm zusammen mit seiner Prozessgruppe an, nach `seconds` und wenn das Programm endet, und der Lauf endet dann. Ein Kind, das diese Gruppe verlassen hat, etwa ein Daemon, den das Programm gestartet hat, wird nicht angehalten: Es läuft weiter, und was es danach schreibt, wird nicht gelesen. Was es in den Ordner des Laufs schreibt, während adx ihn entfernt, hält den Ordner, und der Lauf antwortet `SYSTEM_REFUSED`.
+- **Ein Kind, das die Prozessgruppe des Programms verlässt, läuft weiter.** adx hält ein Programm zusammen mit seiner Prozessgruppe an, nach `timeout` und wenn das Programm endet, und der Lauf endet dann. Ein Kind, das diese Gruppe verlassen hat, etwa ein Daemon, den das Programm gestartet hat, wird nicht angehalten: Es läuft weiter, und was es danach schreibt, wird nicht gelesen. Was es in den Ordner des Laufs schreibt, während adx ihn entfernt, hält den Ordner, und der Lauf antwortet `SYSTEM_REFUSED`.
 - **Ein Datei-Flag hält den Ordner eines Laufs.** adx entfernt den Ordner, welche Rechte das Programm den Ordnern darin auch gegeben hat. Ein Flag, das das System selbst beachtet, etwa `chflags uchg` auf einer Datei, ist kein Recht: Der Ordner bleibt, und der Lauf antwortet `SYSTEM_REFUSED`. Dasselbe gilt für einen Ordner, den das Programm tiefer sperrt als der längste Pfad, den das System annimmt, denn adx erreicht einen Ordner über seinen Pfad.
 - **Ein Tool, das den Listener von adx entfernt, verliert das Aufräumen.** Solange ein Lauf läuft, hält adx seinen Listener für eine Unterbrechung vor jedem Listener deines Tools. Ein Tool, das ihn selbst entfernt, etwa mit `process.removeAllListeners('SIGINT')`, hinterlässt bei einer Unterbrechung, was ein hartes Beenden hinterlässt.
 - **adx kann ein Programm nicht einsperren.** `run` gibt einem Programm einen frischen Ordner und eine geschlossene Umgebung, keine Sandbox. Das Programm liest und schreibt, wo der Benutzer es darf, und erreicht das Netz. In einen Ordner, den ein Lauf verlinkt, kann durch den Link geschrieben werden, was immer `readOnly` sagt: Das Wort gehört adx, nicht dem System.

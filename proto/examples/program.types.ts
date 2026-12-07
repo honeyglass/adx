@@ -30,7 +30,7 @@ runDir('');
 // @ts-expect-error a place holds no NUL
 runDir('a\0b');
 // @ts-expect-error every part of a program is required
-program('soffice', { as: 'LibreOffice', paths: ['/usr/bin/soffice'], seconds: 120 });
+program('soffice', { as: 'LibreOffice', paths: ['/usr/bin/soffice'], timeout: 120_000 });
 // @ts-expect-error every part of a run is required: env is missing
 void soffice.run({ at: 'docx', args: [], put: {}, take: 'cv.pdf' });
 // @ts-expect-error a run stands at a field of the call

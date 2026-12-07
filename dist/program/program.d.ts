@@ -2,9 +2,11 @@ import type { Code, Program } from '../core/index.ts';
 export declare function program(name: string, declared: {
     as: string;
     paths: readonly string[];
-    seconds: number;
+    timeout: number;
     bytes: number;
-    missing: Code;
-    failed: Code;
-    timeout: Code;
+    codes: {
+        missing: Code;
+        failed: Code;
+        timeout: Code;
+    };
 }): Program;

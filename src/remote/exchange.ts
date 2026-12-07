@@ -16,7 +16,7 @@
  * a status outside 2xx or a 2xx adx cannot read, ends with the seconds of its last try and with
  * the text the server answered, quoted, its token struck out. A public remote follows a redirect
  * itself, since the network follows none: each hop's address passes the checks of the first,
- * and all hops of one try share its seconds.
+ * and all hops of one try share its timeout.
  *
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */
@@ -236,12 +236,12 @@ type Reading = {
   line: Line;
   remote: Remote;
   at: string;
-  seconds: number;
+  timeout: number;
   redirects: number;
 };
 
-// One try: the first hop, then one per redirect, each with what is left of the seconds. A hop
-// whose seconds ran out does not start: the try ends as a request past its time does, and its
+// One try: the first hop, then one per redirect, each with what is left of the timeout. A hop
+// whose timeout ran out does not start: the try ends as a request past its time does, and its
 // message names the first address alone, since no request went to the next one.
 function hopsFrom(
   reading: Reading,
@@ -249,12 +249,12 @@ function hopsFrom(
   started: number,
   first: { url: string; count: number } | undefined,
 ): Observable<{ answer: Answered; target: Target; ms: number }> {
-  const { line, remote, at, seconds, redirects } = reading;
-  const left = seconds * 1_000 - (Date.now() - started);
+  const { line, remote, at, timeout, redirects } = reading;
+  const left = timeout - (Date.now() - started);
   const target = line.hop(remote, address, left, at, first?.url);
   if (left <= 0) {
     const spent = { ...target, led: undefined };
-    return of({ answer: { unreached: new TimeoutError() }, target: spent, ms: seconds * 1_000 });
+    return of({ answer: { unreached: new TimeoutError() }, target: spent, ms: timeout });
   }
   const count = first?.count ?? 0;
   return line.exchange(target).pipe(

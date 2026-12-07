@@ -78,7 +78,7 @@ export declare class Line {
     leadsTo(location: string, from: string): string | undefined;
     /** @returns the limits of the remote, which the tool lists */
     limits(remote: Remote): {
-        seconds: number;
+        timeout: number;
         bytes: number;
         redirects: number;
     };

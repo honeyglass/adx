@@ -974,7 +974,7 @@ test('a public remote connects only to a public address of its name, and refuses
   );
 });
 
-test('the seconds of a remote cut each try, and its bytes the answer', async t => {
+test('the timeout of a remote cuts each try, and its bytes the answer', async t => {
   const { env, seen } = await server(t, (_, count) => {
     if (count === 1) return 'stall';
     return { status: 200, raw: count === 2 ? '7' : '12345678901' };
@@ -1000,12 +1000,12 @@ test('a remote without as, a public remote with an address or a token, redirects
     { as: '', public: true },
     { as: '', url: 'https://a.example.com' },
     { as: 'a', url: 'https://a.example.com', redirects: 1 },
-    { as: 'a', url: 'https://a.example.com', seconds: 31 },
-    { as: 'a', url: 'https://a.example.com', seconds: 1.5 },
+    { as: 'a', url: 'https://a.example.com', timeout: 30_001 },
+    { as: 'a', url: 'https://a.example.com', timeout: 1.5 },
     { as: 'a', url: 'https://a.example.com', bytes: 0 },
     { as: 'a', url: 'https://a.example.com', bytes: 16_777_217 },
     { as: 'a', public: true, redirects: 6 },
-    { as: 'a', public: true, seconds: '20' },
+    { as: 'a', public: true, timeout: '20000' },
   ];
   for (const given of declared) {
     // @ts-expect-error each form is one the types refuse, given as a tool without types would
@@ -1024,7 +1024,7 @@ test('a remote without as, a public remote with an address or a token, redirects
   const highest = remote('a', {
     as: 'a',
     public: true,
-    seconds: 30,
+    timeout: 30_000,
     bytes: 16_777_216,
     redirects: 5,
   });
@@ -1059,7 +1059,7 @@ test('each redirect status leads on, and no other 3xx does', async () => {
   }
 });
 
-test('the hops of a try share one clock, and a hop whose seconds ran out does not start', async t => {
+test('the hops of a try share one clock, and a hop whose timeout ran out does not start', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: 0 });
   const routes = {
     [`GET ${JOBS}/1`]: reply(302, undefined, { location: '/2' }),
@@ -1212,9 +1212,9 @@ async function scripted(
   version: string,
   address: string,
   send: (request: Sent) => unknown,
-  seconds = 30,
+  timeout = 30_000,
 ) {
-  const site = remote('site', { as: 'the web', public: true, seconds });
+  const site = remote('site', { as: 'the web', public: true, timeout });
   const page = read({
     description: 'reads a page',
     input: z.object({ address: z.string() }),
@@ -1321,7 +1321,7 @@ test('a name or a version that skipped the start checks is refused where user-ag
   }
 });
 
-test('each hop gets the seconds left of its try as its timeout, the first hop all of them', async t => {
+test('each hop gets the milliseconds left of its try as its timeout, the first hop all of them', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: 0 });
   const timeouts: number[] = [];
   const leadsOn = { status: 302, headers: { location: '/2' }, body: { bytes: new Uint8Array() } };
@@ -1332,7 +1332,7 @@ test('each hop gets the seconds left of its try as its timeout, the first hop al
     t.mock.timers.tick(3_000);
     return of(request.url.endsWith('/1') ? leadsOn : page);
   };
-  const answer = await scripted('1.0.0', `${JOBS}/1`, send as (request: Sent) => unknown, 7);
+  const answer = await scripted('1.0.0', `${JOBS}/1`, send as (request: Sent) => unknown, 7_000);
   assert.deepEqual([answer.result, timeouts], [{ text: 'end' }, [7_000, 4_000]]);
 });
 

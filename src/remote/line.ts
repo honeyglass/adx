@@ -126,7 +126,7 @@ export class Line {
       method,
       headers,
       body: more.body,
-      timeout: server.seconds * 1_000,
+      timeout: server.timeout,
       limit: server.bytes,
       public: false,
     };
@@ -210,8 +210,8 @@ export class Line {
 
   /** @returns the limits of the remote, which the tool lists */
   limits(remote: Remote) {
-    const { seconds, bytes, redirects } = this.#listed(remote);
-    return { seconds, bytes, redirects };
+    const { timeout, bytes, redirects } = this.#listed(remote);
+    return { timeout, bytes, redirects };
   }
 
   /**

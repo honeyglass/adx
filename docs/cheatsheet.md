@@ -361,7 +361,7 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 ### Servers
 
 - `remote('tracker', { as: 'the tracker', url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`. `as` is required: a message names the remote by it, "GET /tickets/7 of the tracker: ...".
-- `seconds`, `bytes`: one try of a request, and the largest answer, counted off the network and decoded. A whole number up to adx's 30 seconds and 16 MiB, which hold when left out; a higher one is `DECLARATION`. Off the network adx reads at most `bytes` and 16 KiB of head, framing included.
+- `timeout`, `bytes`: one try of a request in milliseconds, and the largest answer, counted off the network and decoded. A whole number up to adx's 30,000 milliseconds and 16 MiB, which hold when left out; a higher one is `DECLARATION`. Off the network adx reads at most `bytes` and 16 KiB of head, framing included.
 - Every request sends `user-agent: <name>/<version>` of the tool. An answer in an encoding other than none, `identity`, gzip, deflate or br is `REMOTE_REFUSED`.
 - `remote('web', { as: 'the web', public: true, redirects: 5 })`: the open web, in place of `url`. `web.get(address, 'bytes' | 'text', { at: 'posting' })` reads the whole address the field named, a top field of the command, else `DECLARATION`: https on port 443 at a public address, checked again at each of at most `redirects` redirects, else `URL_NOT_ALLOWED` at the field. No `auth`, no `post`: neither compiles, nor anything on `Remote` alone. A message quotes an address a redirect led on to.
 - `envUrl('TRACKER_URL', fallback, ['staging.tracker.example.com'])`: the variable may name only the host of the fallback or a listed one, else `URL_NOT_ALLOWED`. No proxy of the environment is used. Under the test kit a mock receives the token `adx-kit-token`, never the one of the variable.
@@ -380,10 +380,10 @@ const ticket = await api.get(path, Ticket, { on: { 404: undefined } });
 
 ### Programs
 
-- `program('soffice', { as: 'LibreOffice', paths: [...], seconds: 120, bytes: 20_000_000, missing, failed, timeout })`: a program the tool runs, listed in `tool({ programs })`. Every part is required, else `DECLARATION` at startup.
+- `program('soffice', { as: 'LibreOffice', paths: [...], timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } })`: a program the tool runs, listed in `tool({ programs })`. Every part is required, else `DECLARATION` at startup.
 - `paths`: absolute places, in order. The first that is a file the system can run is the program. adx looks nowhere else, not in `PATH`; a bare name is `DECLARATION`.
-- `seconds`, `bytes`: the longest run, after which adx stops the program with every child in its process group and the run ends, and the largest file adx reads back. Whole numbers from 1 on.
-- `missing`, `failed`, `timeout`: three codes of the tool. adx raises them when the program lies at none of its paths, when it ends with an error, a signal, no file or a larger one, and when adx stops it. adx builds the message: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", the error output first, its last 20 lines.
+- `timeout`, `bytes`: the longest run in milliseconds, after which adx stops the program with every child in its process group and the run ends, and the largest file adx reads back. Whole numbers from 1 on.
+- `codes: { missing, failed, timeout }`: three codes of the tool. adx raises them when the program lies at none of its paths, when it ends with an error, a signal, no file or a larger one, and when adx stops it. adx builds the message: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", the error output first, its last 20 lines.
 - `soffice.run({ at, args, put, take, env })`: runs the program in a fresh folder and answers the bytes of `take`. Every part is required. `at` is a top field of the command, where every refusal of the run stands.
 - `put`: bytes, which adx writes, or a folder, which adx links in: `assets.dir('fonts')` of a root that only reads, or `soffice.dir('../Resources/fonts')` beside the program. A folder of a root that takes writes does not compile.
 - `env`: the only variables the program gets, not even `PATH`.

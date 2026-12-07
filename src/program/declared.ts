@@ -19,19 +19,17 @@ import type { Code, Issue, Program } from '../core/index.ts';
 
 /** Every part a tool gives, read as given, so the start refuses one that is missing or wrong. */
 export type Given = {
-  [K in 'as' | 'paths' | 'seconds' | 'bytes' | 'missing' | 'failed' | 'timeout']?: unknown;
+  [K in 'as' | 'paths' | 'timeout' | 'bytes' | 'codes']?: unknown;
 };
 
-/** `seconds` and `bytes` are 0 and the codes undefined for a part the start refuses. */
+/** `timeout` and `bytes` are 0 and the codes undefined for a part the start refuses. */
 export type Declared = {
   name: string;
   as: string;
   paths: readonly string[];
-  seconds: number;
+  timeout: number;
   bytes: number;
-  missing: Code | undefined;
-  failed: Code | undefined;
-  timeout: Code | undefined;
+  codes: { [K in 'missing' | 'failed' | 'timeout']: Code | undefined };
   given: Given;
 };
 
@@ -43,11 +41,9 @@ export function made(program: object, name: string, given: Given) {
     name,
     as: isWord(given.as) ? given.as : name,
     paths: isList(given.paths) ? given.paths.filter(isPath) : [],
-    seconds: isCount(given.seconds) ? given.seconds : 0,
+    timeout: isCount(given.timeout) ? given.timeout : 0,
     bytes: isCount(given.bytes) ? given.bytes : 0,
-    missing: codeOf(given.missing),
-    failed: codeOf(given.failed),
-    timeout: codeOf(given.timeout),
+    codes: codesOf(isRecord(given.codes) ? given.codes : {}),
     given,
   });
 }
@@ -67,27 +63,27 @@ export function setupIssuesOf(program: object): Issue[] {
   if (declared === undefined) {
     return [declaration.issue('a program of the tool was not made by program()')];
   }
-  const { name, given } = declared;
+  const { name, given, codes } = declared;
   const named = nameIssue('program', name);
   return [
     ...(named === undefined ? [] : [named]),
     ...(isWord(given.as) ? [] : [`${name} has no as, the words a message names it by`]).map(said),
     ...pathIssues(name, given.paths),
-    ...(['seconds', 'bytes'] as const)
+    ...(['timeout', 'bytes'] as const)
       .filter(key => isCount(given[key]) === false)
       .map(key => said(`${name} has ${key} ${saidOf(given[key])}, no whole number from 1 on`)),
     ...(['missing', 'failed', 'timeout'] as const)
-      .filter(key => codeOf(given[key]) === undefined)
-      .map(key => said(`${name} has a ${key} that is no code made by code()`)),
+      .filter(key => codes[key] === undefined)
+      .map(key => said(`${name} has a codes.${key} that is no code made by code()`)),
   ];
 }
 
 /** @returns what `schema` lists of the program */
-export const shownOf = ({ name, as, paths, seconds, bytes }: Declared) => ({
+export const shownOf = ({ name, as, paths, timeout, bytes }: Declared) => ({
   program: name,
   as,
   paths,
-  seconds,
+  timeout,
   bytes,
 });
 
@@ -104,6 +100,9 @@ function pathIssues(name: string, paths: unknown) {
 
 const said = (message: string) => declaration.issue(message);
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
 const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
 
 const isPath = (value: unknown): value is string =>
@@ -116,6 +115,12 @@ const isCount = (value: unknown): value is number =>
 
 // A code is one that code() made: the one registry of the process knows each.
 const codeOf = (value: unknown) => codesMade().find(made => made === value);
+
+const codesOf = (given: Record<string, unknown>) => ({
+  missing: codeOf(given.missing),
+  failed: codeOf(given.failed),
+  timeout: codeOf(given.timeout),
+});
 
 const saidOf = (value: unknown) =>
   typeof value === 'number' || typeof value === 'string'

@@ -42,7 +42,7 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 /** Visible ASCII, what a header value may hold (RFC 9110, field-vchar without obs-text). */
 const TOKEN = /^[\x21-\x7e]+$/;
 /** adx's highest value of each limit, which a tool may only lower. */
-const HIGHEST = { seconds: TIMEOUT_MS / 1_000, bytes: ANSWER_BYTES, redirects: REDIRECTS };
+const HIGHEST = { timeout: TIMEOUT_MS, bytes: ANSWER_BYTES, redirects: REDIRECTS };
 const envUrls = new Map();
 const tokens = new WeakMap();
 const servers = new WeakMap();
@@ -64,7 +64,7 @@ export function made(remote, name, given) {
         url: typeof given.url === 'string' ? given.url : '',
         auth: isAuth(given.auth) ? given.auth : undefined,
         public: given.public === true,
-        seconds: limitOf(given.seconds, HIGHEST.seconds),
+        timeout: limitOf(given.timeout, HIGHEST.timeout),
         bytes: limitOf(given.bytes, HIGHEST.bytes),
         redirects: limitOf(given.redirects, HIGHEST.redirects),
         given,
@@ -206,7 +206,7 @@ function limitIssues(server) {
         return [declaration.issue(message)];
     });
 }
-const LIMITS = ['seconds', 'bytes', 'redirects'];
+const LIMITS = ['timeout', 'bytes', 'redirects'];
 const isLimit = (value, highest) => Number.isSafeInteger(value) && typeof value === 'number' && value >= 1 && value <= highest;
 // A limit the start refuses never reaches a call, so here it only stands in for adx's own.
 const limitOf = (value, highest) => (isLimit(value, highest) ? value : highest);

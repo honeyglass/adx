@@ -57,31 +57,31 @@ const codes = { missing, failed, timeout };
 const converter = program('converter', {
   as: 'The converter',
   paths: ['/no/such/converter', STAND_IN],
-  seconds: 5,
+  timeout: 5_000,
   bytes: 100,
-  ...codes,
+  codes,
 });
 const absent = program('absent', {
   as: 'Absent',
   paths: ['/no/such/program', '/no/such/other'],
-  seconds: 5,
+  timeout: 5_000,
   bytes: 100,
-  ...codes,
+  codes,
 });
-const slow = program('slow', { as: 'Slow', paths: [STAND_IN], seconds: 1, bytes: 100, ...codes });
+const slow = program('slow', { as: 'Slow', paths: [STAND_IN], timeout: 1_000, bytes: 100, codes });
 const broken = program('broken', {
   as: 'Broken',
   paths: [GARBAGE],
-  seconds: 5,
+  timeout: 5_000,
   bytes: 100,
-  ...codes,
+  codes,
 });
 const unlisted = program('unlisted', {
   as: 'Unlisted',
   paths: [STAND_IN],
-  seconds: 5,
+  timeout: 5_000,
   bytes: 100,
-  ...codes,
+  codes,
 });
 const all = [converter, absent, slow, broken];
 
@@ -366,14 +366,14 @@ test('a failed run says how the program ended and what it wrote, the error outpu
   assert.equal(read.result?.bytes, 100);
 });
 
-test('a run past its seconds is stopped with every child in its group, and is the code timeout', async () => {
+test('a run past its timeout is stopped with every child in its group, and is the code timeout', async () => {
   const mark = join(OUTSIDE, 'late');
   const late = await refusal(() => slow.run({ ...base, args: ['hang', mark] }));
   const [folder = '', leader, child] = readFileSync(mark, 'utf8').trim().split(' ');
   assert.deepEqual([late.kind, late.code, late.path], ['retry', 'CONVERTER_SLOW', 'out']);
   assert.equal(
     late.message,
-    `Slow did not end within 1 seconds and was stopped and said '${leader} ${child}'`,
+    `Slow did not end within 1000 milliseconds and was stopped and said '${leader} ${child}'`,
   );
   assert.equal(existsSync(folder), false);
   for (let tries = 0; tries < 300 && (alive(Number(leader)) || alive(Number(child))); tries += 1) {
@@ -438,7 +438,7 @@ test('a run names a field of the command, a program of the tool, and every part'
 
 test('a declaration that lacks a part or has one without its form is refused at every start', async () => {
   const declare = program as (name: string, given: unknown) => Program;
-  const whole = { as: 'X', paths: [STAND_IN], seconds: 1, bytes: 1, ...codes };
+  const whole = { as: 'X', paths: [STAND_IN], timeout: 1, bytes: 1, codes };
   const wrong = tool({
     name: 'wrong',
     version: '0.1.0',
@@ -447,7 +447,12 @@ test('a declaration that lacks a part or has one without its form is refused at 
       declare('bad name', whole),
       declare('empty', {}),
       declare('named', { ...whole, as: '', paths: ['soffice', 'bin/soffice', STAND_IN] }),
-      declare('limits', { ...whole, seconds: 0, bytes: 1.5, missing: { at: () => undefined } }),
+      declare('limits', {
+        ...whole,
+        timeout: 0,
+        bytes: 1.5,
+        codes: { ...codes, missing: { at: () => undefined } },
+      }),
       {} as Program,
     ],
     commands: {},
@@ -459,17 +464,17 @@ test('a declaration that lacks a part or has one without its form is refused at 
       'the program "bad name" is no name of letters, digits and -, not first',
       'empty has no as, the words a message names it by',
       'empty has no paths, the places adx looks for the program at',
-      'empty has seconds a undefined, no whole number from 1 on',
+      'empty has timeout a undefined, no whole number from 1 on',
       'empty has bytes a undefined, no whole number from 1 on',
-      'empty has a missing that is no code made by code()',
-      'empty has a failed that is no code made by code()',
-      'empty has a timeout that is no code made by code()',
+      'empty has a codes.missing that is no code made by code()',
+      'empty has a codes.failed that is no code made by code()',
+      'empty has a codes.timeout that is no code made by code()',
       'named has no as, the words a message names it by',
       'named has the path "soffice", no absolute path',
       'named has the path "bin/soffice", no absolute path',
-      'limits has seconds 0, no whole number from 1 on',
+      'limits has timeout 0, no whole number from 1 on',
       'limits has bytes 1.5, no whole number from 1 on',
-      'limits has a missing that is no code made by code()',
+      'limits has a codes.missing that is no code made by code()',
       'a program of the tool was not made by program()',
     ].map(message => ['DECLARATION', message]),
   );
@@ -482,7 +487,7 @@ test('schema lists each program with its words, its paths and its limits', async
     program: 'converter',
     as: 'The converter',
     paths: ['/no/such/converter', STAND_IN],
-    seconds: 5,
+    timeout: 5_000,
     bytes: 100,
   });
   assert.equal(result?.programs.length, 4);
@@ -529,7 +534,7 @@ test('a mock plays the program: the files it leaves, and the three ways a run fa
   ]);
   assert.deepEqual(await played('timeout'), [
     'CONVERTER_SLOW',
-    'The converter did not end within 5 seconds and was stopped and said nothing',
+    'The converter did not end within 5000 milliseconds and was stopped and said nothing',
   ]);
   // a mock that stands for nothing a mock may is a bug of the test, an exit code that is none too
   for (const stands of [5 as never, exit(1.5), exit(256), exit(-1)]) {

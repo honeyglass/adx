@@ -47,7 +47,7 @@ type Query = Readonly<Record<string, string | number | undefined>>;
 
 /** Every key a tool may give, read as given, so the start refuses a mix of the two forms. */
 export type Given = {
-  [K in 'as' | 'url' | 'auth' | 'public' | 'redirects' | 'seconds' | 'bytes']?: unknown;
+  [K in 'as' | 'url' | 'auth' | 'public' | 'redirects' | 'timeout' | 'bytes']?: unknown;
 };
 
 /** `url` is '' for a public remote; a limit left out holds adx's own. */
@@ -57,7 +57,7 @@ export type Server = {
   url: string;
   auth: Auth | undefined;
   public: boolean;
-  seconds: number;
+  timeout: number;
   bytes: number;
   redirects: number;
   given: Given;
@@ -76,7 +76,7 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const TOKEN = /^[\x21-\x7e]+$/;
 
 /** adx's highest value of each limit, which a tool may only lower. */
-const HIGHEST = { seconds: TIMEOUT_MS / 1_000, bytes: ANSWER_BYTES, redirects: REDIRECTS };
+const HIGHEST = { timeout: TIMEOUT_MS, bytes: ANSWER_BYTES, redirects: REDIRECTS };
 
 const envUrls = new Map<string, { variable: string; fallback: string; hosts: readonly string[] }>();
 const tokens = new WeakMap<Auth, string>();
@@ -102,7 +102,7 @@ export function made(remote: Remote, name: string, given: Given) {
     url: typeof given.url === 'string' ? given.url : '',
     auth: isAuth(given.auth) ? given.auth : undefined,
     public: given.public === true,
-    seconds: limitOf(given.seconds, HIGHEST.seconds),
+    timeout: limitOf(given.timeout, HIGHEST.timeout),
     bytes: limitOf(given.bytes, HIGHEST.bytes),
     redirects: limitOf(given.redirects, HIGHEST.redirects),
     given,
@@ -261,7 +261,7 @@ function limitIssues(server: Server) {
   });
 }
 
-const LIMITS = ['seconds', 'bytes', 'redirects'] as const;
+const LIMITS = ['timeout', 'bytes', 'redirects'] as const;
 
 const isLimit = (value: unknown, highest: number): value is number =>
   Number.isSafeInteger(value) && typeof value === 'number' && value >= 1 && value <= highest;

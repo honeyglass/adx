@@ -5,11 +5,11 @@
  * missing, failing: the refusal of a program at none of its paths, and of one that failed.
  *
  * A message holds its fixed parts first, the words of `as`, the exit code or the signal, the
- * seconds and the file that is missing, then what the program wrote, the error output before the
- * plain output, struck, cut to its end and quoted by saidPart. Each text part of a value of `env`
- * is struck out. Every refusal stands at the field of the run. A refusal a handler can catch holds
- * no path of the folder of the run: the port names every path relative to it, and a system error is
- * said anew by its step and code, the original kept apart for the answer of a bug.
+ * timeout or the seconds, and the file that is missing, then what the program wrote, the error
+ * output before the plain output, struck, cut to its end and quoted by saidPart. Each text part of
+ * a value of `env` is struck out. Every refusal stands at the field of the run. A refusal a handler
+ * can catch holds no path of the folder of the run: the port names every path relative to it, and a
+ * system error is said anew by its step and code, the original kept apart for the answer of a bug.
  *
  * @example return takenOf(declared, { at, take, secrets }, await port.run(call));
  */
@@ -20,18 +20,18 @@ import { bug } from "./runs.js";
  * @param asked - where the run stands, the file it reads back, and what its message strikes out
  * @param result - what the port answered
  * @returns the bytes of the file the run left
- * @throws the refusal of the run: `failed` or `timeout` of the program, SYSTEM_REFUSED for a
- * step the system refused, DECLARATION for a place outside the folder of the run or below
- * another, which names the mock of the test when the place is one of its files
+ * @throws the refusal of the run: `failed` or `timeout` of the codes of the program,
+ * SYSTEM_REFUSED for a step the system refused, DECLARATION for a place outside the folder of
+ * the run or below another, which names the mock of the test when the place is one of its files
  */
 export function takenOf(declared, asked, result) {
     if ('exit' in result === false)
         throw broken(declared, asked.at, result);
-    const { as, seconds, bytes } = declared;
+    const { as, timeout, bytes } = declared;
     const said = saidOf(result, asked.secrets);
     if (result.late) {
-        const message = `${as} did not end within ${seconds} seconds and was stopped${said}`;
-        throw refused(declared.timeout, asked.at, message);
+        const message = `${as} did not end within ${timeout} milliseconds and was stopped${said}`;
+        throw refused(declared.codes.timeout, asked.at, message);
     }
     const ended = result.signal === null
         ? `${as} ended with exit code ${result.exit}${secondsPart(result.ms)}`
@@ -48,9 +48,9 @@ export function takenOf(declared, asked, result) {
     return result.taken;
 }
 /** @returns the refusal `missing` of a program that lies at none of its paths */
-export const missing = (declared, at) => refused(declared.missing, at, `${declared.as} is not installed: no program lies at ${declared.paths.join(', ')}`);
+export const missing = (declared, at) => refused(declared.codes.missing, at, `${declared.as} is not installed: no program lies at ${declared.paths.join(', ')}`);
 /** @returns the refusal `failed` of the program, with the message of what failed */
-export const failing = (declared, at, message, cause) => refused(declared.failed, at, message, cause);
+export const failing = (declared, at, message, cause) => refused(declared.codes.failed, at, message, cause);
 // The error output first, then the plain output, on a line of its own; a run that wrote nothing
 // says so.
 function saidOf({ err, out }, secrets) {

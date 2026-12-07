@@ -361,7 +361,7 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 ### Server
 
 - `remote('tracker', { as: 'the tracker', url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`. `as` ist Pflicht: eine Meldung nennt den Remote damit, "GET /tickets/7 of the tracker: ...".
-- `seconds`, `bytes`: ein Versuch einer Anfrage, und die größte Antwort, gezählt aus dem Netz und entpackt. Eine ganze Zahl bis zu adx' 30 Sekunden und 16 MiB, die gelten, wenn sie fehlen; eine höhere ist `DECLARATION`. Aus dem Netz liest adx höchstens `bytes` und 16 KiB Kopf, die Rahmung eingeschlossen.
+- `timeout`, `bytes`: ein Versuch einer Anfrage in Millisekunden, und die größte Antwort, gezählt aus dem Netz und entpackt. Eine ganze Zahl bis zu adx' 30.000 Millisekunden und 16 MiB, die gelten, wenn sie fehlen; eine höhere ist `DECLARATION`. Aus dem Netz liest adx höchstens `bytes` und 16 KiB Kopf, die Rahmung eingeschlossen.
 - Jede Anfrage sendet `user-agent: <name>/<version>` des Tools. Eine Antwort in einer anderen Kodierung als keiner, `identity`, gzip, deflate oder br ist `REMOTE_REFUSED`.
 - `remote('web', { as: 'the web', public: true, redirects: 5 })`: das offene Web, an Stelle von `url`. `web.get(address, 'bytes' | 'text', { at: 'posting' })` liest die ganze Adresse, die das Feld nannte, ein oberstes Feld des Befehls, sonst `DECLARATION`: https auf Port 443 an einer öffentlichen Adresse, neu geprüft bei jeder von höchstens `redirects` Weiterleitungen, sonst `URL_NOT_ALLOWED` am Feld. Kein `auth`, kein `post`: beides kompiliert nicht, und nichts auf `Remote` allein. Eine Meldung setzt eine Adresse, zu der eine Weiterleitung führte, in Anführungszeichen.
 - `envUrl('TRACKER_URL', fallback, ['staging.tracker.example.com'])`: die Variable darf nur den Host des Fallbacks oder einen aufgezählten nennen, sonst `URL_NOT_ALLOWED`. Kein Proxy der Umgebung wird benutzt. Unter dem Testkit bekommt ein Mock das Token `adx-kit-token`, nie das der Variable.
@@ -380,10 +380,10 @@ const ticket = await api.get(path, Ticket, { on: { 404: undefined } });
 
 ### Programme
 
-- `program('soffice', { as: 'LibreOffice', paths: [...], seconds: 120, bytes: 20_000_000, missing, failed, timeout })`: ein Programm, das das Tool ausführt, aufgelistet in `tool({ programs })`. Jeder Teil ist Pflicht, sonst `DECLARATION` beim Start.
+- `program('soffice', { as: 'LibreOffice', paths: [...], timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } })`: ein Programm, das das Tool ausführt, aufgelistet in `tool({ programs })`. Jeder Teil ist Pflicht, sonst `DECLARATION` beim Start.
 - `paths`: absolute Orte, der Reihe nach. Der erste, an dem eine Datei liegt, die das System ausführen kann, ist das Programm. adx sieht nirgends sonst nach, auch nicht in `PATH`; ein bloßer Name ist `DECLARATION`.
-- `seconds`, `bytes`: der längste Lauf, nach dem adx das Programm mit jedem Kind in seiner Prozessgruppe anhält und der Lauf endet, und die größte Datei, die adx zurückliest. Ganze Zahlen ab 1.
-- `missing`, `failed`, `timeout`: drei Codes des Tools. adx meldet sie, wenn das Programm an keinem seiner Pfade liegt, wenn es mit einem Fehler, einem Signal, ohne Datei oder mit einer größeren endet, und wenn adx es anhält. adx baut die Meldung: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", zuerst die Fehlerausgabe, ihre letzten 20 Zeilen.
+- `timeout`, `bytes`: der längste Lauf in Millisekunden, nach dem adx das Programm mit jedem Kind in seiner Prozessgruppe anhält und der Lauf endet, und die größte Datei, die adx zurückliest. Ganze Zahlen ab 1.
+- `codes: { missing, failed, timeout }`: drei Codes des Tools. adx meldet sie, wenn das Programm an keinem seiner Pfade liegt, wenn es mit einem Fehler, einem Signal, ohne Datei oder mit einer größeren endet, und wenn adx es anhält. adx baut die Meldung: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", zuerst die Fehlerausgabe, ihre letzten 20 Zeilen.
 - `soffice.run({ at, args, put, take, env })`: führt das Programm in einem frischen Ordner aus und antwortet mit den Bytes von `take`. Jeder Teil ist Pflicht. `at` ist ein oberstes Feld des Befehls, an dem jede Ablehnung des Laufs steht.
 - `put`: Bytes, die adx schreibt, oder ein Ordner, den adx verlinkt: `assets.dir('fonts')` eines Roots, der nur liest, oder `soffice.dir('../Resources/fonts')` neben dem Programm. Ein Ordner eines Roots, der Schreiben annimmt, kompiliert nicht.
 - `env`: die einzigen Variablen, die das Programm bekommt, auch nicht `PATH`.

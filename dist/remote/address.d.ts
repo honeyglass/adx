@@ -3,7 +3,7 @@ type Env = Readonly<Record<string, string | undefined>>;
 type Query = Readonly<Record<string, string | number | undefined>>;
 /** Every key a tool may give, read as given, so the start refuses a mix of the two forms. */
 export type Given = {
-    [K in 'as' | 'url' | 'auth' | 'public' | 'redirects' | 'seconds' | 'bytes']?: unknown;
+    [K in 'as' | 'url' | 'auth' | 'public' | 'redirects' | 'timeout' | 'bytes']?: unknown;
 };
 /** `url` is '' for a public remote; a limit left out holds adx's own. */
 export type Server = {
@@ -12,7 +12,7 @@ export type Server = {
     url: string;
     auth: Auth | undefined;
     public: boolean;
-    seconds: number;
+    timeout: number;
     bytes: number;
     redirects: number;
     given: Given;

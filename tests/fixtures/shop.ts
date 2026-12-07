@@ -35,7 +35,7 @@ const hosts = (process.env.SHOP_HOSTS ?? '').split(',').filter(host => host !== 
 export const stockroom = remote('stockroom', {
   as: 'the stockroom',
   url: envUrl('STOCKROOM_URL', 'https://stockroom.example.com', hosts),
-  seconds: 1,
+  timeout: 1_000,
   bytes: 10,
 });
 
