@@ -436,7 +436,7 @@ test('a step to schema with a name schema does not know is a DECLARATION error',
     name: 'hello',
     version: '0.1.0',
     description: 'x',
-    shapes: { person },
+    schemas: { person },
     commands: {
       shape: pointing('person'),
       command: pointing('friends add'),

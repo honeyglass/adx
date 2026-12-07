@@ -179,26 +179,26 @@ export class Handle implements File {
     return this.within(() => textOf(this, readBytes(this, limit)));
   }
 
-  json<T>(limit: number, shape: Stored<T, any>): Promise<T>;
-  json<S extends z.ZodType>(limit: number, shape: S): Promise<z.output<S>>;
-  async json(limit: number, shape: z.ZodType | Stored<unknown>) {
-    return this.within(() => this.#parsed(limit, shape));
+  json<T>(limit: number, schema: Stored<T, any>): Promise<T>;
+  json<S extends z.ZodType>(limit: number, schema: S): Promise<z.output<S>>;
+  async json(limit: number, schema: z.ZodType | Stored<unknown>) {
+    return this.within(() => this.#parsed(limit, schema));
   }
 
-  #parsed(limit: number, shape: z.ZodType | Stored<unknown>) {
+  #parsed(limit: number, schema: z.ZodType | Stored<unknown>) {
     // A kind the tool does not list is its bug, whatever the file holds, or whether it is there.
-    const refusal = isStored(shape) ? unlisted(shape, 'reads') : undefined;
+    const refusal = isStored(schema) ? unlisted(schema, 'reads') : undefined;
     if (refusal !== undefined) throw refusal;
     const text = textOf(this, readBytes(this, limit));
     // A stored kind reads its own text, converting an older format, and knows no file.
-    if (isStored(shape)) {
-      const read = trySync$(() => shape.parse(text));
+    if (isStored(schema)) {
+      const read = trySync$(() => schema.parse(text));
       if (read.error !== null) throw aboutFile(read.error, { word: this.word, rel: this.rel });
       return read.data;
     }
     const parsed = trySync$((): unknown => JSON.parse(text));
     if (parsed.error !== null) throw invalid(`${this.name} holds no JSON`, parsed.error);
-    const checked = shape.safeParse(parsed.data);
+    const checked = schema.safeParse(parsed.data);
     if (checked.success) return checked.data;
     const [first] = checked.error.issues;
     const at = first?.path.join('.') ?? '';
@@ -496,8 +496,8 @@ const joined = (rel: string, name: string) => (rel === '.' ? name : `${rel}/${na
 const refused = (issue: Issue) => refusedWith([issue], NOTHING_CHANGED);
 
 // A Zod schema checks a value; a stored kind has no safeParse and reads the text itself.
-const isStored = (shape: z.ZodType | Stored<unknown>): shape is Stored<unknown> =>
-  'safeParse' in shape === false;
+const isStored = (schema: z.ZodType | Stored<unknown>): schema is Stored<unknown> =>
+  'safeParse' in schema === false;
 
 const invalid = (message: string, cause?: unknown) =>
   refusedWith([storedInvalid.issue(message)], NOTHING_CHANGED, cause);

@@ -104,18 +104,18 @@ export class Handle {
     async text(limit) {
         return this.within(() => textOf(this, readBytes(this, limit)));
     }
-    async json(limit, shape) {
-        return this.within(() => this.#parsed(limit, shape));
+    async json(limit, schema) {
+        return this.within(() => this.#parsed(limit, schema));
     }
-    #parsed(limit, shape) {
+    #parsed(limit, schema) {
         // A kind the tool does not list is its bug, whatever the file holds, or whether it is there.
-        const refusal = isStored(shape) ? unlisted(shape, 'reads') : undefined;
+        const refusal = isStored(schema) ? unlisted(schema, 'reads') : undefined;
         if (refusal !== undefined)
             throw refusal;
         const text = textOf(this, readBytes(this, limit));
         // A stored kind reads its own text, converting an older format, and knows no file.
-        if (isStored(shape)) {
-            const read = trySync$(() => shape.parse(text));
+        if (isStored(schema)) {
+            const read = trySync$(() => schema.parse(text));
             if (read.error !== null)
                 throw aboutFile(read.error, { word: this.word, rel: this.rel });
             return read.data;
@@ -123,7 +123,7 @@ export class Handle {
         const parsed = trySync$(() => JSON.parse(text));
         if (parsed.error !== null)
             throw invalid(`${this.name} holds no JSON`, parsed.error);
-        const checked = shape.safeParse(parsed.data);
+        const checked = schema.safeParse(parsed.data);
         if (checked.success)
             return checked.data;
         const [first] = checked.error.issues;
@@ -391,5 +391,5 @@ const SYSTEM_REFUSED = factsOf(systemRefused).code;
 const joined = (rel, name) => (rel === '.' ? name : `${rel}/${name}`);
 const refused = (issue) => refusedWith([issue], NOTHING_CHANGED);
 // A Zod schema checks a value; a stored kind has no safeParse and reads the text itself.
-const isStored = (shape) => 'safeParse' in shape === false;
+const isStored = (schema) => 'safeParse' in schema === false;
 const invalid = (message, cause) => refusedWith([storedInvalid.issue(message)], NOTHING_CHANGED, cause);

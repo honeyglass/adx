@@ -4,7 +4,7 @@ import { code, read, tool } from '@honeyglass/adx';
 
 code('TWICE', 'fix', 'Do one thing');
 code('TWICE', 'ask', 'Do another thing');
-code('SCHEMA', 'fix', 'The name of one of adx');
+code('INVALID_INPUT', 'fix', 'The name of one of adx');
 code('NO;CODE', 'fix', 'A sign no code holds');
 code('lower_case', 'fix', 'Letters no code holds');
 

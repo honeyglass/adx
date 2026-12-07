@@ -31,7 +31,7 @@ test('--output forces the form of every call, whatever stdout is', async () => {
   const refused = await run(hello, ['greet', '--output', 'json'], { tty: true });
   assert.deepEqual(
     answerIn(refused.out, z.unknown()).issues?.map(i => i.code),
-    ['SCHEMA'],
+    ['INVALID_INPUT'],
   );
 });
 

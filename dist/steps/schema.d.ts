@@ -13,7 +13,7 @@
  */
 import type { Step } from '../core/index.ts';
 export declare const schema: {
-    /** @param name - a shape of the tool's `shapes`, or a command by its words, such as `profile set` */
+    /** @param name - a schema of `schemas`, or a command by its words, such as `profile set` */
     step: (name: string) => Step;
 };
 export declare const everySchema: Step;

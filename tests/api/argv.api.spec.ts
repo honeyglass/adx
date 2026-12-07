@@ -75,7 +75,7 @@ test('a number is read from its text, and a text that is no number fails the sch
   });
   for (const text of ['three', '0x10', '0b11', '1e3', ' 5 ', '', '5.']) {
     const { issues } = await issuesOf('echo', '--name', 'Ada', `--count=${text}`);
-    assert.deepEqual([text, issues], [text, [['SCHEMA', 'count']]]);
+    assert.deepEqual([text, issues], [text, [['INVALID_INPUT', 'count']]]);
   }
 });
 
@@ -135,5 +135,5 @@ test('an option before the command word is refused with the mistakes after it', 
 test('a mistake in the arguments stops the call before the schema is checked', async () => {
   // name is missing too, yet the schema runs only once the arguments passed
   assert.deepEqual((await issuesOf('echo', 'again')).issues, [['UNEXPECTED_ARGUMENT', 'again']]);
-  assert.deepEqual((await issuesOf('echo')).issues, [['SCHEMA', 'name']]);
+  assert.deepEqual((await issuesOf('echo')).issues, [['INVALID_INPUT', 'name']]);
 });

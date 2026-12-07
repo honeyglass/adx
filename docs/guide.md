@@ -1433,7 +1433,7 @@ const assets = root('assets', join(import.meta.dirname, '../assets'), {
 });
 ```
 
-Such a root only reads: without `readOnly: true` it does not compile, and a path that is not absolute is a `DECLARATION` error at startup. No call moves it, so it takes no option, and `schema` shows its `description` and no place, since its folder is wherever the tool is installed. A folder that is not there is `ROOT_NOT_FOUND` at the root, at its first use. Its files are the tool's own, so a refusal of one the tool names, by `assets.file` or `assets.list`, and of the folder itself, is kind `bug`: the install is broken, and no call can fix it. A missing folder there is refused, never an empty list. A path field over such a root keeps its kinds, since the caller typed the path. The test kit reads the real folder; a seed of it is refused with `SCHEMA`, since the kit writes into no real folder.
+Such a root only reads: without `readOnly: true` it does not compile, and a path that is not absolute is a `DECLARATION` error at startup. No call moves it, so it takes no option, and `schema` shows its `description` and no place, since its folder is wherever the tool is installed. A folder that is not there is `ROOT_NOT_FOUND` at the root, at its first use. Its files are the tool's own, so a refusal of one the tool names, by `assets.file` or `assets.list`, and of the folder itself, is kind `bug`: the install is broken, and no call can fix it. A missing folder there is refused, never an empty list. A path field over such a root keeps its kinds, since the caller typed the path. The test kit reads the real folder; a seed of it is refused with `INVALID_INPUT`, since the kit writes into no real folder.
 
 **Several files.** Every file staged in one `plan` is written with the others, all or none. The command `add-indexed` stores the note and keeps an index, a file of the tool's own. No field names the index, so its `at` is the root, `{ at: home, as: 'index' }`: a refusal of it stands at `home`, as an issue at a root does, with the folder at the end of its message. The index is created by the first note and updated by the later ones, because `update` never creates a file. `indexWith` is your own function: it answers the index text with the line of the note.
 
@@ -1605,9 +1605,9 @@ A step of adx that the system refuses, such as a file of `put` on a full disk, i
 `hello greet-all` greets several people in one call. Its input is a list of objects, so it goes in through `--json`. Two new parts:
 
 - **A path below a field**: `.at()` takes a list in place of a field. The first part is the field, and each further part is a key or an index. So an issue names the one part that is wrong.
-- **A shape**: a schema that a caller writes and no command takes whole. The tool registers it under a name, and `schema` prints it.
+- **A registered schema**: a schema that a caller writes and no command takes whole. The tool registers it under a name, and `schema` prints it.
 
-One person is such a shape. The command takes a list of them:
+One person is such a schema. The command takes a list of them:
 
 ```ts
 const Person = z.object({
@@ -1633,14 +1633,14 @@ const greetAll = read({
 });
 ```
 
-The tool lists the shape in `shapes`, under the word that names it:
+The tool lists the schema in `schemas`, under the word that names it:
 
 ```ts
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
   description: 'greets people',
-  shapes: { person: Person },
+  schemas: { person: Person },
   commands: { 'greet-all': greetAll },
 });
 ```
@@ -1657,29 +1657,29 @@ $ hello greet-all --json '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada"
 - The flat form stays. `.at('people')` is the issue at the field itself.
 - When the field has a source, an issue at one item of a field that holds a list, such as `labels.1`, gets the command that lists the values, since the list says what each item may be. An issue at a deeper part gets no command from that source: the list does not help with it. A `hint` for its code, or a `.command()` at the issue, still names one.
 
-**The shape in `schema`.** `hello schema` lists the shapes beside the commands, and `hello schema person` prints one as JSON Schema:
+**A registered schema in `schema`.** `hello schema` lists the registered schemas beside the commands, and `hello schema person` prints one as JSON Schema:
 
 ```console
-$ hello schema | jq -c '.result.shapes'
+$ hello schema | jq -c '.result.schemas'
 ["person"]
-$ hello schema person | jq -c '.result.shape.required'
+$ hello schema person | jq -c '.result.schema.required'
 ["name"]
 ```
 
-**A part that fails its schema.** adx refuses it with `SCHEMA`, at the same kind of path. The part lies inside a shape, so the command of the issue shows that shape, not the whole input of the command:
+**A part that fails its schema.** adx refuses it with `INVALID_INPUT`, at the same kind of path. The part lies inside a registered schema, so the command of the issue shows that schema, not the whole input of the command:
 
 ```console
 $ hello greet-all --json '{"people":[{"name":"Ada","lang":"xx"}]}' | jq -c '.issues[0] | {code, path, command}'
-{"code":"SCHEMA","path":"people.0.lang","command":"hello schema person"}
+{"code":"INVALID_INPUT","path":"people.0.lang","command":"hello schema person"}
 ```
 
-- adx knows the part by the schema value: the same `Person` stands in `shapes` and in the input.
-- The whole input of a command needs no shape. `hello schema greet-all` prints it already.
-- A shape is also the place for a file that someone edits by hand, so that `schema` shows what the file may hold.
-- A key of `shapes` is one word, and a shape and a command cannot share a word. That is a `DECLARATION` error at startup.
-- The start answer does not list shapes and holds no data of the tool: it names the commands and the first steps. Data comes from a command.
+- adx knows the part by the schema value: the same `Person` stands in `schemas` and in the input.
+- The whole input of a command needs no registered schema. `hello schema greet-all` prints it already.
+- A registered schema is also the place for a file that someone edits by hand, so that `schema` shows what the file may hold.
+- A key of `schemas` is one word, and a registered schema and a command cannot share a word. That is a `DECLARATION` error at startup.
+- The start answer does not list registered schemas and holds no data of the tool: it names the commands and the first steps. Data comes from a command.
 
-**A part only the handler can check.** Some parts have a shape that depends on stored data. Say a friend is a colleague or a relative, and what a caller says about a friend depends on that kind:
+**A part only the handler can check.** Some parts have a schema that depends on stored data. Say a friend is a colleague or a relative, and what a caller says about a friend depends on that kind:
 
 ```ts
 // What a caller says about a friend, by the kind of friend. No command takes one whole.
@@ -1693,7 +1693,7 @@ The schema of the input cannot know the kind, so it says `z.unknown()` for `abou
 ```ts
 plan: async ({ name, about }, { files, refuse }) => {
   const friend = await friendFile(name).json(LIMIT, Friend);
-  // The stored kind picks the shape, so the schema of the input cannot check this part.
+  // The stored kind picks the schema, so the schema of the input cannot check this part.
   const said = check(ABOUT[friend.kind], about, ['about']);
   if (said.issues !== null) return refuse(...said.issues);
   const described = JSON.stringify({ ...friend, about: said.data });
@@ -1703,26 +1703,26 @@ plan: async ({ name, about }, { files, refuse }) => {
 
 ```console
 $ hello friends describe --name ada --json '{"about":{"team":7}}' | jq -c '.issues[0] | {code, path, command}'
-{"code":"SCHEMA","path":"about.team","command":"hello schema colleague"}
+{"code":"INVALID_INPUT","path":"about.team","command":"hello schema colleague"}
 ```
 
-- `check(shape, value, path)` answers `{ data, issues }`: the checked value with `issues: null`, or `data: null` with at least one issue.
-- Every issue has the code `SCHEMA`, as the issues of adx's own check have. It stands at the path you give, plus the place inside the part.
+- `check(schema, value, path)` answers `{ data, issues }`: the checked value with `issues: null`, or `data: null` with at least one issue.
+- Every issue has the code `INVALID_INPUT`, as the issues of adx's own check have. It stands at the path you give, plus the place inside the part.
 - The path is a list that starts with a field of the command, as for `.at()`.
-- The tool lists `colleague` and `relative` in `shapes`, so the command of the issue shows the shape. For a shape the tool does not list, the command shows the input of the command that ran.
+- The tool lists `colleague` and `relative` in `schemas`, so the command of the issue shows that schema. For a schema the tool does not list, the command shows the input of the command that ran.
 - `check` refuses nothing. The handler returns `refuse(...)`, and one `refuse` takes the issues of several checks.
 
-A checked shape the tool does not list can name a listed one, with a fourth argument. `friends card` checks a card against the shape the kind of the friend takes: a colleague gets 80 characters, a relative 400. The tool lists no card per kind, but it lists `card`, which shows both:
+A checked schema the tool does not list can name a listed one, with a fourth argument. `friends card` checks a card against the schema the kind of the friend takes: a colleague gets 80 characters, a relative 400. The tool lists no card per kind, but it lists `card`, which shows both:
 
 ```ts
 const said = check(CARD[friend.kind], card, ['card'], { as: Card });
 ```
 
-- `as` takes a shape the tool lists in `shapes`, the value itself and not its name.
-- The command of every issue then shows that shape: here `hello schema card`.
+- `as` takes a schema the tool lists in `schemas`, the value itself and not its name.
+- The command of every issue then shows that schema: here `hello schema card`.
 - `as` changes the command only. The value is still checked against the first argument.
 
-**A step to `schema`.** A step comes from a command, and `schema` is adx's own command. `schema.step(name)` is the step to it. `friends add` first names the shape the next call takes, and then that call:
+**A step to `schema`.** A step comes from a command, and `schema` is adx's own command. `schema.step(name)` is the step to it. `friends add` first names the schema the next call takes, and then that call:
 
 ```ts
 next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
@@ -1734,7 +1734,7 @@ hello schema colleague
 hello friends describe --name ada
 ```
 
-- The name is a shape or a command, as a caller writes it after `schema`.
+- The name is a registered schema or a command, as a caller writes it after `schema`.
 - A name `schema` does not know is a `DECLARATION` error. adx checks the step of a `hint` at startup. A step that a function makes while a call runs, in `start`, `next`, `after` or at an issue, it checks when the call writes the step.
 
 ### Stored data that changes its format
@@ -1942,7 +1942,7 @@ $ node --test
 
 **`invoke`** runs one command without argv or stdout, and answers the same object the tool prints. It is a method of the command handle, so its input is typed: `tickets.invoke({ projekt: 'checkout-web' })` does not compile. A command runs as part of its tool, so the test file imports the tool as well. Use it for the cases that only you know, such as a busy server. Its options take the samples, and `dryRun` and `replace` for the two options of an effect. A command does not know the roots of its tool as a type, so a name in its `seed` that is no root compiles; the answer refuses it.
 
-**A tool with a data folder** names a `seed`: one folder per root, by the root's name, with the files the tool should find there, such as `{ home: 'tests/seed/home', files: 'tests/seed/files' }`. The kit copies each into the folder of its root in the scratch folder of every probe; the seed of a marker or `cwd` root goes into the working directory the kit makes. A root without a seed starts empty. A name that is no root of the tool does not compile in the samples of a tool, except where [Known limits](#8-known-limits) says, and is refused before a probe runs, for a command line too. A call that moves a root the kit seeded, by its variable or its option, refuses the seed as `SCHEMA` at `seed.<root>`: the kit fills no folder the test names. This tool also names a `skill`, so the samples name its `SKILL.md` as `skillFile`:
+**A tool with a data folder** names a `seed`: one folder per root, by the root's name, with the files the tool should find there, such as `{ home: 'tests/seed/home', files: 'tests/seed/files' }`. The kit copies each into the folder of its root in the scratch folder of every probe; the seed of a marker or `cwd` root goes into the working directory the kit makes. A root without a seed starts empty. A name that is no root of the tool does not compile in the samples of a tool, except where [Known limits](#8-known-limits) says, and is refused before a probe runs, for a command line too. A call that moves a root the kit seeded, by its variable or its option, refuses the seed as `INVALID_INPUT` at `seed.<root>`: the kit fills no folder the test names. This tool also names a `skill`, so the samples name its `SKILL.md` as `skillFile`:
 
 ```ts
 const samples = { seed: { home: 'test/seed' }, skillFile: 'SKILL.md' }; // the seed holds the friend ada
@@ -2035,9 +2035,9 @@ A fake is a value of a test, so a command line has none. A request through an ad
 
 - `tool`: name, version, what the tool does (`description`), the name of the skill or `null`, the commands, and the first steps.
 - `tool <group>`: the actions of the group.
-- `tool schema`: every command, the shapes, the options adx gives each kind of command, the four kinds, every code with its kind and hint, adx's own and then the tool's, the roots with what each holds, its default place, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of an answer and of a page, and the time of one try of a request, the tries and the pause between them.
+- `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four kinds, every code with its kind and hint, adx's own and then the tool's, the roots with what each holds, its default place, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of an answer and of a page, and the time of one try of a request, the tries and the pause between them.
 - `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the key, fields and outline of a list, the fields of a `read` with `output`, the page size, `replace: 'always'` of an effect that replaces a derived file, the example.
-- `tool schema <shape>`: one shape as JSON Schema.
+- `tool schema <name>`: one registered schema as JSON Schema.
 - `tool <command> --help`: the same facts as text for people.
 - `tool --version`: the version.
 
@@ -2140,14 +2140,14 @@ plan: async ({ name, lang }, { files }) => {
 
 `tool schema` prints this list in every tool, each code with its kind and hint, and after it every code the tool makes with `code()`, raised or not.
 
-- `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `SCHEMA`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_FOLDER`, `ALREADY_EXISTS`, `PATH_REFUSED`, `URL_NOT_ALLOWED`
+- `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `INVALID_INPUT`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_FOLDER`, `ALREADY_EXISTS`, `PATH_REFUSED`, `URL_NOT_ALLOWED`
 - `ask`: `ROOT_NOT_FOUND`, `ENV_MISSING`, `SYSTEM_REFUSED`, `ACCESS_REFUSED`, `REMOTE_REFUSED`, `NEWER_VERSION`, `STORED_INVALID`
 - `retry`: `NETWORK_FAILED`, `SERVER_BUSY`
 - `bug`: `DECLARATION`, `UNKNOWN_ERROR`
 
 `adxcheck` adds one code of its own: `RULE_NOT_MET`, kind `fix`, for a rule a probe broke.
 
-`SCHEMA` covers every problem with the shape of the input. Its `path` tells them apart. A handler raises it with `check`. `MISSING_VALUE` stands at a field whose option came without a value and has no list to print, and at every field a list needs first. `DECLARATION` means the tool's own setup is wrong in a way the compiler cannot see, such as an `id()` field without a source, an example that fails a `.regex()`, an `apply` without `look`, or a step to a command that no tool lists. adx checks the setup at every start, so you see it on the first run. A step from `start`, `next`, `after` or an issue is made only while a call runs, so adx checks it when that call writes it.
+`INVALID_INPUT` covers every problem with the shape of the input. Its `path` tells them apart. A handler raises it with `check`. `MISSING_VALUE` stands at a field whose option came without a value and has no list to print, and at every field a list needs first. `DECLARATION` means the tool's own setup is wrong in a way the compiler cannot see, such as an `id()` field without a source, an example that fails a `.regex()`, an `apply` without `look`, or a step to a command that no tool lists. adx checks the setup at every start, so you see it on the first run. A step from `start`, `next`, `after` or an issue is made only while a call runs, so adx checks it when that call writes it.
 
 **Errors you did not map**
 
@@ -2226,8 +2226,8 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A `look` names a command of its own folder.** `after` moves a `next` across folders to the tool, and `hint` moves the command of an issue there. The `look` of an effect stands in the handler. Under a rule that features do not import each other, it cannot name a command of another feature.
 - **The compiler does not know what adx checked.** adx has already refused an unknown `lang`, but `byCode(lang)` still returns a language or `undefined`, so the code needs a branch for the compiler alone.
 - **Two input types to keep apart.** `example: { dir: '.' }` is a string, while `run` gets a `Dir`. A field with a default is optional in `example` and present in `run`.
-- **The types miss a wrong root in a seed held in a variable.** `seed: { hoem: 'tests/seed' }` does not compile, and neither does a variable that names no root of the tool. A variable that names one root and a wrong one, such as `const seed = { home: 'a', hoem: 'b' }`, passes the compiler; the kit refuses it at the start of the test, as `SCHEMA` at `seed.hoem`.
-- **The seed of `invoke` takes any name in the types.** A command does not know the roots of its tool as a type, so `add.invoke(input, { seed: { hoem: 'a' } })` compiles; its answer refuses the name, as `SCHEMA` at `seed.hoem`.
+- **The types miss a wrong root in a seed held in a variable.** `seed: { hoem: 'tests/seed' }` does not compile, and neither does a variable that names no root of the tool. A variable that names one root and a wrong one, such as `const seed = { home: 'a', hoem: 'b' }`, passes the compiler; the kit refuses it at the start of the test, as `INVALID_INPUT` at `seed.hoem`.
+- **The seed of `invoke` takes any name in the types.** A command does not know the roots of its tool as a type, so `add.invoke(input, { seed: { hoem: 'a' } })` compiles; its answer refuses the name, as `INVALID_INPUT` at `seed.hoem`.
 - **Two tools in one process share their codes.** Every `code()` lands in one list per process, and `schema` prints it all. A test that builds two tools in one file sees the codes of the other in each, and "Hints that run" can name a code of the other tool as never raised. A code name made with two kinds or hints, or named like one of adx's, is a `DECLARATION` error at startup, in every tool of the process. A program runs one tool, so its list is its own.
 - **A named source without `Source` reports a typo in `needs` far from it.** A source written in `values`, and a named source typed with `Source<...>`, report the typo at the source. A named source with a parameter type of its own reports it at the `values` line that uses the source, in about ten lines and without a suggestion.
 - **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `description`, a path field without `as`, a file of `root.file()` or a list of `root.list()` without `at` or `as` (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `look`, a command left out of `commands`, and a fake route that does not match the path in `api.get`.

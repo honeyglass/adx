@@ -4,8 +4,8 @@
  * inputOf: the schema of a command with the global fields it takes.
  * sharedWithGlobal: the fields of a command the global input would replace.
  * fieldsOf, FieldOf, Takes: each field, the option it becomes and what that option takes.
- * parsedBy: the input checked against the schema, or one SCHEMA issue per problem, placed in the
- * schema, and one NOT_IN_LIST issue per value an enum field does not list.
+ * parsedBy: the input checked against the schema, or one INVALID_INPUT issue per problem, placed in
+ * the schema, and one NOT_IN_LIST issue per value an enum field does not list.
  * knownOf: the fields a call gave, checked, for a source that gets the input as far as known.
  * choicesOf: the values of an enum field, which lists them as a source does.
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.

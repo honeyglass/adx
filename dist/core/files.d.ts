@@ -21,7 +21,7 @@ import type { LinkedDir } from './program.ts';
 export interface Stored<T, Oldest = T> {
     readonly name: string;
     readonly version: number;
-    from<S extends z.ZodType>(version: number, shape: S, up: (old: z.output<S>) => Oldest): Stored<T, z.output<S>>;
+    from<S extends z.ZodType>(version: number, schema: S, up: (old: z.output<S>) => Oldest): Stored<T, z.output<S>>;
     stringify(value: T): string;
     parse(text: string): T;
 }
@@ -30,8 +30,8 @@ export interface File {
     readonly exists: boolean;
     text(limit: number): Promise<string>;
     bytes(limit: number): Promise<Uint8Array>;
-    json<T>(limit: number, shape: Stored<T, any>): Promise<T>;
-    json<S extends z.ZodType>(limit: number, shape: S): Promise<z.output<S>>;
+    json<T>(limit: number, schema: Stored<T, any>): Promise<T>;
+    json<S extends z.ZodType>(limit: number, schema: S): Promise<z.output<S>>;
 }
 export interface Dir {
     readonly rel: string;

@@ -319,7 +319,7 @@ test('a plain string takes one line; multiline() takes line breaks and tabs', as
   ];
   for (const [argv, path] of refused) {
     const answered = await answer(['echo', ...argv]);
-    assert.deepEqual([codeOf(answered), answered.issues?.[0]?.path], ['SCHEMA', path]);
+    assert.deepEqual([codeOf(answered), answered.issues?.[0]?.path], ['INVALID_INPUT', path]);
   }
   const passed = await answer(['echo', '--word', 'a', '--json', '{"text":"a\\nb\\tc"}']);
   assert.deepEqual(passed.result, { word: 'a', text: 'a\nb\tc' });
@@ -329,7 +329,7 @@ test('a name longer than 255 bytes is refused in the plan, and one of 255 bytes 
   const data = await folder(t);
   const env = { HELLO_HOME: data };
   const long = await answer(['save', '--file', `notes/${'a'.repeat(256)}`, '--dry-run'], { env });
-  assert.deepEqual([long.kind, codeOf(long)], ['fix', 'SCHEMA']);
+  assert.deepEqual([long.kind, codeOf(long)], ['fix', 'INVALID_INPUT']);
   const fits = await answer(['save', '--file', `notes/${'a'.repeat(255)}`], { env });
   assert.equal(fits.exit, 0);
   assert.deepEqual(await readdir(join(data, 'notes')), ['a'.repeat(255)]);
@@ -356,7 +356,8 @@ test('a seed of a root the tool does not have is refused before a folder is made
   const seed = await folder(t);
   const refusal = (path: string) => (error: unknown) =>
     error instanceof Refused &&
-    error.issues.map(issue => [issue.code, issue.path?.join('.')]).join() === `SCHEMA,${path}` &&
+    error.issues.map(issue => [issue.code, issue.path?.join('.')]).join() ===
+      `INVALID_INPUT,${path}` &&
     // run() has no answer to read: the refusal names the seed of the test
     error.message.includes('fix the seed the test passes') &&
     error.message.includes('answer') === false;
@@ -367,7 +368,7 @@ test('a seed of a root the tool does not have is refused before a folder is made
   const invoked = await add.invoke({ name: 'ada' }, { seed: { hoem: seed } });
   assert.deepEqual(
     invoked.issues?.map(i => [i.code, i.path]),
-    [['SCHEMA', 'seed.hoem']],
+    [['INVALID_INPUT', 'seed.hoem']],
   );
   // the kit fills a working directory only when it made it, never one the test names
   const cwd = await folder(t);
@@ -387,7 +388,7 @@ test('a seed of a root the tool does not have is refused before a folder is made
     const moved = await answer(argv, options);
     assert.deepEqual(
       moved.issues?.map(i => [i.code, i.path]),
-      [['SCHEMA', 'seed.home']],
+      [['INVALID_INPUT', 'seed.home']],
       argv.join(' '),
     );
   }
@@ -397,7 +398,7 @@ test('a seed of a root the tool does not have is refused before a folder is made
   );
   assert.deepEqual(
     moved.issues?.map(i => [i.code, i.path]),
-    [['SCHEMA', 'seed.home']],
+    [['INVALID_INPUT', 'seed.home']],
   );
   assert.deepEqual(await readdir(cwd), []);
 });
@@ -641,7 +642,7 @@ test('a cwd root is the working directory of the call', async t => {
 
 test('id() takes letters, digits, - and _ only; multiline() takes line breaks', async () => {
   const bad = await answer(['add', '--name', 'a/b', '--dry-run']);
-  assert.deepEqual([codeOf(bad), bad.issues?.[0]?.path], ['SCHEMA', 'name']);
+  assert.deepEqual([codeOf(bad), bad.issues?.[0]?.path], ['INVALID_INPUT', 'name']);
   const good = await answer([
     'add',
     '--name',

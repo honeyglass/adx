@@ -21,9 +21,9 @@ export function storedFindings(folder, kinds) {
         keep(path, after);
     return findings;
 }
-const fingerprintsOf = (kind) => Object.fromEntries(formatsOf(kind).map(({ version, shape }) => [
+const fingerprintsOf = (kind) => Object.fromEntries(formatsOf(kind).map(({ version, schema }) => [
     `${version}`,
-    digestOf(JSON.stringify(bareSchemaOf(shape))),
+    digestOf(JSON.stringify(bareSchemaOf(schema))),
 ]));
 function changed(kind, version) {
     if (version !== kind.version)

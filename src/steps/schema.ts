@@ -22,7 +22,7 @@ function schemaStep(description: string, name: string): Step {
 }
 
 export const schema = {
-  /** @param name - a shape of the tool's `shapes`, or a command by its words, such as `profile set` */
+  /** @param name - a schema of `schemas`, or a command by its words, such as `profile set` */
   step: (name: string): Step => schemaStep(`shows the schema of ${name}`, name),
 };
 

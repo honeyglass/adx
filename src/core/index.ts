@@ -7,7 +7,7 @@
  * and step.
  * atRoot, rootOf, inFolder, kindOfIssue: an issue at a root, its root, its message with the
  * folder of the root, and the kind of an issue.
- * SchemaPlace, placed, placeOf: where a SCHEMA issue stands in the schema that failed.
+ * SchemaPlace, placed, placeOf: where an INVALID_INPUT issue stands in the schema that failed.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * layersOf, baseOf, schemasAlong, failuresOf, unknownKeysIn, keysOf: a Zod schema's layers and
  * parts, the failures of a parse, the keys an object would drop, and those it names; the kinds
@@ -21,7 +21,7 @@
  * Command, ListCommand, AnyList, builtFor, realRun, Obj, Empty, In, Given, Use, UseGiven,
  * InvokeOptions: a command as a value, as every feature names it, and what it takes.
  * Code, code, factsOf: a code a tool declares and raises, and its name, kind and hint.
- * unknownCommand, unknownOption, schemaFailed, declaration, ...: codes adx raises itself, and
+ * unknownCommand, unknownOption, invalidInput, declaration, ...: codes adx raises itself, and
  * ADX_CODES, all of them.
  * Refused, refusedWith, NOTHING_CHANGED, UNKNOWN_STATE: the refusal of adx, and what it left.
  * withLook, lookOf: the look of `apply`, kept beside a refusal out of it.
@@ -77,6 +77,7 @@ export {
   envMissing,
   fileNotFound,
   inputTooLarge,
+  invalidInput,
   invalidJson,
   missingInput,
   missingValue,
@@ -92,7 +93,6 @@ export {
   remoteRefused,
   repeatedOption,
   rootNotFound,
-  schemaFailed,
   storedInvalid,
   systemRefused,
   unexpectedArgument,

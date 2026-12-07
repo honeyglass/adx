@@ -11,7 +11,7 @@ const CHECK = join(PROTO, 'examples', 'check.ts');
 
 const hello = (home: string, ...argv: string[]) => program(CHECK, argv, { home });
 
-test('names the shape to write, and refuses a part that fails it', async t => {
+test('names the schema to write, and refuses a part that fails it', async t => {
   const home = await scratch(t);
   const added = await hello(home, 'friends', 'add', '--name', 'ada', '--kind', 'colleague');
   assert.deepEqual(
@@ -24,11 +24,11 @@ test('names the shape to write, and refuses a part that fails it', async t => {
   assert.equal(refused.exit, 1);
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.command],
-    ['SCHEMA', 'about.team', 'hello schema colleague'],
+    ['INVALID_INPUT', 'about.team', 'hello schema colleague'],
   );
 });
 
-test('checks a card against the shape of its kind, and names the listed card', async t => {
+test('checks a card against the schema of its kind, and names the listed card', async t => {
   const home = await scratch(t);
   await hello(home, 'friends', 'add', '--name', 'ada', '--kind', 'colleague');
   const card = JSON.stringify({ card: { text: 'x'.repeat(90) } });
@@ -37,7 +37,7 @@ test('checks a card against the shape of its kind, and names the listed card', a
   assert.equal(refused.exit, 1);
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.command],
-    ['SCHEMA', 'card.text', 'hello schema card'],
+    ['INVALID_INPUT', 'card.text', 'hello schema card'],
   );
 });
 

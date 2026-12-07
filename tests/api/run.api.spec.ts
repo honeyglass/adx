@@ -175,7 +175,7 @@ test('an input that fails the schema is refused before the handler runs', async 
   assert.equal(exit, 1);
   assert.deepEqual(
     answer.issues?.map(i => [i.code, i.path]),
-    [['SCHEMA', 'name']],
+    [['INVALID_INPUT', 'name']],
   );
 });
 

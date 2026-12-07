@@ -24,9 +24,9 @@ effect({
 });
 // @ts-expect-error a path names its field at least
 check(Colleague, {}, []);
-// @ts-expect-error as takes the shape itself, not its name
+// @ts-expect-error as takes the schema itself, not its name
 check(Colleague, {}, ['about'], { as: 'colleague' });
-// @ts-expect-error a step to schema names the shape or the command to show
+// @ts-expect-error a step to schema names the registered schema or the command to show
 schema.step();
 // @ts-expect-error show has no field kinds
 hint(wrongKind, () => show.step().carry('kinds'));

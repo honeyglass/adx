@@ -15,10 +15,10 @@ import { trySync$ } from '@honeyglass/utils/ts';
 import {
   codePointsIn,
   inputTooLarge,
+  invalidInput,
   invalidJson,
   missingInput,
   repeatedOption,
-  schemaFailed,
   STDIN_LIMIT,
 } from '../core/index.ts';
 import type { Issue, Stdin } from '../core/index.ts';
@@ -69,7 +69,7 @@ function withJson(given: Record<string, unknown>, text: string, source: string) 
   if (isRecord(json) === false)
     return refused(invalidJson.at('json', `${source} holds no JSON object`));
   const protos = protoPaths(json, []).map(([field, ...below]) =>
-    schemaFailed.at([field, ...below], `the input has no field ${PROTO}`),
+    invalidInput.at([field, ...below], `the input has no field ${PROTO}`),
   );
   const twice = Object.keys(json).filter(key => Object.hasOwn(given, key));
   const issues = twice.map(key => repeatedOption.at(key, `${key} came as an option and in --json`));

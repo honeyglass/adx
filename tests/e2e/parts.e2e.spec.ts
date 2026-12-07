@@ -19,19 +19,21 @@ test('points at the second place a name stands', async t => {
   assert.deepEqual([issue?.code, issue?.path], ['NAME_TWICE', 'people.2.name']);
 });
 
-test('lists its shapes, shows one, and refuses a part that fails it', async t => {
+test('lists its schemas, shows one, and refuses a part that fails it', async t => {
   const home = await scratch(t);
-  const Shapes = z.object({ shapes: z.array(z.string()) });
-  assert.deepEqual(answerIn((await hello(home, 'schema')).out, Shapes).result?.shapes, ['person']);
-  const Shape = z.object({ shape: z.object({ required: z.array(z.string()) }) });
-  const person = answerIn((await hello(home, 'schema', 'person')).out, Shape);
-  assert.deepEqual(person.result?.shape.required, ['name']);
+  const Schemas = z.object({ schemas: z.array(z.string()) });
+  assert.deepEqual(answerIn((await hello(home, 'schema')).out, Schemas).result?.schemas, [
+    'person',
+  ]);
+  const Schema = z.object({ schema: z.object({ required: z.array(z.string()) }) });
+  const person = answerIn((await hello(home, 'schema', 'person')).out, Schema);
+  assert.deepEqual(person.result?.schema.required, ['name']);
   const people = '{"people":[{"name":"Ada","lang":"xx"}]}';
   const refused = await hello(home, 'greet-all', '--json', people);
   const issue = answerIn(refused.out, z.unknown()).issues?.[0];
   assert.equal(refused.exit, 1);
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.command],
-    ['SCHEMA', 'people.0.lang', 'hello schema person'],
+    ['INVALID_INPUT', 'people.0.lang', 'hello schema person'],
   );
 });

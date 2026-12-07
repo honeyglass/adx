@@ -167,7 +167,7 @@ async function unknowns(probing, known) {
         const input = { ...command.example, [PROBE]: 1 };
         const called = await probing.ask(inputCall(command, input));
         const issues = answerIn(called.out).answer?.issues ?? [];
-        if (issues.some(issue => issue.code === 'SCHEMA' && issue.path === PROBE) === false)
+        if (issues.some(issue => issue.code === 'INVALID_INPUT' && issue.path === PROBE) === false)
             findings.push(`${probing.line(called)} took the field ${PROBE}`);
     }
     for (const words of known.groups) {

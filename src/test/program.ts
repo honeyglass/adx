@@ -27,10 +27,10 @@ import { $try } from '@honeyglass/utils/ts';
 import {
   FAKE_ORIGINS,
   FAKES_ONLY,
+  invalidInput,
   nameIssue,
   NOTHING_CHANGED,
   refusedWith,
-  schemaFailed,
   urlNotAllowed,
 } from '../core/index.ts';
 import type { Incoming, Issue, RemoteFake } from '../core/index.ts';
@@ -56,8 +56,8 @@ type Placed = { root: string; variable?: string | undefined; place?: string | un
  * @param words - the command line that starts the tool
  * @param samples - the variables, the seed and the fakes of every call
  * @throws a refusal URL_NOT_ALLOWED for a fake whose remote has a fixed address or is public,
- * SCHEMA at `env` for a variable of the samples the kit sets itself, and SCHEMA at `seed` for a
- * seed of a root the program does not have
+ * INVALID_INPUT at `env` for a variable of the samples the kit sets itself, and INVALID_INPUT at
+ * `seed` for a seed of a root the program does not have
  */
 export async function programCaller(
   t: Cleanup,
@@ -140,7 +140,7 @@ function variableOf(made: RemoteFake) {
  *
  * @param seed - the folder of each root, by the name of the root
  * @param roots - the roots `schema` names, with their variable and place
- * @returns one SCHEMA issue at `seed` per seed of a root the kit does not fill
+ * @returns one INVALID_INPUT issue at `seed` per seed of a root the kit does not fill
  */
 function fixedSeedIssues(
   seed: { readonly [root: string]: string | undefined },
@@ -153,7 +153,7 @@ function fixedSeedIssues(
     })
     .map(({ root }): Issue => {
       const message = `the root ${root} lies in a folder of the tool, which the kit does not fill: seed that folder yourself`;
-      return schemaFailed.at(['seed', root], message);
+      return invalidInput.at(['seed', root], message);
     });
 }
 
@@ -163,7 +163,7 @@ const KIT_VARIABLES = ['PATH', 'HOME', 'TMPDIR', FAKES_ONLY, FAKE_ORIGINS];
 /**
  * @param env - the variables of the samples
  * @param more - the variables the kit sets for this tool, such as those of its roots
- * @returns one SCHEMA issue at `env` per variable the kit sets itself
+ * @returns one INVALID_INPUT issue at `env` per variable the kit sets itself
  */
 export function kitVariableIssues(
   env: Readonly<Record<string, string>>,
@@ -173,7 +173,7 @@ export function kitVariableIssues(
   return Object.keys(env)
     .filter(variable => taken.has(variable))
     .map((variable): Issue =>
-      schemaFailed.at('env', `${variable} is a variable the test kit sets itself`),
+      invalidInput.at('env', `${variable} is a variable the test kit sets itself`),
     );
 }
 

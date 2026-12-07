@@ -5,7 +5,7 @@ function schemaStep(description, name) {
     return step;
 }
 export const schema = {
-    /** @param name - a shape of the tool's `shapes`, or a command by its words, such as `profile set` */
+    /** @param name - a schema of `schemas`, or a command by its words, such as `profile set` */
     step: (name) => schemaStep(`shows the schema of ${name}`, name),
 };
 export const everySchema = schemaStep('shows every command and its input', '');

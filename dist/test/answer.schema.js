@@ -40,7 +40,7 @@ export const Answer = z.object({
 export const Started = z.object({ name: z.string(), skill: z.string().nullable().optional() });
 export const Overview = z.object({
     commands: z.array(z.object({ command: z.string() })),
-    shapes: z.array(z.string()),
+    schemas: z.array(z.string()),
     roots: z.array(z.object({ root: z.string(), variable: z.string().optional(), place: z.string().optional() })),
     remotes: z.array(z.string()).default([]),
     programs: z.array(z.object({ program: z.string() })).default([]),
@@ -72,8 +72,8 @@ export function answerIn(out) {
     return { answer: answer?.success === true ? answer.data : undefined, beside };
 }
 /** @returns the result parsed by the schema, or undefined for one of another shape */
-export const resultOf = (answer, shape) => {
-    const parsed = shape.safeParse(answer?.result);
+export const resultOf = (answer, schema) => {
+    const parsed = schema.safeParse(answer?.result);
     return parsed.success ? parsed.data : undefined;
 };
 const Fingerprints = z.record(z.string(), z.record(z.string(), z.string()));

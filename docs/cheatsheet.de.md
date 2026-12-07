@@ -66,7 +66,7 @@ adx braucht Node 24.2 oder neuer.
 - `programs`: die Programme, die das Tool ausführt. adx führt kein anderes aus, und `schema` listet jedes mit seinen Pfaden und Grenzen.
 - `stored`: jede Datenart, die das Tool speichert, mit ihrer Formatnummer.
 - `global`: die Eingabe, die jeder Befehl teilt, deklariert mit `global({...})` (siehe unten).
-- `shapes`: Schemas, die ein Aufrufer schreibt und die kein Befehl als Ganzes nimmt, jedes unter einem Namen (siehe Ablehnungen).
+- `schemas`: Schemas, die ein Aufrufer schreibt und die kein Befehl als Ganzes nimmt, jedes unter einem Namen (siehe Ablehnungen).
 - `start`: die ersten Schritte der Startantwort, als Funktion.
 - `next`: Schritte nach einem Befehl, die in einen anderen Ordner führen, mit `after` (siehe Schritte).
 - `hints`: der Befehl, der bei einem Code hilft und in einem anderen Ordner liegt, mit `hint` (siehe Schritte).
@@ -223,8 +223,8 @@ Jedes `id()`-Feld braucht eine Quelle. Sonst startet das Tool nicht.
 - `.issue('message')`: ein Problem, das kein Feld betrifft. Es hat keinen `path`.
 - `atField(issue, ['profile', 'blocks', id])`: das Problem einer reinen Funktion, gesetzt, sobald das Feld bekannt ist; sein alter Pfad wird ersetzt. `issueAnswer(issue)`: das Problem so, wie die Antwort es schreibt.
 - `.command(step)`: hängt einen Befehl an, der weiterhilft.
-- `shapes: { person: Person }` im Tool: `schema` listet das Shape, `schema person` gibt es aus, und ein `SCHEMA`-Problem darin nennt diesen Aufruf.
-- `check(shape, value, path)`: prüft einen Teil im Handler, etwa einen, dessen Form gespeicherte Daten bestimmen. Es antwortet `{ data, issues }`. Die Probleme haben den Code `SCHEMA` und stehen am Pfad, einer Liste wie bei `.at`. Bei einem Shape aus `shapes` ist ihr Befehl `schema <name>`. Ein viertes Argument `{ as: Item }` nennt ein Shape aus `shapes`, dessen Befehl die Probleme statt des geprüften zeigen.
+- `schemas: { person: Person }` im Tool: `schema` listet das Schema, `schema person` gibt es aus, und ein `INVALID_INPUT`-Problem darin nennt diesen Aufruf.
+- `check(schema, value, path)`: prüft einen Teil im Handler, etwa einen, dessen Schema gespeicherte Daten bestimmen. Es antwortet `{ data, issues }`. Die Probleme haben den Code `INVALID_INPUT` und stehen am Pfad, einer Liste wie bei `.at`. Bei einem Schema aus `schemas` ist ihr Befehl `schema <name>`. Ein viertes Argument `{ as: Item }` nennt ein Schema aus `schemas`, dessen Befehl die Probleme statt des geprüften zeigen.
 - `refuse(...)` aus `ctx`: lehnt ab. Der Handler gibt das Ergebnis zurück.
 - `failed(state, error)`: wird in `apply` geworfen, mit einem Satz zum Zustand.
 
@@ -250,7 +250,7 @@ check: ({ people }) =>
 ```
 
 ```ts
-shapes: { person: Person },
+schemas: { person: Person },
 ```
 
 ```ts
@@ -272,7 +272,7 @@ Schichten: Argumente, Schema, jeder Wert gegen seine Liste, `check`, Handler.
 - `tell('upload the file')`: ein Schritt für die Person, ohne Befehl.
 - `{ description, command }`: ein Schritt von Hand; sein Befehl muss ein schlichter Aufruf des Tools sein, sonst ein `DECLARATION`-Fehler.
 - Ein Wert mit einem Zeichen, das sich nicht zeigt, etwa einem Zeilenumbruch oder U+202E, steht in einem Befehl als seine Bytes in `$'...'`, auch der Datenordner. Ein Buchstabe, ein kombinierendes Zeichen, eine Zahl, ein Satzzeichen, ein Symbol und das einfache Leerzeichen zeigen sich als sie selbst, sodass `'Jürgen.png'` (u und U+0308, wie macOS es schreibt) sein zerlegtes ü behält.
-- `schema.step('person')`: ein Schritt zu adx' eigenem Befehl `schema`, für ein Shape oder einen Befehl. Ein Name, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler: beim Start in einem `hint`, sonst wenn ein Aufruf den Schritt schreibt.
+- `schema.step('person')`: ein Schritt zu adx' eigenem Befehl `schema`, für ein angemeldetes Schema oder einen Befehl. Ein Name, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler: beim Start in einem `hint`, sonst wenn ein Aufruf den Schritt schreibt.
 - Folgt nichts, gibt `next` keinen Schritt zurück.
 - `after(command, fn)` in `next` des Tools: Schritte nach einem Befehl, die zu einem Befehl eines anderen Ordners führen. `fn` bekommt, was `next` bekommt. Eine Liste von Befehlen statt eines Befehls gibt jedem dieselben Schritte, und `fn` muss zu jedem von ihnen passen.
 - `hint(code, fn)` in `hints` des Tools: der Befehl für jedes Problem eines Codes, wenn er in einem anderen Ordner liegt. `fn` bekommt nichts und antwortet mit einem Schritt zu einem Befehl. Ein `.command(step)` am Problem gewinnt.
@@ -647,7 +647,7 @@ Exit-Codes und Arten:
 adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 
 1. Rohes JSON als Eingabe: `--json` füllt dasselbe Schema wie die Optionen, auch zusammen mit ihnen.
-2. Schema zur Laufzeit: `tool schema` gibt das Schema aus, mit dem adx prüft, dazu Arten, Codes (die von adx und die des Tools), Roots, Remotes, Programme, Shapes und Formatnummern.
+2. Schema zur Laufzeit: `tool schema` gibt das Schema aus, mit dem adx prüft, dazu Arten, Codes (die von adx und die des Tools), Roots, Remotes, Programme, angemeldete Schemas und Formatnummern.
 3. JSON in der Pipe: nur adx schreibt auf stdout.
 4. Harte Eingaben: `id()`, `dir`, `inFile`, `outFile`, jeder Pfad bleibt in seinem Root.
 5. Probeläufe: `--dry-run` führt nur `plan` aus. `act.send` gibt es nur in `apply`. Der echte Lauf antwortet mit dem Plan und dem, was `apply` hinzufügt. Ersetzen braucht `--replace`, oder `replace: 'always'` an einem Befehl für abgeleitete Dateien, und zeigt `changes`.

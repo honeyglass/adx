@@ -7,8 +7,8 @@
  * Nothing is checked when tool() is called: a tool is built when its file loads, and a check
  * belongs in main() or the call. tool() only gives each command the words that call it, the
  * way the tool answers a call of it, so invoke answers as the tool prints, the sources of its
- * fields, the roots of the tool, whose options every command takes, and the send of `apply`. A shape is kept as
- * given: `schema` reads it, and a SCHEMA issue finds it by its value.
+ * fields, the roots of the tool, whose options every command takes, and the send of `apply`. A schema is kept as
+ * given: `schema` reads it, and an INVALID_INPUT issue finds it by its value.
  *
  * @example export const hello = tool({ name: 'hello', version: '0.1.0', description: 'greets', commands: { greet } });
  */
@@ -31,7 +31,7 @@ export function tool(spec) {
         remotes: spec.remotes ?? [],
         programs: spec.programs ?? [],
         stored: spec.stored ?? [],
-        shapes: spec.shapes ?? {},
+        schemas: spec.schemas ?? {},
         next: spec.next ?? [],
         hints: spec.hints ?? [],
         start: spec.start,

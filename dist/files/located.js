@@ -12,7 +12,7 @@
  * @example const issues = new Located(spec, surroundings, { home: '/tmp/h' }, ['name']).issues();
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, declaration, entered, factsOf, inFolder, kindOfIssue, nameIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedWith, rootNotFound, saidAnew, rootOf, schemaFailed, systemRefused, UNKNOWN_STATE, valueOf, } from "../core/index.js";
+import { atRoot, declaration, entered, factsOf, inFolder, invalidInput, kindOfIssue, nameIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedWith, rootNotFound, saidAnew, rootOf, systemRefused, UNKNOWN_STATE, valueOf, } from "../core/index.js";
 import { followsCwd, placeOf, shippedIssue } from "./roots.js";
 /**
  * @param call - the roots of the call
@@ -73,9 +73,9 @@ export class Located {
      * of a root itself stands at the root, here as at its use.
      *
      * @returns one issue at the root per root the call moved to a folder that is not there,
-     * ROOT_NOT_FOUND, or whose folder the system refuses, SYSTEM_REFUSED; and SCHEMA at the seed of
-     * a root a test seeded and the call moved, whatever moved it, since the kit filled the folder the
-     * root has unmoved
+     * ROOT_NOT_FOUND, or whose folder the system refuses, SYSTEM_REFUSED; and INVALID_INPUT at the
+     * seed of a root a test seeded and the call moved, whatever moved it, since the kit filled the
+     * folder the root has unmoved
      */
     issues() {
         const seeded = this.#around.seeded ?? [];
@@ -154,7 +154,7 @@ export class Located {
         const said = `${named.by} names ${shown(named.folder)}`;
         // a definition, from POSIX: NUL ends every path, so the folder names none
         if (folder.includes('\0'))
-            return schemaFailed.issue(`${said}, no path`);
+            return invalidInput.issue(`${said}, no path`);
         const entry = trySync$(() => {
             const real = this.disk.real(folder);
             return real === undefined ? undefined : this.disk.entry(real);
@@ -237,7 +237,7 @@ export class Located {
         return this.disk.within(cwd, confined) ? confined : cwd;
     }
 }
-const unseededIssue = (root) => schemaFailed.at(['seed', root.name], `the root ${root.name} lies in a folder the call names, which the kit does not fill: seed that folder yourself`);
+const unseededIssue = (root) => invalidInput.at(['seed', root.name], `the root ${root.name} lies in a folder the call names, which the kit does not fill: seed that folder yourself`);
 /**
  * A system error on the way to the folder of a root, such as a folder above it without the right
  * to enter, is the person's to fix; the message names the folder the call named, or the working

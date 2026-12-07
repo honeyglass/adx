@@ -1,7 +1,7 @@
 /**
- * What adx reads of a shape: the shapes of a tool, and a schema as JSON Schema.
+ * What adx reads of a schema: the schemas of a tool, and a schema as JSON Schema.
  *
- * Shapes: the shapes a tool registers, each under the word that names it.
+ * Schemas: the schemas a tool registers, each under the word that names it.
  * jsonSchemaOf: a Zod schema as JSON Schema, as a caller writes it or as an answer holds it.
  * bareSchemaOf: the same as an answer holds it, without descriptions and other metadata, so it
  * changes only with the fields, for the fingerprint of a stored format.
@@ -13,10 +13,10 @@
  */
 import { z } from 'zod';
 
-export type Shapes = { readonly [name: string]: z.ZodType };
+export type Schemas = { readonly [name: string]: z.ZodType };
 
 /**
- * @param schema - the schema of an input, a shape or an answer
+ * @param schema - the schema of an input, one of `schemas`, or an answer
  * @param io - `input` for what a caller writes, so a field with a default is not required;
  * `output` for an answer
  * @returns the JSON Schema

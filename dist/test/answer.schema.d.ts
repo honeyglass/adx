@@ -32,7 +32,7 @@ export declare const Overview: z.ZodObject<{
     commands: z.ZodArray<z.ZodObject<{
         command: z.ZodString;
     }, z.core.$strip>>;
-    shapes: z.ZodArray<z.ZodString>;
+    schemas: z.ZodArray<z.ZodString>;
     roots: z.ZodArray<z.ZodObject<{
         root: z.ZodString;
         variable: z.ZodOptional<z.ZodString>;
@@ -89,7 +89,7 @@ export declare function answerIn(out: string): {
     beside: string;
 };
 /** @returns the result parsed by the schema, or undefined for one of another shape */
-export declare const resultOf: <S extends z.ZodType>(answer: Answer | undefined, shape: S) => z.core.output<S> | undefined;
+export declare const resultOf: <S extends z.ZodType>(answer: Answer | undefined, schema: S) => z.core.output<S> | undefined;
 /**
  * A file that holds no table of fingerprints counts as none, and the kit writes it anew.
  *

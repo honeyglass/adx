@@ -58,7 +58,7 @@ test('every kind of command takes the global fields beside its own', async () =>
 test('a global field is required unless the command makes it optional', async () => {
   assert.deepEqual(
     (await answerOf('labels')).issues?.map(i => [i.code, i.path]),
-    [['SCHEMA', 'project']],
+    [['INVALID_INPUT', 'project']],
   );
   assert.deepEqual((await answerOf('projects')).result, { items: [{ key: 'all' }] });
   assert.deepEqual((await answerOf('projects', '--project', 'web')).result, {

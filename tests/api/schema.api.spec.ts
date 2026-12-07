@@ -44,7 +44,7 @@ const greetAll = read({
     pet: z.discriminatedUnion('kind', [Cat, Dog]).optional(),
     pair: z.tuple([z.string(), Person]).optional(),
     parsed: z.preprocess(value => value, Person).optional(),
-    vip: Person.describe('a copy, which is no shape').optional(),
+    vip: Person.describe('a copy, which is not registered').optional(),
     tags: z.record(z.string(), z.string()).optional(),
     extra: z.looseObject({ id: z.string() }).optional(),
   }),
@@ -61,7 +61,7 @@ const hello = tool({
   name: 'hello',
   version: '0.1.0',
   description: 'greets people',
-  shapes: { person: Person, team: Team, profile: Profile, cat: Cat },
+  schemas: { person: Person, team: Team, profile: Profile, cat: Cat },
   stored: [Friend],
   commands: { greet, 'greet-all': greetAll, profile: { set: setProfile } },
 });
@@ -73,13 +73,13 @@ const answerOf = async (tool: typeof hello, ...argv: string[]) => {
 
 const Overview = z.object({
   commands: z.array(z.object({ command: z.string(), description: z.string(), input: z.unknown() })),
-  shapes: z.array(z.string()),
+  schemas: z.array(z.string()),
   stored: z.array(z.object({ name: z.string(), version: z.number() })),
   kinds: z.record(z.string(), z.object({ exit: z.number(), description: z.string() })),
   codes: z.array(z.object({ code: z.string(), kind: z.string(), hint: z.string() })),
 });
 
-test('schema alone names every command with its input, the shapes, the stored kinds with their format numbers, the kinds and the codes', async () => {
+test('schema alone names every command with its input, the schemas, the stored kinds with their format numbers, the kinds and the codes', async () => {
   const { exit, out } = await run(hello, ['schema']);
   const schema = answerIn(out, Overview).result;
   assert.equal(exit, 0);
@@ -101,7 +101,7 @@ test('schema alone names every command with its input, the shapes, the stored ki
     },
     required: ['name'],
   });
-  assert.deepEqual(schema?.shapes, ['person', 'team', 'profile', 'cat']);
+  assert.deepEqual(schema?.schemas, ['person', 'team', 'profile', 'cat']);
   assert.deepEqual(schema?.stored, [{ name: 'friend', version: 2 }]);
   assert.deepEqual(schema?.kinds.ask, {
     exit: 1,
@@ -123,11 +123,11 @@ test('schema alone names every command with its input, the shapes, the stored ki
   });
   const codes = schema?.codes.map(c => [c.code, c.kind]);
   assert.deepEqual(
-    ['SCHEMA', 'MISSING_INPUT', 'INPUT_TOO_LARGE', 'NEWER_VERSION', 'DECLARATION'].map(name =>
-      codes?.find(([code]) => code === name),
+    ['INVALID_INPUT', 'MISSING_INPUT', 'INPUT_TOO_LARGE', 'NEWER_VERSION', 'DECLARATION'].map(
+      name => codes?.find(([code]) => code === name),
     ),
     [
-      ['SCHEMA', 'fix'],
+      ['INVALID_INPUT', 'fix'],
       ['MISSING_INPUT', 'fix'],
       ['INPUT_TOO_LARGE', 'fix'],
       ['NEWER_VERSION', 'ask'],
@@ -251,11 +251,11 @@ test('schema of a command names the global fields it takes', async () => {
   });
 });
 
-test('schema of a shape prints it as JSON Schema; a shape wins over a group of its word', async () => {
+test('schema of a registered schema prints it as JSON Schema; it wins over a group of its word', async () => {
   const person = await answerOf(hello, 'schema', 'person');
   assert.equal(person.exit, 0);
   assert.deepEqual(person.result, {
-    shape: {
+    schema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       properties: {
@@ -271,7 +271,9 @@ test('schema of a shape prints it as JSON Schema; a shape wins over a group of i
     },
   });
   const profile = await answerOf(hello, 'schema', 'profile');
-  assert.deepEqual(Object.keys(z.record(z.string(), z.unknown()).parse(profile.result)), ['shape']);
+  assert.deepEqual(Object.keys(z.record(z.string(), z.unknown()).parse(profile.result)), [
+    'schema',
+  ]);
   const set = await answerOf(hello, 'schema', 'profile', 'set');
   assert.equal(z.object({ command: z.string() }).parse(set.result).command, 'hello profile set');
 });
@@ -295,7 +297,7 @@ test('schema refuses a name it does not know, and any option', async () => {
   );
 });
 
-test('a SCHEMA issue names the innermost shape its part lies in, else the command', async () => {
+test('an INVALID_INPUT issue names the innermost schema its part lies in, else the command', async () => {
   const cases = [
     ['{"people":[{"name":"Ada","lang":"xx"}]}', 'people.0.lang', 'hello schema person'],
     ['{"people":[],"guest":{"name":7}}', 'guest.name', 'hello schema person'],
@@ -313,7 +315,7 @@ test('a SCHEMA issue names the innermost shape its part lies in, else the comman
     const refused = await answerOf(hello, 'greet-all', '--json', json ?? '');
     assert.deepEqual(
       [json, refused.exit, refused.issues?.map(i => [i.code, i.path, i.command])],
-      [json, 1, [['SCHEMA', path, command]]],
+      [json, 1, [['INVALID_INPUT', path, command]]],
     );
   }
 });
@@ -329,17 +331,17 @@ test('an unknown key is refused at any depth, at its path; a record and a loose 
     const refused = await answerOf(hello, 'greet-all', '--json', json ?? '');
     assert.deepEqual(
       [json, refused.exit, refused.issues?.map(i => [i.code, i.path, i.command])],
-      [json, 1, [['SCHEMA', path, command]]],
+      [json, 1, [['INVALID_INPUT', path, command]]],
     );
   }
   const kept = '{"people":[],"tags":{"a":"b"},"extra":{"id":"x","more":1}}';
   assert.deepEqual((await answerOf(hello, 'greet-all', '--json', kept)).result, { greeted: 0 });
 });
 
-test('a shape that is no word, or the word of a command, is a DECLARATION error', async () => {
+test('a name of schemas that is no word, or the word of a command, is a DECLARATION error', async () => {
   const cases: Record<string, z.ZodType>[] = [{ 'my person': Person }, { greet: Person }];
-  for (const shapes of cases) {
-    const broken = tool({ ...spec(), shapes });
+  for (const schemas of cases) {
+    const broken = tool({ ...spec(), schemas });
     const answer = await answerOf(broken, 'greet', '--name', 'Ada');
     assert.deepEqual([answer.exit, answer.issues?.map(i => i.code)], [2, ['DECLARATION']]);
   }
@@ -364,7 +366,7 @@ test('a command or a group named schema at the top is a DECLARATION error, schem
   assert.equal((await answerOf(nested, 'profile', 'schema', '--name', 'Ada')).exit, 0);
 });
 
-test('a tool code at a part keeps its own command, not the schema of a shape', async () => {
+test('a tool code at a part keeps its own command, not the schema it lies in', async () => {
   const twice = code('NAME_TWICE', 'fix', 'Name each person once');
   const checked = read({
     description: 'greets several people',
@@ -372,7 +374,7 @@ test('a tool code at a part keeps its own command, not the schema of a shape', a
     check: ({ people }) => (people.length > 1 ? [twice.at(['people', 1, 'name'])] : []),
     run: () => ({}),
   });
-  const tooled = tool({ ...spec(), shapes: { person: Person }, commands: { checked } });
+  const tooled = tool({ ...spec(), schemas: { person: Person }, commands: { checked } });
   const refused = await answerOf(
     tooled,
     'checked',

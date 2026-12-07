@@ -1433,7 +1433,7 @@ const assets = root('assets', join(import.meta.dirname, '../assets'), {
 });
 ```
 
-Ein solcher Root liest nur: Ohne `readOnly: true` kompiliert er nicht, und ein Pfad, der nicht absolut ist, ist beim Start ein `DECLARATION`-Fehler. Kein Aufruf verschiebt ihn, also nimmt er keine Option, und `schema` zeigt sein `description` und keinen Ort, da sein Ordner dort liegt, wo das Tool installiert ist. Ein Ordner, den es nicht gibt, ist bei seiner ersten Nutzung `ROOT_NOT_FOUND` am Root. Seine Dateien gehören dem Tool, also ist eine Ablehnung einer Datei, die das Tool nennt, über `assets.file` oder `assets.list`, und des Ordners selbst von der Art `bug`: Die Installation ist kaputt, und kein Aufruf kann sie reparieren. Ein fehlender Ordner dort wird abgelehnt, nie eine leere Liste. Ein Pfadfeld über einem solchen Root behält seine Arten, da der Aufrufer den Pfad getippt hat. Das Testkit liest den echten Ordner; ein Seed für ihn wird mit `SCHEMA` abgelehnt, da das Testkit in keinen echten Ordner schreibt.
+Ein solcher Root liest nur: Ohne `readOnly: true` kompiliert er nicht, und ein Pfad, der nicht absolut ist, ist beim Start ein `DECLARATION`-Fehler. Kein Aufruf verschiebt ihn, also nimmt er keine Option, und `schema` zeigt sein `description` und keinen Ort, da sein Ordner dort liegt, wo das Tool installiert ist. Ein Ordner, den es nicht gibt, ist bei seiner ersten Nutzung `ROOT_NOT_FOUND` am Root. Seine Dateien gehören dem Tool, also ist eine Ablehnung einer Datei, die das Tool nennt, über `assets.file` oder `assets.list`, und des Ordners selbst von der Art `bug`: Die Installation ist kaputt, und kein Aufruf kann sie reparieren. Ein fehlender Ordner dort wird abgelehnt, nie eine leere Liste. Ein Pfadfeld über einem solchen Root behält seine Arten, da der Aufrufer den Pfad getippt hat. Das Testkit liest den echten Ordner; ein Seed für ihn wird mit `INVALID_INPUT` abgelehnt, da das Testkit in keinen echten Ordner schreibt.
 
 **Mehrere Dateien.** Jede Datei, die in einem `plan` vorgemerkt ist, wird mit den anderen geschrieben, alle oder keine. Der Befehl `add-indexed` speichert die Notiz und führt einen Index, eine eigene Datei des Tools. Kein Feld nennt den Index, darum ist sein `at` der Root, `{ at: home, as: 'index' }`: Eine Ablehnung steht an `home`, wie ein Problem an einem Root, mit dem Ordner am Ende ihrer Meldung. Die erste Notiz legt den Index an, und die späteren aktualisieren ihn, weil `update` nie eine Datei anlegt. `indexWith` ist deine eigene Funktion: Sie antwortet mit dem Indextext samt der Zeile der Notiz.
 
@@ -1605,9 +1605,9 @@ Ein Schritt von adx, den das System verweigert, etwa eine Datei von `put` auf ei
 `hello greet-all` grüßt mehrere Personen in einem Aufruf. Seine Eingabe ist eine Liste von Objekten, also kommt sie über `--json`. Zwei neue Teile:
 
 - **Ein Pfad unterhalb eines Feldes**: `.at()` nimmt statt eines Feldes eine Liste. Der erste Teil ist das Feld, und jeder weitere Teil ist ein Schlüssel oder ein Index. So nennt ein Problem genau den Teil, der falsch ist.
-- **Ein Shape**: ein Schema, das ein Aufrufer schreibt und das kein Befehl als Ganzes nimmt. Das Tool meldet es unter einem Namen an, und `schema` gibt es aus.
+- **Ein angemeldetes Schema**: ein Schema, das ein Aufrufer schreibt und das kein Befehl als Ganzes nimmt. Das Tool meldet es unter einem Namen an, und `schema` gibt es aus.
 
-Eine Person ist ein solches Shape. Der Befehl nimmt eine Liste davon:
+Eine Person ist ein solches Schema. Der Befehl nimmt eine Liste davon:
 
 ```ts
 const Person = z.object({
@@ -1633,14 +1633,14 @@ const greetAll = read({
 });
 ```
 
-Das Tool listet das Shape in `shapes`, unter dem Wort, das es benennt:
+Das Tool listet das Schema in `schemas`, unter dem Wort, das es benennt:
 
 ```ts
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
   description: 'greets people',
-  shapes: { person: Person },
+  schemas: { person: Person },
   commands: { 'greet-all': greetAll },
 });
 ```
@@ -1657,29 +1657,29 @@ $ hello greet-all --json '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada"
 - Die flache Form bleibt. `.at('people')` ist das Problem am Feld selbst.
 - Hat das Feld eine Quelle, bekommt ein Problem an einem Eintrag eines Feldes, das eine Liste hält, etwa `labels.1`, den Befehl, der die Werte listet, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen Befehl aus dieser Quelle: Die Liste hilft dort nicht. Ein `hint` für seinen Code oder ein `.command()` am Problem nennt weiter einen.
 
-**Das Shape in `schema`.** `hello schema` listet die Shapes neben den Befehlen, und `hello schema person` gibt eines als JSON Schema aus:
+**Ein angemeldetes Schema in `schema`.** `hello schema` listet die angemeldeten Schemas neben den Befehlen, und `hello schema person` gibt eines als JSON Schema aus:
 
 ```console
-$ hello schema | jq -c '.result.shapes'
+$ hello schema | jq -c '.result.schemas'
 ["person"]
-$ hello schema person | jq -c '.result.shape.required'
+$ hello schema person | jq -c '.result.schema.required'
 ["name"]
 ```
 
-**Ein Teil, der sein Schema nicht erfüllt.** adx lehnt ihn mit `SCHEMA` ab, an derselben Art von Pfad. Der Teil liegt in einem Shape, also zeigt der Befehl des Problems dieses Shape, nicht die ganze Eingabe des Befehls:
+**Ein Teil, der sein Schema nicht erfüllt.** adx lehnt ihn mit `INVALID_INPUT` ab, an derselben Art von Pfad. Der Teil liegt in einem angemeldeten Schema, also zeigt der Befehl des Problems dieses Schema, nicht die ganze Eingabe des Befehls:
 
 ```console
 $ hello greet-all --json '{"people":[{"name":"Ada","lang":"xx"}]}' | jq -c '.issues[0] | {code, path, command}'
-{"code":"SCHEMA","path":"people.0.lang","command":"hello schema person"}
+{"code":"INVALID_INPUT","path":"people.0.lang","command":"hello schema person"}
 ```
 
-- adx erkennt den Teil am Schema-Wert: Dasselbe `Person` steht in `shapes` und in der Eingabe.
-- Die ganze Eingabe eines Befehls braucht kein Shape. `hello schema greet-all` gibt sie schon aus.
-- Ein Shape ist auch der Ort für eine Datei, die jemand von Hand bearbeitet. So zeigt `schema`, was die Datei enthalten darf.
-- Ein Schlüssel von `shapes` ist ein Wort, und ein Shape und ein Befehl können kein Wort teilen. Das ist ein `DECLARATION`-Fehler beim Start.
-- Die Startantwort listet keine Shapes und hält keine Daten des Tools: Sie nennt die Befehle und die ersten Schritte. Daten kommen aus einem Befehl.
+- adx erkennt den Teil am Schema-Wert: Dasselbe `Person` steht in `schemas` und in der Eingabe.
+- Die ganze Eingabe eines Befehls braucht kein angemeldetes Schema. `hello schema greet-all` gibt sie schon aus.
+- Ein angemeldetes Schema ist auch der Ort für eine Datei, die jemand von Hand bearbeitet. So zeigt `schema`, was die Datei enthalten darf.
+- Ein Schlüssel von `schemas` ist ein Wort, und ein angemeldetes Schema und ein Befehl können kein Wort teilen. Das ist ein `DECLARATION`-Fehler beim Start.
+- Die Startantwort listet keine angemeldeten Schemas und hält keine Daten des Tools: Sie nennt die Befehle und die ersten Schritte. Daten kommen aus einem Befehl.
 
-**Ein Teil, den nur der Handler prüfen kann.** Manche Teile haben eine Form, die von gespeicherten Daten abhängt. Angenommen, ein Freund ist ein Kollege oder ein Verwandter, und was ein Aufrufer über einen Freund sagt, hängt von dieser Art ab:
+**Ein Teil, den nur der Handler prüfen kann.** Manche Teile haben ein Schema, das von gespeicherten Daten abhängt. Angenommen, ein Freund ist ein Kollege oder ein Verwandter, und was ein Aufrufer über einen Freund sagt, hängt von dieser Art ab:
 
 ```ts
 // What a caller says about a friend, by the kind of friend. No command takes one whole.
@@ -1693,7 +1693,7 @@ Das Schema der Eingabe kann die Art nicht kennen, also sagt es für `about` nur 
 ```ts
 plan: async ({ name, about }, { files, refuse }) => {
   const friend = await friendFile(name).json(LIMIT, Friend);
-  // The stored kind picks the shape, so the schema of the input cannot check this part.
+  // The stored kind picks the schema, so the schema of the input cannot check this part.
   const said = check(ABOUT[friend.kind], about, ['about']);
   if (said.issues !== null) return refuse(...said.issues);
   const described = JSON.stringify({ ...friend, about: said.data });
@@ -1703,26 +1703,26 @@ plan: async ({ name, about }, { files, refuse }) => {
 
 ```console
 $ hello friends describe --name ada --json '{"about":{"team":7}}' | jq -c '.issues[0] | {code, path, command}'
-{"code":"SCHEMA","path":"about.team","command":"hello schema colleague"}
+{"code":"INVALID_INPUT","path":"about.team","command":"hello schema colleague"}
 ```
 
-- `check(shape, value, path)` antwortet `{ data, issues }`: der geprüfte Wert mit `issues: null`, oder `data: null` mit mindestens einem Problem.
-- Jedes Problem hat den Code `SCHEMA`, wie die Probleme aus adx' eigener Prüfung. Es steht an dem Pfad, den du angibst, plus der Stelle im Teil.
+- `check(schema, value, path)` antwortet `{ data, issues }`: der geprüfte Wert mit `issues: null`, oder `data: null` mit mindestens einem Problem.
+- Jedes Problem hat den Code `INVALID_INPUT`, wie die Probleme aus adx' eigener Prüfung. Es steht an dem Pfad, den du angibst, plus der Stelle im Teil.
 - Der Pfad ist eine Liste, die mit einem Feld des Befehls beginnt, wie bei `.at()`.
-- Das Tool listet `colleague` und `relative` in `shapes`, also zeigt der Befehl des Problems das Shape. Bei einem Shape, das das Tool nicht listet, zeigt der Befehl die Eingabe des Befehls, der lief.
+- Das Tool listet `colleague` und `relative` in `schemas`, also zeigt der Befehl des Problems dieses Schema. Bei einem Schema, das das Tool nicht listet, zeigt der Befehl die Eingabe des Befehls, der lief.
 - `check` lehnt nichts ab. Der Handler gibt `refuse(...)` zurück, und ein `refuse` nimmt die Probleme mehrerer Prüfungen.
 
-Ein geprüftes Shape, das das Tool nicht listet, kann ein gelistetes nennen, mit einem vierten Argument. `friends card` prüft eine Karte gegen das Shape, das die Art des Freundes nimmt: Ein Kollege bekommt 80 Zeichen, ein Verwandter 400. Das Tool listet keine Karte pro Art, aber es listet `card`, das beide zeigt:
+Ein geprüftes Schema, das das Tool nicht listet, kann ein gelistetes nennen, mit einem vierten Argument. `friends card` prüft eine Karte gegen das Schema, das die Art des Freundes nimmt: Ein Kollege bekommt 80 Zeichen, ein Verwandter 400. Das Tool listet keine Karte pro Art, aber es listet `card`, das beide zeigt:
 
 ```ts
 const said = check(CARD[friend.kind], card, ['card'], { as: Card });
 ```
 
-- `as` nimmt ein Shape, das das Tool in `shapes` listet, den Wert selbst und nicht seinen Namen.
-- Der Befehl jedes Problems zeigt dann dieses Shape: hier `hello schema card`.
+- `as` nimmt ein Schema, das das Tool in `schemas` listet, den Wert selbst und nicht seinen Namen.
+- Der Befehl jedes Problems zeigt dann dieses Schema: hier `hello schema card`.
 - `as` ändert nur den Befehl. Der Wert wird weiter gegen das erste Argument geprüft.
 
-**Ein Schritt zu `schema`.** Ein Schritt kommt aus einem Befehl, und `schema` ist adx' eigener Befehl. `schema.step(name)` ist der Schritt dorthin. `friends add` nennt zuerst das Shape, das der nächste Aufruf nimmt, und dann diesen Aufruf:
+**Ein Schritt zu `schema`.** Ein Schritt kommt aus einem Befehl, und `schema` ist adx' eigener Befehl. `schema.step(name)` ist der Schritt dorthin. `friends add` nennt zuerst das Schema, das der nächste Aufruf nimmt, und dann diesen Aufruf:
 
 ```ts
 next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
@@ -1734,7 +1734,7 @@ hello schema colleague
 hello friends describe --name ada
 ```
 
-- Der Name ist ein Shape oder ein Befehl, so wie ein Aufrufer ihn nach `schema` schreibt.
+- Der Name ist ein angemeldetes Schema oder ein Befehl, so wie ein Aufrufer ihn nach `schema` schreibt.
 - Ein Name, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler. Den Schritt eines `hint` prüft adx beim Start. Einen Schritt, den eine Funktion während eines Aufrufs baut, in `start`, `next`, `after` oder an einem Issue, prüft adx, wenn der Aufruf den Schritt schreibt.
 
 ### Gespeicherte Daten, die ihr Format ändern
@@ -1942,7 +1942,7 @@ $ node --test
 
 **`invoke`** führt einen Befehl ohne argv und ohne stdout aus und antwortet mit demselben Objekt, das das Tool ausgibt. Es ist eine Methode des Befehls-Handles, also ist seine Eingabe typisiert: `tickets.invoke({ projekt: 'checkout-web' })` kompiliert nicht. Ein Befehl läuft als Teil seines Tools. Darum importiert die Testdatei auch das Tool. Nutze es für die Fälle, die nur du kennst, etwa einen überlasteten Server. Seine Optionen nehmen die Samples, dazu `dryRun` und `replace` für die zwei Optionen eines Effekts. Ein Befehl kennt die Roots seines Tools nicht als Typ, also kompiliert ein Name in seinem `seed`, der kein Root ist; die Antwort lehnt ihn ab.
 
-**Ein Tool mit einem Datenordner** nennt einen `seed`: einen Ordner pro Root, nach dem Namen des Roots, mit den Dateien, die das Tool dort vorfinden soll, etwa `{ home: 'tests/seed/home', files: 'tests/seed/files' }`. Das Testkit kopiert jeden in den Ordner seines Roots im Testordner jeder Prüfung; der Seed eines Roots aus einer Markierung oder `cwd` kommt in das Arbeitsverzeichnis, das das Kit anlegt. Ein Root ohne Seed beginnt leer. Ein Name, der kein Root des Tools ist, kompiliert in den Samples eines Tools nicht, außer wo [Bekannte Grenzen](#8-bekannte-grenzen) es sagt, und wird abgelehnt, bevor eine Prüfung läuft, auch für eine Befehlszeile. Ein Aufruf, der einen Root verschiebt, den das Testkit befüllt hat, über seine Variable oder seine Option, lehnt den Seed als `SCHEMA` an `seed.<root>` ab: Das Testkit füllt keinen Ordner, den der Test nennt. Dieses Tool nennt auch einen `skill`, also nennen die Samples seine `SKILL.md` als `skillFile`:
+**Ein Tool mit einem Datenordner** nennt einen `seed`: einen Ordner pro Root, nach dem Namen des Roots, mit den Dateien, die das Tool dort vorfinden soll, etwa `{ home: 'tests/seed/home', files: 'tests/seed/files' }`. Das Testkit kopiert jeden in den Ordner seines Roots im Testordner jeder Prüfung; der Seed eines Roots aus einer Markierung oder `cwd` kommt in das Arbeitsverzeichnis, das das Kit anlegt. Ein Root ohne Seed beginnt leer. Ein Name, der kein Root des Tools ist, kompiliert in den Samples eines Tools nicht, außer wo [Bekannte Grenzen](#8-bekannte-grenzen) es sagt, und wird abgelehnt, bevor eine Prüfung läuft, auch für eine Befehlszeile. Ein Aufruf, der einen Root verschiebt, den das Testkit befüllt hat, über seine Variable oder seine Option, lehnt den Seed als `INVALID_INPUT` an `seed.<root>` ab: Das Testkit füllt keinen Ordner, den der Test nennt. Dieses Tool nennt auch einen `skill`, also nennen die Samples seine `SKILL.md` als `skillFile`:
 
 ```ts
 const samples = { seed: { home: 'test/seed' }, skillFile: 'SKILL.md' }; // the seed holds the friend ada
@@ -2035,9 +2035,9 @@ Ein Fake ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfra
 
 - `tool`: Name, Version, was das Tool tut (`description`), der Name des Skills oder `null`, die Befehle und die ersten Schritte.
 - `tool <group>`: die Aktionen der Gruppe.
-- `tool schema`: jeder Befehl, die Shapes, die Optionen, die adx jeder Art von Befehl gibt, die vier Arten, jeder Code mit Art und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die Programme mit ihren Pfaden und Grenzen, die gespeicherten Datenarten mit ihrer Formatnummer, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin, einer Antwort und einer Seite, und die Zeit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
+- `tool schema`: jeder Befehl, die angemeldeten Schemas, die Optionen, die adx jeder Art von Befehl gibt, die vier Arten, jeder Code mit Art und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die Programme mit ihren Pfaden und Grenzen, die gespeicherten Datenarten mit ihrer Formatnummer, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin, einer Antwort und einer Seite, und die Zeit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
 - `tool schema <command>`: das Eingabeschema, die globalen Felder, die der Befehl nimmt, die Optionen, die er nimmt, welche Felder Listen haben, Schlüssel, Felder und Kurzform einer Liste, die Felder eines `read` mit `output`, die Seitengröße, `replace: 'always'` eines Effekts, der eine abgeleitete Datei ersetzt, das Beispiel.
-- `tool schema <shape>`: ein Shape als JSON Schema.
+- `tool schema <name>`: ein angemeldetes Schema als JSON Schema.
 - `tool <command> --help`: dieselben Tatsachen als Text für Menschen.
 - `tool --version`: die Version.
 
@@ -2140,14 +2140,14 @@ plan: async ({ name, lang }, { files }) => {
 
 `tool schema` gibt diese Liste in jedem Tool aus, jeden Code mit Art und Hinweis, und danach jeden Code, den das Tool mit `code()` anlegt, ausgelöst oder nicht.
 
-- `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `SCHEMA`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_FOLDER`, `ALREADY_EXISTS`, `PATH_REFUSED`, `URL_NOT_ALLOWED`
+- `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `INVALID_INPUT`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_FOLDER`, `ALREADY_EXISTS`, `PATH_REFUSED`, `URL_NOT_ALLOWED`
 - `ask`: `ROOT_NOT_FOUND`, `ENV_MISSING`, `SYSTEM_REFUSED`, `ACCESS_REFUSED`, `REMOTE_REFUSED`, `NEWER_VERSION`, `STORED_INVALID`
 - `retry`: `NETWORK_FAILED`, `SERVER_BUSY`
 - `bug`: `DECLARATION`, `UNKNOWN_ERROR`
 
 `adxcheck` fügt einen eigenen Code hinzu: `RULE_NOT_MET`, Art `fix`, für eine Regel, die eine Prüfung gebrochen hat.
 
-`SCHEMA` deckt jedes Problem mit der Form der Eingabe ab. Sein `path` unterscheidet sie. Ein Handler löst es mit `check` aus. `MISSING_VALUE` steht an einem Feld, dessen Option ohne Wert kam und das keine Liste zum Ausgeben hat, und an jedem Feld, das eine Liste zuerst braucht. `DECLARATION` heißt, dass der Aufbau des Tools selbst falsch ist, auf eine Weise, die der Compiler nicht sehen kann, etwa ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein `apply` ohne `look` oder ein Schritt zu einem Befehl, den kein Tool listet. adx prüft den Aufbau bei jedem Start. Du siehst es also beim ersten Lauf. Ein Schritt aus `start`, `next`, `after` oder einem Issue entsteht erst während eines Aufrufs, also prüft adx ihn, wenn dieser Aufruf ihn schreibt.
+`INVALID_INPUT` deckt jedes Problem mit der Form der Eingabe ab. Sein `path` unterscheidet sie. Ein Handler löst es mit `check` aus. `MISSING_VALUE` steht an einem Feld, dessen Option ohne Wert kam und das keine Liste zum Ausgeben hat, und an jedem Feld, das eine Liste zuerst braucht. `DECLARATION` heißt, dass der Aufbau des Tools selbst falsch ist, auf eine Weise, die der Compiler nicht sehen kann, etwa ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein `apply` ohne `look` oder ein Schritt zu einem Befehl, den kein Tool listet. adx prüft den Aufbau bei jedem Start. Du siehst es also beim ersten Lauf. Ein Schritt aus `start`, `next`, `after` oder einem Issue entsteht erst während eines Aufrufs, also prüft adx ihn, wenn dieser Aufruf ihn schreibt.
 
 **Fehler, die du nicht zugeordnet hast**
 
@@ -2226,8 +2226,8 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Ein `look` nennt einen Befehl seines eigenen Ordners.** `after` verlegt ein `next` über Ordner hinweg an das Tool, und `hint` verlegt den Befehl eines Problems dorthin. Das `look` eines Effekts steht im Handler. Unter einer Regel, nach der Features einander nicht importieren, kann es keinen Befehl eines anderen Features nennen.
 - **Der Compiler weiß nicht, was adx geprüft hat.** adx hat ein unbekanntes `lang` schon abgelehnt, aber `byCode(lang)` gibt weiter eine Sprache oder `undefined` zurück. Der Code braucht also einen Zweig allein für den Compiler.
 - **Zwei Eingabetypen sind auseinanderzuhalten.** `example: { dir: '.' }` ist ein String, während `run` ein `Dir` bekommt. Ein Feld mit Standardwert ist in `example` optional und in `run` vorhanden.
-- **Die Typen übersehen einen falschen Root in einem Seed aus einer Variablen.** `seed: { hoem: 'tests/seed' }` kompiliert nicht, und eine Variable, die keinen Root des Tools nennt, auch nicht. Eine Variable, die einen Root und einen falschen nennt, etwa `const seed = { home: 'a', hoem: 'b' }`, geht durch den Compiler; das Testkit lehnt sie beim Start des Tests ab, als `SCHEMA` an `seed.hoem`.
-- **Der Seed von `invoke` nimmt in den Typen jeden Namen.** Ein Befehl kennt die Roots seines Tools nicht als Typ, also kompiliert `add.invoke(input, { seed: { hoem: 'a' } })`; seine Antwort lehnt den Namen ab, als `SCHEMA` an `seed.hoem`.
+- **Die Typen übersehen einen falschen Root in einem Seed aus einer Variablen.** `seed: { hoem: 'tests/seed' }` kompiliert nicht, und eine Variable, die keinen Root des Tools nennt, auch nicht. Eine Variable, die einen Root und einen falschen nennt, etwa `const seed = { home: 'a', hoem: 'b' }`, geht durch den Compiler; das Testkit lehnt sie beim Start des Tests ab, als `INVALID_INPUT` an `seed.hoem`.
+- **Der Seed von `invoke` nimmt in den Typen jeden Namen.** Ein Befehl kennt die Roots seines Tools nicht als Typ, also kompiliert `add.invoke(input, { seed: { hoem: 'a' } })`; seine Antwort lehnt den Namen ab, als `INVALID_INPUT` an `seed.hoem`.
 - **Zwei Tools in einem Prozess teilen ihre Codes.** Jedes `code()` landet in einer Liste pro Prozess, und `schema` gibt sie ganz aus. Ein Test, der zwei Tools in einer Datei baut, sieht in jedem die Codes des anderen, und "Hints that run" kann einen Code des anderen Tools als nie ausgelöst nennen. Ein Codename, der mit zwei Arten oder Hinweisen angelegt ist oder wie einer von adx heißt, ist beim Start ein `DECLARATION`-Fehler, in jedem Tool des Prozesses. Ein Programm führt ein Tool aus, also ist seine Liste seine eigene.
 - **Eine Quelle mit Namen und ohne `Source` meldet einen Tippfehler in `needs` weit weg.** Eine Quelle, die in `values` steht, und eine Quelle mit Namen und dem Typ `Source<...>` melden den Tippfehler an der Quelle. Eine Quelle mit Namen und einem eigenen Parametertyp meldet ihn an der `values`-Zeile, die die Quelle benutzt, in etwa zehn Zeilen und ohne Vorschlag.
 - **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `as`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `as` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein Hinweis für einen Befehl, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `look`, ein Befehl, der in `commands` fehlt, und eine Fake-Route, die nicht zum Pfad in `api.get` passt.

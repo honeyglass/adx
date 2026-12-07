@@ -2,8 +2,9 @@
  * What adx reads of a Zod schema in more than one feature: its layers, its parts, and its failures.
  *
  * layersOf, baseOf: a schema and each schema it wraps, and the innermost one, which checks the value.
- * schemasAlong: every schema a path passes inside a schema, for the shape a SCHEMA issue lies in.
- * Failure, failuresOf: one issue of a parse as the places and messages of SCHEMA issues.
+ * schemasAlong: every schema a path passes inside a schema, for the schema an INVALID_INPUT issue
+ * lies in.
+ * Failure, failuresOf: one issue of a parse as the places and messages of INVALID_INPUT issues.
  * unknownKeysIn: each key of a value that an object of the schema does not name.
  * unknownKindsIn: each place of a schema whose kind the walks cannot look into.
  * schemasIn: every schema a schema holds, a layer and a side of a pipe too, with its place.
@@ -12,9 +13,9 @@
  * of a value that holds a line break or another control character.
  * ID, isId: the check of id(), and whether a field's schema is one, for the start checks.
  *
- * The input check of a command and check() of a handler both answer SCHEMA, so both say it alike.
- * Zod drops a key an object does not name; adx refuses it, at any depth (rule 15). An object that
- * declares its other keys, loose or with a catchall, and a record keep them. A union takes the
+ * The input check of a command and check() of a handler both answer INVALID_INPUT, so both say it
+ * alike. Zod drops a key an object does not name; adx refuses it, at any depth (rule 15). An object
+ * that declares its other keys, loose or with a catchall, and a record keep them. A union takes the
  * first option that passes the value, a discriminated union the one its key names, a lazy schema
  * the one it makes, an intersection both sides, and a preprocess the schema after it, with the
  * value it makes. A kind of schema the walk cannot look into, such as a map or a custom check,
@@ -24,7 +25,7 @@
  * `multiline()` carries the mark that lets line breaks and tabs through. This is the one file of
  * core/ that calls Zod.
  *
- * @example const failures = [...unknownKeysIn(shape, value), ...parsed.error.issues.flatMap(failuresOf)];
+ * @example const failures = [...unknownKeysIn(schema, value), ...parsed.error.issues.flatMap(failuresOf)];
  */
 import { z } from 'zod';
 type Part = string | number;

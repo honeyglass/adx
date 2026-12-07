@@ -3,7 +3,7 @@
  *
  * code, Issue, Refused, failed, status: codes, the issues they raise, and the refusals.
  * issueAnswer, atField: an issue as the answer writes it, and an issue placed at a field later.
- * check: a part of the input checked in the handler, answered as SCHEMA issues.
+ * check: a part of the input checked in the handler, answered as INVALID_INPUT issues.
  * read, list, effect: the three kinds of command, for a tool without global input.
  * global: the input every command of a tool shares, and the three kinds typed with it.
  * tell, schema: a step for the person, and a step to adx's own command schema.

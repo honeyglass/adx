@@ -20,7 +20,7 @@
  * @example const ran = await adxcheck(['report', '--', 'node', 'bin/tracker.ts'], false);
  */
 import { $try } from '@honeyglass/utils/ts';
-import { answerOfError, answerOfRefused, code, exitOf, fileNotFound, missingValue, notAFolder, NOTHING_CHANGED, refusedWith, repeatedOption, schemaFailed, unexpectedArgument, unknownCommand, unknownOption, withHint, } from "../core/index.js";
+import { answerOfError, answerOfRefused, code, exitOf, fileNotFound, invalidInput, missingValue, notAFolder, NOTHING_CHANGED, refusedWith, repeatedOption, unexpectedArgument, unknownCommand, unknownOption, withHint, } from "../core/index.js";
 import { disk } from "../node/index.js";
 import { lineOf } from "../steps/index.js";
 import { textOf } from "../tool/index.js";
@@ -95,7 +95,7 @@ function askedOf(args) {
     const issues = [...modeIssues(mode), ...read.issues];
     if (words.length === 0) {
         const message = `adxcheck ${mode ?? 'report'} needs the command line of the tool after --`;
-        issues.push(schemaFailed.at('command', message));
+        issues.push(invalidInput.at('command', message));
     }
     if (issues.length > 0 || (mode !== 'report' && mode !== 'run'))
         return { issues, form: read.form };
@@ -150,7 +150,7 @@ function optionIssues(name, value, into) {
     if (name === 'seed')
         return seedIssues(value, into.seed);
     if (name === 'output' && value !== 'text' && value !== 'json')
-        return [schemaFailed.at('output', `--output takes text or json, and ${value} is neither`)];
+        return [invalidInput.at('output', `--output takes text or json, and ${value} is neither`)];
     if (Object.hasOwn(into.once, name))
         return [repeatedOption.at(name, `--${name} came twice`)];
     into.once[name] = value;
@@ -159,7 +159,7 @@ function optionIssues(name, value, into) {
 function envIssues(value, env) {
     const [, variable, text] = ENV.exec(value) ?? [];
     if (variable === undefined || text === undefined)
-        return [schemaFailed.at('env', `--env takes NAME=value, and ${value} is none`)];
+        return [invalidInput.at('env', `--env takes NAME=value, and ${value} is none`)];
     if (env.has(variable))
         return [repeatedOption.at('env', `--env gives ${variable} twice`)];
     env.set(variable, text);
@@ -168,7 +168,7 @@ function envIssues(value, env) {
 function seedIssues(value, seed) {
     const [, root, folder] = SEED.exec(value) ?? [];
     if (root === undefined || folder === undefined)
-        return [schemaFailed.at('seed', `--seed takes ROOT=folder, and ${value} is none`)];
+        return [invalidInput.at('seed', `--seed takes ROOT=folder, and ${value} is none`)];
     if (seed.has(root))
         return [repeatedOption.at('seed', `--seed gives ${root} twice`)];
     seed.set(root, folder);

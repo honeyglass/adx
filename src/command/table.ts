@@ -2,7 +2,7 @@
  * The command table of a tool: where each command stands, and the setup the compiler cannot see.
  *
  * Table, isTable: a table of words, each a command or a nested table, a group.
- * isWord: whether a key is one word of a call, as a key of the table and of the tool's shapes.
+ * isWord: whether a key is one word of a call, as a key of the table and of the tool's schemas.
  * placeAll: gives each command the words that call it, its tool's answer, and the sources of its
  * fields, when a tool lists it.
  * declarationIssues: one DECLARATION issue per mistake in the setup of the table.

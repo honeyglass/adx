@@ -43,7 +43,7 @@ const hello = tool({
   name: 'hello',
   version: '0.1.0',
   description: 'greets people',
-  shapes: { colleague: Colleague, item: Item },
+  schemas: { colleague: Colleague, item: Item },
   commands: { friends: { describe, relate } },
 });
 
@@ -60,15 +60,15 @@ test('check answers the checked value, with its defaults, and no issues', () => 
   });
 });
 
-test('check answers one SCHEMA issue per problem, at the path plus the place inside the part', () => {
+test('check answers one INVALID_INPUT issue per problem, at the path plus the place inside the part', () => {
   const said = check(Colleague, { team: 7, since: 'x', extra: 1 }, ['people', 2, 'about']);
   assert.equal(said.data, null);
   assert.deepEqual(
     said.issues?.map(issue => [issue.code, issue.path]),
     [
-      ['SCHEMA', ['people', 2, 'about', 'team']],
-      ['SCHEMA', ['people', 2, 'about', 'since']],
-      ['SCHEMA', ['people', 2, 'about', 'extra']],
+      ['INVALID_INPUT', ['people', 2, 'about', 'team']],
+      ['INVALID_INPUT', ['people', 2, 'about', 'since']],
+      ['INVALID_INPUT', ['people', 2, 'about', 'extra']],
     ],
   );
   assert.deepEqual(
@@ -80,11 +80,11 @@ test('check answers one SCHEMA issue per problem, at the path plus the place ins
   ]);
   assert.deepEqual(
     [nested.data, nested.issues?.map(issue => [issue.code, issue.path])],
-    [null, [['SCHEMA', ['about', 'lead', 'relatoin']]]],
+    [null, [['INVALID_INPUT', ['about', 'lead', 'relatoin']]]],
   );
 });
 
-test('the issues of check name the shape the tool lists, else the command that ran', async () => {
+test('the issues of check name the schema the tool lists, else the command that ran', async () => {
   const refused = await issuesOf(
     'friends',
     'describe',
@@ -93,20 +93,20 @@ test('the issues of check name the shape the tool lists, else the command that r
   );
   assert.equal(refused.exit, 1);
   assert.deepEqual(refused.issues, [
-    ['SCHEMA', 'about.team', 'hello schema colleague'],
-    ['SCHEMA', 'kin.relation', 'hello schema friends describe'],
+    ['INVALID_INPUT', 'about.team', 'hello schema colleague'],
+    ['INVALID_INPUT', 'kin.relation', 'hello schema friends describe'],
   ]);
 });
 
 test('the issues of several checks and of a tool code stand in one answer', async () => {
   const refused = await issuesOf('friends', 'describe', '--json', '{"name":"bob","about":{}}');
   assert.deepEqual(refused.issues, [
-    ['SCHEMA', 'about.team', 'hello schema colleague'],
+    ['INVALID_INPUT', 'about.team', 'hello schema colleague'],
     ['UNKNOWN_FRIEND', 'name', undefined],
   ]);
 });
 
-test('with as, the issues name that shape, and the value is still checked against the first', async () => {
+test('with as, the issues name that schema, and the value is still checked against the first', async () => {
   const listed = await issuesOf(
     'friends',
     'relate',
@@ -116,11 +116,13 @@ test('with as, the issues name that shape, and the value is still checked agains
     '{"about":{"team":"x"}}',
   );
   assert.deepEqual(listed.issues, [
-    ['SCHEMA', 'about.team', 'hello schema item'],
-    ['SCHEMA', 'about.relation', 'hello schema item'],
+    ['INVALID_INPUT', 'about.team', 'hello schema item'],
+    ['INVALID_INPUT', 'about.relation', 'hello schema item'],
   ]);
   const unlisted = await issuesOf('friends', 'relate', '--as', 'none', '--json', '{"about":{}}');
-  assert.deepEqual(unlisted.issues, [['SCHEMA', 'about.relation', 'hello schema friends relate']]);
+  assert.deepEqual(unlisted.issues, [
+    ['INVALID_INPUT', 'about.relation', 'hello schema friends relate'],
+  ]);
 });
 
 test('check refuses an unknown key and a line break through a lazy and an intersection schema', () => {
@@ -138,8 +140,8 @@ test('check refuses an unknown key and a line break through a lazy and an inters
     [Both, { name: 'a\nb', lead: { relation: 'x' } }, [['about', 'name']]],
     [Both, { name: 'ada', lead: { relation: 'x\ny' } }, [['about', 'lead', 'relation']]],
   ];
-  for (const [shape, value, paths] of cases) {
-    const said = check(shape, value, ['about']);
+  for (const [schema, value, paths] of cases) {
+    const said = check(schema, value, ['about']);
     assert.deepEqual(
       [said.data, said.issues?.map(issue => issue.path)],
       [null, paths],

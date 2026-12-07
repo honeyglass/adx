@@ -27,9 +27,9 @@ class Kind {
         this.formats = formats;
         this.#up = up;
     }
-    from(version, shape, up) {
+    from(version, schema, up) {
         const toCurrent = (old) => this.#up(up(old));
-        return new Kind(this.name, [...this.formats, formatOf(version, shape, toCurrent)], toCurrent);
+        return new Kind(this.name, [...this.formats, formatOf(version, schema, toCurrent)], toCurrent);
     }
     // The number of the kind wins over a `version` the value carries, and stands first.
     stringify(value) {
@@ -68,20 +68,20 @@ class Kind {
         throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
     }
 }
-export function stored(name, version, shape) {
+export function stored(name, version, schema) {
     const same = (value) => value;
-    return new Kind(name, [formatOf(version, shape, same)], same);
+    return new Kind(name, [formatOf(version, schema, same)], same);
 }
 /** A kind made some other way than with stored() has no formats adx can check. */
 export const formatsOf = (kind) => kind instanceof Kind ? kind.formats : [];
 export const isFormatNumber = (version) => typeof version === 'number' && Number.isSafeInteger(version) && version >= 1;
 // The step up runs on fields that passed the schema of their format only.
-function formatOf(version, shape, toCurrent) {
+function formatOf(version, schema, toCurrent) {
     return {
         version,
-        shape,
+        schema,
         read: fields => {
-            const checked = shape.safeParse(fields);
+            const checked = schema.safeParse(fields);
             if (checked.success)
                 return { data: toCurrent(checked.data) };
             const [first] = checked.error.issues;

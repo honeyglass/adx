@@ -2,7 +2,7 @@ import type { Path } from './issue.ts';
 export declare const unknownCommand: import("./code.ts").Code;
 export declare const optionBeforeCommand: import("./code.ts").Code;
 export declare const unknownOption: import("./code.ts").Code;
-export declare const schemaFailed: import("./code.ts").Code;
+export declare const invalidInput: import("./code.ts").Code;
 export declare const unexpectedArgument: import("./code.ts").Code;
 export declare const missingValue: import("./code.ts").Code;
 export declare const unexpectedValue: import("./code.ts").Code;

@@ -214,18 +214,18 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
     [['check', '--', 'node', 'x.ts'], ['UNKNOWN_COMMAND']],
     [
       ['report', '--seed'],
-      ['MISSING_VALUE', 'SCHEMA'],
+      ['MISSING_VALUE', 'INVALID_INPUT'],
     ],
     [
       ['report', '--nope', '--env', 'NOEQUALS', '--', 'node', 'x.ts'],
-      ['UNKNOWN_OPTION', 'SCHEMA'],
+      ['UNKNOWN_OPTION', 'INVALID_INPUT'],
     ],
     [
       ['run', '--seed', 'home=tests', '--seed', 'home=proto', 'stray', '--', 'node', 'x.ts'],
       ['REPEATED_OPTION', 'UNEXPECTED_ARGUMENT'],
     ],
     // a seed names the root it fills, one per root
-    [['report', '--seed', 'tests', '--', 'node', 'x.ts'], ['SCHEMA']],
+    [['report', '--seed', 'tests', '--', 'node', 'x.ts'], ['INVALID_INPUT']],
     [
       [
         'report',
@@ -235,7 +235,7 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
         'node',
         'tests/fixtures/hello.program.ts',
       ],
-      ['SCHEMA'],
+      ['INVALID_INPUT'],
     ],
     // a root at a fixed path lies in a real folder of the tool, which the kit never writes into
     [
@@ -247,7 +247,7 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
         'node',
         'tests/fixtures/assets.program.ts',
       ],
-      ['SCHEMA'],
+      ['INVALID_INPUT'],
     ],
     [['report', '--env', 'A=1', '--env', 'A=2', '--', 'node', 'x.ts'], ['REPEATED_OPTION']],
     // __proto__ is a name like any other, kept, so a second one is refused too
@@ -257,12 +257,12 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
     ],
     [
       ['report', '--env', 'HOME=/tmp', '--env', 'ADX_FAKES_ONLY=1', '--', 'node', 'x.ts'],
-      ['SCHEMA', 'SCHEMA'],
+      ['INVALID_INPUT', 'INVALID_INPUT'],
     ],
     [['report', '--seed', 'home=no/such/seed', '--', 'node', 'x.ts'], ['FILE_NOT_FOUND']],
     [['report', '--seed', 'home=package.json', '--', 'node', 'x.ts'], ['NOT_A_FOLDER']],
     [['report', '--', 'no-such-program-of-adx'], ['FILE_NOT_FOUND']],
-    [['report', '--', 'node', '-e', 'console.log(1)'], ['SCHEMA']],
+    [['report', '--', 'node', '-e', 'console.log(1)'], ['INVALID_INPUT']],
   ] as const) {
     const { exit, out } = await adxcheck(t, ...args);
     const answer = answerIn(out, z.unknown());

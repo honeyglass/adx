@@ -1,28 +1,28 @@
 /**
- * The shape a SCHEMA issue lies in, so its command shows that shape.
+ * The schema an INVALID_INPUT issue lies in, so its command shows that schema.
  *
- * shapeNameAt: the name of the innermost shape the tool registers along the place of an issue.
+ * schemaNameAt: the name of the innermost schema the tool registers along the place of an issue.
  *
- * adx knows a shape by its value: the same value stands in `shapes` and in the schema, or in the
- * call of check(); a copy, such as one `.describe()` makes, is another value. Of two shapes on the
- * path, the inner one counts.
+ * adx knows a schema by its value: the same value stands in `schemas` and in the input schema, or
+ * in the call of check(); a copy, such as one `.describe()` makes, is another value. Of two schemas
+ * on the path, the inner one counts.
  *
- * @example const name = shapeNameAt(shell.shapes, place);
+ * @example const name = schemaNameAt(shell.schemas, place);
  */
 import { schemasAlong } from '../core/index.ts';
 import type { SchemaPlace } from '../core/index.ts';
-import type { Shapes } from './shape.ts';
+import type { Schemas } from './shape.ts';
 
 /**
- * @param shapes - the shapes of the tool
+ * @param schemas - the schemas of the tool
  * @param place - where the issue stands in the schema that failed
- * @returns the name of the innermost registered shape, or undefined when it lies in none
+ * @returns the name of the innermost registered schema, or undefined when it lies in none
  */
-export function shapeNameAt(shapes: Shapes, place: SchemaPlace) {
+export function schemaNameAt(schemas: Schemas, place: SchemaPlace) {
   const named = place.named === undefined ? [] : [place.named];
   const along = [...named, ...schemasAlong(place.root, place.value, place.below)];
   return along
     .toReversed()
-    .map(schema => Object.keys(shapes).find(name => shapes[name] === schema))
+    .map(schema => Object.keys(schemas).find(name => schemas[name] === schema))
     .find(name => name !== undefined);
 }

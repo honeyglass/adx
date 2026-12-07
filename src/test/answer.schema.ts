@@ -49,7 +49,7 @@ export const Started = z.object({ name: z.string(), skill: z.string().nullable()
 
 export const Overview = z.object({
   commands: z.array(z.object({ command: z.string() })),
-  shapes: z.array(z.string()),
+  schemas: z.array(z.string()),
   roots: z.array(
     z.object({ root: z.string(), variable: z.string().optional(), place: z.string().optional() }),
   ),
@@ -90,8 +90,8 @@ export function answerIn(out: string) {
 }
 
 /** @returns the result parsed by the schema, or undefined for one of another shape */
-export const resultOf = <S extends z.ZodType>(answer: Answer | undefined, shape: S) => {
-  const parsed = shape.safeParse(answer?.result);
+export const resultOf = <S extends z.ZodType>(answer: Answer | undefined, schema: S) => {
+  const parsed = schema.safeParse(answer?.result);
   return parsed.success ? parsed.data : undefined;
 };
 

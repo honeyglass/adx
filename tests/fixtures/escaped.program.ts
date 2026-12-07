@@ -4,7 +4,7 @@ import process from 'node:process';
 
 const overview = {
   commands: [],
-  shapes: [],
+  schemas: [],
   roots: [{ root: '../../adx-escaped', variable: 'ESCAPED_HOME' }],
 };
 

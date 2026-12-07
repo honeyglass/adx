@@ -10,7 +10,7 @@ export type Command = {
 export type Known = {
     name: string;
     commands: Command[];
-    shapes: string[];
+    schemas: string[];
     /** The remotes `schema` names, and the codes it lists beside adx's, which the tool made. */
     remotes: string[];
     codes: string[];
@@ -34,8 +34,8 @@ export declare class Probing {
     constructor(caller: Caller);
     /**
      * @returns the tool as the start answer and `schema` show it
-     * @throws a refusal SCHEMA at `command` when neither the start answer nor `schema` names the
-     * tool, since no probe can run then
+     * @throws a refusal INVALID_INPUT at `command` when neither the start answer nor `schema` names
+     * the tool, since no probe can run then
      */
     known(): Promise<Known>;
     /** @returns the call in a fresh scratch folder, after each command its answer names ran there */

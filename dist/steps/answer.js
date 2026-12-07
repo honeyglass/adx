@@ -11,7 +11,7 @@
  * shell call does not reach the next; a listed field comes after them, alone, with no value, so
  * the call lists its values, and the options of adx come last. `needs` names each required field
  * the line leaves open, and each the step names, but never a listed one. A step to `schema` names
- * a shape or a command the tool's `schema` knows; a step made in a function, such as in `next`,
+ * a schema or a command the tool's `schema` knows; a step made in a function, such as in `next`,
  * is checked here, where the answer writes it out. A command written by hand goes out only when
  * the test kit's reader reads it as one plain call of the tool, so a value pasted into it never
  * runs as a second command; one with a character that does not show goes out written again from

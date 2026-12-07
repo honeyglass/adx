@@ -70,7 +70,7 @@ test('check runs only on an input that passed the schema', async () => {
   const { out } = await run(hello, ['greet', '--times', 'x']);
   assert.deepEqual(
     answerIn(out, z.unknown()).issues?.map(i => i.code),
-    ['SCHEMA', 'SCHEMA'],
+    ['INVALID_INPUT', 'INVALID_INPUT'],
   );
   assert.deepEqual(ran, []);
 });

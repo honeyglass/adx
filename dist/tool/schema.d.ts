@@ -16,19 +16,19 @@ export declare const namesSchema: (shell: Shell, tokens: readonly Token[]) => bo
  */
 export declare function schemaAnswer(shell: Shell, tokens: readonly Token[]): Answered;
 /**
- * Where a shape and a group share a word, the word names the shape, since a group has no schema
+ * Where a schema and a group share a word, the word names the schema, since a group has no schema
  * of its own and each of its commands has more words.
  *
  * @param shell - what the call reads of the tool
- * @param name - a shape, or a command by its words, such as `profile set`
- * @returns the shape or the command, or undefined for a name `schema` does not know
+ * @param name - a schema, or a command by its words, such as `profile set`
+ * @returns the schema or the command, or undefined for a name `schema` does not know
  */
 export declare function schemaTargetOf(shell: Shell, name: string): {
-    shape: import("zod").ZodType<unknown, unknown, import("zod/v4/core").$ZodTypeInternals<unknown, unknown>>;
+    schema: import("zod").ZodType<unknown, unknown, import("zod/v4/core").$ZodTypeInternals<unknown, unknown>>;
     runner?: undefined;
 } | {
     runner: Runner;
-    shape?: undefined;
+    schema?: undefined;
 } | undefined;
 /** @returns whether `schema` of the tool shows the name, for a step to it */
 export declare const knows: (shell: Shell) => (name: string) => boolean;

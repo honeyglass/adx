@@ -91,9 +91,9 @@ export const inFolder = (issue, folder) => new Issue(issue.code, issue.path, {
     message: `${partsOf(issue).message}, in ${folder}`,
 });
 /**
- * The tool names the command of such an issue, since only it knows its shapes.
+ * The tool names the command of such an issue, since only it knows its schemas.
  *
- * @param issue - a SCHEMA issue
+ * @param issue - an INVALID_INPUT issue
  * @param place - where it stands in the schema that failed
  * @returns the issue with its place
  */
@@ -109,7 +109,7 @@ export const placed = (issue, place) => new Issue(issue.code, issue.path, { ...p
 export const raisedFrom = (issue, field) => new Issue(issue.code, issue.path, { ...partsOf(issue), raisedBy: field });
 /** @returns the field whose source raised the issue, or undefined for one no source raised */
 export const raisedBy = (issue) => partsOf(issue).raisedBy;
-/** @returns where a SCHEMA issue stands in the schema that failed, or undefined for any other */
+/** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */
 export const placeOf = (issue) => partsOf(issue).place;
 /** @returns the step the issue names, which the answer writes out, or undefined */
 export const stepOf = (issue) => partsOf(issue).step;

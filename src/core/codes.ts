@@ -8,7 +8,7 @@
  * invalidJson, missingInput, inputTooLarge: a --json that holds no JSON object, a --json - with
  * nothing piped in, and stdin past its limit.
  * notInList, notInListAt: a value outside the list of its option, and its issue at a field.
- * schemaFailed: an input that fails the schema of its command.
+ * invalidInput: an input that fails the schema of its command.
  * pathOutside, fileNotFound, notAFile, notAFolder, alreadyExists: a path out of its root, a
  * missing file, an entry of the wrong kind, and a file a write would replace without --replace.
  * pathRefused: a path the caller chose that the system refuses, for a right, a folder or a
@@ -37,7 +37,11 @@ export const optionBeforeCommand = code(
 
 export const unknownOption = code('UNKNOWN_OPTION', 'fix', 'Use an option the command lists');
 
-export const schemaFailed = code('SCHEMA', 'fix', 'Pass the input the schema of the command shows');
+export const invalidInput = code(
+  'INVALID_INPUT',
+  'fix',
+  'Pass the input the schema of the command shows',
+);
 
 export const unexpectedArgument = code(
   'UNEXPECTED_ARGUMENT',
@@ -183,7 +187,7 @@ export const ADX_CODES = [
   missingInput,
   invalidJson,
   inputTooLarge,
-  schemaFailed,
+  invalidInput,
   notInList,
   pathOutside,
   fileNotFound,

@@ -12,7 +12,7 @@
  * @example const { input, issues } = await jsonInput({ name: 'Ada' }, '{"lang":"de"}', stdin);
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { codePointsIn, inputTooLarge, invalidJson, missingInput, repeatedOption, schemaFailed, STDIN_LIMIT, } from "../core/index.js";
+import { codePointsIn, inputTooLarge, invalidInput, invalidJson, missingInput, repeatedOption, STDIN_LIMIT, } from "../core/index.js";
 /** The value of --json that reads the object from stdin. */
 const FROM_STDIN = '-';
 /**
@@ -53,7 +53,7 @@ function withJson(given, text, source) {
     const json = parsed.data;
     if (isRecord(json) === false)
         return refused(invalidJson.at('json', `${source} holds no JSON object`));
-    const protos = protoPaths(json, []).map(([field, ...below]) => schemaFailed.at([field, ...below], `the input has no field ${PROTO}`));
+    const protos = protoPaths(json, []).map(([field, ...below]) => invalidInput.at([field, ...below], `the input has no field ${PROTO}`));
     const twice = Object.keys(json).filter(key => Object.hasOwn(given, key));
     const issues = twice.map(key => repeatedOption.at(key, `${key} came as an option and in --json`));
     return { input: { ...given, ...json }, issues: [...protos, ...issues] };

@@ -4,7 +4,7 @@
  * inScratch: runs the work in a fresh home folder with the seed of each root copied into its
  * folder, in the working directory the test names or a fresh one, with the variables and the
  * fakes the test names, and the programs it lets really run.
- * seedIssues: one SCHEMA issue per root of a seed that the tool does not have.
+ * seedIssues: one INVALID_INPUT issue per root of a seed that the tool does not have.
  * Every root the test does not name lies in the scratch folder, also one at an absolute place.
  * A root without a seed starts empty.
  *
@@ -15,7 +15,7 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import type { Scene } from '../command/index.ts';
-import { kindOfIssue, NOTHING_CHANGED, Refused, schemaFailed } from '../core/index.ts';
+import { invalidInput, kindOfIssue, NOTHING_CHANGED, Refused } from '../core/index.ts';
 import type { Disk, Issue, Program, Root, Surroundings } from '../core/index.ts';
 import { seedFolders } from '../files/index.ts';
 import type { Shell } from './tool.ts';
@@ -25,8 +25,8 @@ import type { Shell } from './tool.ts';
  * @param scene - the variables, the seed, the working directory and the programs the test names
  * @param work - the call in these surroundings
  * @returns what the work answers; its error is thrown again once the folders are removed
- * @throws a refusal SCHEMA at `seed` for a seed of a root the tool does not have, before a folder
- * is made, and for one whose folder lies outside the scratch folder, before a seed is copied
+ * @throws a refusal INVALID_INPUT at `seed` for a seed of a root the tool does not have, before a
+ * folder is made, and for one whose folder lies outside the scratch folder, before a seed is copied
  */
 export async function inScratch<T>(
   shell: Shell,
@@ -81,7 +81,7 @@ export async function inScratch<T>(
  *
  * @param seed - the folder of each root, by the name of the root
  * @param roots - the names of the tool's roots
- * @returns one SCHEMA issue at `seed` per name that is no root of the tool
+ * @returns one INVALID_INPUT issue at `seed` per name that is no root of the tool
  */
 export function seedIssues(
   seed: { readonly [root: string]: string | undefined },
@@ -89,7 +89,7 @@ export function seedIssues(
 ) {
   return Object.keys(seed)
     .filter(name => roots.includes(name) === false)
-    .map((name): Issue => schemaFailed.at(['seed', name], `the tool has no root ${name}`));
+    .map((name): Issue => invalidInput.at(['seed', name], `the tool has no root ${name}`));
 }
 
 // run() throws it to the test as it is, and invoke() answers its kind, state and issues, so it
@@ -123,7 +123,7 @@ function unfilledIssues(
 }
 
 const outsideIssue = (root: Root): Issue =>
-  schemaFailed.at(
+  invalidInput.at(
     ['seed', root.name],
     `the root ${root.name} lies outside the scratch folder of the kit, which fills no other folder: seed that folder yourself`,
   );

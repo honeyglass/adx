@@ -16,8 +16,8 @@
  * all its issues, and a later layer runs only when the earlier ones passed. From the schema on, a
  * refusal is thrown, as one the handler throws, so the tool answers them alike, with the commands
  * that help. The sources come from the tool that lists the command, so a command no tool lists
- * checks no value against a list. A SCHEMA issue placed in the input gets its command from the
- * tool, which knows the shapes it may lie in.
+ * checks no value against a list. An INVALID_INPUT issue placed in the input gets its command from
+ * the tool, which knows the schemas it may lie in.
  *
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */

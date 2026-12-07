@@ -4,17 +4,17 @@
  * setupIssues: one DECLARATION issue per mistake: in the command table, per command an `after`,
  * a keyOf or a detailOf names that the tool does not list, per code that has a second hint, per
  * hint whose step names a command the tool does not list or a name `schema` does not know, for
- * a command or a group named `schema`, per shape that is no word or has the word of a command,
- * per list whose pages or one-item command do not fit, per effect with `apply` and no `look`,
- * per id() field without a source, per place where an example fails the input of its command,
- * per remote whose own address or token cannot work, per program whose declaration lacks a part
- * or has one without its form, per stored kind whose format numbers do not run from the newest
+ * a command or a group named `schema`, per name of `schemas` that is no word or has the word of a
+ * command, per list whose pages or one-item command do not fit, per effect with `apply` and no
+ * `look`, per id() field without a source, per place where an example fails the input of its
+ * command, per remote whose own address or token cannot work, per program whose declaration lacks a
+ * part or has one without its form, per stored kind whose format numbers do not run from the newest
  * down or whose format has a field `version`, for a skill whose name has not the form of one, per
  * code made in two ways, under a name of adx or without the form of a code, and per name of the
  * tool, a root, a stored kind or a variable without its form, or a root named like an option of
- * adx, per root without a `description`, per place of an input or a shape whose kind of schema the walks
- * for unknown keys and line breaks cannot look into, per path field of an input without its
- * `as`, and per root whose `readOnly` is no boolean and per file to write into a root that only
+ * adx, per root without a `description`, per place of an input or of `schemas` whose kind of schema
+ * the walks for unknown keys and line breaks cannot look into, per path field of an input without
+ * its `as`, and per root whose `readOnly` is no boolean and per file to write into a root that only
  * reads.
  *
  * The function of a hint gets nothing, so its step is checked here, before any call. Every other
@@ -50,7 +50,7 @@ export function setupIssues(shell, network) {
         ...hintIssues(shell),
         ...shell.hints.flatMap(made => hintStepIssues(shell, made)),
         ...schemaIssues(shell),
-        ...shapeIssues(shell),
+        ...schemaNameIssues(shell),
         ...listIssues(shell),
         ...lookIssues(shell),
         ...idIssues(shell),
@@ -105,7 +105,7 @@ function unnamedPathIssues(shell) {
         .filter(({ schema }) => isUnnamed(schema))
         .map(({ below }) => declaration.issue(`${shell.name} ${runner.name} has a path field at ${below.join('.') || 'its top'} without as`)));
 }
-// The input of each command and each shape is walked for unknown keys and line breaks, so a kind
+// The input of each command and each schema is walked for unknown keys and line breaks, so a kind
 // the walk cannot look into is refused here, before any value reaches it.
 function schemaKindIssues(shell) {
     const schemas = [
@@ -113,8 +113,8 @@ function schemaKindIssues(shell) {
             about: `${shell.name} ${runner.name}`,
             schema: runner.input,
         })),
-        ...Object.entries(shell.shapes).map(([name, schema]) => ({
-            about: `the shape ${name}`,
+        ...Object.entries(shell.schemas).map(([name, schema]) => ({
+            about: `the schema ${name}`,
             schema,
         })),
     ];
@@ -240,18 +240,18 @@ function schemaIssues(shell) {
     const message = `${shell.name} lists a command or a group ${SCHEMA}, and adx's own ${shell.name} ${SCHEMA} hides it: rename it`;
     return [declaration.issue(message)];
 }
-// `schema <word>` names a shape or a command; a group may share its word, and the shape wins.
-function shapeIssues(shell) {
-    return Object.keys(shell.shapes).flatMap(name => {
+// `schema <word>` names a schema or a command; a group may share its word, and the schema wins.
+function schemaNameIssues(shell) {
+    return Object.keys(shell.schemas).flatMap(name => {
         if (isWord(name) === false) {
-            const message = `the shape ${JSON.stringify(name)} is no word of letters, digits and -`;
+            const message = `the schema ${JSON.stringify(name)} is no word of letters, digits and -`;
             return [declaration.issue(message)];
         }
         const entry = Object.hasOwn(shell.commands, name) ? shell.commands[name] : undefined;
         if (entry === undefined || runnerOf(entry) === undefined)
             return [];
         return [
-            declaration.issue(`the shape ${name} has the word of the command ${shell.name} ${name}`),
+            declaration.issue(`the schema ${name} has the word of the command ${shell.name} ${name}`),
         ];
     });
 }

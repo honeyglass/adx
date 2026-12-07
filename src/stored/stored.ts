@@ -30,7 +30,7 @@ import type { Issue, Stored } from '../core/index.ts';
 /** One format: its number, its schema, and the read of its fields up to the current format. */
 type Format<T> = {
   readonly version: number;
-  readonly shape: z.ZodType;
+  readonly schema: z.ZodType;
   read(fields: unknown): { data: T } | { failure: string };
 };
 
@@ -47,9 +47,9 @@ class Kind<T, Oldest> implements Stored<T, Oldest> {
     this.#up = up;
   }
 
-  from<S extends z.ZodType>(version: number, shape: S, up: (old: z.output<S>) => Oldest) {
+  from<S extends z.ZodType>(version: number, schema: S, up: (old: z.output<S>) => Oldest) {
     const toCurrent = (old: z.output<S>) => this.#up(up(old));
-    return new Kind(this.name, [...this.formats, formatOf(version, shape, toCurrent)], toCurrent);
+    return new Kind(this.name, [...this.formats, formatOf(version, schema, toCurrent)], toCurrent);
   }
 
   // The number of the kind wins over a `version` the value carries, and stands first.
@@ -100,10 +100,10 @@ class Kind<T, Oldest> implements Stored<T, Oldest> {
 export function stored<S extends z.ZodType>(
   name: string,
   version: number,
-  shape: S,
+  schema: S,
 ): Stored<z.output<S>> {
   const same = (value: z.output<S>) => value;
-  return new Kind(name, [formatOf(version, shape, same)], same);
+  return new Kind(name, [formatOf(version, schema, same)], same);
 }
 
 /** A kind made some other way than with stored() has no formats adx can check. */
@@ -116,14 +116,14 @@ export const isFormatNumber = (version: unknown): version is number =>
 // The step up runs on fields that passed the schema of their format only.
 function formatOf<S extends z.ZodType, T>(
   version: number,
-  shape: S,
+  schema: S,
   toCurrent: (old: z.output<S>) => T,
 ): Format<T> {
   return {
     version,
-    shape,
+    schema,
     read: fields => {
-      const checked = shape.safeParse(fields);
+      const checked = schema.safeParse(fields);
       if (checked.success) return { data: toCurrent(checked.data) };
       const [first] = checked.error.issues;
       return { failure: `at ${shown(first?.path.join('.') ?? '')}: ${first?.message}` };

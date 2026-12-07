@@ -30,7 +30,7 @@ export function kindIssues(kind: Stored<unknown, never>) {
           `the stored kind ${kind.name} has the format numbers ${numbers}: each is a whole number from 1, and each .from lies below the one before`,
         ]),
     ...formats
-      .filter(format => keysOf(format.shape).includes('version'))
+      .filter(format => keysOf(format.schema).includes('version'))
       .map(
         format =>
           `format ${format.version} of the stored kind ${kind.name} has a field version, the key of the format number`,

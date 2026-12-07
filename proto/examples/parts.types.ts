@@ -28,7 +28,7 @@ tool({
   name: 'bad',
   version: '0.1.0',
   description: 'x',
-  // @ts-expect-error a shape is a schema, not a sample of the data
-  shapes: { person: { name: 'Ada' } },
+  // @ts-expect-error a value of schemas is a schema, not a sample of the data
+  schemas: { person: { name: 'Ada' } },
   commands: {},
 });

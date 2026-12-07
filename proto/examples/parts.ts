@@ -1,4 +1,4 @@
-// Guide, "Input that has parts": an issue at a part of a field, and a shape the tool lists.
+// Guide, "Input that has parts": an issue at a part of a field, and a schema the tool lists.
 import { z } from 'zod';
 import { code, read, tool } from '@honeyglass/adx';
 
@@ -31,7 +31,7 @@ export const hello = tool({
   name: 'hello',
   version: '0.1.0',
   description: 'greets people',
-  shapes: { person: Person },
+  schemas: { person: Person },
   commands: { 'greet-all': greetAll },
 });
 

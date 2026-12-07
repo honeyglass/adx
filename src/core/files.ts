@@ -24,7 +24,7 @@ export interface Stored<T, Oldest = T> {
   readonly version: number;
   from<S extends z.ZodType>(
     version: number,
-    shape: S,
+    schema: S,
     up: (old: z.output<S>) => Oldest,
   ): Stored<T, z.output<S>>;
   stringify(value: T): string;
@@ -36,8 +36,8 @@ export interface File {
   readonly exists: boolean;
   text(limit: number): Promise<string>;
   bytes(limit: number): Promise<Uint8Array>;
-  json<T>(limit: number, shape: Stored<T, any>): Promise<T>;
-  json<S extends z.ZodType>(limit: number, shape: S): Promise<z.output<S>>;
+  json<T>(limit: number, schema: Stored<T, any>): Promise<T>;
+  json<S extends z.ZodType>(limit: number, schema: S): Promise<z.output<S>>;
 }
 
 export interface Dir {

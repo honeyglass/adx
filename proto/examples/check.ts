@@ -1,5 +1,6 @@
-// Guide, "Input that has parts": a part only the handler can check, a shape it names with as, and a
-// step to schema; "Refusing bad input with a hint": a hint that carries a field of the refused call.
+// Guide, "Input that has parts": a part only the handler can check, a registered schema it names
+// with as, and a step to schema; "Refusing bad input with a hint": a hint that carries a field of
+// the refused call.
 import { z } from 'zod';
 import {
   check,
@@ -69,7 +70,7 @@ const describe = effect({
   replace: false,
   plan: async ({ name, about }, { files, refuse }) => {
     const friend = await friendFile(name).json(LIMIT, Friend);
-    // The stored kind picks the shape, so the schema of the input cannot check this part.
+    // The stored kind picks the schema, so the schema of the input cannot check this part.
     const said = check(ABOUT[friend.kind], about, ['about']);
     if (said.issues !== null) return refuse(...said.issues);
     const described = JSON.stringify({ ...friend, about: said.data });
@@ -136,7 +137,7 @@ export const hello = tool({
   version: '0.1.0',
   description: 'greets people',
   roots: [home],
-  shapes: { colleague: Colleague, relative: Relative, card: Card },
+  schemas: { colleague: Colleague, relative: Relative, card: Card },
   commands: { friends: { add, card, describe, greet, show } },
   hints: [
     // the friends of the kind the refused call named

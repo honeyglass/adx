@@ -1,20 +1,20 @@
 /**
- * adx's own command `schema`: what every command takes, the shapes, kinds, codes and limits.
+ * adx's own command `schema`: what every command takes, the schemas, kinds, codes and limits.
  *
  * namesSchema, schemaAnswer: whether a call names `schema`, and its answer.
- * schemaTargetOf, knows: the shape or the command a name after `schema` shows, and whether
+ * schemaTargetOf, knows: the schema or the command a name after `schema` shows, and whether
  * `schema` knows a name.
  *
- * `schema` alone names every command with its input, the shapes, the options adx gives each kind
+ * `schema` alone names every command with its input, the schemas, the options adx gives each kind
  * of command, the roots with what each holds, its default place, its variable and option, the remotes by name and their variables,
  * never their values, the programs with the words, the paths and the limits of each, the stored kinds with the format number each is written in, what each kind
  * asks the caller, adx's own codes followed by every other code made in the process, and the
  * limits a call meets. `schema <command>` shows the
  * input as JSON Schema with what --help shows, and of a list its item, key, outline and page
- * size; `schema <shape>` shows the shape. Each prints the JSON Schema of the same Zod schema adx
- * checks with, so the two never differ. `schema` comes before the command table, and takes no
- * option: it answers the same in every folder, so the option of a root changes nothing here and
- * is refused as such.
+ * size; `schema <name>` shows the schema of that name. Each prints the JSON Schema of the same Zod
+ * schema adx checks with, so the two never differ. `schema` comes before the command table, and
+ * takes no option: it answers the same in every folder, so the option of a root changes nothing
+ * here and is refused as such.
  *
  * @example if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
  */
@@ -177,21 +177,21 @@ export function schemaAnswer(shell: Shell, tokens: readonly Token[]): Answered {
   if (name === '') return answer(overviewOf(shell));
   const target = schemaTargetOf(shell, name);
   if (target === undefined) return refused([unknownName(name, every)]);
-  if (target.shape !== undefined) return answer({ shape: jsonSchemaOf(target.shape, 'input') });
+  if (target.schema !== undefined) return answer({ schema: jsonSchemaOf(target.schema, 'input') });
   return answer(commandSchemaOf(target.runner));
 }
 
 /**
- * Where a shape and a group share a word, the word names the shape, since a group has no schema
+ * Where a schema and a group share a word, the word names the schema, since a group has no schema
  * of its own and each of its commands has more words.
  *
  * @param shell - what the call reads of the tool
- * @param name - a shape, or a command by its words, such as `profile set`
- * @returns the shape or the command, or undefined for a name `schema` does not know
+ * @param name - a schema, or a command by its words, such as `profile set`
+ * @returns the schema or the command, or undefined for a name `schema` does not know
  */
 export function schemaTargetOf(shell: Shell, name: string) {
-  const shape = Object.hasOwn(shell.shapes, name) ? shell.shapes[name] : undefined;
-  if (shape !== undefined) return { shape };
+  const schema = Object.hasOwn(shell.schemas, name) ? shell.schemas[name] : undefined;
+  if (schema !== undefined) return { schema };
   const runner = [...runnersIn(shell.commands)].find(listed => listed.name === name);
   return runner === undefined ? undefined : { runner };
 }
@@ -225,10 +225,10 @@ function overviewOf(shell: Shell) {
   });
   const stored = shell.stored.map(({ name, version }) => ({ name, version }));
   const codes = codesOf();
-  const shapes = Object.keys(shell.shapes);
+  const schemas = Object.keys(shell.schemas);
   return {
     commands,
-    shapes,
+    schemas,
     options: SHARED_OPTIONS,
     roots,
     remotes,
@@ -279,7 +279,7 @@ function optionIssues(tokens: readonly Token[], every: Step, roots: readonly str
 
 const unknownName = (name: string, every: Step) =>
   unknownCommand
-    .issue(`${every.command} knows no ${name}: it shows a command or a shape`)
+    .issue(`${every.command} knows no ${name}: it shows a command or a schema`)
     .command(every);
 
 const rawOf = (token: Token) => (token.kind === 'option' ? token.rawName : '--');

@@ -6,8 +6,8 @@ import type { Shell } from './tool.ts';
  * @param scene - the variables, the seed, the working directory and the programs the test names
  * @param work - the call in these surroundings
  * @returns what the work answers; its error is thrown again once the folders are removed
- * @throws a refusal SCHEMA at `seed` for a seed of a root the tool does not have, before a folder
- * is made, and for one whose folder lies outside the scratch folder, before a seed is copied
+ * @throws a refusal INVALID_INPUT at `seed` for a seed of a root the tool does not have, before a
+ * folder is made, and for one whose folder lies outside the scratch folder, before a seed is copied
  */
 export declare function inScratch<T>(shell: Shell, scene: Scene & {
     cwd?: string;
@@ -19,7 +19,7 @@ export declare function inScratch<T>(shell: Shell, scene: Scene & {
  *
  * @param seed - the folder of each root, by the name of the root
  * @param roots - the names of the tool's roots
- * @returns one SCHEMA issue at `seed` per name that is no root of the tool
+ * @returns one INVALID_INPUT issue at `seed` per name that is no root of the tool
  */
 export declare function seedIssues(seed: {
     readonly [root: string]: string | undefined;

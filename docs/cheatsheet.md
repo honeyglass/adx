@@ -66,7 +66,7 @@ adx needs Node 24.2 or later.
 - `programs`: the programs the tool runs. adx runs no other, and `schema` lists each with its paths and limits.
 - `stored`: every kind of data the tool stores, with its format number.
 - `global`: the input every command shares, declared with `global({...})` (see below).
-- `shapes`: schemas a caller writes and no command takes whole, each under a name (see Refusals).
+- `schemas`: schemas a caller writes and no command takes whole, each under a name (see Refusals).
 - `start`: the first steps of the start answer, as a function.
 - `next`: steps after a command that lead into another folder, with `after` (see Steps).
 - `hints`: the command that helps with a code and lies in another folder, with `hint` (see Steps).
@@ -223,8 +223,8 @@ Every `id()` field needs a source. Otherwise the tool does not start.
 - `.issue('message')`: an issue that concerns no field. It has no `path`.
 - `atField(issue, ['profile', 'blocks', id])`: the issue of a pure function, placed once the field is known; its old path is replaced. `issueAnswer(issue)`: the issue as the answer writes it.
 - `.command(step)`: adds a command that helps.
-- `shapes: { person: Person }` in the tool: `schema` lists the shape, `schema person` prints it, and a `SCHEMA` issue inside it names that call.
-- `check(shape, value, path)`: checks a part in the handler, such as one whose shape stored data picks. It answers `{ data, issues }`. The issues have the code `SCHEMA` and stand at the path, a list as for `.at`. For a shape in `shapes`, their command is `schema <name>`. A fourth argument `{ as: Item }` names a shape of `shapes` whose command the issues show in place of the checked one.
+- `schemas: { person: Person }` in the tool: `schema` lists the schema, `schema person` prints it, and an `INVALID_INPUT` issue inside it names that call.
+- `check(schema, value, path)`: checks a part in the handler, such as one whose schema stored data picks. It answers `{ data, issues }`. The issues have the code `INVALID_INPUT` and stand at the path, a list as for `.at`. For a schema in `schemas`, their command is `schema <name>`. A fourth argument `{ as: Item }` names a schema of `schemas` whose command the issues show in place of the checked one.
 - `refuse(...)` from `ctx`: refuses. The handler returns the result.
 - `failed(state, error)`: thrown in `apply`, with a sentence on the state.
 
@@ -250,7 +250,7 @@ check: ({ people }) =>
 ```
 
 ```ts
-shapes: { person: Person },
+schemas: { person: Person },
 ```
 
 ```ts
@@ -272,7 +272,7 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 - `tell('upload the file')`: a step for the person, without a command.
 - `{ description, command }`: a step by hand; its command must be one plain call of the tool, else a `DECLARATION` error.
 - A value with a character that does not show, such as a line break or U+202E, stands in a command as its bytes in `$'...'`, the data folder too. A letter, a combining mark, a number, punctuation, a symbol and the plain space show as themselves, so `'Jürgen.png'` (u and U+0308, as macOS writes it) keeps its decomposed ü.
-- `schema.step('person')`: a step to adx's own command `schema`, for a shape or a command. A name `schema` does not know is a `DECLARATION` error: at startup in a `hint`, else when a call writes the step.
+- `schema.step('person')`: a step to adx's own command `schema`, for a registered schema or a command. A name `schema` does not know is a `DECLARATION` error: at startup in a `hint`, else when a call writes the step.
 - When nothing follows, `next` returns no step.
 - `after(command, fn)` in the `next` of the tool: steps after a command that lead to a command of another folder. `fn` gets what `next` gets. A list of commands in place of one gives each the same steps, and `fn` must fit every one of them.
 - `hint(code, fn)` in the `hints` of the tool: the command for every issue of a code, when it lies in another folder. `fn` gets nothing and answers one step to a command. A `.command(step)` at the issue wins.
@@ -647,7 +647,7 @@ Exit codes and kinds:
 adx builds in 15 rules. Rule 6 is the author's.
 
 1. Raw JSON input: `--json` fills the same schema as the options, also together with them.
-2. Schema at run time: `tool schema` prints the schema adx checks with, and the kinds, codes (adx's and the tool's), roots, remotes, programs, shapes and format numbers.
+2. Schema at run time: `tool schema` prints the schema adx checks with, and the kinds, codes (adx's and the tool's), roots, remotes, programs, registered schemas and format numbers.
 3. JSON when piped: only adx writes to stdout.
 4. Input hardening: `id()`, `dir`, `inFile`, `outFile`, every path stays in its root.
 5. Dry runs: `--dry-run` runs only `plan`. `act.send` exists only in `apply`. The real run answers the plan and what `apply` adds. Replacing needs `--replace`, or `replace: 'always'` on a command for derived files, and shows `changes`.

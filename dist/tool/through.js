@@ -8,7 +8,7 @@
  * A success gets the steps a list derives, the following page and the command for one item,
  * then the command's own `next`, then each `after` of the tool for it, in their order; a dry run
  * gets one step instead, the same call for real. An issue keeps the command it names;
- * a SCHEMA issue gets the schema of the shape it lies in, or of the command; any other gets the
+ * an INVALID_INPUT issue gets the schema it lies in, or that of the command; any other gets the
  * step of the tool's hint for its code, else, at a field with a source or one item of it, the
  * call that lists the field's values, and at the cursor of a list, the first page. Each step is
  * written out with the input of the call, each path as adx shows it, so it carries the call's
@@ -36,7 +36,7 @@ import { Located, staging, within } from "../files/index.js";
 import { firstPage, listSteps } from "../list/index.js";
 import { Runs } from "../program/index.js";
 import { Line } from "../remote/index.js";
-import { shapeNameAt } from "../shapes/index.js";
+import { schemaNameAt } from "../shapes/index.js";
 import { hintFor, schema, stepAnswer } from "../steps/index.js";
 import { sources } from "../values/index.js";
 import { detailsOf } from "./detail.js";
@@ -158,8 +158,8 @@ function stepsAfter(shell, runner, ran) {
     });
     return [...own, ...afters];
 }
-// The command an issue names wins, then the schema a SCHEMA issue lies in, then the tool's hint
-// for its code, then the first page for the cursor of a list, then the source of the field the
+// The command an issue names wins, then the schema an INVALID_INPUT issue lies in, then the tool's
+// hint for its code, then the first page for the cursor of a list, then the source of the field the
 // issue stands at. A list has no field `page`: adx gives it the option. The list of a field's
 // values helps only an issue at the field or at one item of it, never at a deeper part such as
 // cv.pages, since the list says what the field or each item may be.
@@ -178,12 +178,12 @@ function helped(shell, call, issues, context) {
         return issue.command(command === undefined ? { description } : { description, command });
     }));
 }
-// A SCHEMA issue inside a shape of the tool shows that shape, any other the command that ran.
+// An INVALID_INPUT issue inside a schema of the tool shows that schema, else the command that ran.
 function schemaStepOf(shell, runner, issue) {
     const place = placeOf(issue);
     if (place === undefined)
         return undefined;
-    const name = shapeNameAt(shell.shapes, place);
+    const name = schemaNameAt(shell.schemas, place);
     return name === undefined ? runner.schemaStep() : schema.step(name);
 }
 const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;

@@ -40,9 +40,9 @@ export function storedFindings(folder: string, kinds: readonly Stored<unknown, n
 
 const fingerprintsOf = (kind: Stored<unknown, never>) =>
   Object.fromEntries(
-    formatsOf(kind).map(({ version, shape }) => [
+    formatsOf(kind).map(({ version, schema }) => [
       `${version}`,
-      digestOf(JSON.stringify(bareSchemaOf(shape))),
+      digestOf(JSON.stringify(bareSchemaOf(schema))),
     ]),
   );
 

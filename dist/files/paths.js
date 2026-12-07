@@ -24,7 +24,7 @@
  * @example const at = openedOrThrown(found(home, 'friends/ada.json', 'The friend friends/ada.json'));
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, fileNotFound, Issue, notAFile, notAFolder, NOTHING_CHANGED, pathOutside, Refused, refusedOf, refusedWith, schemaFailed, systemRefused, } from "../core/index.js";
+import { atRoot, fileNotFound, invalidInput, Issue, notAFile, notAFolder, NOTHING_CHANGED, pathOutside, Refused, refusedOf, refusedWith, systemRefused, } from "../core/index.js";
 import { NAME_BYTES } from "./limits.js";
 import { located, running } from "./located.js";
 /**
@@ -406,7 +406,7 @@ function tooLong(name, parts) {
     const long = parts.find(part => disk.encode(part).length > NAME_BYTES);
     if (long === undefined)
         return undefined;
-    return schemaFailed.issue(`${name} holds a name of more than ${NAME_BYTES} bytes`);
+    return invalidInput.issue(`${name} holds a name of more than ${NAME_BYTES} bytes`);
 }
 const outside = (root, name) => pathOutside.issue(`${name} leads out of the root ${root.name}`);
 /**

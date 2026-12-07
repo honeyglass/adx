@@ -252,12 +252,12 @@ export const unstarted = tool({
   },
 });
 
-// A shape whose schema cannot be written as JSON: its metadata holds a bigint.
+// A registered schema that cannot be written as JSON: its metadata holds a bigint.
 export const unprintable = tool({
   name: 'hello',
   version: '0.1.0',
   description: 'x',
-  shapes: { amount: z.object({ cents: z.number() }).meta({ example: { cents: 1n } }) },
+  schemas: { amount: z.object({ cents: z.number() }).meta({ example: { cents: 1n } }) },
   commands: { greet: read({ description: 'greets', run: () => ({}) }) },
 });
 

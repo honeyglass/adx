@@ -4,8 +4,8 @@
  * inputOf: the schema of a command with the global fields it takes.
  * sharedWithGlobal: the fields of a command the global input would replace.
  * fieldsOf, FieldOf, Takes: each field, the option it becomes and what that option takes.
- * parsedBy: the input checked against the schema, or one SCHEMA issue per problem, placed in the
- * schema, and one NOT_IN_LIST issue per value an enum field does not list.
+ * parsedBy: the input checked against the schema, or one INVALID_INPUT issue per problem, placed in
+ * the schema, and one NOT_IN_LIST issue per value an enum field does not list.
  * knownOf: the fields a call gave, checked, for a source that gets the input as far as known.
  * choicesOf: the values of an enum field, which lists them as a source does.
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
@@ -21,10 +21,10 @@ import {
   baseOf,
   brokenLinesIn,
   failuresOf,
+  invalidInput,
   layersOf,
   notInListAt,
   placed,
-  schemaFailed,
   unknownKeysIn,
 } from '../core/index.ts';
 import type { Failure, Issue, Path } from '../core/index.ts';
@@ -183,8 +183,8 @@ export function choicesOf(schema: Obj, field: string): Choice[] | undefined {
 
 /**
  * A value an enum field does not list is a value outside its list, as for a source of `values`
- * (rule 13). Every other issue is SCHEMA, placed in the input, so the tool names the shape its
- * part lies in.
+ * (rule 13). Every other issue is INVALID_INPUT, placed in the input, so the tool names the schema
+ * its part lies in.
  */
 function zodIssues(schema: Obj, issue: z.core.$ZodIssue, value: unknown): Issue[] {
   const listed = listedPath(schema, issue.path);
@@ -217,8 +217,8 @@ function valueAt(value: unknown, path: Path<string>) {
 function schemaIssue(path: readonly (string | number)[], message: string): Issue {
   const [field, ...below] = path;
   return typeof field === 'string'
-    ? schemaFailed.at([field, ...below], message)
-    : schemaFailed.issue(message);
+    ? invalidInput.at([field, ...below], message)
+    : invalidInput.issue(message);
 }
 
 /**

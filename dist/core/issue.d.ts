@@ -10,12 +10,12 @@
  * atRoot, rootOf, inFolder: the issue at a root, the root it stands at, and its message ended
  * with the folder of that root.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
- * SchemaPlace, placed, placeOf: where a SCHEMA issue stands in the schema that failed.
+ * SchemaPlace, placed, placeOf: where an INVALID_INPUT issue stands in the schema that failed.
  *
  * The parts stay in a table beside the issue, not in private fields: an Issue then has only the
  * members an author reads, and no part shows in its type.
  *
- * @example const issue = new Issue('SCHEMA', ['name'], { kind: 'fix', message, hint });
+ * @example const issue = new Issue('INVALID_INPUT', ['name'], { kind: 'fix', message, hint });
  */
 import type { Answer } from './answer.ts';
 import type { Root } from './files.ts';
@@ -23,9 +23,9 @@ import type { Kind } from './kind.ts';
 import type { Step } from './step.ts';
 export type Path<P extends string> = readonly [P, ...(string | number)[]];
 /**
- * Where a SCHEMA issue stands in the schema that failed, so the tool that answers it can name the
- * shape the part lies in: `root` is that schema, `value` what it checked, which picks the option
- * of a union, `below` the path inside it, and `named` the shape check() names for the root.
+ * Where an INVALID_INPUT issue stands in the schema that failed, so the tool that answers it can
+ * name the schema the part lies in: `root` is that schema, `value` what it checked, which picks the
+ * option of a union, `below` the path inside it, and `named` the schema check() names for the root.
  */
 export type SchemaPlace = {
     root: object;
@@ -110,9 +110,9 @@ export declare const rootOf: (issue: Issue) => Root<boolean> | undefined;
  */
 export declare const inFolder: (issue: Issue, folder: string) => Issue<string>;
 /**
- * The tool names the command of such an issue, since only it knows its shapes.
+ * The tool names the command of such an issue, since only it knows its schemas.
  *
- * @param issue - a SCHEMA issue
+ * @param issue - an INVALID_INPUT issue
  * @param place - where it stands in the schema that failed
  * @returns the issue with its place
  */
@@ -128,7 +128,7 @@ export declare const placed: <P extends string>(issue: Issue<P>, place: SchemaPl
 export declare const raisedFrom: <P extends string>(issue: Issue<P>, field: string) => Issue<P>;
 /** @returns the field whose source raised the issue, or undefined for one no source raised */
 export declare const raisedBy: (issue: Issue) => string | undefined;
-/** @returns where a SCHEMA issue stands in the schema that failed, or undefined for any other */
+/** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */
 export declare const placeOf: (issue: Issue) => SchemaPlace | undefined;
 /** @returns the step the issue names, which the answer writes out, or undefined */
 export declare const stepOf: (issue: Issue) => Step | undefined;

@@ -59,7 +59,7 @@ test('a field of --json the schema does not name is refused once, never dropped'
     const answer = await answerOf(command, '--json', '{"name":"Ada","nmae":"Bob"}');
     assert.deepEqual(
       answer.issues?.map(i => [i.code, i.path, i.command]),
-      [['SCHEMA', 'nmae', `hello schema ${command}`]],
+      [['INVALID_INPUT', 'nmae', `hello schema ${command}`]],
     );
   }
 });
@@ -129,7 +129,7 @@ test('a key __proto__ is refused at any depth of the raw input, never dropped', 
     const answer = await answerOf('tagged', '--json', json ?? '');
     assert.deepEqual(
       [json, answer.exit, answer.issues?.map(i => [i.code, i.path])],
-      [json, 1, [['SCHEMA', path]]],
+      [json, 1, [['INVALID_INPUT', path]]],
     );
   }
   const piped = await run(hello, ['tagged', '--json', '-'], {
@@ -137,6 +137,6 @@ test('a key __proto__ is refused at any depth of the raw input, never dropped', 
   });
   assert.deepEqual(
     answerIn(piped.out, z.unknown()).issues?.map(i => [i.code, i.path]),
-    [['SCHEMA', 'tags.__proto__']],
+    [['INVALID_INPUT', 'tags.__proto__']],
   );
 });

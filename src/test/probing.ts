@@ -17,13 +17,13 @@
 import {
   ADX_CODES,
   factsOf,
+  invalidInput,
   kitMark,
   noFakeLead,
   noProgramLead,
   NOTHING_CHANGED,
   quoted,
   refusedWith,
-  schemaFailed,
   wordsOf,
 } from '../core/index.ts';
 import { lineOf } from '../steps/index.ts';
@@ -41,7 +41,7 @@ export type Command = {
 export type Known = {
   name: string;
   commands: Command[];
-  shapes: string[];
+  schemas: string[];
   /** The remotes `schema` names, and the codes it lists beside adx's, which the tool made. */
   remotes: string[];
   codes: string[];
@@ -65,7 +65,7 @@ const ADX_NAMES = new Set(ADX_CODES.map(made => factsOf(made).code));
  * adx's own codes in the guide's "What every tool gets". A refusal of the tool's own, such as
  * an item the fake does not know, depends on the data and does not count.
  */
-const UNFIT_INPUT = new Set(['SCHEMA', 'MISSING_VALUE', 'NOT_IN_LIST']);
+const UNFIT_INPUT = new Set(['INVALID_INPUT', 'MISSING_VALUE', 'NOT_IN_LIST']);
 
 /**
  * The codes of an issue that says adx does not know a call: the command, an option, a word, a
@@ -102,8 +102,8 @@ export class Probing {
 
   /**
    * @returns the tool as the start answer and `schema` show it
-   * @throws a refusal SCHEMA at `command` when neither the start answer nor `schema` names the
-   * tool, since no probe can run then
+   * @throws a refusal INVALID_INPUT at `command` when neither the start answer nor `schema` names
+   * the tool, since no probe can run then
    */
   async known(): Promise<Known> {
     // The name first, since every command an answer names begins with it: from the start
@@ -115,7 +115,7 @@ export class Probing {
       resultOf(answerIn(first.out).answer, Started)?.name ?? command?.command.split(' ')[0];
     if (name === undefined) {
       const message = 'neither the tool called alone nor its schema answers as a tool of adx does';
-      throw refusedWith([schemaFailed.at('command', message)], NOTHING_CHANGED);
+      throw refusedWith([invalidInput.at('command', message)], NOTHING_CHANGED);
     }
     this.#name = name;
     const start = await this.ask({ argv: [] });
@@ -139,12 +139,12 @@ export class Probing {
     this.#unfakedPrograms = (overview?.programs ?? [])
       .map(({ program }) => program)
       .filter(program => this.#caller.fakedPrograms.includes(program) === false);
-    const shapes = overview?.shapes ?? [];
-    for (const shape of shapes) shown.push(await this.ask({ argv: ['schema', shape] }));
+    const schemas = overview?.schemas ?? [];
+    for (const schema of schemas) shown.push(await this.ask({ argv: ['schema', schema] }));
     return {
       name,
       commands,
-      shapes,
+      schemas,
       remotes,
       codes: (overview?.codes ?? [])
         .map(({ code }) => code)

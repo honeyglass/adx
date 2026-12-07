@@ -304,7 +304,7 @@ test('each value of an array field is checked, enum or source, at its place in t
 
 test('values are checked after the schema and before check', async () => {
   assert.deepEqual(await issuesOf(hello, 'greet', '--lang', 'xx'), [
-    ['SCHEMA', 'name', 'hello schema greet'],
+    ['INVALID_INPUT', 'name', 'hello schema greet'],
   ]);
   assert.deepEqual(await issuesOf(hello, 'greet', '--name', '', '--lang', 'xx'), [
     ['NOT_IN_LIST', 'lang', "hello greet --name '' --lang"],
@@ -321,7 +321,7 @@ test('invoke refuses a value outside the list as the tool does', async () => {
 
 test('a listing checks the other fields of the call against their schema first', async () => {
   assert.deepEqual(await issuesOf(hello, 'greet', '--count', 'many', '--lang'), [
-    ['SCHEMA', 'count', 'hello schema greet'],
+    ['INVALID_INPUT', 'count', 'hello schema greet'],
   ]);
 });
 
@@ -355,10 +355,11 @@ test('an issue below a field with a source names no call that lists the field, a
   assert.deepEqual(await issuesOf(hello, 'sort', '--json', '{"keys":["bug","x"]}'), [
     ['NOT_IN_LIST', 'keys.1', undefined],
   ]);
-  // an enum below a field is no list of the field: the schema refuses it as SCHEMA, at its place
+  // an enum below a field is no list of the field: the schema refuses it as INVALID_INPUT, at its
+  // place
   assert.deepEqual(
     await issuesOf(hello, 'sort', '--json', '{"keys":["bug"],"pair":{"tone":"sad"}}'),
-    [['SCHEMA', 'pair.tone', 'hello schema sort']],
+    [['INVALID_INPUT', 'pair.tone', 'hello schema sort']],
   );
 });
 

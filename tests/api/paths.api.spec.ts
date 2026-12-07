@@ -782,7 +782,7 @@ test('a root at a fixed path reads its real folder, takes no option and no seed'
   // the kit writes into no real folder
   await assert.rejects(run(kit, ['tpl'], { seed: { assets: real } }), (error: unknown) => {
     const issues = (error as { issues?: { code: string; path?: string[] }[] }).issues ?? [];
-    return issues.map(i => [i.code, i.path?.join('.')]).join() === 'SCHEMA,seed.assets';
+    return issues.map(i => [i.code, i.path?.join('.')]).join() === 'INVALID_INPUT,seed.assets';
   });
   assert.deepEqual(await readdir(real), ['note.md']);
 });
@@ -1093,7 +1093,7 @@ test('a NUL in a location is DECLARATION at startup, and in a moved folder a ref
     const answer = answerIn((await run(kit, argv, { env })).out, z.unknown());
     assert.deepEqual(
       [answer.kind, answer.issues?.map(issue => [issue.code, issue.path])],
-      ['fix', [['SCHEMA', 'moved']]],
+      ['fix', [['INVALID_INPUT', 'moved']]],
       argv.join(' '),
     );
   }
@@ -1135,7 +1135,7 @@ test('the kit copies no seed through a link an earlier seed brought', async t =>
   for (const [spec, seed, at] of cases) {
     await assert.rejects(run(tool(spec), ['idle'], { seed }), (error: unknown) => {
       const issues = (error as { issues?: { code: string; path?: string[] }[] }).issues ?? [];
-      return issues.map(i => [i.code, i.path?.join('.')]).join() === `SCHEMA,${at}`;
+      return issues.map(i => [i.code, i.path?.join('.')]).join() === `INVALID_INPUT,${at}`;
     });
   }
   assert.deepEqual(await readdir(outside), []);

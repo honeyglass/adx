@@ -27,6 +27,7 @@ import { shown, trySync$ } from '@honeyglass/utils/ts';
 import {
   atRoot,
   fileNotFound,
+  invalidInput,
   Issue,
   notAFile,
   notAFolder,
@@ -35,7 +36,6 @@ import {
   Refused,
   refusedOf,
   refusedWith,
-  schemaFailed,
   systemRefused,
 } from '../core/index.ts';
 import type { Entry, Root } from '../core/index.ts';
@@ -419,7 +419,7 @@ function tooLong(name: string, parts: readonly string[]) {
   const { disk } = located();
   const long = parts.find(part => disk.encode(part).length > NAME_BYTES);
   if (long === undefined) return undefined;
-  return schemaFailed.issue(`${name} holds a name of more than ${NAME_BYTES} bytes`);
+  return invalidInput.issue(`${name} holds a name of more than ${NAME_BYTES} bytes`);
 }
 
 const outside = (root: Root, name: string) =>

@@ -1,6 +1,6 @@
 import type { After, Commands, Empty, Global, Obj, Table } from '../command/index.ts';
 import type { Program, Remote, Root, Step, Stored } from '../core/index.ts';
-import type { Shapes } from '../shapes/index.ts';
+import type { Schemas } from '../shapes/index.ts';
 import type { Hint } from '../steps/index.ts';
 /** A brand on the type level only, which no value has. */
 declare const rootsOf: unique symbol;
@@ -38,10 +38,10 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
     commands: Commands<NoInfer<G>>;
     /**
      * Schemas a caller writes and no command takes whole, each under the word that names it.
-     * `schema` lists the names, `schema <name>` prints one, and a `SCHEMA` issue inside one names
-     * that call.
+     * `schema` lists the names, `schema <name>` prints one, and an `INVALID_INPUT` issue inside one
+     * names that call.
      */
-    shapes?: Shapes;
+    schemas?: Schemas;
     /** Steps `after` a command, for the steps that cross folders. */
     next?: After<NoInfer<G>>[];
     /** The command of a `hint` for a code, for the hints that cross folders. */
@@ -60,7 +60,7 @@ export type Shell = {
     readonly remotes: readonly Remote[];
     readonly programs: readonly Program[];
     readonly stored: readonly Stored<unknown, never>[];
-    readonly shapes: Shapes;
+    readonly schemas: Schemas;
     readonly next: readonly object[];
     readonly hints: readonly Hint[];
     readonly start: (() => Maybe<readonly Step[]>) | undefined;

@@ -18,6 +18,7 @@ import {
   entered,
   factsOf,
   inFolder,
+  invalidInput,
   kindOfIssue,
   nameIssue,
   NOTHING_CHANGED,
@@ -27,7 +28,6 @@ import {
   rootNotFound,
   saidAnew,
   rootOf,
-  schemaFailed,
   systemRefused,
   UNKNOWN_STATE,
   valueOf,
@@ -114,9 +114,9 @@ export class Located {
    * of a root itself stands at the root, here as at its use.
    *
    * @returns one issue at the root per root the call moved to a folder that is not there,
-   * ROOT_NOT_FOUND, or whose folder the system refuses, SYSTEM_REFUSED; and SCHEMA at the seed of
-   * a root a test seeded and the call moved, whatever moved it, since the kit filled the folder the
-   * root has unmoved
+   * ROOT_NOT_FOUND, or whose folder the system refuses, SYSTEM_REFUSED; and INVALID_INPUT at the
+   * seed of a root a test seeded and the call moved, whatever moved it, since the kit filled the
+   * folder the root has unmoved
    */
   issues(): Issue[] {
     const seeded = this.#around.seeded ?? [];
@@ -191,7 +191,7 @@ export class Located {
     }
     const said = `${named.by} names ${shown(named.folder)}`;
     // a definition, from POSIX: NUL ends every path, so the folder names none
-    if (folder.includes('\0')) return schemaFailed.issue(`${said}, no path`);
+    if (folder.includes('\0')) return invalidInput.issue(`${said}, no path`);
     const entry = trySync$(() => {
       const real = this.disk.real(folder);
       return real === undefined ? undefined : this.disk.entry(real);
@@ -274,7 +274,7 @@ export class Located {
 }
 
 const unseededIssue = (root: Root) =>
-  schemaFailed.at(
+  invalidInput.at(
     ['seed', root.name],
     `the root ${root.name} lies in a folder the call names, which the kit does not fill: seed that folder yourself`,
   );
