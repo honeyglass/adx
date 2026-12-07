@@ -11,7 +11,7 @@ const shortName = code('SHORT_NAME', 'fix', 'Pass a name of two letters or more'
 const ran: string[] = [];
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({ name: z.string(), times: z.number().default(1) }),
   example: { name: 'Ada' },
   check: ({ name }) => [
@@ -28,7 +28,7 @@ const greet = read({
 const Language = z.object({ code: z.string(), name: z.string() });
 
 const languages = list({
-  does: 'lists the languages',
+  description: 'lists the languages',
   item: Language,
   key: 'code',
   outline: ['name'],
@@ -37,7 +37,7 @@ const languages = list({
 });
 
 const sized = list({
-  does: 'answers the size of its page',
+  description: 'answers the size of its page',
   item: Language,
   key: 'code',
   outline: ['name'],
@@ -47,7 +47,7 @@ const sized = list({
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: { greet, languages, sized },
 });
 

@@ -7,7 +7,7 @@ import { Ticket } from './ticket.schema.ts';
 const noTicket = code('TICKET_NOT_FOUND', 'fix', 'Use a key the list command answers');
 
 export const show = read({
-  does: 'shows one ticket in full',
+  description: 'shows one ticket in full',
   input: z.object({ id: id().describe('the ticket key') }),
   example: { id: 'CW-112' },
   values: { id: detailOf(tickets) },

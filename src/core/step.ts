@@ -15,7 +15,7 @@
  * @example const step = commandStep(runner, { lang: 'de' }).needs('style');
  */
 export interface Step {
-  readonly does: string;
+  readonly description: string;
   readonly command?: string;
 }
 
@@ -47,7 +47,7 @@ export type TargetField = {
 };
 
 export interface Target {
-  readonly does: string;
+  readonly description: string;
   /** The name of the tool and the words of the command, or undefined while no tool lists it. */
   readonly call: readonly string[] | undefined;
   fields(): readonly TargetField[];
@@ -67,7 +67,7 @@ export type StepOption = { option: string; value?: string };
 
 /** `options` are options of adx the call gives, such as `replace`, written after the fields. */
 export type StepParts = {
-  does: string;
+  description: string;
   target: Target;
   given: Readonly<Record<string, unknown>>;
   needed: readonly string[];
@@ -80,11 +80,11 @@ const partsByStep = new WeakMap<Step, StepParts>();
 
 /** Each method answers a new step, so a step a tool keeps, such as in a hint, never changes. */
 class Planned<I, L extends string, N extends string> implements CommandStep<I, L, N> {
-  readonly does: string;
+  readonly description: string;
   readonly #parts: StepParts;
 
   constructor(parts: StepParts) {
-    this.does = parts.does;
+    this.description = parts.description;
     this.#parts = parts;
     partsByStep.set(this, parts);
   }
@@ -106,16 +106,16 @@ class Planned<I, L extends string, N extends string> implements CommandStep<I, L
  * @param target - the command the step names
  * @param given - the fields the step gives, as a caller writes them
  * @param options - the options of adx the step gives, such as replace
- * @param does - what the step does, when it is not what the command does, as a following page
+ * @param description - what the step does, when it is not what the command does, as a following page
  * @returns the step, which needs, carries and lists nothing yet
  */
 export function commandStep<I, L extends string>(
   target: Target,
   given: Readonly<Record<string, unknown>>,
   options: readonly StepOption[] = [],
-  does = target.does,
+  description = target.description,
 ): CommandStep<I, L> {
-  const parts = { does, target, given, needed: [], carried: [], listed: undefined, options };
+  const parts = { description, target, given, needed: [], carried: [], listed: undefined, options };
   return new Planned(parts);
 }
 

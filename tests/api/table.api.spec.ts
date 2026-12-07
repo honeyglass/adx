@@ -23,15 +23,15 @@ import type { Tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
-const greet = read({ does: 'greets one person', run: () => ({ greeting: 'Hello!' }) });
-const add = effect({ does: 'remembers a friend', plan: () => ({ added: true }) });
-const count = read({ does: 'counts the friends', run: () => ({ friends: 0 }) });
-const show = read({ does: 'shows the friends', run: () => ({ friends: [] }) });
+const greet = read({ description: 'greets one person', run: () => ({ greeting: 'Hello!' }) });
+const add = effect({ description: 'remembers a friend', plan: () => ({ added: true }) });
+const count = read({ description: 'counts the friends', run: () => ({ friends: 0 }) });
+const show = read({ description: 'shows the friends', run: () => ({ friends: [] }) });
 
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: { greet, friends: { add, count, old: { show } } },
 });
 
@@ -50,9 +50,9 @@ test('a group called alone lists every command below it', async () => {
   assert.equal(exit, 0);
   assert.deepEqual(result, {
     commands: [
-      { command: 'hello friends add', does: 'remembers a friend' },
-      { command: 'hello friends count', does: 'counts the friends' },
-      { command: 'hello friends old show', does: 'shows the friends' },
+      { command: 'hello friends add', description: 'remembers a friend' },
+      { command: 'hello friends count', description: 'counts the friends' },
+      { command: 'hello friends old show', description: 'shows the friends' },
     ],
   });
   const { out } = await run(hello, ['friends'], { tty: true });
@@ -90,13 +90,13 @@ test('a word the table holds only by inheritance is no command', async () => {
 });
 
 test('a key of more than one word, or with other signs, is a DECLARATION error', async () => {
-  const one = read({ does: 'x', run: () => ({}) });
-  const two = read({ does: 'x', run: () => ({}) });
-  const three = read({ does: 'x', run: () => ({}) });
+  const one = read({ description: 'x', run: () => ({}) });
+  const two = read({ description: 'x', run: () => ({}) });
+  const three = read({ description: 'x', run: () => ({}) });
   const broken = tool({
     name: 'broken',
     version: '0.1.0',
-    does: 'x',
+    description: 'x',
     commands: { one, 'add indexed': two, notes: { 'a.b': three } },
   });
   const { exit, kind, issues } = await answerOf(broken, 'one');
@@ -115,8 +115,8 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
     tool({
       name: 'hello',
       version: '0.1.0',
-      does: 'x',
-      commands: { greet: read({ does: 'greets', run: () => ({}) }) },
+      description: 'x',
+      commands: { greet: read({ description: 'greets', run: () => ({}) }) },
       ...parts,
     });
   const at = (url: string, variable = 'HELLO_TOKEN') =>
@@ -129,13 +129,13 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
     ...['../../up', 'a b', 'json', 'dry-run', 'fields', 'page', 'version', 'help'].map(
       (name): [string, Parts] => [
         name,
-        { roots: [root(name, envDir('UP_HOME'), { does: 'holds the files of the test' })] },
+        { roots: [root(name, envDir('UP_HOME'), { description: 'holds the files of the test' })] },
       ],
     ),
-    ['cwd json', { roots: [root('json', cwd, { does: 'holds the files of the test' })] }],
+    ['cwd json', { roots: [root('json', cwd, { description: 'holds the files of the test' })] }],
     [
       'MY VAR',
-      { roots: [root('home', envDir('MY VAR'), { does: 'holds the files of the test' })] },
+      { roots: [root('home', envDir('MY VAR'), { description: 'holds the files of the test' })] },
     ],
     ['a/b', { stored: [stored('a/b', 1, z.object({ n: z.number() }))] }],
     ['A;B', { remotes: [at('https://hello.example.com', 'A;B')] }],
@@ -159,8 +159,8 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
     { name: '9-lives' },
     {
       roots: [
-        root('home', envDir('HELLO_HOME'), { does: 'holds the files of the test' }),
-        root('work-2', cwd, { does: 'holds the files of the test' }),
+        root('home', envDir('HELLO_HOME'), { description: 'holds the files of the test' }),
+        root('work-2', cwd, { description: 'holds the files of the test' }),
       ],
     },
     { stored: [stored('friend', 1, z.object({ n: z.number() }))] },
@@ -174,8 +174,8 @@ test('a version that is no token of RFC 9110 is a DECLARATION error, as user-age
     tool({
       name: 'hello',
       version,
-      does: 'x',
-      commands: { greet: read({ does: 'greets', run: () => ({}) }) },
+      description: 'x',
+      commands: { greet: read({ description: 'greets', run: () => ({}) }) },
     });
   // a space, a slash, a line feed, a sign outside ASCII and the empty text
   for (const version of ['1.0 beta', '1.0/2', '1.0\n', '1.0.0é', '']) {
@@ -194,11 +194,11 @@ test('a version that is no token of RFC 9110 is a DECLARATION error, as user-age
 });
 
 test('a command listed in two places is a DECLARATION error', async () => {
-  const once = read({ does: 'x', run: () => ({}) });
+  const once = read({ description: 'x', run: () => ({}) });
   const twice = tool({
     name: 'twice',
     version: '0.1.0',
-    does: 'x',
+    description: 'x',
     commands: { a: once, b: once },
   });
   const { exit, issues } = await answerOf(twice, 'a');
@@ -215,18 +215,18 @@ test('a field named like an option adx gives the command is a DECLARATION error'
     tool({
       name: 'clash',
       version: '0.1.0',
-      does: 'x',
+      description: 'x',
       commands: {
         // a JavaScript caller passes what the type checker refuses
         each: list({
-          does: 'x',
+          description: 'x',
           input,
           item: Item,
           key: 'code',
           outline: [],
           run: () => ({ items: [] }),
         }),
-        change: effect({ does: 'x', input, plan: () => ({}) }),
+        change: effect({ description: 'x', input, plan: () => ({}) }),
       },
     });
   const clashes = await answerOf(
@@ -246,15 +246,15 @@ test('a field named like an option adx gives the command is a DECLARATION error'
 });
 
 test('a field named like a root is a DECLARATION error, for a root from envDir or not', async () => {
-  const home = root('home', envDir('CLASH_HOME'), { does: 'holds the friends' });
-  const module = root('module', marker('go.mod'), { does: 'holds the module' });
-  const here = root('here', cwd, { does: 'holds the work' });
+  const home = root('home', envDir('CLASH_HOME'), { description: 'holds the friends' });
+  const module = root('module', marker('go.mod'), { description: 'holds the module' });
+  const here = root('here', cwd, { description: 'holds the work' });
   const takes = (field: string) =>
-    read({ does: 'x', input: z.object({ [field]: z.string() }), run: () => ({}) });
+    read({ description: 'x', input: z.object({ [field]: z.string() }), run: () => ({}) });
   const clash = tool({
     name: 'clash',
     version: '0.1.0',
-    does: 'x',
+    description: 'x',
     roots: [home, module, here],
     commands: { one: takes('home'), two: takes('module'), three: takes('here') },
   });
@@ -272,13 +272,13 @@ test('a field named like a root is a DECLARATION error, for a root from envDir o
   );
 });
 
-test('a root without does and a path field without as are a DECLARATION error, in every form of the field', async () => {
+test('a root without description and a path field without as are a DECLARATION error, in every form of the field', async () => {
   // @ts-expect-error a root says what it holds
   const bare = root('bare', envDir('BARE_HOME'));
-  const blank = root('blank', envDir('BLANK_HOME'), { does: '  ' });
-  const home = root('home', envDir('NAMED_HOME'), { does: 'holds the notes' });
+  const blank = root('blank', envDir('BLANK_HOME'), { description: '  ' });
+  const home = root('home', envDir('NAMED_HOME'), { description: 'holds the notes' });
   const note = read({
-    does: 'x',
+    description: 'x',
     input: z.object({
       // @ts-expect-error a path field names its file
       file: inFile(home),
@@ -300,7 +300,7 @@ test('a root without does and a path field without as are a DECLARATION error, i
   const unsaid = tool({
     name: 'unsaid',
     version: '0.1.0',
-    does: 'x',
+    description: 'x',
     roots: [bare, blank, home],
     commands: { note },
   });
@@ -310,8 +310,8 @@ test('a root without does and a path field without as are a DECLARATION error, i
     [
       2,
       [
-        'the root bare has no does',
-        'the root blank has no does',
+        'the root bare has no description',
+        'the root blank has no description',
         'unsaid note has a path field at file without as',
         'unsaid note has a path field at parts.*.folder without as',
         'unsaid note has a path field at described without as',
@@ -328,10 +328,10 @@ test('two fields that make one option are a DECLARATION error', async () => {
   const both = tool({
     name: 'both',
     version: '0.1.0',
-    does: 'x',
+    description: 'x',
     commands: {
       due: read({
-        does: 'x',
+        description: 'x',
         input: z.object({ dueDate: z.string(), 'due-date': z.string() }),
         run: () => ({}),
       }),
@@ -356,10 +356,20 @@ test('an option with no command after it names the call that lists the commands'
 
 test('an example that fails the schema of its command is a DECLARATION error, one per place', async () => {
   const input = z.object({ key: z.string().regex(/^[A-Z]+-\d+$/), count: z.number().int() });
-  const show = read({ does: 'x', input, example: { key: 'cw-112', count: 1.5 }, run: () => ({}) });
-  const fine = read({ does: 'x', input, example: { key: 'CW-112', count: 2 }, run: () => ({}) });
+  const show = read({
+    description: 'x',
+    input,
+    example: { key: 'cw-112', count: 1.5 },
+    run: () => ({}),
+  });
+  const fine = read({
+    description: 'x',
+    input,
+    example: { key: 'CW-112', count: 2 },
+    run: () => ({}),
+  });
   const shows = (command: typeof show) =>
-    tool({ name: 'tracker', version: '0.1.0', does: 'x', commands: { show: command } });
+    tool({ name: 'tracker', version: '0.1.0', description: 'x', commands: { show: command } });
   const failed = await answerOf(shows(show), 'show', '--key', 'CW-112', '--count', '2');
   assert.deepEqual(
     [failed.exit, failed.kind, failed.issues?.map(i => i.code)],
@@ -380,8 +390,8 @@ test('an example that fails the schema of its command is a DECLARATION error, on
 test('an example on which the input throws is one DECLARATION error that names it', async () => {
   // JSON.parse throws on a text that is no JSON, inside the schema
   const input = z.object({ n: z.string().transform(text => JSON.parse(text)) });
-  const show = read({ does: 'x', input, example: { n: 'boom' }, run: () => ({}) });
-  const broken = tool({ name: 'tracker', version: '0.1.0', does: 'x', commands: { show } });
+  const show = read({ description: 'x', input, example: { n: 'boom' }, run: () => ({}) });
+  const broken = tool({ name: 'tracker', version: '0.1.0', description: 'x', commands: { show } });
   const { exit, issues } = await answerOf(broken, 'show', '--n', '1');
   assert.deepEqual(
     [exit, issues?.map(i => [i.code, i.message.slice(0, i.message.indexOf(': '))])],
@@ -394,12 +404,12 @@ test('a global example that fails the global input is a DECLARATION error of eac
     input: z.object({ project: z.string().regex(/^[a-z]+-[a-z]+$/) }),
     example: { project: 'web' },
   });
-  const labels = project.read({ does: 'x', run: () => ({}) });
-  const whoami = project.read({ does: 'x', global: false, run: () => ({}) });
+  const labels = project.read({ description: 'x', run: () => ({}) });
+  const whoami = project.read({ description: 'x', global: false, run: () => ({}) });
   const tracker = tool({
     name: 'tracker',
     version: '0.1.0',
-    does: 'x',
+    description: 'x',
     global: project,
     commands: { labels, whoami },
   });

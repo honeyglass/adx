@@ -69,5 +69,5 @@ export declare function listed(table: Table, words: readonly string[]): Answered
  */
 export declare function commandsIn(table: Table, words: readonly string[]): {
     command: string;
-    does: string;
+    description: string;
 }[];

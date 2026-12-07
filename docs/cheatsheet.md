@@ -19,10 +19,10 @@ import { read, tool } from '@honeyglass/adx';
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: {
     greet: read({
-      does: 'greets one person',
+      description: 'greets one person',
       input: z.object({ name: z.string().describe('who to greet') }),
       example: { name: 'Ada' },
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
@@ -58,7 +58,7 @@ adx needs Node 24.2 or later.
 
 ### The tool
 
-- `tool({ name, version, does, commands })`: declares the tool.
+- `tool({ name, version, description, commands })`: declares the tool.
 - Every name the tool gives has a form, else a `DECLARATION` error at startup: the tool's name has the form of a skill name, a root and a stored kind are letters, digits and `-`, a code is capital letters, digits and `_`, and a variable letters, digits and `_`, no digit first. The version is a token of RFC 9110, such as `2.1.0-rc.1`, no space. No root is named like an option of adx, such as `json` or `version`.
 - `commands`: the table of commands. A key is a word of the call, and a table inside the table is a group: `friends: { add }` is `hello friends add`. No command and no group at the top of the command table may be named `schema`, else a `DECLARATION` error at startup.
 - `skill`: optional, the name of the agent skill, which lies in `~/.claude/skills/<name>/SKILL.md`: lowercase letters, digits and hyphens, at most 64 characters, else a `DECLARATION` error at startup. The tool never opens the file. Only the test kit reads its frontmatter.
@@ -76,7 +76,7 @@ adx needs Node 24.2 or later.
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   skill: 'hello',
   roots: [home],
   commands: {
@@ -102,7 +102,7 @@ Each returns the command, a value. Write it into the table, or keep it in a `con
 
 ### Properties every kind has
 
-- `does`: one sentence on what the command does.
+- `description`: one sentence on what the command does.
 - `input`: the Zod schema of the input. Every field is also an option.
 - `example`: a valid input. adx checks it at startup, and the test calls it.
 - `values`: where the values of a field come from.
@@ -195,7 +195,7 @@ global: { project: 'optional' },
 ### Value sources in `values`
 
 - `z.enum([...])` in the schema: a fixed list. Nothing more is needed.
-- a function: a computed list, `() => [{ value, does }]`.
+- a function: a computed list, `() => [{ value, description }]`.
 - `fresh(fn)`: a new name. `fn` answers the names already taken. `fresh` refuses nothing.
 - `keyOf(list)`: the field takes a key of that list. A list the tool does not list is a `DECLARATION` error at startup.
 - `detailOf(list)`: like `keyOf`, and this command shows one item in full.
@@ -270,7 +270,7 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 - adx derives `needs`: the required fields the step leaves open.
 - `.needs('style')`: only for an optional field the step still needs.
 - `tell('upload the file')`: a step for the person, without a command.
-- `{ does, command }`: a step by hand; its command must be one plain call of the tool, else a `DECLARATION` error.
+- `{ description, command }`: a step by hand; its command must be one plain call of the tool, else a `DECLARATION` error.
 - A value with a character that does not show, such as a line break or U+202E, stands in a command as its bytes in `$'...'`, the data folder too. A letter, a combining mark, a number, punctuation, a symbol and the plain space show as themselves, so `'Jürgen.png'` (u and U+0308, as macOS writes it) keeps its decomposed ü.
 - `schema.step('person')`: a step to adx's own command `schema`, for a shape or a command. A name `schema` does not know is a `DECLARATION` error: at startup in a `hint`, else when a call writes the step.
 - When nothing follows, `next` returns no step.
@@ -297,13 +297,13 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 
 ### Folders and files
 
-- `root('home', envDir('HELLO_HOME'), { does: 'holds the friends' })`: the data folder. Without a second argument it lies in `~/.hello`, derived from the tool's name. `does` is required: `schema` shows it with the place of the root. A field may not have the name of a root.
+- `root('home', envDir('HELLO_HOME'), { description: 'holds the friends' })`: the data folder. Without a second argument it lies in `~/.hello`, derived from the tool's name. `description` is required: `schema` shows it with the place of the root. A field may not have the name of a root.
 - `envDir('NOTES_HOME', '~/notes')`: a location of its own. adx reads no `XDG_*` variable.
-- `root('module', marker('go.mod'), { does })`: the nearest folder with this file. `cwd`: the working directory.
-- `root('files', envDir('NOTES_FILES', '~'), { does, readOnly: true })`: a root adx stages no write into, for the files the person names. A write or update of one of its files is `DECLARATION`, an `outFile` of it `DECLARATION` at startup.
-- `root('assets', join(import.meta.dirname, '../assets'), { does, readOnly: true })`: a folder at a fixed absolute path, which only reads; no option, no place in `schema`, no seed in a test. A refusal of a file the tool names there, or of the folder, is kind `bug`: the install is broken.
+- `root('module', marker('go.mod'), { description })`: the nearest folder with this file. `cwd`: the working directory.
+- `root('files', envDir('NOTES_FILES', '~'), { description, readOnly: true })`: a root adx stages no write into, for the files the person names. A write or update of one of its files is `DECLARATION`, an `outFile` of it `DECLARATION` at startup.
+- `root('assets', join(import.meta.dirname, '../assets'), { description, readOnly: true })`: a folder at a fixed absolute path, which only reads; no option, no place in `schema`, no seed in a test. A refusal of a file the tool names there, or of the folder, is kind `bug`: the install is broken.
 - `dir(root, { as: 'folder' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: schemas for paths in a folder, relative, or absolute leading into the root and then named relative to it; outside, or a write at a link outside, is `PATH_OUTSIDE`. `as` is the word for the file in a message; adx knows the field. Every refusal of the file stands at its field.
-- `inFile([here, files], { as: 'file' })` with `here = root('here', cwd, { does, readOnly: true })`: `dir` and `inFile` take a list of roots. A relative path counts from the first, `..` out of it only into a later one; an absolute path belongs to the first root its way leads into. `rel` is relative to that root, and a step names the path from `/`. A path in none: `PATH_OUTSIDE`, named as typed. `outFile` takes one root.
+- `inFile([here, files], { as: 'file' })` with `here = root('here', cwd, { description, readOnly: true })`: `dir` and `inFile` take a list of roots. A relative path counts from the first, `..` out of it only into a later one; an absolute path belongs to the first root its way leads into. `rel` is relative to that root, and a step names the path from `/`. A path in none: `PATH_OUTSIDE`, named as typed. `outFile` takes one root.
 - A path the caller chose that the system refuses, for a right, a folder or a read-only place: `PATH_REFUSED`, kind `fix`. Any other system error, and every one at a file of the tool: `SYSTEM_REFUSED`, kind `ask`. The message names the path relative to its root.
 - `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`: a file of the tool's own. Every refusal of it stands at `at`, a field or a root, and its message names `as`: "The CV cvs/jane.json holds no JSON". `{ at: home, as: 'index' }` for a file no field names. Any other `at`, a typo or another root, is `DECLARATION` before the file is used.
 - `home.list('friends', '.json', { at: home, as: 'friend' })`: every entry of a subfolder whose name ends in the suffix, whatever it is. Reading one that is no regular file: `NOT_A_FILE`. A missing folder is an empty list (in a root at a fixed path a refusal of kind `bug`), anything else at its place or on its way `NOT_A_FOLDER`.
@@ -329,7 +329,7 @@ Rule of thumb: `add`, `create`, `save` use `files.write`. `edit`, `update`, `app
 
 ```ts
 const edit = effect({
-  does: "changes a friend's language",
+  description: "changes a friend's language",
   input: FriendIn,
   example: { name: 'ada', lang: 'en' },
   values: { name: friendChoices },
@@ -426,7 +426,7 @@ return files.write(out, converted);
 export const tracker = tool({
   name: 'tracker',
   version: '1.2.0',
-  does: 'reads and files tickets',
+  description: 'reads and files tickets',
   remotes: [api],
   global: project,
   commands: {
@@ -492,7 +492,7 @@ The schema:
 $ hello schema greet | jq -c '.result.input.required'
 ["name"]
 $ hello schema | jq -c '.result.kinds.ask'
-{"exit":1,"does":"only the person can solve it: stop and ask"}
+{"exit":1,"description":"only the person can solve it: stop and ask"}
 ```
 
 An option without a value lists its values:
@@ -590,7 +590,7 @@ An answer:
   "ok": true,
   "applied": true,
   "result": {},
-  "next": [{ "does": "...", "command": "...", "needs": ["..."] }]
+  "next": [{ "description": "...", "command": "...", "needs": ["..."] }]
 }
 ```
 

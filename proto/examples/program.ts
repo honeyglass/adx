@@ -5,9 +5,9 @@ import { code, cwd, effect, inFile, outFile, program, root, runDir, tool } from 
 
 const LIMIT = 20_000_000; // no document of ours is larger than 20 MB
 
-const here = root('here', cwd, { does: 'holds the documents' });
+const here = root('here', cwd, { description: 'holds the documents' });
 export const assets = root('assets', join(import.meta.dirname, '../assets'), {
-  does: 'holds the fonts the tool ships',
+  description: 'holds the fonts the tool ships',
   readOnly: true,
 });
 
@@ -43,7 +43,7 @@ const FONTS = `<?xml version="1.0"?>
 `;
 
 export const pdf = effect({
-  does: 'writes the PDF of a Word file',
+  description: 'writes the PDF of a Word file',
   input: z.object({
     docx: inFile(here, { as: 'Word file' }),
     out: outFile(here, { as: 'PDF' }),
@@ -75,7 +75,7 @@ export const pdf = effect({
 export const docs = tool({
   name: 'docs',
   version: '0.1.0',
-  does: 'converts documents',
+  description: 'converts documents',
   roots: [here, assets],
   programs: [soffice],
   commands: { pdf },

@@ -6,7 +6,7 @@ import { show } from './show.ts';
 import { Ticket } from './ticket.schema.ts';
 
 export const create = effect({
-  does: 'files a new ticket',
+  description: 'files a new ticket',
   input: z.object({
     title: z.string().describe('the one-line title'),
     body: multiline().default('').describe('the description, Markdown'),
@@ -17,7 +17,7 @@ export const create = effect({
     label: async ({ project }) => {
       if (project === undefined) return needs('project');
       const all = await api.get(['projects', project, 'labels'], Named);
-      return all.map(l => ({ value: l.name, does: l.description }));
+      return all.map(l => ({ value: l.name, description: l.description }));
     },
   },
   replace: false,

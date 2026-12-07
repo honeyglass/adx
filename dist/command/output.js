@@ -15,8 +15,8 @@
 import { missingValue, notInListAt, repeatedOption } from "../core/index.js";
 import { listedAnswer } from "./listed.js";
 const FORMS = [
-    { value: 'text', does: 'text for a person' },
-    { value: 'json', does: 'one JSON document for a program' },
+    { value: 'text', description: 'text for a person' },
+    { value: 'json', description: 'one JSON document for a program' },
 ];
 const OPTION = 'output';
 /**
@@ -66,7 +66,7 @@ function taken(tokens) {
     return { rest, values };
 }
 const listing = (tool) => ({
-    does: 'lists the forms of the answer',
+    description: 'lists the forms of the answer',
     command: `${tool} --${OPTION}`,
 });
 const outside = (value, tool) => notInListAt([OPTION], value).command(listing(tool));

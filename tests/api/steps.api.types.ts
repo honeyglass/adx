@@ -13,22 +13,22 @@ const unknownRecipe = code('UNKNOWN_RECIPE', 'fix', 'Use a recipe the book has')
 const recipes = () => [{ value: 'bread' }];
 
 const show = read({
-  does: 'x',
+  description: 'x',
   input: z.object({ book: z.string(), menu: z.string().optional(), recipe: z.string() }),
   values: { recipe: recipes },
   run: ({ book }) => ({ book }),
 });
 const add = effect({
-  does: 'x',
+  description: 'x',
   input: z.object({ book: z.string(), recipe: z.string() }),
   plan: ({ book }) => ({ book, fits: true }),
 });
 const move = effect({
-  does: 'x',
+  description: 'x',
   input: z.object({ book: z.string(), id: z.string(), page: z.number() }),
   plan: ({ book }) => ({ book, fits: false }),
 });
-const init = effect({ does: 'x', input: z.object({ book: z.string() }), plan: () => ({}) });
+const init = effect({ description: 'x', input: z.object({ book: z.string() }), plan: () => ({}) });
 
 // A step names fields of its command, gives some, and needs an optional one only by name.
 export const steps: Step[] = [
@@ -86,8 +86,8 @@ after([{ name: 'x' }], () => []);
 
 // A global field reaches the input of after only for a command that takes it.
 const project = global({ input: z.object({ project: z.string() }), example: { project: 'web' } });
-const tickets = project.read({ does: 'x', run: ({ project }) => ({ project }) });
-const whoami = project.read({ does: 'x', global: false, run: () => ({ user: 'ada' }) });
+const tickets = project.read({ description: 'x', run: ({ project }) => ({ project }) });
+const whoami = project.read({ description: 'x', global: false, run: () => ({ user: 'ada' }) });
 after(tickets, (_, { project }) => [tickets.step({ project })]);
 // @ts-expect-error whoami takes no project
 after(whoami, (_, { project }) => [tickets.step({ project })]);

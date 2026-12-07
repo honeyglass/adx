@@ -36,7 +36,7 @@ const input = z.object({
 });
 
 const schedule = effect({
-  does: 'puts a ticket into a milestone',
+  description: 'puts a ticket into a milestone',
   input,
   example: { team: 'web', milestone: 'checkout-web/web/m1', sprint: 's1' },
   values: {
@@ -50,7 +50,7 @@ const schedule = effect({
 export const tracker = tool({
   name: 'tracker',
   version: '1.2.0',
-  does: 'reads and files tickets',
+  description: 'reads and files tickets',
   global: project,
   commands: { ticket: { schedule } },
 });
@@ -62,7 +62,7 @@ const typo: Source<Fields> = async ({ project }) =>
 
 // A source written in `values` gets its fields from the command, and a typo stands at its line.
 effect({
-  does: 'x',
+  description: 'x',
   input,
   example: { team: 'web', milestone: 'm1', sprint: 's1' },
   values: {
@@ -77,7 +77,7 @@ effect({
 const other: Source<{ region: string }> = ({ region }) =>
   region === undefined ? needs('region') : choices([]);
 effect({
-  does: 'x',
+  description: 'x',
   input,
   example: { team: 'web', milestone: 'm1', sprint: 's1' },
   // @ts-expect-error region is no field of this command

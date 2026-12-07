@@ -24,7 +24,7 @@ const Friend = stored('friend', 2, z.object({ langs: z.array(z.string()) })).fro
 );
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({
     name: z.string().describe('who to greet'),
     lang: z.enum(['en', 'de', 'eo']).default('en').describe('the language code'),
@@ -35,7 +35,7 @@ const greet = read({
 });
 
 const greetAll = read({
-  does: 'greets several people',
+  description: 'greets several people',
   input: z.object({
     people: z.array(Person).describe('the people to greet'),
     teams: z.array(Team).optional(),
@@ -52,7 +52,7 @@ const greetAll = read({
 });
 
 const setProfile = effect({
-  does: 'sets a profile',
+  description: 'sets a profile',
   input: z.object({ name: z.string() }),
   plan: ({ name }) => ({ name }),
 });
@@ -60,7 +60,7 @@ const setProfile = effect({
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   shapes: { person: Person, team: Team, profile: Profile, cat: Cat },
   stored: [Friend],
   commands: { greet, 'greet-all': greetAll, profile: { set: setProfile } },
@@ -72,10 +72,10 @@ const answerOf = async (tool: typeof hello, ...argv: string[]) => {
 };
 
 const Overview = z.object({
-  commands: z.array(z.object({ command: z.string(), does: z.string(), input: z.unknown() })),
+  commands: z.array(z.object({ command: z.string(), description: z.string(), input: z.unknown() })),
   shapes: z.array(z.string()),
   stored: z.array(z.object({ name: z.string(), version: z.number() })),
-  kinds: z.record(z.string(), z.object({ exit: z.number(), does: z.string() })),
+  kinds: z.record(z.string(), z.object({ exit: z.number(), description: z.string() })),
   codes: z.array(z.object({ code: z.string(), kind: z.string(), hint: z.string() })),
 });
 
@@ -105,7 +105,7 @@ test('schema alone names every command with its input, the shapes, the stored ki
   assert.deepEqual(schema?.stored, [{ name: 'friend', version: 2 }]);
   assert.deepEqual(schema?.kinds.ask, {
     exit: 1,
-    does: 'only the person can solve it: stop and ask',
+    description: 'only the person can solve it: stop and ask',
   });
   assert.deepEqual(
     Object.entries(schema?.kinds ?? {}).map(([kind, { exit }]) => [kind, exit]),
@@ -176,8 +176,8 @@ test('schema alone names the options adx gives each kind of command, and the lim
 test("schema lists the tool's own codes after adx's, and one made the same way twice once", async () => {
   const noTicket = code('TICKET_NOT_FOUND', 'fix', 'Use a key the list command answers');
   code('TICKET_NOT_FOUND', 'fix', 'Use a key the list command answers');
-  const show = read({ does: 'x', run: () => ({ ticket: noTicket.issue().code }) });
-  const tracker = tool({ name: 'tracker', version: '0.1.0', does: 'x', commands: { show } });
+  const show = read({ description: 'x', run: () => ({ ticket: noTicket.issue().code }) });
+  const tracker = tool({ name: 'tracker', version: '0.1.0', description: 'x', commands: { show } });
   const { out } = await run(tracker, ['schema']);
   const names = (answerIn(out, Overview).result?.codes ?? []).map(c => c.code);
   assert.deepEqual(
@@ -224,11 +224,15 @@ test('schema of a command names the global fields it takes', async () => {
   const tracker = tool({
     name: 'tracker',
     version: '0.1.0',
-    does: 'tracks',
+    description: 'tracks',
     global: project,
     commands: {
-      show: project.read({ does: 'shows', input: z.object({ id: z.string() }), run: () => ({}) }),
-      whoami: project.read({ does: 'names you', global: false, run: () => ({}) }),
+      show: project.read({
+        description: 'shows',
+        input: z.object({ id: z.string() }),
+        run: () => ({}),
+      }),
+      whoami: project.read({ description: 'names you', global: false, run: () => ({}) }),
     },
   });
   const Global = z.object({
@@ -363,7 +367,7 @@ test('a command or a group named schema at the top is a DECLARATION error, schem
 test('a tool code at a part keeps its own command, not the schema of a shape', async () => {
   const twice = code('NAME_TWICE', 'fix', 'Name each person once');
   const checked = read({
-    does: 'greets several people',
+    description: 'greets several people',
     input: z.object({ people: z.array(Person) }),
     check: ({ people }) => (people.length > 1 ? [twice.at(['people', 1, 'name'])] : []),
     run: () => ({}),
@@ -383,6 +387,10 @@ test('a tool code at a part keeps its own command, not the schema of a shape', a
 
 // A tool of its own commands, since a command stands in one tool.
 function spec() {
-  const greet = read({ does: 'greets', input: z.object({ name: z.string() }), run: () => ({}) });
-  return { name: 'hello', version: '0.1.0', does: 'greets people', commands: { greet } };
+  const greet = read({
+    description: 'greets',
+    input: z.object({ name: z.string() }),
+    run: () => ({}),
+  });
+  return { name: 'hello', version: '0.1.0', description: 'greets people', commands: { greet } };
 }

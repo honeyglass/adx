@@ -140,7 +140,7 @@ folder and the server, sets the global input, and hangs in the tables:
 export const ship = tool({
   name: "ship",
   version: "2.3.0",
-  does: "releases apps to their environments",
+  description: "releases apps to their environments",
   roots: [home],
   remotes: [api],
   global: app,
@@ -231,7 +231,7 @@ Issue codes follow the same rule: `whoami` keeps its one code `USER_INACTIVE` in
 
 ```ts
 export const set = effect({
-  does: "changes one variable of an environment",
+  description: "changes one variable of an environment",
   input: z.object({
     env: z.string().describe("the environment"),
     key: id().describe("the variable to change"),
@@ -269,7 +269,7 @@ What each part is for:
 
 - `effect` comes from `core/app.ts`, so `app` stands in every handler's input next to `env`, `key`
   and `value`.
-- `does` is the one line that describes the command.
+- `description` is the one line that describes the command.
 - `input` is what this command adds to the global input. `id()` marks the key as an identifier.
 - `example` is one valid input. The global part, `app: 'shop-web'`, comes from `core/app.ts`.
 - `values` says where a field's values come from. `env` asks the server through `envChoices`.

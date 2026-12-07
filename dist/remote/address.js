@@ -81,8 +81,10 @@ export function variablesOf(remote) {
     return [
         ...(url === undefined
             ? []
-            : [{ variable: url.variable, does: `the address of ${server.name}` }]),
-        ...(token === undefined ? [] : [{ variable: token, does: `the token for ${server.name}` }]),
+            : [{ variable: url.variable, description: `the address of ${server.name}` }]),
+        ...(token === undefined
+            ? []
+            : [{ variable: token, description: `the token for ${server.name}` }]),
     ];
 }
 /** @returns the name the tool gave the remote, or undefined for a value remote() did not make */

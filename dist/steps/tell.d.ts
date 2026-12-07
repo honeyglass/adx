@@ -1,9 +1,9 @@
 /**
- * A step for the person, such as an upload by hand: it has a does and no command.
+ * A step for the person, such as an upload by hand: it has a description and no command.
  *
  * tell: the step.
  *
  * @example next: out => (out.items.length > 0 ? [tell('fix the findings, then check again')] : []),
  */
 import type { Step } from '../core/index.ts';
-export declare const tell: (does: string) => Step;
+export declare const tell: (description: string) => Step;

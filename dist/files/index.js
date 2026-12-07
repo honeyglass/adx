@@ -1,7 +1,7 @@
 /**
  * Roots and files: the folders a tool may use, the paths a call names, and the writes of a plan.
  *
- * envDir, marker, cwd, root, rootOptions, doesOf, shownPlace: where a root lies, the root, each
+ * envDir, marker, cwd, root, rootOptions, descriptionOf, shownPlace: where a root lies, the root, each
  * root by its name, with the variable that moves it, what a root holds, and its default place.
  * followsCwd: a root that lies where the working directory is.
  * fixedIssue: the DECLARATION of a fixed path that is not absolute or may be written.
@@ -19,7 +19,7 @@
  * @example import { root, envDir, staging } from '../files/index.ts';
  */
 export { Located, seedFolders, within } from "./located.js";
-export { cwd, doesOf, envDir, fixedIssue, followsCwd, isReadOnly, locationIssue, marker, markerIssue, readOnlyIssue, root, rootOptions, shownPlace, } from "./roots.js";
+export { cwd, descriptionOf, envDir, fixedIssue, followsCwd, isReadOnly, locationIssue, marker, markerIssue, readOnlyIssue, root, rootOptions, shownPlace, } from "./roots.js";
 export { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES } from "./limits.js";
 export { dir, id, inFile, isUnnamed, multiline, outFile, rootsOf, writtenRoot } from "./schemas.js";
 export { staging } from "./staging.js";

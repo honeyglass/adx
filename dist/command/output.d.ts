@@ -2,10 +2,10 @@ import type { Issue, Token } from '../core/index.ts';
 import type { Answered } from './answered.ts';
 declare const FORMS: readonly [{
     readonly value: "text";
-    readonly does: "text for a person";
+    readonly description: "text for a person";
 }, {
     readonly value: "json";
-    readonly does: "one JSON document for a program";
+    readonly description: "one JSON document for a program";
 }];
 export type Form = (typeof FORMS)[number]['value'];
 /**

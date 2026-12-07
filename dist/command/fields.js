@@ -28,7 +28,7 @@ export function namesOf(value, fields, call) {
         .filter(name => known.has(name) === false)
         .map(name => notInList
         .at('fields', `${call.command} answers no field ${name}`)
-        .command({ does: 'lists the fields of the answer', command: call.lists }));
+        .command({ description: 'lists the fields of the answer', command: call.lists }));
     return { names, issues };
 }
 /** @returns the answer with only the named fields; a value that is no object stays as it is */

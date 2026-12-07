@@ -15,7 +15,7 @@
  * @example const step = commandStep(runner, { lang: 'de' }).needs('style');
  */
 export interface Step {
-    readonly does: string;
+    readonly description: string;
     readonly command?: string;
 }
 /**
@@ -40,7 +40,7 @@ export type TargetField = {
     global: boolean;
 };
 export interface Target {
-    readonly does: string;
+    readonly description: string;
     /** The name of the tool and the words of the command, or undefined while no tool lists it. */
     readonly call: readonly string[] | undefined;
     fields(): readonly TargetField[];
@@ -57,7 +57,7 @@ export type StepOption = {
 };
 /** `options` are options of adx the call gives, such as `replace`, written after the fields. */
 export type StepParts = {
-    does: string;
+    description: string;
     target: Target;
     given: Readonly<Record<string, unknown>>;
     needed: readonly string[];
@@ -69,9 +69,9 @@ export type StepParts = {
  * @param target - the command the step names
  * @param given - the fields the step gives, as a caller writes them
  * @param options - the options of adx the step gives, such as replace
- * @param does - what the step does, when it is not what the command does, as a following page
+ * @param description - what the step does, when it is not what the command does, as a following page
  * @returns the step, which needs, carries and lists nothing yet
  */
-export declare function commandStep<I, L extends string>(target: Target, given: Readonly<Record<string, unknown>>, options?: readonly StepOption[], does?: string): CommandStep<I, L>;
+export declare function commandStep<I, L extends string>(target: Target, given: Readonly<Record<string, unknown>>, options?: readonly StepOption[], description?: string): CommandStep<I, L>;
 /** @returns the parts of a step to a command, or undefined for any other step */
 export declare const partsOfStep: (step: Step) => StepParts | undefined;

@@ -40,22 +40,25 @@ export async function stepAnswer(step, context) {
             throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
         }
         const words = name === '' ? [] : name.split(' ');
-        return { does: step.does, command: lineOf([context.tool, 'schema', ...words]) };
+        return { description: step.description, command: lineOf([context.tool, 'schema', ...words]) };
     }
     if (step.command === undefined)
-        return { does: step.does };
+        return { description: step.description };
     const words = plainCallOf(step.command);
     if (words?.[0] !== context.tool) {
         const message = `a step names the command ${quoted(step.command)}, which is no plain call of ${context.tool}`;
         throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
     }
     // A line with a character that does not show is written again, each such one as its bytes.
-    return { does: step.does, command: shows(step.command) ? step.command : lineOf(words) };
+    return {
+        description: step.description,
+        command: shows(step.command) ? step.command : lineOf(words),
+    };
 }
 async function commandAnswer(parts, context) {
     const { target } = parts;
     if (target.call === undefined) {
-        const message = `a step names the command that ${target.does}, and no tool lists it`;
+        const message = `a step names the command that ${target.description}, and no tool lists it`;
         throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
     }
     const all = target.fields();
@@ -76,7 +79,11 @@ async function commandAnswer(parts, context) {
         .filter(field => field.required || parts.needed.includes(field.field))
         .filter(field => values.has(field.field) === false && field !== listed)
         .map(field => field.field);
-    return { does: parts.does, command: lineOf(words), ...(needs.length > 0 ? { needs } : {}) };
+    return {
+        description: parts.description,
+        command: lineOf(words),
+        ...(needs.length > 0 ? { needs } : {}),
+    };
 }
 // The step's own value wins. A global field comes from the call. The carried ones come only as
 // far as the command would take them together in a real call, beside the step's own and global

@@ -47,7 +47,7 @@ export const noItem = code('ITEM_NOT_FOUND', 'fix', 'Use an id the shop knows');
 export const stillOpen = code('STILL_OPEN', 'fix', 'Wait until the item is free');
 
 export const show = read({
-  does: 'shows one item',
+  description: 'shows one item',
   input: z.object({ id: z.string() }),
   example: { id: 'a1' },
   run: async ({ id }, { refuse }) => {
@@ -57,14 +57,14 @@ export const show = read({
 });
 
 export const search = read({
-  does: 'finds items',
+  description: 'finds items',
   input: z.object({ q: z.string() }),
   example: { q: 'pen' },
   run: ({ q }) => api.get(['items'], z.array(Item), { query: { q, limit: 5, cursor: undefined } }),
 });
 
 export const create = effect({
-  does: 'adds an item',
+  description: 'adds an item',
   input: z.object({ name: z.string() }),
   example: { name: 'pen' },
   replace: false,
@@ -76,7 +76,7 @@ export const create = effect({
 });
 
 export const close = effect({
-  does: 'closes an item',
+  description: 'closes an item',
   input: z.object({ id: z.string() }),
   example: { id: 'a1' },
   replace: false,
@@ -93,7 +93,7 @@ export const close = effect({
 });
 
 export const pick = read({
-  does: 'picks an item',
+  description: 'picks an item',
   input: z.object({ id: z.string() }),
   example: { id: 'a1' },
   values: {
@@ -103,7 +103,7 @@ export const pick = read({
 });
 
 export const move = read({
-  does: 'moves an item to a slot',
+  description: 'moves an item to a slot',
   input: z.object({ shelf: z.string().optional(), slot: z.string() }),
   example: { shelf: 'top', slot: 's1' },
   values: {
@@ -113,10 +113,10 @@ export const move = read({
   run: ({ slot }) => ({ slot }),
 });
 
-export const work = root('work', cwd, { does: 'holds the files of the test' });
+export const work = root('work', cwd, { description: 'holds the files of the test' });
 
 export const stock = effect({
-  does: 'stocks an item and tells the shop',
+  description: 'stocks an item and tells the shop',
   input: z.object({ name: z.string() }),
   example: { name: 'pen' },
   plan: ({ name }, { files }) =>
@@ -128,7 +128,7 @@ export const stock = effect({
 });
 
 export const migrate = effect({
-  does: 'migrates the shop',
+  description: 'migrates the shop',
   replace: false,
   plan: () => ({}),
   apply: async (_, { act }) => {
@@ -139,7 +139,7 @@ export const migrate = effect({
 });
 
 export const reserve = effect({
-  does: 'reserves an item',
+  description: 'reserves an item',
   input: z.object({ id: z.string() }),
   example: { id: 'a1' },
   replace: false,
@@ -149,7 +149,7 @@ export const reserve = effect({
 });
 
 export const weigh = effect({
-  does: 'weighs an item',
+  description: 'weighs an item',
   replace: false,
   plan: () => ({}),
   apply: async (_, { act }) => {
@@ -160,12 +160,12 @@ export const weigh = effect({
 });
 
 export const count = read({
-  does: 'counts the stock',
+  description: 'counts the stock',
   run: () => stockroom.get(['count'], z.unknown()),
 });
 
 export const fetch = read({
-  does: 'reads a page of the web',
+  description: 'reads a page of the web',
   input: z.object({ address: z.string() }),
   example: { address: 'https://shop.example.com/' },
   run: async ({ address }) => ({ text: await web.get(address, 'text', { at: 'address' }) }),
@@ -174,7 +174,7 @@ export const fetch = read({
 export const shop = tool({
   name: 'shop',
   version: '1.0.0',
-  does: 'sells things',
+  description: 'sells things',
   roots: [work],
   remotes: [api, stockroom, web],
   commands: {

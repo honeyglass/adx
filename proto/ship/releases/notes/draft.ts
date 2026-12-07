@@ -5,7 +5,7 @@ import { create } from '../create.ts';
 import { draftFile, draftNames } from './drafts.ts';
 
 export const draft = effect({
-  does: 'stores the notes of a coming release',
+  description: 'stores the notes of a coming release',
   input: z.object({
     name: id().describe('a short name for the draft, such as winter-sale'),
     text: multiline().describe('the notes, Markdown'),

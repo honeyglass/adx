@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { effect, envDir, id, read, root, stored, tool } from '@honeyglass/adx';
 
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 
 const FriendV1 = z.object({ name: id(), lang: z.string() });
 const FriendV2 = z.object({ name: id(), langs: z.array(z.string()) });
@@ -19,7 +19,7 @@ const friendChoices = async () =>
   (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => ({ value: f.stem }));
 
 const show = read({
-  does: 'shows one friend',
+  description: 'shows one friend',
   input: z.object({ name: id().describe("the friend's short name") }),
   example: { name: 'ada' },
   values: { name: friendChoices },
@@ -28,7 +28,7 @@ const show = read({
 });
 
 const learn = effect({
-  does: 'adds a language to a friend',
+  description: 'adds a language to a friend',
   input: z.object({
     name: id().describe("the friend's short name"),
     lang: z.string().describe('the language code to add'),
@@ -46,7 +46,7 @@ const learn = effect({
 export const hello = tool({
   name: 'hello',
   version: '0.3.0',
-  does: 'greets people',
+  description: 'greets people',
   roots: [home],
   stored: [Friend],
   commands: {

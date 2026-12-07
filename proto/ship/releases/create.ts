@@ -10,7 +10,7 @@ import { Release } from './release.schema.ts';
 import { show } from './show.ts';
 
 export const create = effect({
-  does: 'builds a release from a commit',
+  description: 'builds a release from a commit',
   input: z.object({
     commit: z.string().describe('the commit to build, such as 4f2a91c'),
     notes: id().optional().describe('a notes draft to attach'),

@@ -7,7 +7,7 @@ export function helpOf(help) {
 export function helpFacts(help) {
     return {
         command: help.command,
-        does: help.does,
+        description: help.description,
         fields: help.fields.map(fieldFacts),
         options: help.options,
         ...(help.example === undefined ? {} : { example: help.example }),
@@ -19,7 +19,7 @@ function fieldFacts(field) {
         field: field.field,
         ...(field.takes === 'json' ? {} : { option: optionOf(field.field) }),
         takes: field.takes,
-        ...(field.does === undefined ? {} : { does: field.does }),
+        ...(field.description === undefined ? {} : { description: field.description }),
         ...(field.required ? { required: true } : {}),
         ...(field.default === undefined ? {} : { default: field.default }),
         ...(field.repeats ? { repeats: true } : {}),
@@ -30,11 +30,11 @@ function textOf(help) {
     const width = Math.max(...rows.map(([left]) => left.length)) + GAP;
     const lines = rows.map(([left, right]) => `  ${left.padEnd(width)}${right}`.trimEnd());
     const example = help.example === undefined ? [] : ['', `example  ${JSON.stringify(help.example)}`];
-    return [`${help.command}: ${help.does}`, '', ...lines, ...example, ''].join('\n');
+    return [`${help.command}: ${help.description}`, '', ...lines, ...example, ''].join('\n');
 }
 function fieldRow(field) {
     const notes = [
-        field.does,
+        field.description,
         field.required ? 'required' : undefined,
         field.default === undefined ? undefined : `default ${JSON.stringify(field.default)}`,
         field.repeats ? 'again for more' : undefined,
@@ -45,7 +45,7 @@ function fieldRow(field) {
 }
 const optionRow = (option) => [
     usageOf(option.option, option.takes),
-    option.does,
+    option.description,
 ];
 const usageOf = (option, takes) => takes === 'switch' ? option : `${option} <${takes}>`;
 const optionOf = (field) => `--${optionName(field)}`;

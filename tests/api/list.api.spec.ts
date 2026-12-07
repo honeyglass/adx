@@ -38,7 +38,7 @@ const LANGUAGES = [
 const Script = z.enum(['latin', 'arabic']).optional();
 
 const languages = list({
-  does: 'lists the languages',
+  description: 'lists the languages',
   input: z.object({ script: Script }),
   item: Language,
   key: 'code',
@@ -54,7 +54,7 @@ const languages = list({
 });
 
 const language = read({
-  does: 'shows one language in full',
+  description: 'shows one language in full',
   input: z.object({ code: z.string(), script: Script }),
   values: { code: detailOf(languages) },
   run: ({ code }) => LANGUAGES.find(l => l.code === code) ?? {},
@@ -64,7 +64,7 @@ const language = read({
 const cursors: string[] = [];
 
 const tickets = list({
-  does: 'lists the tickets a server pages',
+  description: 'lists the tickets a server pages',
   item: z.object({ id: z.string() }),
   key: 'id',
   outline: [],
@@ -78,7 +78,7 @@ const tickets = list({
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: { languages, language, tickets },
 });
 
@@ -139,9 +139,9 @@ test('a list answers the outline: the key first, then the fields the outline nam
 test('the steps of a list: the following page, the command for one item, then its own', async () => {
   const { next } = await answerOf('languages');
   assert.deepEqual(next, [
-    { does: 'the following page', command: 'hello languages --page 2' },
-    { does: 'shows one language in full', command: 'hello language', needs: ['code'] },
-    { does: 'greet in one of them' },
+    { description: 'the following page', command: 'hello languages --page 2' },
+    { description: 'shows one language in full', command: 'hello language', needs: ['code'] },
+    { description: 'greet in one of them' },
   ]);
 });
 
@@ -155,7 +155,7 @@ test('--page asks for the page a previous answer named, and the last page names 
   const last = await answerOf('languages', '--page', '4');
   assert.deepEqual(Items.parse(last.result), { items: [{ code: 'fr', name: 'French' }], total: 5 });
   assert.deepEqual(
-    last.next?.map(step => step.does),
+    last.next?.map(step => step.description),
     ['shows one language in full', 'greet in one of them'],
   );
 });
@@ -177,7 +177,7 @@ test('a server cursor passes through to the handler and into the step', async ()
   const first = await answerOf('tickets');
   assert.deepEqual(first.result, { items: [{ id: 'CW-50' }], next: 'eyJvIjo1MH0', total: 73 });
   assert.deepEqual(first.next, [
-    { does: 'the following page', command: 'hello tickets --page eyJvIjo1MH0' },
+    { description: 'the following page', command: 'hello tickets --page eyJvIjo1MH0' },
   ]);
   const second = await answerOf('tickets', '--page', 'eyJvIjo1MH0');
   assert.deepEqual(second.next, undefined);
@@ -199,23 +199,28 @@ test('a cursor paged never named is refused at --page, with the first page', asy
 test('a page whose items do not show the key names no command for one item', async () => {
   const cut = await answerOf('languages', '--fields', 'name');
   assert.deepEqual(
-    cut.next?.map(step => step.does),
+    cut.next?.map(step => step.description),
     ['the following page', 'greet in one of them'],
   );
   const keyless = list({
-    does: 'lists items without their key',
+    description: 'lists items without their key',
     item: z.object({ id: z.string().optional(), title: z.string() }),
     key: 'id',
     outline: ['title'],
     run: () => ({ items: [{ title: 'A' }] }),
   });
   const show = read({
-    does: 'shows one',
+    description: 'shows one',
     input: z.object({ id: z.string() }),
     values: { id: detailOf(keyless) },
     run: ({ id }) => ({ id }),
   });
-  const tooled = tool({ name: 'x', version: '0.1.0', does: 'x', commands: { keyless, show } });
+  const tooled = tool({
+    name: 'x',
+    version: '0.1.0',
+    description: 'x',
+    commands: { keyless, show },
+  });
   assert.equal(answerIn((await run(tooled, ['keyless'])).out, z.unknown()).next, undefined);
 });
 
@@ -224,10 +229,10 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
   t.after(() => rm(project, { recursive: true, force: true }));
   await writeFile(join(project, 'go.mod'), '');
   await mkdir(join(project, 'internal', 'billing'), { recursive: true });
-  const gomod = root('module', marker('go.mod'), { does: 'holds the files of the test' });
+  const gomod = root('module', marker('go.mod'), { description: 'holds the files of the test' });
   const Finding = z.object({ id: z.string(), rule: z.string(), source: z.string() });
   const findings = list({
-    does: 'checks the Go files of a folder',
+    description: 'checks the Go files of a folder',
     input: z.object({ dir: dir(gomod, { as: 'folder' }) }),
     item: Finding,
     key: 'id',
@@ -243,7 +248,7 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
       ),
   });
   const finding = read({
-    does: 'shows one finding in full',
+    description: 'shows one finding in full',
     input: z.object({ dir: dir(gomod, { as: 'folder' }), id: z.string() }),
     values: { id: detailOf(findings) },
     run: ({ id }) => ({ id }),
@@ -251,7 +256,7 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
   const lintkit = tool({
     name: 'lintkit',
     version: '0.4.0',
-    does: 'checks Go files',
+    description: 'checks Go files',
     roots: [gomod],
     commands: { check: findings, finding },
   });
@@ -272,19 +277,19 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
 
 test('a list with no item names no command for one item', async () => {
   const empty = list({
-    does: 'lists nothing',
+    description: 'lists nothing',
     item: z.object({ id: z.string(), title: z.string() }),
     key: 'id',
     outline: [],
     run: (_, { page }) => paged([], page),
   });
   const show = read({
-    does: 'shows one',
+    description: 'shows one',
     input: z.object({ id: z.string() }),
     values: { id: detailOf(empty) },
     run: ({ id }) => ({ id }),
   });
-  const tooled = tool({ name: 'x', version: '0.1.0', does: 'x', commands: { empty, show } });
+  const tooled = tool({ name: 'x', version: '0.1.0', description: 'x', commands: { empty, show } });
   const { exit, out } = await run(tooled, ['empty']);
   assert.deepEqual([exit, answerIn(out, z.unknown()).next], [0, undefined]);
 });
@@ -304,7 +309,7 @@ test('--fields alone lists the fields of an item', async () => {
   assert.deepEqual(result, {
     option: 'fields',
     values: [
-      { value: 'code', does: 'the language code' },
+      { value: 'code', description: 'the language code' },
       { value: 'name' },
       { value: 'hello' },
       { value: 'formal' },
@@ -372,7 +377,7 @@ test('schema of a list shows its item, key, outline, page size and options', asy
 test('a global field rides along in the following page and the one-item command', async () => {
   const project = global({ input: z.object({ project: z.string() }), example: { project: 'web' } });
   const all = project.list({
-    does: 'lists the tickets',
+    description: 'lists the tickets',
     item: z.object({ id: z.string(), title: z.string() }),
     key: 'id',
     outline: [],
@@ -387,7 +392,7 @@ test('a global field rides along in the following page and the one-item command'
       ),
   });
   const show = project.read({
-    does: 'shows one ticket',
+    description: 'shows one ticket',
     input: z.object({ id: z.string() }),
     values: { id: detailOf(all) },
     run: ({ id }) => ({ id }),
@@ -395,7 +400,7 @@ test('a global field rides along in the following page and the one-item command'
   const tracker = tool({
     name: 'tracker',
     version: '0.1.0',
-    does: 'x',
+    description: 'x',
     global: project,
     commands: { ticket: { list: all, show } },
   });
@@ -409,7 +414,7 @@ test('a global field rides along in the following page and the one-item command'
 test('a list whose outline hides a field needs exactly one command for one item', async () => {
   const hiding = () =>
     list({
-      does: 'lists',
+      description: 'lists',
       item: z.object({ id: z.string(), body: z.string() }),
       key: 'id',
       outline: [],
@@ -417,7 +422,7 @@ test('a list whose outline hides a field needs exactly one command for one item'
     });
   const shows = (of: ReturnType<typeof hiding>) =>
     read({
-      does: 'shows one',
+      description: 'shows one',
       input: z.object({ id: z.string() }),
       values: { id: detailOf(of) },
       run: ({ id }) => ({ id }),
@@ -430,7 +435,7 @@ test('a list whose outline hides a field needs exactly one command for one item'
     { all: list({ ...spec(), pageSize: 0 }) },
   ];
   for (const commands of cases) {
-    const broken = tool({ name: 'x', version: '0.1.0', does: 'x', commands });
+    const broken = tool({ name: 'x', version: '0.1.0', description: 'x', commands });
     const { exit, out } = await run(broken, ['all']);
     assert.deepEqual(
       [exit, answerIn(out, z.unknown()).issues?.map(i => i.code)],
@@ -441,7 +446,7 @@ test('a list whose outline hides a field needs exactly one command for one item'
   const fine = tool({
     name: 'x',
     version: '0.1.0',
-    does: 'x',
+    description: 'x',
     commands: { shown, one: shows(shown) },
   });
   assert.equal((await run(fine, ['shown'])).exit, 0);
@@ -450,7 +455,7 @@ test('a list whose outline hides a field needs exactly one command for one item'
 // A list that hides nothing, for a page size of its own.
 function spec() {
   return {
-    does: 'lists',
+    description: 'lists',
     item: z.object({ id: z.string() }),
     key: 'id' as const,
     outline: [],

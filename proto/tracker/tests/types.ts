@@ -7,17 +7,17 @@ import { Ticket } from '../tickets/ticket.schema.ts';
 import { whoami } from '../user/whoami.ts';
 
 read({
-  does: 'x',
+  description: 'x',
   // @ts-expect-error api.find is gone: get with on answers undefined for a 404
   run: ({ project }) => api.find(['projects', project, 'tickets', 'CW-112'], Ticket),
 });
 read({
-  does: 'x',
+  description: 'x',
   // @ts-expect-error the query stands in the options: { query: { state } }
   run: ({ project }) => api.get(['projects', project, 'tickets'], Ticket, { state: 'open' }),
 });
 effect({
-  does: 'x',
+  description: 'x',
   replace: false,
   plan: ({ project }) => ({ project }),
   // @ts-expect-error act has no write: files are staged in plan only
@@ -25,7 +25,7 @@ effect({
   look: () => tickets.step(),
 });
 effect({
-  does: 'x',
+  description: 'x',
   replace: false,
   plan: ({ project }) => ({ project }),
   apply: async ({ project }, { act }) => {
@@ -37,7 +37,7 @@ effect({
   text: out => out.ticket.id,
 });
 effect({
-  does: 'x',
+  description: 'x',
   replace: false,
   plan: ({ project }) => ({ project }),
   // @ts-expect-error apply returns an object, which adx merges into the plan
@@ -45,7 +45,7 @@ effect({
   look: () => tickets.step(),
 });
 read({
-  does: 'x',
+  description: 'x',
   output: Ticket,
   // @ts-expect-error run must answer what output declares
   run: () => ({ id: 'CW-112' }),

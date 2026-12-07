@@ -15,7 +15,7 @@ const Item = z.union([Colleague, Relative]);
 const unknownFriend = code('UNKNOWN_FRIEND', 'fix', 'Name a friend you added');
 
 const describe = effect({
-  does: 'says more about a friend',
+  description: 'says more about a friend',
   input: z.object({ name: z.string(), about: z.unknown(), kin: z.unknown().optional() }),
   plan: ({ name, about, kin }, { refuse }) => {
     const said = check(Colleague, about, ['about']);
@@ -29,7 +29,7 @@ const describe = effect({
 });
 
 const relate = effect({
-  does: 'says how a friend is related',
+  description: 'says how a friend is related',
   input: z.object({ about: z.unknown(), as: z.enum(['item', 'none']) }),
   plan: ({ about, as }, { refuse }) => {
     const options = as === 'item' ? { as: Item } : { as: z.object({}) };
@@ -42,7 +42,7 @@ const relate = effect({
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   shapes: { colleague: Colleague, item: Item },
   commands: { friends: { describe, relate } },
 });
@@ -162,11 +162,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 test('a schema kind the check cannot look into is a DECLARATION error, never let through', async () => {
   // in the input of a command, at startup, whatever the call gives
   const kept = effect({
-    does: 'keeps a value',
+    description: 'keeps a value',
     input: z.object({ value: z.custom<object>(() => true).optional() }),
     plan: ({ value }) => ({ value }),
   });
-  const keeping = tool({ name: 'keeping', version: '0.1.0', does: 'x', commands: { kept } });
+  const keeping = tool({ name: 'keeping', version: '0.1.0', description: 'x', commands: { kept } });
   const started = answerIn((await run(keeping, [])).out, z.unknown());
   assert.deepEqual(
     started.issues?.map(i => i.code),
@@ -174,14 +174,14 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
   );
   // in a check of the handler, where the call runs, whose state adx then cannot know
   const peek = effect({
-    does: 'peeks into a value',
+    description: 'peeks into a value',
     input: z.object({ value: z.unknown() }),
     plan: ({ value }, { refuse }) => {
       const said = check(z.set(z.string()), value, ['value']);
       return said.issues === null ? {} : refuse(...said.issues);
     },
   });
-  const odd = tool({ name: 'odd', version: '0.1.0', does: 'x', commands: { peek } });
+  const odd = tool({ name: 'odd', version: '0.1.0', description: 'x', commands: { peek } });
   const ran = await run(odd, ['peek', '--json', '{"value":{"a":"x\\ny"}}', '--dry-run']);
   const answer = answerIn(ran.out, z.unknown());
   assert.deepEqual(

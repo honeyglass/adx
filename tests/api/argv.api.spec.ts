@@ -6,7 +6,7 @@ import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
 const echo = read({
-  does: 'answers its input',
+  description: 'answers its input',
   input: z.object({
     name: z.string().describe('who to greet'),
     dueDate: z.string().optional(),
@@ -21,7 +21,7 @@ const echo = read({
   run: input => input,
 });
 
-const hello = tool({ name: 'hello', version: '0.1.0', does: 'echoes', commands: { echo } });
+const hello = tool({ name: 'hello', version: '0.1.0', description: 'echoes', commands: { echo } });
 
 const resultOf = async (...argv: string[]) => answerIn((await run(hello, argv)).out, z.unknown());
 

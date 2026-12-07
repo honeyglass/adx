@@ -13,7 +13,7 @@ export const Named = z.array(z.object({ name: z.string(), description: z.string(
 const projects = async () =>
   (await api.get(['projects'], Named)).map(p => ({
     value: p.name,
-    does: p.description,
+    description: p.description,
   }));
 
 export const project = global({

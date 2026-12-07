@@ -5,7 +5,7 @@ import { Env } from '../core/env.schema.ts';
 import { api } from '../core/server.ts';
 
 export const envs = list({
-  does: 'lists the environments of an app',
+  description: 'lists the environments of an app',
   item: Env,
   key: 'name',
   outline: ['url', 'release', 'previous', 'frozen'],

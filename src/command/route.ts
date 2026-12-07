@@ -178,12 +178,15 @@ const beforeCommand = ({ token }: Before) =>
 const withoutCommand = ({ token, place }: Before) =>
   optionBeforeCommand
     .at(pathOf(token), `${rawOf(token)} needs a command, and ${place} names none`)
-    .command({ does: 'lists the commands', command: place });
+    .command({ description: 'lists the commands', command: place });
 
 // A group answers the same in every folder, so the option of a root changes nothing there,
 // wherever it stood among the words of the group.
 const unchanged = ({ token, taken }: Before, group: string) =>
-  unchangedBy(token, taken[1], group).command({ does: 'lists the commands', command: group });
+  unchangedBy(token, taken[1], group).command({
+    description: 'lists the commands',
+    command: group,
+  });
 
 /**
  * One issue per option, each naming its value, as a command answers an option it does not take.
@@ -215,7 +218,7 @@ function unknownWord(tool: string, words: readonly string[], word: string) {
   const place = [tool, ...words].join(' ');
   return unknownCommand
     .issue(`${place} has no command ${word}`)
-    .command({ does: 'lists the commands', command: place });
+    .command({ description: 'lists the commands', command: place });
 }
 
 /**
@@ -227,7 +230,7 @@ export function listed(table: Table, words: readonly string[]): Answered {
   const commands = commandsIn(table, words);
   const width = Math.max(0, ...commands.map(({ command }) => command.length)) + GAP;
   const text = () =>
-    commands.map(({ command, does }) => `${command.padEnd(width)}${does}\n`).join('');
+    commands.map(({ command, description }) => `${command.padEnd(width)}${description}\n`).join('');
   return { answer: { ok: true, result: { commands } }, text };
 }
 
@@ -239,11 +242,11 @@ export function listed(table: Table, words: readonly string[]): Answered {
 export function commandsIn(
   table: Table,
   words: readonly string[],
-): { command: string; does: string }[] {
+): { command: string; description: string }[] {
   return Object.entries(table).flatMap(([word, entry]) => {
     const runner = runnerOf(entry);
     if (runner !== undefined)
-      return [{ command: [...words, word].join(' '), does: runner.spec.does }];
+      return [{ command: [...words, word].join(' '), description: runner.spec.description }];
     return isTable(entry) ? commandsIn(entry, [...words, word]) : [];
   });
 }

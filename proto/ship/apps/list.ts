@@ -10,7 +10,7 @@ const App = z.object({
 });
 
 export const apps = list({
-  does: 'lists the apps you can release',
+  description: 'lists the apps you can release',
   global: false,
   item: App,
   key: 'key',

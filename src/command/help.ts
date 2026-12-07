@@ -5,21 +5,21 @@
  * helpOf: the facts, and the text a person at a terminal reads.
  * helpFacts: the facts alone, which `schema <command>` shows too.
  *
- * There is no help text to write: the words, `does`, the fields with their `.describe()`, the
+ * There is no help text to write: the words, `description`, the fields with their `.describe()`, the
  * options of adx and the example all come from the command.
  *
- * @example return helpOf({ command: 'hello greet', does, fields, options, example });
+ * @example return helpOf({ command: 'hello greet', description, fields, options, example });
  */
 import type { Answered } from './answered.ts';
 import { optionName } from './argv.ts';
 import type { FieldOf, Takes } from './input.ts';
 
-export type AdxOption = { option: string; takes: Takes; does: string };
+export type AdxOption = { option: string; takes: Takes; description: string };
 
 export type Help = {
   /** The words of the call, the tool's name first. */
   command: string;
-  does: string;
+  description: string;
   fields: readonly FieldOf[];
   options: readonly AdxOption[];
   example: unknown;
@@ -35,7 +35,7 @@ export function helpOf(help: Help): Answered {
 export function helpFacts(help: Help) {
   return {
     command: help.command,
-    does: help.does,
+    description: help.description,
     fields: help.fields.map(fieldFacts),
     options: help.options,
     ...(help.example === undefined ? {} : { example: help.example }),
@@ -48,7 +48,7 @@ function fieldFacts(field: FieldOf) {
     field: field.field,
     ...(field.takes === 'json' ? {} : { option: optionOf(field.field) }),
     takes: field.takes,
-    ...(field.does === undefined ? {} : { does: field.does }),
+    ...(field.description === undefined ? {} : { description: field.description }),
     ...(field.required ? { required: true } : {}),
     ...(field.default === undefined ? {} : { default: field.default }),
     ...(field.repeats ? { repeats: true } : {}),
@@ -61,12 +61,12 @@ function textOf(help: Help) {
   const lines = rows.map(([left, right]) => `  ${left.padEnd(width)}${right}`.trimEnd());
   const example =
     help.example === undefined ? [] : ['', `example  ${JSON.stringify(help.example)}`];
-  return [`${help.command}: ${help.does}`, '', ...lines, ...example, ''].join('\n');
+  return [`${help.command}: ${help.description}`, '', ...lines, ...example, ''].join('\n');
 }
 
 function fieldRow(field: FieldOf): [string, string] {
   const notes = [
-    field.does,
+    field.description,
     field.required ? 'required' : undefined,
     field.default === undefined ? undefined : `default ${JSON.stringify(field.default)}`,
     field.repeats ? 'again for more' : undefined,
@@ -78,7 +78,7 @@ function fieldRow(field: FieldOf): [string, string] {
 
 const optionRow = (option: AdxOption): [string, string] => [
   usageOf(option.option, option.takes),
-  option.does,
+  option.description,
 ];
 
 const usageOf = (option: string, takes: Takes) =>

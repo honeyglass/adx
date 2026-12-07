@@ -42,22 +42,22 @@ import { answerIn } from '../utils/answer.ts';
 
 const LIMIT = 4096;
 
-const home = root('home', envDir('PATHS_HOME'), { does: 'holds the notes' });
+const home = root('home', envDir('PATHS_HOME'), { description: 'holds the notes' });
 const files = root('files', envDir('PATHS_FILES'), {
-  does: 'holds the files the person names',
+  description: 'holds the files the person names',
   readOnly: true,
 });
-const module = root('module', marker('go.mod'), { does: 'holds the module' });
+const module = root('module', marker('go.mod'), { description: 'holds the module' });
 
 const show = read({
-  does: 'shows a note the caller names',
+  description: 'shows a note the caller names',
   input: z.object({ file: inFile(home, { as: 'note' }) }),
   example: { file: 'a.txt' },
   run: async ({ file }) => ({ file: file.rel, text: await file.text(LIMIT) }),
 });
 
 const save = effect({
-  does: 'writes a note where the caller names',
+  description: 'writes a note where the caller names',
   input: z.object({ file: outFile(home, { as: 'note' }) }),
   example: { file: 'a.txt' },
   plan: ({ file }, { files: writes }) => writes.write(file, 'x'),
@@ -65,7 +65,7 @@ const save = effect({
 
 // A file the caller chose to read, then changed or written over by the plan.
 const append = effect({
-  does: 'adds a mark to a note the caller names',
+  description: 'adds a mark to a note the caller names',
   input: z.object({ file: inFile(home, { as: 'note' }) }),
   example: { file: 'a.txt' },
   replace: false,
@@ -73,7 +73,7 @@ const append = effect({
 });
 
 const back = effect({
-  does: 'writes a note the caller names over',
+  description: 'writes a note the caller names over',
   input: z.object({ file: inFile(home, { as: 'note' }) }),
   example: { file: 'a.txt' },
   replace: 'always',
@@ -81,7 +81,7 @@ const back = effect({
 });
 
 const count = read({
-  does: 'counts the files of a folder the caller names',
+  description: 'counts the files of a folder the caller names',
   input: z.object({ folder: dir(home, { as: 'folder' }) }),
   example: { folder: '.' },
   run: async ({ folder }) => {
@@ -92,7 +92,7 @@ const count = read({
 });
 
 const texts = read({
-  does: 'reads every file of a folder the caller names',
+  description: 'reads every file of a folder the caller names',
   input: z.object({ folder: dir(home, { as: 'folder' }) }),
   example: { folder: '.' },
   run: async ({ folder }) => {
@@ -103,7 +103,7 @@ const texts = read({
 });
 
 const stored = read({
-  does: 'reads a note of the tool by its own path',
+  description: 'reads a note of the tool by its own path',
   input: z.object({ rel: z.string() }),
   example: { rel: 'a.txt' },
   run: async ({ rel }) => ({
@@ -112,7 +112,7 @@ const stored = read({
 });
 
 const take = effect({
-  does: 'copies a file the person names into the notes',
+  description: 'copies a file the person names into the notes',
   input: z.object({ from: inFile(files, { as: 'file' }), file: outFile(home, { as: 'note' }) }),
   example: { from: 'a.txt', file: 'a.txt' },
   plan: async ({ from, file }, { files: writes }) => writes.write(file, await from.text(LIMIT)),
@@ -120,20 +120,20 @@ const take = effect({
 
 // Each tries to change a file of the root that only reads, by every way a plan writes.
 const into = effect({
-  does: 'writes into the root that only reads',
+  description: 'writes into the root that only reads',
   plan: (_, { files: writes }) =>
     writes.write(files.file('new/a.txt', { at: files, as: 'file' }), 'x'),
 });
 
 const changed = effect({
-  does: 'changes a file of the root that only reads',
+  description: 'changes a file of the root that only reads',
   replace: false,
   plan: (_, { files: writes }) =>
     writes.update(files.file('a.txt', { at: files, as: 'file' }), LIMIT, old => `${old}!`),
 });
 
 const listed = effect({
-  does: 'writes over a listed file of the root that only reads',
+  description: 'writes over a listed file of the root that only reads',
   replace: 'always',
   plan: async (_, { files: writes }) => {
     const [first] = await files.list('.', '.txt', { at: files, as: 'file' });
@@ -144,7 +144,7 @@ const listed = effect({
 // A handler that takes the refusal of a read of a file and of a listed file, and answers every
 // text the refusals hold.
 const peek = read({
-  does: 'answers what the refusals of two reads hold',
+  description: 'answers what the refusals of two reads hold',
   run: async () => {
     const file = await $try(() => home.file('locked/b.txt', { at: home, as: 'note' }).text(LIMIT));
     const [entry] = await home.list('sub', '.txt', { at: home, as: 'note' });
@@ -155,7 +155,7 @@ const peek = read({
 
 // The same read, its refusal thrown on as the cause of a bug, which the answer shows.
 const broke = read({
-  does: 'breaks on a refusal of a read',
+  description: 'breaks on a refusal of a read',
   run: async () => {
     const file = await $try(() => home.file('locked/b.txt', { at: home, as: 'note' }).text(LIMIT));
     throw new Error('the tool broke on the note', { cause: file.error });
@@ -184,7 +184,7 @@ function heldText(error: unknown) {
 
 // The same for the look-up of a marker, a start check a handler meets at its first use.
 const modPeek = read({
-  does: 'answers what the refusal of the look-up of the module holds',
+  description: 'answers what the refusal of the look-up of the module holds',
   run: () => {
     const looked = trySync$(() => module.file('go.sum', { at: module, as: 'sum' }).exists);
     return { held: heldText(looked.error) };
@@ -192,7 +192,7 @@ const modPeek = read({
 });
 
 const modBroke = read({
-  does: 'breaks on a refusal of the look-up of the module',
+  description: 'breaks on a refusal of the look-up of the module',
   run: () => {
     const looked = trySync$(() => module.file('go.sum', { at: module, as: 'sum' }).exists);
     throw new Error('the tool broke on the module', { cause: looked.error });
@@ -200,19 +200,19 @@ const modBroke = read({
 });
 
 const free = read({
-  does: 'needs no module',
+  description: 'needs no module',
   run: () => ({ ok: true }),
 });
 
 const mod = read({
-  does: 'says whether the module has a go.sum',
+  description: 'says whether the module has a go.sum',
   run: () => ({ exists: module.file('go.sum', { at: module, as: 'sum' }).exists }),
 });
 
 const paths = tool({
   name: 'paths',
   version: '0.1.0',
-  does: 'checks paths',
+  description: 'checks paths',
   roots: [home, files, module],
   commands: {
     show,
@@ -259,21 +259,21 @@ function freeze(t: TestContext, path: string) {
 }
 
 // A field of two roots: the working directory first, then the person's files.
-const here = root('here', workingDir, { does: 'holds the files from here', readOnly: true });
+const here = root('here', workingDir, { description: 'holds the files from here', readOnly: true });
 const look = read({
-  does: 'shows where a file the caller names lies',
+  description: 'shows where a file the caller names lies',
   input: z.object({ from: inFile([here, files], { as: 'file' }) }),
   example: { from: 'a.txt' },
   run: async ({ from }) => ({ rel: from.rel, text: await from.text(LIMIT) }),
 });
 const glance = read({
-  does: 'shows where a folder the caller names lies',
+  description: 'shows where a folder the caller names lies',
   input: z.object({ folder: dir([here, files], { as: 'folder' }) }),
   example: { folder: '.' },
   run: async ({ folder }) => ({ rel: folder.rel }),
 });
 const keep = effect({
-  does: 'copies a file the caller names into the notes',
+  description: 'copies a file the caller names into the notes',
   input: z.object({
     from: inFile([here, files], { as: 'file' }),
     file: outFile(home, { as: 'note' }),
@@ -284,7 +284,7 @@ const keep = effect({
 const several = tool({
   name: 'several',
   version: '0',
-  does: 'reads files from here and from the files',
+  description: 'reads files from here and from the files',
   roots: [home, here, files],
   commands: { look, glance, keep },
 });
@@ -482,18 +482,24 @@ test('a root that only reads takes no write, by any way a plan writes', async t 
 });
 
 test('a file to write into a root that only reads, and a readOnly of no boolean, are DECLARATION at startup', async () => {
-  const shut = root('shut', envDir('SHUT_HOME'), { does: 'holds nothing', readOnly: true });
+  const shut = root('shut', envDir('SHUT_HOME'), { description: 'holds nothing', readOnly: true });
   const odd = root('odd', envDir('ODD_HOME'), {
-    does: 'holds nothing',
+    description: 'holds nothing',
     readOnly: 'yes' as unknown as boolean,
   });
   const put = effect({
-    does: 'writes into the shut root',
+    description: 'writes into the shut root',
     input: z.object({ out: outFile(shut, { as: 'file' }).describe('where it goes') }),
     example: { out: 'a.txt' },
     plan: ({ out }, { files: writes }) => writes.write(out, 'x'),
   });
-  const kit = tool({ name: 'kit', version: '0', does: 'x', roots: [shut, odd], commands: { put } });
+  const kit = tool({
+    name: 'kit',
+    version: '0',
+    description: 'x',
+    roots: [shut, odd],
+    commands: { put },
+  });
   const ran = await run(kit, ['schema']);
   const answer = answerIn(ran.out, z.unknown());
   assert.equal(ran.exit, 2);
@@ -740,17 +746,17 @@ test('a root at a fixed path reads its real folder, takes no option and no seed'
   // a second case: the fixed path goes through a link
   await symlink(real, join(top, 'assets'));
   const assets = root('assets', join(top, 'assets'), {
-    does: 'holds the templates',
+    description: 'holds the templates',
     readOnly: true,
   });
   const tpl = read({
-    does: 'shows the template',
+    description: 'shows the template',
     run: async () => ({
       text: await assets.file('note.md', { at: assets, as: 'template' }).text(LIMIT),
     }),
   });
   const pick = read({
-    does: 'shows a template the caller names',
+    description: 'shows a template the caller names',
     input: z.object({ file: inFile(assets, { as: 'template' }) }),
     example: { file: 'note.md' },
     run: async ({ file }) => ({ file: file.rel, text: await file.text(LIMIT) }),
@@ -758,7 +764,7 @@ test('a root at a fixed path reads its real folder, takes no option and no seed'
   const kit = tool({
     name: 'kit',
     version: '0',
-    does: 'x',
+    description: 'x',
     roots: [assets],
     commands: { tpl, pick },
   });
@@ -772,7 +778,7 @@ test('a root at a fixed path reads its real folder, takes no option and no seed'
   // no call moves it, so it takes no option, and schema shows no place for it
   assert.equal((await answer(['tpl', '--assets', top])).issues?.[0]?.code, 'UNKNOWN_OPTION');
   const overview = (await answer(['schema'])).result as { roots: unknown[] };
-  assert.deepEqual(overview.roots, [{ root: 'assets', does: 'holds the templates' }]);
+  assert.deepEqual(overview.roots, [{ root: 'assets', description: 'holds the templates' }]);
   // the kit writes into no real folder
   await assert.rejects(run(kit, ['tpl'], { seed: { assets: real } }), (error: unknown) => {
     const issues = (error as { issues?: { code: string; path?: string[] }[] }).issues ?? [];
@@ -783,24 +789,24 @@ test('a root at a fixed path reads its real folder, takes no option and no seed'
 
 test('a fixed path that is not absolute, or that may be written, is DECLARATION, and one not there is ROOT_NOT_FOUND', async t => {
   const top = await folder(t);
-  const idle = read({ does: 'needs no root', run: () => ({ ok: true }) });
+  const idle = read({ description: 'needs no root', run: () => ({ ok: true }) });
   const declared = async (made: Parameters<typeof tool>[0]['roots']) => {
     const kit = tool({
       name: 'kit',
       version: '0',
-      does: 'x',
+      description: 'x',
       roots: made ?? [],
       commands: { idle },
     });
     const ran = await run(kit, ['idle']);
     return [ran.exit, answerIn(ran.out, z.unknown()).issues?.map(issue => issue.message)];
   };
-  const loose = root('loose', 'assets', { does: 'x', readOnly: true });
-  const open = root('open', top, { does: 'x' } as { does: string; readOnly: true });
+  const loose = root('loose', 'assets', { description: 'x', readOnly: true });
+  const open = root('open', top, { description: 'x' } as { description: string; readOnly: true });
   // a NUL ends every POSIX path, so a path that holds one is no absolute path, and a marker that
   // holds one names no file
-  const nul = root('nul', `${top}/a\0b`, { does: 'x', readOnly: true });
-  const marked = root('marked', marker('go\0.mod'), { does: 'x' });
+  const nul = root('nul', `${top}/a\0b`, { description: 'x', readOnly: true });
+  const marked = root('marked', marker('go\0.mod'), { description: 'x' });
   assert.deepEqual(await declared([loose, open, nul, marked]), [
     2,
     [
@@ -811,22 +817,22 @@ test('a fixed path that is not absolute, or that may be written, is DECLARATION,
     ],
   ]);
   // a second case: a fixed path that does not exist is refused at its use, at the root
-  const gone = root('gone', join(top, 'gone'), { does: 'x', readOnly: true });
+  const gone = root('gone', join(top, 'gone'), { description: 'x', readOnly: true });
   const use = read({
-    does: 'reads a file of a root that is not there',
+    description: 'reads a file of a root that is not there',
     run: async () => ({ text: await gone.file('a.txt', { at: gone, as: 'file' }).text(LIMIT) }),
   });
   // and so is one where a file stands
   await writeFile(join(top, 'flat'), 'x');
-  const flat = root('flat', join(top, 'flat'), { does: 'x', readOnly: true });
+  const flat = root('flat', join(top, 'flat'), { description: 'x', readOnly: true });
   const lay = read({
-    does: 'reads a file of a root that is a file',
+    description: 'reads a file of a root that is a file',
     run: async () => ({ text: await flat.file('a.txt', { at: flat, as: 'file' }).text(LIMIT) }),
   });
   const kit = tool({
     name: 'kit',
     version: '0',
-    does: 'x',
+    description: 'x',
     roots: [gone, flat],
     commands: { use, lay },
   });
@@ -903,15 +909,27 @@ test('a field of several roots takes a relative path in the first and an absolut
 });
 
 test('a field of several roots takes only roots of the tool, at startup', async () => {
-  const stray = root('stray', envDir('STRAY_HOME'), { does: 'holds nothing', readOnly: true });
-  const near = root('near', workingDir, { does: 'holds the files from here', readOnly: true });
+  const stray = root('stray', envDir('STRAY_HOME'), {
+    description: 'holds nothing',
+    readOnly: true,
+  });
+  const near = root('near', workingDir, {
+    description: 'holds the files from here',
+    readOnly: true,
+  });
   const both = read({
-    does: 'reads a file of two roots',
+    description: 'reads a file of two roots',
     input: z.object({ from: inFile([near, stray], { as: 'file' }) }),
     example: { from: 'a.txt' },
     run: () => ({}),
   });
-  const kit = tool({ name: 'kit', version: '0', does: 'x', roots: [near], commands: { both } });
+  const kit = tool({
+    name: 'kit',
+    version: '0',
+    description: 'x',
+    roots: [near],
+    commands: { both },
+  });
   const ran = await run(kit, ['schema']);
   assert.equal(ran.exit, 2);
   assert.deepEqual(
@@ -940,16 +958,25 @@ test('a `..` out of the first root of a field steps from the real place of its f
   await symlink(join('real', 'w'), join(top, 'lw'));
   await symlink(join('h', 'n.txt'), join(top, 'toHn'));
   await symlink('loop', join(top, 'loop'));
-  const notes = root('notes', envDir('R_NOTES'), { does: 'holds notes', readOnly: true });
-  const ab = root('ab', envDir('R_AB'), { does: 'holds a folder behind a link', readOnly: true });
-  const all = root('all', envDir('R_ALL'), { does: 'holds everything', readOnly: true });
-  const notes2 = root('notes2', envDir('R_NOTES2'), { does: 'holds notes', readOnly: true });
-  const near = root('near', workingDir, { does: 'holds the files from here', readOnly: true });
-  const mark = root('mark', marker('nothere.mod'), { does: 'holds nothing', readOnly: true });
-  const box = root('box', envDir('R_BOX'), { does: 'holds the notes' });
+  const notes = root('notes', envDir('R_NOTES'), { description: 'holds notes', readOnly: true });
+  const ab = root('ab', envDir('R_AB'), {
+    description: 'holds a folder behind a link',
+    readOnly: true,
+  });
+  const all = root('all', envDir('R_ALL'), { description: 'holds everything', readOnly: true });
+  const notes2 = root('notes2', envDir('R_NOTES2'), { description: 'holds notes', readOnly: true });
+  const near = root('near', workingDir, {
+    description: 'holds the files from here',
+    readOnly: true,
+  });
+  const mark = root('mark', marker('nothere.mod'), {
+    description: 'holds nothing',
+    readOnly: true,
+  });
+  const box = root('box', envDir('R_BOX'), { description: 'holds the notes' });
   const reader = (roots: Parameters<typeof inFile>[0]) =>
     read({
-      does: 'reads a file the caller names',
+      description: 'reads a file the caller names',
       input: z.object({ from: inFile(roots, { as: 'file' }) }),
       example: { from: 'a.txt' },
       run: async ({ from }) => ({ rel: from.rel, text: await from.text(LIMIT) }),
@@ -957,7 +984,7 @@ test('a `..` out of the first root of a field steps from the real place of its f
   const kit = tool({
     name: 'kit',
     version: '0',
-    does: 'x',
+    description: 'x',
     roots: [notes, ab, all, notes2, near, mark, box],
     commands: {
       notesAll: reader([notes, all]),
@@ -966,13 +993,13 @@ test('a `..` out of the first root of a field steps from the real place of its f
       markAll: reader([mark, all]),
       notesAlone: reader([notes2, box]),
       markDir: read({
-        does: 'names a folder the caller names',
+        description: 'names a folder the caller names',
         input: z.object({ folder: dir([mark, all], { as: 'folder' }) }),
         example: { folder: '.' },
         run: async ({ folder }) => ({ rel: folder.rel }),
       }),
       rewrite: effect({
-        does: 'rewrites a note the caller names',
+        description: 'rewrites a note the caller names',
         input: z.object({ from: inFile([near, box], { as: 'note' }) }),
         example: { from: 'a.txt' },
         plan: ({ from }, { files: writes }) => writes.write(from, 'NEW'),
@@ -1032,20 +1059,32 @@ test('a `..` out of the first root of a field steps from the real place of its f
 });
 
 test('a NUL in a location is DECLARATION at startup, and in a moved folder a refusal at the root', async () => {
-  const nul = root('nul', envDir('NUL_HOME', '~/a\0b'), { does: 'x', readOnly: true });
-  const moved = root('moved', envDir('MOVED_HOME'), { does: 'x', readOnly: true });
-  const idle = read({ does: 'needs no root', run: () => ({ ok: true }) });
-  const declared = tool({ name: 'kit', version: '0', does: 'x', roots: [nul], commands: { idle } });
+  const nul = root('nul', envDir('NUL_HOME', '~/a\0b'), { description: 'x', readOnly: true });
+  const moved = root('moved', envDir('MOVED_HOME'), { description: 'x', readOnly: true });
+  const idle = read({ description: 'needs no root', run: () => ({ ok: true }) });
+  const declared = tool({
+    name: 'kit',
+    version: '0',
+    description: 'x',
+    roots: [nul],
+    commands: { idle },
+  });
   const ran = answerIn((await run(declared, ['idle'])).out, z.unknown());
   assert.deepEqual(
     ran.issues?.map(issue => [issue.code, issue.message]),
     [['DECLARATION', `the root nul lies at ${shown('~/a\0b')}, no path`]],
   );
   const use = read({
-    does: 'reads a file of the moved root',
+    description: 'reads a file of the moved root',
     run: async () => ({ text: await moved.file('a.txt', { at: moved, as: 'file' }).text(LIMIT) }),
   });
-  const kit = tool({ name: 'kit', version: '0', does: 'x', roots: [moved], commands: { use } });
+  const kit = tool({
+    name: 'kit',
+    version: '0',
+    description: 'x',
+    roots: [moved],
+    commands: { use },
+  });
   const moves: [string[], Record<string, string>][] = [
     [['use'], { MOVED_HOME: '/tmp/a\0b' }],
     [['use', '--moved', '/tmp/a\0b'], {}],
@@ -1070,21 +1109,25 @@ test('the kit copies no seed through a link an earlier seed brought', async t =>
   await writeFile(join(top, 'seedB', 'b.txt'), 'b');
   await symlink(outside, join(top, 'seedH', '.tool'));
   await writeFile(join(top, 'seedT', 't.txt'), 't');
-  const a = root('a', envDir('SEED_A', '~'), { does: 'holds a home with a link' });
-  const b = root('b', envDir('SEED_B', '~/out/b'), { does: 'holds a folder behind the link' });
-  const h = root('h', envDir('SEED_H', '~'), { does: 'holds a home with a link' });
-  const tl = root('tl', envDir('SEED_T', '~/.tool'), { does: 'holds the folder of the tool' });
-  const idle = read({ does: 'needs no root', run: () => ({ ok: true }) });
-  const lone = read({ does: 'needs no root either', run: () => ({ ok: true }) });
+  const a = root('a', envDir('SEED_A', '~'), { description: 'holds a home with a link' });
+  const b = root('b', envDir('SEED_B', '~/out/b'), {
+    description: 'holds a folder behind the link',
+  });
+  const h = root('h', envDir('SEED_H', '~'), { description: 'holds a home with a link' });
+  const tl = root('tl', envDir('SEED_T', '~/.tool'), {
+    description: 'holds the folder of the tool',
+  });
+  const idle = read({ description: 'needs no root', run: () => ({ ok: true }) });
+  const lone = read({ description: 'needs no root either', run: () => ({ ok: true }) });
   const cases: [Parameters<typeof tool>[0], Record<string, string>, string][] = [
     [
-      { name: 'kit', version: '0', does: 'x', roots: [a, b], commands: { idle } },
+      { name: 'kit', version: '0', description: 'x', roots: [a, b], commands: { idle } },
       { a: join(top, 'seedA'), b: join(top, 'seedB') },
       'seed.b',
     ],
     // a second case: a seed of the home that holds `.tool`, beside a root at `~/.tool`
     [
-      { name: 'kit', version: '0', does: 'x', roots: [h, tl], commands: { idle: lone } },
+      { name: 'kit', version: '0', description: 'x', roots: [h, tl], commands: { idle: lone } },
       { h: join(top, 'seedH'), tl: join(top, 'seedT') },
       'seed.tl',
     ],
@@ -1110,18 +1153,18 @@ test('a refusal of a file or folder the tool ships is a bug of its install, and 
   await writeFile(join(top, 'flat'), 'x');
   await symlink(join(top, 'other'), join(real, 'lnk'));
   await seal(t, join(real, 'locked'), 0o000);
-  const assets = root('assets', real, { does: 'holds the templates', readOnly: true });
-  const gone = root('gone', join(top, 'gone'), { does: 'holds nothing', readOnly: true });
-  const flat = root('flat', join(top, 'flat'), { does: 'holds nothing', readOnly: true });
+  const assets = root('assets', real, { description: 'holds the templates', readOnly: true });
+  const gone = root('gone', join(top, 'gone'), { description: 'holds nothing', readOnly: true });
+  const flat = root('flat', join(top, 'flat'), { description: 'holds nothing', readOnly: true });
   const shipped = (of: Root, rel: string) =>
     read({
-      does: `reads ${rel} the tool ships`,
+      description: `reads ${rel} the tool ships`,
       run: async () => ({ text: await of.file(rel, { at: of, as: 'icon' }).text(LIMIT) }),
     });
   const kit = tool({
     name: 'kit',
     version: '0',
-    does: 'x',
+    description: 'x',
     roots: [assets, gone, flat],
     commands: {
       missing: shipped(assets, 'pin.png'),
@@ -1131,13 +1174,13 @@ test('a refusal of a file or folder the tool ships is a bug of its install, and 
       unthere: shipped(gone, 'a.md'),
       file: shipped(flat, 'a.md'),
       listed: read({
-        does: 'lists a folder the tool ships',
+        description: 'lists a folder the tool ships',
         run: async () => ({
           n: (await assets.list('icons', '.png', { at: assets, as: 'icon' })).length,
         }),
       }),
       pick: read({
-        does: 'reads a template the caller names',
+        description: 'reads a template the caller names',
         input: z.object({ file: inFile(assets, { as: 'template' }) }),
         example: { file: 'note.md' },
         run: async ({ file }) => ({ text: await file.text(LIMIT) }),

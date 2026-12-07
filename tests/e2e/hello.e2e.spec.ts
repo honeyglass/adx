@@ -47,6 +47,6 @@ test('called alone, names itself and the step to schema', async t => {
   assert.equal(exit, 0);
   assert.deepEqual(answer.result, { name: 'hello', skill: null });
   assert.deepEqual(answer.next, [
-    { does: 'shows every command and its input', command: 'hello schema' },
+    { description: 'shows every command and its input', command: 'hello schema' },
   ]);
 });

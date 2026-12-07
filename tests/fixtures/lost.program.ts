@@ -8,11 +8,11 @@ const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const lost = tool({
   name: 'lost',
   version: '0.1.0',
-  does: 'loses errors',
+  description: 'loses errors',
   commands: {
     // the rejection comes while the handler still waits, before the answer
     early: read({
-      does: 'rejects before its answer',
+      description: 'rejects before its answer',
       run: async () => {
         void Promise.reject(new Error('lost before the answer'));
         await pause(50);
@@ -20,7 +20,7 @@ const lost = tool({
       },
     }),
     late: read({
-      does: 'rejects after its answer',
+      description: 'rejects after its answer',
       run: () => {
         process.stdin.once('data', () => void Promise.reject(new Error('lost after the answer')));
         return { done: true };
@@ -28,7 +28,7 @@ const lost = tool({
     }),
     // JSON.parse throws in a callback, so nothing catches it
     thrown: read({
-      does: 'throws after its answer',
+      description: 'throws after its answer',
       run: () => {
         process.stdin.once('data', () => JSON.parse('{'));
         return { done: true };
@@ -36,7 +36,7 @@ const lost = tool({
     }),
     // a timer that stays open keeps the process alive
     open: read({
-      does: 'rejects beside an open timer',
+      description: 'rejects beside an open timer',
       run: () => {
         setInterval(() => undefined, 1000);
         void Promise.reject(new Error('lost beside an open timer'));
@@ -45,7 +45,7 @@ const lost = tool({
     }),
     // the same error again and again
     repeated: read({
-      does: 'rejects every 10 ms',
+      description: 'rejects every 10 ms',
       run: () => {
         setInterval(() => void Promise.reject(new Error('lost again')), 10);
         return { done: true };

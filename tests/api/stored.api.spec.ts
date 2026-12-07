@@ -108,11 +108,11 @@ test('a step up that answers no item of the current format is a bug of the tool,
 
 // A command stands in one tool only, so each tool gets its own.
 const answerOf = async (kind: Stored<unknown, never>) => {
-  const show = read({ does: 'shows ada', run: () => ({ ok: true }) });
+  const show = read({ description: 'shows ada', run: () => ({ ok: true }) });
   const hello = tool({
     name: 'hello',
     version: '0.1.0',
-    does: 'greets people',
+    description: 'greets people',
     stored: [kind],
     commands: { show },
   });
@@ -137,7 +137,7 @@ test('a listed kind whose numbers do not run from the newest down, or whose sche
   assert.deepEqual(await answerOf(Friend), [0, undefined, undefined]);
 });
 
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the files of the test' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the files of the test' });
 const LIMIT = 4096;
 const ada = home.file('friends/ada.json', { at: home, as: 'friend' });
 
@@ -145,9 +145,9 @@ const Broken = stored('friend', 2, FriendV2).from(1, FriendV1, () => {
   throw new TypeError('the step up has a bug');
 });
 
-const show = read({ does: 'shows ada', run: () => ada.json(LIMIT, Friend) });
+const show = read({ description: 'shows ada', run: () => ada.json(LIMIT, Friend) });
 const learn = effect({
-  does: 'teaches ada Esperanto',
+  description: 'teaches ada Esperanto',
   replace: false,
   plan: (_, { files }) =>
     files.update(ada, LIMIT, old => {
@@ -155,10 +155,13 @@ const learn = effect({
       return Friend.stringify({ ...friend, langs: [...friend.langs, 'eo'] });
     }),
 });
-const broken = read({ does: 'shows ada by a broken step', run: () => ada.json(LIMIT, Broken) });
+const broken = read({
+  description: 'shows ada by a broken step',
+  run: () => ada.json(LIMIT, Broken),
+});
 // A walked entry has no word of its own, so a refusal names it as a file of its kind.
 const each = read({
-  does: 'shows every friend of a folder',
+  description: 'shows every friend of a folder',
   input: z.object({ folder: dir(home, { as: 'folder' }) }),
   example: { folder: 'friends' },
   run: async ({ folder }) => {
@@ -170,7 +173,7 @@ const each = read({
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   roots: [home],
   stored: [Friend, Broken],
   commands: { show, learn, broken, each },
@@ -219,26 +222,26 @@ test('a stored file adx cannot read is refused with its path, through file.json 
 });
 
 test('a kind left out of stored is refused at the call, through file.json, parse and stringify, as a DECLARATION bug', async t => {
-  const peek = read({ does: 'peeks at ada', run: () => ada.json(LIMIT, Friend) });
+  const peek = read({ description: 'peeks at ada', run: () => ada.json(LIMIT, Friend) });
   const reread = read({
-    does: 'parses ada',
+    description: 'parses ada',
     run: () => Friend.parse('{"name":"ada","lang":"de"}'),
   });
   const ada2 = { name: 'ada', langs: ['eo'] };
   const save = effect({
-    does: 'saves ada',
+    description: 'saves ada',
     replace: false,
     plan: (_, { files }) => files.write(ada, Friend.stringify(ada2)),
   });
   const swap = effect({
-    does: 'swaps ada',
+    description: 'swaps ada',
     replace: false,
     plan: (_, { files }) => files.update(ada, LIMIT, () => Friend.stringify(ada2)),
   });
   const forgetful = tool({
     name: 'hello',
     version: '0.1.0',
-    does: 'greets people',
+    description: 'greets people',
     roots: [home],
     commands: { peek, reread, save, swap },
   });

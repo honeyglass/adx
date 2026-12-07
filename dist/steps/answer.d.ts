@@ -1,6 +1,6 @@
 import type { Step } from '../core/index.ts';
 export type NextStep = {
-    does: string;
+    description: string;
     command?: string;
     needs?: string[];
 };

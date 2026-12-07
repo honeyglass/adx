@@ -6,7 +6,7 @@ import { envChoices } from '../../core/sources.ts';
 import { Var } from './var.schema.ts';
 
 export const vars = list({
-  does: 'lists the variables of an environment',
+  description: 'lists the variables of an environment',
   input: z.object({ env: z.string().describe('the environment') }),
   example: { env: 'staging' },
   values: { env: envChoices },

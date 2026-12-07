@@ -7,7 +7,7 @@ import * as issue from './issues.ts';
 import { releases } from './list.ts';
 
 export const rollback = effect({
-  does: 'puts the release that was live before back',
+  description: 'puts the release that was live before back',
   input: z.object({ env: z.string().describe('the environment to roll back') }),
   example: { env: 'staging' },
   values: { env: envChoices },

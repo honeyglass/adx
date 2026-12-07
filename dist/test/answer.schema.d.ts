@@ -11,7 +11,7 @@ export declare const Answer: z.ZodObject<{
     state: z.ZodOptional<z.ZodString>;
     result: z.ZodOptional<z.ZodUnknown>;
     next: z.ZodOptional<z.ZodArray<z.ZodObject<{
-        does: z.ZodString;
+        description: z.ZodString;
         command: z.ZodOptional<z.ZodString>;
         needs: z.ZodOptional<z.ZodArray<z.ZodString>>;
     }, z.core.$strip>>>;
@@ -74,7 +74,7 @@ export declare function answerIn(out: string): {
         state?: string | undefined;
         result?: unknown;
         next?: {
-            does: string;
+            description: string;
             command?: string | undefined;
             needs?: string[] | undefined;
         }[] | undefined;

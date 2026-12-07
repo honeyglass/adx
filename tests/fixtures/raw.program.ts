@@ -12,22 +12,22 @@ const endWith = (text: string) => {
   return process.exit(0);
 };
 
-const named = { ok: true, result: {}, next: [{ does: 'pipes', command: 'raw x | cat' }] };
+const named = { ok: true, result: {}, next: [{ description: 'pipes', command: 'raw x | cat' }] };
 
 const show = read({
-  does: 'names a line that is no plain call',
+  description: 'names a line that is no plain call',
   example: {},
   run: () => endWith(`${JSON.stringify(named)}\n`),
 });
 
 const junk = read({
-  does: 'answers no JSON',
+  description: 'answers no JSON',
   example: {},
   run: () => endWith('ok\u202e\x1b[31m\n'),
 });
 
 const chat = read({
-  does: 'talks beside its answer',
+  description: 'talks beside its answer',
   example: {},
   run: () => {
     writeSync(1, 'note\u202e\n');
@@ -35,4 +35,9 @@ const chat = read({
   },
 });
 
-await tool({ name: 'raw', version: '0.1.0', does: 'x', commands: { show, junk, chat } }).main();
+await tool({
+  name: 'raw',
+  version: '0.1.0',
+  description: 'x',
+  commands: { show, junk, chat },
+}).main();

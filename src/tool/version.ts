@@ -54,7 +54,10 @@ export function besideVersion(
     (token, index) => values.has(index) === false && rooted(token) === false,
   );
   if (rest.length === tokens.length || namesVersion(rest) === false) return [];
-  const version: Step = { does: 'answers the version of the tool', command: `${tool} --version` };
+  const version: Step = {
+    description: 'answers the version of the tool',
+    command: `${tool} --version`,
+  };
   return tokens.flatMap((token, index) => {
     if (token.kind === 'positional' || rooted(token) === false) return [];
     const value = values.has(index + 1) ? tokens[index + 1] : undefined;

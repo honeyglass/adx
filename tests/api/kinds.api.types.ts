@@ -19,27 +19,27 @@ const Item = z.object({ code: z.string(), name: z.string() });
 
 // The global field is typed into the handler of every kind.
 const labels = project.read({
-  does: 'x',
+  description: 'x',
   run: ({ project }) => ({ upper: project.toUpperCase() }),
 });
 project.list({
-  does: 'x',
+  description: 'x',
   item: Item,
   key: 'code',
   outline: ['name'],
   run: ({ project }) => ({ items: [{ code: project, name: project }] }),
 });
-project.effect({ does: 'x', plan: ({ project }) => ({ project }) });
+project.effect({ description: 'x', plan: ({ project }) => ({ project }) });
 
 // `global: false`: the command takes no global field.
 const whoami = project.read({
-  does: 'x',
+  description: 'x',
   global: false,
   // @ts-expect-error project is not an input of a command with global: false
   run: ({ project }) => ({ project }),
 });
 project.read({
-  does: 'x',
+  description: 'x',
   global: false,
   // @ts-expect-error a refusal cannot point at a global field the command does not take
   run: (_, { refuse }) => refuse(noProject.at('project')),
@@ -49,37 +49,37 @@ void whoami.invoke({ project: 'checkout-web' }, {});
 
 // `{ project: 'optional' }`: run sees string | undefined.
 const projects = project.read({
-  does: 'x',
+  description: 'x',
   global: { project: 'optional' },
   run: ({ project }) => ({ only: project ?? 'all' }),
 });
 void projects.invoke({});
 project.read({
-  does: 'x',
+  description: 'x',
   global: { project: 'optional' },
   // @ts-expect-error project may be undefined here
   run: ({ project }) => ({ upper: project.toUpperCase() }),
 });
 project.read({
-  does: 'x',
+  description: 'x',
   // @ts-expect-error projekt is no global field
   global: { projekt: 'optional' },
   run: () => ({}),
 });
 
 // The tool takes the same global, and its table takes only commands built for it.
-tool({ name: 't', version: '1', does: 'x', global: project, commands: { labels, whoami } });
-const version = read({ does: 'x', run: () => ({ version: '1' }) });
+tool({ name: 't', version: '1', description: 'x', global: project, commands: { labels, whoami } });
+const version = read({ description: 'x', run: () => ({ version: '1' }) });
 // @ts-expect-error a command built without the global cannot stand in a tool with one
-tool({ name: 't', version: '1', does: 'x', global: project, commands: { version } });
+tool({ name: 't', version: '1', description: 'x', global: project, commands: { version } });
 // @ts-expect-error a command built for a global needs a tool with that global
-tool({ name: 't', version: '1', does: 'x', commands: { labels } });
+tool({ name: 't', version: '1', description: 'x', commands: { labels } });
 // @ts-expect-error a tool lists its commands
-tool({ name: 't', version: '1', does: 'x' });
+tool({ name: 't', version: '1', description: 'x' });
 
 // A field named like an option adx gives the command does not compile.
 list({
-  does: 'x',
+  description: 'x',
   // @ts-expect-error a list has --page from adx
   input: z.object({ page: z.number() }),
   item: Item,
@@ -88,20 +88,20 @@ list({
   run: () => ({ items: [] }),
 });
 read({
-  does: 'x',
+  description: 'x',
   // @ts-expect-error a read with output has --fields from adx
   input: z.object({ fields: z.string() }),
   output: Item,
   run: () => ({ code: 'de', name: 'German' }),
 });
 effect({
-  does: 'x',
+  description: 'x',
   // @ts-expect-error every effect has --dry-run from adx
   input: z.object({ dryRun: z.boolean() }),
   plan: () => ({}),
 });
 read({
-  does: 'x',
+  description: 'x',
   // @ts-expect-error every command has --help from adx
   input: z.object({ help: z.string() }),
   run: ({ help }) => ({ help }),
@@ -113,15 +113,19 @@ global({
 });
 // An effect has no --page, no command has --version, and a read without output has no --fields.
 effect({
-  does: 'x',
+  description: 'x',
   input: z.object({ page: z.number(), version: z.string() }),
   plan: ({ page, version }) => ({ page, version }),
 });
-read({ does: 'x', input: z.object({ fields: z.string() }), run: ({ fields }) => ({ fields }) });
+read({
+  description: 'x',
+  input: z.object({ fields: z.string() }),
+  run: ({ fields }) => ({ fields }),
+});
 
 // A list's key and outline name fields of its item.
 list({
-  does: 'x',
+  description: 'x',
   item: Item,
   // @ts-expect-error key is no field of the item
   key: 'kode',
@@ -131,13 +135,13 @@ list({
 
 // With output, run answers what the schema declares, and the real run of an effect adds apply.
 read({
-  does: 'x',
+  description: 'x',
   output: Item,
   // @ts-expect-error name is missing from the answer
   run: () => ({ code: 'de' }),
 });
 const sent = effect({
-  does: 'x',
+  description: 'x',
   plan: () => ({ planned: 1 }),
   apply: (_, { planned }) => ({ sent: planned.planned }),
 });

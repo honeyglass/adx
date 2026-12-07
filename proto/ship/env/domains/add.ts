@@ -7,7 +7,7 @@ import { Domain } from './domain.schema.ts';
 import { domains } from './list.ts';
 
 export const add = effect({
-  does: 'serves an environment under one more host name',
+  description: 'serves an environment under one more host name',
   input: z.object({
     env: z.string().describe('the environment'),
     host: z.string().describe('the host name, such as beta.shop.example.com'),

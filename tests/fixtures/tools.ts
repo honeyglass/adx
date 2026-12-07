@@ -39,7 +39,7 @@ import {
   tool,
 } from '@honeyglass/adx';
 
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the files of the test' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the files of the test' });
 
 export const api = remote('hello', {
   as: 'the hello server',
@@ -52,7 +52,7 @@ const names = async () =>
   (await home.list('friends', '.json', { at: home, as: 'friend' })).map(file => file.stem);
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({
     name: z.string().describe('who to greet'),
     lang: z.enum(['en', 'de']).default('en').describe('the language'),
@@ -62,7 +62,7 @@ const greet = read({
 });
 
 const add = effect({
-  does: 'remembers a friend',
+  description: 'remembers a friend',
   input: z.object({ name: id().describe('a short name'), lang: z.string() }),
   example: { name: 'bob', lang: 'de' },
   values: { name: fresh(names) },
@@ -73,7 +73,7 @@ const add = effect({
 });
 
 const friends = list({
-  does: 'lists the friends',
+  description: 'lists the friends',
   item: z.object({ name: z.string() }),
   key: 'name',
   outline: ['name'],
@@ -85,14 +85,14 @@ const friends = list({
 });
 
 const whoami = read({
-  does: 'names the account',
+  description: 'names the account',
   run: () => api.get(['user'], z.object({ login: z.string() })),
 });
 
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   roots: [home],
   remotes: [api],
   commands: { greet, whoami, friends: { add, list: friends } },
@@ -102,16 +102,16 @@ const small = (name: string, run: () => unknown, more: object = {}) =>
   tool({
     name: 'hello',
     version: '0.1.0',
-    does: 'x',
-    commands: { [name]: read({ does: 'answers', run, ...more }) },
+    description: 'x',
+    commands: { [name]: read({ description: 'answers', run, ...more }) },
   });
 
 export const skilled = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   skill: 'hello',
-  commands: { greet: read({ does: 'answers', run: () => ({}) }) },
+  commands: { greet: read({ description: 'answers', run: () => ({}) }) },
 });
 
 // A forgotten debug line on stdout.
@@ -122,7 +122,7 @@ export const noisy = small('chatty', () => {
 
 // A step to a command no tool has, written by hand.
 export const unlisted = small('lost', () => ({}), {
-  next: () => [{ does: 'goes nowhere', command: 'hello nowhere' }],
+  next: () => [{ description: 'goes nowhere', command: 'hello nowhere' }],
 });
 
 // A long list from a read without output, which adx refuses as a DECLARATION error.
@@ -132,9 +132,9 @@ export const unbounded = small('all', () => ({ items: Array.from({ length: 60 },
 export const unwritten = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   commands: {
-    touch: effect({ does: 'touches nothing', example: {}, plan: () => ({ done: true }) }),
+    touch: effect({ description: 'touches nothing', example: {}, plan: () => ({ done: true }) }),
   },
 });
 
@@ -147,10 +147,10 @@ export const broken = small('crash', () => {
 export const leaky = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   commands: {
     save: effect({
-      does: 'saves a note',
+      description: 'saves a note',
       example: {},
       replace: false,
       plan: () => {
@@ -165,10 +165,10 @@ export const leaky = tool({
 export const sending = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   commands: {
     post: effect({
-      does: 'posts a note',
+      description: 'posts a note',
       example: {},
       replace: false,
       plan: async () => {
@@ -206,7 +206,7 @@ export const listless = small('pick', () => ({}), {
 });
 
 const languages = list({
-  does: 'lists the languages',
+  description: 'lists the languages',
   item: z.object({ code: z.string() }),
   key: 'code',
   outline: ['code'],
@@ -218,11 +218,11 @@ const unknownLanguage = code('UNKNOWN_LANGUAGE', 'fix', 'Use a language the list
 export const commandless = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   commands: {
     languages,
     greet: read({
-      does: 'greets in a language',
+      description: 'greets in a language',
       input: z.object({ lang: z.string() }),
       example: { lang: 'en' },
       values: { lang: keyOf(languages) },
@@ -244,8 +244,8 @@ export const templated = small('echo', () => ({}), {
 export const unstarted = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'x',
-  commands: { greet: read({ does: 'greets', run: () => ({}) }) },
+  description: 'x',
+  commands: { greet: read({ description: 'greets', run: () => ({}) }) },
   start: () => {
     const cause = new RefusalError({ kind: 'ask', step: 'start', reason: 'down', next: 'ask' });
     throw failed('Nothing was started.', cause);
@@ -256,9 +256,9 @@ export const unstarted = tool({
 export const unprintable = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   shapes: { amount: z.object({ cents: z.number() }).meta({ example: { cents: 1n } }) },
-  commands: { greet: read({ does: 'greets', run: () => ({}) }) },
+  commands: { greet: read({ description: 'greets', run: () => ({}) }) },
 });
 
 // A command with a required field and no example.
@@ -267,13 +267,17 @@ export const unexampled = small('greet', () => ({}), { input: z.object({ name: z
 // A step that still needs a field, and gives another one a value it does not take.
 export const misgiven = (() => {
   const pick = read({
-    does: 'picks a name',
+    description: 'picks a name',
     input: z.object({ name: z.string().regex(/^a/), other: z.string() }),
     example: { name: 'a', other: 'o' },
     run: () => ({}),
   });
-  const point = read({ does: 'points', run: () => ({}), next: () => [pick.step({ name: 'x' })] });
-  return tool({ name: 'hello', version: '0.1.0', does: 'x', commands: { pick, point } });
+  const point = read({
+    description: 'points',
+    run: () => ({}),
+    next: () => [pick.step({ name: 'x' })],
+  });
+  return tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { pick, point } });
 })();
 
 /** The values of exact, which the named commands below write in other quotings, or bare. */
@@ -281,18 +285,18 @@ const exactly = (steps: string[]) =>
   tool({
     name: 'hello',
     version: '0.1.0',
-    does: 'x',
+    description: 'x',
     commands: {
       exact: read({
-        does: 'takes one of three values',
+        description: 'takes one of three values',
         input: z.object({ value: z.enum(['C:\\path\\x', 'a#b~c', 'a|b']) }),
         example: { value: 'a#b~c' },
         run: () => ({}),
       }),
       say: read({
-        does: 'names commands',
+        description: 'names commands',
         run: () => ({}),
-        next: () => steps.map(command => ({ does: 'takes the value', command })),
+        next: () => steps.map(command => ({ description: 'takes the value', command })),
       }),
     },
   });
@@ -313,20 +317,20 @@ export const fixed = remote('fixed', { as: 'the fixed server', url: 'https://fix
 
 // The guide's take: one field reads a path from the working directory and one under the home
 // folder; the seed of `here` lands in the working directory the kit makes.
-const here = root('here', cwd, { does: 'holds the files from here', readOnly: true });
+const here = root('here', cwd, { description: 'holds the files from here', readOnly: true });
 const named = root('files', envDir('TAKING_FILES', '~'), {
-  does: 'holds the files the person names',
+  description: 'holds the files the person names',
   readOnly: true,
 });
-const notes = root('notes', envDir('TAKING_HOME', '~/notes'), { does: 'holds the notes' });
+const notes = root('notes', envDir('TAKING_HOME', '~/notes'), { description: 'holds the notes' });
 export const taking = tool({
   name: 'taking',
   version: '0.1.0',
-  does: 'keeps notes',
+  description: 'keeps notes',
   roots: [notes, here, named],
   commands: {
     take: effect({
-      does: 'stores a file the person names as a note',
+      description: 'stores a file the person names as a note',
       input: z.object({
         from: inFile([here, named], { as: 'file' }),
         file: outFile(notes, { as: 'note' }),
@@ -339,17 +343,17 @@ export const taking = tool({
 
 // A third: a root at a fixed path, the seed folder of the fixtures, which the kit reads as it is.
 const fixedShelf = root('shipped', join(import.meta.dirname, 'seed'), {
-  does: 'holds the friends the tool ships',
+  description: 'holds the friends the tool ships',
   readOnly: true,
 });
 export const shipped = tool({
   name: 'shipped',
   version: '0.1.0',
-  does: 'shows friends',
+  description: 'shows friends',
   roots: [fixedShelf],
   commands: {
     show: read({
-      does: 'shows a friend the person names',
+      description: 'shows a friend the person names',
       input: z.object({ file: inFile(fixedShelf, { as: 'friend' }) }),
       example: { file: 'friends/ada.json' },
       run: async ({ file }) => ({ text: await file.text(1000) }),

@@ -179,14 +179,14 @@ test('a read whose name has no public address is not tried again: the lookup is 
   });
   const site = remote('site', { as: 'the web', public: true });
   const page = read({
-    does: 'reads a page',
+    description: 'reads a page',
     input: z.object({ address: z.string() }),
     run: async ({ address }) => ({ text: await site.get(address, 'text', { at: 'address' }) }),
   });
   const pages = tool({
     name: 'pages',
     version: '1.0.0',
-    does: 'reads',
+    description: 'reads',
     remotes: [site],
     commands: { page },
   });

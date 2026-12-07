@@ -196,8 +196,8 @@ function helped(shell: Shell, call: Call, issues: readonly Issue[], context: Con
         (cursor ? firstPage(listCall(call, context)) : undefined) ??
         sources.listStep(runner, issue, context.input);
       if (step === undefined) return issue;
-      const { does, command } = await stepAnswer(step, context);
-      return issue.command(command === undefined ? { does } : { does, command });
+      const { description, command } = await stepAnswer(step, context);
+      return issue.command(command === undefined ? { description } : { description, command });
     }),
   );
 }

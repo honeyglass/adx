@@ -13,7 +13,7 @@
  *
  * Each declared type keeps its form, so a later part of adx adds a member and changes none.
  *
- * @example const greet = read({ does: 'greets', input, example: { name: 'Ada' }, run });
+ * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
 import type { z } from 'zod';
 import type { Act, Declared, Empty, Files, Fresh, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Source, Step, Use } from '../core/index.ts';
@@ -59,7 +59,7 @@ export type Shared = {
 };
 export type Refuse<F extends string> = (...issues: [Issue<F>, ...Issue<F>[]]) => Refused<F>;
 interface Common<I extends Obj, G extends Obj, U, R, Taken extends string, L extends Field<I>> {
-    does: string;
+    description: string;
     input?: I & Free<I, Taken>;
     example?: Given<I>;
     /** Leave out to take every global field as declared. */
@@ -126,7 +126,7 @@ type LooseRefuse = {
  * checks of the input stand before every handler call.
  */
 export interface Spec {
-    readonly does: string;
+    readonly description: string;
     readonly input?: Obj;
     readonly example?: unknown;
     readonly global?: unknown;

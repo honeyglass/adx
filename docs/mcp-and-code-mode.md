@@ -13,7 +13,7 @@ The person says what to build and approves it. An agent builds the tool with adx
 
 ```ts
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({ name: z.string().describe('who to greet') }),
   example: { name: 'Ada' },
   run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
@@ -22,7 +22,7 @@ const greet = read({
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: {
     greet,
   },

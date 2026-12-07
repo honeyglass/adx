@@ -5,7 +5,7 @@ import { FILE_LIMITS } from '../../core/files.limits.ts';
 import { draftChoices, draftFile } from './drafts.ts';
 
 export const show = read({
-  does: 'shows one notes draft',
+  description: 'shows one notes draft',
   input: z.object({ name: id().describe('the name of the draft') }),
   example: { name: 'spring' },
   values: { name: draftChoices },

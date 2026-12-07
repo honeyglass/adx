@@ -161,9 +161,9 @@ test("a word in $'...' is a plain call only in the form adx writes", () => {
 
 test('a step written by hand goes out as written, or written again when a character does not show', async () => {
   const context = { tool: 'hello', input: {}, folders: [], knowsSchema: () => false };
-  const shown = { does: 'greets', command: 'hello greet --name "Ada"' };
+  const shown = { description: 'greets', command: 'hello greet --name "Ada"' };
   assert.equal((await stepAnswer(shown, context)).command, 'hello greet --name "Ada"');
-  const hidden = { does: 'greets', command: "hello greet --name 'bidi\u202eevil'" };
+  const hidden = { description: 'greets', command: "hello greet --name 'bidi\u202eevil'" };
   assert.equal(
     (await stepAnswer(hidden, context)).command,
     "hello greet --name $'bidi\\342\\200\\256evil'",
@@ -172,7 +172,7 @@ test('a step written by hand goes out as written, or written again when a charac
 
 test('a refused step written by hand names its command quoted', async () => {
   const context = { tool: 'hello', input: {}, folders: [], knowsSchema: () => false };
-  const step = { does: 'greets', command: 'hello greet | a\u202eb' };
+  const step = { description: 'greets', command: 'hello greet | a\u202eb' };
   const { error } = await $try(stepAnswer(step, context));
   assert.ok(error instanceof Refused);
   assert.match(

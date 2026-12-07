@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { effect, envDir, fresh, id, outFile, read, root, tool } from '@honeyglass/adx';
 
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 
 const LIMIT = 65_536; // no friend file of ours is larger than 64 KiB
 
@@ -22,7 +22,7 @@ const FriendIn = z.object({
 
 // Creates something new: files.write, and --replace for a taken name.
 const add = effect({
-  does: 'remembers a friend',
+  description: 'remembers a friend',
   input: FriendIn,
   example: { name: 'ada', lang: 'de' },
   values: { name: fresh(friendNames) },
@@ -31,7 +31,7 @@ const add = effect({
 
 // Exists to change: files.update, and no --replace.
 const edit = effect({
-  does: "changes a friend's language",
+  description: "changes a friend's language",
   input: FriendIn,
   example: { name: 'ada', lang: 'en' },
   values: { name: friendChoices },
@@ -42,7 +42,7 @@ const edit = effect({
 
 // Reading a file of the tool's own.
 const show = read({
-  does: 'shows one friend',
+  description: 'shows one friend',
   input: z.object({ name: id().describe("the friend's short name") }),
   example: { name: 'ada' },
   values: { name: friendChoices },
@@ -51,7 +51,7 @@ const show = read({
 
 // A plan that returns its own changes, in the tool's words.
 const change = effect({
-  does: "changes a friend's language and says so",
+  description: "changes a friend's language and says so",
   input: FriendIn,
   example: { name: 'ada', lang: 'en' },
   values: { name: friendChoices },
@@ -67,7 +67,7 @@ const change = effect({
 // A file for others to read: its own mode. And a derived file: every export builds it again from
 // the friends, so the command says replace: 'always', and its write replaces without --replace.
 const exportNames = effect({
-  does: 'writes the names of all friends for others to read',
+  description: 'writes the names of all friends for others to read',
   input: z.object({ file: outFile(home, { as: 'list' }).describe('where the list goes') }),
   example: { file: 'public/friends.txt' },
   replace: 'always',
@@ -80,7 +80,7 @@ const exportNames = effect({
 export const hello = tool({
   name: 'hello',
   version: '0.2.0',
-  does: 'greets people',
+  description: 'greets people',
   roots: [home],
   commands: {
     friends: { add, edit, show, switch: change, export: exportNames },

@@ -7,7 +7,7 @@
 import { z } from 'zod';
 
 export const Step = z.object({
-  does: z.string(),
+  description: z.string(),
   command: z.string().optional(),
   needs: z.array(z.string()).optional(),
 });

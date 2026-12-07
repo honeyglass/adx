@@ -11,7 +11,7 @@ const project = global({
 });
 
 const add = project.effect({
-  does: 'remembers a friend',
+  description: 'remembers a friend',
   input: z.object({
     name: z.string().describe("the friend's short name"),
     lang: z.string().default('en').describe('the language code'),
@@ -25,9 +25,11 @@ const add = project.effect({
 const tracker = tool({
   name: 'tracker',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   global: project,
-  commands: { friends: { add, count: project.read({ does: 'counts friends', run: () => 0 }) } },
+  commands: {
+    friends: { add, count: project.read({ description: 'counts friends', run: () => 0 }) },
+  },
 });
 
 test('--help answers the fields, the options of adx and the example, and runs nothing', async () => {
@@ -35,39 +37,45 @@ test('--help answers the fields, the options of adx and the example, and runs no
   assert.equal(exit, 0);
   assert.deepEqual(answerIn(out, z.unknown()).result, {
     command: 'tracker friends add',
-    does: 'remembers a friend',
+    description: 'remembers a friend',
     fields: [
       {
         field: 'name',
         option: '--name',
         takes: 'text',
-        does: "the friend's short name",
+        description: "the friend's short name",
         required: true,
       },
-      { field: 'lang', option: '--lang', takes: 'text', does: 'the language code', default: 'en' },
+      {
+        field: 'lang',
+        option: '--lang',
+        takes: 'text',
+        description: 'the language code',
+        default: 'en',
+      },
       { field: 'tags', option: '--tags', takes: 'text', repeats: true },
       { field: 'people', takes: 'json' },
       {
         field: 'project',
         option: '--project',
         takes: 'text',
-        does: 'the project key',
+        description: 'the project key',
         required: true,
       },
     ],
     options: [
-      { option: '--json', takes: 'json', does: 'the whole input as one JSON object' },
+      { option: '--json', takes: 'json', description: 'the whole input as one JSON object' },
       {
         option: '--output',
         takes: 'text',
-        does: 'the form of the answer, text or json, in place of the one stdout picks',
+        description: 'the form of the answer, text or json, in place of the one stdout picks',
       },
-      { option: '--help', takes: 'switch', does: 'shows what the command takes' },
-      { option: '--dry-run', takes: 'switch', does: 'runs plan only and changes nothing' },
+      { option: '--help', takes: 'switch', description: 'shows what the command takes' },
+      { option: '--dry-run', takes: 'switch', description: 'runs plan only and changes nothing' },
       {
         option: '--replace',
         takes: 'switch',
-        does: 'lets a write replace a file that holds other bytes, or a link',
+        description: 'lets a write replace a file that holds other bytes, or a link',
       },
     ],
     // the example of the whole input, with the global fields of the global example

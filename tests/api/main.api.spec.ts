@@ -84,8 +84,13 @@ test('while a call runs, every other write to stdout goes to stderr, so stdout h
 });
 
 test('run in the process of a test leaves no handler on the process, and stdout as it was', async () => {
-  const greet = read({ does: 'greets', run: () => ({ greeting: 'Hello!' }) });
-  const hello = tool({ name: 'hello', version: '0.1.0', does: 'greets', commands: { greet } });
+  const greet = read({ description: 'greets', run: () => ({ greeting: 'Hello!' }) });
+  const hello = tool({
+    name: 'hello',
+    version: '0.1.0',
+    description: 'greets',
+    commands: { greet },
+  });
   const events = ['uncaughtException', 'unhandledRejection'] as const;
   const before = events.map(event => process.listenerCount(event));
   const write = process.stdout.write;

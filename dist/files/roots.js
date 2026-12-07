@@ -5,7 +5,7 @@
  * the working directory.
  * Place, placeOf: where a root lies, as the call reads it.
  * root: a root under its name, with what it holds.
- * doesOf, shownPlace: what a root holds, and where it lies by default, as `schema` shows them.
+ * descriptionOf, shownPlace: what a root holds, and where it lies by default, as `schema` shows them.
  * isReadOnly, readOnlyIssue: whether a root only reads, and the issue of a `readOnly` that is no
  * boolean.
  * rootOptions: each root of a tool by its name, with the variable that moves it, if any.
@@ -17,9 +17,9 @@
  * Nothing is checked when a root is made: a tool makes its roots when its files load, and the
  * call finds each folder. A root answers files at once and reads them only when they are used.
  *
- * @example const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
- * @example const files = root('files', envDir('NOTES_FILES', '~'), { does, readOnly: true });
- * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { does, readOnly: true });
+ * @example const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
+ * @example const files = root('files', envDir('NOTES_FILES', '~'), { description, readOnly: true });
+ * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { description, readOnly: true });
  */
 import { shown } from '@honeyglass/utils/ts';
 import { asBug, declaration, factsOf, kindOfIssue, linkedDir, refusedWith, systemRefused, UNKNOWN_STATE, } from "../core/index.js";
@@ -53,7 +53,7 @@ export function root(name, from, options) {
     const place = typeof from === 'string' ? { kind: 'fixed', path: from } : places.get(from);
     if (place !== undefined)
         roots.set(made, place);
-    texts.set(made, options?.does);
+    texts.set(made, options?.description);
     reads.set(made, options?.readOnly);
     return made;
 }
@@ -113,7 +113,7 @@ export function locationIssue(root) {
     return declaration.issue(`the root ${root.name} lies at ${shown(place.location)}, no path`);
 }
 /** @returns what the root holds, or undefined for a root made without it or not by adx */
-export const doesOf = (root) => wordOf(texts.get(root));
+export const descriptionOf = (root) => wordOf(texts.get(root));
 /**
  * `schema` answers the same in every folder, so it shows the place no variable or option moved;
  * a marker and cwd have no fixed folder, so they are said in words. A fixed path is where the

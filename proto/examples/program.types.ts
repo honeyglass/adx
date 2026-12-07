@@ -5,8 +5,8 @@ import { exit, fake } from '@honeyglass/adx/test';
 import { assets, soffice } from './program.ts';
 
 const bytes = new Uint8Array();
-const home = root('home', envDir('DOCS_HOME'), { does: 'holds the documents' });
-const files = root('files', envDir('DOCS_FILES', '~'), { does: 'x', readOnly: true });
+const home = root('home', envDir('DOCS_HOME'), { description: 'holds the documents' });
+const files = root('files', envDir('DOCS_FILES', '~'), { description: 'x', readOnly: true });
 // a folder of a root that only reads, and one beside the program, are what a run links in
 void soffice.run({
   at: 'docx',
@@ -76,7 +76,7 @@ const dirOf: (rel: string) => ReadOnlyDir = home.dir;
 const dirs = [assets.dir, home.dir];
 // @ts-expect-error a list of dir of both forms holds one that answers no such folder
 const second: (rel: string) => ReadOnlyDir = dirs[1]!;
-const working = root('here', cwd, { does: 'x' }).dir('x');
+const working = root('here', cwd, { description: 'x' }).dir('x');
 // @ts-expect-error a root at the working directory takes writes
 void soffice.run({ at: 'docx', args: [], put: { f: working }, take: 'cv.pdf', env: {} });
 void [linked, dirOf, second];

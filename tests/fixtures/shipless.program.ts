@@ -4,12 +4,12 @@ import { join } from 'node:path';
 import { read, root, tool } from '@honeyglass/adx';
 
 const assets = root('assets', join(import.meta.dirname, 'seed'), {
-  does: 'holds the icons the tool ships',
+  description: 'holds the icons the tool ships',
   readOnly: true,
 });
 
 const icon = read({
-  does: 'shows the icon the tool ships',
+  description: 'shows the icon the tool ships',
   run: async () => ({
     bytes: (await assets.file('pin.png', { at: assets, as: 'icon' }).bytes(1000)).length,
   }),
@@ -18,7 +18,7 @@ const icon = read({
 await tool({
   name: 'shipless',
   version: '0.1.0',
-  does: 'shows icons',
+  description: 'shows icons',
   roots: [assets],
   commands: { icon },
 }).main();

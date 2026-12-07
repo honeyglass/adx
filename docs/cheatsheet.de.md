@@ -19,10 +19,10 @@ import { read, tool } from '@honeyglass/adx';
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: {
     greet: read({
-      does: 'greets one person',
+      description: 'greets one person',
       input: z.object({ name: z.string().describe('who to greet') }),
       example: { name: 'Ada' },
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
@@ -58,7 +58,7 @@ adx braucht Node 24.2 oder neuer.
 
 ### Das Tool
 
-- `tool({ name, version, does, commands })`: legt das Tool an.
+- `tool({ name, version, description, commands })`: legt das Tool an.
 - Jeder Name, den das Tool vergibt, hat eine Form, sonst beim Start ein `DECLARATION`-Fehler: Der Name des Tools hat die Form eines Skill-Namens, ein Root und eine Datenart sind Buchstaben, Ziffern und `-`, ein Code ist Großbuchstaben, Ziffern und `_`, und eine Variable Buchstaben, Ziffern und `_`, keine Ziffer zuerst. Die Version ist ein Token nach RFC 9110, etwa `2.1.0-rc.1`, ohne Leerzeichen. Kein Root heißt wie eine Option von adx, etwa `json` oder `version`.
 - `commands`: die Tabelle der Befehle. Ein Schlüssel ist ein Wort des Aufrufs, und eine Tabelle in der Tabelle ist eine Gruppe: `friends: { add }` ist `hello friends add`. Kein Befehl und keine Gruppe oben in der Befehlstabelle darf `schema` heißen, sonst ein `DECLARATION`-Fehler beim Start.
 - `skill`: optional, der Name des Agent-Skills, der in `~/.claude/skills/<name>/SKILL.md` liegt: Kleinbuchstaben, Ziffern und Bindestriche, höchstens 64 Zeichen, sonst beim Start ein `DECLARATION`-Fehler. Das Tool öffnet die Datei nie. Nur das Testkit liest ihr Frontmatter.
@@ -76,7 +76,7 @@ adx braucht Node 24.2 oder neuer.
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   skill: 'hello',
   roots: [home],
   commands: {
@@ -102,7 +102,7 @@ Jede gibt den Befehl zurück, einen Wert. Schreib ihn in die Tabelle, oder halte
 
 ### Eigenschaften, die jede Art hat
 
-- `does`: ein Satz, was der Befehl tut.
+- `description`: ein Satz, was der Befehl tut.
 - `input`: das Zod-Schema der Eingabe. Jedes Feld ist auch eine Option.
 - `example`: eine gültige Eingabe. adx prüft sie beim Start, der Test ruft sie auf.
 - `values`: woher die Werte eines Feldes kommen.
@@ -195,7 +195,7 @@ global: { project: 'optional' },
 ### Wertequellen in `values`
 
 - `z.enum([...])` im Schema: eine feste Liste. Mehr ist nicht nötig.
-- eine Funktion: eine berechnete Liste, `() => [{ value, does }]`.
+- eine Funktion: eine berechnete Liste, `() => [{ value, description }]`.
 - `fresh(fn)`: ein neuer Name. `fn` antwortet mit den vergebenen Namen. `fresh` lehnt nichts ab.
 - `keyOf(list)`: Das Feld nimmt einen Schlüssel dieser Liste. Eine Liste, die das Tool nicht listet, ist beim Start ein `DECLARATION`-Fehler.
 - `detailOf(list)`: wie `keyOf`, und dieser Befehl zeigt einen Eintrag ganz.
@@ -270,7 +270,7 @@ Schichten: Argumente, Schema, jeder Wert gegen seine Liste, `check`, Handler.
 - `needs` leitet adx ab: Pflichtfelder, die der Schritt offen lässt.
 - `.needs('style')`: nur für ein optionales Feld, das der Schritt noch braucht.
 - `tell('upload the file')`: ein Schritt für die Person, ohne Befehl.
-- `{ does, command }`: ein Schritt von Hand; sein Befehl muss ein schlichter Aufruf des Tools sein, sonst ein `DECLARATION`-Fehler.
+- `{ description, command }`: ein Schritt von Hand; sein Befehl muss ein schlichter Aufruf des Tools sein, sonst ein `DECLARATION`-Fehler.
 - Ein Wert mit einem Zeichen, das sich nicht zeigt, etwa einem Zeilenumbruch oder U+202E, steht in einem Befehl als seine Bytes in `$'...'`, auch der Datenordner. Ein Buchstabe, ein kombinierendes Zeichen, eine Zahl, ein Satzzeichen, ein Symbol und das einfache Leerzeichen zeigen sich als sie selbst, sodass `'Jürgen.png'` (u und U+0308, wie macOS es schreibt) sein zerlegtes ü behält.
 - `schema.step('person')`: ein Schritt zu adx' eigenem Befehl `schema`, für ein Shape oder einen Befehl. Ein Name, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler: beim Start in einem `hint`, sonst wenn ein Aufruf den Schritt schreibt.
 - Folgt nichts, gibt `next` keinen Schritt zurück.
@@ -297,13 +297,13 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 
 ### Ordner und Dateien
 
-- `root('home', envDir('HELLO_HOME'), { does: 'holds the friends' })`: der Datenordner. Ohne zweites Argument liegt er in `~/.hello`, abgeleitet aus dem Namen des Tools. `does` ist Pflicht: `schema` zeigt es mit dem Ort des Roots. Ein Feld darf nicht den Namen eines Roots haben.
+- `root('home', envDir('HELLO_HOME'), { description: 'holds the friends' })`: der Datenordner. Ohne zweites Argument liegt er in `~/.hello`, abgeleitet aus dem Namen des Tools. `description` ist Pflicht: `schema` zeigt es mit dem Ort des Roots. Ein Feld darf nicht den Namen eines Roots haben.
 - `envDir('NOTES_HOME', '~/notes')`: ein eigener Ort. adx liest keine `XDG_*`-Variable.
-- `root('module', marker('go.mod'), { does })`: der nächste Ordner mit dieser Datei. `cwd`: das Arbeitsverzeichnis.
-- `root('files', envDir('NOTES_FILES', '~'), { does, readOnly: true })`: ein Root, in den adx kein Schreiben vormerkt, für die Dateien, die die Person nennt. Ein Schreiben oder Ändern einer seiner Dateien ist `DECLARATION`, ein `outFile` von ihm `DECLARATION` beim Start.
-- `root('assets', join(import.meta.dirname, '../assets'), { does, readOnly: true })`: ein Ordner an einem festen absoluten Pfad, der nur liest; keine Option, kein Ort in `schema`, kein Seed in einem Test. Eine Ablehnung einer Datei, die das Tool dort nennt, oder des Ordners ist von der Art `bug`: Die Installation ist kaputt.
+- `root('module', marker('go.mod'), { description })`: der nächste Ordner mit dieser Datei. `cwd`: das Arbeitsverzeichnis.
+- `root('files', envDir('NOTES_FILES', '~'), { description, readOnly: true })`: ein Root, in den adx kein Schreiben vormerkt, für die Dateien, die die Person nennt. Ein Schreiben oder Ändern einer seiner Dateien ist `DECLARATION`, ein `outFile` von ihm `DECLARATION` beim Start.
+- `root('assets', join(import.meta.dirname, '../assets'), { description, readOnly: true })`: ein Ordner an einem festen absoluten Pfad, der nur liest; keine Option, kein Ort in `schema`, kein Seed in einem Test. Eine Ablehnung einer Datei, die das Tool dort nennt, oder des Ordners ist von der Art `bug`: Die Installation ist kaputt.
 - `dir(root, { as: 'folder' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: Schemas für Pfade in einem Ordner, relativ, oder absolut in den Root führend und dann relativ zu ihm genannt; außerhalb, oder ein Schreiben an einem Link außerhalb, ist `PATH_OUTSIDE`. `as` ist das Wort für die Datei in einer Meldung; das Feld kennt adx. Jede Ablehnung der Datei steht an ihrem Feld.
-- `inFile([here, files], { as: 'file' })` mit `here = root('here', cwd, { does, readOnly: true })`: `dir` und `inFile` nehmen eine Liste von Roots. Ein relativer Pfad zählt ab dem ersten, `..` aus ihm heraus nur in einen späteren; ein absoluter Pfad gehört zum ersten Root, in den sein Weg führt. `rel` ist relativ zu diesem Root, und ein Schritt nennt den Pfad ab `/`. Ein Pfad in keinem: `PATH_OUTSIDE`, benannt, wie er getippt wurde. `outFile` nimmt einen Root.
+- `inFile([here, files], { as: 'file' })` mit `here = root('here', cwd, { description, readOnly: true })`: `dir` und `inFile` nehmen eine Liste von Roots. Ein relativer Pfad zählt ab dem ersten, `..` aus ihm heraus nur in einen späteren; ein absoluter Pfad gehört zum ersten Root, in den sein Weg führt. `rel` ist relativ zu diesem Root, und ein Schritt nennt den Pfad ab `/`. Ein Pfad in keinem: `PATH_OUTSIDE`, benannt, wie er getippt wurde. `outFile` nimmt einen Root.
 - Ein Pfad, den der Aufrufer gewählt hat und den das System verweigert, wegen eines Rechts, eines Ordners oder eines Orts, der nur gelesen werden kann: `PATH_REFUSED`, Art `fix`. Jeder andere Systemfehler, und jeder an einer Datei des Tools: `SYSTEM_REFUSED`, Art `ask`. Die Meldung nennt den Pfad relativ zu seinem Root.
 - `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`: eine eigene Datei des Tools. Jede Ablehnung steht an `at`, einem Feld oder einem Root, und ihre Meldung nennt `as`: "The CV cvs/jane.json holds no JSON". `{ at: home, as: 'index' }` für eine Datei, die kein Feld nennt. Jedes andere `at`, ein Tippfehler oder ein anderer Root, ist `DECLARATION`, bevor die Datei genutzt wird.
 - `home.list('friends', '.json', { at: home, as: 'friend' })`: jeder Eintrag eines Unterordners, dessen Name auf das Suffix endet, was er auch ist. Das Lesen eines Eintrags, der keine reguläre Datei ist: `NOT_A_FILE`. Ein fehlender Ordner ist eine leere Liste (in einem Root an einem festen Pfad eine Ablehnung der Art `bug`), alles andere an seiner Stelle oder auf seinem Weg `NOT_A_FOLDER`.
@@ -329,7 +329,7 @@ Faustregel: `add`, `create`, `save` nutzen `files.write`. `edit`, `update`, `app
 
 ```ts
 const edit = effect({
-  does: "changes a friend's language",
+  description: "changes a friend's language",
   input: FriendIn,
   example: { name: 'ada', lang: 'en' },
   values: { name: friendChoices },
@@ -426,7 +426,7 @@ return files.write(out, converted);
 export const tracker = tool({
   name: 'tracker',
   version: '1.2.0',
-  does: 'reads and files tickets',
+  description: 'reads and files tickets',
   remotes: [api],
   global: project,
   commands: {
@@ -492,7 +492,7 @@ Das Schema:
 $ hello schema greet | jq -c '.result.input.required'
 ["name"]
 $ hello schema | jq -c '.result.kinds.ask'
-{"exit":1,"does":"only the person can solve it: stop and ask"}
+{"exit":1,"description":"only the person can solve it: stop and ask"}
 ```
 
 Eine Option ohne Wert listet ihre Werte:
@@ -590,7 +590,7 @@ Eine Antwort:
   "ok": true,
   "applied": true,
   "result": {},
-  "next": [{ "does": "...", "command": "...", "needs": ["..."] }]
+  "next": [{ "description": "...", "command": "...", "needs": ["..."] }]
 }
 ```
 

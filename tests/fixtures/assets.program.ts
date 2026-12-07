@@ -4,12 +4,12 @@ import { join } from 'node:path';
 import { read, root, tool } from '@honeyglass/adx';
 
 const assets = root('assets', join(import.meta.dirname, 'seed'), {
-  does: 'holds the files the tool ships',
+  description: 'holds the files the tool ships',
   readOnly: true,
 });
 
 const friends = read({
-  does: 'lists the friends the tool ships',
+  description: 'lists the friends the tool ships',
   run: async () => ({
     names: (await assets.list('friends', '.json', { at: assets, as: 'friend' })).map(f => f.stem),
   }),
@@ -18,7 +18,7 @@ const friends = read({
 await tool({
   name: 'assets',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   roots: [assets],
   commands: { friends },
 }).main();

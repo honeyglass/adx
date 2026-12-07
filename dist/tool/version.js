@@ -40,7 +40,10 @@ export function besideVersion(tool, tokens, roots) {
     const rest = tokens.filter((token, index) => values.has(index) === false && rooted(token) === false);
     if (rest.length === tokens.length || namesVersion(rest) === false)
         return [];
-    const version = { does: 'answers the version of the tool', command: `${tool} --version` };
+    const version = {
+        description: 'answers the version of the tool',
+        command: `${tool} --version`,
+    };
     return tokens.flatMap((token, index) => {
         if (token.kind === 'positional' || rooted(token) === false)
             return [];

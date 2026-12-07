@@ -13,8 +13,8 @@ import { systemIssue } from '../../src/files/system.ts';
 import { scratch } from '../../src/node/scratch.ts';
 import { specOf } from '../../src/tool/index.ts';
 
-const later = root('later', envDir('LATER_HOME'), { does: 'holds nothing yet' });
-const kit = tool({ name: 'later', version: '0', does: 'x', roots: [later], commands: {} });
+const later = root('later', envDir('LATER_HOME'), { description: 'holds nothing yet' });
+const kit = tool({ name: 'later', version: '0', description: 'x', roots: [later], commands: {} });
 
 test('an absolute path into a root that is not there yet is taken, and one beside it is not', async t => {
   const made = scratch(undefined);

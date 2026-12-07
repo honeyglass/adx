@@ -5,7 +5,7 @@ import { Colleague, show, wrongKind } from './check.ts';
 
 // ---- what must NOT compile ----
 effect({
-  does: 'x',
+  description: 'x',
   input: z.object({ about: z.unknown() }),
   replace: false,
   plan: ({ about }, { refuse }) => {
@@ -16,7 +16,7 @@ effect({
   },
 });
 effect({
-  does: 'x',
+  description: 'x',
   input: z.object({ about: z.unknown() }),
   replace: false,
   // @ts-expect-error the value is there only when no issue is

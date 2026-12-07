@@ -1,10 +1,10 @@
 const partsByStep = new WeakMap();
 /** Each method answers a new step, so a step a tool keeps, such as in a hint, never changes. */
 class Planned {
-    does;
+    description;
     #parts;
     constructor(parts) {
-        this.does = parts.does;
+        this.description = parts.description;
         this.#parts = parts;
         partsByStep.set(this, parts);
     }
@@ -22,11 +22,11 @@ class Planned {
  * @param target - the command the step names
  * @param given - the fields the step gives, as a caller writes them
  * @param options - the options of adx the step gives, such as replace
- * @param does - what the step does, when it is not what the command does, as a following page
+ * @param description - what the step does, when it is not what the command does, as a following page
  * @returns the step, which needs, carries and lists nothing yet
  */
-export function commandStep(target, given, options = [], does = target.does) {
-    const parts = { does, target, given, needed: [], carried: [], listed: undefined, options };
+export function commandStep(target, given, options = [], description = target.description) {
+    const parts = { description, target, given, needed: [], carried: [], listed: undefined, options };
     return new Planned(parts);
 }
 /** @returns the parts of a step to a command, or undefined for any other step */

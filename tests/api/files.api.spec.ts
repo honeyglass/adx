@@ -21,7 +21,7 @@ import { effect, envDir, fresh, id, outFile, root, tool } from '@honeyglass/adx'
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the files of the test' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the files of the test' });
 
 const LIMIT = 4096;
 
@@ -36,7 +36,7 @@ const taken = fresh(async () =>
 );
 
 const add = effect({
-  does: 'remembers a friend',
+  description: 'remembers a friend',
   input: Friend,
   values: { name: taken },
   example: { name: 'ada', lang: 'de' },
@@ -44,7 +44,7 @@ const add = effect({
 });
 
 const keep = effect({
-  does: 'remembers a friend once',
+  description: 'remembers a friend once',
   input: Friend,
   values: { name: taken },
   example: { name: 'ada', lang: 'de' },
@@ -53,7 +53,7 @@ const keep = effect({
 });
 
 const edit = effect({
-  does: "changes a friend's language",
+  description: "changes a friend's language",
   input: Friend,
   values: { name: taken },
   example: { name: 'ada', lang: 'en' },
@@ -63,7 +63,7 @@ const edit = effect({
 });
 
 const note = effect({
-  does: 'adds a line to the notes',
+  description: 'adds a line to the notes',
   input: z.object({ line: z.string() }),
   example: { line: 'hi' },
   plan: ({ line }, { files }) =>
@@ -75,7 +75,7 @@ const note = effect({
 });
 
 const exported = effect({
-  does: 'writes the names for others to read',
+  description: 'writes the names for others to read',
   input: z.object({ file: outFile(home, { as: 'file' }), names: z.array(z.string()) }),
   example: { file: 'public/names.txt', names: ['ada'] },
   replace: 'always',
@@ -83,7 +83,7 @@ const exported = effect({
 });
 
 const pair = effect({
-  does: 'writes two files',
+  description: 'writes two files',
   input: z.object({ first: outFile(home, { as: 'file' }), second: outFile(home, { as: 'file' }) }),
   example: { first: 'a/one.txt', second: 'b/two.txt' },
   plan: ({ first, second }, { files }) => ({
@@ -92,17 +92,17 @@ const pair = effect({
   }),
 });
 
-const nothing = effect({ does: 'writes nothing', plan: () => ({ done: true }) });
+const nothing = effect({ description: 'writes nothing', plan: () => ({ done: true }) });
 
 const touch = effect({
-  does: 'changes nothing in the notes',
+  description: 'changes nothing in the notes',
   replace: false,
   plan: (_, { files }) =>
     files.update(home.file('notes.txt', { at: home, as: 'notes' }), LIMIT, old => old),
 });
 
 const twice = effect({
-  does: 'writes one file twice',
+  description: 'writes one file twice',
   input: z.object({ first: z.string(), second: z.string() }),
   example: { first: 'a.txt', second: 'a.txt' },
   plan: ({ first, second }, { files }) => [
@@ -114,7 +114,7 @@ const twice = effect({
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   roots: [home],
   commands: { friends: { add, keep, edit }, note, export: exported, pair, nothing, touch, twice },
 });
@@ -313,7 +313,7 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
   const old = { name: 'ada', lang: 'de', langs: ['de'], gone: 1 };
   await writeFile(join(data, 'friends', 'ada.json'), JSON.stringify(old));
   const update = effect({
-    does: 'updates ada',
+    description: 'updates ada',
     replace: false,
     // no field names ada, so the file stands at the root
     plan: (_, { files }) =>
@@ -322,7 +322,7 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
       ),
   });
   const lines = effect({
-    does: 'writes many lines',
+    description: 'writes many lines',
     replace: 'always',
     plan: (_, { files }) =>
       files.write(
@@ -333,7 +333,7 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
   const kit = tool({
     name: 'hello',
     version: '0',
-    does: 'x',
+    description: 'x',
     roots: [home],
     commands: { update, lines },
   });
@@ -399,7 +399,7 @@ test('a link that stands at the place of a folder by the commit is never taken a
   const outside = await folder(t);
   // the plan stands in for another program that places a link after adx read the path
   const racy = effect({
-    does: 'writes a file while a link appears at its folder',
+    description: 'writes a file while a link appears at its folder',
     plan: (_, { files }) => {
       const written = files.write(home.file('late/x.txt', { at: home, as: 'file' }), 'x');
       mkdirSync(join(outside, 'newdir'));
@@ -407,7 +407,13 @@ test('a link that stands at the place of a folder by the commit is never taken a
       return written;
     },
   });
-  const kit = tool({ name: 'hello', version: '0', does: 'x', roots: [home], commands: { racy } });
+  const kit = tool({
+    name: 'hello',
+    version: '0',
+    description: 'x',
+    roots: [home],
+    commands: { racy },
+  });
   const ran = await run(kit, ['racy'], { env: { HELLO_HOME: data } });
   const answer = answerIn(ran.out, z.unknown());
   assert.deepEqual([ran.exit, answer.kind, answer.issues?.[0]?.code], [1, 'ask', 'SYSTEM_REFUSED']);

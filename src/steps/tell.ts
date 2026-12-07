@@ -1,5 +1,5 @@
 /**
- * A step for the person, such as an upload by hand: it has a does and no command.
+ * A step for the person, such as an upload by hand: it has a description and no command.
  *
  * tell: the step.
  *
@@ -7,4 +7,4 @@
  */
 import type { Step } from '../core/index.ts';
 
-export const tell = (does: string): Step => ({ does });
+export const tell = (description: string): Step => ({ description });

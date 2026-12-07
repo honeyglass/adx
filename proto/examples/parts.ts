@@ -13,7 +13,7 @@ const Person = z.object({
 const twice = code('NAME_TWICE', 'fix', 'Name each person once');
 
 const greetAll = read({
-  does: 'greets several people',
+  description: 'greets several people',
   input: z.object({ people: z.array(Person).describe('the people to greet') }),
   example: { people: [{ name: 'Ada', lang: 'de' }] },
   check: ({ people }) =>
@@ -30,7 +30,7 @@ const greetAll = read({
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   shapes: { person: Person },
   commands: { 'greet-all': greetAll },
 });

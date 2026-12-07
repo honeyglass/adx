@@ -7,7 +7,7 @@ import { releases } from './list.ts';
 import { Release } from './release.schema.ts';
 
 export const show = read({
-  does: 'shows one release in full',
+  description: 'shows one release in full',
   input: z.object({ release: id().describe('the release key') }),
   example: { release: 'r214' },
   values: { release: detailOf(releases) },

@@ -11,7 +11,7 @@ import { Ticket } from './ticket.schema.ts';
 const stillOpen = code('STILL_OPEN', 'retry', 'Look at the ticket, then close it again');
 
 export const close = effect({
-  does: 'closes one ticket',
+  description: 'closes one ticket',
   input: z.object({ id: id().describe('the ticket key') }),
   example: { id: 'CW-112' },
   values: { id: keyOf(tickets) },

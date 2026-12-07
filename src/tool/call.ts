@@ -126,10 +126,10 @@ const namesAlone = (issue: Issue, tool: string) => stepOf(issue)?.command === to
 function inMoved(issue: Issue, tool: string, moved: readonly Moved[] | undefined) {
   const step = stepOf(issue);
   if (step === undefined || namesAlone(issue, tool) === false) return issue;
-  if (moved === undefined) return issue.command({ does: step.does });
+  if (moved === undefined) return issue.command({ description: step.description });
   if (moved.length === 0) return issue;
   const words = moved.flatMap(({ option, folder }) => optionWords(option, folder));
-  return issue.command({ does: step.does, command: lineOf([tool, ...words]) });
+  return issue.command({ description: step.description, command: lineOf([tool, ...words]) });
 }
 
 // Help, --fields alone and a mistake in the arguments end the call before its handler.

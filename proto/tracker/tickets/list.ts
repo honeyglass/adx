@@ -9,7 +9,7 @@ const TicketPage = z.object({
 });
 
 export const tickets = list({
-  does: 'lists the tickets of a project',
+  description: 'lists the tickets of a project',
   input: z.object({
     state: z.enum(['open', 'closed']).default('open').describe('open or closed'),
   }),

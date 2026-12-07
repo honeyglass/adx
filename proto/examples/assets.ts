@@ -5,12 +5,12 @@ import { read, root, tool } from '@honeyglass/adx';
 const LIMIT = 65_536; // no template of ours is larger than 64 KiB
 
 const assets = root('assets', join(import.meta.dirname, '../assets'), {
-  does: 'holds the templates the tool ships',
+  description: 'holds the templates the tool ships',
   readOnly: true,
 });
 
 const template = read({
-  does: 'shows the template of a note',
+  description: 'shows the template of a note',
   run: async () => ({
     text: await assets.file('note.md', { at: assets, as: 'template' }).text(LIMIT),
   }),
@@ -19,7 +19,7 @@ const template = read({
 export const notes = tool({
   name: 'notes',
   version: '0.1.0',
-  does: 'keeps notes',
+  description: 'keeps notes',
   roots: [assets],
   commands: { template },
 });

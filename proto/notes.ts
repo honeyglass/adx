@@ -13,16 +13,16 @@ import {
   tool,
 } from '@honeyglass/adx';
 
-const home = root('home', envDir('NOTES_HOME', '~/notes'), { does: 'holds the notes' });
+const home = root('home', envDir('NOTES_HOME', '~/notes'), { description: 'holds the notes' });
 
 // The files the person names from the working directory, and anywhere below the home folder,
 // which notes only reads.
 const here = root('here', cwd, {
-  does: 'holds the files the person names from the working directory',
+  description: 'holds the files the person names from the working directory',
   readOnly: true,
 });
 const named = root('files', envDir('NOTES_FILES', '~'), {
-  does: 'holds the files the person names, which notes only reads',
+  description: 'holds the files the person names, which notes only reads',
   readOnly: true,
 });
 
@@ -47,7 +47,7 @@ const sample = {
 
 // One function: the plan stages the file, adx writes it, a dry run does not.
 const add = effect({
-  does: 'stores one note',
+  description: 'stores one note',
   input: NoteIn,
   example: sample,
   plan: (note, { files }) => files.write(note.file, render(note)),
@@ -55,7 +55,7 @@ const add = effect({
 
 // A command whose purpose is to change a file: update, and no --replace.
 const append = effect({
-  does: 'adds text to the end of a note',
+  description: 'adds text to the end of a note',
   input: z.object({
     file: inFile(home, { as: 'note' }).describe('the note to add to'),
     text: multiline().describe('the text to add, Markdown'),
@@ -67,7 +67,7 @@ const append = effect({
 
 // Several files in one commit.
 const addIndexed = effect({
-  does: 'stores one note and updates the index',
+  description: 'stores one note and updates the index',
   input: NoteIn,
   example: sample,
   plan: async (note, { files }) => {
@@ -84,7 +84,7 @@ const addIndexed = effect({
 
 // A file the person names anywhere below the home folder, read from a root that only reads.
 const take = effect({
-  does: 'stores a Markdown file the person names as a note',
+  description: 'stores a Markdown file the person names as a note',
   input: z.object({
     from: inFile([here, named], { as: 'file' }).describe(
       'the file to take, such as ~/Downloads/q3.md',
@@ -106,7 +106,7 @@ const web = remote('web', {
 
 // A page the person names, stored as a note.
 const clip = effect({
-  does: 'stores a page the person names as a note',
+  description: 'stores a page the person names as a note',
   input: z.object({
     url: z.string().describe('the page, such as https://jobs.example.com/1'),
     file: outFile(home, { as: 'note' }).describe('where the note goes'),
@@ -118,7 +118,7 @@ const clip = effect({
 
 // Reading a file the call names. A note can be long, so the answer has a schema.
 const show = read({
-  does: 'shows one note',
+  description: 'shows one note',
   input: z.object({ file: inFile(home, { as: 'note' }).describe('the note to show') }),
   example: { file: 'ideas/q3.md' },
   output: z.object({
@@ -131,7 +131,7 @@ const show = read({
 export const notes = tool({
   name: 'notes',
   version: '0.2.0',
-  does: 'keeps Markdown notes in a folder',
+  description: 'keeps Markdown notes in a folder',
   roots: [home, here, named],
   remotes: [web],
   commands: { add, 'add-indexed': addIndexed, append, clip, show, take },

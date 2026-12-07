@@ -120,8 +120,10 @@ export function variablesOf(remote: Remote) {
   return [
     ...(url === undefined
       ? []
-      : [{ variable: url.variable, does: `the address of ${server.name}` }]),
-    ...(token === undefined ? [] : [{ variable: token, does: `the token for ${server.name}` }]),
+      : [{ variable: url.variable, description: `the address of ${server.name}` }]),
+    ...(token === undefined
+      ? []
+      : [{ variable: token, description: `the token for ${server.name}` }]),
   ];
 }
 

@@ -10,7 +10,7 @@
  * fields, the roots of the tool, whose options every command takes, and the send of `apply`. A shape is kept as
  * given: `schema` reads it, and a SCHEMA issue finds it by its value.
  *
- * @example export const hello = tool({ name: 'hello', version: '0.1.0', does: 'greets', commands: { greet } });
+ * @example export const hello = tool({ name: 'hello', version: '0.1.0', description: 'greets', commands: { greet } });
  */
 import { placeAll } from "../command/index.js";
 import { rootOptions } from "../files/index.js";
@@ -24,7 +24,7 @@ export function tool(spec) {
     const shell = {
         name: spec.name,
         version: spec.version,
-        does: spec.does,
+        description: spec.description,
         skill: spec.skill,
         commands: spec.commands,
         roots: spec.roots ?? [],

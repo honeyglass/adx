@@ -1,1 +1,1 @@
-export const tell = (does) => ({ does });
+export const tell = (description) => ({ description });

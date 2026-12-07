@@ -8,7 +8,7 @@ import { vars } from './list.ts';
 import { Var } from './var.schema.ts';
 
 export const show = read({
-  does: 'shows one variable in full',
+  description: 'shows one variable in full',
   input: z.object({
     env: z.string().describe('the environment'),
     key: id().describe('the variable'),

@@ -9,13 +9,13 @@ import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
 const unknownBlock = code('UNKNOWN_BLOCK', 'fix', 'Pass a block id the profile has');
-const home = root('home', envDir('BLOCKS_HOME'), { does: 'holds the files of the test' });
+const home = root('home', envDir('BLOCKS_HOME'), { description: 'holds the files of the test' });
 
 // A pure function knows the block, not the field of the call that named the profile.
 const blockIssue = () => unknownBlock.at(['blocks', 'nobody'], 'the profile has no block nobody');
 
 const show = read({
-  does: 'shows a profile',
+  description: 'shows a profile',
   input: z.object({
     profile: z.string(),
     label: z.array(z.string()).default([]),
@@ -34,7 +34,7 @@ const show = read({
 const blocks = tool({
   name: 'blocks',
   version: '1.0.0',
-  does: 'shows profiles',
+  description: 'shows profiles',
   roots: [home],
   commands: { show },
 });
@@ -74,7 +74,7 @@ test('an issue at a root placed at a field stands at the field alone, its messag
 });
 
 test('issueAnswer answers an issue as the answer writes it, its path with dots', () => {
-  const found = blockIssue().command({ does: 'lists the blocks', command: 'blocks list' });
+  const found = blockIssue().command({ description: 'lists the blocks', command: 'blocks list' });
   assert.deepEqual(issueAnswer(atField(found, ['profile', 'blocks', 'nobody'])), {
     code: 'UNKNOWN_BLOCK',
     path: 'profile.blocks.nobody',

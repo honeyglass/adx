@@ -3,10 +3,10 @@
 import { z } from 'zod';
 import { dir, marker, read, root, tool } from '@honeyglass/adx';
 
-const module = root('module', marker('go.mod'), { does: 'holds the files of the test' });
+const module = root('module', marker('go.mod'), { description: 'holds the files of the test' });
 
 const walk = read({
-  does: 'lists the Go files of a folder',
+  description: 'lists the Go files of a folder',
   input: z.object({ dir: dir(module, { as: 'folder' }) }),
   example: { dir: '.' },
   run: async ({ dir }) => {
@@ -19,7 +19,7 @@ const walk = read({
 await tool({
   name: 'marked',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   roots: [module],
   commands: { walk },
 }).main();

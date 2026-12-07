@@ -1,6 +1,6 @@
 const names = new WeakMap();
-function schemaStep(does, name) {
-    const step = { does };
+function schemaStep(description, name) {
+    const step = { description };
     names.set(step, name);
     return step;
 }

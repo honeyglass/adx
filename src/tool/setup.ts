@@ -12,7 +12,7 @@
  * down or whose format has a field `version`, for a skill whose name has not the form of one, per
  * code made in two ways, under a name of adx or without the form of a code, and per name of the
  * tool, a root, a stored kind or a variable without its form, or a root named like an option of
- * adx, per root without a `does`, per place of an input or a shape whose kind of schema the walks
+ * adx, per root without a `description`, per place of an input or a shape whose kind of schema the walks
  * for unknown keys and line breaks cannot look into, per path field of an input without its
  * `as`, and per root whose `readOnly` is no boolean and per file to write into a root that only
  * reads.
@@ -47,7 +47,7 @@ import {
 } from '../core/index.ts';
 import type { Issue, Network } from '../core/index.ts';
 import {
-  doesOf,
+  descriptionOf,
   fixedIssue,
   isReadOnly,
   isUnnamed,
@@ -191,8 +191,8 @@ function nameIssues(shell: Shell) {
     .map(root => declaration.issue(`the root ${root.name} has the name of an option of adx`));
   // `schema` says what each root holds, as it says what each command does.
   const unsaid = shell.roots
-    .filter(root => doesOf(root) === undefined)
-    .map(root => declaration.issue(`the root ${root.name} has no does`));
+    .filter(root => descriptionOf(root) === undefined)
+    .map(root => declaration.issue(`the root ${root.name} has no description`));
   return [
     nameIssue('tool', shell.name),
     nameIssue('version', shell.version),
@@ -265,7 +265,7 @@ function hintStepIssues(shell: Shell, made: Hint) {
   if (target !== undefined) {
     const listed = [...runnersIn(shell.commands)].some(runner => runner === target);
     if (listed) return [];
-    const message = `${about} names the command that ${target.does}, and ${shell.name} does not list it`;
+    const message = `${about} names the command that ${target.description}, and ${shell.name} does not list it`;
     return [declaration.issue(message)];
   }
   if (name === undefined) return [declaration.issue(`${about} names no command`)];
@@ -347,8 +347,8 @@ function refIssues(shell: Shell) {
       if (ref === undefined) return [];
       const list = runnerOf(ref.list);
       if (list !== undefined && listed.has(list)) return [];
-      const does = list === undefined ? 'is no command' : list.does;
-      const message = `${shell.name} ${runner.name} takes a key of the list that ${does}, and ${shell.name} does not list it`;
+      const description = list === undefined ? 'is no command' : list.description;
+      const message = `${shell.name} ${runner.name} takes a key of the list that ${description}, and ${shell.name} does not list it`;
       return [declaration.issue(message)];
     }),
   );
@@ -362,8 +362,8 @@ function afterIssues(shell: Shell) {
     .map(command => runnerOf(command))
     .filter(runner => runner === undefined || listed.has(runner) === false)
     .map(runner => {
-      const does = runner === undefined ? 'is no command' : runner.does;
-      const message = `an after names a command that ${does}, and ${shell.name} does not list it`;
+      const description = runner === undefined ? 'is no command' : runner.description;
+      const message = `an after names a command that ${description}, and ${shell.name} does not list it`;
       return declaration.issue(message);
     });
 }

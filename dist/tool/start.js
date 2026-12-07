@@ -24,11 +24,14 @@ export async function started(shell, folders) {
     const result = {
         name: shell.name,
         version: shell.version,
-        does: shell.does,
+        description: shell.description,
         skill: shell.skill ?? null,
-        commands: commands.map(({ command, does }) => ({ command: `${shell.name} ${command}`, does })),
+        commands: commands.map(({ command, description }) => ({
+            command: `${shell.name} ${command}`,
+            description,
+        })),
     };
-    const rows = commands.map(({ command, does }) => [command, does]);
-    const text = () => `${shell.name} ${shell.version}: ${shell.does}\n\nCommands:\n${columns(rows)}`;
+    const rows = commands.map(({ command, description }) => [command, description]);
+    const text = () => `${shell.name} ${shell.version}: ${shell.description}\n\nCommands:\n${columns(rows)}`;
     return { answer: { ok: true, result, ...(next.length > 0 ? { next } : {}) }, text };
 }

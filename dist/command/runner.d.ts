@@ -53,7 +53,7 @@ export type Place = {
 export declare const SHARED_OPTIONS: {
     option: string;
     takes: import("./input.ts").Takes;
-    does: string;
+    description: string;
     for: string;
 }[];
 /** Every option adx gives some command, so no root option may take its name. */
@@ -67,7 +67,7 @@ export declare class Runner implements Sourced {
     readonly places: Place[];
     constructor(kind: Kind, spec: Spec, global: Shared | undefined);
     get name(): string;
-    get does(): string;
+    get description(): string;
     /** The top fields of the input, the global ones among them: the places a file may stand at. */
     fieldNames(): string[];
     get call(): string[] | undefined;
@@ -156,12 +156,12 @@ export declare class Runner implements Sourced {
         global: string[];
         example?: {} | null | undefined;
         command: string;
-        does: string;
+        description: string;
         fields: {
             repeats?: boolean | undefined;
             default?: {} | null | undefined;
             required?: boolean | undefined;
-            does?: string | undefined;
+            description?: string | undefined;
             takes: import("./input.ts").Takes;
             option?: string | undefined;
             field: string;

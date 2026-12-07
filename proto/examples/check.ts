@@ -17,7 +17,7 @@ import {
 } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
 
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 
 const LIMIT = 65_536; // no friend file of ours is larger than 64 KiB
 
@@ -59,7 +59,7 @@ const Card = z.object({
 });
 
 const describe = effect({
-  does: 'says more about a friend',
+  description: 'says more about a friend',
   input: z.object({
     name: id().describe("the friend's short name"),
     about: z.unknown().describe('a colleague or a relative, as the kind of the friend says'),
@@ -78,7 +78,7 @@ const describe = effect({
 });
 
 const card = effect({
-  does: 'writes a card to a friend',
+  description: 'writes a card to a friend',
   input: z.object({
     name: id().describe("the friend's short name"),
     card: z.unknown().describe('the card, as long as the kind of the friend allows'),
@@ -95,7 +95,7 @@ const card = effect({
 });
 
 const show = read({
-  does: 'shows one friend of a kind',
+  description: 'shows one friend of a kind',
   input: z.object({
     kind: Friend.shape.kind,
     name: id().describe("the friend's short name"),
@@ -108,7 +108,7 @@ const show = read({
 const wrongKind = code('WRONG_KIND', 'fix', 'Greet a friend of the kind you name');
 
 const greet = read({
-  does: 'greets a friend as a colleague or as a relative',
+  description: 'greets a friend as a colleague or as a relative',
   input: z.object({
     kind: Friend.shape.kind,
     name: id().describe("the friend's short name"),
@@ -123,7 +123,7 @@ const greet = read({
 });
 
 const add = effect({
-  does: 'remembers a friend',
+  description: 'remembers a friend',
   input: Friend,
   example: { name: 'ada', kind: 'colleague' },
   values: { name: fresh(friendNames) },
@@ -134,7 +134,7 @@ const add = effect({
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   roots: [home],
   shapes: { colleague: Colleague, relative: Relative, card: Card },
   commands: { friends: { add, card, describe, greet, show } },

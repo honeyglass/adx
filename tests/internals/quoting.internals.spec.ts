@@ -10,7 +10,7 @@ import { checksOf } from '../../src/test/checks.ts';
 import type { Outcome } from '../../src/test/rules.ts';
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({ name: z.string().describe('who to greet') }),
   example: { name: 'Ada' },
   run: ({ name }) => {
@@ -20,14 +20,19 @@ const greet = read({
 });
 
 const start = read({
-  does: 'names a greeting',
+  description: 'names a greeting',
   run: () => ({ named: true }),
   next: () => [greet.step({ name: 'bidi\u202eevil' })],
 });
 
 const RAW = fileURLToPath(new URL('../fixtures/raw.program.ts', import.meta.url));
 
-const hidden = tool({ name: 'hello', version: '0.1.0', does: 'x', commands: { greet, start } });
+const hidden = tool({
+  name: 'hello',
+  version: '0.1.0',
+  description: 'x',
+  commands: { greet, start },
+});
 
 test("a named call that breaks stands in the finding as adx wrote it, in $'...'", async t => {
   // each check reads the calls of the checks before it, so all run, in their order

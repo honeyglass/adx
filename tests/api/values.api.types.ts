@@ -37,13 +37,13 @@ const input = z.object({ team: z.string(), milestone: z.string() });
 
 // A source written in `values` gets its fields from the command, the global ones too.
 project.effect({
-  does: 'x',
+  description: 'x',
   input,
   values: { team: () => choices(['web']), milestone: milestones },
   plan: () => ({}),
 });
 project.effect({
-  does: 'x',
+  description: 'x',
   input,
   values: {
     // @ts-expect-error tema is no field of this command
@@ -55,7 +55,7 @@ project.effect({
 const other: Source<{ region: string }> = ({ region }) =>
   region === undefined ? needs('region') : choices([]);
 effect({
-  does: 'x',
+  description: 'x',
   input,
   // @ts-expect-error region is no field of this command
   values: { milestone: other },
@@ -64,7 +64,7 @@ effect({
 
 // fresh answers the names already taken, from the input of the call.
 project.effect({
-  does: 'x',
+  description: 'x',
   input: z.object({ name: z.string() }),
   values: { name: fresh(({ project }) => (project === undefined ? [] : [`${project}-ada`])) },
   plan: () => ({}),
@@ -74,25 +74,25 @@ fresh(() => choices(['ada']));
 
 // keyOf and detailOf take a list, at a field of the command.
 const languages = list({
-  does: 'x',
+  description: 'x',
   item: z.object({ code: z.string() }),
   key: 'code',
   outline: [],
   run: () => ({ items: [] }),
 });
 read({
-  does: 'x',
+  description: 'x',
   input: z.object({ code: z.string() }),
   values: { code: detailOf(languages) },
   run: ({ code }) => ({ code }),
 });
 read({
-  does: 'x',
+  description: 'x',
   input: z.object({ code: z.string() }),
   // @ts-expect-error kode is no field of this command
   values: { kode: keyOf(languages) },
   run: ({ code }) => ({ code }),
 });
-const greet = read({ does: 'x', run: () => ({}) });
+const greet = read({ description: 'x', run: () => ({}) });
 // @ts-expect-error a read is no list
 keyOf(greet);

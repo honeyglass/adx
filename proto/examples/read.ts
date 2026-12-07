@@ -5,7 +5,7 @@ import { read, tool } from '@honeyglass/adx';
 const hellos = { en: 'Hello', de: 'Hallo', eo: 'Saluton' };
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({
     name: z.string().describe('who to greet'),
     lang: z.enum(['en', 'de', 'eo']).default('en').describe('the language code'),
@@ -18,7 +18,7 @@ const greet = read({
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: { greet },
 });
 

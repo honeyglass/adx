@@ -18,8 +18,8 @@ import type { Answered } from './answered.ts';
 import { listedAnswer } from './listed.ts';
 
 const FORMS = [
-  { value: 'text', does: 'text for a person' },
-  { value: 'json', does: 'one JSON document for a program' },
+  { value: 'text', description: 'text for a person' },
+  { value: 'json', description: 'one JSON document for a program' },
 ] as const;
 
 export type Form = (typeof FORMS)[number]['value'];
@@ -75,7 +75,7 @@ function taken(tokens: readonly Token[]) {
 }
 
 const listing = (tool: string) => ({
-  does: 'lists the forms of the answer',
+  description: 'lists the forms of the answer',
   command: `${tool} --${OPTION}`,
 });
 

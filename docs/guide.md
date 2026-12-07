@@ -86,10 +86,10 @@ import { read, tool } from '@honeyglass/adx';
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: {
     greet: read({
-      does: 'greets one person',
+      description: 'greets one person',
       input: z.object({ name: z.string().describe('who to greet') }),
       example: { name: 'Ada' },
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
@@ -178,7 +178,7 @@ This chapter grows `hello` one feature at a time. Each section shows only the ne
 const hellos = { en: 'Hello', de: 'Hallo', eo: 'Saluton' };
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({
     name: z.string().describe('who to greet'),
     lang: z.enum(['en', 'de', 'eo']).default('en').describe('the language code'),
@@ -254,10 +254,10 @@ const LANGUAGES = [
 const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
 ```
 
-A source is a function that answers choices. Each choice has a `value` and may say what it `does`:
+A source is a function that answers choices. Each choice has a `value` and may have a `description`:
 
 ```ts
-const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, does: l.name }));
+const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 ```
 
 `lang` becomes a plain string in the schema, and `values` of the command names its source:
@@ -374,7 +374,7 @@ const Language = z.object({
 
 ```ts
 const languages = list({
-  does: 'lists the languages hello speaks',
+  description: 'lists the languages hello speaks',
   item: Language,
   key: 'code',
   outline: ['name'],
@@ -395,8 +395,8 @@ $ hello languages | jq -c '.result.items[0], .result.total'
 {"code":"ar","name":"Arabic"}
 42
 $ hello languages | jq -c '.next[]'
-{"does":"the following page","command":"hello languages --page 10"}
-{"does":"shows one language in full","command":"hello language","needs":["code"]}
+{"description":"the following page","command":"hello languages --page 10"}
+{"description":"shows one language in full","command":"hello language","needs":["code"]}
 ```
 
 The second step comes from the command that shows one item. `detailOf(languages)` is a source: it says that the field `code` takes a key of that list, and that this command shows one item in full.
@@ -407,7 +407,7 @@ const unknownLanguage = code('UNKNOWN_LANGUAGE', 'fix', 'Use a code the list ans
 
 ```ts
 const language = read({
-  does: 'shows one language in full',
+  description: 'shows one language in full',
   input: z.object({ code: id().describe('the language code') }),
   example: { code: 'de' },
   values: { code: detailOf(languages) },
@@ -435,7 +435,7 @@ An `effect` takes a function `plan`. It runs every check, stages the files to wr
 `hello` learns to remember friends and their language, one file per friend. The files lie in a root: a folder the tool may use. Declare it, and list it in the tool:
 
 ```ts
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 ```
 
 ```ts
@@ -454,7 +454,7 @@ const friendNames = async () =>
 
 ```ts
 const add = effect({
-  does: 'remembers a friend',
+  description: 'remembers a friend',
   input: z.object({
     name: id().describe("the friend's short name"),
     lang: z.string().describe("the friend's language code"),
@@ -541,15 +541,15 @@ next: (_, friend) => [greet.step({ lang: friend.lang })],
 
 ```console
 $ hello friends add --name bob --lang de | jq -c '.next[0]'
-{"does":"greets one person","command":"hello greet --lang de","needs":["name"]}
+{"description":"greets one person","command":"hello greet --lang de","needs":["name"]}
 ```
 
 - adx derives `needs`: the required fields of `greet` that the step leaves open.
 - You write `.needs('style')` only for an optional field the step still needs. It takes fields of the target command: `.needs('nmae')` does not compile.
-- adx quotes every value for the shell. A step you write by hand, `{ does, command }`, must be one plain call of the tool, as the test kit reads one: no pipe, `;`, expansion or `~`, else a `DECLARATION` error when the answer writes it. A step by hand with a character that does not show goes out written again by adx, as the next list says.
+- adx quotes every value for the shell. A step you write by hand, `{ description, command }`, must be one plain call of the tool, as the test kit reads one: no pipe, `;`, expansion or `~`, else a `DECLARATION` error when the answer writes it. A step by hand with a character that does not show goes out written again by adx, as the next list says.
 - `next` runs only after a real run. A dry run answers the step that runs the same call for real.
 
-Let the steps follow the facts of the answer, and return none when nothing follows. A step for the person, such as an upload by hand, is `tell('upload the file in the web console')`: it has a `does` and no `command`.
+Let the steps follow the facts of the answer, and return none when nothing follows. A step for the person, such as an upload by hand, is `tell('upload the file in the web console')`: it has a `description` and no `command`.
 
 An issue can carry a step too. `.command()` adds a command that helps. Here the issue of `greet` points at the language:
 
@@ -577,7 +577,7 @@ With no friend stored yet, the first step creates one:
 
 ```console
 $ hello | jq -c '.next[0]'
-{"does":"remembers a friend","command":"hello friends add","needs":["name","lang"]}
+{"description":"remembers a friend","command":"hello friends add","needs":["name","lang"]}
 ```
 
 Without `start`, the start answer names the commands and the step to `schema`.
@@ -593,7 +593,7 @@ A tool built on adx holds no guide text and no free help text. An agent learns i
 
 ```console
 $ hello schema | jq -c '.result.kinds.ask, .result.codes[0]'
-{"exit":1,"does":"only the person can solve it: stop and ask"}
+{"exit":1,"description":"only the person can solve it: stop and ask"}
 {"code":"UNKNOWN_COMMAND","kind":"fix","hint":"Use a command the tool lists"}
 ```
 
@@ -605,7 +605,7 @@ A tool can name its skill with `skill`, the name of the skill: lowercase letters
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   skill: 'hello',
   roots: [home],
   commands: {
@@ -648,7 +648,7 @@ Many tools need no data folder. A linter reads code and answers. A tool that onl
 The folder is a root from `envDir`, declared once and listed in `roots`:
 
 ```ts
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 ```
 
 - adx derives the place from the tool's name: `hello` keeps its data in `~/.hello`. `~` is the home folder on every system, so on Windows the folder is `C:\Users\<name>\.hello`.
@@ -656,7 +656,7 @@ const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
 - adx does not split settings from data on its own, and it reads no `XDG_*` variable and no `%APPDATA%`.
 - The default folder may be missing. It then counts as empty. A read and a dry run create nothing. The first real write creates the folder.
 - A root must stand in `roots`. `schema` then lists it, and the test kit can point it at a scratch folder.
-- `does` says what the folder holds, as a command's `does` says what it does. It is required: a root without it does not compile, and is a `DECLARATION` error at startup. `schema` shows it beside the root, with the place the root lies at by default: `~/.hello`, a location of its own, the nearest folder that holds the marker, or the working directory.
+- `description` says what the folder holds, as a command's `description` says what it does. It is required: a root without it does not compile, and is a `DECLARATION` error at startup. `schema` shows it beside the root, with the place the root lies at by default: `~/.hello`, a location of its own, the nearest folder that holds the marker, or the working directory.
 - A field may not have the name of a root, since an issue can stand at a root by its name. Such a field is a `DECLARATION` error at startup.
 
 ### Moving the folder
@@ -709,7 +709,7 @@ const FriendIn = z.object({
 
 ```ts
 const edit = effect({
-  does: "changes a friend's language",
+  description: "changes a friend's language",
   input: FriendIn,
   example: { name: 'ada', lang: 'en' },
   values: { name: friendChoices },
@@ -857,7 +857,7 @@ export const Named = z.array(z.object({ name: z.string(), description: z.string(
 const projects = async () =>
   (await api.get(['projects'], Named)).map(p => ({
     value: p.name,
-    does: p.description,
+    description: p.description,
   }));
 ```
 
@@ -887,7 +887,7 @@ const TicketPage = z.object({
 
 ```ts
 export const tickets = list({
-  does: 'lists the tickets of a project',
+  description: 'lists the tickets of a project',
   input: z.object({
     state: z.enum(['open', 'closed']).default('open').describe('open or closed'),
   }),
@@ -911,7 +911,7 @@ const noTicket = code('TICKET_NOT_FOUND', 'fix', 'Use a key the list command ans
 
 ```ts
 export const show = read({
-  does: 'shows one ticket in full',
+  description: 'shows one ticket in full',
   input: z.object({ id: id().describe('the ticket key') }),
   example: { id: 'CW-112' },
   values: { id: detailOf(tickets) },
@@ -932,7 +932,7 @@ export const show = read({
 
 ```ts
 export const create = effect({
-  does: 'files a new ticket',
+  description: 'files a new ticket',
   input: z.object({
     title: z.string().describe('the one-line title'),
     body: multiline().default('').describe('the description, Markdown'),
@@ -943,7 +943,7 @@ export const create = effect({
     label: async ({ project }) => {
       if (project === undefined) return needs('project');
       const all = await api.get(['projects', project, 'labels'], Named);
-      return all.map(l => ({ value: l.name, does: l.description }));
+      return all.map(l => ({ value: l.name, description: l.description }));
     },
   },
   replace: false,
@@ -972,7 +972,7 @@ export const create = effect({
 export const tracker = tool({
   name: 'tracker',
   version: '1.2.0',
-  does: 'reads and files tickets',
+  description: 'reads and files tickets',
   remotes: [api],
   global: project,
   commands: {
@@ -1148,7 +1148,7 @@ const inactive = code('USER_INACTIVE', 'ask', 'Ask an admin to activate the acco
 
 ```ts
 export const whoami = read({
-  does: 'names the signed-in user',
+  description: 'names the signed-in user',
   global: false,
   run: async (_, { refuse }) => {
     const user = await api.get(['user'], z.object({ login: z.string(), active: z.boolean() }));
@@ -1180,7 +1180,7 @@ next: [after(whoami, () => [tickets.step()])],
 
 ```console
 $ tracker whoami | jq -c '.next[0]'
-{"does":"lists the tickets of a project","command":"tracker ticket list","needs":["project"]}
+{"description":"lists the tickets of a project","command":"tracker ticket list","needs":["project"]}
 ```
 
 - A `next` whose steps stay in the command's own folder stands at the command, as in `ticket create`. A `next` to a command of another folder stands at the tool.
@@ -1233,7 +1233,7 @@ hint(wrongKind, () => show.step().carry('kind').lists('name')),
 - **Path schemas**: `dir(root, { as })` is a Zod schema for a folder inside a root. The caller writes a path, and `run` gets a `Dir`. `as` is the word for the folder in a message, as for `inFile`. `walk` names every entry below it whose name ends in the suffix, in sorted order: it enters each folder and names everything else, a link or a special file too, and enters no link. Reading an entry that is no regular file is refused with `NOT_A_FILE` at the field of the folder, its message naming the entry by its path, and a system error of a folder below stands there too, and `text` stops at the limit you give.
 
 ```ts
-const gomod = root('module', marker('go.mod'), { does: 'holds the Go module to check' });
+const gomod = root('module', marker('go.mod'), { description: 'holds the Go module to check' });
 ```
 
 `Finding` is the Zod schema of one finding. Its fields are `id`, `rule`, `file`, `line`, `message` and `source`, the lines around the finding. One function reads the files and collects the findings:
@@ -1262,7 +1262,7 @@ const noFinding = code('FINDING_NOT_FOUND', 'fix', 'Run the check again and use 
 
 ```ts
 const findings = list({
-  does: 'checks the Go files of a folder',
+  description: 'checks the Go files of a folder',
   input: z.object({
     dir: dir(gomod, { as: 'folder' }).describe('the folder to check'),
     rule: z.array(z.enum(RULES)).default([]).describe('a rule; may repeat'),
@@ -1292,7 +1292,7 @@ The tool lists both. The constant of the list is `findings`, and its word is `ch
 export const lintkit = tool({
   name: 'lintkit',
   version: '0.4.0',
-  does: 'checks Go files against house rules',
+  description: 'checks Go files against house rules',
   roots: [gomod],
   commands: { check: findings, finding },
 });
@@ -1305,7 +1305,7 @@ $ cd ~/src/shop
 $ lintkit check --dir ./internal/billing | jq -c '.result.items[0], .result.total'
 {"id":"f-7c2e91","rule":"error-wrap","file":"internal/billing/invoice.go","line":41}
 47
-$ lintkit check --dir ./internal/billing | jq -r '.next[] | .command // .does'
+$ lintkit check --dir ./internal/billing | jq -r '.next[] | .command // .description'
 lintkit finding --dir internal/billing
 fix the findings, then check again
 ```
@@ -1335,7 +1335,7 @@ From a folder with no `go.mod` above it, every call is refused with `ROOT_NOT_FO
 `notes` keeps Markdown notes in a folder. Its root has a location of its own, `~/notes`. Here the caller names the file, so two more path schemas appear: `outFile(root, { as })` for a file to write, and `inFile(root, { as })` for a file to read, which must exist. `as` is the word for the file in a message, as for `home.file`; adx knows the field, so `at` is not asked. A path field without `as` does not compile, and is a `DECLARATION` error at startup.
 
 ```ts
-const home = root('home', envDir('NOTES_HOME', '~/notes'), { does: 'holds the notes' });
+const home = root('home', envDir('NOTES_HOME', '~/notes'), { description: 'holds the notes' });
 ```
 
 ```ts
@@ -1353,7 +1353,7 @@ const sample = {
 
 ```ts
 const add = effect({
-  does: 'stores one note',
+  description: 'stores one note',
   input: NoteIn,
   example: sample,
   plan: (note, { files }) => files.write(note.file, render(note)),
@@ -1368,7 +1368,7 @@ A second `notes add` to the same file is refused with `ALREADY_EXISTS`, as in `h
 
 ```ts
 const append = effect({
-  does: 'adds text to the end of a note',
+  description: 'adds text to the end of a note',
   input: z.object({
     file: inFile(home, { as: 'note' }).describe('the note to add to'),
     text: multiline().describe('the text to add, Markdown'),
@@ -1390,18 +1390,18 @@ $ notes append --file ideas/q3.md --text='- ship gift cards' --dry-run | jq -c '
 
 ```ts
 const here = root('here', cwd, {
-  does: 'holds the files the person names from the working directory',
+  description: 'holds the files the person names from the working directory',
   readOnly: true,
 });
 const named = root('files', envDir('NOTES_FILES', '~'), {
-  does: 'holds the files the person names, which notes only reads',
+  description: 'holds the files the person names, which notes only reads',
   readOnly: true,
 });
 ```
 
 ```ts
 const take = effect({
-  does: 'stores a Markdown file the person names as a note',
+  description: 'stores a Markdown file the person names as a note',
   input: z.object({
     from: inFile([here, named], { as: 'file' }).describe(
       'the file to take, such as ~/Downloads/q3.md',
@@ -1428,12 +1428,12 @@ adx stages no write into a root that only reads, by any way: a `files.write` or 
 
 ```ts
 const assets = root('assets', join(import.meta.dirname, '../assets'), {
-  does: 'holds the templates the tool ships',
+  description: 'holds the templates the tool ships',
   readOnly: true,
 });
 ```
 
-Such a root only reads: without `readOnly: true` it does not compile, and a path that is not absolute is a `DECLARATION` error at startup. No call moves it, so it takes no option, and `schema` shows its `does` and no place, since its folder is wherever the tool is installed. A folder that is not there is `ROOT_NOT_FOUND` at the root, at its first use. Its files are the tool's own, so a refusal of one the tool names, by `assets.file` or `assets.list`, and of the folder itself, is kind `bug`: the install is broken, and no call can fix it. A missing folder there is refused, never an empty list. A path field over such a root keeps its kinds, since the caller typed the path. The test kit reads the real folder; a seed of it is refused with `SCHEMA`, since the kit writes into no real folder.
+Such a root only reads: without `readOnly: true` it does not compile, and a path that is not absolute is a `DECLARATION` error at startup. No call moves it, so it takes no option, and `schema` shows its `description` and no place, since its folder is wherever the tool is installed. A folder that is not there is `ROOT_NOT_FOUND` at the root, at its first use. Its files are the tool's own, so a refusal of one the tool names, by `assets.file` or `assets.list`, and of the folder itself, is kind `bug`: the install is broken, and no call can fix it. A missing folder there is refused, never an empty list. A path field over such a root keeps its kinds, since the caller typed the path. The test kit reads the real folder; a seed of it is refused with `SCHEMA`, since the kit writes into no real folder.
 
 **Several files.** Every file staged in one `plan` is written with the others, all or none. The command `add-indexed` stores the note and keeps an index, a file of the tool's own. No field names the index, so its `at` is the root, `{ at: home, as: 'index' }`: a refusal of it stands at `home`, as an issue at a root does, with the folder at the end of its message. The index is created by the first note and updated by the later ones, because `update` never creates a file. `indexWith` is your own function: it answers the index text with the line of the note.
 
@@ -1512,7 +1512,7 @@ The tool lists the program, as it lists its roots:
 export const docs = tool({
   name: 'docs',
   version: '0.1.0',
-  does: 'converts documents',
+  description: 'converts documents',
   roots: [here, assets],
   programs: [soffice],
   commands: { pdf },
@@ -1618,7 +1618,7 @@ const Person = z.object({
 const twice = code('NAME_TWICE', 'fix', 'Name each person once');
 
 const greetAll = read({
-  does: 'greets several people',
+  description: 'greets several people',
   input: z.object({ people: z.array(Person).describe('the people to greet') }),
   example: { people: [{ name: 'Ada', lang: 'de' }] },
   check: ({ people }) =>
@@ -1639,7 +1639,7 @@ The tool lists the shape in `shapes`, under the word that names it:
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   shapes: { person: Person },
   commands: { 'greet-all': greetAll },
 });
@@ -2033,7 +2033,7 @@ A fake is a value of a test, so a command line has none. A request through an ad
 
 **Calls**
 
-- `tool`: name, version, what the tool does (`does`), the name of the skill or `null`, the commands, and the first steps.
+- `tool`: name, version, what the tool does (`description`), the name of the skill or `null`, the commands, and the first steps.
 - `tool <group>`: the actions of the group.
 - `tool schema`: every command, the shapes, the options adx gives each kind of command, the four kinds, every code with its kind and hint, adx's own and then the tool's, the roots with what each holds, its default place, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of an answer and of a page, and the time of one try of a request, the tries and the pause between them.
 - `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the key, fields and outline of a list, the fields of a `read` with `output`, the page size, `replace: 'always'` of an effect that replaces a derived file, the example.
@@ -2086,7 +2086,7 @@ Every command in a step or in an issue is complete, so an agent can run it word 
   "ok": true,
   "applied": true,
   "result": {},
-  "next": [{ "does": "...", "command": "...", "needs": ["..."] }]
+  "next": [{ "description": "...", "command": "...", "needs": ["..."] }]
 }
 ```
 
@@ -2230,7 +2230,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **The seed of `invoke` takes any name in the types.** A command does not know the roots of its tool as a type, so `add.invoke(input, { seed: { hoem: 'a' } })` compiles; its answer refuses the name, as `SCHEMA` at `seed.hoem`.
 - **Two tools in one process share their codes.** Every `code()` lands in one list per process, and `schema` prints it all. A test that builds two tools in one file sees the codes of the other in each, and "Hints that run" can name a code of the other tool as never raised. A code name made with two kinds or hints, or named like one of adx's, is a `DECLARATION` error at startup, in every tool of the process. A program runs one tool, so its list is its own.
 - **A named source without `Source` reports a typo in `needs` far from it.** A source written in `values`, and a named source typed with `Source<...>`, report the typo at the source. A named source with a parameter type of its own reports it at the `values` line that uses the source, in about ten lines and without a suggestion.
-- **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `does`, a path field without `as`, a file of `root.file()` or a list of `root.list()` without `at` or `as` (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `look`, a command left out of `commands`, and a fake route that does not match the path in `api.get`.
+- **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `description`, a path field without `as`, a file of `root.file()` or a list of `root.list()` without `at` or `as` (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `look`, a command left out of `commands`, and a fake route that does not match the path in `api.get`.
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for format 1.
 - **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.
 - **A switch cannot be set to false by an option.** A boolean field with the default `true` is switched off through `--json` only.

@@ -10,7 +10,7 @@ const taken = code('NAME_TAKEN', 'fix', 'Pick another name');
 const sent: string[] = [];
 
 const add = effect({
-  does: 'remembers a friend',
+  description: 'remembers a friend',
   input: z.object({ name: z.string() }),
   example: { name: 'ada' },
   plan: ({ name }, { refuse }) => (name === 'bob' ? refuse(taken.at('name')) : { name }),
@@ -22,7 +22,7 @@ const add = effect({
 });
 
 const note = effect({
-  does: 'notes a word',
+  description: 'notes a word',
   input: z.object({ word: z.string() }),
   example: { word: 'hi' },
   plan: ({ word }) => ({ word }),
@@ -31,7 +31,7 @@ const note = effect({
 
 const odd = (planned: unknown) =>
   effect({
-    does: 'plans no object',
+    description: 'plans no object',
     plan: () => planned,
     apply: () => {
       sent.push('odd');
@@ -43,11 +43,11 @@ const odd = (planned: unknown) =>
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: { friends: { add }, note, text: odd('str'), list: odd(['a']) },
 });
 
-const REAL_RUN = { does: 'remembers a friend', command: 'hello friends add --name ada' };
+const REAL_RUN = { description: 'remembers a friend', command: 'hello friends add --name ada' };
 
 test('a dry run answers the plan, applies nothing, and names the call for real', async () => {
   sent.length = 0;

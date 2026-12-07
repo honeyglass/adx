@@ -3,8 +3,11 @@ import { z } from 'zod';
 import { bearer, cwd, envDir, inFile, dir, outFile, remote, root } from '@honeyglass/adx';
 import type { Remote, Request } from '@honeyglass/adx';
 
-const here = root('here', cwd, { does: 'holds the files from here', readOnly: true });
-const files = root('files', envDir('NOTES_FILES', '~'), { does: 'holds files', readOnly: true });
+const here = root('here', cwd, { description: 'holds the files from here', readOnly: true });
+const files = root('files', envDir('NOTES_FILES', '~'), {
+  description: 'holds files',
+  readOnly: true,
+});
 
 // ---- what compiles ----
 inFile([here, files], { as: 'file' });

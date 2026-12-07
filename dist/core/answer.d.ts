@@ -7,7 +7,7 @@ export interface Answer<O> {
     state?: string;
     result?: O;
     next?: {
-        does: string;
+        description: string;
         command?: string;
         needs?: string[];
     }[];

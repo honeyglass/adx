@@ -6,7 +6,7 @@ import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({ name: z.string(), lang: z.enum(['en', 'de']).default('en') }),
   example: { name: 'Ada' },
   // a greeting of a megabyte is a large document, which a read declares
@@ -15,13 +15,13 @@ const greet = read({
 });
 
 const tagged = read({
-  does: 'keeps tags',
+  description: 'keeps tags',
   input: z.object({ tags: z.record(z.string(), z.string()) }),
   run: ({ tags }) => ({ tags }),
 });
 
 const strict = read({
-  does: 'greets, and takes no other field',
+  description: 'greets, and takes no other field',
   input: z.strictObject({ name: z.string() }),
   run: ({ name }) => ({ name }),
 });
@@ -29,7 +29,7 @@ const strict = read({
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets',
+  description: 'greets',
   commands: { greet, strict, tagged },
 });
 

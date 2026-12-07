@@ -235,17 +235,17 @@ const odd = remote('odd', {
   url: envUrl('ODD_URL', 'https://odd.example.com'),
 });
 const counts = read({
-  does: 'reads the counts',
+  description: 'reads the counts',
   run: () => odd.get(['counts'], z.record(z.string(), z.number())),
 });
 const strict = read({
-  does: 'reads one strict item',
+  description: 'reads one strict item',
   run: () => odd.get(['strict'], z.strictObject({ id: z.string() })),
 });
 const oddTool = tool({
   name: 'odd',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   remotes: [odd],
   commands: { counts, strict },
 });
@@ -520,8 +520,14 @@ test('a token goes over https or over http to the machine itself, and any other 
     as: 'the open server',
     url: envUrl('OPEN_URL', 'https://open.example.com'),
   });
-  const peek = read({ does: 'peeks', run: () => open.get(['x'], z.unknown()) });
-  const bare = tool({ name: 'open', version: '0', does: 'x', remotes: [open], commands: { peek } });
+  const peek = read({ description: 'peeks', run: () => open.get(['x'], z.unknown()) });
+  const bare = tool({
+    name: 'open',
+    version: '0',
+    description: 'x',
+    remotes: [open],
+    commands: { peek },
+  });
   const env = { OPEN_URL: 'http://open.example.com' };
   const { exit } = await run(bare, ['peek'], { env, fakes: [fake(open, { 'GET /x': {} })] });
   assert.equal(exit, 0);
@@ -662,16 +668,21 @@ test('schema names each remote and its variables, never their values', async () 
 });
 
 test('a remote the tool does not list, a fallback that is no address or sends a token over http, a listed host that is no host, and apply without look are DECLARATION errors', async () => {
-  const unlisted = tool({ name: 'shop', version: '1.0.0', does: 'sells', commands: { show } });
+  const unlisted = tool({
+    name: 'shop',
+    version: '1.0.0',
+    description: 'sells',
+    commands: { show },
+  });
   const odd = remote('odd', {
     as: 'the odd server',
     url: envUrl('ODD_URL', 'ftp://odd.example.com'),
   });
-  const oddShow = read({ does: 'reads', run: () => odd.get(['x'], z.unknown()) });
+  const oddShow = read({ description: 'reads', run: () => odd.get(['x'], z.unknown()) });
   const fallback = tool({
     name: 'odd',
     version: '1.0.0',
-    does: 'reads',
+    description: 'reads',
     remotes: [odd],
     commands: { show: oddShow },
   });
@@ -680,11 +691,11 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
     url: 'http://plain.example.com',
     auth: bearer('PLAIN_TOKEN'),
   });
-  const plainShow = read({ does: 'reads', run: () => plain.get(['x'], z.unknown()) });
+  const plainShow = read({ description: 'reads', run: () => plain.get(['x'], z.unknown()) });
   const exposed = tool({
     name: 'plain',
     version: '1.0.0',
-    does: 'reads',
+    description: 'reads',
     remotes: [plain],
     commands: { show: plainShow },
   });
@@ -692,16 +703,21 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
     as: 'the list server',
     url: envUrl('LIST_URL', 'https://list.example.com', ['https://staging.list.example.com']),
   });
-  const listShow = read({ does: 'reads', run: () => listing.get(['x'], z.unknown()) });
+  const listShow = read({ description: 'reads', run: () => listing.get(['x'], z.unknown()) });
   const listed = tool({
     name: 'list',
     version: '1.0.0',
-    does: 'reads',
+    description: 'reads',
     remotes: [listing],
     commands: { show: listShow },
   });
-  const blind = effect({ does: 'sends', plan: () => ({}), apply: () => ({}) });
-  const unlooked = tool({ name: 'shop', version: '1.0.0', does: 'sells', commands: { blind } });
+  const blind = effect({ description: 'sends', plan: () => ({}), apply: () => ({}) });
+  const unlooked = tool({
+    name: 'shop',
+    version: '1.0.0',
+    description: 'sells',
+    commands: { blind },
+  });
   const env = { SHOP_TOKEN: 'tok' };
   // the fallback and apply without look are checked at every start, the unlisted remote at its request
   for (const [made, argv] of [
@@ -729,8 +745,14 @@ test('under the test kit a request goes only to a fake, never to another address
     as: 'the away server',
     url: envUrl('AWAY_URL', 'https://away.example.com/api'),
   });
-  const reads = read({ does: 'reads', run: () => away.get(['x'], z.unknown()) });
-  const far = tool({ name: 'away', version: '0', does: 'x', remotes: [away], commands: { reads } });
+  const reads = read({ description: 'reads', run: () => away.get(['x'], z.unknown()) });
+  const far = tool({
+    name: 'away',
+    version: '0',
+    description: 'x',
+    remotes: [away],
+    commands: { reads },
+  });
   const answer = answerIn((await run(far, ['reads'])).out, z.unknown());
   assert.deepEqual(
     [answer.kind, answer.issues?.map(i => [i.code, i.message])],
@@ -794,7 +816,7 @@ const FORMS = [
   ...['onserver', 'onpublic'],
 ] as const;
 const posting = read({
-  does: 'reads a posting',
+  description: 'reads a posting',
   input: z.object({ posting: z.string(), form: z.enum(FORMS).default('text') }),
   run: async ({ posting, form }) => {
     if (form === 'text') return { text: await board.get(posting, 'text', { at: 'posting' }) };
@@ -827,7 +849,7 @@ const posting = read({
 const reader = tool({
   name: 'reader',
   version: '1.0.0',
-  does: 'reads postings',
+  description: 'reads postings',
   remotes: [board, ledger],
   commands: { posting },
 });
@@ -969,7 +991,7 @@ test('the seconds of a remote cut each try, and its bytes the answer', async t =
 
 test('a remote without as, a public remote with an address or a token, redirects without public, and a limit past adx or no whole number are DECLARATION errors', async () => {
   // a command belongs to one tool, so each tool gets its own
-  const reads = () => ({ show: read({ does: 'reads', run: () => ({}) }) });
+  const reads = () => ({ show: read({ description: 'reads', run: () => ({}) }) });
   const declared: object[] = [
     { url: 'https://a.example.com' },
     { as: 'a', public: true, url: 'https://a.example.com' },
@@ -991,7 +1013,7 @@ test('a remote without as, a public remote with an address or a token, redirects
     const one = tool({
       name: 'a',
       version: '1.0.0',
-      does: 'x',
+      description: 'x',
       remotes: [made],
       commands: reads(),
     });
@@ -1009,7 +1031,7 @@ test('a remote without as, a public remote with an address or a token, redirects
   const fine = tool({
     name: 'a',
     version: '1.0.0',
-    does: 'x',
+    description: 'x',
     remotes: [highest],
     commands: reads(),
   });
@@ -1194,14 +1216,14 @@ async function scripted(
 ) {
   const site = remote('site', { as: 'the web', public: true, seconds });
   const page = read({
-    does: 'reads a page',
+    description: 'reads a page',
     input: z.object({ address: z.string() }),
     run: async ({ address }) => ({ text: await site.get(address, 'text', { at: 'address' }) }),
   });
   const pages = tool({
     name: 'pages',
     version,
-    does: 'reads',
+    description: 'reads',
     remotes: [site],
     commands: { page },
   });
@@ -1283,10 +1305,10 @@ test('a name or a version that skipped the start checks is refused where user-ag
   for (const [name, version, starts] of cases) {
     const ledger = remote('ledger', { as: 'the ledger', url: 'https://ledger.example.com' });
     const look = read({
-      does: 'reads the ledger',
+      description: 'reads the ledger',
       run: async () => ({ value: await ledger.get(['x'], z.unknown()) }),
     });
-    tool({ name, version, does: 'x', remotes: [ledger], commands: { look } });
+    tool({ name, version, description: 'x', remotes: [ledger], commands: { look } });
     const asked: string[] = [];
     const fakes = [heard(fake(ledger, { 'GET /x': 1 }), route => asked.push(route))];
     const answer = await look.invoke({}, { fakes });

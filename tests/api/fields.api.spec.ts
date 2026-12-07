@@ -14,7 +14,7 @@ const Language = z.object({
 const GERMAN = { code: 'de', name: 'German', formal: 'Guten Tag' };
 
 const language = read({
-  does: 'shows one language in full',
+  description: 'shows one language in full',
   input: z.object({ code: z.string() }),
   example: { code: 'de' },
   output: Language,
@@ -22,15 +22,15 @@ const language = read({
 });
 
 const all = read({
-  does: 'shows every language',
+  description: 'shows every language',
   output: z.array(Language),
   run: () => [GERMAN, { code: 'eo', name: 'Esperanto' }],
 });
 
-const plain = read({ does: 'answers without output', run: () => GERMAN });
+const plain = read({ description: 'answers without output', run: () => GERMAN });
 
 const greeting = read({
-  does: 'shows a greeting',
+  description: 'shows a greeting',
   output: z.object({ name: z.string(), tags: z.array(z.string()) }),
   run: () => ({ name: 'German', tags: ['formal', 'casual'] }),
   text: out => out.tags.join(','),
@@ -39,7 +39,7 @@ const greeting = read({
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: { language, all, plain, greeting },
 });
 
@@ -68,7 +68,11 @@ test('--fields alone lists the fields of the answer', async () => {
   assert.equal(exit, 0);
   assert.deepEqual(result, {
     option: 'fields',
-    values: [{ value: 'code', does: 'the language code' }, { value: 'name' }, { value: 'formal' }],
+    values: [
+      { value: 'code', description: 'the language code' },
+      { value: 'name' },
+      { value: 'formal' },
+    ],
   });
   const { out } = await run(hello, ['language', '--fields'], { tty: true });
   assert.equal(out, 'option  fields\nvalues  code, name, formal\n');

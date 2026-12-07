@@ -5,14 +5,14 @@ import { RefusalError } from '@honeyglass/utils/ts';
 import { failed, read, tool } from '@honeyglass/adx';
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({ name: z.string() }),
   example: { name: 'Ada' },
   run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
 });
 
 const busy = read({
-  does: 'waits for a busy server',
+  description: 'waits for a busy server',
   input: z.object({}),
   example: {},
   run: () => {
@@ -22,7 +22,7 @@ const busy = read({
 });
 
 const crash = read({
-  does: 'breaks',
+  description: 'breaks',
   input: z.object({}),
   example: {},
   run: () => {
@@ -30,7 +30,7 @@ const crash = read({
   },
 });
 
-tool({ name: 'hello', version: '0.1.0', does: 'greets', commands: { greet, busy, crash } });
+tool({ name: 'hello', version: '0.1.0', description: 'greets', commands: { greet, busy, crash } });
 
 test('invoke answers the object the tool prints', async () => {
   assert.deepEqual(await greet.invoke({ name: 'Ada' }), {
@@ -54,7 +54,7 @@ test('invoke answers a refusal and a bug, and never rejects', async () => {
 
 test('a read without output that answers a long list or a large document is a DECLARATION bug at that call', async () => {
   const sized = read({
-    does: 'answers as much as asked',
+    description: 'answers as much as asked',
     input: z.object({ items: z.number(), bytes: z.number() }),
     example: { items: 1, bytes: 1 },
     run: ({ items, bytes }) => ({
@@ -63,12 +63,12 @@ test('a read without output that answers a long list or a large document is a DE
     }),
   });
   const typed = read({
-    does: 'answers a long list it declares',
+    description: 'answers a long list it declares',
     output: z.object({ items: z.array(z.number()) }),
     run: () => ({ items: Array.from({ length: 60 }, (_, i) => i) }),
   });
   // invoke runs a command of the tool that lists it
-  tool({ name: 'sized', version: '0.1.0', does: 'x', commands: { sized, typed } });
+  tool({ name: 'sized', version: '0.1.0', description: 'x', commands: { sized, typed } });
   const ask = async (items: number, bytes: number) => {
     const invoked = await sized.invoke({ items, bytes });
     return [invoked.ok, invoked.kind, invoked.issues?.map(i => i.code)];

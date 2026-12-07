@@ -25,7 +25,7 @@ export declare const serverOf: (remote: Remote) => Server | undefined;
 /** @returns each variable of the remote, with what it holds */
 export declare function variablesOf(remote: Remote): {
     variable: string;
-    does: string;
+    description: string;
 }[];
 /** @returns the name the tool gave the remote, or undefined for a value remote() did not make */
 export declare const nameOf: (remote: Remote) => string | undefined;

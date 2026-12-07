@@ -8,6 +8,6 @@ code('SCHEMA', 'fix', 'The name of one of adx');
 code('NO;CODE', 'fix', 'A sign no code holds');
 code('lower_case', 'fix', 'Letters no code holds');
 
-const show = read({ does: 'shows', run: () => ({}) });
+const show = read({ description: 'shows', run: () => ({}) });
 
-await tool({ name: 'codes', version: '0.1.0', does: 'x', commands: { show } }).main();
+await tool({ name: 'codes', version: '0.1.0', description: 'x', commands: { show } }).main();

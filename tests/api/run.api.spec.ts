@@ -16,7 +16,7 @@ const refusal = (kind: Refusal['kind']): Refusal => ({
 });
 
 const answering = <O>(run: () => O) =>
-  read({ does: 'answers', input: z.object({}), example: {}, run });
+  read({ description: 'answers', input: z.object({}), example: {}, run });
 
 const throwing = (error: Error) =>
   answering(() => {
@@ -27,15 +27,15 @@ const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
 
 const atPart = noFormal
   .at(['people', 1, 'lang'], 'Esperanto has no formal greeting')
-  .command({ does: 'shows the input', command: 'hello schema greet' });
+  .command({ description: 'shows the input', command: 'hello schema greet' });
 
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: {
     greet: read({
-      does: 'greets one person',
+      description: 'greets one person',
       input: z.object({ name: z.string() }),
       example: { name: 'Ada' },
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),

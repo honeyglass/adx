@@ -7,7 +7,7 @@
  * A command is a value: it runs once a tool lists it in `commands`. Nothing is checked when it
  * is made, since a tool makes its commands when its files load; the call checks them.
  *
- * @example const greet = read({ does: 'greets', input, example: { name: 'Ada' }, run });
+ * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
 import type { z } from 'zod';
 import { CommandValue, ListValue } from './command.ts';

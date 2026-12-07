@@ -6,7 +6,7 @@ import { Release } from './release.schema.ts';
 const Page = z.object({ items: z.array(Release), next: z.string().optional(), total: z.number() });
 
 export const releases = list({
-  does: 'lists the releases of an app',
+  description: 'lists the releases of an app',
   input: z.object({
     state: z.enum(['built', 'live', 'retired']).optional().describe('only releases in this state'),
   }),

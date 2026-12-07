@@ -4,7 +4,7 @@ import { friendFile, FriendIn } from './datafolder.ts';
 
 // ---- what must NOT compile ----
 effect({
-  does: 'x',
+  description: 'x',
   input: FriendIn,
   example: { name: 'ada', lang: 'de' },
   replace: 'always',
@@ -12,7 +12,7 @@ effect({
   plan: (friend, { files }) => files.write(friendFile(friend.name), 'x', { replaces: 'always' }),
 });
 effect({
-  does: 'x',
+  description: 'x',
   input: FriendIn,
   example: { name: 'ada', lang: 'de' },
   // @ts-expect-error replace takes false or 'always', and no other word

@@ -13,7 +13,7 @@
  *
  * Each declared type keeps its form, so a later part of adx adds a member and changes none.
  *
- * @example const greet = read({ does: 'greets', input, example: { name: 'Ada' }, run });
+ * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
 import type { z } from 'zod';
 import type {
@@ -81,7 +81,7 @@ export type Refuse<F extends string> = (...issues: [Issue<F>, ...Issue<F>[]]) =>
 
 // the properties every kind of command shares; `Taken` names the options adx gives the kind
 interface Common<I extends Obj, G extends Obj, U, R, Taken extends string, L extends Field<I>> {
-  does: string;
+  description: string;
   input?: I & Free<I, Taken>;
   example?: Given<I>;
   /** Leave out to take every global field as declared. */
@@ -165,7 +165,7 @@ type LooseRefuse = { refuse(...issues: [Issue, ...Issue[]]): Refused };
  * checks of the input stand before every handler call.
  */
 export interface Spec {
-  readonly does: string;
+  readonly description: string;
   readonly input?: Obj;
   readonly example?: unknown;
   readonly global?: unknown;

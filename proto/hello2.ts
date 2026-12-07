@@ -15,7 +15,7 @@ import {
 } from '@honeyglass/adx';
 import { RefusalError } from '@honeyglass/utils/ts';
 
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 
 const LANGUAGES = [
   { code: 'ar', name: 'Arabic', hello: 'Marhaba', formal: 'As-salamu alaykum' },
@@ -26,7 +26,7 @@ const LANGUAGES = [
 ];
 const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
 
-const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, does: l.name }));
+const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 
 const friendFile = (name: string) =>
   home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
@@ -43,7 +43,7 @@ const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
 const unknownLanguage = code('UNKNOWN_LANGUAGE', 'fix', 'Use a code the list answers');
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({
     name: z.string().describe('who to greet'),
     lang: z.string().default('en').describe('the language code'),
@@ -82,7 +82,7 @@ const Language = z.object({
 });
 
 const languages = list({
-  does: 'lists the languages hello speaks',
+  description: 'lists the languages hello speaks',
   item: Language,
   key: 'code',
   outline: ['name'],
@@ -91,7 +91,7 @@ const languages = list({
 });
 
 const language = read({
-  does: 'shows one language in full',
+  description: 'shows one language in full',
   input: z.object({ code: id().describe('the language code') }),
   example: { code: 'de' },
   values: { code: detailOf(languages) },
@@ -99,7 +99,7 @@ const language = read({
 });
 
 const add = effect({
-  does: 'remembers a friend',
+  description: 'remembers a friend',
   input: z.object({
     name: id().describe("the friend's short name"),
     lang: z.string().describe("the friend's language code"),
@@ -113,7 +113,7 @@ const add = effect({
 // A command without input can refuse: an issue that concerns no field.
 const noFriends = code('NO_FRIENDS', 'fix', 'Add a friend first');
 const count = read({
-  does: 'counts the friends',
+  description: 'counts the friends',
   run: async (_, { refuse }) => {
     const names = await friendNames();
     return names.length === 0
@@ -126,7 +126,7 @@ const count = read({
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   skill: 'hello',
   roots: [home],
   commands: {

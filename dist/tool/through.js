@@ -174,8 +174,8 @@ function helped(shell, call, issues, context) {
             sources.listStep(runner, issue, context.input);
         if (step === undefined)
             return issue;
-        const { does, command } = await stepAnswer(step, context);
-        return issue.command(command === undefined ? { does } : { does, command });
+        const { description, command } = await stepAnswer(step, context);
+        return issue.command(command === undefined ? { description } : { description, command });
     }));
 }
 // A SCHEMA issue inside a shape of the tool shows that shape, any other the command that ran.

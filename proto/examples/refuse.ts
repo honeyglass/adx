@@ -12,7 +12,7 @@ const LANGUAGES = [
 ];
 const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
 
-const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, does: l.name }));
+const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 
 const noFormal = code(
   'NO_FORMAL_GREETING',
@@ -22,7 +22,7 @@ const noFormal = code(
 const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({
     name: z.string().describe('who to greet'),
     lang: z.string().default('en').describe('the language code'),
@@ -52,7 +52,7 @@ const greet = read({
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: { greet },
 });
 

@@ -19,7 +19,7 @@ import type { Step, Target } from './step.ts';
 type Maybe<T> = T | Promise<T>;
 export type Choice = {
     value: string;
-    does?: string;
+    description?: string;
 };
 export declare const needsBrand: unique symbol;
 export declare const freshBrand: unique symbol;

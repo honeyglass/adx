@@ -12,20 +12,20 @@ const noProject = code('NO_PROJECT', 'fix', 'Pass --project');
 
 // Default: the global field is required and typed.
 const labels = read({
-  does: 'lists the labels of a project',
+  description: 'lists the labels of a project',
   run: ({ project }) => ({ project, upper: project.toUpperCase() }),
 });
 labels.step({ project: 'checkout-web' });
 
 // `global: false`: the command takes no global field.
 const whoami = read({
-  does: 'names the signed-in user',
+  description: 'names the signed-in user',
   global: false,
   // @ts-expect-error project is not an input of a command with global: false
   run: ({ project }) => ({ user: 'ada', project }),
 });
 read({
-  does: 'x',
+  description: 'x',
   global: false,
   // @ts-expect-error a refusal cannot point at a global field the command does not take
   run: (_, { refuse }) => refuse(noProject.at('project')),
@@ -36,19 +36,19 @@ whoami.invoke({ project: 'checkout-web' }, {});
 
 // `{ project: 'optional' }`: the field may be left out, and `run` sees `string | undefined`.
 const projects = read({
-  does: 'lists the projects, or the one given',
+  description: 'lists the projects, or the one given',
   global: { project: 'optional' },
   run: ({ project }) => ({ only: project ?? 'all' }),
 });
 projects.invoke({});
 read({
-  does: 'x',
+  description: 'x',
   global: { project: 'optional' },
   // @ts-expect-error project may be undefined here
   run: ({ project }) => ({ upper: project.toUpperCase() }),
 });
 read({
-  does: 'x',
+  description: 'x',
   global: { project: 'optional' },
   run: ({ project }, { refuse }) =>
     project === undefined ? refuse(noProject.at('project')) : { project },
@@ -56,7 +56,7 @@ read({
 
 // A typo in the global use does not compile.
 read({
-  does: 'x',
+  description: 'x',
   // @ts-expect-error projekt is no global field
   global: { projekt: 'optional' },
   run: () => ({}),
@@ -66,16 +66,16 @@ read({
 export const tracker = tool({
   name: 'tracker',
   version: '1.2.0',
-  does: 'reads and files tickets',
+  description: 'reads and files tickets',
   global: project,
   commands: { labels, whoami, projects },
 });
 
-const version = plain({ does: 'x', run: () => ({ version: '1.2.0' }) });
+const version = plain({ description: 'x', run: () => ({ version: '1.2.0' }) });
 tool({
   name: 'tracker',
   version: '1.2.0',
-  does: 'x',
+  description: 'x',
   global: project,
   // @ts-expect-error a command built without the global cannot stand in a tool with one
   commands: { version },
@@ -83,7 +83,7 @@ tool({
 tool({
   name: 'tracker',
   version: '1.2.0',
-  does: 'x',
+  description: 'x',
   // @ts-expect-error a command built for a global needs a tool with that global
   commands: { labels },
 });
@@ -94,10 +94,10 @@ global({
   example: { page: 2 },
 });
 // @ts-expect-error a tool lists its commands
-tool({ name: 'tracker', version: '1.2.0', does: 'x' });
+tool({ name: 'tracker', version: '1.2.0', description: 'x' });
 // A global field takes every source but a key of a list: the list is made without the global.
 const keys = list({
-  does: 'lists the projects',
+  description: 'lists the projects',
   item: z.object({ key: z.string() }),
   key: 'key',
   outline: ['key'],

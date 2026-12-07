@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { effect, envDir, fresh, id, root, tool } from '@honeyglass/adx';
 
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 
 const friendFile = (name: string) =>
   home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
@@ -11,7 +11,7 @@ const friendNames = async () =>
   (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => f.stem);
 
 const add = effect({
-  does: 'remembers a friend',
+  description: 'remembers a friend',
   input: z.object({
     name: id().describe("the friend's short name"),
     lang: z.string().describe("the friend's language code"),
@@ -24,7 +24,7 @@ const add = effect({
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   roots: [home],
   commands: {
     friends: { add },

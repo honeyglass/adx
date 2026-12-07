@@ -5,7 +5,7 @@ import { Person, twice } from './parts.ts';
 
 // ---- what must NOT compile ----
 read({
-  does: 'x',
+  description: 'x',
   input: z.object({ people: z.array(Person) }),
   example: { people: [] },
   // @ts-expect-error a path starts with a field of the input, and persons is none
@@ -13,7 +13,7 @@ read({
   run: ({ people }) => ({ people }),
 });
 read({
-  does: 'x',
+  description: 'x',
   input: z.object({ people: z.array(Person) }),
   example: { people: [] },
   run: ({ people }, { refuse }) => {
@@ -27,7 +27,7 @@ twice.at([]);
 tool({
   name: 'bad',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   // @ts-expect-error a shape is a schema, not a sample of the data
   shapes: { person: { name: 'Ada' } },
   commands: {},

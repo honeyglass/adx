@@ -40,7 +40,7 @@ const SHARED = [
     {
         option: '--json',
         takes: 'json',
-        does: 'the whole input as one JSON object',
+        description: 'the whole input as one JSON object',
         for: 'every command',
         given: () => true,
         everywhere: true,
@@ -48,7 +48,7 @@ const SHARED = [
     {
         option: '--output',
         takes: 'text',
-        does: 'the form of the answer, text or json, in place of the one stdout picks',
+        description: 'the form of the answer, text or json, in place of the one stdout picks',
         for: 'every command',
         given: () => true,
         everywhere: true,
@@ -56,7 +56,7 @@ const SHARED = [
     {
         option: '--help',
         takes: 'switch',
-        does: 'shows what the command takes',
+        description: 'shows what the command takes',
         for: 'every command',
         given: () => true,
         everywhere: true,
@@ -64,7 +64,7 @@ const SHARED = [
     {
         option: '--dry-run',
         takes: 'switch',
-        does: 'runs plan only and changes nothing',
+        description: 'runs plan only and changes nothing',
         for: 'every effect',
         given: ({ kind }) => kind === 'effect',
         everywhere: true,
@@ -72,7 +72,7 @@ const SHARED = [
     {
         option: '--replace',
         takes: 'switch',
-        does: 'lets a write replace a file that holds other bytes, or a link',
+        description: 'lets a write replace a file that holds other bytes, or a link',
         for: 'every effect without replace: false or always',
         given: ({ kind, replace }) => kind === 'effect' && replace === undefined,
         everywhere: true,
@@ -80,7 +80,7 @@ const SHARED = [
     {
         option: '--page',
         takes: 'text',
-        does: 'the page the previous answer named',
+        description: 'the page the previous answer named',
         for: 'every list',
         given: ({ kind }) => kind === 'list',
         everywhere: false,
@@ -88,17 +88,17 @@ const SHARED = [
     {
         option: '--fields',
         takes: 'text',
-        does: 'the fields of the answer, each whole; alone, it lists them',
+        description: 'the fields of the answer, each whole; alone, it lists them',
         for: 'every list, and every read with output',
         given: ({ fields }) => fields,
         everywhere: false,
     },
 ];
 /** The options adx gives some command, and the commands each goes to, as `schema` lists them. */
-export const SHARED_OPTIONS = SHARED.map(({ option, takes, does, for: to }) => ({
+export const SHARED_OPTIONS = SHARED.map(({ option, takes, description, for: to }) => ({
     option,
     takes,
-    does,
+    description,
     for: to,
 }));
 /** Every option adx gives some command, so no root option may take its name. */
@@ -121,8 +121,8 @@ export class Runner {
     get name() {
         return this.places[0]?.words ?? '';
     }
-    get does() {
-        return this.spec.does;
+    get description() {
+        return this.spec.description;
     }
     /** The top fields of the input, the global ones among them: the places a file may stand at. */
     fieldNames() {
@@ -381,7 +381,7 @@ export class Runner {
         if (place === undefined)
             return undefined;
         return {
-            does: `shows what ${this.name} takes`,
+            description: `shows what ${this.name} takes`,
             command: `${place.tool} schema ${place.words}`,
         };
     }
@@ -489,10 +489,10 @@ export class Runner {
         const roots = movable(this.#roots()).map(({ name, variable }) => ({
             option: `--${name}`,
             takes: 'text',
-            does: `the folder of the root ${name}, in place of ${variable}`,
+            description: `the folder of the root ${name}, in place of ${variable}`,
         }));
         const taker = this.#taker();
-        const given = SHARED.filter(shared => shared.given(taker)).map(({ option, takes, does }) => ({ option, takes, does }));
+        const given = SHARED.filter(shared => shared.given(taker)).map(({ option, takes, description }) => ({ option, takes, description }));
         return [...given, ...roots];
     }
     #taker() {
@@ -532,7 +532,7 @@ export class Runner {
     #facts(fields) {
         return {
             command: this.#call(),
-            does: this.spec.does,
+            description: this.spec.description,
             fields,
             options: this.#adxOptions(),
             example: this.#example(),

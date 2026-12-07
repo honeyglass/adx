@@ -86,10 +86,10 @@ import { read, tool } from '@honeyglass/adx';
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: {
     greet: read({
-      does: 'greets one person',
+      description: 'greets one person',
       input: z.object({ name: z.string().describe('who to greet') }),
       example: { name: 'Ada' },
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
@@ -178,7 +178,7 @@ Dieses Kapitel erweitert `hello` um je eine Fähigkeit. Jeder Abschnitt zeigt nu
 const hellos = { en: 'Hello', de: 'Hallo', eo: 'Saluton' };
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({
     name: z.string().describe('who to greet'),
     lang: z.enum(['en', 'de', 'eo']).default('en').describe('the language code'),
@@ -254,10 +254,10 @@ const LANGUAGES = [
 const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
 ```
 
-Eine Quelle ist eine Funktion, die mit Auswahlwerten antwortet. Jeder hat einen `value` und kann in `does` sagen, was er bedeutet:
+Eine Quelle ist eine Funktion, die mit Auswahlwerten antwortet. Jeder hat einen `value` und kann in `description` sagen, was er bedeutet:
 
 ```ts
-const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, does: l.name }));
+const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 ```
 
 `lang` wird im Schema ein einfacher String, und `values` des Befehls nennt seine Quelle:
@@ -374,7 +374,7 @@ const Language = z.object({
 
 ```ts
 const languages = list({
-  does: 'lists the languages hello speaks',
+  description: 'lists the languages hello speaks',
   item: Language,
   key: 'code',
   outline: ['name'],
@@ -395,8 +395,8 @@ $ hello languages | jq -c '.result.items[0], .result.total'
 {"code":"ar","name":"Arabic"}
 42
 $ hello languages | jq -c '.next[]'
-{"does":"the following page","command":"hello languages --page 10"}
-{"does":"shows one language in full","command":"hello language","needs":["code"]}
+{"description":"the following page","command":"hello languages --page 10"}
+{"description":"shows one language in full","command":"hello language","needs":["code"]}
 ```
 
 Der zweite Schritt kommt von dem Befehl, der einen Eintrag zeigt. `detailOf(languages)` ist eine Quelle: Sie sagt, dass das Feld `code` einen Schlüssel dieser Liste nimmt und dass dieser Befehl einen Eintrag ganz zeigt.
@@ -407,7 +407,7 @@ const unknownLanguage = code('UNKNOWN_LANGUAGE', 'fix', 'Use a code the list ans
 
 ```ts
 const language = read({
-  does: 'shows one language in full',
+  description: 'shows one language in full',
   input: z.object({ code: id().describe('the language code') }),
   example: { code: 'de' },
   values: { code: detailOf(languages) },
@@ -435,7 +435,7 @@ Ein `effect` nimmt eine Funktion `plan`. Sie führt jede Prüfung aus, merkt die
 `hello` lernt, sich Freunde und ihre Sprache zu merken, eine Datei pro Freund. Die Dateien liegen in einem Root: einem Ordner, den das Tool nutzen darf. Lege ihn an und liste ihn im Tool:
 
 ```ts
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 ```
 
 ```ts
@@ -454,7 +454,7 @@ const friendNames = async () =>
 
 ```ts
 const add = effect({
-  does: 'remembers a friend',
+  description: 'remembers a friend',
   input: z.object({
     name: id().describe("the friend's short name"),
     lang: z.string().describe("the friend's language code"),
@@ -541,15 +541,15 @@ next: (_, friend) => [greet.step({ lang: friend.lang })],
 
 ```console
 $ hello friends add --name bob --lang de | jq -c '.next[0]'
-{"does":"greets one person","command":"hello greet --lang de","needs":["name"]}
+{"description":"greets one person","command":"hello greet --lang de","needs":["name"]}
 ```
 
 - adx leitet `needs` ab: die Pflichtfelder von `greet`, die der Schritt offen lässt.
 - `.needs('style')` schreibst du nur für ein optionales Feld, das der Schritt noch braucht. Es nimmt Felder des Zielbefehls: `.needs('nmae')` kompiliert nicht.
-- adx setzt jeden Wert für die Shell in Anführungszeichen. Ein Schritt, den du von Hand schreibst, `{ does, command }`, muss ein schlichter Aufruf des Tools sein, wie das Testkit einen liest: keine Pipe, kein `;`, keine Expansion und kein `~`, sonst ein `DECLARATION`-Fehler, wenn die Antwort ihn schreibt. Ein Schritt von Hand mit einem Zeichen, das sich nicht zeigt, geht von adx neu geschrieben hinaus, wie die nächste Liste sagt.
+- adx setzt jeden Wert für die Shell in Anführungszeichen. Ein Schritt, den du von Hand schreibst, `{ description, command }`, muss ein schlichter Aufruf des Tools sein, wie das Testkit einen liest: keine Pipe, kein `;`, keine Expansion und kein `~`, sonst ein `DECLARATION`-Fehler, wenn die Antwort ihn schreibt. Ein Schritt von Hand mit einem Zeichen, das sich nicht zeigt, geht von adx neu geschrieben hinaus, wie die nächste Liste sagt.
 - `next` läuft nur nach einem echten Lauf. Ein Probelauf antwortet mit dem Schritt, der denselben Aufruf echt ausführt.
 
-Lass die Schritte den Tatsachen der Antwort folgen, und gib keinen zurück, wenn nichts folgt. Ein Schritt für die Person, etwa ein Upload von Hand, ist `tell('upload the file in the web console')`: Er hat ein `does` und kein `command`.
+Lass die Schritte den Tatsachen der Antwort folgen, und gib keinen zurück, wenn nichts folgt. Ein Schritt für die Person, etwa ein Upload von Hand, ist `tell('upload the file in the web console')`: Er hat ein `description` und kein `command`.
 
 Auch ein Problem kann einen Schritt tragen. `.command()` hängt einen Befehl an, der weiterhilft. Hier zeigt das Problem von `greet` auf die Sprache:
 
@@ -577,7 +577,7 @@ Ist noch kein Freund gespeichert, legt der erste Schritt einen an:
 
 ```console
 $ hello | jq -c '.next[0]'
-{"does":"remembers a friend","command":"hello friends add","needs":["name","lang"]}
+{"description":"remembers a friend","command":"hello friends add","needs":["name","lang"]}
 ```
 
 Ohne `start` nennt die Startantwort die Befehle und den Schritt zu `schema`.
@@ -593,7 +593,7 @@ Ein Tool auf adx enthält keinen Anleitungstext und keinen freien Hilfetext. Ein
 
 ```console
 $ hello schema | jq -c '.result.kinds.ask, .result.codes[0]'
-{"exit":1,"does":"only the person can solve it: stop and ask"}
+{"exit":1,"description":"only the person can solve it: stop and ask"}
 {"code":"UNKNOWN_COMMAND","kind":"fix","hint":"Use a command the tool lists"}
 ```
 
@@ -605,7 +605,7 @@ Ein Tool kann seinen Skill mit `skill` nennen, mit dem Namen des Skills: Kleinbu
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   skill: 'hello',
   roots: [home],
   commands: {
@@ -648,7 +648,7 @@ Viele Tools brauchen keinen Datenordner. Ein Linter liest Code und antwortet. Ei
 Der Ordner ist ein Root aus `envDir`, einmal angelegt und in `roots` gelistet:
 
 ```ts
-const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
+const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 ```
 
 - adx leitet den Ort aus dem Namen des Tools ab: `hello` hält seine Daten in `~/.hello`. `~` ist auf jedem System der Home-Ordner. Unter Windows ist der Ordner also `C:\Users\<name>\.hello`.
@@ -656,7 +656,7 @@ const home = root('home', envDir('HELLO_HOME'), { does: 'holds the friends' });
 - adx trennt Einstellungen nicht von sich aus von Daten, und es liest keine `XDG_*`-Variable und kein `%APPDATA%`.
 - Der Standardordner darf fehlen. Er gilt dann als leer. Ein Lesebefehl und ein Probelauf legen nichts an. Der erste echte Schreibvorgang legt den Ordner an.
 - Ein Root muss in `roots` stehen. `schema` listet ihn dann, und das Testkit kann ihn auf einen Testordner richten.
-- `does` sagt, was der Ordner hält, so wie das `does` eines Befehls sagt, was er tut. Es ist Pflicht: Ein Root ohne `does` kompiliert nicht und ist beim Start ein `DECLARATION`-Fehler. `schema` zeigt es neben dem Root, mit dem Ort, an dem der Root ohne Verschieben liegt: `~/.hello`, ein eigener Ort, der nächste Ordner mit der Markierungsdatei oder das Arbeitsverzeichnis.
+- `description` sagt, was der Ordner hält, so wie das `description` eines Befehls sagt, was er tut. Es ist Pflicht: Ein Root ohne `description` kompiliert nicht und ist beim Start ein `DECLARATION`-Fehler. `schema` zeigt es neben dem Root, mit dem Ort, an dem der Root ohne Verschieben liegt: `~/.hello`, ein eigener Ort, der nächste Ordner mit der Markierungsdatei oder das Arbeitsverzeichnis.
 - Ein Feld darf nicht den Namen eines Roots haben, denn ein Problem kann unter seinem Namen an einem Root stehen. Ein solches Feld ist beim Start ein `DECLARATION`-Fehler.
 
 ### Den Ordner verschieben
@@ -709,7 +709,7 @@ const FriendIn = z.object({
 
 ```ts
 const edit = effect({
-  does: "changes a friend's language",
+  description: "changes a friend's language",
   input: FriendIn,
   example: { name: 'ada', lang: 'en' },
   values: { name: friendChoices },
@@ -857,7 +857,7 @@ export const Named = z.array(z.object({ name: z.string(), description: z.string(
 const projects = async () =>
   (await api.get(['projects'], Named)).map(p => ({
     value: p.name,
-    does: p.description,
+    description: p.description,
   }));
 ```
 
@@ -887,7 +887,7 @@ const TicketPage = z.object({
 
 ```ts
 export const tickets = list({
-  does: 'lists the tickets of a project',
+  description: 'lists the tickets of a project',
   input: z.object({
     state: z.enum(['open', 'closed']).default('open').describe('open or closed'),
   }),
@@ -911,7 +911,7 @@ const noTicket = code('TICKET_NOT_FOUND', 'fix', 'Use a key the list command ans
 
 ```ts
 export const show = read({
-  does: 'shows one ticket in full',
+  description: 'shows one ticket in full',
   input: z.object({ id: id().describe('the ticket key') }),
   example: { id: 'CW-112' },
   values: { id: detailOf(tickets) },
@@ -932,7 +932,7 @@ export const show = read({
 
 ```ts
 export const create = effect({
-  does: 'files a new ticket',
+  description: 'files a new ticket',
   input: z.object({
     title: z.string().describe('the one-line title'),
     body: multiline().default('').describe('the description, Markdown'),
@@ -943,7 +943,7 @@ export const create = effect({
     label: async ({ project }) => {
       if (project === undefined) return needs('project');
       const all = await api.get(['projects', project, 'labels'], Named);
-      return all.map(l => ({ value: l.name, does: l.description }));
+      return all.map(l => ({ value: l.name, description: l.description }));
     },
   },
   replace: false,
@@ -972,7 +972,7 @@ export const create = effect({
 export const tracker = tool({
   name: 'tracker',
   version: '1.2.0',
-  does: 'reads and files tickets',
+  description: 'reads and files tickets',
   remotes: [api],
   global: project,
   commands: {
@@ -1148,7 +1148,7 @@ const inactive = code('USER_INACTIVE', 'ask', 'Ask an admin to activate the acco
 
 ```ts
 export const whoami = read({
-  does: 'names the signed-in user',
+  description: 'names the signed-in user',
   global: false,
   run: async (_, { refuse }) => {
     const user = await api.get(['user'], z.object({ login: z.string(), active: z.boolean() }));
@@ -1180,7 +1180,7 @@ next: [after(whoami, () => [tickets.step()])],
 
 ```console
 $ tracker whoami | jq -c '.next[0]'
-{"does":"lists the tickets of a project","command":"tracker ticket list","needs":["project"]}
+{"description":"lists the tickets of a project","command":"tracker ticket list","needs":["project"]}
 ```
 
 - Ein `next`, dessen Schritte im eigenen Ordner des Befehls bleiben, steht am Befehl, wie in `ticket create`. Ein `next` zu einem Befehl eines anderen Ordners steht am Tool.
@@ -1233,7 +1233,7 @@ hint(wrongKind, () => show.step().carry('kind').lists('name')),
 - **Pfad-Schemas**: `dir(root, { as })` ist ein Zod-Schema für einen Ordner in einem Root. Der Aufrufer schreibt einen Pfad, und `run` bekommt ein `Dir`. `as` ist das Wort für den Ordner in einer Meldung, wie bei `inFile`. `walk` nennt jeden Eintrag darunter, dessen Name auf das Suffix endet, in sortierter Reihenfolge: Es betritt jeden Ordner und nennt alles andere, auch einen Link oder eine Spezialdatei, und betritt keinen Link. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` am Feld des Ordners abgelehnt, und seine Meldung nennt den Eintrag bei seinem Pfad; ein Fehler des Systems an einem Ordner darunter steht ebenfalls dort; `text` hört an der Grenze auf, die du angibst.
 
 ```ts
-const gomod = root('module', marker('go.mod'), { does: 'holds the Go module to check' });
+const gomod = root('module', marker('go.mod'), { description: 'holds the Go module to check' });
 ```
 
 `Finding` ist das Zod-Schema eines Funds. Seine Felder sind `id`, `rule`, `file`, `line`, `message` und `source`, die Zeilen um den Fund. Eine Funktion liest die Dateien und sammelt die Funde:
@@ -1262,7 +1262,7 @@ const noFinding = code('FINDING_NOT_FOUND', 'fix', 'Run the check again and use 
 
 ```ts
 const findings = list({
-  does: 'checks the Go files of a folder',
+  description: 'checks the Go files of a folder',
   input: z.object({
     dir: dir(gomod, { as: 'folder' }).describe('the folder to check'),
     rule: z.array(z.enum(RULES)).default([]).describe('a rule; may repeat'),
@@ -1292,7 +1292,7 @@ Das Tool listet beide. Die Konstante der Liste heißt `findings`, und ihr Wort i
 export const lintkit = tool({
   name: 'lintkit',
   version: '0.4.0',
-  does: 'checks Go files against house rules',
+  description: 'checks Go files against house rules',
   roots: [gomod],
   commands: { check: findings, finding },
 });
@@ -1305,7 +1305,7 @@ $ cd ~/src/shop
 $ lintkit check --dir ./internal/billing | jq -c '.result.items[0], .result.total'
 {"id":"f-7c2e91","rule":"error-wrap","file":"internal/billing/invoice.go","line":41}
 47
-$ lintkit check --dir ./internal/billing | jq -r '.next[] | .command // .does'
+$ lintkit check --dir ./internal/billing | jq -r '.next[] | .command // .description'
 lintkit finding --dir internal/billing
 fix the findings, then check again
 ```
@@ -1335,7 +1335,7 @@ Aus einem Ordner ohne `go.mod` darüber wird jeder Aufruf mit `ROOT_NOT_FOUND` a
 `notes` hält Markdown-Notizen in einem Ordner. Sein Root hat einen eigenen Ort, `~/notes`. Hier nennt der Aufrufer die Datei. Darum kommen zwei weitere Pfad-Schemas dazu: `outFile(root, { as })` für eine Datei zum Schreiben und `inFile(root, { as })` für eine Datei zum Lesen, die existieren muss. `as` ist das Wort für die Datei in einer Meldung, wie bei `home.file`; das Feld kennt adx, darum fragt es nicht nach `at`. Ein Pfadfeld ohne `as` kompiliert nicht und ist beim Start ein `DECLARATION`-Fehler.
 
 ```ts
-const home = root('home', envDir('NOTES_HOME', '~/notes'), { does: 'holds the notes' });
+const home = root('home', envDir('NOTES_HOME', '~/notes'), { description: 'holds the notes' });
 ```
 
 ```ts
@@ -1353,7 +1353,7 @@ const sample = {
 
 ```ts
 const add = effect({
-  does: 'stores one note',
+  description: 'stores one note',
   input: NoteIn,
   example: sample,
   plan: (note, { files }) => files.write(note.file, render(note)),
@@ -1368,7 +1368,7 @@ Ein zweites `notes add` auf dieselbe Datei wird mit `ALREADY_EXISTS` abgelehnt, 
 
 ```ts
 const append = effect({
-  does: 'adds text to the end of a note',
+  description: 'adds text to the end of a note',
   input: z.object({
     file: inFile(home, { as: 'note' }).describe('the note to add to'),
     text: multiline().describe('the text to add, Markdown'),
@@ -1390,18 +1390,18 @@ $ notes append --file ideas/q3.md --text='- ship gift cards' --dry-run | jq -c '
 
 ```ts
 const here = root('here', cwd, {
-  does: 'holds the files the person names from the working directory',
+  description: 'holds the files the person names from the working directory',
   readOnly: true,
 });
 const named = root('files', envDir('NOTES_FILES', '~'), {
-  does: 'holds the files the person names, which notes only reads',
+  description: 'holds the files the person names, which notes only reads',
   readOnly: true,
 });
 ```
 
 ```ts
 const take = effect({
-  does: 'stores a Markdown file the person names as a note',
+  description: 'stores a Markdown file the person names as a note',
   input: z.object({
     from: inFile([here, named], { as: 'file' }).describe(
       'the file to take, such as ~/Downloads/q3.md',
@@ -1428,12 +1428,12 @@ adx merkt in einen Root, der nur liest, auf keinem Weg ein Schreiben vor: Ein `f
 
 ```ts
 const assets = root('assets', join(import.meta.dirname, '../assets'), {
-  does: 'holds the templates the tool ships',
+  description: 'holds the templates the tool ships',
   readOnly: true,
 });
 ```
 
-Ein solcher Root liest nur: Ohne `readOnly: true` kompiliert er nicht, und ein Pfad, der nicht absolut ist, ist beim Start ein `DECLARATION`-Fehler. Kein Aufruf verschiebt ihn, also nimmt er keine Option, und `schema` zeigt sein `does` und keinen Ort, da sein Ordner dort liegt, wo das Tool installiert ist. Ein Ordner, den es nicht gibt, ist bei seiner ersten Nutzung `ROOT_NOT_FOUND` am Root. Seine Dateien gehören dem Tool, also ist eine Ablehnung einer Datei, die das Tool nennt, über `assets.file` oder `assets.list`, und des Ordners selbst von der Art `bug`: Die Installation ist kaputt, und kein Aufruf kann sie reparieren. Ein fehlender Ordner dort wird abgelehnt, nie eine leere Liste. Ein Pfadfeld über einem solchen Root behält seine Arten, da der Aufrufer den Pfad getippt hat. Das Testkit liest den echten Ordner; ein Seed für ihn wird mit `SCHEMA` abgelehnt, da das Testkit in keinen echten Ordner schreibt.
+Ein solcher Root liest nur: Ohne `readOnly: true` kompiliert er nicht, und ein Pfad, der nicht absolut ist, ist beim Start ein `DECLARATION`-Fehler. Kein Aufruf verschiebt ihn, also nimmt er keine Option, und `schema` zeigt sein `description` und keinen Ort, da sein Ordner dort liegt, wo das Tool installiert ist. Ein Ordner, den es nicht gibt, ist bei seiner ersten Nutzung `ROOT_NOT_FOUND` am Root. Seine Dateien gehören dem Tool, also ist eine Ablehnung einer Datei, die das Tool nennt, über `assets.file` oder `assets.list`, und des Ordners selbst von der Art `bug`: Die Installation ist kaputt, und kein Aufruf kann sie reparieren. Ein fehlender Ordner dort wird abgelehnt, nie eine leere Liste. Ein Pfadfeld über einem solchen Root behält seine Arten, da der Aufrufer den Pfad getippt hat. Das Testkit liest den echten Ordner; ein Seed für ihn wird mit `SCHEMA` abgelehnt, da das Testkit in keinen echten Ordner schreibt.
 
 **Mehrere Dateien.** Jede Datei, die in einem `plan` vorgemerkt ist, wird mit den anderen geschrieben, alle oder keine. Der Befehl `add-indexed` speichert die Notiz und führt einen Index, eine eigene Datei des Tools. Kein Feld nennt den Index, darum ist sein `at` der Root, `{ at: home, as: 'index' }`: Eine Ablehnung steht an `home`, wie ein Problem an einem Root, mit dem Ordner am Ende ihrer Meldung. Die erste Notiz legt den Index an, und die späteren aktualisieren ihn, weil `update` nie eine Datei anlegt. `indexWith` ist deine eigene Funktion: Sie antwortet mit dem Indextext samt der Zeile der Notiz.
 
@@ -1512,7 +1512,7 @@ Das Tool listet das Programm auf, wie es seine Roots auflistet:
 export const docs = tool({
   name: 'docs',
   version: '0.1.0',
-  does: 'converts documents',
+  description: 'converts documents',
   roots: [here, assets],
   programs: [soffice],
   commands: { pdf },
@@ -1618,7 +1618,7 @@ const Person = z.object({
 const twice = code('NAME_TWICE', 'fix', 'Name each person once');
 
 const greetAll = read({
-  does: 'greets several people',
+  description: 'greets several people',
   input: z.object({ people: z.array(Person).describe('the people to greet') }),
   example: { people: [{ name: 'Ada', lang: 'de' }] },
   check: ({ people }) =>
@@ -1639,7 +1639,7 @@ Das Tool listet das Shape in `shapes`, unter dem Wort, das es benennt:
 export const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   shapes: { person: Person },
   commands: { 'greet-all': greetAll },
 });
@@ -2033,7 +2033,7 @@ Ein Fake ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfra
 
 **Aufrufe**
 
-- `tool`: Name, Version, was das Tool tut (`does`), der Name des Skills oder `null`, die Befehle und die ersten Schritte.
+- `tool`: Name, Version, was das Tool tut (`description`), der Name des Skills oder `null`, die Befehle und die ersten Schritte.
 - `tool <group>`: die Aktionen der Gruppe.
 - `tool schema`: jeder Befehl, die Shapes, die Optionen, die adx jeder Art von Befehl gibt, die vier Arten, jeder Code mit Art und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die Programme mit ihren Pfaden und Grenzen, die gespeicherten Datenarten mit ihrer Formatnummer, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin, einer Antwort und einer Seite, und die Zeit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
 - `tool schema <command>`: das Eingabeschema, die globalen Felder, die der Befehl nimmt, die Optionen, die er nimmt, welche Felder Listen haben, Schlüssel, Felder und Kurzform einer Liste, die Felder eines `read` mit `output`, die Seitengröße, `replace: 'always'` eines Effekts, der eine abgeleitete Datei ersetzt, das Beispiel.
@@ -2086,7 +2086,7 @@ Jeder Befehl in einem Schritt oder in einem Problem ist vollständig. So kann ei
   "ok": true,
   "applied": true,
   "result": {},
-  "next": [{ "does": "...", "command": "...", "needs": ["..."] }]
+  "next": [{ "description": "...", "command": "...", "needs": ["..."] }]
 }
 ```
 
@@ -2230,7 +2230,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Der Seed von `invoke` nimmt in den Typen jeden Namen.** Ein Befehl kennt die Roots seines Tools nicht als Typ, also kompiliert `add.invoke(input, { seed: { hoem: 'a' } })`; seine Antwort lehnt den Namen ab, als `SCHEMA` an `seed.hoem`.
 - **Zwei Tools in einem Prozess teilen ihre Codes.** Jedes `code()` landet in einer Liste pro Prozess, und `schema` gibt sie ganz aus. Ein Test, der zwei Tools in einer Datei baut, sieht in jedem die Codes des anderen, und "Hints that run" kann einen Code des anderen Tools als nie ausgelöst nennen. Ein Codename, der mit zwei Arten oder Hinweisen angelegt ist oder wie einer von adx heißt, ist beim Start ein `DECLARATION`-Fehler, in jedem Tool des Prozesses. Ein Programm führt ein Tool aus, also ist seine Liste seine eigene.
 - **Eine Quelle mit Namen und ohne `Source` meldet einen Tippfehler in `needs` weit weg.** Eine Quelle, die in `values` steht, und eine Quelle mit Namen und dem Typ `Source<...>` melden den Tippfehler an der Quelle. Eine Quelle mit Namen und einem eigenen Parametertyp meldet ihn an der `values`-Zeile, die die Quelle benutzt, in etwa zehn Zeilen und ohne Vorschlag.
-- **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `does`, ein Pfadfeld ohne `as`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `as` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein Hinweis für einen Befehl, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `look`, ein Befehl, der in `commands` fehlt, und eine Fake-Route, die nicht zum Pfad in `api.get` passt.
+- **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `as`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `as` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein Hinweis für einen Befehl, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `look`, ein Befehl, der in `commands` fehlt, und eine Fake-Route, die nicht zum Pfad in `api.get` passt.
 - **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Format 1.
 - **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.
 - **Ein Schalter lässt sich nicht mit einer Option auf false setzen.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--json` abgeschaltet.

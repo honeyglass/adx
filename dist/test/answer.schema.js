@@ -22,7 +22,7 @@ export const Answer = z.object({
     result: z.unknown().optional(),
     next: z
         .array(z.object({
-        does: z.string(),
+        description: z.string(),
         command: z.string().optional(),
         needs: z.array(z.string()).optional(),
     }))

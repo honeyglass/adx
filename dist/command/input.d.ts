@@ -27,7 +27,7 @@ export type FieldOf = {
     takes: Takes;
     repeats: boolean;
     required: boolean;
-    does?: string;
+    description?: string;
     default?: unknown;
 };
 /**

@@ -11,19 +11,19 @@ const project = global({
 });
 
 const labels = project.read({
-  does: 'lists the labels of a project',
+  description: 'lists the labels of a project',
   input: z.object({ team: z.string().optional() }),
   run: ({ project, team }) => ({ project, team }),
 });
 
 const whoami = project.read({
-  does: 'names the signed-in user',
+  description: 'names the signed-in user',
   global: false,
   run: () => ({ user: 'ada' }),
 });
 
 const projects = project.list({
-  does: 'lists the projects, or the one given',
+  description: 'lists the projects, or the one given',
   global: { project: 'optional' },
   item: z.object({ key: z.string() }),
   key: 'key',
@@ -32,7 +32,7 @@ const projects = project.list({
 });
 
 const create = project.effect({
-  does: 'creates a ticket',
+  description: 'creates a ticket',
   input: z.object({ title: z.string() }),
   example: { title: 'Fix it' },
   plan: ({ project, title }) => ({ project, title }),
@@ -41,7 +41,7 @@ const create = project.effect({
 const tracker = tool({
   name: 'tracker',
   version: '1.2.0',
-  does: 'reads and files tickets',
+  description: 'reads and files tickets',
   global: project,
   commands: { labels, whoami, projects, ticket: { create } },
 });
@@ -89,11 +89,15 @@ test('a field of a command that the global input also has is a DECLARATION error
   const twice = tool({
     name: 'twice',
     version: '1.2.0',
-    does: 'x',
+    description: 'x',
     global: project,
     commands: {
       // a JavaScript caller passes what the type checker refuses
-      show: project.read({ does: 'x', input: z.object({ project: z.number() }), run: () => ({}) }),
+      show: project.read({
+        description: 'x',
+        input: z.object({ project: z.number() }),
+        run: () => ({}),
+      }),
     },
   });
   const { exit, out } = await run(twice, ['show', '--project', 'web']);

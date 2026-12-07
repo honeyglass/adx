@@ -12,7 +12,7 @@ import { whoami } from '../user/whoami.ts';
 export const tracker = tool({
   name: 'tracker',
   version: '1.2.0',
-  does: 'reads and files tickets',
+  description: 'reads and files tickets',
   remotes: [api],
   global: project,
   commands: {

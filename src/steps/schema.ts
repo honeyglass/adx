@@ -15,8 +15,8 @@ import type { Step } from '../core/index.ts';
 
 const names = new WeakMap<Step, string>();
 
-function schemaStep(does: string, name: string): Step {
-  const step = { does };
+function schemaStep(description: string, name: string): Step {
+  const step = { description };
   names.set(step, name);
   return step;
 }

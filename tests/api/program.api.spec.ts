@@ -85,15 +85,18 @@ const unlisted = program('unlisted', {
 });
 const all = [converter, absent, slow, broken];
 
-const here = root('here', cwd, { does: 'takes the copies' });
-const assets = root('assets', SEED, { does: 'holds what the tool ships', readOnly: true });
-const files = root('files', envDir('KIT_FILES', '~/kit-files'), { does: 'x', readOnly: true });
+const here = root('here', cwd, { description: 'takes the copies' });
+const assets = root('assets', SEED, { description: 'holds what the tool ships', readOnly: true });
+const files = root('files', envDir('KIT_FILES', '~/kit-files'), {
+  description: 'x',
+  readOnly: true,
+});
 
 // What the one command runs, set by each test: tests of one file run one after another.
 let work: () => Promise<Uint8Array> = async () => new Uint8Array();
 
 const go = effect({
-  does: 'writes what the run of a test answers',
+  description: 'writes what the run of a test answers',
   input: z.object({ out: outFile(here, { as: 'copy' }) }),
   example: { out: 'a.txt' },
   plan: async ({ out }, { files: staged }) => staged.write(out, await work()),
@@ -102,7 +105,7 @@ const go = effect({
 const kit = tool({
   name: 'kit',
   version: '0.1.0',
-  does: 'runs programs',
+  description: 'runs programs',
   roots: [here, assets, files],
   programs: all,
   commands: { go },
@@ -439,7 +442,7 @@ test('a declaration that lacks a part or has one without its form is refused at 
   const wrong = tool({
     name: 'wrong',
     version: '0.1.0',
-    does: 'x',
+    description: 'x',
     programs: [
       declare('bad name', whole),
       declare('empty', {}),

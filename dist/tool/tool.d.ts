@@ -17,7 +17,7 @@ type Maybe<T> = T | Promise<T>;
 export interface ToolSpec<G extends Obj, N extends string = string> {
     name: string;
     version: string;
-    does: string;
+    description: string;
     /**
      * The name of the agent skill, which lies where Claude Code looks for it:
      * `~/.claude/skills/<name>/SKILL.md`, put there by the tool's own install. The tool never opens
@@ -53,7 +53,7 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
 export type Shell = {
     readonly name: string;
     readonly version: string;
-    readonly does: string;
+    readonly description: string;
     readonly skill: string | undefined;
     readonly commands: Table;
     readonly roots: readonly Root[];

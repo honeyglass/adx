@@ -8,10 +8,10 @@ import { answerIn } from '../utils/answer.ts';
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: {
     greet: read({
-      does: 'greets one person',
+      description: 'greets one person',
       input: z.object({ name: z.string() }),
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
       text: out => out.greeting,
@@ -51,8 +51,8 @@ test('--output alone lists the two forms, and beside anything else is refused', 
   assert.deepEqual(answerIn(out, z.unknown()).result, {
     option: 'output',
     values: [
-      { value: 'text', does: 'text for a person' },
-      { value: 'json', does: 'one JSON document for a program' },
+      { value: 'text', description: 'text for a person' },
+      { value: 'json', description: 'one JSON document for a program' },
     ],
   });
 });

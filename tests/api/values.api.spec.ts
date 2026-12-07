@@ -23,8 +23,8 @@ import { RefusalError } from '@honeyglass/utils/ts';
 import { answerIn } from '../utils/answer.ts';
 
 const LANGS = [
-  { value: 'en', does: 'English' },
-  { value: 'de', does: 'German' },
+  { value: 'en', description: 'English' },
+  { value: 'de', description: 'German' },
 ];
 
 const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
@@ -33,7 +33,7 @@ const noShout = code('NO_SHOUT', 'fix', 'Greet quietly');
 const noWhisper = code('NO_WHISPER', 'fix', 'Greet aloud');
 
 const greet = read({
-  does: 'greets one person',
+  description: 'greets one person',
   input: z.object({
     name: z.string(),
     lang: z.string().default('en'),
@@ -52,7 +52,7 @@ const greet = read({
 });
 
 const tag = read({
-  does: 'tags a note',
+  description: 'tags a note',
   input: z.object({
     label: z.array(z.string()),
     mood: z.array(z.enum(['calm', 'glad'])).optional(),
@@ -62,7 +62,7 @@ const tag = read({
 });
 
 const add = effect({
-  does: 'remembers a friend',
+  description: 'remembers a friend',
   input: z.object({ name: z.string(), lang: z.string() }),
   values: { name: fresh(() => ['ada', 'bob']), lang: () => LANGS },
   plan: friend => friend,
@@ -72,7 +72,7 @@ const cities: Source<{ region: string }> = ({ region }) =>
   region === undefined ? needs('region') : [{ value: `${region}-a` }];
 
 const visit = read({
-  does: 'visits a city',
+  description: 'visits a city',
   input: z.object({ region: z.string().optional(), city: z.string() }),
   values: { city: cities },
   run: ({ city }) => ({ city }),
@@ -81,7 +81,7 @@ const visit = read({
 const gone = code('GONE', 'fix', 'Pick another friend');
 
 const wave = read({
-  does: 'waves at a friend',
+  description: 'waves at a friend',
   input: z.object({ name: z.string(), lang: z.string(), city: z.string().optional() }),
   run: (_, { refuse }) => refuse(gone.at('name')),
 });
@@ -89,14 +89,14 @@ const wave = read({
 const missed = code('MISSED', 'fix', 'Visit another city');
 
 const leave = read({
-  does: 'leaves a city',
+  description: 'leaves a city',
   input: z.object({ city: z.string() }),
   run: (_, { refuse }) => refuse(missed.at('city')),
 });
 
 // An issue below a field with a source, at a part of its value, such as a dialect of the language.
 const dialect = read({
-  does: 'greets in a dialect',
+  description: 'greets in a dialect',
   input: z.object({ lang: z.string(), hinted: z.boolean().default(false) }),
   values: { lang: () => LANGS },
   run: ({ hinted }, { refuse }) =>
@@ -105,7 +105,7 @@ const dialect = read({
 
 // An issue at one item of a field that holds a list, whose source says what each item may be.
 const pin = read({
-  does: 'pins labels',
+  description: 'pins labels',
   input: z.object({ label: z.array(z.string()) }),
   values: { label: () => [{ value: 'bug' }, { value: 'docs' }] },
   run: (_, { refuse }) => refuse(noFormal.at(['label', 1], 'the second label is taken')),
@@ -113,7 +113,7 @@ const pin = read({
 
 // A list whose items go in through --json, and an enum below a field.
 const sort = read({
-  does: 'sorts notes',
+  description: 'sorts notes',
   input: z.object({
     keys: z.array(z.union([z.string(), z.number()])),
     pair: z.object({ tone: z.enum(['calm', 'glad']) }).optional(),
@@ -125,7 +125,7 @@ const sort = read({
 const hello = tool({
   name: 'hello',
   version: '0.1.0',
-  does: 'greets people',
+  description: 'greets people',
   commands: { greet, tag, visit, wave, leave, dialect, pin, sort, friends: { add } },
   hints: [
     hint(noShout, () => greet.step()),
@@ -160,7 +160,7 @@ const milestones: Source<{ project: string; team: string }> = ({ project, team }
 const noTicket = code('TICKET_NOT_FOUND', 'fix', 'Use a key the list answers');
 
 const tickets = project.list({
-  does: 'lists the tickets',
+  description: 'lists the tickets',
   input: z.object({ state: z.string().optional() }),
   item: z.object({ id: z.string() }),
   key: 'id',
@@ -169,14 +169,14 @@ const tickets = project.list({
 });
 
 const show = project.read({
-  does: 'shows one ticket',
+  description: 'shows one ticket',
   input: z.object({ id: z.string(), state: z.string().optional() }),
   values: { id: detailOf(tickets) },
   run: ({ id }, { refuse }) => (id === 'CW-0' ? refuse(noTicket.at('id')) : { id }),
 });
 
 const schedule = project.effect({
-  does: 'puts a ticket into a milestone',
+  description: 'puts a ticket into a milestone',
   input: z.object({ id: z.string(), team: z.string(), milestone: z.string() }),
   values: { id: keyOf(tickets), team: teams, milestone: milestones },
   plan: ({ id, milestone }) => ({ id, milestone }),
@@ -185,7 +185,7 @@ const schedule = project.effect({
 const tracker = tool({
   name: 'tracker',
   version: '1.0.0',
-  does: 'files tickets',
+  description: 'files tickets',
   global: project,
   commands: { tickets, show, schedule },
 });
@@ -193,7 +193,7 @@ const tracker = tool({
 const boom = code('BOOM', 'fix', 'Try another value');
 
 const flaky = read({
-  does: 'reads a field whose source fails',
+  description: 'reads a field whose source fails',
   input: z.object({ a: z.string(), b: z.string().optional() }),
   values: {
     a: ({ b }) => {
@@ -205,27 +205,27 @@ const flaky = read({
 });
 
 const refused = read({
-  does: 'refuses its field',
+  description: 'refuses its field',
   input: z.object({ a: z.string(), b: z.string().optional() }),
   run: (_, { refuse }) => refuse(boom.at('a')),
 });
 
 const broken = read({
-  does: 'has a source that answers nothing',
+  description: 'has a source that answers nothing',
   input: z.object({ a: z.string() }),
   values: { a: () => JSON.parse('null') },
   run: ({ a }) => ({ a }),
 });
 
 const selfneeds = read({
-  does: 'has a source that needs a field the call gave',
+  description: 'has a source that needs a field the call gave',
   input: z.object({ r: z.string().optional(), a: z.string() }),
   values: { a: () => needs('r') },
   run: ({ a }) => ({ a }),
 });
 
 const mark = read({
-  does: 'has a value with control characters',
+  description: 'has a value with control characters',
   input: z.object({ mark: z.string() }),
   values: { mark: () => [{ value: 'a\u001b[31m\nb' }] },
   run: ({ mark }) => ({ mark }),
@@ -234,7 +234,7 @@ const mark = read({
 const strict = tool({
   name: 'strict',
   version: '1.0.0',
-  does: 'has sources that break',
+  description: 'has sources that break',
   commands: { flaky, refused, broken, selfneeds, mark },
   hints: [hint(boom, () => flaky.step().carry('a', 'b'))],
 });
@@ -435,7 +435,7 @@ test('a key of a list names the list without a value, is not checked against it,
 
 test('a keyOf or detailOf of a list the tool does not list is a DECLARATION error at startup', async () => {
   const unlisted = list({
-    does: 'lists the codes',
+    description: 'lists the codes',
     item: z.object({ code: z.string() }),
     key: 'code',
     outline: ['code'],
@@ -443,12 +443,12 @@ test('a keyOf or detailOf of a list the tool does not list is a DECLARATION erro
   });
   for (const ref of [keyOf(unlisted), detailOf(unlisted)]) {
     const one = read({
-      does: 'shows one code',
+      description: 'shows one code',
       input: z.object({ code: z.string() }),
       values: { code: ref },
       run: ({ code }) => ({ code }),
     });
-    const made = tool({ name: 'codes', version: '1.0.0', does: 'x', commands: { one } });
+    const made = tool({ name: 'codes', version: '1.0.0', description: 'x', commands: { one } });
     for (const argv of [['one', '--code', 'a'], ['one', '--code'], []]) {
       const answer = await answerOf(made, ...argv);
       assert.deepEqual(
@@ -522,7 +522,7 @@ const citiesOf: Source<{ country: string }> = ({ country }) => {
   return country === 'uk' ? [{ value: 'london' }] : [{ value: 'london' }, { value: 'paris' }];
 };
 const outline = read({
-  does: 'shows a book',
+  description: 'shows a book',
   input: z.object({
     book: z.string().optional(),
     menu: z.string().optional(),
@@ -536,14 +536,14 @@ const outline = read({
   run: input => input,
 });
 const trip = read({
-  does: 'plans a trip',
+  description: 'plans a trip',
   input: z.object({ city: z.string(), country: z.string().optional() }),
   values: { city: citiesOf, country: () => [{ value: 'uk' }, { value: 'fr' }] },
   run: input => input,
 });
 // The countries of a tour depend on its city: paris moves uk out of the list of --country.
 const tour = read({
-  does: 'plans a tour',
+  description: 'plans a tour',
   input: z.object({ city: z.string().optional(), country: z.string() }),
   values: {
     city: () => [{ value: 'london' }, { value: 'paris' }],
@@ -555,7 +555,7 @@ const tour = read({
 // The milestones of a board lie on a server, which adx blocks while it answers a refusal.
 const api = remote('api', { as: 'the api', url: envUrl('API_URL', 'https://api.example.com') });
 const board = read({
-  does: 'shows a board',
+  description: 'shows a board',
   input: z.object({ project: z.string().optional(), milestone: z.string().optional() }),
   values: {
     project: () => [{ value: 'blog' }],
@@ -568,29 +568,29 @@ const closed = code('CLOSED', 'fix', 'Pick another city');
 const lost = code('LOST', 'fix', 'Pick another menu');
 const late = code('LATE', 'fix', 'Pick another milestone');
 const stay = read({
-  does: 'stays in a city',
+  description: 'stays in a city',
   input: z.object({ city: z.string() }),
   run: (_, { refuse }) => refuse(closed.at('city')),
 });
 const drop = read({
-  does: 'drops a menu',
+  description: 'drops a menu',
   input: z.object({ menu: z.string() }),
   run: (_, { refuse }) => refuse(lost.at('menu')),
 });
 const ship = read({
-  does: 'ships a project',
+  description: 'ships a project',
   input: z.object({ project: z.string() }),
   run: (_, { refuse }) => refuse(late.at('project')),
 });
 const pick = read({
-  does: 'picks a recipe',
+  description: 'picks a recipe',
   input: z.object({ recipe: z.string() }),
   values: { recipe: () => [{ value: 'baking-intro' }] },
   run: (_, { refuse }) => refuse(EMPTY),
 });
 const unknownCity = code('UNKNOWN_CITY', 'fix', 'Pick a city of the trip');
 const set = read({
-  does: 'sets a recipe',
+  description: 'sets a recipe',
   input: z.object({
     book: z.string(),
     menu: z.string(),
@@ -603,7 +603,7 @@ const set = read({
 const bookTool = tool({
   name: 'cookbook',
   version: '0.1.0',
-  does: 'keeps recipes',
+  description: 'keeps recipes',
   remotes: [api],
   commands: { show: outline, trip, set, tour, board, stay, drop, ship, pick },
   hints: [

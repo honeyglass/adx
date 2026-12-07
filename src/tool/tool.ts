@@ -10,7 +10,7 @@
  * fields, the roots of the tool, whose options every command takes, and the send of `apply`. A shape is kept as
  * given: `schema` reads it, and a SCHEMA issue finds it by its value.
  *
- * @example export const hello = tool({ name: 'hello', version: '0.1.0', does: 'greets', commands: { greet } });
+ * @example export const hello = tool({ name: 'hello', version: '0.1.0', description: 'greets', commands: { greet } });
  */
 import { placeAll } from '../command/index.ts';
 import type { After, Commands, Empty, Global, Obj, Table } from '../command/index.ts';
@@ -41,7 +41,7 @@ type Maybe<T> = T | Promise<T>;
 export interface ToolSpec<G extends Obj, N extends string = string> {
   name: string;
   version: string;
-  does: string;
+  description: string;
   /**
    * The name of the agent skill, which lies where Claude Code looks for it:
    * `~/.claude/skills/<name>/SKILL.md`, put there by the tool's own install. The tool never opens
@@ -76,7 +76,7 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
 export type Shell = {
   readonly name: string;
   readonly version: string;
-  readonly does: string;
+  readonly description: string;
   readonly skill: string | undefined;
   readonly commands: Table;
   readonly roots: readonly Root[];
@@ -98,7 +98,7 @@ export function tool<G extends Obj = Empty, N extends string = never>(
   const shell: Shell = {
     name: spec.name,
     version: spec.version,
-    does: spec.does,
+    description: spec.description,
     skill: spec.skill,
     commands: spec.commands,
     roots: spec.roots ?? [],

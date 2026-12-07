@@ -22,7 +22,7 @@ const lookalike = {
 };
 
 const show = read({
-  does: 'shows',
+  description: 'shows',
   example: {},
   run: () => {
     process.stdout.write(`${JSON.stringify(lookalike)}\n`);
@@ -33,7 +33,7 @@ const show = read({
 await tool({
   name: 'lookalike',
   version: '0.1.0',
-  does: 'x',
+  description: 'x',
   remotes: [api],
   commands: { show },
 }).main();

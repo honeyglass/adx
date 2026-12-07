@@ -16,7 +16,7 @@ import { next } from './next.ts';
 export const ship = tool({
   name: 'ship',
   version: '2.3.0',
-  does: 'releases apps to their environments',
+  description: 'releases apps to their environments',
   roots: [home],
   remotes: [api],
   global: app,

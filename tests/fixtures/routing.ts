@@ -8,10 +8,10 @@ export const desk = remote('desk', {
   url: envUrl('DESK_URL', 'https://desk.example.com'),
 });
 
-export const shown = read({ does: 'shows what the desk holds', run: () => ({}) });
+export const shown = read({ description: 'shows what the desk holds', run: () => ({}) });
 
 export const ask = effect({
-  does: 'asks the desk about a program',
+  description: 'asks the desk about a program',
   replace: false,
   plan: () => ({}),
   apply: async (_, { act }) => ({
@@ -27,7 +27,7 @@ export const ask = effect({
 export const routing = tool({
   name: 'routing',
   version: '0.1.0',
-  does: 'asks a remote',
+  description: 'asks a remote',
   remotes: [desk],
   commands: { ask, shown },
 });

@@ -13,7 +13,7 @@ const teams: Source<{ project: string }> = async ({ project }, { refuse }) => {
   if (project === undefined) return needs('project');
   const all = await api.get(['projects', project, 'teams'], Named, { on: { 410: undefined } });
   if (all === undefined) return refuse(archived.at('project', `${project} is archived`));
-  return all.map(t => ({ value: t.name, does: t.description }));
+  return all.map(t => ({ value: t.name, description: t.description }));
 };
 
 const milestones: Source<{ project: string; team: string }> = async ({ project, team }) => {
@@ -25,7 +25,7 @@ const milestones: Source<{ project: string; team: string }> = async ({ project, 
 };
 
 export const schedule = effect({
-  does: 'puts a ticket into a milestone',
+  description: 'puts a ticket into a milestone',
   input: z.object({
     id: id().describe('the ticket key'),
     team: z.string().describe('a team of the project'),

@@ -26,21 +26,21 @@ export declare function marker(file: string): RootSource;
 export declare const cwd: RootSource;
 /**
  * A root from `envDir` also takes an option named after the root, such as `--home`, which wins
- * over the variable. The option cannot be switched off. `does` and `readOnly` are kept as they
- * came: the start checks refuse a root without `does`, and a `readOnly` that is no boolean. A
+ * over the variable. The option cannot be switched off. `description` and `readOnly` are kept as they
+ * came: the start checks refuse a root without `description`, and a `readOnly` that is no boolean. A
  * fixed path is a folder no call moves, so it takes no option, and only a root that only reads
  * takes one: the start checks refuse it otherwise. The type of the root says whether it only
  * reads, so a run of a program takes a folder of no other root and cannot change one the tool
  * writes.
  */
 export declare function root<N extends string, const R extends boolean = false>(name: N, from: RootSource, options: {
-    does: string;
+    description: string;
     readOnly?: R;
 }): Root<R> & {
     readonly name: N;
 };
 export declare function root<N extends string>(name: N, from: string, options: {
-    does: string;
+    description: string;
     readOnly: true;
 }): Root<true> & {
     readonly name: N;
@@ -76,7 +76,7 @@ export declare function markerIssue(root: Root): Issue | undefined;
  */
 export declare function locationIssue(root: Root): Issue | undefined;
 /** @returns what the root holds, or undefined for a root made without it or not by adx */
-export declare const doesOf: (root: Root) => string | undefined;
+export declare const descriptionOf: (root: Root) => string | undefined;
 /**
  * `schema` answers the same in every folder, so it shows the place no variable or option moved;
  * a marker and cwd have no fixed folder, so they are said in words. A fixed path is where the

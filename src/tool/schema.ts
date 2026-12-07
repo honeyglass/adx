@@ -43,7 +43,7 @@ import {
 import {
   CHANGES_BYTES,
   CHANGES_LIMIT,
-  doesOf,
+  descriptionOf,
   NAME_BYTES,
   rootOptions,
   shownPlace,
@@ -79,73 +79,73 @@ const LIMITS = [
     limit: 'stdin',
     most: STDIN_LIMIT,
     unit: 'characters',
-    does: 'the input --json - reads from stdin; more is INPUT_TOO_LARGE',
+    description: 'the input --json - reads from stdin; more is INPUT_TOO_LARGE',
   },
   {
     limit: 'page',
     most: PAGE_SIZE,
     unit: 'items',
-    does: 'one page of a list that names no page size of its own',
+    description: 'one page of a list that names no page size of its own',
   },
   {
     limit: 'list',
     most: LONG_LIST,
     unit: 'entries',
-    does: 'one array in the answer of a read without output; more is a DECLARATION bug',
+    description: 'one array in the answer of a read without output; more is a DECLARATION bug',
   },
   {
     limit: 'answer',
     most: LARGE_ANSWER,
     unit: 'bytes',
-    does: 'the answer of a read without output; more is a DECLARATION bug',
+    description: 'the answer of a read without output; more is a DECLARATION bug',
   },
   {
     limit: 'changes',
     most: CHANGES_LIMIT,
     unit: 'entries',
-    does: 'each list of changes a replace answers; more counts the rest',
+    description: 'each list of changes a replace answers; more counts the rest',
   },
   {
     limit: 'changes file',
     most: CHANGES_BYTES,
     unit: 'bytes',
-    does: 'the old file a replace reads for its changes; a larger one changes as a whole',
+    description: 'the old file a replace reads for its changes; a larger one changes as a whole',
   },
   {
     limit: 'name',
     most: NAME_BYTES,
     unit: 'bytes',
-    does: 'one name of a file or folder in a path',
+    description: 'one name of a file or folder in a path',
   },
   {
     limit: 'server answer',
     most: ANSWER_BYTES,
     unit: 'bytes',
-    does: 'the answer adx reads from a server',
+    description: 'the answer adx reads from a server',
   },
   {
     limit: 'server time',
     most: TIMEOUT_MS,
     unit: 'milliseconds',
-    does: 'one attempt of a request to a server and its answer',
+    description: 'one attempt of a request to a server and its answer',
   },
   {
     limit: 'server redirects',
     most: REDIRECTS,
     unit: 'redirects',
-    does: 'the redirects a public remote follows in one try',
+    description: 'the redirects a public remote follows in one try',
   },
   {
     limit: 'server retries',
     most: RETRIES,
     unit: 'tries',
-    does: 'the tries of a read again, after a network error, a 429 or a 503',
+    description: 'the tries of a read again, after a network error, a 429 or a 503',
   },
   {
     limit: 'server pause',
     most: PAUSE_MS,
     unit: 'milliseconds',
-    does: 'the pause before the first try again; each further pause is twice the one before',
+    description: 'the pause before the first try again; each further pause is twice the one before',
   },
 ];
 
@@ -167,7 +167,7 @@ export const namesSchema = (shell: Shell, tokens: readonly Token[]) =>
  */
 export function schemaAnswer(shell: Shell, tokens: readonly Token[]): Answered {
   const every: Step = {
-    does: 'shows every command and its input',
+    description: 'shows every command and its input',
     command: `${shell.name} schema`,
   };
   const roots = movable(rootOptions(shell.roots)).map(({ name }) => name);
@@ -202,17 +202,17 @@ export const knows = (shell: Shell) => (name: string) => schemaTargetOf(shell, n
 function overviewOf(shell: Shell) {
   const commands = [...runnersIn(shell.commands)].map(runner => ({
     command: `${shell.name} ${runner.name}`,
-    does: runner.does,
+    description: runner.description,
     input: jsonSchemaOf(runner.input, 'input'),
   }));
   const kinds = Object.fromEntries(
-    KINDS.map(([kind, does]) => [kind, { exit: exitOf({ ok: false, kind }), does }]),
+    KINDS.map(([kind, description]) => [kind, { exit: exitOf({ ok: false, kind }), description }]),
   );
   const roots = shell.roots.map(root => {
     const [{ variable } = {}] = rootOptions([root]);
     return {
       root: root.name,
-      does: doesOf(root),
+      description: descriptionOf(root),
       place: shownPlace(root, shell.name),
       ...(variable === undefined ? {} : { variable, option: `--${root.name}` }),
     };
@@ -249,12 +249,12 @@ function codesOf() {
 }
 
 function commandSchemaOf(runner: Runner) {
-  const { command, does, ...facts } = runner.schemaFacts();
+  const { command, description, ...facts } = runner.schemaFacts();
   const output = runner.output();
   const item = runner.item();
   return {
     command,
-    does,
+    description,
     input: jsonSchemaOf(runner.input, 'input'),
     ...facts,
     ...(item === undefined ? {} : { item: jsonSchemaOf(item, 'output') }),

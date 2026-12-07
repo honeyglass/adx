@@ -39,7 +39,7 @@ export type FieldOf = {
   takes: Takes;
   repeats: boolean;
   required: boolean;
-  does?: string;
+  description?: string;
   default?: unknown;
 };
 
@@ -77,14 +77,14 @@ export function fieldsOf(schema: Obj): FieldOf[] {
 
 function fieldOf(field: string, schema: z.core.$ZodType): FieldOf {
   const layers = layersOf(schema);
-  const does = layers.map(layer => z.globalRegistry.get(layer)?.description).find(Boolean);
+  const description = layers.map(layer => z.globalRegistry.get(layer)?.description).find(Boolean);
   const defaulted = layers.find(layer => layer instanceof z.ZodDefault);
   return {
     field,
     ...optionOf(baseOf(schema)),
     // Zod marks a field that may be left out, by .optional() or a default, and none else.
     required: schema._zod.optin === undefined,
-    ...(does === undefined ? {} : { does }),
+    ...(description === undefined ? {} : { description }),
     ...(defaulted === undefined ? {} : { default: defaulted.def.defaultValue }),
   };
 }
@@ -241,8 +241,8 @@ export function answerFieldsOf(output: z.core.$ZodType): Choice[] {
   const base = baseOf(output);
   const item = base instanceof z.ZodArray ? baseOf(base.element) : base;
   if (item instanceof z.ZodObject === false) return [];
-  return fieldsOf(item).map(({ field, does }) => ({
+  return fieldsOf(item).map(({ field, description }) => ({
     value: field,
-    ...(does === undefined ? {} : { does }),
+    ...(description === undefined ? {} : { description }),
   }));
 }

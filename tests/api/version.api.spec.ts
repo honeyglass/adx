@@ -7,12 +7,12 @@ import { answerIn } from '../utils/answer.ts';
 
 // A command may name a field version, since --version belongs to the tool called alone.
 const release = effect({
-  does: 'records a release',
+  description: 'records a release',
   input: z.object({ version: z.string() }),
   plan: ({ version }) => ({ version }),
 });
 
-const hello = tool({ name: 'hello', version: '0.1.0', does: 'x', commands: { release } });
+const hello = tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { release } });
 
 test('the tool called with --version answers its version', async () => {
   const piped = await run(hello, ['--version']);

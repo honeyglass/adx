@@ -74,16 +74,16 @@ const CONTROL = /\p{Cc}/gu;
 
 const STARTED = {
   name: 'adxcheck',
-  does: 'checks a tool built on adx against the Agent DX rules, as a program',
+  description: 'checks a tool built on adx against the Agent DX rules, as a program',
   skill: null,
   commands: [
-    { command: 'adxcheck report', does: 'answers one line per rule, and exits 0' },
-    { command: 'adxcheck run', does: 'refuses with one issue per rule a probe broke' },
+    { command: 'adxcheck report', description: 'answers one line per rule, and exits 0' },
+    { command: 'adxcheck run', description: 'refuses with one issue per rule a probe broke' },
   ],
 };
 
 const FIRST_STEP = {
-  does: 'reports on a tool, its command line after --, such as -- node bin/tool.ts',
+  description: 'reports on a tool, its command line after --, such as -- node bin/tool.ts',
   command: 'adxcheck report',
   needs: ['command'],
 };
@@ -245,7 +245,7 @@ function withSkillFile(outcomes: Map<string, Outcome>, samples: Samples) {
 // The finding begins with the call that broke the rule, as text: running it would run the tool.
 function issueOf({ rule, reason, finding, next }: RuleLine, again: string) {
   const issue = withHint(ruleNotMet.issue(`${rule}: ${finding ?? reason ?? ''}`), next ?? '');
-  return issue.command({ does: 'checks the tool again', command: again });
+  return issue.command({ description: 'checks the tool again', command: again });
 }
 
 // The names stand in one column, as wide as the longest needs, and the statuses in another.

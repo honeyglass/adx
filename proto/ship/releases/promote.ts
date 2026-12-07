@@ -12,7 +12,7 @@ import { rollback } from './rollback.ts';
 import { show } from './show.ts';
 
 export const promote = effect({
-  does: 'makes a release live in an environment',
+  description: 'makes a release live in an environment',
   input: z.object({
     release: id().describe('the release key'),
     env: z.string().describe('the environment to release to'),

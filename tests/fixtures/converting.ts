@@ -21,10 +21,10 @@ export const converter = program('converter', {
   timeout,
 });
 
-const here = root('here', cwd, { does: 'takes the copies' });
+const here = root('here', cwd, { description: 'takes the copies' });
 
 export const convert = effect({
-  does: 'writes a copy the converter makes',
+  description: 'writes a copy the converter makes',
   input: z.object({ out: outFile(here, { as: 'copy' }), text: z.string().default('a text') }),
   example: { out: 'copy.txt' },
   plan: async ({ out, text }, { files }) => {
@@ -42,7 +42,7 @@ export const convert = effect({
 export const converting = tool({
   name: 'converting',
   version: '0.1.0',
-  does: 'copies through a program',
+  description: 'copies through a program',
   roots: [here],
   programs: [converter],
   commands: { convert },

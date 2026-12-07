@@ -11,7 +11,7 @@ import { show } from './show.ts';
 import { Var } from './var.schema.ts';
 
 export const set = effect({
-  does: 'changes one variable of an environment',
+  description: 'changes one variable of an environment',
   input: z.object({
     env: z.string().describe('the environment'),
     key: id().describe('the variable to change'),
