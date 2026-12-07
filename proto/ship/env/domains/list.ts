@@ -12,7 +12,7 @@ export const domains = list({
   values: { env: envValues },
   item: Domain,
   key: 'host',
-  outline: ['tls'],
+  fields: ['tls'],
   run: async ({ app, env }, { page }) => {
     const all = await api.get(['apps', app, 'envs', env, 'domains'], z.array(Domain));
     return paged(all, page);

@@ -9,7 +9,7 @@
  * remote has `get` alone, which reads an address a field of the call named. A remote has the
  * members its declaration names; what it is stands beside it, in address.ts.
  *
- * @example export const api = remote('tracker', { as: 'the tracker', url: envUrl('TRACKER_URL', fallback), auth });
+ * @example export const api = remote('tracker', { label: 'the tracker', url: envUrl('TRACKER_URL', fallback), auth });
  */
 import type { z } from 'zod';
 import type { Auth, Remote, Request } from '../core/index.ts';
@@ -24,13 +24,13 @@ type Limits = { timeout?: number; bytes?: number };
 // Each form refuses the other's keys, from an object that is no literal too, where TypeScript
 // checks no excess key; the same pattern as UseGiven of core/command.ts.
 type AtServer = {
-  as: string;
+  label: string;
   url: string;
   auth?: Auth;
   public?: never;
   redirects?: never;
 } & Limits;
-type Open = { as: string; public: true; redirects?: number; url?: never; auth?: never } & Limits;
+type Open = { label: string; public: true; redirects?: number; url?: never; auth?: never } & Limits;
 
 export function remote(name: string, at: AtServer): Remote<false>;
 export function remote(name: string, at: Open): Remote<true>;

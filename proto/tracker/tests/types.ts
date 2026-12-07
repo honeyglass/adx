@@ -1,5 +1,5 @@
 // What must NOT compile in tracker.
-import { after, code, hint, tell } from '@honeyglass/adx';
+import { after, code, hint, step } from '@honeyglass/adx';
 import { api, effect, read } from '../core/tracker.ts';
 import { create } from '../tickets/create.ts';
 import { tickets } from '../tickets/list.ts';
@@ -22,7 +22,7 @@ effect({
   plan: ({ project }) => ({ project }),
   // @ts-expect-error act has no write: files are staged in plan only
   apply: ({ project }, { act }) => ({ file: act.write(project) }),
-  look: () => tickets.step(),
+  verify: () => tickets.step(),
 });
 effect({
   description: 'x',
@@ -32,7 +32,7 @@ effect({
     const request = api.post(['projects', project, 'tickets'], {});
     return { ticket: await act.send('the new ticket', request, Ticket) };
   },
-  look: () => tickets.step(),
+  verify: () => tickets.step(),
   // @ts-expect-error a dry run answers the plan only, so ticket may be missing
   text: result => result.ticket.id,
 });
@@ -42,7 +42,7 @@ effect({
   plan: ({ project }) => ({ project }),
   // @ts-expect-error apply returns an object, which adx merges into the plan
   apply: () => 5,
-  look: () => tickets.step(),
+  verify: () => tickets.step(),
 });
 read({
   description: 'x',
@@ -51,8 +51,8 @@ read({
   run: () => ({ id: 'CW-112' }),
 });
 const answer = await create.invoke({ project: 'checkout-web', title: 'x' }, { dryRun: true });
-// @ts-expect-error a refusal carries issues only; needs stands in a step of next
-void answer.needs;
+// @ts-expect-error a refusal carries issues only; requires stands in a step of next
+void answer.requires;
 
 // A step across directories: `after` gets the answer of the real run and the input of the command.
 after(create, ({ ticket }, { project }) => [tickets.step({ project, state: ticket.state })]);
@@ -65,7 +65,7 @@ after(whoami, (_, { project }) => [tickets.step({ project })]);
 const noAccount = code('NO_ACCOUNT', 'ask', 'Ask an admin for an account');
 hint(noAccount, () => whoami.step());
 // @ts-expect-error a hint names a command, and a step for the person has none
-hint(noAccount, () => tell('ask an admin'));
+hint(noAccount, () => step('ask an admin'));
 // @ts-expect-error a hint takes the code, not its name
 hint('NO_ACCOUNT', () => whoami.step());
 // @ts-expect-error a hint stands for a code, not for one issue of it

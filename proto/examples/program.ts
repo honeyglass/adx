@@ -24,7 +24,7 @@ const conversionFailed = code(
 const tooSlow = code('CONVERSION_TOO_SLOW', 'retry', 'Call again: a first run takes longest');
 
 export const soffice = program('soffice', {
-  as: 'LibreOffice',
+  label: 'LibreOffice',
   paths: ['/Applications/LibreOffice.app/Contents/MacOS/soffice', '/usr/bin/soffice'],
   timeout: 120_000,
   bytes: LIMIT,
@@ -43,8 +43,8 @@ const FONTS = `<?xml version="1.0"?>
 export const pdf = effect({
   description: 'writes the PDF of a Word file',
   input: z.object({
-    docx: inFile(here, { as: 'Word file' }),
-    out: outFile(here, { as: 'PDF' }),
+    docx: inFile(here, { label: 'Word file' }),
+    out: outFile(here, { label: 'PDF' }),
   }),
   example: { docx: 'cv.docx', out: 'cv.pdf' },
   plan: async ({ docx, out }, { files }) => {
@@ -57,13 +57,13 @@ export const pdf = effect({
         'cv.docx',
         ['-env:UserInstallation=file://', runDir('profile')],
       ],
-      put: {
+      inputs: {
         'cv.docx': await docx.bytes(LIMIT),
         'fonts.conf': new TextEncoder().encode(FONTS),
         fonts: assets.dir('fonts'),
         office: soffice.dir('../Resources/fonts'),
       },
-      take: 'cv.pdf',
+      output: 'cv.pdf',
       env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
     });
     return files.write(out, converted);

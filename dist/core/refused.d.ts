@@ -6,7 +6,7 @@
  * refuse of every handler and source.
  * NOTHING_CHANGED, UNKNOWN_STATE: a call refused before it changed anything, and one whose
  * changes nobody knows.
- * withLook, lookOf: the step that shows what `apply` left, kept beside a refusal out of it.
+ * withVerify, verifyOf: the step that shows what `apply` left, kept beside a refusal out of it.
  * aboutText, aboutFile: a refusal of a stored text, and the same refusal said of its file.
  *
  * @example return refusalAnswer(refusedWith([schema.at('name')], NOTHING_CHANGED));
@@ -38,15 +38,15 @@ export declare function refusedWith<P extends string>(issues: readonly [Issue<P>
  */
 export declare const refuse: <P extends string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
 /**
- * The tool names the look only when a request of the call may have taken effect, which only it
+ * The tool names the verify only when a request of the call may have taken effect, which only it
  * knows, so the runner keeps the step beside the refusal and changes none of its issues.
  *
  * @param error - a refusal out of `apply`
- * @param step - the look of the command, for the input of the call
+ * @param step - the verify of the command, for the input of the call
  */
-export declare const withLook: (error: object, step: Step) => undefined;
-/** @returns the look kept beside a refusal, or undefined */
-export declare const lookOf: (error: unknown) => Step | undefined;
+export declare const withVerify: (error: object, step: Step) => undefined;
+/** @returns the verify kept beside a refusal, or undefined */
+export declare const verifyOf: (error: unknown) => Step | undefined;
 /** A file as a refusal names it: by its word when it has one, such as "The friend x.json". */
 export type NamedFile = {
     word: string | undefined;

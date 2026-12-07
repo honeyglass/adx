@@ -14,7 +14,7 @@
  * and a walk name every entry, whatever it is, and a read of one that is no regular file is
  * refused, so nothing is passed over in silence.
  *
- * @example const text = await home.file('notes.txt', { at: home, as: 'notes' }).text(4096);
+ * @example const text = await home.file('notes.txt', { at: home, label: 'notes' }).text(4096);
  */
 import { readRefusal, shown, trySync$ } from '@honeyglass/utils/ts';
 import type { z } from 'zod';
@@ -68,7 +68,7 @@ export type Kind = 'plain' | 'walked' | 'in' | 'out' | 'dir';
  * in the input. `typed` is the path as the caller typed it, where adx walks another form of it,
  * such as a `..` joined to a directory, so every message names it as typed.
  */
-export type Named = { at?: Place; as?: string; typed?: string };
+export type Named = { at?: Place; label?: string; typed?: string };
 
 /** A field with the parts below it, or a root for a file no field names. */
 export type Place = Path<string> | Root;
@@ -384,7 +384,7 @@ async function* walked(
 class Placed {
   readonly #root: Root;
   readonly #of: string;
-  readonly #as: string | undefined;
+  readonly #label: string | undefined;
   readonly #chosen: boolean;
   readonly #written: string | undefined;
   #at: Place | undefined;
@@ -398,14 +398,14 @@ class Placed {
   constructor(
     root: Root,
     of: string,
-    { at, as }: Named,
+    { at, label }: Named,
     chosen: boolean,
     written: string | undefined,
   ) {
     this.#root = root;
     this.#of = of;
     this.#at = at;
-    this.#as = as;
+    this.#label = label;
     this.#chosen = chosen;
     this.#written = written;
   }
@@ -419,7 +419,7 @@ class Placed {
   }
 
   named(path: string) {
-    return this.#as === undefined ? undefined : `The ${this.#as} ${shown(path)}`;
+    return this.#label === undefined ? undefined : `The ${this.#label} ${shown(path)}`;
   }
 
   name(path: string) {

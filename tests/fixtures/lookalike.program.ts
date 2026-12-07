@@ -4,7 +4,7 @@ import process from 'node:process';
 import { envUrl, read, remote, tool } from '@honeyglass/adx';
 
 const api = remote('tracker', {
-  as: 'the tracker',
+  label: 'the tracker',
   url: envUrl('TRACKER_URL', 'https://tracker.example.com'),
 });
 

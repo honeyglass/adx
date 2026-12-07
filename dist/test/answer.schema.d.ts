@@ -13,7 +13,7 @@ export declare const Answer: z.ZodObject<{
     next: z.ZodOptional<z.ZodArray<z.ZodObject<{
         description: z.ZodString;
         command: z.ZodOptional<z.ZodString>;
-        needs: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        requires: z.ZodOptional<z.ZodArray<z.ZodString>>;
     }, z.core.$strip>>>;
     issues: z.ZodOptional<z.ZodArray<z.ZodObject<{
         code: z.ZodString;
@@ -76,7 +76,7 @@ export declare function answerIn(stdout: string): {
         next?: {
             description: string;
             command?: string | undefined;
-            needs?: string[] | undefined;
+            requires?: string[] | undefined;
         }[] | undefined;
         issues?: {
             code: string;

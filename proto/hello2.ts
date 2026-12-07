@@ -5,7 +5,7 @@ import {
   detailOf,
   effect,
   envDir,
-  fresh,
+  existing,
   id,
   list,
   paged,
@@ -29,10 +29,10 @@ const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
 const languageValues = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 
 const friendFile = (name: string) =>
-  home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
+  home.file(`friends/${name}.json`, { at: 'name', label: 'friend' });
 
 const friendNames = async () =>
-  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => f.stem);
+  (await home.list('friends', '.json', { at: home, label: 'friend' })).map(f => f.stem);
 
 const noFormal = code(
   'NO_FORMAL_GREETING',
@@ -85,7 +85,7 @@ const languages = list({
   description: 'lists the languages hello speaks',
   item: Language,
   key: 'code',
-  outline: ['name'],
+  fields: ['name'],
   pageSize: 10,
   run: (_, { page }) => paged(LANGUAGES, page),
 });
@@ -105,7 +105,7 @@ const add = effect({
     lang: z.string().describe("the friend's language code"),
   }),
   example: { name: 'ada', lang: 'de' },
-  values: { name: fresh(friendNames), lang: languageValues },
+  values: { name: existing(friendNames), lang: languageValues },
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
   next: (_, friend) => [greet.step({ lang: friend.lang })],
 });

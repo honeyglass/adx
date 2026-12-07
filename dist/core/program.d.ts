@@ -20,7 +20,7 @@
  * a handler a path. The two values a handler holds, a place and a linked directory, are frozen
  * objects without a member; what each stands for lies in a table of this file.
  *
- * @example const result = await around.programs.run({ args, put, take: 'cv.pdf', limit, env, ms, keep, play: { file } });
+ * @example const result = await around.programs.run({ args, inputs, output: 'cv.pdf', limit, env, ms, keep, play: { file } });
  */
 /** Brands on the type level only, which no value has. */
 declare const insideRun: unique symbol;
@@ -49,23 +49,23 @@ export type Inside<R extends string> = string extends R ? R : R extends '' | `/$
 /** A text that names a directory beside a program: relative, `..` allowed, and without NUL. */
 export type Beside<R extends string> = string extends R ? R : R extends '' | `/${string}` | `${string}\0${string}` ? never : R;
 /** The files a run writes and the directories it links in, by their place in the directory. */
-type Put = Readonly<Record<string, Uint8Array | LinkedDir<true>>>;
+type Inputs = Readonly<Record<string, Uint8Array | LinkedDir<true>>>;
 /** Each key that names no place inside the directory of the run makes its entry `never`. */
 export type InsideKeys<P> = {
     readonly [K in keyof P]: K extends string ? [Inside<K>] extends [never] ? never : unknown : unknown;
 };
 export interface Program {
     /**
-     * Runs the program in a fresh directory and answers the bytes of `take`. Every part is required:
-     * `at` is the field of the call every refusal of the run stands at, `put` the files adx
+     * Runs the program in a fresh directory and answers the bytes of `output`. Every part is required:
+     * `at` is the field of the call every refusal of the run stands at, `inputs` the files adx
      * writes and the directories it links in before the start, and only the variables of `env` reach
      * the program.
      */
-    run<const T extends string, const P extends Put>(options: {
+    run<const T extends string, const P extends Inputs>(options: {
         at: string;
         args: readonly Arg[];
-        put: P & InsideKeys<P>;
-        take: T & Inside<T>;
+        inputs: P & InsideKeys<P>;
+        output: T & Inside<T>;
         env: Readonly<Record<string, Arg>>;
     }): Promise<Uint8Array>;
     /** A directory beside the program, relative to the directory its file really lies in. */
@@ -128,14 +128,14 @@ export type Play = {
     readonly late: true;
 };
 /**
- * `limit` is the most bytes read back of `take`, `ms` the longest the program runs, `keep` the
+ * `limit` is the most bytes read back of `output`, `ms` the longest the program runs, `keep` the
  * most bytes kept of each of its streams. Each argument and each value of `env` is a list of
  * parts the adapter joins.
  */
 export type RunCall = {
     readonly args: readonly (readonly RunPart[])[];
-    readonly put: readonly Laid[];
-    readonly take: string;
+    readonly inputs: readonly Laid[];
+    readonly output: string;
     readonly limit: number;
     readonly env: Readonly<Record<string, readonly RunPart[]>>;
     readonly ms: number;
@@ -143,7 +143,7 @@ export type RunCall = {
     readonly play: Play;
 };
 /**
- * `taken` is the bytes of `take`, `none` when no regular file stands there inside the directory,
+ * `taken` is the bytes of `output`, `none` when no regular file stands there inside the directory,
  * `large` for one past the limit. `out` and `err` name each path of the directory relative to it.
  */
 export type RunEnded = {
@@ -161,7 +161,7 @@ export type RunEnded = {
  * the directory where it has one, with the code of the error. `outside`: a place that is no place
  * inside the directory of the run. `below`: a place that lies below another place, `above`, so one
  * of the two would be a file and a directory at once. Both are of the call, or with `mock` of the
- * files a mock leaves; a file of a mock at a directory of `put` names that directory as both. `unfit`:
+ * files a mock leaves; a file of a mock at a directory of `inputs` names that directory as both. `unfit`:
  * the temp directory of the system lies at a path adx does not write into an argument, since it
  * would not read the same inside a URL or an XML text. `original` is the error whole, for the
  * answer of a bug only, since it may hold the path of the directory.

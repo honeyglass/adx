@@ -12,16 +12,16 @@ import {
   envUrl,
   failed,
   hint,
-  needs,
   read,
   remote,
+  requires,
   root,
   status,
   tool,
 } from '@honeyglass/adx';
 
 export const api = remote('shop', {
-  as: 'the shop',
+  label: 'the shop',
   url: envUrl(
     'SHOP_URL',
     'https://shop.example.com/api',
@@ -33,13 +33,13 @@ export const api = remote('shop', {
 const hosts = (process.env.SHOP_HOSTS ?? '').split(',').filter(host => host !== '');
 
 export const stockroom = remote('stockroom', {
-  as: 'the stockroom',
+  label: 'the stockroom',
   url: envUrl('STOCKROOM_URL', 'https://stockroom.example.com', hosts),
   timeout: 1_000,
   bytes: 10,
 });
 
-export const web = remote('web', { as: 'the web', public: true });
+export const web = remote('web', { label: 'the web', public: true });
 
 export const Item = z.object({ id: z.string(), name: z.string() });
 
@@ -72,7 +72,7 @@ export const create = effect({
   apply: async ({ name }, { act }) => ({
     item: await act.send('the new item', api.post(['items'], { name }), Item),
   }),
-  look: ({ name }) => search.step({ q: name }),
+  verify: ({ name }) => search.step({ q: name }),
 });
 
 export const close = effect({
@@ -89,7 +89,7 @@ export const close = effect({
     if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
     throw sent.error;
   },
-  look: ({ id }) => show.step({ id }),
+  verify: ({ id }) => show.step({ id }),
 });
 
 export const pick = read({
@@ -108,7 +108,7 @@ export const move = read({
   example: { shelf: 'top', slot: 's1' },
   values: {
     shelf: async () => (await api.get(['shelves'], z.array(z.string()))).map(value => ({ value })),
-    slot: ({ shelf }) => (shelf === undefined ? needs('shelf') : [{ value: 's1' }]),
+    slot: ({ shelf }) => (shelf === undefined ? requires('shelf') : [{ value: 's1' }]),
   },
   run: ({ slot }) => ({ slot }),
 });
@@ -120,11 +120,11 @@ export const stock = effect({
   input: z.object({ name: z.string() }),
   example: { name: 'pen' },
   plan: ({ name }, { files }) =>
-    files.write(work.file(`${name}.json`, { at: 'name', as: 'item' }), '{}'),
+    files.write(work.file(`${name}.json`, { at: 'name', label: 'item' }), '{}'),
   apply: async ({ name }, { act }) => ({
     item: await act.send('the stock', api.post(['items'], { name }), Item),
   }),
-  look: ({ name }) => search.step({ q: name }),
+  verify: ({ name }) => search.step({ q: name }),
 });
 
 export const migrate = effect({
@@ -135,7 +135,7 @@ export const migrate = effect({
     await act.send('the note', api.post(['notes'], { text: 'migrating' }), z.unknown());
     throw failed('The migration ran up to step 3.', new Error('step 4 broke'));
   },
-  look: () => search.step({ q: 'migration' }),
+  verify: () => search.step({ q: 'migration' }),
 });
 
 export const reserve = effect({
@@ -145,7 +145,7 @@ export const reserve = effect({
   replace: false,
   plan: ({ id }) => ({ id }),
   apply: (_, { refuse }) => refuse(noItem.at('id')),
-  look: ({ id }) => show.step({ id }),
+  verify: ({ id }) => show.step({ id }),
 });
 
 export const weigh = effect({
@@ -156,7 +156,7 @@ export const weigh = effect({
     const sent = await $try(act.send('the weight', api.post(['weights'], {}), z.unknown()));
     return { status: status(sent.error) ?? null };
   },
-  look: () => search.step({ q: 'weight' }),
+  verify: () => search.step({ q: 'weight' }),
 });
 
 export const count = read({

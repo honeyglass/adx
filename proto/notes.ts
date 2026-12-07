@@ -35,7 +35,7 @@ declare function indexWith(index: string, note: { title: string }): string;
 
 // Two commands read this schema, so it has a name.
 const NoteIn = z.object({
-  file: outFile(home, { as: 'note' }).describe('where the note goes, such as ideas/q3.md'),
+  file: outFile(home, { label: 'note' }).describe('where the note goes, such as ideas/q3.md'),
   title: z.string().describe("the note's title"),
   text: multiline().describe('the note itself, Markdown'),
 });
@@ -57,7 +57,7 @@ const add = effect({
 const append = effect({
   description: 'adds text to the end of a note',
   input: z.object({
-    file: inFile(home, { as: 'note' }).describe('the note to add to'),
+    file: inFile(home, { label: 'note' }).describe('the note to add to'),
     text: multiline().describe('the text to add, Markdown'),
   }),
   example: { file: 'ideas/q3.md', text: '- ship gift cards' },
@@ -71,7 +71,7 @@ const addIndexed = effect({
   input: NoteIn,
   example: sample,
   plan: async (note, { files }) => {
-    const index = home.file('index.md', { at: home, as: 'index' });
+    const index = home.file('index.md', { at: home, label: 'index' });
     return {
       note: files.write(note.file, render(note)),
       index: index.exists
@@ -86,10 +86,10 @@ const addIndexed = effect({
 const take = effect({
   description: 'stores a Markdown file the person names as a note',
   input: z.object({
-    from: inFile([here, named], { as: 'file' }).describe(
+    from: inFile([here, named], { label: 'file' }).describe(
       'the file to take, such as ~/Downloads/q3.md',
     ),
-    file: outFile(home, { as: 'note' }).describe('where the note goes'),
+    file: outFile(home, { label: 'note' }).describe('where the note goes'),
   }),
   example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
   plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
@@ -97,7 +97,7 @@ const take = effect({
 
 // The open web: any page the person names, read only, never sent to.
 const web = remote('web', {
-  as: 'the web',
+  label: 'the web',
   public: true,
   redirects: 3,
   timeout: 20_000,
@@ -109,7 +109,7 @@ const clip = effect({
   description: 'stores a page the person names as a note',
   input: z.object({
     url: z.string().describe('the page, such as https://jobs.example.com/1'),
-    file: outFile(home, { as: 'note' }).describe('where the note goes'),
+    file: outFile(home, { label: 'note' }).describe('where the note goes'),
   }),
   example: { url: 'https://jobs.example.com/1', file: 'jobs/1.md' },
   plan: async ({ url, file }, { files }) =>
@@ -119,7 +119,7 @@ const clip = effect({
 // Reading a file the call names. A note can be long, so the answer has a schema.
 const show = read({
   description: 'shows one note',
-  input: z.object({ file: inFile(home, { as: 'note' }).describe('the note to show') }),
+  input: z.object({ file: inFile(home, { label: 'note' }).describe('the note to show') }),
   example: { file: 'ideas/q3.md' },
   output: z.object({
     file: z.string().describe('the note, relative to the directory'),

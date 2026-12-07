@@ -23,5 +23,5 @@ export const rollback = effect({
     const request = api.put(['apps', app, 'envs', env, 'release'], { release: planned.to });
     return { live: await act.send('the rollback', request, Env) };
   },
-  look: () => releases.step({ state: 'live' }),
+  verify: () => releases.step({ state: 'live' }),
 });

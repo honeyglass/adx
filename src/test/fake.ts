@@ -28,7 +28,7 @@ export function mock(
 ): { readonly remote: Remote };
 /**
  * The files the program leaves, by their place in the directory of the run, or how its run fails.
- * A key that names no place inside the directory does not compile, as a key of `put`.
+ * A key that names no place inside the directory does not compile, as a key of `inputs`.
  */
 export function mock<const L extends Leaves>(
   program: Program,

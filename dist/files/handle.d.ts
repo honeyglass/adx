@@ -14,7 +14,7 @@ export type Kind = 'plain' | 'walked' | 'in' | 'out' | 'dir';
  */
 export type Named = {
     at?: Place;
-    as?: string;
+    label?: string;
     typed?: string;
 };
 /** A field with the parts below it, or a root for a file no field names. */

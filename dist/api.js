@@ -6,9 +6,9 @@
  * check: a part of the input checked in the handler, answered as INVALID_INPUT issues.
  * read, list, effect: the three kinds of command, for a tool without global input.
  * global: the input every command of a tool shares, and the three kinds typed with it.
- * tell, schema: a step for the person, and a step to adx's own command schema.
+ * step, schema: a step for the person, and a step to adx's own command schema.
  * after, hint: the steps after a command, and the command that helps with a code, at the tool.
- * needs, fresh, keyOf, detailOf: what a source answers, and the sources adx makes.
+ * requires, existing, keyOf, detailOf: what a source answers, and the sources adx makes.
  * root, envDir, marker, cwd: a directory the tool may use, and where it lies.
  * dir, inFile, outFile, id, multiline: the field schemas adx gives.
  * paged: one page of a list cut out of a whole array.
@@ -26,7 +26,7 @@ export { paged } from "./list/index.js";
 export { program, runDir } from "./program/index.js";
 export { bearer, envUrl, remote } from "./remote/index.js";
 export { check } from "./shapes/index.js";
-export { hint, schema, tell } from "./steps/index.js";
+export { hint, schema, step } from "./steps/index.js";
 export { stored } from "./stored/index.js";
 export { tool } from "./tool/index.js";
-export { detailOf, fresh, keyOf, needs } from "./values/index.js";
+export { detailOf, existing, keyOf, requires } from "./values/index.js";

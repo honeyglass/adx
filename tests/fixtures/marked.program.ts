@@ -7,7 +7,7 @@ const module = root('module', marker('go.mod'), { description: 'holds the files 
 
 const walk = read({
   description: 'lists the Go files of a directory',
-  input: z.object({ dir: dir(module, { as: 'directory' }) }),
+  input: z.object({ dir: dir(module, { label: 'directory' }) }),
   example: { dir: '.' },
   run: async ({ dir }) => {
     const found: string[] = [];

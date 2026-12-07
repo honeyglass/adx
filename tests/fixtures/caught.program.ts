@@ -15,8 +15,8 @@ const [mark = '', first = '1'] = process.argv.slice(2);
 const run = (name: string) =>
   programs.run({
     args: [['hang'], [`${mark}.${name}`]],
-    put: [],
-    take: 'none.txt',
+    inputs: [],
+    output: 'none.txt',
     limit: 100,
     env: {},
     ms: 60_000,

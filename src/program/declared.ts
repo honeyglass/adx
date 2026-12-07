@@ -19,13 +19,13 @@ import type { Code, Issue, Program } from '../core/index.ts';
 
 /** Every part a tool gives, read as given, so the start refuses one that is missing or wrong. */
 export type Given = {
-  [K in 'as' | 'paths' | 'timeout' | 'bytes' | 'codes']?: unknown;
+  [K in 'label' | 'paths' | 'timeout' | 'bytes' | 'codes']?: unknown;
 };
 
 /** `timeout` and `bytes` are 0 and the codes undefined for a part the start refuses. */
 export type Declared = {
   name: string;
-  as: string;
+  label: string;
   paths: readonly string[];
   timeout: number;
   bytes: number;
@@ -39,7 +39,7 @@ const programs = new WeakMap<object, Declared>();
 export function made(program: object, name: string, given: Given) {
   programs.set(program, {
     name,
-    as: isWord(given.as) ? given.as : name,
+    label: isWord(given.label) ? given.label : name,
     paths: isList(given.paths) ? given.paths.filter(isPath) : [],
     timeout: isCount(given.timeout) ? given.timeout : 0,
     bytes: isCount(given.bytes) ? given.bytes : 0,
@@ -67,7 +67,9 @@ export function setupIssuesOf(program: object): Issue[] {
   const named = nameIssue('program', name);
   return [
     ...(named === undefined ? [] : [named]),
-    ...(isWord(given.as) ? [] : [`${name} has no as, the words a message names it by`]).map(said),
+    ...(isWord(given.label) ? [] : [`${name} has no label, the words a message names it by`]).map(
+      said,
+    ),
     ...pathIssues(name, given.paths),
     ...(['timeout', 'bytes'] as const)
       .filter(key => isCount(given[key]) === false)
@@ -79,9 +81,9 @@ export function setupIssuesOf(program: object): Issue[] {
 }
 
 /** @returns what `schema` lists of the program */
-export const shownOf = ({ name, as, paths, timeout, bytes }: Declared) => ({
+export const shownOf = ({ name, label, paths, timeout, bytes }: Declared) => ({
   program: name,
-  as,
+  label,
   paths,
   timeout,
   bytes,

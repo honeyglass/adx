@@ -37,6 +37,6 @@ export const promote = effect({
     const request = api.put(['apps', app, 'envs', env, 'release'], { release });
     return { live: await act.send('the promotion', request, Env) };
   },
-  look: ({ release }) => show.step({ release }),
+  verify: ({ release }) => show.step({ release }),
   next: (_, { env }) => [rollback.step({ env })],
 });

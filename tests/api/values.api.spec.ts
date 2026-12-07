@@ -6,15 +6,15 @@ import {
   detailOf,
   effect,
   envUrl,
-  fresh,
+  existing,
   global,
   hint,
   keyOf,
   list,
-  needs,
   read,
   Refused,
   remote,
+  requires,
   tool,
 } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
@@ -64,12 +64,12 @@ const tag = read({
 const add = effect({
   description: 'remembers a friend',
   input: z.object({ name: z.string(), lang: z.string() }),
-  values: { name: fresh(() => ['ada', 'bob']), lang: () => LANGS },
+  values: { name: existing(() => ['ada', 'bob']), lang: () => LANGS },
   plan: friend => friend,
 });
 
 const cities: Source<{ region: string }> = ({ region }) =>
-  region === undefined ? needs('region') : [{ value: `${region}-a` }];
+  region === undefined ? requires('region') : [{ value: `${region}-a` }];
 
 const visit = read({
   description: 'visits a city',
@@ -145,15 +145,15 @@ const project = global({
 const teamsAsked: string[] = [];
 
 const teams: Source<{ project: string }> = ({ project }) => {
-  if (project === undefined) return needs('project');
+  if (project === undefined) return requires('project');
   teamsAsked.push(project);
   return [{ value: `${project}-core` }];
 };
 
 const milestones: Source<{ project: string; team: string }> = ({ project, team }) => {
-  if (project === undefined && team === undefined) return needs('project', 'team');
-  if (project === undefined) return needs('project');
-  if (team === undefined) return needs('team');
+  if (project === undefined && team === undefined) return requires('project', 'team');
+  if (project === undefined) return requires('project');
+  if (team === undefined) return requires('team');
   return [{ value: `${project}/${team}/m1` }];
 };
 
@@ -164,7 +164,7 @@ const tickets = project.list({
   input: z.object({ state: z.string().optional() }),
   item: z.object({ id: z.string() }),
   key: 'id',
-  outline: [],
+  fields: [],
   run: () => ({ items: [] }),
 });
 
@@ -220,7 +220,7 @@ const broken = read({
 const selfneeds = read({
   description: 'has a source that needs a field the call gave',
   input: z.object({ r: z.string().optional(), a: z.string() }),
-  values: { a: () => needs('r') },
+  values: { a: () => requires('r') },
   run: ({ a }) => ({ a }),
 });
 
@@ -363,11 +363,11 @@ test('an issue below a field with a source names no call that lists the field, a
   );
 });
 
-test('fresh lists the names already taken, and refuses none of them', async () => {
+test('existing lists the names that already exist, and refuses none of them', async () => {
   const listed = await answerOf(hello, 'friends', 'add', '--name');
-  assert.deepEqual(listed.result, { option: 'name', taken: ['ada', 'bob'] });
+  assert.deepEqual(listed.result, { option: 'name', existing: ['ada', 'bob'] });
   const { stdout } = await run(hello, ['friends', 'add', '--name'], { tty: true });
-  assert.equal(stdout, 'option  name\ntaken   ada, bob\n');
+  assert.equal(stdout, 'option    name\nexisting  ada, bob\n');
   const taken = await answerOf(hello, 'friends', 'add', '--name', 'ada', '--lang', 'de');
   assert.deepEqual([taken.exitCode, taken.result], [0, { name: 'ada', lang: 'de' }]);
 });
@@ -442,7 +442,7 @@ test('a keyOf or detailOf of a list the tool does not list is a DECLARATION erro
     description: 'lists the codes',
     item: z.object({ code: z.string() }),
     key: 'code',
-    outline: ['code'],
+    fields: ['code'],
     run: () => ({ items: [] }),
   });
   for (const ref of [keyOf(unlisted), detailOf(unlisted)]) {
@@ -467,7 +467,7 @@ test('a keyOf or detailOf of a list the tool does not list is a DECLARATION erro
   }
 });
 
-test('carry takes a value only when it stands in the list, is no taken name, and its source can answer', async () => {
+test('carry takes a value only when it stands in the list, is no existing name, and its source can answer', async () => {
   assert.deepEqual(await issuesOf(hello, 'wave', '--name', 'eve', '--lang', 'de'), [
     ['GONE', 'name', 'hello friends add --name eve --lang de'],
   ]);
@@ -522,7 +522,7 @@ const recipes: Source<{ book: string; menu: string; recipe: string }> = (
 };
 // The cities of a trip depend on its country.
 const citiesOf: Source<{ country: string }> = ({ country }) => {
-  if (country === undefined) return needs('country');
+  if (country === undefined) return requires('country');
   return country === 'uk' ? [{ value: 'london' }] : [{ value: 'london' }, { value: 'paris' }];
 };
 const outline = read({
@@ -557,7 +557,7 @@ const tour = read({
   run: input => input,
 });
 // The milestones of a board lie on a server, which adx blocks while it answers a refusal.
-const api = remote('api', { as: 'the api', url: envUrl('API_URL', 'https://api.example.com') });
+const api = remote('api', { label: 'the api', url: envUrl('API_URL', 'https://api.example.com') });
 const board = read({
   description: 'shows a board',
   input: z.object({ project: z.string().optional(), milestone: z.string().optional() }),
@@ -731,7 +731,7 @@ test('a value goes to the source of another field only once it stands in its own
   assert.deepEqual(teamsAsked, []);
 });
 
-test('a source that answers neither a list nor needs() is a DECLARATION bug', async () => {
+test('a source that answers neither a list nor requires() is a DECLARATION bug', async () => {
   for (const argv of [
     ['broken', '--a', 'x'],
     ['broken', '--a'],
@@ -744,7 +744,7 @@ test('a source that answers neither a list nor needs() is a DECLARATION bug', as
   }
 });
 
-test('a needs() that names a field the source got is a DECLARATION bug', async () => {
+test('a requires() that names a field the source got is a DECLARATION bug', async () => {
   for (const argv of [
     ['selfneeds', '--r', 'q', '--a', 'x'],
     ['selfneeds', '--r', 'q', '--a'],

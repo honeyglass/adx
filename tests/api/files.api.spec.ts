@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { z } from 'zod';
-import { effect, envDir, fresh, id, outFile, root, tool } from '@honeyglass/adx';
+import { effect, envDir, existing, id, outFile, root, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -26,13 +26,13 @@ const home = root('home', envDir('HELLO_HOME'), { description: 'holds the files 
 const LIMIT = 4096;
 
 const friendFile = (name: string) =>
-  home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
+  home.file(`friends/${name}.json`, { at: 'name', label: 'friend' });
 
 const Friend = z.object({ name: id(), lang: z.string() });
 
-// An id() field needs a source; this one lists the names taken and refuses none.
-const taken = fresh(async () =>
-  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(file => file.stem),
+// An id() field needs a source; this one lists the existing names and refuses none.
+const taken = existing(async () =>
+  (await home.list('friends', '.json', { at: home, label: 'friend' })).map(file => file.stem),
 );
 
 const add = effect({
@@ -68,7 +68,7 @@ const note = effect({
   example: { line: 'hi' },
   plan: ({ line }, { files }) =>
     files.update(
-      home.file('notes.txt', { at: home, as: 'notes' }),
+      home.file('notes.txt', { at: home, label: 'notes' }),
       LIMIT,
       old => `${old}${line}\n`,
     ),
@@ -76,7 +76,7 @@ const note = effect({
 
 const exported = effect({
   description: 'writes the names for others to read',
-  input: z.object({ file: outFile(home, { as: 'file' }), names: z.array(z.string()) }),
+  input: z.object({ file: outFile(home, { label: 'file' }), names: z.array(z.string()) }),
   example: { file: 'public/names.txt', names: ['ada'] },
   replace: 'always',
   plan: ({ file, names }, { files }) => files.write(file, names.join('\n'), { mode: 0o644 }),
@@ -84,7 +84,10 @@ const exported = effect({
 
 const pair = effect({
   description: 'writes two files',
-  input: z.object({ first: outFile(home, { as: 'file' }), second: outFile(home, { as: 'file' }) }),
+  input: z.object({
+    first: outFile(home, { label: 'file' }),
+    second: outFile(home, { label: 'file' }),
+  }),
   example: { first: 'a/one.txt', second: 'b/two.txt' },
   plan: ({ first, second }, { files }) => ({
     first: files.write(first, 'one'),
@@ -98,7 +101,7 @@ const touch = effect({
   description: 'changes nothing in the notes',
   replace: false,
   plan: (_, { files }) =>
-    files.update(home.file('notes.txt', { at: home, as: 'notes' }), LIMIT, old => old),
+    files.update(home.file('notes.txt', { at: home, label: 'notes' }), LIMIT, old => old),
 });
 
 const twice = effect({
@@ -106,8 +109,8 @@ const twice = effect({
   input: z.object({ first: z.string(), second: z.string() }),
   example: { first: 'a.txt', second: 'a.txt' },
   plan: ({ first, second }, { files }) => [
-    files.write(home.file(first, { at: 'first', as: 'file' }), 'a'),
-    files.write(home.file(second, { at: 'second', as: 'file' }), 'b'),
+    files.write(home.file(first, { at: 'first', label: 'file' }), 'a'),
+    files.write(home.file(second, { at: 'second', label: 'file' }), 'b'),
   ],
 });
 
@@ -317,7 +320,7 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
     replace: false,
     // no field names ada, so the file stands at the root
     plan: (_, { files }) =>
-      files.update(home.file('friends/ada.json', { at: home, as: 'friend' }), LIMIT, () =>
+      files.update(home.file('friends/ada.json', { at: home, label: 'friend' }), LIMIT, () =>
         JSON.stringify({ name: 'ada', lang: 'en', langs: ['de', 'en'] }),
       ),
   });
@@ -326,7 +329,7 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
     replace: 'always',
     plan: (_, { files }) =>
       files.write(
-        home.file('lines.txt', { at: home, as: 'file' }),
+        home.file('lines.txt', { at: home, label: 'file' }),
         Array.from({ length: 25 }, (_, i) => `${i}`).join('\n'),
       ),
   });
@@ -404,7 +407,7 @@ test('a link that stands at the place of a directory by the commit is never take
   const racy = effect({
     description: 'writes a file while a link appears at its directory',
     plan: (_, { files }) => {
-      const written = files.write(home.file('late/x.txt', { at: home, as: 'file' }), 'x');
+      const written = files.write(home.file('late/x.txt', { at: home, label: 'file' }), 'x');
       mkdirSync(join(outside, 'newdir'));
       symlinkSync(join(outside, 'newdir'), join(data, 'late'));
       return written;

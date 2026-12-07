@@ -1,6 +1,6 @@
-// A source names every field that is surely missing, in one `needs`.
+// A source names every field that is surely missing, in one `requires`.
 import { z } from 'zod';
-import { global, id, needs, tool } from '@honeyglass/adx';
+import { global, id, requires, tool } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
 
 const project = global({
@@ -16,16 +16,16 @@ type Fields = { project: string; team: string };
 
 // Both fields are surely missing: one answer names both.
 const milestones: Source<Fields> = async ({ project, team }) => {
-  if (project === undefined && team === undefined) return needs('project', 'team');
-  if (project === undefined) return needs('project');
-  if (team === undefined) return needs('team');
+  if (project === undefined && team === undefined) return requires('project', 'team');
+  if (project === undefined) return requires('project');
+  if (team === undefined) return requires('team');
   return toValues([`${project}/${team}/m1`]);
 };
 
 // Whether the second field is needed depends on the first: name only what is surely missing.
 const sprints: Source<Fields> = async ({ project, team }) => {
-  if (project === undefined) return needs('project');
-  if (project === 'shop' && team === undefined) return needs('team');
+  if (project === undefined) return requires('project');
+  if (project === 'shop' && team === undefined) return requires('team');
   return toValues(['s1']);
 };
 
@@ -55,10 +55,10 @@ export const tracker = tool({
   commands: { ticket: { schedule } },
 });
 
-// A typo in needs of a named source does not compile, and the error stands at the source.
+// A typo in requires of a named source does not compile, and the error stands at the source.
 const typo: Source<Fields> = async ({ project }) =>
   // @ts-expect-error tema is no field the source reads
-  project === undefined ? needs('project', 'tema') : toValues([]);
+  project === undefined ? requires('project', 'tema') : toValues([]);
 
 // A source written in `values` gets its fields from the command, and a typo stands at its line.
 effect({
@@ -68,14 +68,15 @@ effect({
   values: {
     team: () => toValues(['web']),
     // @ts-expect-error tema is no field of this command
-    milestone: ({ project }) => (project === undefined ? needs('project', 'tema') : toValues([])),
+    milestone: ({ project }) =>
+      project === undefined ? requires('project', 'tema') : toValues([]),
   },
   plan: () => ({}),
 });
 
 // A source that reads a field the command does not have does not compile where it is used.
 const other: Source<{ region: string }> = ({ region }) =>
-  region === undefined ? needs('region') : toValues([]);
+  region === undefined ? requires('region') : toValues([]);
 effect({
   description: 'x',
   input,
@@ -85,8 +86,8 @@ effect({
   plan: () => ({}),
 });
 
-// needs without a field does not compile.
-// @ts-expect-error needs takes at least one field
-needs();
+// requires without a field does not compile.
+// @ts-expect-error requires takes at least one field
+requires();
 
 export { typo };

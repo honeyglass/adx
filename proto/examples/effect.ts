@@ -1,14 +1,14 @@
 // Guide, "A command that changes something": the first friends add.
 import { z } from 'zod';
-import { effect, envDir, fresh, id, root, tool } from '@honeyglass/adx';
+import { effect, envDir, existing, id, root, tool } from '@honeyglass/adx';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 
 const friendFile = (name: string) =>
-  home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
+  home.file(`friends/${name}.json`, { at: 'name', label: 'friend' });
 
 const friendNames = async () =>
-  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => f.stem);
+  (await home.list('friends', '.json', { at: home, label: 'friend' })).map(f => f.stem);
 
 const add = effect({
   description: 'remembers a friend',
@@ -17,7 +17,7 @@ const add = effect({
     lang: z.string().describe("the friend's language code"),
   }),
   example: { name: 'ada', lang: 'de' },
-  values: { name: fresh(friendNames) },
+  values: { name: existing(friendNames) },
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
 });
 

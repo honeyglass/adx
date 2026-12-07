@@ -1,12 +1,12 @@
 /**
- * What must and must not compile with the built steps, after, hint, tell and schema.
+ * What must and must not compile with the built steps, after, hint, step and schema.
  *
  * The typecheck reads this file, and nothing runs it.
  *
  * @example pnpm run typecheck
  */
 import { z } from 'zod';
-import { after, code, effect, global, hint, read, schema, tell } from '@honeyglass/adx';
+import { after, code, effect, global, hint, read, schema, step } from '@honeyglass/adx';
 import type { Step } from '@honeyglass/adx';
 
 const unknownRecipe = code('UNKNOWN_RECIPE', 'fix', 'Use a recipe the book has');
@@ -34,7 +34,7 @@ const init = effect({ description: 'x', input: z.object({ book: z.string() }), p
 export const steps: Step[] = [
   show.step({ book: 'baking' }),
   show.step().needs('menu'),
-  tell('upload the file by hand'),
+  step('upload the file by hand'),
   schema.step('menu set'),
 ];
 // @ts-expect-error books is no field of show
@@ -61,8 +61,8 @@ hint(unknownRecipe, () => show.step().needs('recipe').lists('recipe'));
 hint(unknownRecipe, () => show.step().lists('recipe').needs('recipe'));
 
 // A hint names a command, so a step for the person does not compile, nor a step to schema.
-// @ts-expect-error a step from tell has no command
-hint(unknownRecipe, () => tell('ask an admin'));
+// @ts-expect-error a step from step() has no command
+hint(unknownRecipe, () => step('ask an admin'));
 // @ts-expect-error a step to schema is no step to a command of the tool
 hint(unknownRecipe, () => schema.step('menu'));
 // @ts-expect-error a hint takes the code, not its name

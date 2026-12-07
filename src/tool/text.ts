@@ -70,9 +70,10 @@ const valueText = (value: unknown) => (typeof value === 'string' ? value : JSON.
 // value would break the columns, so both are escaped here, as every other control character is.
 function nextText(next: readonly NextStep[]) {
   if (next.length === 0) return '';
-  const rows = next.map(({ description, command, needs }): [string, string] => {
+  const rows = next.map(({ description, command, requires }): [string, string] => {
     if (command === undefined) return [oneLine(description), ''];
-    const right = needs === undefined ? description : `${description}; needs ${needs.join(', ')}`;
+    const right =
+      requires === undefined ? description : `${description}; requires ${requires.join(', ')}`;
     return [oneLine(command), oneLine(right)];
   });
   return `\nNext:\n${columns(rows)}`;

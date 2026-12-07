@@ -7,11 +7,11 @@ import {
   code,
   effect,
   envDir,
-  fresh,
+  existing,
   hint,
   id,
-  needs,
   read,
+  requires,
   root,
   schema,
   tool,
@@ -23,10 +23,10 @@ const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friend
 const LIMIT = 65_536; // no friend file of ours is larger than 64 KiB
 
 const friendFile = (name: string) =>
-  home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
+  home.file(`friends/${name}.json`, { at: 'name', label: 'friend' });
 
 const friendNames = async () =>
-  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => f.stem);
+  (await home.list('friends', '.json', { at: home, label: 'friend' })).map(f => f.stem);
 
 const friends = async () => (await friendNames()).map(name => ({ value: name }));
 
@@ -42,7 +42,7 @@ const Friend = z.object({
 
 // The friends of one kind, so a call that names the kind lists only those.
 const friendValues: Source<{ kind: z.output<typeof Friend>['kind'] }> = async ({ kind }) => {
-  if (kind === undefined) return needs('kind');
+  if (kind === undefined) return requires('kind');
   const friends = await Promise.all(
     (await friendNames()).map(name => friendFile(name).json(LIMIT, Friend)),
   );
@@ -90,7 +90,7 @@ const card = effect({
     const friend = await friendFile(name).json(LIMIT, Friend);
     const said = check(CARD[friend.kind], card, ['card'], { as: Card });
     if (said.issues !== null) return refuse(...said.issues);
-    const cardFile = home.file(`cards/${name}.txt`, { at: 'name', as: 'card' });
+    const cardFile = home.file(`cards/${name}.txt`, { at: 'name', label: 'card' });
     return files.write(cardFile, `${said.data.text}\n`);
   },
 });
@@ -127,7 +127,7 @@ const add = effect({
   description: 'remembers a friend',
   input: Friend,
   example: { name: 'ada', kind: 'colleague' },
-  values: { name: fresh(friendNames) },
+  values: { name: existing(friendNames) },
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
   next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 });

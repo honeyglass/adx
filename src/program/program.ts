@@ -10,7 +10,7 @@
  * names a directory beside the program for a run to link in; nothing is looked up until the run.
  * A program has the members its declaration names; what it is stands beside it, in declared.ts.
  *
- * @example export const soffice = program('soffice', { as: 'LibreOffice', paths, timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } });
+ * @example export const soffice = program('soffice', { label: 'LibreOffice', paths, timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } });
  */
 import { linkedDir } from '../core/index.ts';
 import type { Code, LinkedDir, Program } from '../core/index.ts';
@@ -20,7 +20,7 @@ import { besideOf, ran } from './run.ts';
 export function program(
   name: string,
   declared: {
-    as: string;
+    label: string;
     paths: readonly string[];
     timeout: number;
     bytes: number;

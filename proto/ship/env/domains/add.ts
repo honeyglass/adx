@@ -26,5 +26,5 @@ export const add = effect({
     const request = api.post(['apps', app, 'envs', env, 'domains'], { host });
     return { domain: await act.send('the new host name', request, Domain) };
   },
-  look: ({ env }) => domains.step({ env }),
+  verify: ({ env }) => domains.step({ env }),
 });

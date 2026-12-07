@@ -1,3 +1,3 @@
-export const needsBrand = Symbol('needs');
-export const freshBrand = Symbol('fresh');
+export const requirementBrand = Symbol('requirement');
+export const existingBrand = Symbol('existing');
 export const refBrand = Symbol('ref');

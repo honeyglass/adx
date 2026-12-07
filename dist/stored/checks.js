@@ -3,9 +3,10 @@
  *
  * kindIssues: one DECLARATION issue per mistake in the formats of a kind.
  *
- * A file of a number above the current one is newer and refused, so a `.from` above it could
- * never be read, and of two formats with one number only the first ever is. A field `version`
- * in a format would share its key with the format number, so a file could not tell the two apart.
+ * A file of a number above the current one is newer and refused, so a `.migrate` above it
+ * could never be read, and of two formats with one number only the first ever is. A field
+ * `version` in a format would share its key with the format number, so a file could not tell
+ * the two apart.
  *
  * @example const issues = shell.stored.flatMap(kindIssues);
  */
@@ -25,7 +26,7 @@ export function kindIssues(kind) {
         ...(downward
             ? []
             : [
-                `the stored kind ${kind.name} has the format numbers ${numbers}: each is a whole number from 1, and each .from lies below the one before`,
+                `the stored kind ${kind.name} has the format numbers ${numbers}: each is a whole number from 1, and each .migrate lies below the one before`,
             ]),
         ...formats
             .filter(format => keysOf(format.schema).includes('version'))

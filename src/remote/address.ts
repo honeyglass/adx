@@ -47,13 +47,13 @@ type Query = Readonly<Record<string, string | number | undefined>>;
 
 /** Every key a tool may give, read as given, so the start refuses a mix of the two forms. */
 export type Given = {
-  [K in 'as' | 'url' | 'auth' | 'public' | 'redirects' | 'timeout' | 'bytes']?: unknown;
+  [K in 'label' | 'url' | 'auth' | 'public' | 'redirects' | 'timeout' | 'bytes']?: unknown;
 };
 
 /** `url` is '' for a public remote; a limit left out holds adx's own. */
 export type Server = {
   name: string;
-  as: string;
+  label: string;
   url: string;
   auth: Auth | undefined;
   public: boolean;
@@ -98,7 +98,7 @@ export function bearer(variable: string): Auth {
 export function made(remote: Remote, name: string, given: Given) {
   servers.set(remote, {
     name,
-    as: typeof given.as === 'string' ? given.as : name,
+    label: typeof given.label === 'string' ? given.label : name,
     url: typeof given.url === 'string' ? given.url : '',
     auth: isAuth(given.auth) ? given.auth : undefined,
     public: given.public === true,
@@ -225,12 +225,12 @@ export function setupIssuesOf(remote: Remote, network: Network): Issue[] {
   ];
 }
 
-// `as` is the word in a sentence to the caller, so it is required; `public` is true or left
+// `label` is the word in a sentence to the caller, so it is required; `public` is true or left
 // out, since false would read as a remote of either form.
 const nameIssues = ({ name, given }: Server) => [
-  ...(typeof given.as === 'string' && given.as !== ''
+  ...(typeof given.label === 'string' && given.label !== ''
     ? []
-    : [declaration.issue(`${name} has no as, the words a message names it by`)]),
+    : [declaration.issue(`${name} has no label, the words a message names it by`)]),
   ...(given.public === undefined || given.public === true
     ? []
     : [declaration.issue(`${name} has public, which is true or left out`)]),

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { code, id, keyOf, needs } from '@honeyglass/adx';
+import { code, id, keyOf, requires } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
 import { api, effect, Named } from '../core/tracker.ts';
 import { tickets } from './list.ts';
@@ -10,16 +10,16 @@ const archived = code('PROJECT_ARCHIVED', 'ask', 'Ask an admin to restore the pr
 
 // The server answers 410 for an archived project, which has no teams to list.
 const teams: Source<{ project: string }> = async ({ project }, { refuse }) => {
-  if (project === undefined) return needs('project');
+  if (project === undefined) return requires('project');
   const all = await api.get(['projects', project, 'teams'], Named, { on: { 410: undefined } });
   if (all === undefined) return refuse(archived.at('project', `${project} is archived`));
   return all.map(t => ({ value: t.name, description: t.description }));
 };
 
 const milestones: Source<{ project: string; team: string }> = async ({ project, team }) => {
-  if (project === undefined && team === undefined) return needs('project', 'team');
-  if (project === undefined) return needs('project');
-  if (team === undefined) return needs('team');
+  if (project === undefined && team === undefined) return requires('project', 'team');
+  if (project === undefined) return requires('project');
+  if (team === undefined) return requires('team');
   const path = ['projects', project, 'teams', team, 'milestones'];
   return (await api.get(path, Named)).map(m => ({ value: m.name }));
 };
@@ -40,5 +40,5 @@ export const schedule = effect({
     const request = api.patch(path, { milestone });
     return { ticket: await act.send('the scheduled ticket', request, Ticket) };
   },
-  look: ({ id }) => show.step({ id }),
+  verify: ({ id }) => show.step({ id }),
 });

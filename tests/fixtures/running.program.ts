@@ -20,8 +20,8 @@ if (way === 'exit') {
 
 await programs.run({
   args: [['hang'], [mark]],
-  put: [],
-  take: 'none.txt',
+  inputs: [],
+  output: 'none.txt',
   limit: 100,
   env: {},
   ms: 60_000,

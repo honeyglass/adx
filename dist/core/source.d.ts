@@ -1,8 +1,8 @@
 /**
  * Where the values of a field come from, and the port through which a command asks its sources.
  *
- * PossibleValue, Source, Needs, Fresh, ListRef: the types of a source.
- * needsBrand, freshBrand, refBrand: their brands, real symbols, so values/ makes branded values.
+ * PossibleValue, Source, Requirement, Existing, ListRef: the types of a source.
+ * requirementBrand, existingBrand, refBrand: their brands, real symbols, so values/ makes branded values.
  * Declared: any source as adx calls it, whatever input its command types.
  * Sourced, Known, Listed, Sources: a command as its sources see it, the input it knows, the
  * answer of an option alone, and the port that values/ fills and the tool hands each command.
@@ -21,17 +21,17 @@ export type PossibleValue = {
     value: string;
     description?: string;
 };
-export declare const needsBrand: unique symbol;
-export declare const freshBrand: unique symbol;
+export declare const requirementBrand: unique symbol;
+export declare const existingBrand: unique symbol;
 export declare const refBrand: unique symbol;
-export interface Needs<K extends string> {
-    readonly [needsBrand]: K;
+export interface Requirement<K extends string> {
+    readonly [requirementBrand]: K;
 }
 export type Source<I> = (input: Partial<I>, ctx: {
     refuse: <P extends keyof I & string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
-}) => Maybe<PossibleValue[] | Needs<keyof I & string> | Refused<keyof I & string>>;
-export interface Fresh<I> {
-    readonly [freshBrand]: (input: Partial<I>) => Maybe<string[]>;
+}) => Maybe<PossibleValue[] | Requirement<keyof I & string> | Refused<keyof I & string>>;
+export interface Existing<I> {
+    readonly [existingBrand]: (input: Partial<I>) => Maybe<string[]>;
 }
 export interface ListRef {
     readonly [refBrand]: 'key' | 'detail';
@@ -43,10 +43,10 @@ export interface ListRef {
 type Asking = {
     ask(input: Readonly<Record<string, unknown>>, ctx: {
         refuse: <P extends string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
-    }): Maybe<PossibleValue[] | Needs<string> | Refused>;
+    }): Maybe<PossibleValue[] | Requirement<string> | Refused>;
 }['ask'];
 /** A value of `values`, or an enum's fixed list as a source. */
-export type Declared = Asking | Fresh<never> | ListRef;
+export type Declared = Asking | Existing<never> | ListRef;
 export interface Sourced extends Target {
     /** The source of the field: in `values`, in `values` of the global input, or its enum. */
     sourceOf(field: string): Declared | undefined;
@@ -57,11 +57,11 @@ export type Known = {
     /** The input as far as it passed the schema, which a source gets. */
     checked: Readonly<Record<string, unknown>>;
 };
-/** What an option alone answers: the values, the names taken, or why it cannot list them. */
+/** What an option alone answers: the values, the existing names, or why it cannot list them. */
 export type Listed = {
     values: readonly PossibleValue[];
 } | {
-    taken: readonly string[];
+    existing: readonly string[];
 } | {
     issues: readonly [Issue, ...Issue[]];
 };

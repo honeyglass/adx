@@ -11,7 +11,7 @@ import {
   paged,
   read,
   root,
-  tell,
+  step,
   tool,
 } from '@honeyglass/adx';
 import type { Dir } from '@honeyglass/adx';
@@ -45,23 +45,23 @@ const noFinding = code('FINDING_NOT_FOUND', 'fix', 'Run the check again and use 
 const findings = list({
   description: 'checks the Go files of a directory',
   input: z.object({
-    dir: dir(gomod, { as: 'directory' }).describe('the directory to check'),
+    dir: dir(gomod, { label: 'directory' }).describe('the directory to check'),
     rule: z.array(z.enum(RULES)).default([]).describe('a rule; may repeat'),
     strict: z.boolean().default(false).describe('refuse a check of all rules'),
   }),
   example: { dir: '.' },
   item: Finding,
   key: 'id',
-  outline: ['rule', 'file', 'line'],
+  fields: ['rule', 'file', 'line'],
   check: ({ rule, strict }) => (strict && rule.length === 0 ? [noRule.at('rule')] : []),
   run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
-  next: result => (result.items.length > 0 ? [tell('fix the findings, then check again')] : []),
+  next: result => (result.items.length > 0 ? [step('fix the findings, then check again')] : []),
 });
 
 const finding = read({
   description: 'shows one finding in full',
   input: z.object({
-    dir: dir(gomod, { as: 'directory' }).describe('the directory that was checked'),
+    dir: dir(gomod, { label: 'directory' }).describe('the directory that was checked'),
     id: id().describe('an id the check answered'),
   }),
   example: { dir: '.', id: 'f-7c2e91' },
@@ -84,13 +84,13 @@ export const lintkit = tool({
 list({
   description: 'x',
   input: z.object({
-    dir: dir(gomod, { as: 'directory' }),
+    dir: dir(gomod, { label: 'directory' }),
     rule: z.array(z.enum(RULES)).default([]),
   }),
   example: { dir: '.' },
   item: Finding,
   key: 'id',
-  outline: ['rule'],
+  fields: ['rule'],
   // @ts-expect-error rul is no field of the input
   check: ({ rule }) => (rule.length === 0 ? [noRule.at('rul')] : []),
   run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),

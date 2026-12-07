@@ -12,7 +12,7 @@ const assets = root('assets', join(import.meta.dirname, '../assets'), {
 const template = read({
   description: 'shows the template of a note',
   run: async () => ({
-    text: await assets.file('note.md', { at: assets, as: 'template' }).text(LIMIT),
+    text: await assets.file('note.md', { at: assets, label: 'template' }).text(LIMIT),
   }),
 });
 

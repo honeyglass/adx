@@ -21,7 +21,7 @@
  * one that cannot send refuses with nothing written. After a file was written or a request sent,
  * the state of a refusal adds what the call left, to the state its refusal says: each file
  * written, and each request responded, refused or sent without a response. Only after a send,
- * which may have taken effect, does an issue name the look of the command.
+ * which may have taken effect, does an issue name the verify of the command.
  *
  * The $try here answers a refusal of adx only, which the schema, a list, `check`, a handler and
  * failed() throw or return, of any kind. Any other error is thrown again as it came, on the line
@@ -36,13 +36,13 @@ import {
   answerOfRefused,
   commandStep,
   listing,
-  lookOf,
   NOTHING_CHANGED,
   placeOf,
   Refused,
   refusedOf,
   refusing,
   stepOf,
+  verifyOf,
   withCommand,
 } from '../core/index.ts';
 import type { Issue, Step, Surroundings, Writer } from '../core/index.ts';
@@ -102,9 +102,9 @@ async function answeredIn(shell: Shell, call: Call, roots: Located, line: Line) 
   if (error === null) return data;
   if (error instanceof Refused === false) throw error;
   const refused = leftBy(refusedOf(error), [...writtenText(writer), ...line.state()]);
-  const look = line.sent() ? lookOf(error) : undefined;
+  const verify = line.sent() ? verifyOf(error) : undefined;
   const placed = roots.placed(refused.issues);
-  const own = look === undefined ? placed : placed.map(i => withCommand(i, look));
+  const own = verify === undefined ? placed : placed.map(i => withCommand(i, verify));
   const issues = await refusing(() => helped(shell, call, own, context));
   return answerOfRefused(refused, issues);
 }

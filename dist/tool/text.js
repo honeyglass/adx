@@ -58,10 +58,10 @@ const valueText = (value) => (typeof value === 'string' ? value : JSON.stringify
 function nextText(next) {
     if (next.length === 0)
         return '';
-    const rows = next.map(({ description, command, needs }) => {
+    const rows = next.map(({ description, command, requires }) => {
         if (command === undefined)
             return [oneLine(description), ''];
-        const right = needs === undefined ? description : `${description}; needs ${needs.join(', ')}`;
+        const right = requires === undefined ? description : `${description}; requires ${requires.join(', ')}`;
         return [oneLine(command), oneLine(right)];
     });
     return `\nNext:\n${columns(rows)}`;

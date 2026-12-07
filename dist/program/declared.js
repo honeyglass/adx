@@ -20,7 +20,7 @@ const programs = new WeakMap();
 export function made(program, name, given) {
     programs.set(program, {
         name,
-        as: isWord(given.as) ? given.as : name,
+        label: isWord(given.label) ? given.label : name,
         paths: isList(given.paths) ? given.paths.filter(isPath) : [],
         timeout: isCount(given.timeout) ? given.timeout : 0,
         bytes: isCount(given.bytes) ? given.bytes : 0,
@@ -45,7 +45,7 @@ export function setupIssuesOf(program) {
     const named = nameIssue('program', name);
     return [
         ...(named === undefined ? [] : [named]),
-        ...(isWord(given.as) ? [] : [`${name} has no as, the words a message names it by`]).map(said),
+        ...(isWord(given.label) ? [] : [`${name} has no label, the words a message names it by`]).map(said),
         ...pathIssues(name, given.paths),
         ...['timeout', 'bytes']
             .filter(key => isCount(given[key]) === false)
@@ -56,9 +56,9 @@ export function setupIssuesOf(program) {
     ];
 }
 /** @returns what `schema` lists of the program */
-export const shownOf = ({ name, as, paths, timeout, bytes }) => ({
+export const shownOf = ({ name, label, paths, timeout, bytes }) => ({
     program: name,
-    as,
+    label,
     paths,
     timeout,
     bytes,

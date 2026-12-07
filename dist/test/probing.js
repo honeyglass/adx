@@ -21,9 +21,9 @@ import { answerIn, Facts, keysIn, Overview, resultOf, Started } from "./answer.s
 const ADX_NAMES = new Set(ADX_CODES.map(made => factsOf(made).code));
 /**
  * The codes of an issue that says a call leaves a field open or gives it a value it does not
- * take: a step without needs must give every field it needs a fitting value. A definition, from
- * adx's own codes in the guide's "What every tool gets". A refusal of the tool's own, such as
- * an item the mock does not know, depends on the data and does not count.
+ * take: a step without requires must give every field it needs a fitting value. A definition,
+ * from adx's own codes in the guide's "What every tool gets". A refusal of the tool's own, such
+ * as an item the mock does not know, depends on the data and does not count.
  */
 const UNFIT_INPUT = new Set(['INVALID_INPUT', 'MISSING_VALUE', 'NOT_IN_LIST']);
 /**
@@ -176,7 +176,7 @@ export class Probing {
     }
     async #namedIn(session, called) {
         const { answer } = answerIn(called.stdout);
-        const steps = (answer?.next ?? []).flatMap(({ command, needs }) => command === undefined ? [] : [{ command, runs: needs === undefined }]);
+        const steps = (answer?.next ?? []).flatMap(({ command, requires }) => command === undefined ? [] : [{ command, runs: requires === undefined }]);
         const issues = (answer?.issues ?? []).flatMap(({ command }) => command === undefined ? [] : [{ command, runs: false }]);
         for (const { command, runs } of [...steps, ...issues]) {
             if (this.#ran.has(command))
@@ -185,7 +185,7 @@ export class Probing {
             this.named.push(...(await this.#namedFindings(session, called, command, runs)));
         }
     }
-    // A step without needs runs as it stands; any other named command adx must at least know.
+    // A step without requires runs as it stands; any other named command adx must at least know.
     async #namedFindings(session, called, command, runs) {
         // the line the tool wrote stands quoted as one text, so where it ends is plain
         const said = `${this.line(called)} names ${quoted(command)}`;

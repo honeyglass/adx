@@ -1,22 +1,22 @@
 /**
- * The source of a new name: it answers the names already taken, and refuses none of them.
+ * The source of a new name: it answers the names that already exist, and refuses none of them.
  *
- * fresh, takerOf: the source, and the function that answers the taken names.
+ * existing, takerOf: the source, and the function that answers the existing names.
  *
  * Whether a name may be written over is the write's to decide, not the source's: the write
  * refuses a file that exists unless the call gives --replace.
  *
- * @example values: { name: fresh(friendNames) },
+ * @example values: { name: existing(friendNames) },
  */
-import { freshBrand } from "../core/index.js";
+import { existingBrand } from "../core/index.js";
 const takers = new WeakMap();
 class Taking {
 }
-/** For a new name: answers the names already taken. It refuses nothing. */
-export function fresh(taken) {
+/** For a new name: answers the names that already exist. It refuses nothing. */
+export function existing(taken) {
     const made = new Taking();
     takers.set(made, { taken });
     return made;
 }
-/** @returns what answers the taken names of a fresh(), or undefined for any other value */
+/** @returns what answers the names of an existing(), or undefined for any other value */
 export const takerOf = (value) => takers.get(value);

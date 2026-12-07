@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { effect, envUrl, read, remote, tool } from '@honeyglass/adx';
 
 export const desk = remote('desk', {
-  as: 'the desk',
+  label: 'the desk',
   url: envUrl('DESK_URL', 'https://desk.example.com'),
 });
 
@@ -21,7 +21,7 @@ export const ask = effect({
       z.unknown(),
     ),
   }),
-  look: () => shown.step({}),
+  verify: () => shown.step({}),
 });
 
 export const routing = tool({

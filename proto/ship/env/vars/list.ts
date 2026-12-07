@@ -12,7 +12,7 @@ export const vars = list({
   values: { env: envValues },
   item: Var,
   key: 'key',
-  outline: ['secret', 'updated'],
+  fields: ['secret', 'updated'],
   run: async ({ app, env }, { page }) => {
     const all = await api.get(['apps', app, 'envs', env, 'vars'], z.array(Var));
     return paged(all, page);

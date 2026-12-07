@@ -240,18 +240,18 @@ export const followsCwd = (root: Root) => {
  *
  * @param of - what the options belong to, as the DECLARATION names it
  * @param root - the root of the file or the list
- * @param options - `at` and `as` as the author gave them
+ * @param options - `at` and `label` as the author gave them
  * @returns the place and the word
  * @throws a bug refusal, DECLARATION, when either is missing
  */
-function named(of: string, root: Root, options: { at: unknown; as: unknown } | undefined) {
+function named(of: string, root: Root, options: { at: unknown; label: unknown } | undefined) {
   const at = options?.at;
-  const as = wordOf(options?.as);
+  const label = wordOf(options?.label);
   const field = wordOf(at);
   const place =
     field === undefined ? (at instanceof Directory ? at : undefined) : ([field] as const);
-  if (place !== undefined && as !== undefined) return { at: place, as };
-  const lacks = [place === undefined ? 'at' : [], as === undefined ? 'as' : []]
+  if (place !== undefined && label !== undefined) return { at: place, label };
+  const lacks = [place === undefined ? 'at' : [], label === undefined ? 'label' : []]
     .flat()
     .join(' and ');
   const issue = declaration.issue(`${of} of the root ${root.name} has no ${lacks}`);
@@ -266,7 +266,7 @@ class Directory<N extends string = string> implements Root {
   }
 
   /** @throws a bug refusal, DECLARATION, for a file without its place or its word */
-  file(path: string, options: { at: string | Root; as: string }): File {
+  file(path: string, options: { at: string | Root; label: string }): File {
     return handle(this, path, 'plain', named(`the file ${shown(path)}`, this, options));
   }
 
@@ -274,7 +274,7 @@ class Directory<N extends string = string> implements Root {
   async list(
     dir: string,
     suffix: string,
-    options: { at: string | Root; as: string },
+    options: { at: string | Root; label: string },
   ): Promise<(File & { stem: string })[]> {
     return listed(this, dir, suffix, named(`the list ${shown(dir)}`, this, options));
   }

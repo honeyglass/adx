@@ -40,8 +40,8 @@ const listen = () => {
 const run = (where: string) =>
   programs.run({
     args: [['hang'], [where]],
-    put: [],
-    take: 'none.txt',
+    inputs: [],
+    output: 'none.txt',
     limit: 100,
     env: {},
     ms: 60_000,

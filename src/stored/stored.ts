@@ -12,7 +12,7 @@
  * file loads, and the tool checks the kinds it lists at the start of every call. A read or a write
  * inside a call of a kind its tool does not list is refused, as unlisted() in core says.
  *
- * @example const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, toV2);
+ * @example const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, toV2);
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import type { z } from 'zod';
@@ -47,7 +47,7 @@ class Kind<T, Oldest> implements Stored<T, Oldest> {
     this.#up = up;
   }
 
-  from<S extends z.ZodType>(version: number, schema: S, up: (old: z.output<S>) => Oldest) {
+  migrate<S extends z.ZodType>(version: number, schema: S, up: (old: z.output<S>) => Oldest) {
     const toCurrent = (old: z.output<S>) => this.#up(up(old));
     return new Kind(this.name, [...this.formats, formatOf(version, schema, toCurrent)], toCurrent);
   }

@@ -132,7 +132,7 @@ export class Line {
     };
     // the token of the variable, and the one the request carried, which differs under the kit
     const secrets = [given, token].filter(secret => secret !== undefined);
-    const what = `${method} ${rel} of ${server.as}`;
+    const what = `${method} ${rel} of ${server.label}`;
     return { remote, outgoing, rel, what, secrets, led: undefined };
   }
 
@@ -158,7 +158,7 @@ export class Line {
     first: string | undefined,
   ): Target {
     const server = this.#formed(remote, true);
-    const from = first === undefined ? undefined : `GET ${first} of ${server.as}`;
+    const from = first === undefined ? undefined : `GET ${first} of ${server.label}`;
     const url = publicAddressOf(address, this.#around.network, { at, from });
     this.#kept(remote, server, url);
     const outgoing = {
@@ -169,7 +169,7 @@ export class Line {
       limit: server.bytes,
       public: true,
     };
-    const what = from ?? `GET ${url} of ${server.as}`;
+    const what = from ?? `GET ${url} of ${server.label}`;
     return {
       remote,
       outgoing,

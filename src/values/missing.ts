@@ -37,7 +37,7 @@ export function missingIssues(
       refusing(() => asked(field, command.sourceOf(field), known.checked)),
     );
     if (own.error !== null && isHeld(own.error) === false) throw own.error;
-    if (own.data?.kind === 'needs') return firstNeeded(command, issue, field, own.data.fields);
+    if (own.data?.kind === 'requires') return firstNeeded(command, issue, field, own.data.fields);
     const step = listStep(command, field, known.given);
     return step === undefined ? issue : issue.command(step);
   });

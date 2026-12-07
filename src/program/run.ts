@@ -7,11 +7,11 @@
  * Every part of a run is required, and each is read as given: a part that is missing or has not its
  * form is a DECLARATION, a bug of the tool. A place inside the directory of the run is checked behind
  * the port, where its path is built. The program is looked for at each run, at its paths and
- * nowhere else. With a mock, adx still makes the directory, writes `put` and lays the files of the
+ * nowhere else. With a mock, adx still makes the directory, writes `inputs` and lays the files of the
  * mock in place of the start, and a directory beside the program is an empty directory, since a mock
  * stands for the whole program, which need not be installed.
  *
- * @example const pdf = await ran(soffice, { at: 'out', args, put, take: 'cv.pdf', env: {} });
+ * @example const pdf = await ran(soffice, { at: 'out', args, inputs, output: 'cv.pdf', env: {} });
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import {
@@ -41,14 +41,14 @@ type Given = {
   at: string;
   args: RunPart[][];
   env: Record<string, RunPart[]>;
-  take: string;
-  put: readonly (readonly [string, unknown])[];
+  output: string;
+  inputs: readonly (readonly [string, unknown])[];
 };
 
 /**
  * @param program - the program a handler runs
- * @param options - `at`, `args`, `put`, `take` and `env`, as the handler gave them
- * @returns the bytes of the file `take`
+ * @param options - `at`, `args`, `inputs`, `output` and `env`, as the handler gave them
+ * @returns the bytes of the file `output`
  * @throws the refusal of the run, as takenOf and missing say; a bug refusal, DECLARATION, for a
  * program the tool does not list, a part that is missing or wrong, or a program the test kit
  * keeps closed
@@ -62,8 +62,8 @@ export async function ran(program: Program, options: unknown): Promise<Uint8Arra
   const mocked = 'file' in play === false;
   const result = await runs.around.programs.run({
     args: given.args,
-    put: given.put.map(([rel, value]) => laidOf(declared.name, rel, value, given.at, mocked)),
-    take: given.take,
+    inputs: given.inputs.map(([rel, value]) => laidOf(declared.name, rel, value, given.at, mocked)),
+    output: given.output,
     limit: declared.bytes,
     env: given.env,
     ms: declared.timeout,
@@ -71,7 +71,7 @@ export async function ran(program: Program, options: unknown): Promise<Uint8Arra
     play,
   });
   const secrets = Object.values(given.env).flatMap(textsOf);
-  return takenOf(declared, { at: given.at, take: given.take, secrets }, result);
+  return takenOf(declared, { at: given.at, output: given.output, secrets }, result);
 }
 
 // The program at the first of its paths, or what its mock plays; a mock hears the run.
@@ -108,10 +108,11 @@ async function playFor(
 function givenOf(runs: Runs, name: string, options: unknown): Given {
   const given = isRecord(options) ? options : {};
   const at = runs.standsAt(given.at, name);
-  const { args, put, take, env } = given;
+  const { args, inputs, output, env } = given;
   if (Array.isArray(args) === false) throw bug(`a run of ${name} has no args, a list`);
-  if (isRecord(put) === false) throw bug(`a run of ${name} has no put, an object`);
-  if (typeof take !== 'string') throw bug(`a run of ${name} has no take, the file it reads back`);
+  if (isRecord(inputs) === false) throw bug(`a run of ${name} has no inputs, an object`);
+  if (typeof output !== 'string')
+    throw bug(`a run of ${name} has no output, the file it reads back`);
   if (isRecord(env) === false) throw bug(`a run of ${name} has no env, an object`);
   const variables = Object.entries(env).map(([variable, value]) => {
     const wrong = nameIssue('variable', variable);
@@ -122,8 +123,8 @@ function givenOf(runs: Runs, name: string, options: unknown): Given {
     at,
     args: args.map((arg, index) => partsIn(name, `argument ${index + 1}`, arg)),
     env: Object.fromEntries(variables),
-    take,
-    put: Object.entries(put),
+    output,
+    inputs: Object.entries(inputs),
   };
 }
 
@@ -174,7 +175,7 @@ function laidOf(name: string, rel: string, value: unknown, at: string, mocked: b
 export function besideOf(program: Program, rel: unknown, at: string): string {
   const runs = runsNow();
   const declared = runs.listed(program);
-  const { as, name, paths } = declared;
+  const { label, name, paths } = declared;
   if (typeof rel !== 'string' || rel === '' || rel.startsWith('/') || rel.includes('\0')) {
     const said = typeof rel === 'string' ? quoted(rel) : `a ${typeof rel}`;
     throw bug(`${name}.dir() names ${said}, no relative path beside the program`);
@@ -189,12 +190,12 @@ export function besideOf(program: Program, rel: unknown, at: string): string {
   if (found.error !== null) {
     const step = `looking for the directory ${quoted(rel)} beside its program`;
     const code = codeOf(found.error);
-    const message = `${as}: ${step} failed with ${code}`;
+    const message = `${label}: ${step} failed with ${code}`;
     const cause = saidAnew(message, { syscall: step, code }, found.error);
     throw refusedWith([atField(systemRefused.issue(message), [at])], NOTHING_CHANGED, cause);
   }
   if (found.data !== undefined) return found.data;
-  throw failing(declared, at, `${as} has no directory ${quoted(rel)} beside its program`);
+  throw failing(declared, at, `${label} has no directory ${quoted(rel)} beside its program`);
 }
 
 const codeOf = (error: Error) =>

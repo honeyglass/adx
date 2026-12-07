@@ -14,7 +14,7 @@
  * one try of a request may take, the redirects a public remote follows, and how often and after
  * which pause a read is tried again, for `schema`.
  *
- * @example const api = remote('ship', { as: 'the ship', url: envUrl('SHIP_URL', fallback), auth });
+ * @example const api = remote('ship', { label: 'the ship', url: envUrl('SHIP_URL', fallback), auth });
  */
 export { bearer, envUrl, nameOf, setupIssuesOf, urlVariableOf, variablesOf } from "./address.js";
 export { act } from "./exchange.js";

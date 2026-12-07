@@ -60,7 +60,7 @@ export function bearer(variable) {
 export function made(remote, name, given) {
     servers.set(remote, {
         name,
-        as: typeof given.as === 'string' ? given.as : name,
+        label: typeof given.label === 'string' ? given.label : name,
         url: typeof given.url === 'string' ? given.url : '',
         auth: isAuth(given.auth) ? given.auth : undefined,
         public: given.public === true,
@@ -172,12 +172,12 @@ export function setupIssuesOf(remote, network) {
             : [declaration.issue(`the auth of ${server.name} was not made by bearer()`)]),
     ];
 }
-// `as` is the word in a sentence to the caller, so it is required; `public` is true or left
+// `label` is the word in a sentence to the caller, so it is required; `public` is true or left
 // out, since false would read as a remote of either form.
 const nameIssues = ({ name, given }) => [
-    ...(typeof given.as === 'string' && given.as !== ''
+    ...(typeof given.label === 'string' && given.label !== ''
         ? []
-        : [declaration.issue(`${name} has no as, the words a message names it by`)]),
+        : [declaration.issue(`${name} has no label, the words a message names it by`)]),
     ...(given.public === undefined || given.public === true
         ? []
         : [declaration.issue(`${name} has public, which is true or left out`)]),

@@ -7,12 +7,14 @@ const home = root('home', envDir('HOMED_HOME'), { description: 'holds the notes'
 
 const count = read({
   description: 'counts the notes',
-  run: async () => ({ notes: (await home.list('notes', '.md', { at: home, as: 'note' })).length }),
+  run: async () => ({
+    notes: (await home.list('notes', '.md', { at: home, label: 'note' })).length,
+  }),
 });
 
 const show = read({
   description: 'shows a note',
-  input: z.object({ file: inFile(home, { as: 'note' }) }),
+  input: z.object({ file: inFile(home, { label: 'note' }) }),
   example: { file: 'notes/a.md' },
   run: async ({ file }) => ({ text: await file.text(100) }),
 });

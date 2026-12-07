@@ -11,8 +11,8 @@ const files = root('files', envDir('DOCS_FILES', '~'), { description: 'x', readO
 void soffice.run({
   at: 'docx',
   args: [],
-  put: { fonts: assets.dir('fonts'), more: files.dir('fonts'), own: soffice.dir('../share') },
-  take: 'cv.pdf',
+  inputs: { fonts: assets.dir('fonts'), more: files.dir('fonts'), own: soffice.dir('../share') },
+  output: 'cv.pdf',
   env: {},
 });
 
@@ -30,28 +30,34 @@ runDir('');
 // @ts-expect-error a place holds no NUL
 runDir('a\0b');
 // @ts-expect-error every part of a program is required
-program('soffice', { as: 'LibreOffice', paths: ['/usr/bin/soffice'], timeout: 120_000 });
+program('soffice', { label: 'LibreOffice', paths: ['/usr/bin/soffice'], timeout: 120_000 });
 // @ts-expect-error every part of a run is required: env is missing
-void soffice.run({ at: 'docx', args: [], put: {}, take: 'cv.pdf' });
+void soffice.run({ at: 'docx', args: [], inputs: {}, output: 'cv.pdf' });
 // @ts-expect-error a run stands at a field of the call
-void soffice.run({ args: [], put: {}, take: 'cv.pdf', env: {} });
+void soffice.run({ args: [], inputs: {}, output: 'cv.pdf', env: {} });
 // @ts-expect-error a place alone is no argument: an argument is a text or a list of parts
-void soffice.run({ at: 'docx', args: [runDir()], put: {}, take: 'cv.pdf', env: {} });
+void soffice.run({ at: 'docx', args: [runDir()], inputs: {}, output: 'cv.pdf', env: {} });
 // @ts-expect-error the file a run reads back lies inside its directory
-void soffice.run({ at: 'docx', args: [], put: {}, take: '../cv.pdf', env: {} });
+void soffice.run({ at: 'docx', args: [], inputs: {}, output: '../cv.pdf', env: {} });
 // @ts-expect-error and so does every file it writes
-void soffice.run({ at: 'docx', args: [], put: { '/etc/x': bytes }, take: 'cv.pdf', env: {} });
+void soffice.run({ at: 'docx', args: [], inputs: { '/etc/x': bytes }, output: 'cv.pdf', env: {} });
 // @ts-expect-error a text is no file: a run writes bytes
-void soffice.run({ at: 'docx', args: [], put: { 'a.txt': 'text' }, take: 'cv.pdf', env: {} });
+void soffice.run({ at: 'docx', args: [], inputs: { 'a.txt': 'text' }, output: 'cv.pdf', env: {} });
 // @ts-expect-error a directory beside a program is relative to it
 soffice.dir('/usr/share/fonts');
 // @ts-expect-error a run links in no directory of a root that takes writes
-void soffice.run({ at: 'docx', args: [], put: { f: home.dir('x') }, take: 'cv.pdf', env: {} });
+void soffice.run({ at: 'docx', args: [], inputs: { f: home.dir('x') }, output: 'cv.pdf', env: {} });
 
 // `Root` alone, as a tool lists its roots, is either form, and its directory passes for neither.
 const either: Root = assets;
-// @ts-expect-error a directory of either form may be one of a root that takes writes
-void soffice.run({ at: 'docx', args: [], put: { f: either.dir('x') }, take: 'cv.pdf', env: {} });
+void soffice.run({
+  at: 'docx',
+  args: [],
+  // @ts-expect-error a directory of either form may be one of a root that takes writes
+  inputs: { f: either.dir('x') },
+  output: 'cv.pdf',
+  env: {},
+});
 // @ts-expect-error a root that takes writes does not pass for one that only reads through Root
 const reading: Root<true> = home as Root;
 // @ts-expect-error nor directly
@@ -62,13 +68,19 @@ void [reading, direct];
 declare const flag: boolean;
 const mixed = (flag ? assets : home).dir('x');
 // @ts-expect-error a ternary of the two forms gives no directory a run links in
-void soffice.run({ at: 'docx', args: [], put: { f: mixed }, take: 'cv.pdf', env: {} });
+void soffice.run({ at: 'docx', args: [], inputs: { f: mixed }, output: 'cv.pdf', env: {} });
 const [first] = [assets, home].map(each => each.dir('x'));
 // @ts-expect-error nor does an array of them
-void soffice.run({ at: 'docx', args: [], put: { f: first! }, take: 'cv.pdf', env: {} });
+void soffice.run({ at: 'docx', args: [], inputs: { f: first! }, output: 'cv.pdf', env: {} });
 function linked<R extends Root<true> | Root<false>>(of: R) {
-  // @ts-expect-error a root bound by both forms gives no directory a run links in
-  return soffice.run({ at: 'docx', args: [], put: { f: of.dir('x') }, take: 'cv.pdf', env: {} });
+  return soffice.run({
+    at: 'docx',
+    args: [],
+    // @ts-expect-error a root bound by both forms gives no directory a run links in
+    inputs: { f: of.dir('x') },
+    output: 'cv.pdf',
+    env: {},
+  });
 }
 type ReadOnlyDir = ReturnType<typeof assets.dir>;
 // @ts-expect-error dir of a root that takes writes is no function that answers such a directory
@@ -78,10 +90,10 @@ const dirs = [assets.dir, home.dir];
 const second: (path: string) => ReadOnlyDir = dirs[1]!;
 const working = root('here', cwd, { description: 'x' }).dir('x');
 // @ts-expect-error a root at the working directory takes writes
-void soffice.run({ at: 'docx', args: [], put: { f: working }, take: 'cv.pdf', env: {} });
+void soffice.run({ at: 'docx', args: [], inputs: { f: working }, output: 'cv.pdf', env: {} });
 void [linked, dirOf, second];
 
-// The files a mock leaves are places of the directory of the run, as the keys of `put` are.
+// The files a mock leaves are places of the directory of the run, as the keys of `inputs` are.
 const LEFT = new Uint8Array();
 void mock(soffice, { 'cv.pdf': LEFT, 'out/cv.pdf': LEFT });
 // @ts-expect-error a mock leaves no file outside the directory of the run

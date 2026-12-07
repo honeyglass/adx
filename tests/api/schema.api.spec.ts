@@ -17,7 +17,7 @@ const Team = z.object({ title: z.string(), lead: Person });
 const Profile = z.object({ cv: z.string() });
 const Cat = z.object({ kind: z.literal('cat'), lives: z.number() });
 const Dog = z.object({ kind: z.literal('dog'), name: z.string() });
-const Friend = stored('friend', 2, z.object({ langs: z.array(z.string()) })).from(
+const Friend = stored('friend', 2, z.object({ langs: z.array(z.string()) })).migrate(
   1,
   z.object({ lang: z.string() }),
   old => ({ langs: [old.lang] }),

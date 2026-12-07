@@ -11,7 +11,7 @@
  * that runs as a program.
  * isProgram: whether a value is a program, so the kit tells its mock from that of a remote.
  *
- * @example const soffice = program('soffice', { as: 'LibreOffice', paths, timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } });
+ * @example const soffice = program('soffice', { label: 'LibreOffice', paths, timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } });
  */
 export { declaredOf, isProgram, setupIssuesOf, shownOf } from "./declared.js";
 export { exit, heard, mock, standing } from "./fake.js";

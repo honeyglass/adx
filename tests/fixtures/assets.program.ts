@@ -11,7 +11,9 @@ const assets = root('assets', join(import.meta.dirname, 'seed'), {
 const friends = read({
   description: 'lists the friends the tool ships',
   run: async () => ({
-    names: (await assets.list('friends', '.json', { at: assets, as: 'friend' })).map(f => f.stem),
+    names: (await assets.list('friends', '.json', { at: assets, label: 'friend' })).map(
+      f => f.stem,
+    ),
   }),
 });
 

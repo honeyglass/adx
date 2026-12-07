@@ -1,7 +1,7 @@
 /**
  * The answer of an option given without its value: the values it takes (rule 13).
  *
- * listed: the values of a source, the names a fresh source has taken, or the refusal that names
+ * listed: the values of a source, the names an existing() answers, or the refusal that names
  * what the list needs first.
  *
  * A key of a list names the list instead, since its keys may be too many to print, or lie on a
@@ -25,9 +25,9 @@ export async function listed(command, field, called) {
     switch (answer.kind) {
         case 'values':
             return { values: answer.values };
-        case 'taken':
-            return { taken: answer.names };
-        case 'needs': {
+        case 'existing':
+            return { existing: answer.names };
+        case 'requires': {
             const needed = new Map(answer.fields.map(name => [name, field]));
             const [first, ...rest] = await missingIssues(command, needed, known);
             return first === undefined ? { values: [] } : { issues: [first, ...rest] };

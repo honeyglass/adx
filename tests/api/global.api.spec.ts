@@ -27,7 +27,7 @@ const projects = project.list({
   global: { project: 'optional' },
   item: z.object({ key: z.string() }),
   key: 'key',
-  outline: [],
+  fields: [],
   run: ({ project }) => ({ items: [{ key: project ?? 'all' }] }),
 });
 

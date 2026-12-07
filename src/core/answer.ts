@@ -22,7 +22,7 @@ export interface Answer<O> {
   kind?: Kind;
   state?: string;
   result?: O;
-  next?: { description: string; command?: string; needs?: string[] }[];
+  next?: { description: string; command?: string; requires?: string[] }[];
   issues?: { code: string; path?: string; message: string; hint: string; command?: string }[];
 }
 

@@ -13,7 +13,7 @@
  * check stands where the file is. The handle names an absolute path inside its root relative to
  * the root, so one path is named one way.
  *
- * @example const NoteIn = z.object({ file: outFile(home, { as: 'note' }), text: multiline() });
+ * @example const NoteIn = z.object({ file: outFile(home, { label: 'note' }), text: multiline() });
  */
 import { z } from 'zod';
 import { ID, MULTILINE, shownAs } from "../core/index.js";
@@ -33,21 +33,21 @@ const unnamed = new WeakSet();
 const fields = new WeakMap();
 /** A walked entry stands at the field of the directory, its message naming it by its path alone. */
 export function dir(roots, options) {
-    const as = wordOf(options?.as);
+    const label = wordOf(options?.label);
     const all = listOf(roots);
-    return path(as, rel => placed(all, rel, (root, given, named) => tree(root, given, { as, ...named })), {
+    return path(label, rel => placed(all, rel, (root, given, named) => tree(root, given, { label, ...named })), {
         roots: all,
         writes: false,
     });
 }
 export function inFile(roots, options) {
-    const as = wordOf(options?.as);
+    const label = wordOf(options?.label);
     const all = listOf(roots);
-    return path(as, rel => placed(all, rel, (root, given, named) => handle(root, given, 'in', { as, ...named })), { roots: all, writes: false });
+    return path(label, rel => placed(all, rel, (root, given, named) => handle(root, given, 'in', { label, ...named })), { roots: all, writes: false });
 }
 export function outFile(root, options) {
-    const as = wordOf(options?.as);
-    return path(as, rel => handle(root, rel, 'out', { as }), { roots: [root], writes: true });
+    const label = wordOf(options?.label);
+    return path(label, rel => handle(root, rel, 'out', { label }), { roots: [root], writes: true });
 }
 const listOf = (roots) => (isList(roots) ? roots : [roots]);
 const isList = (roots) => Array.isArray(roots);
@@ -84,9 +84,9 @@ export const writtenRoot = (schema) => {
 };
 /** @returns the roots of a path field, for the transform of one, else none */
 export const rootsOf = (schema) => fields.get(schema)?.roots ?? [];
-function path(as, made, field) {
+function path(label, made, field) {
     const transform = z.transform(made);
-    if (as === undefined)
+    if (label === undefined)
         unnamed.add(transform);
     fields.set(transform, field);
     return z.string().pipe(transform);

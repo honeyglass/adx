@@ -12,7 +12,7 @@ const failed = code('CONVERSION_FAILED', 'ask', 'Tell the person what the conver
 const timeout = code('CONVERTER_SLOW', 'retry', 'Call again');
 
 export const converter = program('converter', {
-  as: 'The converter',
+  label: 'The converter',
   paths: ['/no/such/converter', STAND_IN],
   timeout: 5_000,
   bytes: 1_000,
@@ -23,14 +23,14 @@ const here = root('here', cwd, { description: 'takes the copies' });
 
 export const convert = effect({
   description: 'writes a copy the converter makes',
-  input: z.object({ out: outFile(here, { as: 'copy' }), text: z.string().default('a text') }),
+  input: z.object({ out: outFile(here, { label: 'copy' }), text: z.string().default('a text') }),
   example: { out: 'copy.txt' },
   plan: async ({ out, text }, { files }) => {
     const copied = await converter.run({
       at: 'out',
       args: ['copy', 'in.txt', 'out.txt', ['--profile=', runDir('profile')]],
-      put: { 'in.txt': new TextEncoder().encode(text) },
-      take: 'out.txt',
+      inputs: { 'in.txt': new TextEncoder().encode(text) },
+      output: 'out.txt',
       env: { WORK: [runDir()] },
     });
     return files.write(out, copied);

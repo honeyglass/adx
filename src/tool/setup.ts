@@ -6,7 +6,7 @@
  * hint whose step names a command the tool does not list or a name `schema` does not know, for
  * a command or a group named `schema`, per name of `schemas` that is no word or has the word of a
  * command, per list whose pages or one-item command do not fit, per effect with `apply` and no
- * `look`, per id() field without a source, per place where an example fails the input of its
+ * `verify`, per id() field without a source, per place where an example fails the input of its
  * command, per remote whose own address or token cannot work, per program whose declaration lacks a
  * part or has one without its form, per stored kind whose format numbers do not run from the newest
  * down or whose format has a field `version`, for a skill whose name has not the form of one, per
@@ -14,8 +14,8 @@
  * tool, a root, a stored kind or a variable without its form, or a root named like an option of
  * adx, per root without a `description`, per place of an input or of `schemas` whose kind of schema
  * the walks for unknown keys and line breaks cannot look into, per path field of an input without
- * its `as`, and per root whose `readOnly` is no boolean and per file to write into a root that only
- * reads.
+ * its `label`, and per root whose `readOnly` is no boolean and per file to write into a root
+ * that only reads.
  *
  * The function of a hint gets nothing, so its step is checked here, before any call. Every other
  * step is made in a function that a call runs, such as `next`, so the answer checks it when it
@@ -84,7 +84,7 @@ export function setupIssues(shell: Shell, network: Network): Issue[] {
     ...schemaIssues(shell),
     ...schemaNameIssues(shell),
     ...listIssues(shell),
-    ...lookIssues(shell),
+    ...verifyIssues(shell),
     ...idIssues(shell),
     ...shell.remotes.flatMap(remote => setupIssuesOf(remote, network)),
     ...shell.programs.flatMap(programIssuesOf),
@@ -149,7 +149,7 @@ function unnamedPathIssues(shell: Shell) {
       .filter(({ schema }) => isUnnamed(schema))
       .map(({ below }) =>
         declaration.issue(
-          `${shell.name} ${runner.name} has a path field at ${below.join('.') || 'its top'} without as`,
+          `${shell.name} ${runner.name} has a path field at ${below.join('.') || 'its top'} without label`,
         ),
       ),
   );
@@ -255,7 +255,8 @@ function idIssues(shell: Shell) {
   );
 }
 
-// A step from tell, or of any other value, names no command, and the issues of the code need one.
+// A step from step(), or of any other value, names no command, and the issues of the code
+// need one.
 function hintStepIssues(shell: Shell, made: Hint) {
   const step = stepOfHint(made);
   if (step === undefined) return [];
@@ -275,13 +276,13 @@ function hintStepIssues(shell: Shell, made: Hint) {
   ];
 }
 
-// After a failed send only the look can show what the call left.
-function lookIssues(shell: Shell) {
+// After a failed send only the verify can show what the call left.
+function verifyIssues(shell: Shell) {
   return [...runnersIn(shell.commands)]
-    .filter(runner => runner.spec.apply !== undefined && runner.spec.look === undefined)
+    .filter(runner => runner.spec.apply !== undefined && runner.spec.verify === undefined)
     .map(runner =>
       declaration.issue(
-        `${shell.name} ${runner.name} has apply and no look, the call that shows what it left`,
+        `${shell.name} ${runner.name} has apply and no verify, the call that shows what it left`,
       ),
     );
 }

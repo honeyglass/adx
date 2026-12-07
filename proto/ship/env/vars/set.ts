@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { id, keyOf, tell } from '@honeyglass/adx';
+import { id, keyOf, step } from '@honeyglass/adx';
 import { effect } from '../../core/app.ts';
 import { Env } from '../../core/env.schema.ts';
 import * as shared from '../../core/issues.ts';
@@ -33,6 +33,6 @@ export const set = effect({
     const request = api.put(['apps', app, 'envs', env, 'vars', key], { value });
     return { variable: await act.send('the changed variable', request, Var) };
   },
-  look: ({ env, key }) => show.step({ env, key }),
-  next: (_, { env }) => [tell(`restart ${env} in the web console, so it reads the new value`)],
+  verify: ({ env, key }) => show.step({ env, key }),
+  next: (_, { env }) => [step(`restart ${env} in the web console, so it reads the new value`)],
 });

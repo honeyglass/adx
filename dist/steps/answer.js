@@ -9,13 +9,13 @@
  * together. The global fields stand first, then the command's own in the order of its schema,
  * then what only --json takes, then each directory the call moved, since a variable set for one
  * shell call does not reach the next; a listed field comes after them, alone, with no value, so
- * the call lists its values, and the options of adx come last. `needs` names each required field
- * the line leaves open, and each the step names, but never a listed one. A step to `schema` names
- * a schema or a command the tool's `schema` knows; a step made in a function, such as in `next`,
- * is checked here, where the answer writes it out. A command written by hand goes out only when
- * the test kit's reader reads it as one plain call of the tool, so a value pasted into it never
- * runs as a second command; one with a character that does not show goes out written again from
- * its words, as adx writes a line.
+ * the call lists its values, and the options of adx come last. `requires` names each required
+ * field the line leaves open, and each the step names, but never a listed one. A step to `schema`
+ * names a schema or a command the tool's `schema` knows; a step made in a function, such as in
+ * `next`, is checked here, where the answer writes it out. A command written by hand goes out
+ * only when the test kit's reader reads it as one plain call of the tool, so a value pasted into
+ * it never runs as a second command; one with a character that does not show goes out written
+ * again from its words, as adx writes a line.
  *
  * @example const next = await stepAnswer(greet.step(), { tool: 'hello', input, directories: [] });
  */
@@ -25,7 +25,7 @@ import { schemaNameOf } from "./schema.js";
 /**
  * @param step - a step a command, a hint or the tool named
  * @param context - the call that answers it
- * @returns the step as the answer writes it; a step from tell has no command
+ * @returns the step as the answer writes it; a step from step() has no command
  * @throws a bug refusal, DECLARATION, for a step to a command that no tool lists, to a name
  * `schema` does not know, or with a command by hand that is no plain call of the tool
  */
@@ -75,14 +75,14 @@ async function commandAnswer(parts, context) {
         ...(listed?.option === undefined ? [] : [`--${listed.option}`]),
         ...parts.options.flatMap(({ option, value }) => value === undefined ? [`--${option}`] : optionWords(option, value)),
     ];
-    const needs = fields
+    const requires = fields
         .filter(field => field.required || parts.needed.includes(field.field))
         .filter(field => values.has(field.field) === false && field !== listed)
         .map(field => field.field);
     return {
         description: parts.description,
         command: lineOf(words),
-        ...(needs.length > 0 ? { needs } : {}),
+        ...(requires.length > 0 ? { requires } : {}),
     };
 }
 // The step's own value wins. A global field comes from the call. The carried ones come only as

@@ -112,7 +112,7 @@ async function takes(command, field, value, accepted) {
             return Array.isArray(value)
                 ? value.every(item => isListed(item, answer.values))
                 : isListed(value, answer.values);
-        case 'taken':
+        case 'existing':
             return (isListed(value, answer.names.map(name => ({ value: name }))) === false);
         case 'none':
             return true;

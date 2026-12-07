@@ -13,8 +13,9 @@
  * every remote is blocked, so a refusal never sends a request: the tool blocks them around the
  * answer of a refusal, and missing.ts around the source of a field a list needs first.
  *
- * An answer that is neither a list of possible values nor needs(), and a needs() of a field the
- * source got, are bugs of the tool: adx refuses them as DECLARATION, never lets the call through.
+ * An answer that is neither a list of possible values nor requires(), and a requires() of a
+ * field the source got, are bugs of the tool: adx refuses them as DECLARATION, never lets the
+ * call through.
  *
  * @example const answer = await asked('lang', command.sourceOf('lang'), known.checked);
  */
@@ -27,8 +28,8 @@ import { refOf } from "./ref.js";
  * @param field - the field whose source it is, for the message of a bug
  * @param source - the source of the field, if it has one
  * @param input - the input of the call as far as it passed the schema and its lists
- * @returns the possible values, the fields it needs first, the names taken, or the list of its keys
- * @throws a bug refusal, DECLARATION, for an answer of no kind, or a needs() of a field it got
+ * @returns the possible values, the fields it needs first, the existing names, or the list of its keys
+ * @throws a bug refusal, DECLARATION, for an answer of no kind, or a requires() of a field it got
  */
 export async function asked(field, source, input) {
     if (source === undefined)
@@ -38,7 +39,7 @@ export async function asked(field, source, input) {
         return { kind: 'list', list: ref.list };
     const taker = takerOf(source);
     if (taker !== undefined)
-        return { kind: 'taken', names: await taker.taken(input) };
+        return { kind: 'existing', names: await taker.taken(input) };
     if (typeof source !== 'function')
         return { kind: 'none' };
     const { data: answer, error } = await $try(async () => source(input, { refuse }));
@@ -50,11 +51,11 @@ export async function asked(field, source, input) {
         return { kind: 'values', values: answer };
     const fields = typeof answer === 'object' && answer !== null ? neededOf(answer) : undefined;
     if (fields === undefined)
-        throw broken(`the source of ${field} answered no possible values and no needs()`);
+        throw broken(`the source of ${field} answered no possible values and no requires()`);
     const got = fields.filter(name => Object.hasOwn(input, name) && input[name] !== undefined);
     if (got.length > 0)
         throw broken(`the source of ${field} needs ${got.join(', ')}, which it got`);
-    return { kind: 'needs', fields };
+    return { kind: 'requires', fields };
 }
 const isPossibleValue = (value) => typeof value === 'object' &&
     value !== null &&

@@ -4,14 +4,14 @@ type Limits = {
     bytes?: number;
 };
 type AtServer = {
-    as: string;
+    label: string;
     url: string;
     auth?: Auth;
     public?: never;
     redirects?: never;
 } & Limits;
 type Open = {
-    as: string;
+    label: string;
     public: true;
     redirects?: number;
     url?: never;

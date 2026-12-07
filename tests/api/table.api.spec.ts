@@ -120,7 +120,7 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
       ...parts,
     });
   const at = (url: string, variable = 'HELLO_TOKEN') =>
-    remote('hello', { as: 'the hello server', url, auth: bearer(variable) });
+    remote('hello', { label: 'the hello server', url, auth: bearer(variable) });
   const broken: [string, Parts][] = [
     ...['my tool;id', '../x', 'Hello', '-x', '', 'a'.repeat(65)].map((name): [string, Parts] => [
       name,
@@ -144,7 +144,7 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
       {
         remotes: [
           remote('hello', {
-            as: 'the hello server',
+            label: 'the hello server',
             url: envUrl('X-Y', 'https://hello.example.com'),
           }),
         ],
@@ -223,7 +223,7 @@ test('a field named like an option adx gives the command is a DECLARATION error'
           input,
           item: Item,
           key: 'code',
-          outline: [],
+          fields: [],
           run: () => ({ items: [] }),
         }),
         change: effect({ description: 'x', input, plan: () => ({}) }),
@@ -272,7 +272,7 @@ test('a field named like a root is a DECLARATION error, for a root from envDir o
   );
 });
 
-test('a root without description and a path field without as are a DECLARATION error, in every form of the field', async () => {
+test('a root without description and a path field without label are a DECLARATION error, in every form of the field', async () => {
   // @ts-expect-error a root says what it holds
   const bare = root('bare', envDir('BARE_HOME'));
   const blank = root('blank', envDir('BLANK_HOME'), { description: '  ' });
@@ -293,7 +293,7 @@ test('a root without description and a path field without as are a DECLARATION e
       meta: outFile(home, {}).meta({ description: 'the note' }),
       // @ts-expect-error a path field names its directory
       optional: dir(home, {}).describe('the directory').optional(),
-      spaced: inFile(home, { as: '  ' }).describe('the note'),
+      spaced: inFile(home, { label: '  ' }).describe('the note'),
     }),
     run: () => ({}),
   });
@@ -312,13 +312,13 @@ test('a root without description and a path field without as are a DECLARATION e
       [
         'the root bare has no description',
         'the root blank has no description',
-        'unsaid note has a path field at file without as',
-        'unsaid note has a path field at parts.*.directory without as',
-        'unsaid note has a path field at described without as',
-        'unsaid note has a path field at refined without as',
-        'unsaid note has a path field at meta without as',
-        'unsaid note has a path field at optional without as',
-        'unsaid note has a path field at spaced without as',
+        'unsaid note has a path field at file without label',
+        'unsaid note has a path field at parts.*.directory without label',
+        'unsaid note has a path field at described without label',
+        'unsaid note has a path field at refined without label',
+        'unsaid note has a path field at meta without label',
+        'unsaid note has a path field at optional without label',
+        'unsaid note has a path field at spaced without label',
       ],
     ],
   );

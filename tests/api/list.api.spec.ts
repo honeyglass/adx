@@ -14,7 +14,7 @@ import {
   read,
   Refused,
   root,
-  tell,
+  step,
   tool,
 } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
@@ -42,14 +42,14 @@ const languages = list({
   input: z.object({ script: Script }),
   item: Language,
   key: 'code',
-  outline: ['name'],
+  fields: ['name'],
   pageSize: 2,
   run: ({ script }, { page }) =>
     paged(
       LANGUAGES.filter(l => script === undefined || (l.code === 'ar') === (script === 'arabic')),
       page,
     ),
-  next: () => [tell('greet in one of them')],
+  next: () => [step('greet in one of them')],
   text: item => `${item.code}:\n${item.hello}`,
 });
 
@@ -67,7 +67,7 @@ const tickets = list({
   description: 'lists the tickets a server pages',
   item: z.object({ id: z.string() }),
   key: 'id',
-  outline: [],
+  fields: [],
   run: (_, { page }) => {
     cursors.push(page.cursor);
     const nextCursor = page.cursor === '' ? { nextCursor: 'eyJvIjo1MH0' } : {};
@@ -124,7 +124,7 @@ test('paged refuses a cursor it never names, at --page', () => {
   }
 });
 
-test('a list answers the outline: the key first, then the fields the outline names', async () => {
+test('a list answers the outline: the key first, then the fields it names in fields', async () => {
   const { exitCode, stdout } = await run(hello, ['languages']);
   assert.equal(exitCode, 0);
   const listed = answerIn(stdout, z.object({ items: z.array(z.unknown()), total: z.number() }));
@@ -140,7 +140,7 @@ test('the steps of a list: the following page, the command for one item, then it
   const { next } = await answerOf('languages');
   assert.deepEqual(next, [
     { description: 'the following page', command: 'hello languages --page 2' },
-    { description: 'shows one language in full', command: 'hello language', needs: ['code'] },
+    { description: 'shows one language in full', command: 'hello language', requires: ['code'] },
     { description: 'greet in one of them' },
   ]);
 });
@@ -210,7 +210,7 @@ test('a page whose items do not show the key names no command for one item', asy
     description: 'lists items without their key',
     item: z.object({ id: z.string().optional(), title: z.string() }),
     key: 'id',
-    outline: ['title'],
+    fields: ['title'],
     run: () => ({ items: [{ title: 'A' }] }),
   });
   const show = read({
@@ -237,10 +237,10 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
   const Finding = z.object({ id: z.string(), rule: z.string(), source: z.string() });
   const findings = list({
     description: 'checks the Go files of a directory',
-    input: z.object({ dir: dir(gomod, { as: 'directory' }) }),
+    input: z.object({ dir: dir(gomod, { label: 'directory' }) }),
     item: Finding,
     key: 'id',
-    outline: ['rule'],
+    fields: ['rule'],
     pageSize: 1,
     run: (_, { page }) =>
       paged(
@@ -253,7 +253,7 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
   });
   const finding = read({
     description: 'shows one finding in full',
-    input: z.object({ dir: dir(gomod, { as: 'directory' }), id: z.string() }),
+    input: z.object({ dir: dir(gomod, { label: 'directory' }), id: z.string() }),
     values: { id: detailOf(findings) },
     run: ({ id }) => ({ id }),
   });
@@ -284,7 +284,7 @@ test('a list with no item names no command for one item', async () => {
     description: 'lists nothing',
     item: z.object({ id: z.string(), title: z.string() }),
     key: 'id',
-    outline: [],
+    fields: [],
     run: (_, { page }) => paged([], page),
   });
   const show = read({
@@ -384,7 +384,7 @@ test('a global field rides along in the following page and the one-item command'
     description: 'lists the tickets',
     item: z.object({ id: z.string(), title: z.string() }),
     key: 'id',
-    outline: [],
+    fields: [],
     pageSize: 1,
     run: (_, { page }) =>
       paged(
@@ -421,7 +421,7 @@ test('a list whose outline hides a field needs exactly one command for one item'
       description: 'lists',
       item: z.object({ id: z.string(), body: z.string() }),
       key: 'id',
-      outline: [],
+      fields: [],
       run: (_, { page }) => paged([], page),
     });
   const shows = (of: ReturnType<typeof hiding>) =>
@@ -462,7 +462,7 @@ function spec() {
     description: 'lists',
     item: z.object({ id: z.string() }),
     key: 'id' as const,
-    outline: [],
+    fields: [],
     run: () => ({ items: [] }),
   };
 }

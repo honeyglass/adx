@@ -177,7 +177,7 @@ test('a read whose name has no public address is not tried again: the lookup is 
     asked.push(host);
     return [{ address: '10.0.0.1', family: 4 }];
   });
-  const site = remote('site', { as: 'the web', public: true });
+  const site = remote('site', { label: 'the web', public: true });
   const page = read({
     description: 'reads a page',
     input: z.object({ address: z.string() }),

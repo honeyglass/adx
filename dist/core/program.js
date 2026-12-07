@@ -20,7 +20,7 @@
  * a handler a path. The two values a handler holds, a place and a linked directory, are frozen
  * objects without a member; what each stands for lies in a table of this file.
  *
- * @example const result = await around.programs.run({ args, put, take: 'cv.pdf', limit, env, ms, keep, play: { file } });
+ * @example const result = await around.programs.run({ args, inputs, output: 'cv.pdf', limit, env, ms, keep, play: { file } });
  */
 class Place {
 }

@@ -1,12 +1,12 @@
 import type { Code, Issue, Program } from '../core/index.ts';
 /** Every part a tool gives, read as given, so the start refuses one that is missing or wrong. */
 export type Given = {
-    [K in 'as' | 'paths' | 'timeout' | 'bytes' | 'codes']?: unknown;
+    [K in 'label' | 'paths' | 'timeout' | 'bytes' | 'codes']?: unknown;
 };
 /** `timeout` and `bytes` are 0 and the codes undefined for a part the start refuses. */
 export type Declared = {
     name: string;
-    as: string;
+    label: string;
     paths: readonly string[];
     timeout: number;
     bytes: number;
@@ -27,9 +27,9 @@ export declare const declaredOf: (program: object) => Declared | undefined;
  */
 export declare function setupIssuesOf(program: object): Issue[];
 /** @returns what `schema` lists of the program */
-export declare const shownOf: ({ name, as, paths, timeout, bytes }: Declared) => {
+export declare const shownOf: ({ name, label, paths, timeout, bytes }: Declared) => {
     program: string;
-    as: string;
+    label: string;
     paths: readonly string[];
     timeout: number;
     bytes: number;

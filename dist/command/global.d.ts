@@ -12,7 +12,7 @@
  */
 import { Makers } from './kinds.ts';
 import type { Kinds } from './kinds.ts';
-import type { Fresh, Source } from '../core/index.ts';
+import type { Existing, Source } from '../core/index.ts';
 import type { Always, Field, Free, Given, In, Obj, Shared } from './types.ts';
 export interface Global<G extends Obj> extends Kinds<G> {
     readonly input: G;
@@ -30,6 +30,6 @@ export declare function global<G extends Obj>(spec: {
      * with one lists it.
      */
     values?: {
-        [F in Field<G>]?: Source<In<G>> | Fresh<In<G>>;
+        [F in Field<G>]?: Source<In<G>> | Existing<In<G>>;
     };
 }): Global<G>;

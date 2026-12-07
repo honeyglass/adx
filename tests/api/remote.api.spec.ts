@@ -20,10 +20,10 @@ import {
   hint,
   Issue,
   issueAnswer,
-  needs,
   read,
   Refused,
   remote,
+  requires,
   root,
   status,
   tool,
@@ -231,7 +231,7 @@ test('a 2xx adx cannot read ends its fixed parts with the seconds, then what the
 });
 
 const odd = remote('odd', {
-  as: 'the odd server',
+  label: 'the odd server',
   url: envUrl('ODD_URL', 'https://odd.example.com'),
 });
 const counts = read({
@@ -520,7 +520,7 @@ test('a token goes over https or over http to the machine itself, and any other 
   assert.deepEqual(routes, []);
   // a remote without a token may use plain http anywhere
   const open = remote('open', {
-    as: 'the open server',
+    label: 'the open server',
     url: envUrl('OPEN_URL', 'https://open.example.com'),
   });
   const peek = read({ description: 'peeks', run: () => open.get(['x'], z.unknown()) });
@@ -564,7 +564,7 @@ test('a dry run sends nothing, and the real run sends through act and adds its r
   ]);
 });
 
-test('a send is never tried again, and its refusal says what was sent and names the look', async t => {
+test('a send is never tried again, and its refusal says what was sent and names the verify', async t => {
   const { env, seen } = await server(t, () => 'drop');
   const answer = await answerOf(['create', '--name', 'pen'], { env });
   assert.deepEqual(
@@ -576,7 +576,7 @@ test('a send is never tried again, and its refusal says what was sent and names 
   assert.equal(seen.length, 1);
 });
 
-test('a refusal in apply names the look only after a send, else the hint of its code', async t => {
+test('a refusal in apply names the verify only after a send, else the hint of its code', async t => {
   const { env, seen } = await server(t, () => ({ status: 200, body: item }));
   const unsent = await answerOf(['create', '--name', 'pen'], {
     env: { SHOP_URL: env.SHOP_URL, SHOP_HOSTS: env.SHOP_HOSTS },
@@ -673,7 +673,7 @@ test('schema names each remote and its variables, never their values', async () 
   assert.equal(stdout.includes('secret-token'), false);
 });
 
-test('a remote the tool does not list, a fallback that is no address or sends a token over http, a listed host that is no host, and apply without look are DECLARATION errors', async () => {
+test('a remote the tool does not list, a fallback that is no address or sends a token over http, a listed host that is no host, and apply without verify are DECLARATION errors', async () => {
   const unlisted = tool({
     name: 'shop',
     version: '1.0.0',
@@ -681,7 +681,7 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
     commands: { show },
   });
   const odd = remote('odd', {
-    as: 'the odd server',
+    label: 'the odd server',
     url: envUrl('ODD_URL', 'ftp://odd.example.com'),
   });
   const oddShow = read({ description: 'reads', run: () => odd.get(['x'], z.unknown()) });
@@ -693,7 +693,7 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
     commands: { show: oddShow },
   });
   const plain = remote('plain', {
-    as: 'the plain server',
+    label: 'the plain server',
     url: 'http://plain.example.com',
     auth: bearer('PLAIN_TOKEN'),
   });
@@ -706,7 +706,7 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
     commands: { show: plainShow },
   });
   const listing = remote('list', {
-    as: 'the list server',
+    label: 'the list server',
     url: envUrl('LIST_URL', 'https://list.example.com', ['https://staging.list.example.com']),
   });
   const listShow = read({ description: 'reads', run: () => listing.get(['x'], z.unknown()) });
@@ -718,20 +718,20 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
     commands: { show: listShow },
   });
   const blind = effect({ description: 'sends', plan: () => ({}), apply: () => ({}) });
-  const unlooked = tool({
+  const unverified = tool({
     name: 'shop',
     version: '1.0.0',
     description: 'sells',
     commands: { blind },
   });
   const env = { SHOP_TOKEN: 'tok' };
-  // the fallback and apply without look are checked at every start, the unlisted remote at its request
+  // the fallback and apply without verify are checked at every start, the unlisted remote at its request
   for (const [made, argv] of [
     [unlisted, ['show', '--id', 'a1']],
     [fallback, []],
     [exposed, []],
     [listed, []],
-    [unlooked, ['blind', '--dry-run']],
+    [unverified, ['blind', '--dry-run']],
   ] as const) {
     const { exitCode, stdout } = await run(made, argv, { env });
     const answer = answerIn(stdout, z.unknown());
@@ -748,7 +748,7 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
 
 test('under the test kit a request goes only to a mock, never to another address, local or not', async t => {
   const away = remote('away', {
-    as: 'the away server',
+    label: 'the away server',
     url: envUrl('AWAY_URL', 'https://away.example.com/api'),
   });
   const reads = read({ description: 'reads', run: () => away.get(['x'], z.unknown()) });
@@ -815,8 +815,8 @@ test('a program the kit runs sends only to the origins of the mocks the kit star
 });
 
 // The open web, read through mocks by the whole address, as no local server lies there.
-const board = remote('board', { as: 'the job board', public: true, redirects: 2, bytes: 20 });
-const ledger = remote('ledger', { as: 'the ledger', url: 'https://ledger.example.com' });
+const board = remote('board', { label: 'the job board', public: true, redirects: 2, bytes: 20 });
+const ledger = remote('ledger', { label: 'the ledger', url: 'https://ledger.example.com' });
 const FORMS = [
   ...['text', 'bytes', 'json', 'bare', 'number', 'five', 'nofield', 'lent'],
   ...['onserver', 'onpublic'],
@@ -951,7 +951,7 @@ test('a public remote reads only https on port 443 at a public address, at the s
   assert.deepEqual(named.result, { text: 'ok' });
 });
 
-test('a public remote refuses a response past its bytes, names the whole address and its as, and every refusal stands at the field', async () => {
+test('a public remote refuses a response past its bytes, names the whole address and its label, and every refusal stands at the field', async () => {
   const at = await postingOf(`${JOBS}/1`, { [`GET ${JOBS}/1`]: 'x'.repeat(20) });
   assert.deepEqual(at.result, { text: 'x'.repeat(20) });
   const over = await postingOf(`${JOBS}/1`, { [`GET ${JOBS}/1`]: 'x'.repeat(21) });
@@ -995,23 +995,23 @@ test('the timeout of a remote cuts each try, and its bytes the response', async 
   assert.match(messageOf(large), /^GET \/count of the stockroom responded with too much/);
 });
 
-test('a remote without as, a public remote with an address or a token, redirects without public, and a limit past adx or no whole number are DECLARATION errors', async () => {
+test('a remote without label, a public remote with an address or a token, redirects without public, and a limit past adx or no whole number are DECLARATION errors', async () => {
   // a command belongs to one tool, so each tool gets its own
   const reads = () => ({ show: read({ description: 'reads', run: () => ({}) }) });
   const declared: object[] = [
     { url: 'https://a.example.com' },
-    { as: 'a', public: true, url: 'https://a.example.com' },
-    { as: 'a', public: true, auth: bearer('A_TOKEN') },
-    { as: 'a', public: false, url: 'https://a.example.com' },
-    { as: '', public: true },
-    { as: '', url: 'https://a.example.com' },
-    { as: 'a', url: 'https://a.example.com', redirects: 1 },
-    { as: 'a', url: 'https://a.example.com', timeout: 30_001 },
-    { as: 'a', url: 'https://a.example.com', timeout: 1.5 },
-    { as: 'a', url: 'https://a.example.com', bytes: 0 },
-    { as: 'a', url: 'https://a.example.com', bytes: 16_777_217 },
-    { as: 'a', public: true, redirects: 6 },
-    { as: 'a', public: true, timeout: '20000' },
+    { label: 'a', public: true, url: 'https://a.example.com' },
+    { label: 'a', public: true, auth: bearer('A_TOKEN') },
+    { label: 'a', public: false, url: 'https://a.example.com' },
+    { label: '', public: true },
+    { label: '', url: 'https://a.example.com' },
+    { label: 'a', url: 'https://a.example.com', redirects: 1 },
+    { label: 'a', url: 'https://a.example.com', timeout: 30_001 },
+    { label: 'a', url: 'https://a.example.com', timeout: 1.5 },
+    { label: 'a', url: 'https://a.example.com', bytes: 0 },
+    { label: 'a', url: 'https://a.example.com', bytes: 16_777_217 },
+    { label: 'a', public: true, redirects: 6 },
+    { label: 'a', public: true, timeout: '20000' },
   ];
   for (const given of declared) {
     // @ts-expect-error each form is one the types refuse, given as a tool without types would
@@ -1028,7 +1028,7 @@ test('a remote without as, a public remote with an address or a token, redirects
     assert.deepEqual([exitCode, codesOf(answer)], [2, ['DECLARATION']], JSON.stringify(given));
   }
   const highest = remote('a', {
-    as: 'a',
+    label: 'a',
     public: true,
     timeout: 30_000,
     bytes: 16_777_216,
@@ -1220,7 +1220,7 @@ async function scripted(
   send: (request: Sent) => unknown,
   timeout = 30_000,
 ) {
-  const site = remote('site', { as: 'the web', public: true, timeout });
+  const site = remote('site', { label: 'the web', public: true, timeout });
   const page = read({
     description: 'reads a page',
     input: z.object({ address: z.string() }),
@@ -1309,7 +1309,7 @@ test('a name or a version that skipped the start checks is refused where user-ag
     ['Loose Tool', '1.0 beta', ['the tool name "Loose Tool"', 'the version "1.0 beta"']],
   ];
   for (const [name, version, starts] of cases) {
-    const ledger = remote('ledger', { as: 'the ledger', url: 'https://ledger.example.com' });
+    const ledger = remote('ledger', { label: 'the ledger', url: 'https://ledger.example.com' });
     const look = read({
       description: 'reads the ledger',
       run: async () => ({ value: await ledger.get(['x'], z.unknown()) }),

@@ -7,16 +7,18 @@ const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friend
 const FriendV1 = z.object({ name: id(), lang: z.string() });
 const FriendV2 = z.object({ name: id(), langs: z.array(z.string()) });
 
-const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
+const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, old => ({
   name: old.name,
   langs: [old.lang],
 }));
 
 const LIMIT = 65_536; // no friend file of ours is larger than 64 KiB
 const friendFile = (name: string) =>
-  home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
+  home.file(`friends/${name}.json`, { at: 'name', label: 'friend' });
 const friends = async () =>
-  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => ({ value: f.stem }));
+  (await home.list('friends', '.json', { at: home, label: 'friend' })).map(f => ({
+    value: f.stem,
+  }));
 
 const show = read({
   description: 'shows one friend',
@@ -57,8 +59,8 @@ export const hello = tool({
 // Three formats: name them from the newest down, each step answers the format after it.
 const FriendV3 = z.object({ name: id(), langs: z.array(z.string()), nick: z.string() });
 const Friend3 = stored('friend', 3, FriendV3)
-  .from(2, FriendV2, old => ({ ...old, nick: old.name }))
-  .from(1, FriendV1, old => ({ name: old.name, langs: [old.lang] }));
+  .migrate(2, FriendV2, old => ({ ...old, nick: old.name }))
+  .migrate(1, FriendV1, old => ({ name: old.name, langs: [old.lang] }));
 
 export { Friend3 };
 export { Friend, FriendV1, FriendV2 }; // for stored.types.ts

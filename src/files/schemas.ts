@@ -13,7 +13,7 @@
  * check stands where the file is. The handle names an absolute path inside its root relative to
  * the root, so one path is named one way.
  *
- * @example const NoteIn = z.object({ file: outFile(home, { as: 'note' }), text: multiline() });
+ * @example const NoteIn = z.object({ file: outFile(home, { label: 'note' }), text: multiline() });
  */
 import { z } from 'zod';
 import { ID, MULTILINE, shownAs } from '../core/index.ts';
@@ -44,12 +44,12 @@ const unnamed = new WeakSet<object>();
 const fields = new WeakMap<object, { roots: readonly Root[]; writes: boolean }>();
 
 /** A walked entry stands at the field of the directory, its message naming it by its path alone. */
-export function dir(roots: Roots, options: { as: string }): z.ZodType<Dir, string> {
-  const as = wordOf(options?.as);
+export function dir(roots: Roots, options: { label: string }): z.ZodType<Dir, string> {
+  const label = wordOf(options?.label);
   const all = listOf(roots);
   return path(
-    as,
-    rel => placed(all, rel, (root, given, named) => tree(root, given, { as, ...named })),
+    label,
+    rel => placed(all, rel, (root, given, named) => tree(root, given, { label, ...named })),
     {
       roots: all,
       writes: false,
@@ -57,19 +57,19 @@ export function dir(roots: Roots, options: { as: string }): z.ZodType<Dir, strin
   );
 }
 
-export function inFile(roots: Roots, options: { as: string }): z.ZodType<File, string> {
-  const as = wordOf(options?.as);
+export function inFile(roots: Roots, options: { label: string }): z.ZodType<File, string> {
+  const label = wordOf(options?.label);
   const all = listOf(roots);
   return path(
-    as,
-    rel => placed(all, rel, (root, given, named) => handle(root, given, 'in', { as, ...named })),
+    label,
+    rel => placed(all, rel, (root, given, named) => handle(root, given, 'in', { label, ...named })),
     { roots: all, writes: false },
   );
 }
 
-export function outFile(root: Root, options: { as: string }): z.ZodType<File, string> {
-  const as = wordOf(options?.as);
-  return path(as, rel => handle(root, rel, 'out', { as }), { roots: [root], writes: true });
+export function outFile(root: Root, options: { label: string }): z.ZodType<File, string> {
+  const label = wordOf(options?.label);
+  return path(label, rel => handle(root, rel, 'out', { label }), { roots: [root], writes: true });
 }
 
 const listOf = (roots: Roots): readonly [Root, ...Root[]] => (isList(roots) ? roots : [roots]);
@@ -114,12 +114,12 @@ export const writtenRoot = (schema: object) => {
 export const rootsOf = (schema: object) => fields.get(schema)?.roots ?? [];
 
 function path<T>(
-  as: string | undefined,
+  label: string | undefined,
   made: (rel: string) => T,
   field: { roots: readonly Root[]; writes: boolean },
 ) {
   const transform = z.transform(made);
-  if (as === undefined) unnamed.add(transform);
+  if (label === undefined) unnamed.add(transform);
   fields.set(transform, field);
   return z.string().pipe(transform);
 }

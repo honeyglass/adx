@@ -14,6 +14,6 @@ export const apps = list({
   global: false,
   item: App,
   key: 'key',
-  outline: ['name', 'team'],
+  fields: ['name', 'team'],
   run: async (_, { page }) => paged(await api.get(['apps'], z.array(App)), page),
 });

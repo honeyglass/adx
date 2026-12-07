@@ -11,7 +11,7 @@ const assets = root('assets', join(import.meta.dirname, 'seed'), {
 const icon = read({
   description: 'shows the icon the tool ships',
   run: async () => ({
-    bytes: (await assets.file('pin.png', { at: assets, as: 'icon' }).bytes(1000)).length,
+    bytes: (await assets.file('pin.png', { at: assets, label: 'icon' }).bytes(1000)).length,
   }),
 });
 

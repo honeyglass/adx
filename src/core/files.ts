@@ -22,7 +22,7 @@ import type { LinkedDir } from './program.ts';
 export interface Stored<T, Oldest = T> {
   readonly name: string;
   readonly version: number;
-  from<S extends z.ZodType>(
+  migrate<S extends z.ZodType>(
     version: number,
     schema: S,
     up: (old: z.output<S>) => Oldest,
@@ -53,11 +53,11 @@ export interface Dir {
  */
 export interface Root<out ReadOnly extends boolean = boolean> {
   readonly name: string;
-  file(path: string, options: { at: string | Root; as: string }): File;
+  file(path: string, options: { at: string | Root; label: string }): File;
   list(
     dir: string,
     suffix: string,
-    options: { at: string | Root; as: string },
+    options: { at: string | Root; label: string },
   ): Promise<(File & { stem: string })[]>;
   /** A directory of the root, for a run of a program to link in; nothing is looked up until then. */
   dir(path: string): LinkedDir<ReadOnly>;

@@ -23,7 +23,7 @@
  * Left when the process itself is killed hard: the directory, and the program, which leads its own
  * group and runs to its own end.
  *
- * @example const result = await programs.run({ args, put, take: 'cv.pdf', limit, env, ms, keep, play: { file } });
+ * @example const result = await programs.run({ args, inputs, output: 'cv.pdf', limit, env, ms, keep, play: { file } });
  */
 import {
   accessSync,
@@ -141,19 +141,21 @@ async function ranIn(directory: string, call: RunCall): Promise<RunResult> {
     env[name] = value;
   }
   // Before anything is written or started: every place of the call is one inside the directory,
-  // and no place of `put` lies below another, whatever the order they come in.
-  const places = call.put.map(entry => entry.rel);
-  const outside = [call.take, ...places].find(rel => placeIn(directory, rel, false) === undefined);
+  // and no place of `inputs` lies below another, whatever the order they come in.
+  const places = call.inputs.map(entry => entry.rel);
+  const outside = [call.output, ...places].find(
+    rel => placeIn(directory, rel, false) === undefined,
+  );
   if (outside !== undefined) return { outside };
   const shared = nested(places);
   if (shared !== undefined) return shared;
-  for (const entry of call.put) {
+  for (const entry of call.inputs) {
     const refused = laid(directory, entry, 'wx');
     if (refused !== undefined) return refused;
   }
   const played = await playedIn(directory, { args, env }, call);
   if ('exit' in played === false) return played;
-  const taken = takenFrom(directory, call.take, call.limit);
+  const taken = takenFrom(directory, call.output, call.limit);
   if (taken instanceof Uint8Array === false && typeof taken !== 'string') return taken;
   return { ...played, out: named(played.out, directory), err: named(played.err, directory), taken };
 }
@@ -183,17 +185,18 @@ async function playedIn(
   }
   const quiet = { signal: null, late: false, out: '', err: '', ms: 0 };
   if ('leaves' in play) {
-    // The files a mock leaves pass the checks of `put`, with it: a mock may write a file of
-    // `put` anew, as a program does, and nothing below one, nor at or below a directory of `put`.
+    // The files a mock leaves pass the checks of `inputs`, with it: a mock may write a file of
+    // `inputs` anew, as a program does, and nothing below one, nor at or below a directory of
+    // `inputs`.
     const left = play.leaves.map(entry => entry.rel);
     const outside = left.find(rel => placeIn(directory, rel, false) === undefined);
     if (outside !== undefined) return { outside, mock: true };
-    const directories = call.put
+    const directories = call.inputs
       .filter(entry => 'bytes' in entry === false)
       .map(entry => entry.rel);
     const taken = left.find(rel => directories.includes(rel));
     if (taken !== undefined) return { below: taken, above: taken, mock: true };
-    const shared = nested([...new Set([...call.put.map(entry => entry.rel), ...left])]);
+    const shared = nested([...new Set([...call.inputs.map(entry => entry.rel), ...left])]);
     if (shared !== undefined) return { ...shared, mock: true };
     for (const entry of play.leaves) {
       const refused = laid(directory, entry, 'w');

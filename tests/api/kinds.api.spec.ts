@@ -31,7 +31,7 @@ const languages = list({
   description: 'lists the languages',
   item: Language,
   key: 'code',
-  outline: ['name'],
+  fields: ['name'],
   pageSize: 2,
   run: (_, { page }) => ({ items: [{ code: 'de', name: 'German' }], total: page.size }),
 });
@@ -40,7 +40,7 @@ const sized = list({
   description: 'answers the size of its page',
   item: Language,
   key: 'code',
-  outline: ['name'],
+  fields: ['name'],
   run: (_, { page }) => ({ items: [], total: page.size }),
 });
 

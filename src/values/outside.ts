@@ -11,8 +11,8 @@
  * a refused value is not asked again, since that value's issue already names the mistake.
  *
  * Only a field the caller gave is checked: a default is the tool's own choice. A value of a
- * field that holds a list is checked one by one, and an issue stands at its index. A fresh
- * source and a key of a list refuse nothing here.
+ * field that holds a list is checked one by one, and an issue stands at its index. The source
+ * existing() and a key of a list refuse nothing here.
  *
  * @example const issues = await outside(command, { given, checked: input });
  */
@@ -49,7 +49,7 @@ export async function judged(command: Sourced, known: Known) {
     progress = false;
     for (const field of [...open]) {
       const answer = await asked(field, command.sourceOf(field), accepted);
-      const names = answer.kind === 'needs' ? answer.fields : [];
+      const names = answer.kind === 'requires' ? answer.fields : [];
       if (names.some(name => open.has(name))) continue;
       open.delete(field);
       progress = true;

@@ -10,7 +10,7 @@
  * global input that hands them out.
  * Values: the sources a command names for its fields.
  * After, Hint: the steps after a command, and the command that helps with a code, at the tool.
- * PossibleValue, Source, Needs, Fresh, ListRef: where the values of a field come from.
+ * PossibleValue, Source, Requirement, Existing, ListRef: where the values of a field come from.
  * File, Dir, Root, RootSource: a file, a directory and a root, as a handler reads them.
  * Stored: a kind of data the tool keeps, with the number of its format.
  * FileWriter, Written, Changes: the writes of a plan, what each answers, and what a replace
@@ -31,19 +31,19 @@ export type {
   Code,
   CommandStep,
   Dir,
+  Existing,
   File,
   FileWriter,
-  Fresh,
   Kind,
   Listing,
   ListRef,
   Mock,
-  Needs,
   Page,
   PossibleValue,
   Program,
   Remote,
   Request,
+  Requirement,
   Root,
   RootSource,
   Source,

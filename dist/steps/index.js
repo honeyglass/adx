@@ -1,7 +1,7 @@
 /**
  * The steps of adx: what a success names next, and the command that helps with a refusal.
  *
- * tell, schema, hint, Hint: a step for the person, a step to `schema`, and a hint of the tool.
+ * step, schema, hint, Hint: a step for the person, a step to `schema`, and a hint of the tool.
  * everySchema: the step to `schema` alone.
  * hintFor, codeOf, stepOfHint: the step of the tool's hint for a code, and the code and the step
  * of a hint.
@@ -15,4 +15,4 @@ export { stepAnswer } from "./answer.js";
 export { codeOf, hint, hintFor, stepOfHint } from "./hint.js";
 export { lineOf, optionWords } from "./line.js";
 export { everySchema, schema, schemaNameOf } from "./schema.js";
-export { tell } from "./tell.js";
+export { step } from "./tell.js";

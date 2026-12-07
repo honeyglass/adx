@@ -15,7 +15,7 @@ export const tickets = list({
   }),
   item: Ticket,
   key: 'id',
-  outline: ['title', 'state'],
+  fields: ['title', 'state'],
   run: ({ project, state }, { page }) => {
     const query = { state, cursor: page.cursor, limit: page.size };
     return api.get(['projects', project, 'tickets'], TicketPage, { query });

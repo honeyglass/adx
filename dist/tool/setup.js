@@ -6,7 +6,7 @@
  * hint whose step names a command the tool does not list or a name `schema` does not know, for
  * a command or a group named `schema`, per name of `schemas` that is no word or has the word of a
  * command, per list whose pages or one-item command do not fit, per effect with `apply` and no
- * `look`, per id() field without a source, per place where an example fails the input of its
+ * `verify`, per id() field without a source, per place where an example fails the input of its
  * command, per remote whose own address or token cannot work, per program whose declaration lacks a
  * part or has one without its form, per stored kind whose format numbers do not run from the newest
  * down or whose format has a field `version`, for a skill whose name has not the form of one, per
@@ -14,8 +14,8 @@
  * tool, a root, a stored kind or a variable without its form, or a root named like an option of
  * adx, per root without a `description`, per place of an input or of `schemas` whose kind of schema
  * the walks for unknown keys and line breaks cannot look into, per path field of an input without
- * its `as`, and per root whose `readOnly` is no boolean and per file to write into a root that only
- * reads.
+ * its `label`, and per root whose `readOnly` is no boolean and per file to write into a root
+ * that only reads.
  *
  * The function of a hint gets nothing, so its step is checked here, before any call. Every other
  * step is made in a function that a call runs, such as `next`, so the answer checks it when it
@@ -52,7 +52,7 @@ export function setupIssues(shell, network) {
         ...schemaIssues(shell),
         ...schemaNameIssues(shell),
         ...listIssues(shell),
-        ...lookIssues(shell),
+        ...verifyIssues(shell),
         ...idIssues(shell),
         ...shell.remotes.flatMap(remote => setupIssuesOf(remote, network)),
         ...shell.programs.flatMap(programIssuesOf),
@@ -103,7 +103,7 @@ function readOnlyIssues(shell) {
 function unnamedPathIssues(shell) {
     return [...runnersIn(shell.commands)].flatMap(runner => schemasIn(runner.input)
         .filter(({ schema }) => isUnnamed(schema))
-        .map(({ below }) => declaration.issue(`${shell.name} ${runner.name} has a path field at ${below.join('.') || 'its top'} without as`)));
+        .map(({ below }) => declaration.issue(`${shell.name} ${runner.name} has a path field at ${below.join('.') || 'its top'} without label`)));
 }
 // The input of each command and each schema is walked for unknown keys and line breaks, so a kind
 // the walk cannot look into is refused here, before any value reaches it.
@@ -184,7 +184,8 @@ function idIssues(shell) {
         .filter(({ field }) => isId(runner.input.shape[field]) && runner.sourceOf(field) === undefined)
         .map(({ field }) => declaration.issue(`${shell.name} ${runner.name} has the id field ${field}, and no source in values lists its values`)));
 }
-// A step from tell, or of any other value, names no command, and the issues of the code need one.
+// A step from step(), or of any other value, names no command, and the issues of the code
+// need one.
 function hintStepIssues(shell, made) {
     const step = stepOfHint(made);
     if (step === undefined)
@@ -207,11 +208,11 @@ function hintStepIssues(shell, made) {
         declaration.issue(`${about} names ${shell.name} schema ${name}, and schema knows no ${name}`),
     ];
 }
-// After a failed send only the look can show what the call left.
-function lookIssues(shell) {
+// After a failed send only the verify can show what the call left.
+function verifyIssues(shell) {
     return [...runnersIn(shell.commands)]
-        .filter(runner => runner.spec.apply !== undefined && runner.spec.look === undefined)
-        .map(runner => declaration.issue(`${shell.name} ${runner.name} has apply and no look, the call that shows what it left`));
+        .filter(runner => runner.spec.apply !== undefined && runner.spec.verify === undefined)
+        .map(runner => declaration.issue(`${shell.name} ${runner.name} has apply and no verify, the call that shows what it left`));
 }
 // A page of no whole number of items never ends. An outline that hides a field needs the one
 // command that shows an item in full, and two such commands leave the step after a page to the

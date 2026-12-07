@@ -13,7 +13,7 @@
  * check stands where the file is. The handle names an absolute path inside its root relative to
  * the root, so one path is named one way.
  *
- * @example const NoteIn = z.object({ file: outFile(home, { as: 'note' }), text: multiline() });
+ * @example const NoteIn = z.object({ file: outFile(home, { label: 'note' }), text: multiline() });
  */
 import { z } from 'zod';
 import type { Dir, File, Root } from '../core/index.ts';
@@ -25,13 +25,13 @@ import type { Dir, File, Root } from '../core/index.ts';
 export type Roots = Root<boolean> | readonly [Root<boolean>, ...Root<boolean>[]];
 /** A walked entry stands at the field of the directory, its message naming it by its path alone. */
 export declare function dir(roots: Roots, options: {
-    as: string;
+    label: string;
 }): z.ZodType<Dir, string>;
 export declare function inFile(roots: Roots, options: {
-    as: string;
+    label: string;
 }): z.ZodType<File, string>;
 export declare function outFile(root: Root, options: {
-    as: string;
+    label: string;
 }): z.ZodType<File, string>;
 /** @returns whether the schema is the transform of a path field made without its word */
 export declare const isUnnamed: (schema: object) => boolean;

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { bearer, envUrl, global, id, remote } from '@honeyglass/adx';
 
 export const api = remote('tracker', {
-  as: 'the tracker',
+  label: 'the tracker',
   url: envUrl('TRACKER_URL', 'https://tracker.example.com/api'),
   auth: bearer('TRACKER_TOKEN'),
 });

@@ -100,7 +100,7 @@ const keys = list({
   description: 'lists the projects',
   item: z.object({ key: z.string() }),
   key: 'key',
-  outline: ['key'],
+  fields: ['key'],
   run: () => ({ items: [] }),
 });
 global({

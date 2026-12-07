@@ -8,6 +8,6 @@ export const envs = list({
   description: 'lists the environments of an app',
   item: Env,
   key: 'name',
-  outline: ['url', 'release', 'previous', 'frozen'],
+  fields: ['url', 'release', 'previous', 'frozen'],
   run: async ({ app }, { page }) => paged(await api.get(['apps', app, 'envs'], z.array(Env)), page),
 });

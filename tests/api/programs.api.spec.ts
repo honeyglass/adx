@@ -37,8 +37,8 @@ const text = (bytes: string) => new TextEncoder().encode(bytes);
 
 const call = (args: Call['args'], more: Partial<Call> = {}): Call => ({
   args,
-  put: [],
-  take: 'out.txt',
+  inputs: [],
+  output: 'out.txt',
   limit: 1_000,
   env: {},
   ms: 10_000,
@@ -65,7 +65,7 @@ async function until(holds: () => boolean) {
 
 test('a run writes its files, starts the program in a fresh directory and reads one file back', async () => {
   const ran = await programs.run(
-    call([['copy'], ['in.txt'], ['out.txt']], { put: [{ rel: 'in.txt', bytes: text('a CV') }] }),
+    call([['copy'], ['in.txt'], ['out.txt']], { inputs: [{ rel: 'in.txt', bytes: text('a CV') }] }),
   );
   assert.ok('exit' in ran);
   assert.deepEqual([ran.exit, ran.signal, ran.late], [0, null, false]);
@@ -123,10 +123,12 @@ test('a place that is no place inside the directory of the run is refused, and n
     assert.deepEqual(ran, { outside: inside }, inside);
   }
   for (const rel of ['', '../x', '/etc/passwd', 'a/../../x']) {
-    const taken = await programs.run(call([['say'], ['x'], ['y'], ['0']], { take: rel }));
+    const taken = await programs.run(call([['say'], ['x'], ['y'], ['0']], { output: rel }));
     assert.deepEqual(taken, { outside: rel }, rel);
-    const put = await programs.run(call([['hang'], [mark]], { put: [{ rel, bytes: text('x') }] }));
-    assert.deepEqual(put, { outside: rel }, rel);
+    const answered = await programs.run(
+      call([['hang'], [mark]], { inputs: [{ rel, bytes: text('x') }] }),
+    );
+    assert.deepEqual(answered, { outside: rel }, rel);
   }
   assert.equal(existsSync(mark), false);
 });
@@ -135,33 +137,35 @@ test('nothing is written or read through a directory the call linked in or a lin
   const linked = scratch(t);
   const fonts = { rel: 'fonts', link: linked };
   const own = { rel: 'fonts/own.txt', bytes: text('x') };
-  const put = await programs.run(call([['say'], ['x'], ['y'], ['0']], { put: [fonts, own] }));
-  assert.deepEqual(put, { below: 'fonts/own.txt', above: 'fonts' });
-  const mocked = await programs.run(call([], { put: [fonts], play: { leaves: [own] } }));
+  const answered = await programs.run(
+    call([['say'], ['x'], ['y'], ['0']], { inputs: [fonts, own] }),
+  );
+  assert.deepEqual(answered, { below: 'fonts/own.txt', above: 'fonts' });
+  const mocked = await programs.run(call([], { inputs: [fonts], play: { leaves: [own] } }));
   assert.deepEqual(mocked, { below: 'fonts/own.txt', above: 'fonts', mock: true });
   // nor at the directory itself, which a mock's file would be written through
   const at = await programs.run(
-    call([], { put: [fonts], play: { leaves: [{ rel: 'fonts', bytes: text('x') }] } }),
+    call([], { inputs: [fonts], play: { leaves: [{ rel: 'fonts', bytes: text('x') }] } }),
   );
   assert.deepEqual(at, { below: 'fonts', above: 'fonts', mock: true });
   assert.deepEqual(readdirSync(linked), []);
-  // an empty directory of put, as a directory beside a mocked program is laid, is a directory too
+  // an empty directory of inputs, as a directory beside a mocked program is laid, is a directory too
   const empty = await programs.run(
     call([], {
-      put: [{ rel: 'own', empty: true }],
+      inputs: [{ rel: 'own', empty: true }],
       play: { leaves: [{ rel: 'own', bytes: text('x') }] },
     }),
   );
   assert.deepEqual(empty, { below: 'own', above: 'own', mock: true });
   // the program leaves `out` as a link to /etc and `linked.txt` as a link to /etc/hosts
-  for (const take of ['out/hosts', 'linked.txt']) {
-    const ran = await programs.run(call([['links']], { take }));
+  for (const output of ['out/hosts', 'linked.txt']) {
+    const ran = await programs.run(call([['links']], { output }));
     assert.ok('exit' in ran);
-    assert.equal(ran.taken, 'none', take);
+    assert.equal(ran.taken, 'none', output);
   }
 });
 
-test('no place of put or of a mock lies below another, whatever the order', async () => {
+test('no place of inputs or of a mock lies below another, whatever the order', async () => {
   const [file, below] = [
     { rel: 'a', bytes: text('x') },
     { rel: 'a/b', bytes: text('x') },
@@ -170,12 +174,12 @@ test('no place of put or of a mock lies below another, whatever the order', asyn
     [file, below],
     [below, file],
   ]) {
-    const put = await programs.run(call([['say'], ['x'], ['y'], ['0']], { put: places }));
-    assert.deepEqual(put, { below: 'a/b', above: 'a' });
+    const answered = await programs.run(call([['say'], ['x'], ['y'], ['0']], { inputs: places }));
+    assert.deepEqual(answered, { below: 'a/b', above: 'a' });
     const left = await programs.run(call([], { play: { leaves: places } }));
     assert.deepEqual(left, { below: 'a/b', above: 'a', mock: true });
     const both = await programs.run(
-      call([], { put: places.slice(0, 1), play: { leaves: places.slice(1) } }),
+      call([], { inputs: places.slice(0, 1), play: { leaves: places.slice(1) } }),
     );
     assert.deepEqual(both, { below: 'a/b', above: 'a', mock: true });
   }
@@ -185,17 +189,17 @@ test('no place of put or of a mock lies below another, whatever the order', asyn
     { rel: 'in.txt', bytes: text('CV') },
     { rel: 'input/in.txt', bytes: text('x') },
   ];
-  const copied = await programs.run(call([['copy'], ['in.txt'], ['out.txt']], { put: beside }));
+  const copied = await programs.run(call([['copy'], ['in.txt'], ['out.txt']], { inputs: beside }));
   assert.ok('exit' in copied && copied.taken instanceof Uint8Array);
   assert.equal(new TextDecoder().decode(copied.taken), 'CV');
   // a place that is none is said as that, before it is weighed against the others
   const none = await programs.run(
-    call([['say'], ['x'], ['y'], ['0']], { put: [file, { rel: 'a/../b', bytes: text('x') }] }),
+    call([['say'], ['x'], ['y'], ['0']], { inputs: [file, { rel: 'a/../b', bytes: text('x') }] }),
   );
   assert.deepEqual(none, { outside: 'a/../b' });
-  // a mock writes a file of put anew, as a program does
+  // a mock writes a file of inputs anew, as a program does
   const anew = await programs.run(
-    call([], { put: [file], take: 'a', play: { leaves: [{ rel: 'a', bytes: text('new') }] } }),
+    call([], { inputs: [file], output: 'a', play: { leaves: [{ rel: 'a', bytes: text('new') }] } }),
   );
   assert.ok('exit' in anew && anew.taken instanceof Uint8Array);
   assert.equal(new TextDecoder().decode(anew.taken), 'new');
@@ -208,16 +212,16 @@ test('no place of put or of a mock lies below another, whatever the order', asyn
 
 test('a directory is linked in, not copied', async t => {
   const fonts = scratch(t);
-  const put = [{ rel: 'fonts', link: fonts }];
-  const ran = await programs.run(call([['copy'], ['/etc/hosts'], ['fonts/seen.txt']], { put }));
+  const inputs = [{ rel: 'fonts', link: fonts }];
+  const ran = await programs.run(call([['copy'], ['/etc/hosts'], ['fonts/seen.txt']], { inputs }));
   assert.ok('exit' in ran);
   assert.deepEqual(readdirSync(fonts), ['seen.txt']);
 });
 
 test('a file past the limit is not read, and a missing one is none', async () => {
-  const put = [{ rel: 'in.txt', bytes: text('12345') }];
-  const large = await programs.run(call([['copy'], ['in.txt'], ['out.txt']], { put, limit: 4 }));
-  const exact = await programs.run(call([['copy'], ['in.txt'], ['out.txt']], { put, limit: 5 }));
+  const inputs = [{ rel: 'in.txt', bytes: text('12345') }];
+  const large = await programs.run(call([['copy'], ['in.txt'], ['out.txt']], { inputs, limit: 4 }));
+  const exact = await programs.run(call([['copy'], ['in.txt'], ['out.txt']], { inputs, limit: 5 }));
   const none = await programs.run(call([['say'], ['plain'], ['wrong'], ['7']]));
   assert.ok('exit' in large && 'exit' in exact && 'exit' in none);
   assert.equal(large.taken, 'large');
@@ -241,8 +245,8 @@ test('the removal of the directory of a run changes no directory a link in it le
   chmodSync(below, 0o500);
   chmodSync(fonts, 0o500);
   // the program locks its own directory, so adx gives the owner its rights on that tree again
-  const put = [{ rel: 'fonts', link: fonts }];
-  const ran = await programs.run(call([['lock'], ['500'], ['.']], { put }));
+  const inputs = [{ rel: 'fonts', link: fonts }];
+  const ran = await programs.run(call([['lock'], ['500'], ['.']], { inputs }));
   const modes = [fonts, below].map(path => statSync(path).mode & 0o777);
   // the scratch directory can go again, whatever the checks below say
   chmodSync(fonts, 0o700);
@@ -270,24 +274,28 @@ test('a run leaves nothing in the temp directory, whichever way it ends', async 
   t.after(() => {
     process.env.TMPDIR = TMPDIR ?? TEMP;
   });
-  const put = [{ rel: 'in.txt', bytes: text('x') }];
+  const inputs = [{ rel: 'in.txt', bytes: text('x') }];
   const outside = { rel: '../x', bytes: text('x') };
   // each way, its call, and whether the run answers the file the program left
   const ways: [string, Call, boolean][] = [
-    ['a file read back', call([['copy'], ['in.txt'], ['out.txt']], { put }), true],
-    ['an exit code', call([['say'], ['x'], ['y'], ['3']], { put }), false],
-    ['a place outside', call([['copy']], { put: [...put, outside] }), false],
-    ['a program that does not start', call([], { put, play: { file: '/no/such/program' } }), false],
-    ['a mock that leaves a file outside', call([], { put, play: { leaves: [outside] } }), false],
+    ['a file read back', call([['copy'], ['in.txt'], ['out.txt']], { inputs }), true],
+    ['an exit code', call([['say'], ['x'], ['y'], ['3']], { inputs }), false],
+    ['a place outside', call([['copy']], { inputs: [...inputs, outside] }), false],
+    [
+      'a program that does not start',
+      call([], { inputs, play: { file: '/no/such/program' } }),
+      false,
+    ],
+    ['a mock that leaves a file outside', call([], { inputs, play: { leaves: [outside] } }), false],
     // a program decides the modes inside its directory, and adx removes the directory all the same
-    ['a directory its owner cannot write', call([['lock'], ['500'], ['.']], { put }), true],
-    ['a directory below with that mode', call([['lock'], ['500'], ['deep']], { put }), true],
-    ['a directory below nobody enters', call([['lock'], ['000'], ['deep/er']], { put }), true],
+    ['a directory its owner cannot write', call([['lock'], ['500'], ['.']], { inputs }), true],
+    ['a directory below with that mode', call([['lock'], ['500'], ['deep']], { inputs }), true],
+    ['a directory below nobody enters', call([['lock'], ['000'], ['deep/er']], { inputs }), true],
     // an entry adx cannot walk ends alone, and the directories beside it get their rights
-    ['locked directories beside a branch deeper than any path', call([['deep']], { put }), true],
+    ['locked directories beside a branch deeper than any path', call([['deep']], { inputs }), true],
     [
       'locked directories beside names past any path, in one directory',
-      call([['beside']], { put }),
+      call([['beside']], { inputs }),
       true,
     ],
   ];
@@ -365,10 +373,10 @@ test('of what a program writes, adx keeps the end', async () => {
 });
 
 test('a mock plays the program: files left, an exit code with its text, a run stopped late', async () => {
-  const put = [{ rel: 'cv.docx', bytes: text('docx') }];
+  const inputs = [{ rel: 'cv.docx', bytes: text('docx') }];
   const leaves = [{ rel: 'out.txt', bytes: text('a PDF') }];
-  const left = await programs.run(call([], { put, play: { leaves } }));
-  const lacking = await programs.run(call([], { put, play: { leaves: [] } }));
+  const left = await programs.run(call([], { inputs, play: { leaves } }));
+  const lacking = await programs.run(call([], { inputs, play: { leaves: [] } }));
   const failed = await programs.run(call([], { play: { exit: 3, said: 'no filter' } }));
   const late = await programs.run(call([], { ms: 120_000, play: { late: true } }));
   assert.ok('exit' in left && 'exit' in lacking && 'exit' in failed && 'exit' in late);

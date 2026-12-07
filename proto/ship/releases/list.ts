@@ -16,7 +16,7 @@ export const releases = list({
   }),
   item: Release,
   key: 'id',
-  outline: ['state', 'author'],
+  fields: ['state', 'author'],
   run: ({ app, state }, { page }) => {
     const query = { state, cursor: page.cursor, limit: page.size };
     return api.get(['apps', app, 'releases'], Page, { query });

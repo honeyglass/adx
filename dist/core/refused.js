@@ -6,7 +6,7 @@
  * refuse of every handler and source.
  * NOTHING_CHANGED, UNKNOWN_STATE: a call refused before it changed anything, and one whose
  * changes nobody knows.
- * withLook, lookOf: the step that shows what `apply` left, kept beside a refusal out of it.
+ * withVerify, verifyOf: the step that shows what `apply` left, kept beside a refusal out of it.
  * aboutText, aboutFile: a refusal of a stored text, and the same refusal said of its file.
  *
  * @example return refusalAnswer(refusedWith([schema.at('name')], NOTHING_CHANGED));
@@ -49,17 +49,17 @@ export function refusedWith(issues, state, cause) {
  * @returns the refusal, which a handler or a source returns
  */
 export const refuse = (...issues) => refusedWith(issues, NOTHING_CHANGED);
-const looks = new WeakMap();
+const verifies = new WeakMap();
 /**
- * The tool names the look only when a request of the call may have taken effect, which only it
+ * The tool names the verify only when a request of the call may have taken effect, which only it
  * knows, so the runner keeps the step beside the refusal and changes none of its issues.
  *
  * @param error - a refusal out of `apply`
- * @param step - the look of the command, for the input of the call
+ * @param step - the verify of the command, for the input of the call
  */
-export const withLook = (error, step) => void looks.set(error, step);
-/** @returns the look kept beside a refusal, or undefined */
-export const lookOf = (error) => typeof error === 'object' && error !== null ? looks.get(error) : undefined;
+export const withVerify = (error, step) => void verifies.set(error, step);
+/** @returns the verify kept beside a refusal, or undefined */
+export const verifyOf = (error) => typeof error === 'object' && error !== null ? verifies.get(error) : undefined;
 const files = new WeakMap();
 /**
  * A stored kind reads a text and knows no file, so the reader of the file says it again of the

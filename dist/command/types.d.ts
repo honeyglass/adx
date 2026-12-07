@@ -16,7 +16,7 @@
  * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
 import type { z } from 'zod';
-import type { Act, Declared, Empty, FileWriter, Fresh, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Source, Step, Use } from '../core/index.ts';
+import type { Act, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Source, Step, Use } from '../core/index.ts';
 import type { Entry } from './command.ts';
 export type { Empty, Given, In, InvokeOptions, Obj, UseGiven } from '../core/index.ts';
 export type Maybe<T> = T | Promise<T>;
@@ -45,7 +45,7 @@ export type Free<S extends Obj, Taken extends string> = [
     readonly 'adx gives the command an option of this name': Extract<keyof z.output<S>, Taken>;
 };
 export type Values<S extends Obj, G extends Obj = Empty, K extends Field<S> = Field<S>> = {
-    [F in K]?: Source<In<S> & In<G>> | Fresh<In<S> & In<G>> | ListRef;
+    [F in K]?: Source<In<S> & In<G>> | Existing<In<S> & In<G>> | ListRef;
 };
 /** The sources of `values` as adx reads them, whatever input their command types. */
 type SourceTable = {
@@ -82,7 +82,7 @@ export interface ReadSpec<I extends Obj, G extends Obj, O, U = {}, S extends z.Z
 export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L extends Field<I> = never> extends Common<I, G, U, Listing<In<T>>, Always | 'page' | 'fields', L> {
     item: T;
     key: Field<T>;
-    outline: Field<T>[];
+    fields: Field<T>[];
     pageSize?: number;
     run: (input: All<I, G, U>, ctx: {
         page: Page;
@@ -113,7 +113,7 @@ export interface EffectSpec<I extends Obj, G extends Obj, O, A extends object | 
         refuse: Refuse<Fields<I, G, U>>;
     }) => Out<A, I, G, U>;
     /** The call that shows whether a send took effect. adx refuses to start when `apply` stands without it. */
-    look?: (input: All<I, G, U>) => Step;
+    verify?: (input: All<I, G, U>) => Step;
     text?: (result: Either<O, A>) => string;
 }
 /** The refuse of any handler, as a method, so the refuse of each typed spec fits it. */
@@ -134,7 +134,7 @@ export interface Spec {
     readonly output?: z.ZodType;
     readonly item?: Obj;
     readonly key?: string;
-    readonly outline?: readonly string[];
+    readonly fields?: readonly string[];
     readonly pageSize?: number;
     readonly replace?: false | 'always';
     check?(input: unknown): readonly Issue[];
@@ -148,7 +148,7 @@ export interface Spec {
         act: Act;
         planned: unknown;
     }): unknown;
-    look?(input: unknown): Step;
+    verify?(input: unknown): Step;
     text?(result: unknown): string;
     next?(result: unknown, input: unknown): readonly Step[];
 }

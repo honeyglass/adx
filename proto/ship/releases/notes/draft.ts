@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { fresh, id, multiline } from '@honeyglass/adx';
+import { existing, id, multiline } from '@honeyglass/adx';
 import { effect } from '../../core/app.ts';
 import { create } from '../create.ts';
 import { draftFile, draftNames } from './drafts.ts';
@@ -11,7 +11,7 @@ export const draft = effect({
     text: multiline().describe('the notes, Markdown'),
   }),
   example: { name: 'winter-sale', text: '- gift cards at checkout' },
-  values: { name: fresh(({ app }) => (app === undefined ? [] : draftNames(app))) },
+  values: { name: existing(({ app }) => (app === undefined ? [] : draftNames(app))) },
   plan: ({ app, name, text }, { files }) => files.write(draftFile(app, name, 'name'), `${text}\n`),
   next: (_, { name }) => [create.step({ notes: name })],
 });

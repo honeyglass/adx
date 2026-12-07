@@ -26,7 +26,7 @@ export const Answer = z.object({
       z.object({
         description: z.string(),
         command: z.string().optional(),
-        needs: z.array(z.string()).optional(),
+        requires: z.array(z.string()).optional(),
       }),
     )
     .optional(),

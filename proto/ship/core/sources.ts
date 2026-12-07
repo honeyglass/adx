@@ -1,6 +1,6 @@
 // The lists two features need: the apps, and the environments of one app.
 import { z } from 'zod';
-import { needs } from '@honeyglass/adx';
+import { requires } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
 import { api } from './server.ts';
 
@@ -13,7 +13,7 @@ export const appValues = async () => {
 };
 
 export const envValues: Source<{ app: string }> = async ({ app }) => {
-  if (app === undefined) return needs('app');
+  if (app === undefined) return requires('app');
   const all = await api.get(['apps', app, 'envs'], Named);
   return all.map(e => ({ value: e.name, description: e.description }));
 };

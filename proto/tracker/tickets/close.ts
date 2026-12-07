@@ -25,5 +25,5 @@ export const close = effect({
     if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
     throw sent.error;
   },
-  look: ({ id }) => show.step({ id }),
+  verify: ({ id }) => show.step({ id }),
 });

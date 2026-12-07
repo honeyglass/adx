@@ -20,8 +20,8 @@ import type {
   Act,
   Declared,
   Empty,
+  Existing,
   FileWriter,
-  Fresh,
   Given,
   In,
   Issue,
@@ -66,7 +66,7 @@ export type Free<S extends Obj, Taken extends string> = [
   : { readonly 'adx gives the command an option of this name': Extract<keyof z.output<S>, Taken> };
 
 export type Values<S extends Obj, G extends Obj = Empty, K extends Field<S> = Field<S>> = {
-  [F in K]?: Source<In<S> & In<G>> | Fresh<In<S> & In<G>> | ListRef;
+  [F in K]?: Source<In<S> & In<G>> | Existing<In<S> & In<G>> | ListRef;
 };
 /** The sources of `values` as adx reads them, whatever input their command types. */
 type SourceTable = { readonly [field: string]: Declared | undefined };
@@ -115,7 +115,7 @@ export interface ListSpec<
 > extends Common<I, G, U, Listing<In<T>>, Always | 'page' | 'fields', L> {
   item: T;
   key: Field<T>;
-  outline: Field<T>[];
+  fields: Field<T>[];
   pageSize?: number;
   run: (
     input: All<I, G, U>,
@@ -152,7 +152,7 @@ export interface EffectSpec<
     ctx: { act: Act; planned: O; refuse: Refuse<Fields<I, G, U>> },
   ) => Out<A, I, G, U>;
   /** The call that shows whether a send took effect. adx refuses to start when `apply` stands without it. */
-  look?: (input: All<I, G, U>) => Step;
+  verify?: (input: All<I, G, U>) => Step;
   text?: (result: Either<O, A>) => string;
 }
 
@@ -173,14 +173,14 @@ export interface Spec {
   readonly output?: z.ZodType;
   readonly item?: Obj;
   readonly key?: string;
-  readonly outline?: readonly string[];
+  readonly fields?: readonly string[];
   readonly pageSize?: number;
   readonly replace?: false | 'always';
   check?(input: unknown): readonly Issue[];
   run?(input: unknown, ctx: LooseRefuse & { page?: Page }): unknown;
   plan?(input: unknown, ctx: LooseRefuse & { files?: FileWriter }): unknown;
   apply?(input: unknown, ctx: LooseRefuse & { act: Act; planned: unknown }): unknown;
-  look?(input: unknown): Step;
+  verify?(input: unknown): Step;
   text?(result: unknown): string;
   next?(result: unknown, input: unknown): readonly Step[];
 }

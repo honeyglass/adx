@@ -18,7 +18,7 @@ export interface Hint {
 }
 /**
  * @param code - a code the tool declared with code()
- * @param step - the step to the command that helps; a step from tell has no command
+ * @param step - the step to the command that helps; a step from step() has no command
  * @returns the hint, which the tool takes in `hints`
  */
 export declare function hint(code: Code, step: () => CommandStep<any>): Hint;

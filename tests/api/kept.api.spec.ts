@@ -29,6 +29,6 @@ test('a stored schema must keep the fingerprint of its number; a description is 
   assert.deepEqual(storedFindings(at, [stored('friend', 1, V2)]), [
     'friend: the schema changed, but its version is still 1.\nRaise it to 2 and add .from(1, ...) for the old files.',
   ]);
-  const raised = stored('friend', 2, V2).from(1, V1, old => ({ ...old, lang: 'en' }));
+  const raised = stored('friend', 2, V2).migrate(1, V1, old => ({ ...old, lang: 'en' }));
   assert.deepEqual(storedFindings(at, [raised]), []);
 });

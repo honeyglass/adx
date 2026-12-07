@@ -192,7 +192,7 @@ a group of commands. `next` is the list from `cli/next.ts` and `hints` the list 
 - Shared schemas. `core/env.schema.ts` holds `Env`.
 - Shared sources. `core/sources.ts` holds `appValues` and `envValues`, which ask the server for
   the possible values of `--app` and `env`. `appValues` offers each app by its key, with its name
-  as the description. `envValues` answers `needs('app')` while the app is unknown.
+  as the description. `envValues` answers `requires('app')` while the app is unknown.
 - Shared issue codes. `core/issues.ts` holds `frozen`, `ENV_FROZEN` of kind `ask`, raised by
   `env var set` and `release promote`.
 - Limits. `core/files.limits.ts` holds `FILE_LIMITS.noteBytes`, 256 KiB, read by
@@ -258,9 +258,9 @@ export const set = effect({
     const request = api.put(["apps", app, "envs", env, "vars", key], { value });
     return { variable: await act.send("the changed variable", request, Var) };
   },
-  look: ({ env, key }) => show.step({ env, key }),
+  verify: ({ env, key }) => show.step({ env, key }),
   next: (_, { env }) => [
-    tell(`restart ${env} in the web console, so it reads the new value`),
+    step(`restart ${env} in the web console, so it reads the new value`),
   ],
 });
 ```
@@ -282,9 +282,9 @@ What each part is for:
   compile. Its answer, `{ env, key, secret, changedBefore }`, is the answer of the dry run.
 - `apply` runs only on a real run. It sends the `PUT` through `act.send` and returns what the real
   run adds; adx answers `{ ...planned, ...applied }`.
-- `look` names the call that shows whether the send took effect, here `env var show` for the same
-  environment and key. adx refuses to start when an effect has `apply` but no `look`.
-- `next` names the steps after a success. `tell(...)` is a step for the person, with no command.
+- `verify` names the call that shows whether the send took effect, here `env var show` for the
+  same environment and key. adx refuses to start when an effect has `apply` but no `verify`.
+- `next` names the steps after a success. `step(...)` is a step for the person, with no command.
 
 ## From list to detail to effect
 
@@ -303,18 +303,19 @@ For releases, the chain runs like this, with the handles from the examples:
 release list                      key: id, such as r214
 release show --release r214       detailOf(releases)
 release promote --release r214 --env staging
-                                  keyOf(releases); look: release show; next: rollback --env staging
-rollback --env staging            look: release list --state live
+                                  keyOf(releases); verify: release show; next: rollback --env staging
+rollback --env staging            verify: release list --state live
 ```
 
-`release create --commit 4f2a91c` looks with `release list` and names two next steps for the new
-release: `release show` and `release promote`, both with `release: release.id` from the answer.
+`release create --commit 4f2a91c` verifies with `release list` and names two next steps for the
+new release: `release show` and `release promote`, both with `release: release.id` from the
+answer.
 `release notes draft --name winter-sale` names `release create --notes winter-sale` as next, and
 `create` offers the existing drafts through `drafts`.
 
 For variables, `env var list --env staging` has the key `key`, `env var show` takes
-`detailOf(vars)`, and `env var set` takes `keyOf(vars)` and looks with
-`env var show --env staging --key PAYMENT_URL`. For host names, `env domain add` looks with
+`detailOf(vars)`, and `env var set` takes `keyOf(vars)` and verifies with
+`env var show --env staging --key PAYMENT_URL`. For host names, `env domain add` verifies with
 `env domain list --env staging`; there is no detail command.
 
 `start` in `cli/ship.ts` is the answer to `ship` called alone: `[apps.step(), releases.step()]`,
@@ -411,8 +412,8 @@ ship has no test that checks the rule, as adx's own `tests/api/layout.api.spec.t
 
 ## Open points
 
-- A `look` across features has no place. `after` moves a `next` to `cli/next.ts`, and `hint`
-  moves the command of an issue to `cli/hints.ts`. The `look` of an effect stands in
+- A `verify` across features has no place. `after` moves a `next` to `cli/next.ts`, and `hint`
+  moves the command of an issue to `cli/hints.ts`. The `verify` of an effect stands in
   the handler, so it names a command of its own feature only.
 - `replace: false` stands on every sending effect: `env var set`, `env domain add`,
   `release create`, `release promote` and `rollback`. Only `release notes draft`, which writes a

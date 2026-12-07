@@ -9,7 +9,7 @@ export interface Answer<O> {
     next?: {
         description: string;
         command?: string;
-        needs?: string[];
+        requires?: string[];
     }[];
     issues?: {
         code: string;

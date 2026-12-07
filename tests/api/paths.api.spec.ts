@@ -51,14 +51,14 @@ const module = root('module', marker('go.mod'), { description: 'holds the module
 
 const show = read({
   description: 'shows a note the caller names',
-  input: z.object({ file: inFile(home, { as: 'note' }) }),
+  input: z.object({ file: inFile(home, { label: 'note' }) }),
   example: { file: 'a.txt' },
   run: async ({ file }) => ({ file: file.path, text: await file.text(LIMIT) }),
 });
 
 const save = effect({
   description: 'writes a note where the caller names',
-  input: z.object({ file: outFile(home, { as: 'note' }) }),
+  input: z.object({ file: outFile(home, { label: 'note' }) }),
   example: { file: 'a.txt' },
   plan: ({ file }, { files: writes }) => writes.write(file, 'x'),
 });
@@ -66,7 +66,7 @@ const save = effect({
 // A file the caller chose to read, then changed or written over by the plan.
 const append = effect({
   description: 'adds a mark to a note the caller names',
-  input: z.object({ file: inFile(home, { as: 'note' }) }),
+  input: z.object({ file: inFile(home, { label: 'note' }) }),
   example: { file: 'a.txt' },
   replace: false,
   plan: ({ file }, { files: writes }) => writes.update(file, LIMIT, old => `${old}!`),
@@ -74,7 +74,7 @@ const append = effect({
 
 const back = effect({
   description: 'writes a note the caller names over',
-  input: z.object({ file: inFile(home, { as: 'note' }) }),
+  input: z.object({ file: inFile(home, { label: 'note' }) }),
   example: { file: 'a.txt' },
   replace: 'always',
   plan: ({ file }, { files: writes }) => writes.write(file, 'over'),
@@ -82,7 +82,7 @@ const back = effect({
 
 const count = read({
   description: 'counts the files of a directory the caller names',
-  input: z.object({ directory: dir(home, { as: 'directory' }) }),
+  input: z.object({ directory: dir(home, { label: 'directory' }) }),
   example: { directory: '.' },
   run: async ({ directory }) => {
     let n = 0;
@@ -93,7 +93,7 @@ const count = read({
 
 const texts = read({
   description: 'reads every file of a directory the caller names',
-  input: z.object({ directory: dir(home, { as: 'directory' }) }),
+  input: z.object({ directory: dir(home, { label: 'directory' }) }),
   example: { directory: '.' },
   run: async ({ directory }) => {
     const all: string[] = [];
@@ -107,13 +107,16 @@ const stored = read({
   input: z.object({ path: z.string() }),
   example: { path: 'a.txt' },
   run: async ({ path }) => ({
-    text: await home.file(path, { at: 'path', as: 'note' }).text(LIMIT),
+    text: await home.file(path, { at: 'path', label: 'note' }).text(LIMIT),
   }),
 });
 
 const take = effect({
   description: 'copies a file the person names into the notes',
-  input: z.object({ from: inFile(files, { as: 'file' }), file: outFile(home, { as: 'note' }) }),
+  input: z.object({
+    from: inFile(files, { label: 'file' }),
+    file: outFile(home, { label: 'note' }),
+  }),
   example: { from: 'a.txt', file: 'a.txt' },
   plan: async ({ from, file }, { files: writes }) => writes.write(file, await from.text(LIMIT)),
 });
@@ -122,21 +125,21 @@ const take = effect({
 const into = effect({
   description: 'writes into the root that only reads',
   plan: (_, { files: writes }) =>
-    writes.write(files.file('new/a.txt', { at: files, as: 'file' }), 'x'),
+    writes.write(files.file('new/a.txt', { at: files, label: 'file' }), 'x'),
 });
 
 const changed = effect({
   description: 'changes a file of the root that only reads',
   replace: false,
   plan: (_, { files: writes }) =>
-    writes.update(files.file('a.txt', { at: files, as: 'file' }), LIMIT, old => `${old}!`),
+    writes.update(files.file('a.txt', { at: files, label: 'file' }), LIMIT, old => `${old}!`),
 });
 
 const listed = effect({
   description: 'writes over a listed file of the root that only reads',
   replace: 'always',
   plan: async (_, { files: writes }) => {
-    const [first] = await files.list('.', '.txt', { at: files, as: 'file' });
+    const [first] = await files.list('.', '.txt', { at: files, label: 'file' });
     return first === undefined ? { none: true } : writes.write(first, 'x');
   },
 });
@@ -146,8 +149,10 @@ const listed = effect({
 const peek = read({
   description: 'answers what the refusals of two reads hold',
   run: async () => {
-    const file = await $try(() => home.file('locked/b.txt', { at: home, as: 'note' }).text(LIMIT));
-    const [entry] = await home.list('sub', '.txt', { at: home, as: 'note' });
+    const file = await $try(() =>
+      home.file('locked/b.txt', { at: home, label: 'note' }).text(LIMIT),
+    );
+    const [entry] = await home.list('sub', '.txt', { at: home, label: 'note' });
     const listed = await $try(async () => entry?.text(LIMIT));
     return { file: heldText(file.error), listed: heldText(listed.error) };
   },
@@ -157,7 +162,9 @@ const peek = read({
 const broke = read({
   description: 'breaks on a refusal of a read',
   run: async () => {
-    const file = await $try(() => home.file('locked/b.txt', { at: home, as: 'note' }).text(LIMIT));
+    const file = await $try(() =>
+      home.file('locked/b.txt', { at: home, label: 'note' }).text(LIMIT),
+    );
     throw new Error('the tool broke on the note', { cause: file.error });
   },
 });
@@ -186,7 +193,7 @@ function heldText(error: unknown) {
 const modPeek = read({
   description: 'answers what the refusal of the look-up of the module holds',
   run: () => {
-    const looked = trySync$(() => module.file('go.sum', { at: module, as: 'sum' }).exists);
+    const looked = trySync$(() => module.file('go.sum', { at: module, label: 'sum' }).exists);
     return { held: heldText(looked.error) };
   },
 });
@@ -194,7 +201,7 @@ const modPeek = read({
 const modBroke = read({
   description: 'breaks on a refusal of the look-up of the module',
   run: () => {
-    const looked = trySync$(() => module.file('go.sum', { at: module, as: 'sum' }).exists);
+    const looked = trySync$(() => module.file('go.sum', { at: module, label: 'sum' }).exists);
     throw new Error('the tool broke on the module', { cause: looked.error });
   },
 });
@@ -206,7 +213,7 @@ const free = read({
 
 const mod = read({
   description: 'says whether the module has a go.sum',
-  run: () => ({ exists: module.file('go.sum', { at: module, as: 'sum' }).exists }),
+  run: () => ({ exists: module.file('go.sum', { at: module, label: 'sum' }).exists }),
 });
 
 const paths = tool({
@@ -262,21 +269,21 @@ function freeze(t: TestContext, path: string) {
 const here = root('here', workingDir, { description: 'holds the files from here', readOnly: true });
 const look = read({
   description: 'shows where a file the caller names lies',
-  input: z.object({ from: inFile([here, files], { as: 'file' }) }),
+  input: z.object({ from: inFile([here, files], { label: 'file' }) }),
   example: { from: 'a.txt' },
   run: async ({ from }) => ({ path: from.path, text: await from.text(LIMIT) }),
 });
 const glance = read({
   description: 'shows where a directory the caller names lies',
-  input: z.object({ directory: dir([here, files], { as: 'directory' }) }),
+  input: z.object({ directory: dir([here, files], { label: 'directory' }) }),
   example: { directory: '.' },
   run: async ({ directory }) => ({ path: directory.path }),
 });
 const keep = effect({
   description: 'copies a file the caller names into the notes',
   input: z.object({
-    from: inFile([here, files], { as: 'file' }),
-    file: outFile(home, { as: 'note' }),
+    from: inFile([here, files], { label: 'file' }),
+    file: outFile(home, { label: 'note' }),
   }),
   example: { from: 'a.txt', file: 'b.txt' },
   plan: async ({ from, file }, { files: writes }) => writes.write(file, await from.text(LIMIT)),
@@ -489,7 +496,7 @@ test('a file to write into a root that only reads, and a readOnly of no boolean,
   });
   const put = effect({
     description: 'writes into the shut root',
-    input: z.object({ out: outFile(shut, { as: 'file' }).describe('where it goes') }),
+    input: z.object({ out: outFile(shut, { label: 'file' }).describe('where it goes') }),
     example: { out: 'a.txt' },
     plan: ({ out }, { files: writes }) => writes.write(out, 'x'),
   });
@@ -753,12 +760,12 @@ test('a root at a fixed path reads its real directory, takes no option and no se
   const tpl = read({
     description: 'shows the template',
     run: async () => ({
-      text: await assets.file('note.md', { at: assets, as: 'template' }).text(LIMIT),
+      text: await assets.file('note.md', { at: assets, label: 'template' }).text(LIMIT),
     }),
   });
   const pick = read({
     description: 'shows a template the caller names',
-    input: z.object({ file: inFile(assets, { as: 'template' }) }),
+    input: z.object({ file: inFile(assets, { label: 'template' }) }),
     example: { file: 'note.md' },
     run: async ({ file }) => ({ file: file.path, text: await file.text(LIMIT) }),
   });
@@ -821,14 +828,14 @@ test('a fixed path that is not absolute, or that may be written, is DECLARATION,
   const gone = root('gone', join(top, 'gone'), { description: 'x', readOnly: true });
   const use = read({
     description: 'reads a file of a root that is not there',
-    run: async () => ({ text: await gone.file('a.txt', { at: gone, as: 'file' }).text(LIMIT) }),
+    run: async () => ({ text: await gone.file('a.txt', { at: gone, label: 'file' }).text(LIMIT) }),
   });
   // and so is one where a file stands
   await writeFile(join(top, 'flat'), 'x');
   const flat = root('flat', join(top, 'flat'), { description: 'x', readOnly: true });
   const lay = read({
     description: 'reads a file of a root that is a file',
-    run: async () => ({ text: await flat.file('a.txt', { at: flat, as: 'file' }).text(LIMIT) }),
+    run: async () => ({ text: await flat.file('a.txt', { at: flat, label: 'file' }).text(LIMIT) }),
   });
   const kit = tool({
     name: 'kit',
@@ -923,7 +930,7 @@ test('a field of several roots takes only roots of the tool, at startup', async 
   });
   const both = read({
     description: 'reads a file of two roots',
-    input: z.object({ from: inFile([near, stray], { as: 'file' }) }),
+    input: z.object({ from: inFile([near, stray], { label: 'file' }) }),
     example: { from: 'a.txt' },
     run: () => ({}),
   });
@@ -981,7 +988,7 @@ test('a `..` out of the first root of a field steps from the real place of its d
   const reader = (roots: Parameters<typeof inFile>[0]) =>
     read({
       description: 'reads a file the caller names',
-      input: z.object({ from: inFile(roots, { as: 'file' }) }),
+      input: z.object({ from: inFile(roots, { label: 'file' }) }),
       example: { from: 'a.txt' },
       run: async ({ from }) => ({ path: from.path, text: await from.text(LIMIT) }),
     });
@@ -998,13 +1005,13 @@ test('a `..` out of the first root of a field steps from the real place of its d
       notesAlone: reader([notes2, box]),
       markDir: read({
         description: 'names a directory the caller names',
-        input: z.object({ directory: dir([mark, all], { as: 'directory' }) }),
+        input: z.object({ directory: dir([mark, all], { label: 'directory' }) }),
         example: { directory: '.' },
         run: async ({ directory }) => ({ path: directory.path }),
       }),
       rewrite: effect({
         description: 'rewrites a note the caller names',
-        input: z.object({ from: inFile([near, box], { as: 'note' }) }),
+        input: z.object({ from: inFile([near, box], { label: 'note' }) }),
         example: { from: 'a.txt' },
         plan: ({ from }, { files: writes }) => writes.write(from, 'NEW'),
       }),
@@ -1080,7 +1087,9 @@ test('a NUL in a location is DECLARATION at startup, and in a moved directory a 
   );
   const use = read({
     description: 'reads a file of the moved root',
-    run: async () => ({ text: await moved.file('a.txt', { at: moved, as: 'file' }).text(LIMIT) }),
+    run: async () => ({
+      text: await moved.file('a.txt', { at: moved, label: 'file' }).text(LIMIT),
+    }),
   });
   const kit = tool({
     name: 'kit',
@@ -1163,7 +1172,7 @@ test('a refusal of a file or directory the tool ships is a bug of its install, a
   const shipped = (of: Root, path: string) =>
     read({
       description: `reads ${path} the tool ships`,
-      run: async () => ({ text: await of.file(path, { at: of, as: 'icon' }).text(LIMIT) }),
+      run: async () => ({ text: await of.file(path, { at: of, label: 'icon' }).text(LIMIT) }),
     });
   const kit = tool({
     name: 'kit',
@@ -1180,12 +1189,12 @@ test('a refusal of a file or directory the tool ships is a bug of its install, a
       listed: read({
         description: 'lists a directory the tool ships',
         run: async () => ({
-          n: (await assets.list('icons', '.png', { at: assets, as: 'icon' })).length,
+          n: (await assets.list('icons', '.png', { at: assets, label: 'icon' })).length,
         }),
       }),
       pick: read({
         description: 'reads a template the caller names',
-        input: z.object({ file: inFile(assets, { as: 'template' }) }),
+        input: z.object({ file: inFile(assets, { label: 'template' }) }),
         example: { file: 'note.md' },
         run: async ({ file }) => ({ text: await file.text(LIMIT) }),
       }),

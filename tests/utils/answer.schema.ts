@@ -9,7 +9,7 @@ import { z } from 'zod';
 export const Step = z.object({
   description: z.string(),
   command: z.string().optional(),
-  needs: z.array(z.string()).optional(),
+  requires: z.array(z.string()).optional(),
 });
 
 export const Issue = z.object({

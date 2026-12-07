@@ -22,7 +22,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { declaration, issueAnswer, largeness, NOTHING_CHANGED, movable, notInList, oneLine, pathOf, placeOf, Refused, refuse, refusedWith, UNKNOWN_STATE, unknownOption, withCommand, withLook, } from "../core/index.js";
+import { declaration, issueAnswer, largeness, NOTHING_CHANGED, movable, notInList, oneLine, pathOf, placeOf, Refused, refuse, refusedWith, UNKNOWN_STATE, unknownOption, withCommand, withVerify, } from "../core/index.js";
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { itemsOf, namesOf, picked, pickedItems } from "./fields.js";
@@ -435,7 +435,7 @@ export class Runner {
      * place for apply's fields, so both runs refuse it before apply can send anything. The files the
      * plan staged are written after it, before apply, and never on a dry run; --replace is known
      * only to a plan that stages a write, since it changes nothing on any other (rule 15). A refusal
-     * out of apply keeps `look` beside it, the call that shows what apply left, which the tool names
+     * out of apply keeps `verify` beside it, the call that shows what apply left, which the tool names
      * when a request may have taken effect.
      */
     async #effect(input, run, writer) {
@@ -462,16 +462,16 @@ export class Runner {
             : planned;
         return { answer: { ok: true, applied: true, result }, ...this.#text(), ran: { result, input } };
     }
-    // Only a refusal gets the look; any other error, a bug, flies on as it came.
+    // Only a refusal gets the verify; any other error, a bug, flies on as it came.
     async #applied(input, planned) {
         const act = this.places[0]?.act ?? UNPLACED;
         const ctx = { act, planned, refuse };
         const { data, error } = await $try(async () => thrownIfRefused(await this.spec.apply?.(input, ctx)));
         if (error === null)
             return data;
-        const look = error instanceof RefusalError ? this.spec.look?.(input) : undefined;
-        if (look !== undefined)
-            withLook(error, look);
+        const verify = error instanceof RefusalError ? this.spec.verify?.(input) : undefined;
+        if (verify !== undefined)
+            withVerify(error, verify);
         throw error;
     }
     #optionsOf(fields) {
@@ -510,10 +510,10 @@ export class Runner {
         const shape = this.item() ?? this.output();
         return shape === undefined ? [] : answerFieldsOf(shape);
     }
-    // The key stands first, once, then the further fields of the outline.
+    // The key stands first, once, then the further fields the list names in `fields`.
     #outline() {
-        const { key, outline = [] } = this.spec;
-        return key === undefined ? [...outline] : [key, ...outline.filter(field => field !== key)];
+        const { key, fields = [] } = this.spec;
+        return key === undefined ? [...fields] : [key, ...fields.filter(field => field !== key)];
     }
     // A list answers its outline, or the fields --fields names; the author's text reads the whole
     // items, so a cut page prints in adx's own form. Each item keeps to its line, so a line break

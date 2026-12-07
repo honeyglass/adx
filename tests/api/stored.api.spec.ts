@@ -15,17 +15,17 @@ const FriendV1 = z.object({ name: z.string(), lang: z.string() });
 const FriendV2 = z.object({ name: z.string(), langs: z.array(z.string()) });
 const FriendV3 = z.object({ name: z.string(), langs: z.array(z.string()), nick: z.string() });
 
-const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
+const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, old => ({
   name: old.name,
   langs: [old.lang],
 }));
 
 const Friend3 = stored('friend', 3, FriendV3)
-  .from(2, FriendV2, old => ({ ...old, nick: old.name }))
-  .from(1, FriendV1, old => ({ name: old.name, langs: [old.lang] }));
+  .migrate(2, FriendV2, old => ({ ...old, nick: old.name }))
+  .migrate(1, FriendV1, old => ({ name: old.name, langs: [old.lang] }));
 
 // Format 2 was a beta that no release kept, so no step names it.
-const Note = stored('note', 3, z.object({ text: z.string() })).from(
+const Note = stored('note', 3, z.object({ text: z.string() })).migrate(
   1,
   z.object({ line: z.string() }),
   old => ({ text: old.line }),
@@ -95,7 +95,7 @@ test('a text adx cannot read as a format of its kind is STORED_INVALID, for the 
 });
 
 test('a step up that answers no item of the current format is a bug of the tool, DECLARATION', () => {
-  const Named = stored('friend', 2, z.object({ name: z.string().min(1) })).from(
+  const Named = stored('friend', 2, z.object({ name: z.string().min(1) })).migrate(
     1,
     z.object({ nick: z.string() }),
     () => ({ name: '' }),
@@ -124,12 +124,12 @@ const answerOf = async (kind: Stored<unknown, never>) => {
 test('a listed kind whose numbers do not run from the newest down, or whose schema has a version, is a DECLARATION error', async () => {
   const kinds = [
     stored('friend', 2, FriendV2.extend({ version: z.string() })),
-    stored('friend', 2, FriendV2).from(1, FriendV1.extend({ version: z.number() }), old => ({
+    stored('friend', 2, FriendV2).migrate(1, FriendV1.extend({ version: z.number() }), old => ({
       name: old.name,
       langs: [old.lang],
     })),
-    stored('friend', 2, FriendV2).from(2, FriendV1, old => ({ name: old.name, langs: [] })),
-    stored('friend', 2, FriendV2).from(3, FriendV1, old => ({ name: old.name, langs: [] })),
+    stored('friend', 2, FriendV2).migrate(2, FriendV1, old => ({ name: old.name, langs: [] })),
+    stored('friend', 2, FriendV2).migrate(3, FriendV1, old => ({ name: old.name, langs: [] })),
     stored('friend', 0, FriendV2),
     stored('friend', 2.5, FriendV2),
   ];
@@ -139,9 +139,9 @@ test('a listed kind whose numbers do not run from the newest down, or whose sche
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the files of the test' });
 const LIMIT = 4096;
-const ada = home.file('friends/ada.json', { at: home, as: 'friend' });
+const ada = home.file('friends/ada.json', { at: home, label: 'friend' });
 
-const Broken = stored('friend', 2, FriendV2).from(1, FriendV1, () => {
+const Broken = stored('friend', 2, FriendV2).migrate(1, FriendV1, () => {
   throw new TypeError('the step up has a bug');
 });
 
@@ -162,7 +162,7 @@ const broken = read({
 // A walked entry has no word of its own, so a refusal names it as a file of its kind.
 const each = read({
   description: 'shows every friend of a directory',
-  input: z.object({ directory: dir(home, { as: 'directory' }) }),
+  input: z.object({ directory: dir(home, { label: 'directory' }) }),
   example: { directory: 'friends' },
   run: async ({ directory }) => {
     const friends: unknown[] = [];

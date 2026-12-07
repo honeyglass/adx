@@ -22,7 +22,7 @@ export interface Exit {
 
 /**
  * The files a program leaves, each as bytes by its place in the directory of the run. A key that is
- * a literal and names no place there does not compile, as a key of `put`.
+ * a literal and names no place there does not compile, as a key of `inputs`.
  */
 export type Leaves = Readonly<Record<string, Uint8Array>>;
 

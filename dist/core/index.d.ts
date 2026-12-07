@@ -24,7 +24,7 @@
  * unknownCommand, unknownOption, invalidInput, declaration, ...: codes adx raises itself, and
  * ADX_CODES, all of them.
  * Refused, refusedWith, NOTHING_CHANGED, UNKNOWN_STATE: the refusal of adx, and what it left.
- * withLook, lookOf: the look of `apply`, kept beside a refusal out of it.
+ * withVerify, verifyOf: the verify of `apply`, kept beside a refusal out of it.
  * aboutText, aboutFile: a refusal of a stored text, and the same refusal said of its file.
  * failed, refusedOf, answerOfError, answerOfRefused, saidAnew: any error as a refusal of adx, as an
  * answer.
@@ -85,13 +85,13 @@ export { nameIssue } from './names.ts';
 export { BARE, wordsOf } from './words.ts';
 export { quoted, shows } from './quote.ts';
 export { saidPart, secondsPart } from './said.ts';
-export { aboutFile, aboutText, lookOf, NOTHING_CHANGED, Refused, refuse, refusedWith, UNKNOWN_STATE, withLook, } from './refused.ts';
+export { aboutFile, aboutText, NOTHING_CHANGED, Refused, refuse, refusedWith, UNKNOWN_STATE, verifyOf, withVerify, } from './refused.ts';
 export type { Failure } from './shape.ts';
 export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, schemasIn, unknownKeysIn, unknownKindsIn, } from './shape.ts';
 export { builtFor, realRun } from './command.ts';
 export type { AnyList, Command, Empty, Given, In, InvokeOptions, ListCommand, Obj, Use, UseGiven, } from './command.ts';
-export type { Declared, Fresh, Known, Listed, ListRef, Needs, PossibleValue, Source, Sourced, Sources, } from './source.ts';
-export { freshBrand, needsBrand, refBrand } from './source.ts';
+export type { Declared, Existing, Known, Listed, ListRef, PossibleValue, Requirement, Source, Sourced, Sources, } from './source.ts';
+export { existingBrand, refBrand, requirementBrand } from './source.ts';
 export type { Act, Address, Auth, Incoming, Mock, Network, NotPublic, Outgoing, ProgramMock, Remote, RemoteMock, Request, Unreached, } from './remote.ts';
 export { KIT_TOKEN, kitMark, noMockLead } from './remote.ts';
 export { KIT_ORIGIN, kitOrigins, MOCK_ORIGINS, MOCKS_ONLY, noProgramLead, PROGRAM_ROUTE, } from './kit.ts';

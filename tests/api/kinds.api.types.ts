@@ -26,7 +26,7 @@ project.list({
   description: 'x',
   item: Item,
   key: 'code',
-  outline: ['name'],
+  fields: ['name'],
   run: ({ project }) => ({ items: [{ code: project, name: project }] }),
 });
 project.effect({ description: 'x', plan: ({ project }) => ({ project }) });
@@ -84,7 +84,7 @@ list({
   input: z.object({ page: z.number() }),
   item: Item,
   key: 'code',
-  outline: ['name'],
+  fields: ['name'],
   run: () => ({ items: [] }),
 });
 read({
@@ -123,13 +123,13 @@ read({
   run: ({ fields }) => ({ fields }),
 });
 
-// A list's key and outline name fields of its item.
+// A list's key and fields name fields of its item.
 list({
   description: 'x',
   item: Item,
   // @ts-expect-error key is no field of the item
   key: 'kode',
-  outline: ['name'],
+  fields: ['name'],
   run: () => ({ items: [] }),
 });
 

@@ -25,11 +25,11 @@ import {
   inFile,
   outFile,
   keyOf,
-  tell,
+  step,
   code,
   envDir,
   envUrl,
-  fresh,
+  existing,
   id,
   list,
   paged,
@@ -42,14 +42,14 @@ import {
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the files of the test' });
 
 export const api = remote('hello', {
-  as: 'the hello server',
+  label: 'the hello server',
   url: envUrl('HELLO_URL', 'https://hello.example.com'),
 });
 
 export const routes = { 'GET /user': { login: 'ada' } };
 
 const names = async () =>
-  (await home.list('friends', '.json', { at: home, as: 'friend' })).map(file => file.stem);
+  (await home.list('friends', '.json', { at: home, label: 'friend' })).map(file => file.stem);
 
 const greet = read({
   description: 'greets one person',
@@ -65,9 +65,9 @@ const add = effect({
   description: 'remembers a friend',
   input: z.object({ name: id().describe('a short name'), lang: z.string() }),
   example: { name: 'bob', lang: 'de' },
-  values: { name: fresh(names) },
+  values: { name: existing(names) },
   plan: ({ name, lang }, { files }) =>
-    files.write(home.file(`friends/${name}.json`, { at: 'name', as: 'friend' }), lang),
+    files.write(home.file(`friends/${name}.json`, { at: 'name', label: 'friend' }), lang),
   // a quote in the value, so the kit reads the step back through the shell's quoting
   next: (_, { name }) => [greet.step({ name: `${name} O'Hara` })],
 });
@@ -76,7 +76,7 @@ const friends = list({
   description: 'lists the friends',
   item: z.object({ name: z.string() }),
   key: 'name',
-  outline: ['name'],
+  fields: ['name'],
   run: async (_, { page }) =>
     paged(
       (await names()).map(name => ({ name })),
@@ -209,7 +209,7 @@ const languages = list({
   description: 'lists the languages',
   item: z.object({ code: z.string() }),
   key: 'code',
-  outline: ['code'],
+  fields: ['code'],
   run: (_, { page }) => paged([{ code: 'en' }], page),
 });
 const unknownLanguage = code('UNKNOWN_LANGUAGE', 'fix', 'Use a language the list answers');
@@ -229,7 +229,7 @@ export const commandless = tool({
       run: ({ lang }, { refuse }) =>
         lang === 'en'
           ? { greeting: 'Hello' }
-          : refuse(unknownLanguage.at('lang').command(tell('ask a person for the language'))),
+          : refuse(unknownLanguage.at('lang').command(step('ask a person for the language'))),
     }),
   },
 });
@@ -313,7 +313,10 @@ export const quoting = exactly([
 // adx refuses as a DECLARATION error where it writes the step.
 export const unquoted = exactly(['hello exact --value a|b']);
 
-export const fixed = remote('fixed', { as: 'the fixed server', url: 'https://fixed.example.com' });
+export const fixed = remote('fixed', {
+  label: 'the fixed server',
+  url: 'https://fixed.example.com',
+});
 
 // The guide's take: one field reads a path from the working directory and one under the home
 // directory; the seed of `here` lands in the working directory the kit makes.
@@ -332,8 +335,8 @@ export const taking = tool({
     take: effect({
       description: 'stores a file the person names as a note',
       input: z.object({
-        from: inFile([here, named], { as: 'file' }),
-        file: outFile(notes, { as: 'note' }),
+        from: inFile([here, named], { label: 'file' }),
+        file: outFile(notes, { label: 'note' }),
       }),
       example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
       plan: async ({ from, file }, { files }) => files.write(file, await from.text(1000)),
@@ -354,7 +357,7 @@ export const shipped = tool({
   commands: {
     show: read({
       description: 'shows a friend the person names',
-      input: z.object({ file: inFile(fixedShelf, { as: 'friend' }) }),
+      input: z.object({ file: inFile(fixedShelf, { label: 'friend' }) }),
       example: { file: 'friends/ada.json' },
       run: async ({ file }) => ({ text: await file.text(1000) }),
     }),

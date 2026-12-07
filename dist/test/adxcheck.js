@@ -50,7 +50,7 @@ const STARTED = {
 const FIRST_STEP = {
     description: 'reports on a tool, its command line after --, such as -- node bin/tool.ts',
     command: 'adxcheck report',
-    needs: ['command'],
+    requires: ['command'],
 };
 /**
  * @param args - the arguments after the program

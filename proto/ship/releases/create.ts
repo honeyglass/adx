@@ -27,7 +27,7 @@ export const create = effect({
     const request = api.post(['apps', app, 'releases'], data);
     return { release: await act.send('the new release', request, Release) };
   },
-  look: () => releases.step(),
+  verify: () => releases.step(),
   next: ({ release }) => [
     show.step({ release: release.id }),
     promote.step({ release: release.id }),

@@ -10,24 +10,24 @@ const files = root('files', envDir('NOTES_FILES', '~'), {
 });
 
 // ---- what compiles ----
-inFile([here, files], { as: 'file' });
-dir([here, files], { as: 'directory' });
-inFile(files, { as: 'file' });
+inFile([here, files], { label: 'file' });
+dir([here, files], { label: 'directory' });
+inFile(files, { label: 'file' });
 
 // ---- what must NOT compile ----
 // @ts-expect-error a list of roots holds one root at least
-inFile([], { as: 'file' });
+inFile([], { label: 'file' });
 // @ts-expect-error nor for a directory
-dir([], { as: 'directory' });
+dir([], { label: 'directory' });
 // @ts-expect-error a file to write lies in one root
-outFile([here, files], { as: 'note' });
+outFile([here, files], { label: 'note' });
 // @ts-expect-error a list holds roots only
-inFile([here, 'files'], { as: 'file' });
+inFile([here, 'files'], { label: 'file' });
 
 // ---- the public remote of clip: it only reads, and passes for no server remote ----
 
-const web = remote('web', { as: 'the web', public: true, redirects: 3 });
-const tracker = remote('tracker', { as: 'the tracker', url: 'https://tracker.example.com' });
+const web = remote('web', { label: 'the web', public: true, redirects: 3 });
+const tracker = remote('tracker', { label: 'the tracker', url: 'https://tracker.example.com' });
 
 // A public remote reads the whole address a field of the call named.
 void web.get('https://jobs.example.com/1', 'text', { at: 'url' });
@@ -37,12 +37,12 @@ web.post(['notes'], {});
 // @ts-expect-error the read of an address names the field that named it
 void web.get('https://jobs.example.com/1', 'bytes');
 // @ts-expect-error a public remote takes no token
-remote('web', { as: 'the web', public: true, auth: bearer('WEB_TOKEN') });
+remote('web', { label: 'the web', public: true, auth: bearer('WEB_TOKEN') });
 // @ts-expect-error a public remote takes no address of its own
-remote('web', { as: 'the web', public: true, url: 'https://jobs.example.com' });
+remote('web', { label: 'the web', public: true, url: 'https://jobs.example.com' });
 // @ts-expect-error only a public remote follows redirects
-remote('tracker', { as: 'the tracker', url: 'https://tracker.example.com', redirects: 2 });
-// @ts-expect-error every remote has as, the words a message names it by
+remote('tracker', { label: 'the tracker', url: 'https://tracker.example.com', redirects: 2 });
+// @ts-expect-error every remote has label, the words a message names it by
 remote('tracker', { url: 'https://tracker.example.com' });
 
 // `Remote` alone, as a tool lists its remotes, is either form, so nothing can be called on it,
@@ -86,12 +86,12 @@ void [send, patched];
 
 // The keys of the other form are refused from an object that is no literal too, which TypeScript
 // checks for no excess key.
-const both = { as: 'the web', url: 'https://jobs.example.com', public: true as const };
+const both = { label: 'the web', url: 'https://jobs.example.com', public: true as const };
 // @ts-expect-error an address and public together are neither form, so nothing is sent through it
 remote('notes', both).post(['notes'], {});
-const tokened = { as: 'the web', public: true as const, auth: bearer('WEB_TOKEN') };
+const tokened = { label: 'the web', public: true as const, auth: bearer('WEB_TOKEN') };
 // @ts-expect-error a public remote takes no token, from a variable too
 remote('web', tokened);
-const redirected = { as: 'the tracker', url: 'https://tracker.example.com', redirects: 3 };
+const redirected = { label: 'the tracker', url: 'https://tracker.example.com', redirects: 3 };
 // @ts-expect-error only a public remote follows redirects, from a variable too
 remote('tracker', redirected);

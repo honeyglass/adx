@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { multiline, needs } from '@honeyglass/adx';
+import { multiline, requires } from '@honeyglass/adx';
 import { api, effect, Named } from '../core/tracker.ts';
 import { tickets } from './list.ts';
 import { show } from './show.ts';
@@ -15,7 +15,7 @@ export const create = effect({
   example: { title: 'Pay button overlaps the footer', label: ['bug'] },
   values: {
     label: async ({ project }) => {
-      if (project === undefined) return needs('project');
+      if (project === undefined) return requires('project');
       const all = await api.get(['projects', project, 'labels'], Named);
       return all.map(l => ({ value: l.name, description: l.description }));
     },
@@ -27,6 +27,6 @@ export const create = effect({
     const request = api.post(['projects', project, 'tickets'], data);
     return { ticket: await act.send('the new ticket', request, Ticket) };
   },
-  look: () => tickets.step(),
+  verify: () => tickets.step(),
   next: ({ ticket }) => [show.step({ id: ticket.id })],
 });

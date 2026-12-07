@@ -10,7 +10,7 @@ import {
   multiline,
   read,
   schema,
-  tell,
+  step,
   tool,
 } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
@@ -30,7 +30,7 @@ const add = effect({
   description: 'remembers a friend',
   input: z.object({ name: z.string(), lang: z.string() }),
   plan: friend => friend,
-  next: (_, friend) => [greet.step({ lang: friend.lang }), tell('wave to the friend')],
+  next: (_, friend) => [greet.step({ lang: friend.lang }), step('wave to the friend')],
 });
 
 const note = read({
@@ -109,8 +109,8 @@ const hello = tool({
   description: 'greets people',
   commands: { greet, note, find, probe, show, apply, move, crash, friends: { add } },
   next: [
-    after(add, (_, { name }) => [tell(`tell ${name} hello`)]),
-    after([add, note], () => [tell('after either')]),
+    after(add, (_, { name }) => [step(`tell ${name} hello`)]),
+    after([add, note], () => [step('after either')]),
   ],
   hints: [
     hint(unknownBlock, () => show.step().carry('cv', 'block').lists('block')),
@@ -138,7 +138,7 @@ test('next names a command with the fields it gives, and needs the required ones
   );
   assert.equal(exitCode, 0);
   assert.deepEqual(next?.slice(0, 2), [
-    { description: 'greets one person', command: 'hello greet --lang de', needs: ['name'] },
+    { description: 'greets one person', command: 'hello greet --lang de', requires: ['name'] },
     { description: 'wave to the friend' },
   ]);
 });
@@ -148,7 +148,7 @@ test('a step needs an optional field only when it says so', async () => {
   assert.deepEqual(next?.[0], {
     description: 'greets one person',
     command: 'hello greet --name Ada',
-    needs: ['style'],
+    requires: ['style'],
   });
 });
 
@@ -165,7 +165,7 @@ test('every value is written for the shell: quoted, after = when it starts with 
     `hello find --tags a --json '{"limit":1e+21}'`,
     `hello find --tags a --json '{"limit":1e-7}'`,
   ]);
-  assert.deepEqual(answer.next?.[4]?.needs, ['tags', 'limit']);
+  assert.deepEqual(answer.next?.[4]?.requires, ['tags', 'limit']);
 });
 
 test('a dry run answers the step that runs the same call for real, and no other', async () => {
@@ -194,14 +194,16 @@ test('invoke answers the steps the tool prints', async () => {
   assert.deepEqual(answer.next?.[0], {
     description: 'greets one person',
     command: 'hello greet --lang de',
-    needs: ['name'],
+    requires: ['name'],
   });
   assert.equal(answer.next?.length, 4);
 });
 
 test('a line break in a step at a terminal stands as its bytes, so each step keeps one line and runs as shown', async () => {
   const { stdout } = await run(hello, ['note', '--text', 'A\nB'], { tty: true });
-  assert.ok(stdout.includes("  hello greet --name $'A\\012B'   greets one person; needs style\n"));
+  assert.ok(
+    stdout.includes("  hello greet --name $'A\\012B'   greets one person; requires style\n"),
+  );
 });
 
 test('a success at a terminal prints its next steps below the result', async () => {
@@ -212,7 +214,7 @@ test('a success at a terminal prints its next steps below the result', async () 
       'text  Ada',
       '',
       'Next:',
-      '  hello greet --name Ada   greets one person; needs style',
+      '  hello greet --name Ada   greets one person; requires style',
       '  after either',
       '',
     ].join('\n'),
@@ -288,7 +290,7 @@ test('a step carries the global fields of the call into a command that takes the
   ]);
   const named = await answerOf(tracker, 'whoami');
   assert.deepEqual(named.next, [
-    { description: 'shows a ticket', command: 'tracker ticket', needs: ['project', 'id'] },
+    { description: 'shows a ticket', command: 'tracker ticket', requires: ['project', 'id'] },
   ]);
   const refused = await answerOf(tracker, 'labels', '--team', 'none', '--project', 'web');
   assert.equal(refused.issues?.[0]?.command, 'tracker ticket --project web');
@@ -383,7 +385,7 @@ test('start names the first steps, among them a step to schema', async () => {
   });
   const { next } = await answerOf(started);
   assert.deepEqual(next, [
-    { description: 'remembers a friend', command: 'hello friends add', needs: ['name', 'lang'] },
+    { description: 'remembers a friend', command: 'hello friends add', requires: ['name', 'lang'] },
     { description: 'shows the schema of friends add', command: 'hello schema friends add' },
   ]);
 });

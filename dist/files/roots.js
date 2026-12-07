@@ -175,18 +175,18 @@ export const followsCwd = (root) => {
  *
  * @param of - what the options belong to, as the DECLARATION names it
  * @param root - the root of the file or the list
- * @param options - `at` and `as` as the author gave them
+ * @param options - `at` and `label` as the author gave them
  * @returns the place and the word
  * @throws a bug refusal, DECLARATION, when either is missing
  */
 function named(of, root, options) {
     const at = options?.at;
-    const as = wordOf(options?.as);
+    const label = wordOf(options?.label);
     const field = wordOf(at);
     const place = field === undefined ? (at instanceof Directory ? at : undefined) : [field];
-    if (place !== undefined && as !== undefined)
-        return { at: place, as };
-    const lacks = [place === undefined ? 'at' : [], as === undefined ? 'as' : []]
+    if (place !== undefined && label !== undefined)
+        return { at: place, label };
+    const lacks = [place === undefined ? 'at' : [], label === undefined ? 'label' : []]
         .flat()
         .join(' and ');
     const issue = declaration.issue(`${of} of the root ${root.name} has no ${lacks}`);

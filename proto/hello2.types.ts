@@ -50,15 +50,15 @@ list({
   item: Language,
   // @ts-expect-error key is no field of the item
   key: 'kode',
-  outline: ['name'],
+  fields: ['name'],
   run: (_, { page }) => paged(LANGUAGES, page),
 });
 list({
   description: 'x',
   item: Language,
   key: 'code',
-  // @ts-expect-error outline typo
-  outline: ['nmae'],
+  // @ts-expect-error fields typo
+  fields: ['nmae'],
   run: (_, { page }) => paged(LANGUAGES, page),
 });
 read({
@@ -166,7 +166,7 @@ list({
   example: { page: 2 },
   item: Language,
   key: 'code',
-  outline: ['name'],
+  fields: ['name'],
   run: (_, { page }) => paged(LANGUAGES, page),
 });
 read({

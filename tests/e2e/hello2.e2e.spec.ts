@@ -20,7 +20,7 @@ test('lists the languages in an outline, and names the command for one', async t
   const listed = answerIn((await hello(home, 'languages')).stdout, Items);
   assert.deepEqual(listed.result?.items[0], { code: 'ar', name: 'Arabic' });
   assert.deepEqual(listed.next, [
-    { description: 'shows one language in full', command: 'hello language', needs: ['code'] },
+    { description: 'shows one language in full', command: 'hello language', requires: ['code'] },
   ]);
   const named = answerIn((await hello(home, 'languages', '--fields', 'code,formal')).stdout, Items);
   assert.deepEqual(named.result?.items[0], { code: 'ar', formal: 'As-salamu alaykum' });
@@ -38,13 +38,13 @@ test('the start leads to a first friend, and a new friend to a greeting', async 
   assert.deepEqual(start.next?.[0], {
     description: 'remembers a friend',
     command: 'hello friends add',
-    needs: ['name', 'lang'],
+    requires: ['name', 'lang'],
   });
   const added = await hello(home, 'friends', 'add', '--name', 'bob', '--lang', 'de');
   assert.deepEqual(answerIn(added.stdout, z.unknown()).next?.[0], {
     description: 'greets one person',
     command: 'hello greet --lang de',
-    needs: ['name'],
+    requires: ['name'],
   });
 });
 

@@ -3,7 +3,7 @@ import type { Declared } from './declared.ts';
 /** The field of the run, its file, and each text the message strikes out. */
 type Asked = {
     at: string;
-    take: string;
+    output: string;
     secrets: readonly string[];
 };
 /**

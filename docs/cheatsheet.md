@@ -95,7 +95,7 @@ export const hello = tool({
 ### The three kinds of command
 
 - `read({...})`: only reads. Handler: `run`.
-- `list({...})`: answers a list. Handler: `run`. Needs `item`, `key`, `outline`.
+- `list({...})`: answers a list. Handler: `run`. Needs `item`, `key`, `fields`.
 - `effect({...})`: changes something. Handler: `plan`, and for a send also `apply`.
 
 Each returns the command, a value. Write it into the table, or keep it in a `const` above the tool: that is its handle for steps and tests. The constant of a list is named after what it lists, such as `languages`.
@@ -114,8 +114,8 @@ Each returns the command, a value. Write it into the table, or keep it in a `con
 ### Properties of one kind
 
 - `read`: `output` (the schema of the answer). With it the command takes `--fields`, and `schema` shows the answer. A `read` that answers a long list (more than 50 entries) or a large document (more than 8 KiB) needs it, else a `DECLARATION` bug at that call.
-- `list`: `item` (the schema of an item), `key` (the field that names an item), `outline` (the further fields of the outline), `pageSize`.
-- `effect`: `plan` (checks and plans), `apply` (sends), `look` (the call that shows whether a send took effect), `replace: false` (the command takes no `--replace`), `replace: 'always'` (the command takes none, and each of its `files.write` replaces without it).
+- `list`: `item` (the schema of an item), `key` (the field that names an item), `fields` (the further fields of the outline), `pageSize`.
+- `effect`: `plan` (checks and plans), `apply` (sends), `verify` (the call that shows whether a send took effect), `replace: false` (the command takes no `--replace`), `replace: 'always'` (the command takes none, and each of its `files.write` replaces without it).
 
 ```ts
 output: Ticket,
@@ -196,16 +196,16 @@ global: { project: 'optional' },
 
 - `z.enum([...])` in the schema: a fixed list. Nothing more is needed.
 - a function: a computed list, `() => [{ value, description }]`.
-- `fresh(fn)`: a new name. `fn` answers the names already taken. `fresh` refuses nothing.
+- `existing(fn)`: a new name. `fn` answers the names that already exist. `existing` refuses nothing.
 - `keyOf(list)`: the field takes a key of that list. A list the tool does not list is a `DECLARATION` error at startup.
 - `detailOf(list)`: like `keyOf`, and this command shows one item in full.
-- `needs('project')`: what a source returns when it needs another field first.
-- `needs('project', 'team')`: several fields. adx refuses with one issue `MISSING_VALUE` per field, in one answer.
+- `requires('project')`: what a source returns when it needs another field first.
+- `requires('project', 'team')`: several fields. adx refuses with one issue `MISSING_VALUE` per field, in one answer.
 - `(input, { refuse }) => refuse(...issues)`: a source that refuses the call with what keeps it from listing, such as `NO_CV`. The answer has the kind of the first issue. Such an issue at the source's own field names no call that lists that field.
 - `Source<{ project: string }>`: the type of a named source. It names the fields the source reads. A source written straight into `values` needs no type.
 
 ```ts
-values: { name: fresh(friendNames), lang: languageValues },
+values: { name: existing(friendNames), lang: languageValues },
 ```
 
 ```ts
@@ -267,17 +267,17 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 ### Steps
 
 - `greet.step({ lang: 'de' })`: a step to a command. It names only real commands and fields.
-- adx derives `needs`: the required fields the step leaves open.
+- adx derives `requires`: the required fields the step leaves open.
 - `.needs('style')`: only for an optional field the step still needs.
-- `tell('upload the file')`: a step for the person, without a command.
+- `step('upload the file')`: a step for the person, without a command.
 - `{ description, command }`: a step by hand; its command must be one plain call of the tool, else a `DECLARATION` error.
 - A value with a character that does not show, such as a line break or U+202E, stands in a command as its bytes in `$'...'`, the data directory too. A letter, a combining mark, a number, punctuation, a symbol and the plain space show as themselves, so `'Jürgen.png'` (u and U+0308, as macOS writes it) keeps its decomposed ü.
 - `schema.step('person')`: a step to adx's own command `schema`, for a registered schema or a command. A name `schema` does not know is a `DECLARATION` error: at startup in a `hint`, else when a call writes the step.
 - When nothing follows, `next` returns no step.
 - `after(command, fn)` in the `next` of the tool: steps after a command that lead to a command of another directory. `fn` gets what `next` gets. A list of commands in place of one gives each the same steps, and `fn` must fit every one of them.
 - `hint(code, fn)` in the `hints` of the tool: the command for every issue of a code, when it lies in another directory. `fn` gets nothing and answers one step to a command. A `.command(step)` at the issue wins.
-- `.carry('kind')` on a step: adx takes that field from the refused call only when the target command would accept the value in a real call: it passes the schema, it stands in the list of the field's source, and with `fresh` the name is not taken. adx checks the carried values together, as one call, in the order of the fields; a value that waits for another field is checked once that field is taken. A value that moves another out of its list stays out, and so does one with which the source of the listed field refuses a call it takes without the value. When adx cannot check that, the field stays out: a source that answers `needs`, or one that calls a remote. adx blocks every remote while it answers a refusal, so a refusal never sends a request.
-- `.lists('name')` on a step: the step names the option without a value, so the call lists its values. Only for a field with a source in the `values` of the target command, so not for a global field, and not for a field the step gave a value. The field stays out of `needs`, and `.needs` and `.lists` of one field do not compile.
+- `.carry('kind')` on a step: adx takes that field from the refused call only when the target command would accept the value in a real call: it passes the schema, it stands in the list of the field's source, and with `existing` the name does not exist yet. adx checks the carried values together, as one call, in the order of the fields; a value that waits for another field is checked once that field is taken. A value that moves another out of its list stays out, and so does one with which the source of the listed field refuses a call it takes without the value. When adx cannot check that, the field stays out: a source that answers `requires`, or one that calls a remote. adx blocks every remote while it answers a refusal, so a refusal never sends a request.
+- `.lists('name')` on a step: the step names the option without a value, so the call lists its values. Only for a field with a source in the `values` of the target command, so not for a global field, and not for a field the step gave a value. The field stays out of `requires`, and `.needs` and `.lists` of one field do not compile.
 
 ```ts
 next: [after(whoami, () => [tickets.step()])],
@@ -302,11 +302,11 @@ next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 - `root('module', marker('go.mod'), { description })`: the nearest directory with this file. `cwd`: the working directory.
 - `root('files', envDir('NOTES_FILES', '~'), { description, readOnly: true })`: a root adx stages no write into, for the files the person names. A write or update of one of its files is `DECLARATION`, an `outFile` of it `DECLARATION` at startup.
 - `root('assets', join(import.meta.dirname, '../assets'), { description, readOnly: true })`: a directory at a fixed absolute path, which only reads; no option, no location in `schema`, no seed in a test. A refusal of a file the tool names there, or of the directory, is kind `bug`: the install is broken.
-- `dir(root, { as: 'directory' })`, `inFile(root, { as: 'note' })`, `outFile(root, { as: 'note' })`: schemas for paths in a directory, relative, or absolute leading into the root and then named relative to it; outside, or a write at a link outside, is `PATH_OUTSIDE`. `as` is the word for the file in a message; adx knows the field. Every refusal of the file stands at its field.
-- `inFile([here, files], { as: 'file' })` with `here = root('here', cwd, { description, readOnly: true })`: `dir` and `inFile` take a list of roots. A relative path counts from the first, `..` out of it only into a later one; an absolute path belongs to the first root its way leads into. `path` is relative to that root, and a step names the path from `/`. A path in none: `PATH_OUTSIDE`, named as typed. `outFile` takes one root.
+- `dir(root, { label: 'directory' })`, `inFile(root, { label: 'note' })`, `outFile(root, { label: 'note' })`: schemas for paths in a directory, relative, or absolute leading into the root and then named relative to it; outside, or a write at a link outside, is `PATH_OUTSIDE`. `label` is the word for the file in a message; adx knows the field. Every refusal of the file stands at its field.
+- `inFile([here, files], { label: 'file' })` with `here = root('here', cwd, { description, readOnly: true })`: `dir` and `inFile` take a list of roots. A relative path counts from the first, `..` out of it only into a later one; an absolute path belongs to the first root its way leads into. `path` is relative to that root, and a step names the path from `/`. A path in none: `PATH_OUTSIDE`, named as typed. `outFile` takes one root.
 - A path the caller chose that the system refuses, for a right, a directory or a read-only place: `PATH_REFUSED`, kind `fix`. Any other system error, and every one at a file of the tool: `SYSTEM_REFUSED`, kind `ask`. The message names the path relative to its root.
-- `home.file('cvs/jane.json', { at: 'cv', as: 'CV' })`: a file of the tool's own. Every refusal of it stands at `at`, a field or a root, and its message names `as`: "The CV cvs/jane.json holds no JSON". `{ at: home, as: 'index' }` for a file no field names. Any other `at`, a typo or another root, is `DECLARATION` before the file is used.
-- `home.list('friends', '.json', { at: home, as: 'friend' })`: every entry of a subdirectory whose name ends in the suffix, whatever it is. Reading one that is no regular file: `NOT_A_FILE`. A missing directory is an empty list (in a root at a fixed path a refusal of kind `bug`), anything else at its place or on its way `NOT_A_DIRECTORY`.
+- `home.file('cvs/jane.json', { at: 'cv', label: 'CV' })`: a file of the tool's own. Every refusal of it stands at `at`, a field or a root, and its message names `label`: "The CV cvs/jane.json holds no JSON". `{ at: home, label: 'index' }` for a file no field names. Any other `at`, a typo or another root, is `DECLARATION` before the file is used.
+- `home.list('friends', '.json', { at: home, label: 'friend' })`: every entry of a subdirectory whose name ends in the suffix, whatever it is. Reading one that is no regular file: `NOT_A_FILE`. A missing directory is an empty list (in a root at a fixed path a refusal of kind `bug`), anything else at its place or on its way `NOT_A_DIRECTORY`.
 - `File`: `path`, `exists`, `text(limit)`, `bytes(limit)`, `json(limit, schema)`. `exists` is true for anything that stands there, a link or a directory too.
 - `Dir`: `path`, `walk(suffix)`: every entry below it whose name ends in the suffix. It enters each directory, names everything else, a link too, and enters no link.
 - adx follows no link below the directory of a root: a link, a file or a special file on the way of a path is `NOT_A_DIRECTORY`.
@@ -342,7 +342,7 @@ const edit = effect({
 ### Stored formats
 
 - `stored('friend', 2, FriendV2)`: a kind of data with its format number.
-- `.from(1, FriendV1, old => ...)`: an older format and the step to the next one. Name several from the newest down.
+- `.migrate(1, FriendV1, old => ...)`: an older format and the step to the next one. Name several from the newest down.
 - `stored: [Friend]` in the tool: required for every kind of data. A kind left out is refused where `file.json`, `Friend.parse` or `Friend.stringify` meets it during a call, as a `DECLARATION` bug. In `plan` nothing is written yet; in `apply` the plan's files are already written, and the state names them.
 - `Friend.stringify(value)` writes `"version": 2` into the text. `Friend.parse(text)` and `file.json(limit, Friend)` read it. A file without the field is format 1.
 - A read converts an older file in memory only. The next real write stores the new format.
@@ -352,7 +352,7 @@ const edit = effect({
 - On its first run the test kit writes a fingerprint of every schema, per number, into a file next to `package.json`. After that it compares. When the schema changes and the number does not, the test fails.
 
 ```ts
-const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
+const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, old => ({
   name: old.name,
   langs: [old.lang],
 }));
@@ -360,17 +360,17 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 
 ### Servers
 
-- `remote('tracker', { as: 'the tracker', url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`. `as` is required: a message names the remote by it, "GET /tickets/7 of the tracker: ...".
+- `remote('tracker', { label: 'the tracker', url: envUrl(...), auth: bearer('TRACKER_TOKEN') })`. `label` is required: a message names the remote by it, "GET /tickets/7 of the tracker: ...".
 - `timeout`, `bytes`: one try of a request in milliseconds, and the largest answer, counted off the network and decoded. A whole number up to adx's 30,000 milliseconds and 16 MiB, which hold when left out; a higher one is `DECLARATION`. Off the network adx reads at most `bytes` and 16 KiB of head, framing included.
 - Every request sends `user-agent: <name>/<version>` of the tool. A response in an encoding other than none, `identity`, gzip, deflate or br is `REMOTE_REFUSED`.
-- `remote('web', { as: 'the web', public: true, redirects: 5 })`: the open web, in place of `url`. `web.get(address, 'bytes' | 'text', { at: 'posting' })` reads the whole address the field named, a top field of the command, else `DECLARATION`: https on port 443 at a public address, checked again at each of at most `redirects` redirects, else `URL_NOT_ALLOWED` at the field. No `auth`, no `post`: neither compiles, nor anything on `Remote` alone. A message quotes an address a redirect led on to.
+- `remote('web', { label: 'the web', public: true, redirects: 5 })`: the open web, in place of `url`. `web.get(address, 'bytes' | 'text', { at: 'posting' })` reads the whole address the field named, a top field of the command, else `DECLARATION`: https on port 443 at a public address, checked again at each of at most `redirects` redirects, else `URL_NOT_ALLOWED` at the field. No `auth`, no `post`: neither compiles, nor anything on `Remote` alone. A message quotes an address a redirect led on to.
 - `envUrl('TRACKER_URL', fallback, ['staging.tracker.example.com'])`: the variable may name only the host of the fallback or a listed one, else `URL_NOT_ALLOWED`. No proxy of the environment is used. Under the test kit a mock receives the token `adx-kit-token`, never the one of the variable.
 - `api.get(path, response, { query, on })`: reads. Every response passes its schema.
 - `on: { 404: undefined }`: on this status `get` answers the value, here `undefined`. Any other status works too, such as a 409.
 - `api.post(path, body)`: builds a request (also `put`, `patch`, `delete`). Only `act.send` sends it.
 - A path is an array of parts: `['projects', project, 'tickets']`.
 - adx tries a read again up to 3 times, with a growing pause, on a network error, a 429 or a 503.
-- adx never tries a send again. The agent gets kind `retry` and the `look` step.
+- adx never tries a send again. The agent gets kind `retry` and the `verify` step.
 - A refused request, also a 2xx adx cannot read, says the status or the error, the seconds, then the server's answer in quotes: its last 20 lines, at most 2,000 characters, the token struck out as `***` as it is written. The answer never stands in the hint.
 - The token stands in an environment variable. `schema` names the variable, never its value. A missing variable: `ENV_MISSING`, kind `ask`.
 
@@ -380,15 +380,15 @@ const ticket = await api.get(path, Ticket, { on: { 404: undefined } });
 
 ### Programs
 
-- `program('soffice', { as: 'LibreOffice', paths: [...], timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } })`: a program the tool runs, listed in `tool({ programs })`. Every part is required, else `DECLARATION` at startup.
+- `program('soffice', { label: 'LibreOffice', paths: [...], timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } })`: a program the tool runs, listed in `tool({ programs })`. Every part is required, else `DECLARATION` at startup.
 - `paths`: absolute places, in order. The first that is a file the system can run is the program. adx looks nowhere else, not in `PATH`; a bare name is `DECLARATION`.
 - `timeout`, `bytes`: the longest run in milliseconds, after which adx stops the program with every child in its process group and the run ends, and the largest file adx reads back. Whole numbers from 1 on.
 - `codes: { missing, failed, timeout }`: three codes of the tool. adx raises them when the program lies at none of its paths, when it ends with an error, a signal, no file or a larger one, and when adx stops it. adx builds the message: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", the error output first, its last 20 lines.
-- `soffice.run({ at, args, put, take, env })`: runs the program in a fresh directory and answers the bytes of `take`. Every part is required. `at` is a top field of the command, where every refusal of the run stands.
-- `put`: bytes, which adx writes, or a directory, which adx links in: `assets.dir('fonts')` of a root that only reads, or `soffice.dir('../Resources/fonts')` beside the program. A directory of a root that takes writes does not compile.
+- `soffice.run({ at, args, inputs, output, env })`: runs the program in a fresh directory and answers the bytes of `output`. Every part is required. `at` is a top field of the command, where every refusal of the run stands.
+- `inputs`: bytes, which adx writes, or a directory, which adx links in: `assets.dir('fonts')` of a root that only reads, or `soffice.dir('../Resources/fonts')` beside the program. A directory of a root that takes writes does not compile.
 - `env`: the only variables the program gets, not even `PATH`.
 - `runDir('profile')`, `runDir()`: a place inside the directory of the run, and the directory. A part of an argument or of a value of `env`, written `['file://', runDir('profile')]`; adx joins the parts and writes the path itself. The value holds nothing a handler can read.
-- A place (`take`, a key of `put`, `runDir(...)`) is a relative path of names: no `.`, `..`, empty part or NUL. A literal that is none does not compile; any other text is `DECLARATION` at the run. No key of `put` lies below another (`a` and `a/b`), in any order.
+- A place (`output`, a key of `inputs`, `runDir(...)`) is a relative path of names: no `.`, `..`, empty part or NUL. A literal that is none does not compile; any other text is `DECLARATION` at the run. No key of `inputs` lies below another (`a` and `a/b`), in any order.
 - Pass a place as a part, not as text: adx strikes every text of `env` out of a message, and `'.'` would strike every dot.
 - adx makes the directory only at a path of letters, digits, `.`, `_`, `~`, `-` and `/`, so it needs no escape in a URL; any other temp directory is `SYSTEM_REFUSED`, kind `ask`.
 - The directory is removed on every way out, an interrupt included, whatever modes the program set in it. A tool that listens for the signal itself hears it once and goes on; any other gets it again and ends. `run` is for a program that leaves nothing behind outside its directory, so it starts on a dry run too. It is no sandbox.
@@ -403,13 +403,13 @@ const converted = await soffice.run({
     'cv.docx',
     ['-env:UserInstallation=file://', runDir('profile')],
   ],
-  put: {
+  inputs: {
     'cv.docx': await docx.bytes(LIMIT),
     'fonts.conf': new TextEncoder().encode(FONTS),
     fonts: assets.dir('fonts'),
     office: soffice.dir('../Resources/fonts'),
   },
-  take: 'cv.pdf',
+  output: 'cv.pdf',
   env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
 });
 return files.write(out, converted);
@@ -455,7 +455,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 - `conformance`: checks every command against the 15 built-in rules, in-process or as a real program.
 - `mock(api, routes)`, `reply(503)`: a server for the test, as a table of routes. `reply(302, undefined, { location })` leads on; header names count in any case. A mock of a public remote names the whole address: `'GET https://jobs.example.com/1': 'text'`.
-- `mock(soffice, { 'cv.pdf': PDF })`: a program for the test, as the files it leaves. adx plays the program: directory, `put`, the files in place of the start, `take` back. A file a mock leaves is a place like a key of `put`. `exit(1, 'text')` (a code from 0 to 255), `'missing'`, `'timeout'`: the three ways a run fails. Under the kit only a mock runs; a program without one is a `DECLARATION` bug and "not probed". A mock reaches a tool run as a program too.
+- `mock(soffice, { 'cv.pdf': PDF })`: a program for the test, as the files it leaves. adx plays the program: directory, `inputs`, the files in place of the start, `output` back. A file a mock leaves is a place like a key of `inputs`. `exit(1, 'text')` (a code from 0 to 255), `'missing'`, `'timeout'`: the three ways a run fails. Under the kit only a mock runs; a program without one is a `DECLARATION` bug and "not probed". A mock reaches a tool run as a program too.
 - `samples`: `env`, `mocks`, `seed`, `skillFile`. What only you know. `seed: { home: 'tests/seed/home' }`: one directory per root, by its name; a root without one starts empty, another name is refused at the start, and in the samples of a tool does not compile.
 - `tickets.invoke(input, options)`: one command without argv, with typed input. Options: the samples, `dryRun`, `replace`.
 - `run(tool, argv, options)`: one whole call in the process of the test. Answers `{ exitCode, stdout, stderr }`. Options: the samples, `cwd`, `stdin` (a text or `null`), `tty` (text with `true`, JSON with `false`), `programs` (the declared programs that really run).
@@ -593,7 +593,7 @@ An answer:
   "ok": true,
   "applied": true,
   "result": {},
-  "next": [{ "description": "...", "command": "...", "needs": ["..."] }]
+  "next": [{ "description": "...", "command": "...", "requires": ["..."] }]
 }
 ```
 
@@ -662,9 +662,9 @@ adx builds in 15 rules. Rule 6 is the author's.
 11. Plan before the file: `plan` is the answer of the dry run.
 12. Hints that run: adx fills `command` from the source of the field, for an issue at the field or at one item of it, or from a `hint` of the tool, and carries the data directory into it.
 13. Options that list: every source in `values` also answers the empty option.
-14. Next steps: `start`, `next`, `after`, steps only from commands, `needs` derived.
+14. Next steps: `start`, `next`, `after`, steps only from commands, `requires` derived.
 15. Nothing passes silently: adx checks every argument itself.
-16. Context discipline: `outline`, `--fields`, `--page`, the step to the `detailOf` command, `output` on a `read`.
+16. Context discipline: `fields`, `--fields`, `--page`, the step to the `detailOf` command, `output` on a `read`.
 
 ## How adx is built
 
@@ -694,4 +694,4 @@ adx builds in 15 rules. Rule 6 is the author's.
 - The skill is not checked against the tool.
 - `on` exists for `get` only. You take the error of a send with `$try` and read its status with `status(error)`.
 - Two files that need each other while they load (`detailOf`, `keyOf`) break on the import order.
-- A `look` names a command of its own directory. A `next` can be moved to the tool with `after`, and the command of an issue with `hint`.
+- A `verify` names a command of its own directory. A `next` can be moved to the tool with `after`, and the command of an issue with `hint`.
