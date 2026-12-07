@@ -5,7 +5,7 @@
  * run() itself.
  *
  * run() and main() go through the same call, so the answer, the text form and the exit code are
- * the program's; only the surroundings come from the options: stdin, the variables, the fakes of
+ * the program's; only the surroundings come from the options: stdin, the variables, the mocks of
  * remotes and programs, the programs that really run, the working directory, and a fresh data folder with the seed copied in. What a handler writes with console
  * stands before the answer in out and err, as in the program.
  *

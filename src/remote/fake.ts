@@ -1,22 +1,22 @@
 /**
- * A fake server of a test: a table of routes that answers in place of the server of a remote.
+ * A mock server of a test: a table of routes that answers in place of the server of a remote.
  *
- * Json, Reply, reply, fake, routed: a JSON value, an answer with a status, the fake of one
+ * Json, Reply, reply, mock, routed: a JSON value, an answer with a status, the mock of one
  * remote, and the same for a remote of either form.
- * fakeAnswer: what a fake answers one request.
- * heard: a fake that answers as another, and tells the test kit each route it answers.
+ * mockAnswer: what a mock answers one request.
+ * heard: a mock that answers as another, and tells the test kit each route it answers.
  *
  * A route is a method and a path below the address of the remote, such as `GET /apps/shop-web`,
  * each part as the request encodes it; the query is no part of it. A JSON value answers 200, a
  * reply its status, body and headers, and a route the table lacks 404, as a server does for a
  * path it does not know. A public remote has no address of its own, so its routes name the whole
  * address, query and all, as `GET https://jobs.example.com/1`; a text answers as itself and bytes
- * as bytes, since such a remote reads no JSON. Nothing is checked when a fake is made: a test
+ * as bytes, since such a remote reads no JSON. Nothing is checked when a mock is made: a test
  * makes it before the call runs.
  *
- * @example const busy = fake(api, { [`GET ${project}/tickets`]: reply(503) });
+ * @example const busy = mock(api, { [`GET ${project}/tickets`]: reply(503) });
  */
-import type { Incoming, Remote, RemoteFake } from '../core/index.ts';
+import type { Incoming, Remote, RemoteMock } from '../core/index.ts';
 import { serverOf } from './address.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -29,8 +29,8 @@ type Headers = Readonly<Record<string, string>>;
 type Route = Json | Uint8Array | Reply;
 
 const replies = new WeakMap<object, { body: Json | undefined; headers: Headers }>();
-const tables = new WeakMap<RemoteFake, unknown>();
-const hearers = new WeakMap<RemoteFake, (route: string) => void>();
+const tables = new WeakMap<RemoteMock, unknown>();
+const hearers = new WeakMap<RemoteMock, (route: string) => void>();
 
 /** Each header name in lower case, as the network writes it, which is how adx reads it. */
 export function reply(status: number, body?: Json, headers: Headers = {}): Reply {
@@ -40,20 +40,20 @@ export function reply(status: number, body?: Json, headers: Headers = {}): Reply
   return made;
 }
 
-export function fake(remote: Remote<false>, routes: Record<string, Json | Reply>): RemoteFake;
-export function fake(
+export function mock(remote: Remote<false>, routes: Record<string, Json | Reply>): RemoteMock;
+export function mock(
   remote: Remote<true>,
   routes: Record<string, string | Uint8Array | Reply>,
-): RemoteFake;
-export function fake(remote: Remote, routes: Record<string, Route>): RemoteFake {
+): RemoteMock;
+export function mock(remote: Remote, routes: Record<string, Route>): RemoteMock {
   return routed(remote, routes);
 }
 
 /**
- * The fake of a remote of either form, for the test kit, whose own fake() takes a program too.
+ * The mock of a remote of either form, for the test kit, whose own mock() takes a program too.
  * The routes are kept as given and read when a request asks: a value that is no table has none.
  */
-export function routed(remote: Remote, routes: unknown): RemoteFake {
+export function routed(remote: Remote, routes: unknown): RemoteMock {
   const made = { remote };
   tables.set(made, routes);
   return made;
@@ -62,11 +62,11 @@ export function routed(remote: Remote, routes: unknown): RemoteFake {
 /**
  * The test kit sees through it which requests a call sent, such as a POST in a dry run.
  *
- * @param made - a fake a test made
- * @param hear - gets each route the fake answers, such as `POST /tickets`
- * @returns a fake of the same remote that answers from the same routes
+ * @param made - a mock a test made
+ * @param hear - gets each route the mock answers, such as `POST /tickets`
+ * @returns a mock of the same remote that answers from the same routes
  */
-export function heard(made: RemoteFake, hear: (route: string) => void): RemoteFake {
+export function heard(made: RemoteMock, hear: (route: string) => void): RemoteMock {
   const copy = { remote: made.remote };
   tables.set(copy, tables.get(made));
   hearers.set(copy, hear);
@@ -74,12 +74,12 @@ export function heard(made: RemoteFake, hear: (route: string) => void): RemoteFa
 }
 
 /**
- * @param made - the fake of the remote the request goes to
+ * @param made - the mock of the remote the request goes to
  * @param method - the method of the request
  * @param rel - the path below the address of the remote, or the whole address of a public one
  * @returns the answer of its route
  */
-export async function fakeAnswer(made: RemoteFake, method: string, rel: string): Promise<Incoming> {
+export async function mockAnswer(made: RemoteMock, method: string, rel: string): Promise<Incoming> {
   const table = tables.get(made);
   const routes: Record<string, unknown> = isTable(table) ? table : {};
   const route = `${method} ${rel}`;
@@ -116,7 +116,7 @@ function contentOf(value: unknown, open: boolean) {
   return { body: { text }, type: 'application/json' };
 }
 
-// A header the test gives stands over the content type of the fake.
+// A header the test gives stands over the content type of the mock.
 const answer = (
   status: number,
   content: { body: Incoming['body']; type: string },

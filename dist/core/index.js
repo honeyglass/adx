@@ -18,8 +18,8 @@ export { aboutFile, aboutText, lookOf, NOTHING_CHANGED, Refused, refuse, refused
 export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, schemasIn, unknownKeysIn, unknownKindsIn, } from "./shape.js";
 export { builtFor, realRun } from "./command.js";
 export { freshBrand, needsBrand, refBrand } from "./source.js";
-export { KIT_TOKEN, kitMark, noFakeLead } from "./remote.js";
-export { FAKE_ORIGINS, FAKES_ONLY, KIT_ORIGIN, kitOrigins, noProgramLead, PROGRAM_ROUTE, } from "./kit.js";
+export { KIT_TOKEN, kitMark, noMockLead } from "./remote.js";
+export { KIT_ORIGIN, kitOrigins, MOCK_ORIGINS, MOCKS_ONLY, noProgramLead, PROGRAM_ROUTE, } from "./kit.js";
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from "./program.js";
 export { status } from "./status.js";
 export { issueOf, pathErrorOf } from "./unmapped.js";

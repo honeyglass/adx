@@ -1,20 +1,20 @@
-// Guide, "Testing your tool": a tool that runs a program, with a fake in its place.
+// Guide, "Testing your tool": a tool that runs a program, with a mock in its place.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { conformance, exit, fake, run } from '@honeyglass/adx/test';
+import { conformance, exit, mock, run } from '@honeyglass/adx/test';
 import { docs, pdf, soffice } from './program.ts';
 
 const PDF = new TextEncoder().encode('%PDF-1.7');
 const samples = {
   seed: { here: 'tests/seed' }, // the seed holds cv.docx
-  fakes: [fake(soffice, { 'cv.pdf': PDF })],
+  mocks: [mock(soffice, { 'cv.pdf': PDF })],
 };
 
 test('docs keeps the agent rules', t => conformance(t, docs, samples));
 
 test('a run that fails says what the program said', async () => {
-  const broken = fake(soffice, exit(1, 'Error: source file could not be loaded'));
-  const options = { ...samples, fakes: [broken] };
+  const broken = mock(soffice, exit(1, 'Error: source file could not be loaded'));
+  const options = { ...samples, mocks: [broken] };
   const answer = await pdf.invoke({ docx: 'cv.docx', out: 'cv.pdf' }, options);
   assert.equal(answer.issues?.[0]?.code, 'CONVERSION_FAILED');
   assert.equal(answer.issues?.[0]?.path, 'docx');

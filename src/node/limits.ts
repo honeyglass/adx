@@ -2,7 +2,7 @@
  * The constants of node/.
  *
  * PROGRAM_MS: how long one call of a tool as a program may run in the test kit.
- * BODY_BYTES: how much of the body of a request a fake's server reads.
+ * BODY_BYTES: how much of the body of a request a mock's server reads.
  * PIPES_MS: how long a started process is waited for after its end or its time, for its output.
  *
  * @example spawn(file, args, { timeout: PROGRAM_MS });

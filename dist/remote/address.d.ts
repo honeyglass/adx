@@ -38,7 +38,7 @@ export declare function urlVariableOf(remote: Remote): string | undefined;
  * @param path - the parts of the path below the address of the server
  * @param query - the query; an undefined value is left out
  * @param kit - whether the call runs under the test kit, whose own check decides where it sends
- * @returns the address, and the path below the server, as a fake matches it
+ * @returns the address, and the path below the server, as a mock matches it
  * @throws a refusal URL_NOT_ALLOWED for an address adx does not send to, DECLARATION for a
  * fallback or a fixed address of the tool that is none
  */

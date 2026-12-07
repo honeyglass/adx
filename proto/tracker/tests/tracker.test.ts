@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { conformance, fake, reply } from '@honeyglass/adx/test';
+import { conformance, mock, reply } from '@honeyglass/adx/test';
 import { tracker } from '../cli/tracker.ts';
 import { api } from '../core/tracker.ts';
 import { create } from '../tickets/create.ts';
@@ -31,7 +31,7 @@ const routes = {
 
 const samples = {
   env: { TRACKER_TOKEN: 'test-token' },
-  fakes: [fake(api, routes)],
+  mocks: [mock(api, routes)],
 };
 
 test('tracker keeps the agent rules', t => conformance(t, tracker, samples));
@@ -39,11 +39,11 @@ test('tracker keeps the agent rules', t => conformance(t, tracker, samples));
 test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'], samples));
 
 test('a busy server is a retry', async () => {
-  const busy = fake(api, {
+  const busy = mock(api, {
     'GET /projects': [{ name: 'checkout-web' }],
     [`GET ${project}/tickets`]: reply(503),
   });
-  const options = { ...samples, fakes: [busy] };
+  const options = { ...samples, mocks: [busy] };
   const answer = await tickets.invoke({ project: 'checkout-web' }, options);
   assert.equal(answer.kind, 'retry');
   assert.equal(answer.issues?.[0]?.code, 'SERVER_BUSY');

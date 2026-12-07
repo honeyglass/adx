@@ -7,28 +7,28 @@
  * that runs outside a test, such as adxcheck, gives too.
  * toolCaller: the caller of a tool that tool() made.
  * changedIn: each path two snapshots of a folder hold differently.
- * fakedBy, fakedPrograms: the remotes and the programs the fakes of the samples stand for, by
+ * mockedBy, mockedPrograms: the remotes and the programs the mocks of the samples stand for, by
  * name.
- * Heard: what the fakes heard while a call ran.
+ * Heard: what the mocks heard while a call ran.
  *
  * Each session is a fresh scratch folder with the seed copied in, and each call in it goes
  * through the same call as main(), so what a probe sees is what the program answers. A session
  * notes what each call changed in its scratch folder and at the top of the test's working
- * directory, where a handler that writes around adx lands, which requests reached the fakes of
- * remotes, and which runs the fakes of programs answered.
+ * directory, where a handler that writes around adx lands, which requests reached the mocks of
+ * remotes, and which runs the mocks of programs answered.
  * What a handler writes with console stands before the answer, as in the program.
  *
  * @example const caller = toolCaller(tracker, samples);
  */
 import { RefusalError } from '@honeyglass/utils/ts';
-import { FAKES_ONLY } from "../core/index.js";
+import { MOCKS_ONLY } from "../core/index.js";
 import { captured, nonce, snapshot, testFolder, tokensOf } from "../node/index.js";
 import { declaredOf, heard as heardProgram } from "../program/index.js";
 import { heard, nameOf } from "../remote/index.js";
 import { call, inScratch, specOf } from "../tool/index.js";
 /**
  * @param tool - the value tool() returned
- * @param samples - the variables, the seed and the fakes of every call
+ * @param samples - the variables, the seed and the mocks of every call
  * @throws a fix RefusalError for a tool that tool() did not make
  */
 export function toolCaller(tool, samples) {
@@ -42,20 +42,20 @@ export function toolCaller(tool, samples) {
         });
     }
     const heardOf = { sent: [], ran: [] };
-    const fakes = (samples.fakes ?? []).map(made => 'remote' in made
+    const mocks = (samples.mocks ?? []).map(made => 'remote' in made
         ? heard(made, route => heardOf.sent.push(route))
         : heardProgram(made, run => heardOf.ran.push(run)));
     const closedBy = nonce();
-    const scene = { ...samples, env: { ...samples.env, [FAKES_ONLY]: closedBy }, fakes };
+    const scene = { ...samples, env: { ...samples.env, [MOCKS_ONLY]: closedBy }, mocks };
     return {
-        faked: fakedBy(samples),
-        fakedPrograms: fakedPrograms(samples),
+        mocked: mockedBy(samples),
+        mockedPrograms: mockedPrograms(samples),
         closedBy,
         session: work => inScratch(shell, scene, around => work(sessionIn(shell, around, heardOf))),
         watched: 'in the process the kit watches the scratch folder and the top of the working directory of the test, not the temp folder; conformance with the command line watches every folder the program gets',
     };
 }
-// The requests and the runs of one call are those the fakes heard while it ran: calls of a
+// The requests and the runs of one call are those the mocks heard while it ran: calls of a
 // session run one after another.
 function sessionIn(shell, around, heardOf) {
     const folder = around.confined ?? around.cwd;
@@ -86,7 +86,7 @@ function sessionIn(shell, around, heardOf) {
 }
 /** @returns the path of each entry that is new, gone or different */
 export const changedIn = (before, after) => [...new Set([...before.keys(), ...after.keys()])].filter(rel => before.get(rel) !== after.get(rel));
-/** @returns the name of each remote the samples give a fake for */
-export const fakedBy = (samples) => (samples.fakes ?? []).flatMap(made => ('remote' in made ? (nameOf(made.remote) ?? []) : []));
-/** @returns the name of each program the samples give a fake for */
-export const fakedPrograms = (samples) => (samples.fakes ?? []).flatMap(made => 'program' in made ? (declaredOf(made.program)?.name ?? []) : []);
+/** @returns the name of each remote the samples give a mock for */
+export const mockedBy = (samples) => (samples.mocks ?? []).flatMap(made => ('remote' in made ? (nameOf(made.remote) ?? []) : []));
+/** @returns the name of each program the samples give a mock for */
+export const mockedPrograms = (samples) => (samples.mocks ?? []).flatMap(made => 'program' in made ? (declaredOf(made.program)?.name ?? []) : []);

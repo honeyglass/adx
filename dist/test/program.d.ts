@@ -2,10 +2,10 @@ import type { Issue } from '../core/index.ts';
 import type { Caller, Cleanup } from './caller.ts';
 import type { Samples } from './run.ts';
 /**
- * @param t - what closes the servers of the fakes when the check ends
+ * @param t - what closes the servers of the mocks when the check ends
  * @param words - the command line that starts the tool
- * @param samples - the variables, the seed and the fakes of every call
- * @throws a refusal URL_NOT_ALLOWED for a fake whose remote has a fixed address or is public,
+ * @param samples - the variables, the seed and the mocks of every call
+ * @throws a refusal URL_NOT_ALLOWED for a mock whose remote has a fixed address or is public,
  * INVALID_INPUT at `env` for a variable of the samples the kit sets itself, and INVALID_INPUT at
  * `seed` for a seed of a root the program does not have
  */

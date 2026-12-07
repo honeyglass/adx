@@ -1,12 +1,12 @@
-import type { Fake, Program, Ran } from '../core/index.ts';
+import type { Mock, Program, Ran } from '../core/index.ts';
 import type { Tool } from '../tool/index.ts';
 /** A tool tool() made; `N` names its roots, which a seed takes. */
 export interface Checked<N extends string = string> extends Tool<N> {
 }
 /** What only the test knows of a tool's surroundings, for run() and for conformance. */
 export interface Samples<N extends string = string> {
-    /** The fakes that answer in place of the servers of their remotes, and of the programs. */
-    fakes?: Fake[];
+    /** The mocks that answer in place of the servers of their remotes, and of the programs. */
+    mocks?: Mock[];
     /** The variables of the call; none of the process reaches it. */
     env?: Record<string, string>;
     /**
@@ -32,7 +32,7 @@ export interface RunOptions<N extends string = string> extends Samples<N> {
     tty?: boolean;
     /**
      * The programs that really run in this call, for a check against the real program. Any other
-     * program of the tool runs only as its fake.
+     * program of the tool runs only as its mock.
      */
     programs?: Program[];
 }

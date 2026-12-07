@@ -366,9 +366,9 @@ from the source of the field, here the list of values of `env`.
 
 `tests/ship.test.ts` imports:
 
-- `conformance` and `fake` from `@honeyglass/adx/test`.
+- `conformance` and `mock` from `@honeyglass/adx/test`.
 - `ship` from `cli/ship.ts`, the assembled tool.
-- `api` from `core/server.ts`, to fake the server with a table of routes such as
+- `api` from `core/server.ts`, to mock the server with a table of routes such as
   ``[`GET ${staging}`]: env``.
 - `draft` and `promote` from `releases/`, to call two commands on their own.
 - `run` from `@honeyglass/adx/test`, to run one whole call in the process of the test.
@@ -376,7 +376,7 @@ from the source of the field, here the list of values of `env`.
 The tool comes from `cli/` because only there do the commands have their words, the global input,
 the data folder and the server. `conformance(t, ship, samples)` checks the agent rules on the whole
 tool in-process, and `conformance(t, ['node', 'bin/ship.ts'], samples)` checks them on the real
-program. The samples set `SHIP_TOKEN`, the fake server, and `tests/seed` as the data folder, which
+program. The samples set `SHIP_TOKEN`, the mock server, and `tests/seed` as the data folder, which
 holds the draft `spring` of `shop-web`.
 
 The two command tests call `.invoke(input, options)` with `app` in the input:

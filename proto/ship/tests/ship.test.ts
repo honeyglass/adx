@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { conformance, fake, run } from '@honeyglass/adx/test';
+import { conformance, mock, run } from '@honeyglass/adx/test';
 import { ship } from '../cli/ship.ts';
 import { api } from '../core/server.ts';
 import { draft } from '../releases/notes/draft.ts';
@@ -44,7 +44,7 @@ const routes = {
 
 const samples = {
   env: { SHIP_TOKEN: 'test-token' },
-  fakes: [fake(api, routes)],
+  mocks: [mock(api, routes)],
   seed: { home: 'tests/seed' }, // holds the notes draft spring of shop-web
 };
 
@@ -53,9 +53,9 @@ test('ship keeps the agent rules', t => conformance(t, ship, samples));
 test('the program keeps them too', t => conformance(t, ['node', 'bin/ship.ts'], samples));
 
 test('a frozen environment stops a promotion', async () => {
-  const frozen = fake(api, { ...routes, [`GET ${staging}`]: { ...env, frozen: true } });
+  const frozen = mock(api, { ...routes, [`GET ${staging}`]: { ...env, frozen: true } });
   const input = { app: 'shop-web', release: 'r214', env: 'staging' };
-  const answer = await promote.invoke(input, { ...samples, fakes: [frozen], dryRun: true });
+  const answer = await promote.invoke(input, { ...samples, mocks: [frozen], dryRun: true });
   assert.equal(answer.kind, 'ask');
   assert.equal(answer.issues?.[0]?.code, 'ENV_FROZEN');
   // the hint of cli/hints.ts: releases/ refuses, and the command lies in env/

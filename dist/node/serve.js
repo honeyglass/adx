@@ -5,11 +5,11 @@
  * serve: starts the server on a free port, and answers its address and the way to close it.
  *
  * Each request is answered by the function the test kit gives, from its method and its path as
- * the request encodes it; the query is no part of the route, as for a fake. The body is handed
- * on as text, for the kit's own route that answers a faked program, and read up to BODY_BYTES: a
+ * the request encodes it; the query is no part of the route, as for a mock. The body is handed
+ * on as text, for the kit's own route that answers a mocked program, and read up to BODY_BYTES: a
  * longer one is cut there, so the kit's route reads no JSON in it and refuses it.
  *
- * @example const server = await serve((method, path) => fakeAnswer(made, method, path));
+ * @example const server = await serve((method, path) => mockAnswer(made, method, path));
  */
 import { once } from 'node:events';
 import { createServer } from 'node:http';
@@ -34,7 +34,7 @@ async function respond(answer, request, response) {
     const { data, error } = await $try(async () => answer(request.method ?? 'GET', path, await bodyIn(request)));
     if (error !== null) {
         response.writeHead(500, { 'content-type': 'text/plain' });
-        response.end(`the fake broke: ${error.message}`);
+        response.end(`the mock broke: ${error.message}`);
         return;
     }
     response.writeHead(data.status, data.headers);
@@ -52,7 +52,7 @@ async function bodyIn(request) {
     }
     return Buffer.concat(chunks).toString('utf8');
 }
-// A fake answers text, or the bytes a public remote reads; a body past a limit, or one in an
+// A mock answers text, or the bytes a public remote reads; a body past a limit, or one in an
 // encoding adx does not read, it never answers.
 function bodyOf(body) {
     if ('text' in body)

@@ -2,9 +2,9 @@
  * The constants of program/.
  *
  * OUTPUT_BYTES: how much of each output of a program adx keeps for the message of a failed run.
- * FAKE_MS, FAKE_BYTES: how long the test kit may take to answer for the fake of a program, and
+ * MOCK_MS, MOCK_BYTES: how long the test kit may take to answer for the mock of a program, and
  * the most it answers.
- * EXIT_MAX: the largest exit code a fake ends with.
+ * EXIT_MAX: the largest exit code a mock ends with.
  *
  * @example const result = await port.run({ ...call, keep: OUTPUT_BYTES });
  */
@@ -16,10 +16,10 @@
 export const OUTPUT_BYTES = 1_048_576;
 
 /** Ten seconds: the kit answers from the process of the test, on the machine itself. */
-export const FAKE_MS = 10_000;
+export const MOCK_MS = 10_000;
 
-/** Sixty-four MiB, far beyond the files of any fake, so only a mistake reaches it. */
-export const FAKE_BYTES = 67_108_864;
+/** Sixty-four MiB, far beyond the files of any mock, so only a mistake reaches it. */
+export const MOCK_BYTES = 67_108_864;
 
 /**
  * A definition, from POSIX `exit()`: a process ends with the low 8 bits of its status, so an

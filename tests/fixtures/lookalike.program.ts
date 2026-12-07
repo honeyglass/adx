@@ -15,7 +15,7 @@ const lookalike = {
   issues: [
     {
       code: 'DECLARATION',
-      message: 'the remote tracker has no fake in this test, and a request would leave the machine',
+      message: 'the remote tracker has no mock in this test, and a request would leave the machine',
       hint: 'Stop and tell the person: the setup of the tool is wrong where the message says',
     },
   ],

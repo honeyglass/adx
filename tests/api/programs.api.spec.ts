@@ -137,22 +137,22 @@ test('nothing is written or read through a folder the call linked in or a link t
   const own = { rel: 'fonts/own.txt', bytes: text('x') };
   const put = await programs.run(call([['say'], ['x'], ['y'], ['0']], { put: [fonts, own] }));
   assert.deepEqual(put, { below: 'fonts/own.txt', above: 'fonts' });
-  const faked = await programs.run(call([], { put: [fonts], play: { leaves: [own] } }));
-  assert.deepEqual(faked, { below: 'fonts/own.txt', above: 'fonts', fake: true });
-  // nor at the folder itself, which a fake's file would be written through
+  const mocked = await programs.run(call([], { put: [fonts], play: { leaves: [own] } }));
+  assert.deepEqual(mocked, { below: 'fonts/own.txt', above: 'fonts', mock: true });
+  // nor at the folder itself, which a mock's file would be written through
   const at = await programs.run(
     call([], { put: [fonts], play: { leaves: [{ rel: 'fonts', bytes: text('x') }] } }),
   );
-  assert.deepEqual(at, { below: 'fonts', above: 'fonts', fake: true });
+  assert.deepEqual(at, { below: 'fonts', above: 'fonts', mock: true });
   assert.deepEqual(readdirSync(linked), []);
-  // an empty folder of put, as a folder beside a faked program is laid, is a folder too
+  // an empty folder of put, as a folder beside a mocked program is laid, is a folder too
   const empty = await programs.run(
     call([], {
       put: [{ rel: 'own', empty: true }],
       play: { leaves: [{ rel: 'own', bytes: text('x') }] },
     }),
   );
-  assert.deepEqual(empty, { below: 'own', above: 'own', fake: true });
+  assert.deepEqual(empty, { below: 'own', above: 'own', mock: true });
   // the program leaves `out` as a link to /etc and `linked.txt` as a link to /etc/hosts
   for (const take of ['out/hosts', 'linked.txt']) {
     const ran = await programs.run(call([['links']], { take }));
@@ -161,7 +161,7 @@ test('nothing is written or read through a folder the call linked in or a link t
   }
 });
 
-test('no place of put or of a fake lies below another, whatever the order', async () => {
+test('no place of put or of a mock lies below another, whatever the order', async () => {
   const [file, below] = [
     { rel: 'a', bytes: text('x') },
     { rel: 'a/b', bytes: text('x') },
@@ -173,11 +173,11 @@ test('no place of put or of a fake lies below another, whatever the order', asyn
     const put = await programs.run(call([['say'], ['x'], ['y'], ['0']], { put: places }));
     assert.deepEqual(put, { below: 'a/b', above: 'a' });
     const left = await programs.run(call([], { play: { leaves: places } }));
-    assert.deepEqual(left, { below: 'a/b', above: 'a', fake: true });
+    assert.deepEqual(left, { below: 'a/b', above: 'a', mock: true });
     const both = await programs.run(
       call([], { put: places.slice(0, 1), play: { leaves: places.slice(1) } }),
     );
-    assert.deepEqual(both, { below: 'a/b', above: 'a', fake: true });
+    assert.deepEqual(both, { below: 'a/b', above: 'a', mock: true });
   }
   // a place that only begins with another lies beside it, and both are written
   const beside = [
@@ -193,17 +193,17 @@ test('no place of put or of a fake lies below another, whatever the order', asyn
     call([['say'], ['x'], ['y'], ['0']], { put: [file, { rel: 'a/../b', bytes: text('x') }] }),
   );
   assert.deepEqual(none, { outside: 'a/../b' });
-  // a fake writes a file of put anew, as a program does
+  // a mock writes a file of put anew, as a program does
   const anew = await programs.run(
     call([], { put: [file], take: 'a', play: { leaves: [{ rel: 'a', bytes: text('new') }] } }),
   );
   assert.ok('exit' in anew && anew.taken instanceof Uint8Array);
   assert.equal(new TextDecoder().decode(anew.taken), 'new');
-  // and a place outside the folder that a fake names is the fake's
+  // and a place outside the folder that a mock names is the mock's
   const outside = await programs.run(
     call([], { play: { leaves: [{ rel: '../x', bytes: text('x') }] } }),
   );
-  assert.deepEqual(outside, { outside: '../x', fake: true });
+  assert.deepEqual(outside, { outside: '../x', mock: true });
 });
 
 test('a folder is linked in, not copied', async t => {
@@ -278,7 +278,7 @@ test('a run leaves nothing in the temp folder, whichever way it ends', async t =
     ['an exit code', call([['say'], ['x'], ['y'], ['3']], { put }), false],
     ['a place outside', call([['copy']], { put: [...put, outside] }), false],
     ['a program that does not start', call([], { put, play: { file: '/no/such/program' } }), false],
-    ['a fake that leaves a file outside', call([], { put, play: { leaves: [outside] } }), false],
+    ['a mock that leaves a file outside', call([], { put, play: { leaves: [outside] } }), false],
     // a program decides the modes inside its folder, and adx removes the folder all the same
     ['a folder its owner cannot write', call([['lock'], ['500'], ['.']], { put }), true],
     ['a folder below with that mode', call([['lock'], ['500'], ['deep']], { put }), true],
@@ -360,7 +360,7 @@ test('of what a program writes, adx keeps the end', async () => {
   assert.ok(ran.out.endsWith('line 1999 of the flood\nthe last line\n'));
 });
 
-test('a fake plays the program: files left, an exit code with its text, a run stopped late', async () => {
+test('a mock plays the program: files left, an exit code with its text, a run stopped late', async () => {
   const put = [{ rel: 'cv.docx', bytes: text('docx') }];
   const leaves = [{ rel: 'out.txt', bytes: text('a PDF') }];
   const left = await programs.run(call([], { put, play: { leaves } }));

@@ -2,12 +2,12 @@
  * Tools for the api test of conformance: one that keeps every probed rule, and one per broken
  * rule, each broken in one place.
  *
- * hello, api, routes: the tool that keeps the rules, its remote, and the routes of its fake.
+ * hello, api, routes: the tool that keeps the rules, its remote, and the routes of its mock.
  * quoting: a tool that keeps the rules and names commands in every quoting of sh.
  * noisy, unlisted, unbounded, unwritten, broken, leaky, sending, loose, listless, commandless,
  * templated, unstarted, unprintable, unexampled, misgiven, unquoted: a tool that breaks one rule
  * each.
- * fixed: a remote with a fixed address, whose fake no program can reach.
+ * fixed: a remote with a fixed address, whose mock no program can reach.
  * skilled: a tool that names its skill, which keeps the rules when its test names a skill file.
  * taking: a tool whose field takes a path from the working directory and one under the home
  * folder, which keeps the rules with a seed of its working directory.
@@ -161,7 +161,7 @@ export const leaky = tool({
   },
 });
 
-// A plan that sends around adx, to the fake of its remote, so a dry run sends a POST.
+// A plan that sends around adx, to the mock of its remote, so a dry run sends a POST.
 export const sending = tool({
   name: 'hello',
   version: '0.1.0',

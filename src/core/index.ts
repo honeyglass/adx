@@ -33,9 +33,9 @@
  * status: the HTTP status of a failed send.
  * issueOf: the issue of an error nobody mapped, as the guide's table sorts it.
  * PathError, pathErrorOf: a system error on a path, and the first one along a chain.
- * Remote, Request, Auth, Act, Fake, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
+ * Remote, Request, Auth, Act, Mock, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
  * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit.
- * FAKES_ONLY, FAKE_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
+ * MOCKS_ONLY, MOCK_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
  * kit and a tool it runs as a program agree on.
  * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
  * declared program, the parts of its arguments, and the folders a run links in.
@@ -188,23 +188,23 @@ export type {
   Act,
   Address,
   Auth,
-  Fake,
   Incoming,
+  Mock,
   Network,
   NotPublic,
   Outgoing,
-  ProgramFake,
+  ProgramMock,
   Remote,
-  RemoteFake,
+  RemoteMock,
   Request,
   Unreached,
 } from './remote.ts';
-export { KIT_TOKEN, kitMark, noFakeLead } from './remote.ts';
+export { KIT_TOKEN, kitMark, noMockLead } from './remote.ts';
 export {
-  FAKE_ORIGINS,
-  FAKES_ONLY,
   KIT_ORIGIN,
   kitOrigins,
+  MOCK_ORIGINS,
+  MOCKS_ONLY,
   noProgramLead,
   PROGRAM_ROUTE,
 } from './kit.ts';

@@ -1,22 +1,22 @@
 /**
- * The remotes of one call: its variables, its network or its fakes, and the requests it sent.
+ * The remotes of one call: its variables, its network or its mocks, and the requests it sent.
  *
  * Line, lineNow: the remotes of a call, and those of the call that runs now.
  *
  * A handler reads through a remote it imported, with no call at hand, so a call keeps its line
  * among its values. The line lets a request out only to a remote its tool lists, through the
- * fake a test gave for that remote, else through the network. It counts each send by its label
+ * mock a test gave for that remote, else through the network. It counts each send by its label
  * and outcome, so a refusal after a send says what the call left (the guide: answered, refused,
  * or sent without an answer). Before a call writes a file, ready() checks the address and the
  * token of every remote, since adx cannot know which one `apply` sends through.
  *
- * Under the test kit, a request reaches only a fake the kit started, so a test never sends to a
+ * Under the test kit, a request reaches only a mock the kit started, so a test never sends to a
  * real server with a token of its samples; the machine itself is no exception, since a tunnel to
- * production lies there too. The kit is a call with fakes, as run(), invoke() and conformance
- * make it, where a fake answers in the process, or a program whose ADX_FAKES_ONLY holds the kit's
- * token, which reaches only the origins ADX_FAKE_ORIGINS names. Under the kit
+ * production lies there too. The kit is a call with mocks, as run(), invoke() and conformance
+ * make it, where a mock answers in the process, or a program whose ADX_MOCKS_ONLY holds the kit's
+ * token, which reaches only the origins ADX_MOCK_ORIGINS names. Under the kit
  * this check stands in for the hosts an address from a variable may name. Any caller can set
- * ADX_FAKES_ONLY, so under it a request carries KIT_TOKEN, never the token of the variable.
+ * ADX_MOCKS_ONLY, so under it a request carries KIT_TOKEN, never the token of the variable.
  *
  * @example return new Line(shell, around, fields).run(() => answeredIn(shell, call));
  */
@@ -26,12 +26,12 @@ import type { Observable } from 'rxjs';
 import {
   declaration,
   entered,
-  FAKES_ONLY,
   KIT_TOKEN,
   kitOrigins,
   kitMark,
+  MOCKS_ONLY,
   nameIssue,
-  noFakeLead,
+  noMockLead,
   refusedWith,
   UNKNOWN_STATE,
   valueOf,
@@ -41,18 +41,18 @@ import type {
   NotPublic,
   Outgoing,
   Remote,
-  RemoteFake,
+  RemoteMock,
   Surroundings,
   Unreached,
 } from '../core/index.ts';
 import { addressOf, publicAddressOf, ready, serverOf, tokenOf } from './address.ts';
 import type { Server } from './address.ts';
-import { fakeAnswer } from './fake.ts';
+import { mockAnswer } from './fake.ts';
 
 type Query = Readonly<Record<string, string | number | undefined>>;
 
 /**
- * A request ready to leave: what the network sends, the path a fake matches, the tokens a
+ * A request ready to leave: what the network sends, the path a mock matches, the tokens a
  * message of its failure strikes out, and the address a redirect led on to, which is the
  * server's text, so a message quotes it after its fixed parts.
  */
@@ -114,7 +114,7 @@ export class Line {
     this.#kept(remote, server, url);
     // the variable must hold a token, as in a real call, and under the kit none of it leaves
     const given = tokenOf(server, env);
-    const token = given === undefined || (env[FAKES_ONLY] ?? '') === '' ? given : KIT_TOKEN;
+    const token = given === undefined || (env[MOCKS_ONLY] ?? '') === '' ? given : KIT_TOKEN;
     const headers = {
       'user-agent': agentOf(this.#tool),
       accept: 'application/json',
@@ -138,7 +138,7 @@ export class Line {
 
   /**
    * One hop of a read of a public remote: a request with no token, to the whole address, which
-   * a fake matches whole too.
+   * a mock matches whole too.
    *
    * @param remote - the public remote that reads
    * @param address - the address a field named, or one a redirect led to
@@ -198,7 +198,7 @@ export class Line {
     return 'text' in body ? body.text : this.#around.network.decode(body.bytes);
   }
 
-  /** @returns the bytes of a body, a text of a fake as UTF-8 */
+  /** @returns the bytes of a body, a text of a mock as UTF-8 */
   bytes(body: { bytes: Uint8Array } | { text: string }) {
     return 'bytes' in body ? body.bytes : this.#around.network.encode(body.text);
   }
@@ -215,23 +215,23 @@ export class Line {
   }
 
   /**
-   * Cold, as the network: a remote with a fake of the test answers from it, in the process, and
+   * Cold, as the network: a remote with a mock of the test answers from it, in the process, and
    * its body counts against the limit of the request as the network counts it.
    */
   exchange(target: Target): Observable<Incoming | Unreached | NotPublic> {
-    const fake = this.#fakeOf(target.remote);
-    if (fake === undefined) return this.#around.network.send(target.outgoing);
+    const mock = this.#mockOf(target.remote);
+    if (mock === undefined) return this.#around.network.send(target.outgoing);
     return defer(async () => {
-      const answer = await fakeAnswer(fake, target.outgoing.method, target.rel);
+      const answer = await mockAnswer(mock, target.outgoing.method, target.rel);
       if ('tooLarge' in answer.body || 'encoding' in answer.body) return answer;
       const large = this.bytes(answer.body).length > target.outgoing.limit;
       return large ? { ...answer, body: { tooLarge: true as const } } : answer;
     });
   }
 
-  /** A fake answers at once and starts no timer, so a test of a busy server waits for nothing. */
+  /** A mock answers at once and starts no timer, so a test of a busy server waits for nothing. */
   pause(remote: Remote, ms: number) {
-    return this.#fakeOf(remote) === undefined ? timer(ms) : of(0);
+    return this.#mockOf(remote) === undefined ? timer(ms) : of(0);
   }
 
   /** @returns the send, which counts as without an answer until its answer comes */
@@ -281,36 +281,36 @@ export class Line {
     throw bug(`a request goes to the remote ${name}, and ${this.#tool.name} does not list it`);
   }
 
-  // Under the test kit the request goes only to a fake; a message to the author names the key.
+  // Under the test kit the request goes only to a mock; a message to the author names the key.
   #kept(remote: Remote, server: Server, url: string) {
     const { env, network } = this.#around;
     const origin = network.parse(url)?.origin ?? url;
     if (this.#leaves(remote, origin) === false) return;
-    const token = env[FAKES_ONLY] ?? '';
+    const token = env[MOCKS_ONLY] ?? '';
     const mark = token === '' ? '' : kitMark(token);
     throw bug(
-      `${noFakeLead(server.name)}, and the test kit sends only to its fakes, not to ${origin}: add a fake of ${server.name} to the samples${mark}`,
+      `${noMockLead(server.name)}, and the test kit sends only to its mocks, not to ${origin}: add a mock of ${server.name} to the samples${mark}`,
     );
   }
 
-  // The one check of the kit's network: in the process only a fake answers, and a program the
-  // kit runs reaches only the origins of the fakes the kit serves; outside the kit, anything.
+  // The one check of the kit's network: in the process only a mock answers, and a program the
+  // kit runs reaches only the origins of the mocks the kit serves; outside the kit, anything.
   // Any program can name the kit's variables, so an origin counts only in the form the kit
-  // serves its fakes at, on the machine itself.
+  // serves its mocks at, on the machine itself.
   #leaves(remote: Remote, origin: string) {
-    const { fakes, env } = this.#around;
-    if (fakes !== undefined) return this.#fakeOf(remote) === undefined;
+    const { mocks, env } = this.#around;
+    if (mocks !== undefined) return this.#mockOf(remote) === undefined;
     if (this.#underKit() === false) return false;
     return kitOrigins(env).includes(origin) === false;
   }
 
   #underKit() {
-    return this.#around.fakes !== undefined || (this.#around.env[FAKES_ONLY] ?? '') !== '';
+    return this.#around.mocks !== undefined || (this.#around.env[MOCKS_ONLY] ?? '') !== '';
   }
 
-  #fakeOf(remote: Remote) {
-    return this.#around.fakes?.find(
-      (fake): fake is RemoteFake => 'remote' in fake && fake.remote === remote,
+  #mockOf(remote: Remote) {
+    return this.#around.mocks?.find(
+      (mock): mock is RemoteMock => 'remote' in mock && mock.remote === remote,
     );
   }
 }

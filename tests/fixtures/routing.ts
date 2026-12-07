@@ -1,5 +1,5 @@
 // The tool `routing` of served.api.spec.ts: a remote whose one route has the path of the test
-// kit's own route for the fake of a program, so a test sees that the two never meet on a server.
+// kit's own route for the mock of a program, so a test sees that the two never meet on a server.
 import { z } from 'zod';
 import { effect, envUrl, read, remote, tool } from '@honeyglass/adx';
 

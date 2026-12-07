@@ -153,7 +153,7 @@ function textOf(folder, parts) {
     }
     return texts.join('');
 }
-// The start, or what a fake plays in its place.
+// The start, or what a mock plays in its place.
 async function playedIn(folder, given, call) {
     const { play } = call;
     if ('file' in play) {
@@ -163,19 +163,19 @@ async function playedIn(folder, given, call) {
     }
     const quiet = { signal: null, late: false, out: '', err: '', ms: 0 };
     if ('leaves' in play) {
-        // The files a fake leaves pass the checks of `put`, with it: a fake may write a file of
+        // The files a mock leaves pass the checks of `put`, with it: a mock may write a file of
         // `put` anew, as a program does, and nothing below one, nor at or below a folder of `put`.
         const left = play.leaves.map(entry => entry.rel);
         const outside = left.find(rel => placeIn(folder, rel, false) === undefined);
         if (outside !== undefined)
-            return { outside, fake: true };
+            return { outside, mock: true };
         const folders = call.put.filter(entry => 'bytes' in entry === false).map(entry => entry.rel);
         const taken = left.find(rel => folders.includes(rel));
         if (taken !== undefined)
-            return { below: taken, above: taken, fake: true };
+            return { below: taken, above: taken, mock: true };
         const shared = nested([...new Set([...call.put.map(entry => entry.rel), ...left])]);
         if (shared !== undefined)
-            return { ...shared, fake: true };
+            return { ...shared, mock: true };
         for (const entry of play.leaves) {
             const refused = laid(folder, entry, 'w');
             if (refused !== undefined)
@@ -187,7 +187,7 @@ async function playedIn(folder, given, call) {
         return { ...quiet, exit: play.exit, err: play.said };
     return { ...quiet, exit: null, signal: 'SIGKILL', late: true, ms: call.ms };
 }
-// `wx` for a file of the call, so no two entries share a place; a fake writes as a program does.
+// `wx` for a file of the call, so no two entries share a place; a mock writes as a program does.
 function laid(folder, entry, flag) {
     const { rel } = entry;
     const path = placeIn(folder, rel, false);

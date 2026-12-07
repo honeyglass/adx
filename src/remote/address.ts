@@ -9,7 +9,7 @@
  * setupIssuesOf: what the tool declared of a remote that no call can fix, checked at every start.
  * variablesOf: the variables a remote reads, which `schema` names, never their values.
  * urlVariableOf: the variable that moves the address of a remote, so the test kit points a
- * program at its fake.
+ * program at its mock.
  *
  * Nothing is read when a remote is made: its file loads before any call, and each call has its
  * own variables. So envUrl answers a text that stands for the variable, and the call reads it.
@@ -22,7 +22,7 @@
  * anyone on the way reads plain http. An agent can set a variable per call, and the token goes
  * with every request, so the address from a variable names the host of the fallback or one the
  * tool lists, an allow-list by the host as the parser writes it, port and all. Under the test
- * kit, its own check stands in its place: a request reaches only a fake the kit started. A public
+ * kit, its own check stands in its place: a request reaches only a mock the kit started. A public
  * remote reads only https on port 443, with no user, at an address that is public: an address the
  * host writes is checked here, by its text, and a name where node/network.ts connects, so no
  * answer of a resolver gets past it. Each limit of a remote is a positive whole number up to
@@ -143,7 +143,7 @@ export function urlVariableOf(remote: Remote) {
  * @param path - the parts of the path below the address of the server
  * @param query - the query; an undefined value is left out
  * @param kit - whether the call runs under the test kit, whose own check decides where it sends
- * @returns the address, and the path below the server, as a fake matches it
+ * @returns the address, and the path below the server, as a mock matches it
  * @throws a refusal URL_NOT_ALLOWED for an address adx does not send to, DECLARATION for a
  * fallback or a fixed address of the tool that is none
  */

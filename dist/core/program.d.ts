@@ -79,7 +79,7 @@ export declare const runPlaceOf: (value: unknown) => {
 } | "none";
 /**
  * `readOnly`: whether the root of the folder only reads, asked at the run. `ofProgram`: a
- * folder beside a program, which a fake of that program stands for. `folder`: where the folder
+ * folder beside a program, which a mock of that program stands for. `folder`: where the folder
  * really lies, found at the run; it throws the refusal of a folder that is not there, at the
  * field of the run where the refusal names no place of its own.
  */
@@ -111,7 +111,7 @@ export type Laid = {
     readonly empty: true;
 };
 /**
- * The start of the program at `file`, or what a fake plays in its place: the files it leaves, the
+ * The start of the program at `file`, or what a mock plays in its place: the files it leaves, the
  * exit code and text it ends with, or a run stopped after its time.
  */
 export type Play = {
@@ -160,8 +160,8 @@ export type RunEnded = {
  * the code of its error. `broken`: a step of adx the system refused, said by a place relative to
  * the folder where it has one, with the code of the error. `outside`: a place that is no place
  * inside the folder of the run. `below`: a place that lies below another place, `above`, so one
- * of the two would be a file and a folder at once. Both are of the call, or with `fake` of the
- * files a fake leaves; a file of a fake at a folder of `put` names that folder as both. `unfit`:
+ * of the two would be a file and a folder at once. Both are of the call, or with `mock` of the
+ * files a mock leaves; a file of a mock at a folder of `put` names that folder as both. `unfit`:
  * the temp folder of the system lies at a path adx does not write into an argument, since it
  * would not read the same inside a URL or an XML text. `original` is the error whole, for the
  * answer of a bug only, since it may hold the path of the folder.
@@ -175,11 +175,11 @@ export type RunBroken = {
     readonly original: object;
 } | {
     readonly outside: string;
-    readonly fake?: true;
+    readonly mock?: true;
 } | {
     readonly below: string;
     readonly above: string;
-    readonly fake?: true;
+    readonly mock?: true;
 } | {
     readonly unfit: true;
 };

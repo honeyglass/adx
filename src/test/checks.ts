@@ -4,7 +4,7 @@
  * Check, checksOf: one check by its name, and every check of a tool or a command line.
  *
  * Both targets run the same probes, each call in a fresh scratch folder with the seed copied in
- * and the fakes in place of the servers. A probe whose calls broke its rule fails with one
+ * and the mocks in place of the servers. A probe whose calls broke its rule fails with one
  * finding per call. The agent skill is the SKILL.md that samples.skillFile names, found by its
  * name in a scratch home; a tool that names a skill and no such file fails the check, since a
  * todo would pass. A program names its skill in its start answer. The stored data lies next to
@@ -32,9 +32,9 @@ import { skillFailure } from './skill.ts';
 export type Check = { name: string; outcome: () => Promise<Outcome> };
 
 /**
- * @param t - what closes the servers of the fakes when the check ends, such as the test
+ * @param t - what closes the servers of the mocks when the check ends, such as the test
  * @param target - the tool tool() made, or the command line that starts it
- * @param samples - the variables, the seed and the fakes every call gets
+ * @param samples - the variables, the seed and the mocks every call gets
  * @returns the checks in the order they run; each probe calls only when its outcome is asked
  * @throws a fix RefusalError when the target cannot be probed
  */
@@ -94,7 +94,7 @@ function callOf(probing: Probing, finding: string) {
 }
 
 const unreachedReason = (probing: Probing, count: number) =>
-  `${countOf(count)} reached ${quotedNames(probing.closed)}, which no fake stands for`;
+  `${countOf(count)} reached ${quotedNames(probing.closed)}, which no mock stands for`;
 
 // The calls a probe made itself since it began: no command an answer named, which ran in its turn.
 const ownSince = (probing: Probing, before: number) =>

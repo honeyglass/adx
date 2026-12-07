@@ -33,9 +33,9 @@
  * status: the HTTP status of a failed send.
  * issueOf: the issue of an error nobody mapped, as the guide's table sorts it.
  * PathError, pathErrorOf: a system error on a path, and the first one along a chain.
- * Remote, Request, Auth, Act, Fake, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
+ * Remote, Request, Auth, Act, Mock, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
  * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit.
- * FAKES_ONLY, FAKE_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
+ * MOCKS_ONLY, MOCK_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
  * kit and a tool it runs as a program agree on.
  * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
  * declared program, the parts of its arguments, and the folders a run links in.
@@ -92,9 +92,9 @@ export { builtFor, realRun } from './command.ts';
 export type { AnyList, Command, Empty, Given, In, InvokeOptions, ListCommand, Obj, Use, UseGiven, } from './command.ts';
 export type { Choice, Declared, Fresh, Known, Listed, ListRef, Needs, Source, Sourced, Sources, } from './source.ts';
 export { freshBrand, needsBrand, refBrand } from './source.ts';
-export type { Act, Address, Auth, Fake, Incoming, Network, NotPublic, Outgoing, ProgramFake, Remote, RemoteFake, Request, Unreached, } from './remote.ts';
-export { KIT_TOKEN, kitMark, noFakeLead } from './remote.ts';
-export { FAKE_ORIGINS, FAKES_ONLY, KIT_ORIGIN, kitOrigins, noProgramLead, PROGRAM_ROUTE, } from './kit.ts';
+export type { Act, Address, Auth, Incoming, Mock, Network, NotPublic, Outgoing, ProgramMock, Remote, RemoteMock, Request, Unreached, } from './remote.ts';
+export { KIT_TOKEN, kitMark, noMockLead } from './remote.ts';
+export { KIT_ORIGIN, kitOrigins, MOCK_ORIGINS, MOCKS_ONLY, noProgramLead, PROGRAM_ROUTE, } from './kit.ts';
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from './program.ts';
 export type { Arg, Beside, Inside, InsideKeys, Laid, Link, LinkedDir, Play, Program, Programs, RunDir, RunBroken, RunCall, RunEnded, RunPart, RunResult, } from './program.ts';
 export { status } from './status.ts';

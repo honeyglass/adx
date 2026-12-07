@@ -6,13 +6,13 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { conformance, fake } from '@honeyglass/adx/test';
+import { conformance, mock } from '@honeyglass/adx/test';
 import * as tools from './tools.ts';
 
 const here = import.meta.dirname;
 const program = (name: string) => ['node', join(here, `${name}.program.ts`)];
-const samples = { fakes: [fake(tools.api, tools.routes)], seed: { home: join(here, 'seed') } };
-const fakes = { fakes: [fake(tools.api, tools.routes)] };
+const samples = { mocks: [mock(tools.api, tools.routes)], seed: { home: join(here, 'seed') } };
+const mocks = { mocks: [mock(tools.api, tools.routes)] };
 
 test('hello', t => conformance(t, tools.hello, samples));
 test('hello as a program', t => conformance(t, program('hello'), samples));
@@ -24,7 +24,7 @@ test('unwritten', t => conformance(t, tools.unwritten));
 test('broken', t => conformance(t, tools.broken));
 test('leaky', t => conformance(t, tools.leaky));
 test('leaky as a program', t => conformance(t, program('leaky')));
-test('sending as a program', t => conformance(t, program('sending'), fakes));
+test('sending as a program', t => conformance(t, program('sending'), mocks));
 test('loose', t => conformance(t, tools.loose));
 test('listless', t => conformance(t, tools.listless));
 test('commandless', t => conformance(t, tools.commandless));
@@ -55,8 +55,8 @@ test('hello as a program beside files named like its words', async t => {
   await conformance(t, [node, '--unhandled-rejections', 'strict', ...rest], samples);
 });
 test('fixed as a program', t =>
-  conformance(t, program('hello'), { fakes: [fake(tools.api, {}), fake(tools.fixed, {})] }));
-// a server on the machine itself is no fake the kit started, so no probe reaches it
+  conformance(t, program('hello'), { mocks: [mock(tools.api, {}), mock(tools.fixed, {})] }));
+// a server on the machine itself is no mock the kit started, so no probe reaches it
 test('hello as a program beside a local server', async t => {
   let requests = 0;
   const server = createServer((_, response) => {

@@ -14,7 +14,7 @@
  *
  * @example const known = await probing.known();
  */
-import { ADX_CODES, factsOf, invalidInput, kitMark, noFakeLead, noProgramLead, NOTHING_CHANGED, quoted, refusedWith, wordsOf, } from "../core/index.js";
+import { ADX_CODES, factsOf, invalidInput, kitMark, noMockLead, noProgramLead, NOTHING_CHANGED, quoted, refusedWith, wordsOf, } from "../core/index.js";
 import { lineOf } from "../steps/index.js";
 import { answerIn, Facts, keysIn, Overview, resultOf, Started } from "./answer.schema.js";
 /** adx's own codes, so the codes `schema` lists beside them are the tool's. */
@@ -23,7 +23,7 @@ const ADX_NAMES = new Set(ADX_CODES.map(made => factsOf(made).code));
  * The codes of an issue that says a call leaves a field open or gives it a value it does not
  * take: a step without needs must give every field it needs a fitting value. A definition, from
  * adx's own codes in the guide's "What every tool gets". A refusal of the tool's own, such as
- * an item the fake does not know, depends on the data and does not count.
+ * an item the mock does not know, depends on the data and does not count.
  */
 const UNFIT_INPUT = new Set(['INVALID_INPUT', 'MISSING_VALUE', 'NOT_IN_LIST']);
 /**
@@ -51,8 +51,8 @@ export class Probing {
     #ran = new Set();
     #name = '';
     #commands = [];
-    #unfaked = [];
-    #unfakedPrograms = [];
+    #unmocked = [];
+    #unmockedPrograms = [];
     constructor(caller) {
         this.#caller = caller;
     }
@@ -76,7 +76,7 @@ export class Probing {
         const start = await this.ask({ argv: [] });
         const schema = await this.ask({ argv: ['schema'] });
         const overview = resultOf(answerIn(schema.out).answer, Overview);
-        // One call after another, so the requests a fake hears belong to the call that runs.
+        // One call after another, so the requests a mock hears belong to the call that runs.
         const commands = [];
         const shown = [];
         const unread = [];
@@ -92,10 +92,10 @@ export class Probing {
         }
         this.#commands = commands;
         const remotes = overview?.remotes ?? [];
-        this.#unfaked = remotes.filter(remote => this.#caller.faked.includes(remote) === false);
-        this.#unfakedPrograms = (overview?.programs ?? [])
+        this.#unmocked = remotes.filter(remote => this.#caller.mocked.includes(remote) === false);
+        this.#unmockedPrograms = (overview?.programs ?? [])
             .map(({ program }) => program)
-            .filter(program => this.#caller.fakedPrograms.includes(program) === false);
+            .filter(program => this.#caller.mockedPrograms.includes(program) === false);
         const schemas = overview?.schemas ?? [];
         for (const schema of schemas)
             shown.push(await this.ask({ argv: ['schema', schema] }));
@@ -134,27 +134,27 @@ export class Probing {
         return this.#caller.session(session => session.call(asked));
     }
     /**
-     * The closed network of the kit refuses a request to a remote without a fake, and its closed
+     * The closed network of the kit refuses a request to a remote without a mock, and its closed
      * programs a run of a program without one, so such a call shows nothing of the rule it probes,
      * and counts as not probed. Its message ends with the kit's token, which no program can guess, so
      * a refusal the program prints itself still counts.
      *
-     * @returns the remote or the program without a fake that refused the call, or undefined
+     * @returns the remote or the program without a mock that refused the call, or undefined
      */
     unreached(called) {
         const issues = answerIn(called.out).answer?.issues ?? [];
         const mark = kitMark(this.#caller.closedBy);
         const refusedBy = (lead) => issues.some(({ code, message }) => code === 'DECLARATION' && message.startsWith(lead) && message.endsWith(mark));
-        return (this.#unfaked.find(remote => refusedBy(noFakeLead(remote))) ??
-            this.#unfakedPrograms.find(program => refusedBy(noProgramLead(program))));
+        return (this.#unmocked.find(remote => refusedBy(noMockLead(remote))) ??
+            this.#unmockedPrograms.find(program => refusedBy(noProgramLead(program))));
     }
-    /** The remotes `schema` names that no fake stands for. */
-    get unfaked() {
-        return this.#unfaked;
+    /** The remotes `schema` names that no mock stands for. */
+    get unmocked() {
+        return this.#unmocked;
     }
-    /** The remotes and the programs `schema` names that no fake stands for. */
+    /** The remotes and the programs `schema` names that no mock stands for. */
     get closed() {
-        return [...this.#unfaked, ...this.#unfakedPrograms];
+        return [...this.#unmocked, ...this.#unmockedPrograms];
     }
     /** @returns each code an answer of a call so far raised */
     raised() {

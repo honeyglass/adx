@@ -7,8 +7,8 @@
  * Every part of a run is required, and each is read as given: a part that is missing or has not its
  * form is a DECLARATION, a bug of the tool. A place inside the folder of the run is checked behind
  * the port, where its path is built. The program is looked for at each run, at its paths and
- * nowhere else. With a fake, adx still makes the folder, writes `put` and lays the files of the
- * fake in place of the start, and a folder beside the program is an empty folder, since a fake
+ * nowhere else. With a mock, adx still makes the folder, writes `put` and lays the files of the
+ * mock in place of the start, and a folder beside the program is an empty folder, since a mock
  * stands for the whole program, which need not be installed.
  *
  * @example const pdf = await ran(soffice, { at: 'out', args, put, take: 'cv.pdf', env: {} });
@@ -59,10 +59,10 @@ export async function ran(program: Program, options: unknown): Promise<Uint8Arra
   const given = givenOf(runs, declared.name, options);
   const play = await playFor(runs, runs.wayOf(program, declared.name), declared, given);
   if (play === 'missing') throw missing(declared, given.at);
-  const faked = 'file' in play === false;
+  const mocked = 'file' in play === false;
   const result = await runs.around.programs.run({
     args: given.args,
-    put: given.put.map(([rel, value]) => laidOf(declared.name, rel, value, given.at, faked)),
+    put: given.put.map(([rel, value]) => laidOf(declared.name, rel, value, given.at, mocked)),
     take: given.take,
     limit: declared.bytes,
     env: given.env,
@@ -74,7 +74,7 @@ export async function ran(program: Program, options: unknown): Promise<Uint8Arra
   return takenOf(declared, { at: given.at, take: given.take, secrets }, result);
 }
 
-// The program at the first of its paths, or what its fake plays; a fake hears the run.
+// The program at the first of its paths, or what its mock plays; a mock hears the run.
 async function playFor(
   runs: Runs,
   way: Way,
@@ -91,17 +91,17 @@ async function playFor(
     const play = await servedPlay(runs.around, name, args);
     if (play === 'none') throw runs.closed(name);
     if (play !== 'missing' && 'unread' in play) {
-      throw bug(`the fake of the program ${name} could not be read: ${play.unread}`);
+      throw bug(`the mock of the program ${name} could not be read: ${play.unread}`);
     }
     return play;
   }
-  const play = playOf(way.fake);
+  const play = playOf(way.mock);
   if (play === undefined) {
     throw bug(
-      `the fake of the program ${name} is neither files as bytes, an exit() of a whole number from 0 to 255, 'missing' nor 'timeout'`,
+      `the mock of the program ${name} is neither files as bytes, an exit() of a whole number from 0 to 255, 'missing' nor 'timeout'`,
     );
   }
-  hearerOf(way.fake)?.(lineOf([name, ...args]));
+  hearerOf(way.mock)?.(lineOf([name, ...args]));
   return play;
 }
 
@@ -142,7 +142,7 @@ function partsIn(name: string, what: string, value: unknown) {
  * An allow-list: bytes, which adx writes, or a folder `dir` made of a root that only reads or
  * of a program, which adx links in, so a run cannot change the tool's data past adx.
  */
-function laidOf(name: string, rel: string, value: unknown, at: string, faked: boolean): Laid {
+function laidOf(name: string, rel: string, value: unknown, at: string, mocked: boolean): Laid {
   if (value instanceof Uint8Array) return { rel, bytes: value };
   const link = linkOf(value);
   if (link === undefined) {
@@ -151,7 +151,7 @@ function laidOf(name: string, rel: string, value: unknown, at: string, faked: bo
   if (link.readOnly() === false) {
     throw bug(`a run of ${name} links in a folder at ${quoted(rel)} of a root that takes writes`);
   }
-  return faked && link.ofProgram ? { rel, empty: true } : { rel, link: link.folder(at) };
+  return mocked && link.ofProgram ? { rel, empty: true } : { rel, link: link.folder(at) };
 }
 
 /**

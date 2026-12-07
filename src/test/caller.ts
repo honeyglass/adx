@@ -7,21 +7,21 @@
  * that runs outside a test, such as adxcheck, gives too.
  * toolCaller: the caller of a tool that tool() made.
  * changedIn: each path two snapshots of a folder hold differently.
- * fakedBy, fakedPrograms: the remotes and the programs the fakes of the samples stand for, by
+ * mockedBy, mockedPrograms: the remotes and the programs the mocks of the samples stand for, by
  * name.
- * Heard: what the fakes heard while a call ran.
+ * Heard: what the mocks heard while a call ran.
  *
  * Each session is a fresh scratch folder with the seed copied in, and each call in it goes
  * through the same call as main(), so what a probe sees is what the program answers. A session
  * notes what each call changed in its scratch folder and at the top of the test's working
- * directory, where a handler that writes around adx lands, which requests reached the fakes of
- * remotes, and which runs the fakes of programs answered.
+ * directory, where a handler that writes around adx lands, which requests reached the mocks of
+ * remotes, and which runs the mocks of programs answered.
  * What a handler writes with console stands before the answer, as in the program.
  *
  * @example const caller = toolCaller(tracker, samples);
  */
 import { RefusalError } from '@honeyglass/utils/ts';
-import { FAKES_ONLY } from '../core/index.ts';
+import { MOCKS_ONLY } from '../core/index.ts';
 import type { Surroundings } from '../core/index.ts';
 import { captured, nonce, snapshot, testFolder, tokensOf } from '../node/index.ts';
 import { declaredOf, heard as heardProgram } from '../program/index.ts';
@@ -39,9 +39,9 @@ export type Called = Asked & {
   err: string;
   /** Each path of the scratch folder the call made, changed or removed. */
   changed: string[];
-  /** Each request a fake answered, such as `POST /tickets`. */
+  /** Each request a mock answered, such as `POST /tickets`. */
   sent: string[];
-  /** Each run a fake of a program answered, as one command line. */
+  /** Each run a mock of a program answered, as one command line. */
   ran: string[];
 };
 
@@ -59,15 +59,15 @@ export interface Context {
   todo(message: string): void;
 }
 
-/** What closes the servers of the fakes when the check ends. */
+/** What closes the servers of the mocks when the check ends. */
 export type Cleanup = Pick<Context, 'after'>;
 
 export interface Caller {
-  /** The name of each remote a fake stands for, so a request to another one is not probed. */
-  readonly faked: readonly string[];
-  /** The name of each program a fake stands for, so a run of another one is not probed. */
-  readonly fakedPrograms: readonly string[];
-  /** The token in ADX_FAKES_ONLY, which ends a refusal of the closed network and no other. */
+  /** The name of each remote a mock stands for, so a request to another one is not probed. */
+  readonly mocked: readonly string[];
+  /** The name of each program a mock stands for, so a run of another one is not probed. */
+  readonly mockedPrograms: readonly string[];
+  /** The token in ADX_MOCKS_ONLY, which ends a refusal of the closed network and no other. */
   readonly closedBy: string;
   /** Runs the work in a fresh scratch folder with the seed copied in. */
   session<T>(work: (session: Session) => Promise<T>): Promise<T>;
@@ -77,7 +77,7 @@ export interface Caller {
 
 /**
  * @param tool - the value tool() returned
- * @param samples - the variables, the seed and the fakes of every call
+ * @param samples - the variables, the seed and the mocks of every call
  * @throws a fix RefusalError for a tool that tool() did not make
  */
 export function toolCaller(tool: Checked, samples: Samples): Caller {
@@ -91,16 +91,16 @@ export function toolCaller(tool: Checked, samples: Samples): Caller {
     });
   }
   const heardOf: Heard = { sent: [], ran: [] };
-  const fakes = (samples.fakes ?? []).map(made =>
+  const mocks = (samples.mocks ?? []).map(made =>
     'remote' in made
       ? heard(made, route => heardOf.sent.push(route))
       : heardProgram(made, run => heardOf.ran.push(run)),
   );
   const closedBy = nonce();
-  const scene = { ...samples, env: { ...samples.env, [FAKES_ONLY]: closedBy }, fakes };
+  const scene = { ...samples, env: { ...samples.env, [MOCKS_ONLY]: closedBy }, mocks };
   return {
-    faked: fakedBy(samples),
-    fakedPrograms: fakedPrograms(samples),
+    mocked: mockedBy(samples),
+    mockedPrograms: mockedPrograms(samples),
     closedBy,
     session: work => inScratch(shell, scene, around => work(sessionIn(shell, around, heardOf))),
     watched:
@@ -108,10 +108,10 @@ export function toolCaller(tool: Checked, samples: Samples): Caller {
   };
 }
 
-/** What the fakes heard while a call ran: the requests of remotes, and the runs of programs. */
+/** What the mocks heard while a call ran: the requests of remotes, and the runs of programs. */
 export type Heard = { sent: string[]; ran: string[] };
 
-// The requests and the runs of one call are those the fakes heard while it ran: calls of a
+// The requests and the runs of one call are those the mocks heard while it ran: calls of a
 // session run one after another.
 function sessionIn(shell: Shell, around: Surroundings, heardOf: Heard): Session {
   const folder = around.confined ?? around.cwd;
@@ -152,12 +152,12 @@ export const changedIn = (
     rel => before.get(rel) !== after.get(rel),
   );
 
-/** @returns the name of each remote the samples give a fake for */
-export const fakedBy = (samples: Samples) =>
-  (samples.fakes ?? []).flatMap(made => ('remote' in made ? (nameOf(made.remote) ?? []) : []));
+/** @returns the name of each remote the samples give a mock for */
+export const mockedBy = (samples: Samples) =>
+  (samples.mocks ?? []).flatMap(made => ('remote' in made ? (nameOf(made.remote) ?? []) : []));
 
-/** @returns the name of each program the samples give a fake for */
-export const fakedPrograms = (samples: Samples) =>
-  (samples.fakes ?? []).flatMap(made =>
+/** @returns the name of each program the samples give a mock for */
+export const mockedPrograms = (samples: Samples) =>
+  (samples.mocks ?? []).flatMap(made =>
     'program' in made ? (declaredOf(made.program)?.name ?? []) : [],
   );

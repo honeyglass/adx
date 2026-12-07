@@ -169,7 +169,7 @@ function textOf(folder: string, parts: readonly RunPart[]): string | RunBroken {
   return texts.join('');
 }
 
-// The start, or what a fake plays in its place.
+// The start, or what a mock plays in its place.
 async function playedIn(
   folder: string,
   given: { args: readonly string[]; env: Readonly<Record<string, string>> },
@@ -183,16 +183,16 @@ async function playedIn(
   }
   const quiet = { signal: null, late: false, out: '', err: '', ms: 0 };
   if ('leaves' in play) {
-    // The files a fake leaves pass the checks of `put`, with it: a fake may write a file of
+    // The files a mock leaves pass the checks of `put`, with it: a mock may write a file of
     // `put` anew, as a program does, and nothing below one, nor at or below a folder of `put`.
     const left = play.leaves.map(entry => entry.rel);
     const outside = left.find(rel => placeIn(folder, rel, false) === undefined);
-    if (outside !== undefined) return { outside, fake: true };
+    if (outside !== undefined) return { outside, mock: true };
     const folders = call.put.filter(entry => 'bytes' in entry === false).map(entry => entry.rel);
     const taken = left.find(rel => folders.includes(rel));
-    if (taken !== undefined) return { below: taken, above: taken, fake: true };
+    if (taken !== undefined) return { below: taken, above: taken, mock: true };
     const shared = nested([...new Set([...call.put.map(entry => entry.rel), ...left])]);
-    if (shared !== undefined) return { ...shared, fake: true };
+    if (shared !== undefined) return { ...shared, mock: true };
     for (const entry of play.leaves) {
       const refused = laid(folder, entry, 'w');
       if (refused !== undefined) return refused;
@@ -203,7 +203,7 @@ async function playedIn(
   return { ...quiet, exit: null, signal: 'SIGKILL', late: true, ms: call.ms };
 }
 
-// `wx` for a file of the call, so no two entries share a place; a fake writes as a program does.
+// `wx` for a file of the call, so no two entries share a place; a mock writes as a program does.
 function laid(folder: string, entry: Laid, flag: 'w' | 'wx'): RunBroken | undefined {
   const { rel } = entry;
   const path = placeIn(folder, rel, false);

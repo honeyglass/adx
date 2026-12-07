@@ -5,14 +5,14 @@
  * run() itself.
  *
  * run() and main() go through the same call, so the answer, the text form and the exit code are
- * the program's; only the surroundings come from the options: stdin, the variables, the fakes of
+ * the program's; only the surroundings come from the options: stdin, the variables, the mocks of
  * remotes and programs, the programs that really run, the working directory, and a fresh data folder with the seed copied in. What a handler writes with console
  * stands before the answer in out and err, as in the program.
  *
  * @example const { exit, out } = await run(hello, ['greet', '--name', 'Ada'], { tty: true });
  */
 import { RefusalError } from '@honeyglass/utils/ts';
-import type { Fake, Program, Ran } from '../core/index.ts';
+import type { Mock, Program, Ran } from '../core/index.ts';
 import { captured, tokensOf } from '../node/index.ts';
 import { call, inScratch, specOf } from '../tool/index.ts';
 import type { Tool } from '../tool/index.ts';
@@ -22,8 +22,8 @@ export interface Checked<N extends string = string> extends Tool<N> {}
 
 /** What only the test knows of a tool's surroundings, for run() and for conformance. */
 export interface Samples<N extends string = string> {
-  /** The fakes that answer in place of the servers of their remotes, and of the programs. */
-  fakes?: Fake[];
+  /** The mocks that answer in place of the servers of their remotes, and of the programs. */
+  mocks?: Mock[];
   /** The variables of the call; none of the process reaches it. */
   env?: Record<string, string>;
   /**
@@ -48,7 +48,7 @@ export interface RunOptions<N extends string = string> extends Samples<N> {
   tty?: boolean;
   /**
    * The programs that really run in this call, for a check against the real program. Any other
-   * program of the tool runs only as its fake.
+   * program of the tool runs only as its mock.
    */
   programs?: Program[];
 }

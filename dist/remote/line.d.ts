@@ -2,7 +2,7 @@ import type { Observable } from 'rxjs';
 import type { Incoming, NotPublic, Outgoing, Remote, Surroundings, Unreached } from '../core/index.ts';
 type Query = Readonly<Record<string, string | number | undefined>>;
 /**
- * A request ready to leave: what the network sends, the path a fake matches, the tokens a
+ * A request ready to leave: what the network sends, the path a mock matches, the tokens a
  * message of its failure strikes out, and the address a redirect led on to, which is the
  * server's text, so a message quotes it after its fixed parts.
  */
@@ -42,7 +42,7 @@ export declare class Line {
     }): Target;
     /**
      * One hop of a read of a public remote: a request with no token, to the whole address, which
-     * a fake matches whole too.
+     * a mock matches whole too.
      *
      * @param remote - the public remote that reads
      * @param address - the address a field named, or one a redirect led to
@@ -68,7 +68,7 @@ export declare class Line {
     } | {
         text: string;
     }): string | undefined;
-    /** @returns the bytes of a body, a text of a fake as UTF-8 */
+    /** @returns the bytes of a body, a text of a mock as UTF-8 */
     bytes(body: {
         bytes: Uint8Array;
     } | {
@@ -83,11 +83,11 @@ export declare class Line {
         redirects: number;
     };
     /**
-     * Cold, as the network: a remote with a fake of the test answers from it, in the process, and
+     * Cold, as the network: a remote with a mock of the test answers from it, in the process, and
      * its body counts against the limit of the request as the network counts it.
      */
     exchange(target: Target): Observable<Incoming | Unreached | NotPublic>;
-    /** A fake answers at once and starts no timer, so a test of a busy server waits for nothing. */
+    /** A mock answers at once and starts no timer, so a test of a busy server waits for nothing. */
     pause(remote: Remote, ms: number): Observable<number>;
     /** @returns the send, which counts as without an answer until its answer comes */
     sending(label: string): Sent;

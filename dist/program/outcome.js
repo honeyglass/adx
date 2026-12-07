@@ -22,7 +22,7 @@ import { bug } from "./runs.js";
  * @returns the bytes of the file the run left
  * @throws the refusal of the run: `failed` or `timeout` of the program, SYSTEM_REFUSED for a
  * step the system refused, DECLARATION for a place outside the folder of the run or below
- * another, which names the fake of the test when the place is one of its files
+ * another, which names the mock of the test when the place is one of its files
  */
 export function takenOf(declared, asked, result) {
     if ('exit' in result === false)
@@ -60,21 +60,21 @@ function saidOf({ err, out }, secrets) {
 function broken(declared, at, result) {
     const { as, name } = declared;
     if ('outside' in result) {
-        const who = 'fake' in result
-            ? `the fake of the program ${name} leaves a file at`
+        const who = 'mock' in result
+            ? `the mock of the program ${name} leaves a file at`
             : `a run of ${name} names`;
         return bug(`${who} ${quoted(result.outside)}, no place inside the folder of the run: a place is a relative path of names, without . and .., through no folder the run links in`);
     }
     if ('below' in result && result.below === result.above) {
-        return bug(`the fake of the program ${name} leaves a file that lies at the folder ${quoted(result.above)} of put: a fake writes no file where the run has a folder`);
+        return bug(`the mock of the program ${name} leaves a file that lies at the folder ${quoted(result.above)} of put: a mock writes no file where the run has a folder`);
     }
     if ('below' in result) {
         const [below, above] = [quoted(result.below), quoted(result.above)];
-        const who = 'fake' in result
-            ? `the fake of the program ${name} leaves a file where`
+        const who = 'mock' in result
+            ? `the mock of the program ${name} leaves a file where`
             : `a run of ${name} puts`;
-        const lies = 'fake' in result ? ' lies' : '';
-        return bug(`${who} ${below}${lies} below ${above}: no place of put or of a fake lies below another`);
+        const lies = 'mock' in result ? ' lies' : '';
+        return bug(`${who} ${below}${lies} below ${above}: no place of put or of a mock lies below another`);
     }
     if ('unfit' in result) {
         const message = `${as} cannot run: the temp folder of the system lies at a path with a character adx does not write into an argument; set TMPDIR to a folder whose path holds only letters, digits, ., _, ~, - and /`;

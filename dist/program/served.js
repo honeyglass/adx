@@ -1,17 +1,17 @@
 /**
- * The fake of a program, as it crosses from the test kit to a tool that runs as a program.
+ * The mock of a program, as it crosses from the test kit to a tool that runs as a program.
  *
- * servedBy: what the kit answers on its own route, for the fakes of programs it serves.
+ * servedBy: what the kit answers on its own route, for the mocks of programs it serves.
  * servedPlay: what a tool reads there for a program of its own.
  *
  * The kit answers the route PROGRAM_ROUTE and the name of the program on an origin of its own,
- * which it names first in ADX_FAKE_ORIGINS and which answers nothing else, so the route never
- * meets a route of a remote's fake. The tool asks the first origin of ADX_FAKE_ORIGINS that has
+ * which it names first in ADX_MOCK_ORIGINS and which answers nothing else, so the route never
+ * meets a route of a remote's mock. The tool asks the first origin of ADX_MOCK_ORIGINS that has
  * the kit's form, KIT_ORIGIN, the allow-list every request under the kit passes. The tool posts
  * the arguments of the run, which is how the kit hears each run. The answer is one line of JSON,
- * the head, then the bytes of each file the fake leaves, in the order and of the lengths the
+ * the head, then the bytes of each file the mock leaves, in the order and of the lengths the
  * head names; the head is text from outside the process, so it is read by a schema. A name
- * without a fake answers 404.
+ * without a mock answers 404.
  *
  * @example const play = await servedPlay(around, 'soffice', ['--headless']);
  */
@@ -22,8 +22,8 @@ import { kitOrigins, PROGRAM_ROUTE } from "../core/index.js";
 import { declaredOf } from "./declared.js";
 import { playOf } from "./fake.js";
 import { lineOf } from "./line.js";
-import { EXIT_MAX, FAKE_BYTES, FAKE_MS } from "./limits.js";
-/** The head of an answer: what the fake plays, the files by their place and their length. */
+import { EXIT_MAX, MOCK_BYTES, MOCK_MS } from "./limits.js";
+/** The head of an answer: what the mock plays, the files by their place and their length. */
 const Head = z.union([
     z.strictObject({ leaves: z.array(z.tuple([z.string(), z.number().int().nonnegative()])) }),
     z.strictObject({ exit: z.number().int().min(0).max(EXIT_MAX), said: z.string() }),
@@ -35,24 +35,24 @@ const LINE_END = 10;
 /** What a tool posts to the route: the arguments of the run, each place by its name. */
 const Asked = z.strictObject({ args: z.array(z.string()) });
 /**
- * @param fakes - the fakes of programs the kit serves
- * @param hear - gets each run a fake answers, as one command line
+ * @param mocks - the mocks of programs the kit serves
+ * @param hear - gets each run a mock answers, as one command line
  * @param encode - the UTF-8 bytes of a text
- * @returns what answers a request of the kit's own route: 404 for a name without a fake, 400
- * for a body that names no arguments or a fake that stands for nothing a fake may; and
+ * @returns what answers a request of the kit's own route: 404 for a name without a mock, 400
+ * for a body that names no arguments or a mock that stands for nothing a mock may; and
  * undefined for any other request, which is none of the kit's own
  */
-export function servedBy(fakes, hear, encode) {
+export function servedBy(mocks, hear, encode) {
     return (method, path, body) => {
         if (method !== 'POST' || path.startsWith(PROGRAM_ROUTE) === false)
             return undefined;
         const name = path.slice(PROGRAM_ROUTE.length);
-        const fake = fakes.find(made => declaredOf(made.program)?.name === name);
-        if (fake === undefined)
-            return answered(404, encode(`no fake of the program ${name}\n`));
+        const mock = mocks.find(made => declaredOf(made.program)?.name === name);
+        if (mock === undefined)
+            return answered(404, encode(`no mock of the program ${name}\n`));
         const json = trySync$(() => JSON.parse(body));
         const asked = Asked.safeParse(json.data);
-        const play = playOf(fake);
+        const play = playOf(mock);
         if (json.error !== null || asked.success === false || play === undefined) {
             return answered(400, encode(`no run of the program ${name} the kit can answer\n`));
         }
@@ -92,7 +92,7 @@ function headOf(play) {
  * @param around - the variables and the network of the call
  * @param name - the name of the program
  * @param args - the arguments of the run, each place by its name, which the kit records
- * @returns what the fake plays; `missing`; `none` when the kit serves no origin or has no fake
+ * @returns what the mock plays; `missing`; `none` when the kit serves no origin or has no mock
  * of that name; or a text that says why the answer of the kit could not be read
  */
 export async function servedPlay(around, name, args) {
@@ -104,8 +104,8 @@ export async function servedPlay(around, name, args) {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ args }),
-        timeout: FAKE_MS,
-        limit: FAKE_BYTES,
+        timeout: MOCK_MS,
+        limit: MOCK_BYTES,
         public: false,
     }));
     if ('status' in answer === false)
@@ -115,7 +115,7 @@ export async function servedPlay(around, name, args) {
     if (answer.status !== 200 || 'bytes' in answer.body === false) {
         return { unread: `the test kit answered ${answer.status}` };
     }
-    return readPlay(answer.body.bytes, around) ?? { unread: 'the test kit answered no fake' };
+    return readPlay(answer.body.bytes, around) ?? { unread: 'the test kit answered no mock' };
 }
 // The head up to the first line feed, then each file in the length the head names; an answer
 // whose bytes do not add up is none.

@@ -12,7 +12,7 @@
 import type { z } from 'zod';
 import type { Answer } from './answer.ts';
 import type { Listing } from './listing.ts';
-import type { Fake } from './remote.ts';
+import type { Mock } from './remote.ts';
 import type { CommandStep } from './step.ts';
 export declare const builtFor: unique symbol;
 export declare const realRun: unique symbol;
@@ -28,7 +28,7 @@ export type UseGiven<T, U> = [U] extends [false] ? {
 } : Use<T, U>;
 export interface InvokeOptions {
     env?: Record<string, string>;
-    fakes?: Fake[];
+    mocks?: Mock[];
     /** One folder per root, by the root's name, copied into the folder of that root. */
     seed?: {
         readonly [root: string]: string | undefined;

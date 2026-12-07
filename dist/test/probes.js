@@ -7,10 +7,10 @@
  * The probes that call come first. The last ones read every call made before them: each answer
  * is one JSON document, each exit code fits its answer, each named command runs, and a read
  * without `output` answers no long list or large document. The valid calls come from the
- * examples `schema` shows, so the fakes and the seed must answer them. A call that the kit's
- * closed network refused, since no fake stands for its remote, breaks no rule: the probe that
+ * examples `schema` shows, so the mocks and the seed must answer them. A call that the kit's
+ * closed network refused, since no mock stands for its remote, breaks no rule: the probe that
  * made it is not probed in full, and says so, as does a probe that cannot see what it needs,
- * such as the sends of a remote without a fake, or the hint of a code no call raised.
+ * such as the sends of a remote without a mock, or the hint of a code no call raised.
  *
  * @example for (const probe of PROBES) findings.push(...(await probe.findings(probing, known)));
  */
@@ -32,7 +32,7 @@ export const PROBES = [
     },
     {
         name: 'raw JSON input',
-        next: 'give each command an example that succeeds, and fakes and a seed that answer it',
+        next: 'give each command an example that succeeds, and mocks and a seed that answer it',
         findings: rawJson,
     },
     {
@@ -40,9 +40,9 @@ export const PROBES = [
         next: 'stage files in plan and send in apply only, through adx, never straight to the disk or the network',
         example: true,
         idle: known => (withExample(known).some(isEffect) ? undefined : 'no effect to dry-run'),
-        unprobed: (probing, known) => probing.unfaked.length === 0 || withExample(known).some(isEffect) === false
+        unprobed: (probing, known) => probing.unmocked.length === 0 || withExample(known).some(isEffect) === false
             ? undefined
-            : `no recorder for ${quotedNames(probing.unfaked)}: pass a fake to probe sends`,
+            : `no recorder for ${quotedNames(probing.unmocked)}: pass a mock to probe sends`,
         findings: dryRuns,
     },
     {
@@ -98,7 +98,7 @@ export const PROBES = [
             const unreached = probing.calls.filter(called => reached(probing, called) === false);
             if (unreached.length === 0)
                 return undefined;
-            return `${countOf(unreached.length)} reached ${quotedNames(probing.closed)}, which no fake stands for, so their exit codes show nothing`;
+            return `${countOf(unreached.length)} reached ${quotedNames(probing.closed)}, which no mock stands for, so their exit codes show nothing`;
         },
         findings: exits,
     },

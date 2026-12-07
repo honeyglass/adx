@@ -28,11 +28,11 @@ import {
   status,
   tool,
 } from '@honeyglass/adx';
-import { fake, reply, run } from '@honeyglass/adx/test';
+import { mock, reply, run } from '@honeyglass/adx/test';
 import { saidPart } from '../../dist/core/said.js';
 import { scratch, tokensOf } from '../../dist/node/index.js';
 import { fetched } from '../../dist/remote/exchange.js';
-import { fakeAnswer, heard } from '../../dist/remote/index.js';
+import { heard, mockAnswer } from '../../dist/remote/index.js';
 import { call, specOf } from '../../dist/tool/index.js';
 import { api, shop, show } from '../fixtures/shop.ts';
 import { answerIn } from '../utils/answer.ts';
@@ -85,11 +85,11 @@ async function server(t: TestContext, answer: (seen: Seen, count: number) => Rep
 }
 
 /**
- * A call with fakes runs in the test kit; any other call runs shop as a program, outside the kit,
- * since the kit sends only to its own fakes and a local server is none of them.
+ * A call with mocks runs in the test kit; any other call runs shop as a program, outside the kit,
+ * since the kit sends only to its own mocks and a local server is none of them.
  */
 async function answerOf(argv: string[], options: Parameters<typeof run>[2] = {}) {
-  if (options.fakes !== undefined) {
+  if (options.mocks !== undefined) {
     const { exit, out } = await run(shop, argv, options);
     return { exit, ...answerIn(out, z.unknown()) };
   }
@@ -255,7 +255,7 @@ async function oddMessage(
   argv: string[],
   routes: Record<string, ReturnType<typeof reply> | NonNullable<Parameters<typeof reply>[1]>>,
 ) {
-  const ran = await run(oddTool, argv, { fakes: [fake(odd, routes)] });
+  const ran = await run(oddTool, argv, { mocks: [mock(odd, routes)] });
   return messageOf(answerIn(ran.out, z.unknown())).replace(
     /after \d+\.\d seconds/,
     'after N seconds',
@@ -363,16 +363,16 @@ test('a read is tried again up to 3 times on a 503, a 429 or a network error', a
 });
 
 test(
-  'a fake answers a busy server at once, without the pauses of the tries',
+  'a mock answers a busy server at once, without the pauses of the tries',
   { timeout: 5_000 },
   async t => {
-    // a test that mocks the clock never ticks it, so a fake waits on no timer
+    // a test that mocks the clock never ticks it, so a mock waits on no timer
     t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-    const busy = fake(api, { 'GET /items/a1': reply(503) });
+    const busy = mock(api, { 'GET /items/a1': reply(503) });
     const started = performance.now();
     const refused = await answerOf(['show', '--id', 'a1'], {
       env: { SHOP_TOKEN: 'tok' },
-      fakes: [busy],
+      mocks: [busy],
     });
     // the pauses of the three tries add up to 1.4 s
     assert.ok(performance.now() - started < 700);
@@ -490,9 +490,9 @@ test('a token that is missing or no token is refused with ENV_MISSING, and nothi
 
 test('a token goes over https or over http to the machine itself, and any other http address is refused unsent', async () => {
   const routes: string[] = [];
-  const shelf = heard(fake(api, { 'GET /items/a1': item }), route => routes.push(route));
+  const shelf = heard(mock(api, { 'GET /items/a1': item }), route => routes.push(route));
   const showAt = (SHOP_URL: string) =>
-    answerOf(['show', '--id', 'a1'], { env: { SHOP_URL, SHOP_TOKEN: 'tok' }, fakes: [shelf] });
+    answerOf(['show', '--id', 'a1'], { env: { SHOP_URL, SHOP_TOKEN: 'tok' }, mocks: [shelf] });
   const near = [
     'https://shop.example.com/api',
     'http://localhost:8080/api',
@@ -529,7 +529,7 @@ test('a token goes over https or over http to the machine itself, and any other 
     commands: { peek },
   });
   const env = { OPEN_URL: 'http://open.example.com' };
-  const { exit } = await run(bare, ['peek'], { env, fakes: [fake(open, { 'GET /x': {} })] });
+  const { exit } = await run(bare, ['peek'], { env, mocks: [mock(open, { 'GET /x': {} })] });
   assert.equal(exit, 0);
 });
 
@@ -613,16 +613,16 @@ test('the status of a send is mapped by hand, and the state lists each request',
   assert.equal(answer.issues?.[0]?.command, 'shop show --id a1');
 });
 
-test('a fake answers in place of the server, in run and in invoke', async () => {
-  const shelf = fake(api, {
+test('a mock answers in place of the server, in run and in invoke', async () => {
+  const shelf = mock(api, {
     'GET /items/a1': item,
     'GET /items/b2': reply(404, { error: 'gone' }),
     'GET /items/c3': reply(200, { id: 'c3' }),
   });
-  const options = { env: { SHOP_TOKEN: 'tok' }, fakes: [shelf] };
+  const options = { env: { SHOP_TOKEN: 'tok' }, mocks: [shelf] };
   assert.deepEqual((await answerOf(['show', '--id', 'a1'], options)).result, item);
   assert.deepEqual(codesOf(await answerOf(['show', '--id', 'b2'], options)), ['ITEM_NOT_FOUND']);
-  // a route the fake lacks answers 404, as a server does for a path it does not know
+  // a route the mock lacks answers 404, as a server does for a path it does not know
   assert.deepEqual(codesOf(await answerOf(['show', '--id', 'd4'], options)), ['ITEM_NOT_FOUND']);
   assert.deepEqual(codesOf(await answerOf(['show', '--id', 'c3'], options)), ['REMOTE_REFUSED']);
   assert.deepEqual((await show.invoke({ id: 'a1' }, options)).result, item);
@@ -733,14 +733,14 @@ test('a remote the tool does not list, a fallback that is no address or sends a 
   }
   // invoke() skips the start checks, so the check before the request is its only guard
   const routes: string[] = [];
-  const hearing = heard(fake(plain, { 'GET /x': {} }), route => routes.push(route));
-  const invoked = await plainShow.invoke({}, { env: { PLAIN_TOKEN: 'tok' }, fakes: [hearing] });
+  const hearing = heard(mock(plain, { 'GET /x': {} }), route => routes.push(route));
+  const invoked = await plainShow.invoke({}, { env: { PLAIN_TOKEN: 'tok' }, mocks: [hearing] });
   assert.deepEqual([invoked.kind, codesOf(invoked)], ['bug', ['DECLARATION']]);
   assert.match(invoked.issues?.[0]?.message ?? '', /token/);
   assert.deepEqual(routes, []);
 });
 
-test('under the test kit a request goes only to a fake, never to another address, local or not', async t => {
+test('under the test kit a request goes only to a mock, never to another address, local or not', async t => {
   const away = remote('away', {
     as: 'the away server',
     url: envUrl('AWAY_URL', 'https://away.example.com/api'),
@@ -761,12 +761,12 @@ test('under the test kit a request goes only to a fake, never to another address
       [
         [
           'DECLARATION',
-          'the remote away has no fake in this test, and the test kit sends only to its fakes, not to https://away.example.com: add a fake of away to the samples',
+          'the remote away has no mock in this test, and the test kit sends only to its mocks, not to https://away.example.com: add a mock of away to the samples',
         ],
       ],
     ],
   );
-  // a server on the machine itself is no fake either, as a tunnel to production lies there too
+  // a server on the machine itself is no mock either, as a tunnel to production lies there too
   const { env, seen } = await server(t, () => ({ status: 200, body: item }));
   const ran = answerIn((await run(shop, ['show', '--id', 'a1'], { env })).out, z.unknown());
   const invoked = await show.invoke({ id: 'a1' }, { env });
@@ -776,17 +776,17 @@ test('under the test kit a request goes only to a fake, never to another address
   );
 });
 
-test('a program the kit runs sends only to the origins of the fakes the kit started', async t => {
+test('a program the kit runs sends only to the origins of the mocks the kit started', async t => {
   const { env, seen } = await server(t, () => ({ status: 200, body: item }));
   const home = mkdtempSync(join(tmpdir(), 'adx-remote-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const kit = { ...env, ADX_FAKES_ONLY: 'kit-7' };
+  const kit = { ...env, ADX_MOCKS_ONLY: 'kit-7' };
   const closed = await program(SHOP, ['show', '--id', 'a1'], { home, env: kit });
   assert.deepEqual(
     [answerIn(closed.out, z.unknown()).issues?.map(i => i.message), seen.length],
     [
       [
-        `the remote shop has no fake in this test, and the test kit sends only to its fakes, not to ${new URL(env.SHOP_URL).origin}: add a fake of shop to the samples [kit kit-7]`,
+        `the remote shop has no mock in this test, and the test kit sends only to its mocks, not to ${new URL(env.SHOP_URL).origin}: add a mock of shop to the samples [kit kit-7]`,
       ],
       0,
     ],
@@ -794,21 +794,21 @@ test('a program the kit runs sends only to the origins of the fakes the kit star
   // anyone can name the kit's variables and an origin on 127.0.0.1, so no token of the
   // environment leaves under them: the request carries the kit's own
   const served = new URL(env.SHOP_URL).origin;
-  const started = { ...kit, ADX_FAKE_ORIGINS: served, SHOP_TOKEN: 'real-secret' };
+  const started = { ...kit, ADX_MOCK_ORIGINS: served, SHOP_TOKEN: 'real-secret' };
   const opened = await program(SHOP, ['show', '--id', 'a1'], { home, env: started });
   assert.deepEqual(
     [answerIn(opened.out, z.unknown()).result, seen.map(one => one.auth)],
     [item, ['Bearer adx-kit-token']],
   );
-  // the kit serves its fakes on 127.0.0.1 only, so an origin elsewhere is none, whoever names it
+  // the kit serves its mocks on 127.0.0.1 only, so an origin elsewhere is none, whoever names it
   for (const origin of ['https://attacker.example', 'http://localhost:1']) {
-    const forged = { ...kit, SHOP_URL: `${origin}/x`, ADX_FAKE_ORIGINS: origin };
+    const forged = { ...kit, SHOP_URL: `${origin}/x`, ADX_MOCK_ORIGINS: origin };
     const sent = await program(SHOP, ['show', '--id', 'a1'], { home, env: forged });
     assert.deepEqual(codesOf(answerIn(sent.out, z.unknown())), ['DECLARATION'], origin);
   }
 });
 
-// The open web, read through fakes by the whole address, as no local server lies there.
+// The open web, read through mocks by the whole address, as no local server lies there.
 const board = remote('board', { as: 'the job board', public: true, redirects: 2, bytes: 20 });
 const ledger = remote('ledger', { as: 'the ledger', url: 'https://ledger.example.com' });
 const FORMS = [
@@ -856,7 +856,7 @@ const reader = tool({
 
 const JOBS = 'https://jobs.example.com';
 
-/** The answer of one read of the address, with the fake of the board, and the routes it heard. */
+/** The answer of one read of the address, with the mock of the board, and the routes it heard. */
 async function postingOf(
   address: string,
   routes: Record<string, string | Uint8Array | ReturnType<typeof reply>>,
@@ -865,9 +865,9 @@ async function postingOf(
 ) {
   const asked: string[] = [];
   const heardBy = (route: string) => (asked.push(route), hear(route));
-  // the ledger has a fake too, so a request that reaches it shows among the routes heard
-  const fakes = [heard(fake(board, routes), heardBy), heard(fake(ledger, {}), heardBy)];
-  const ran = await run(reader, ['posting', '--posting', address, '--form', form], { fakes });
+  // the ledger has a mock too, so a request that reaches it shows among the routes heard
+  const mocks = [heard(mock(board, routes), heardBy), heard(mock(ledger, {}), heardBy)];
+  const ran = await run(reader, ['posting', '--posting', address, '--form', form], { mocks });
   return { ...answerIn(ran.out, z.unknown()), asked };
 }
 
@@ -1178,22 +1178,22 @@ test('a get called on a remote of the other form is DECLARATION, and nothing is 
   );
 });
 
-test('a fake answers with the content type of what it gives', async () => {
-  const typeOf = async (made: Parameters<typeof fakeAnswer>[0]) =>
-    (await fakeAnswer(made, 'GET', 'x')).headers['content-type'];
-  assert.equal(await typeOf(fake(board, { 'GET x': 'text' })), 'text/plain; charset=utf-8');
-  const bytes = fake(board, { 'GET x': new Uint8Array([1]) });
+test('a mock answers with the content type of what it gives', async () => {
+  const typeOf = async (made: Parameters<typeof mockAnswer>[0]) =>
+    (await mockAnswer(made, 'GET', 'x')).headers['content-type'];
+  assert.equal(await typeOf(mock(board, { 'GET x': 'text' })), 'text/plain; charset=utf-8');
+  const bytes = mock(board, { 'GET x': new Uint8Array([1]) });
   assert.equal(await typeOf(bytes), 'application/octet-stream');
-  assert.equal(await typeOf(fake(api, { 'GET x': 'text' })), 'application/json');
+  assert.equal(await typeOf(mock(api, { 'GET x': 'text' })), 'application/json');
   // a header the test gives stands over it, its name in any case, as the network writes it
   for (const name of ['content-type', 'Content-Type', 'CONTENT-TYPE']) {
-    const html = fake(board, { 'GET x': reply(200, 'a', { [name]: 'text/html' }) });
-    const { headers } = await fakeAnswer(html, 'GET', 'x');
+    const html = mock(board, { 'GET x': reply(200, 'a', { [name]: 'text/html' }) });
+    const { headers } = await mockAnswer(html, 'GET', 'x');
     assert.deepEqual(headers, { 'content-type': 'text/html' }, name);
   }
 });
 
-test('a redirect of a fake leads on whatever the case of its location', async () => {
+test('a redirect of a mock leads on whatever the case of its location', async () => {
   for (const name of ['Location', 'LOCATION']) {
     const led = await postingOf(`${JOBS}/1`, {
       [`GET ${JOBS}/1`]: reply(302, undefined, { [name]: '/2' }),
@@ -1203,7 +1203,7 @@ test('a redirect of a fake leads on whatever the case of its location', async ()
   }
 });
 
-// A fake answers no network error and hears no header, and a redirect reaches a name only from
+// A mock answers no network error and hears no header, and a redirect reaches a name only from
 // a public server, so these tests script the port itself: no request leaves the process.
 type Sent = { url: string; headers: Readonly<Record<string, string>> };
 
@@ -1310,8 +1310,8 @@ test('a name or a version that skipped the start checks is refused where user-ag
     });
     tool({ name, version, description: 'x', remotes: [ledger], commands: { look } });
     const asked: string[] = [];
-    const fakes = [heard(fake(ledger, { 'GET /x': 1 }), route => asked.push(route))];
-    const answer = await look.invoke({}, { fakes });
+    const mocks = [heard(mock(ledger, { 'GET /x': 1 }), route => asked.push(route))];
+    const answer = await look.invoke({}, { mocks });
     const codes = starts.map(() => 'DECLARATION');
     assert.deepEqual([answer.kind, codesOf(answer), asked], ['bug', codes, []], name);
     const messages = answer.issues?.map(issue => issue.message) ?? [];

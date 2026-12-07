@@ -16,7 +16,7 @@
  */
 import type { Exit } from './answer.ts';
 import type { Program, Programs } from './program.ts';
-import type { Fake, Network } from './remote.ts';
+import type { Mock, Network } from './remote.ts';
 /** An option without `=` has no value; the word after it, if any, is a positional of its own. */
 export type Token = {
     kind: 'option';
@@ -104,11 +104,11 @@ export type Surroundings = {
     readonly network: Network;
     readonly programs: Programs;
     /**
-     * The fakes of a test, which answer in place of the servers of their remotes and of the
+     * The mocks of a test, which answer in place of the servers of their remotes and of the
      * programs the tool declares.
      */
-    readonly fakes?: readonly Fake[];
-    /** The programs a test lets really run; under the kit any other needs a fake. */
+    readonly mocks?: readonly Mock[];
+    /** The programs a test lets really run; under the kit any other needs a mock. */
     readonly real?: readonly Program[];
     /**
      * The scratch folder of a test, which no root leaves: a root at an absolute place of its own

@@ -32,7 +32,7 @@ function failedProbes(t: TestContext) {
     timeout: FIXTURE_MS,
     killSignal: 'SIGKILL',
   });
-  assert.equal(ran.signal, null, 'the fixture did not end: a server of a fake stays open');
+  assert.equal(ran.signal, null, 'the fixture did not end: a server of a mock stays open');
   const failed: Record<string, string[]> = {};
   let probes: string[] = [];
   for (const line of ran.stdout.split('\n')) {
@@ -89,7 +89,7 @@ test('conformance passes a tool that keeps the rules, and fails each broken rule
       'input hardening',
     ],
     'hello as a program beside files named like its words': [],
-    // a fake no program can reach is refused before a server starts, and none stays open
+    // a mock no program can reach is refused before a server starts, and none stays open
     'fixed as a program': ['fixed as a program'],
     'hello as a program beside a local server': [],
     taking: [],

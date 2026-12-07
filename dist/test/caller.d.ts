@@ -11,9 +11,9 @@ export type Called = Asked & {
     err: string;
     /** Each path of the scratch folder the call made, changed or removed. */
     changed: string[];
-    /** Each request a fake answered, such as `POST /tickets`. */
+    /** Each request a mock answered, such as `POST /tickets`. */
     sent: string[];
-    /** Each run a fake of a program answered, as one command line. */
+    /** Each run a mock of a program answered, as one command line. */
     ran: string[];
 };
 export interface Session {
@@ -28,14 +28,14 @@ export interface Context {
     after(run: () => void): void;
     todo(message: string): void;
 }
-/** What closes the servers of the fakes when the check ends. */
+/** What closes the servers of the mocks when the check ends. */
 export type Cleanup = Pick<Context, 'after'>;
 export interface Caller {
-    /** The name of each remote a fake stands for, so a request to another one is not probed. */
-    readonly faked: readonly string[];
-    /** The name of each program a fake stands for, so a run of another one is not probed. */
-    readonly fakedPrograms: readonly string[];
-    /** The token in ADX_FAKES_ONLY, which ends a refusal of the closed network and no other. */
+    /** The name of each remote a mock stands for, so a request to another one is not probed. */
+    readonly mocked: readonly string[];
+    /** The name of each program a mock stands for, so a run of another one is not probed. */
+    readonly mockedPrograms: readonly string[];
+    /** The token in ADX_MOCKS_ONLY, which ends a refusal of the closed network and no other. */
     readonly closedBy: string;
     /** Runs the work in a fresh scratch folder with the seed copied in. */
     session<T>(work: (session: Session) => Promise<T>): Promise<T>;
@@ -44,18 +44,18 @@ export interface Caller {
 }
 /**
  * @param tool - the value tool() returned
- * @param samples - the variables, the seed and the fakes of every call
+ * @param samples - the variables, the seed and the mocks of every call
  * @throws a fix RefusalError for a tool that tool() did not make
  */
 export declare function toolCaller(tool: Checked, samples: Samples): Caller;
-/** What the fakes heard while a call ran: the requests of remotes, and the runs of programs. */
+/** What the mocks heard while a call ran: the requests of remotes, and the runs of programs. */
 export type Heard = {
     sent: string[];
     ran: string[];
 };
 /** @returns the path of each entry that is new, gone or different */
 export declare const changedIn: (before: ReadonlyMap<string, string>, after: ReadonlyMap<string, string>) => string[];
-/** @returns the name of each remote the samples give a fake for */
-export declare const fakedBy: (samples: Samples) => string[];
-/** @returns the name of each program the samples give a fake for */
-export declare const fakedPrograms: (samples: Samples) => string[];
+/** @returns the name of each remote the samples give a mock for */
+export declare const mockedBy: (samples: Samples) => string[];
+/** @returns the name of each program the samples give a mock for */
+export declare const mockedPrograms: (samples: Samples) => string[];

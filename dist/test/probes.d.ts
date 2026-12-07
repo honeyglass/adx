@@ -8,7 +8,7 @@ export type Probe = {
     example?: true;
     /** Why the tool gives it nothing to call, such as no effect for the dry runs; else undefined. */
     idle?: (known: Known) => string | undefined;
-    /** Why it could not probe all it calls, read once it ran, such as a fake missing; else undefined. */
+    /** Why it could not probe all it calls, read once it ran, such as a mock missing; else undefined. */
     unprobed?: (probing: Probing, known: Known) => string | undefined;
     /** The calls that are its own, when they are no calls it made itself. */
     calls?: (probing: Probing) => readonly Called[];

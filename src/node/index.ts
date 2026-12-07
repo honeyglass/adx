@@ -13,7 +13,7 @@
  * snapshot, testFolder: what a folder holds, and the top of the test's working directory, so
  * the test kit sees what a call changed.
  * programs: the port a declared program is found and run through.
- * program, serve: a tool run as a program, and a server that answers for a fake of its remote.
+ * program, serve: a tool run as a program, and a server that answers for a mock of its remote.
  * byteLength: the size of a text in bytes, as stdout carries it.
  * skillAt, placeSkill: a skill by its name under a home, and a SKILL.md copied there.
  * textAt, keep, digestOf: the start of a file's text, a text written whole, and the digest of a

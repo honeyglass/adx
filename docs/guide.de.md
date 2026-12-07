@@ -28,7 +28,7 @@ Was ein Tool auf adx tut, ohne Code von dir:
 
 Diese Punkte sind 15 der 16 Agent-DX-Regeln. Die sechzehnte ist ein Handbuch für Agenten, der Agent-Skill. Den schreibst du: adx prüft nur, dass eine Skill-Datei, die du nennst, eine ist.
 
-Die Liste gilt, solange deine Dateien durch `files` gehen und deine Anfragen durch einen Remote, die beiden Wege, die adx dir gibt. Ein Handler, der selbst `node:fs` oder `fetch` aufruft, steht außerhalb. Das Testkit führt jeden Probelauf in einem Testordner gegen einen Fake-Server aus und schlägt fehl, wenn einer von beiden berührt wurde.
+Die Liste gilt, solange deine Dateien durch `files` gehen und deine Anfragen durch einen Remote, die beiden Wege, die adx dir gibt. Ein Handler, der selbst `node:fs` oder `fetch` aufruft, steht außerhalb. Das Testkit führt jeden Probelauf in einem Testordner gegen einen Mock-Server aus und schlägt fehl, wenn einer von beiden berührt wurde.
 
 Übliche CLI-Frameworks wie commander, yargs, oclif oder cobra lesen Argumente für einen Menschen, der eine Fehlermeldung liest und es noch einmal versucht. Was ein Agent darüber hinaus braucht, bleibt dir überlassen, in jedem Tool. oriko, ein CV-Tool, hat es von Hand geschrieben: etwa 1.450 Zeilen (etwa 950 ohne Leer- und Kommentarzeilen) und etwa 600 Zeilen Tests dafür.
 
@@ -782,7 +782,7 @@ Ein Pfad bleibt in seinem Root, und ein Lesen folgt keinem Link: Das Lesen eines
 
 ### Keine Geheimnisse
 
-adx speichert keine Geheimnisse. Ein Tool liest ein Token aus einer Umgebungsvariable, die es deklariert, etwa `bearer('TRACKER_TOKEN')`. `schema` nennt die Variable, nie ihren Wert. Eine fehlende Variable ist eine Ablehnung der Art `ask`: Nur die Person kann ein Token liefern. Ein Token geht nur über `https`, oder über `http` an die Maschine selbst (`localhost`, `127.0.0.1`, `[::1]`). Jede andere `http`-Adresse einer Remote mit Token wird mit `URL_NOT_ALLOWED` abgelehnt, bevor eine Anfrage hinausgeht; eine, die im Tool fest steht, ist beim Start ein `DECLARATION`-Fehler. Die Adresse, die eine Variable nennt, etwa `TRACKER_URL`, muss auf dem Host des Fallbacks liegen oder auf einem Host, den das Tool als drittes Argument von `envUrl` aufzählt, etwa `envUrl('TRACKER_URL', 'https://tracker.example.com/api', ['staging.tracker.example.com'])`, mit seinem Port, wenn es nicht der übliche ist. Jeder andere Host wird mit `URL_NOT_ALLOWED` abgelehnt, bevor eine Anfrage hinausgeht, mit Token oder ohne, denn ein Agent kann die Variable bei jedem Aufruf setzen. Unter dem Testkit (`ADX_FAKES_ONLY`) geht eine Anfrage nur an einen Fake auf `127.0.0.1` und trägt das Token `adx-kit-token`, nie das der Variable: Ein Programm kann das Testkit nicht von einem Aufrufer unterscheiden, der dieselben Variablen setzt, also erreicht ein Geheimnis nie einen Fake oder etwas, das sich als einer ausgibt. Die Anfragen von adx gehen nie über einen Proxy, den die Umgebung nennt, etwa `HTTP_PROXY` mit `NODE_USE_ENV_PROXY`, also erreicht das Token nur den Host der Adresse. adx hat keinen Schlüsselbund und keinen `login`-Befehl.
+adx speichert keine Geheimnisse. Ein Tool liest ein Token aus einer Umgebungsvariable, die es deklariert, etwa `bearer('TRACKER_TOKEN')`. `schema` nennt die Variable, nie ihren Wert. Eine fehlende Variable ist eine Ablehnung der Art `ask`: Nur die Person kann ein Token liefern. Ein Token geht nur über `https`, oder über `http` an die Maschine selbst (`localhost`, `127.0.0.1`, `[::1]`). Jede andere `http`-Adresse einer Remote mit Token wird mit `URL_NOT_ALLOWED` abgelehnt, bevor eine Anfrage hinausgeht; eine, die im Tool fest steht, ist beim Start ein `DECLARATION`-Fehler. Die Adresse, die eine Variable nennt, etwa `TRACKER_URL`, muss auf dem Host des Fallbacks liegen oder auf einem Host, den das Tool als drittes Argument von `envUrl` aufzählt, etwa `envUrl('TRACKER_URL', 'https://tracker.example.com/api', ['staging.tracker.example.com'])`, mit seinem Port, wenn es nicht der übliche ist. Jeder andere Host wird mit `URL_NOT_ALLOWED` abgelehnt, bevor eine Anfrage hinausgeht, mit Token oder ohne, denn ein Agent kann die Variable bei jedem Aufruf setzen. Unter dem Testkit (`ADX_MOCKS_ONLY`) geht eine Anfrage nur an einen Mock auf `127.0.0.1` und trägt das Token `adx-kit-token`, nie das der Variable: Ein Programm kann das Testkit nicht von einem Aufrufer unterscheiden, der dieselben Variablen setzt, also erreicht ein Geheimnis nie einen Mock oder etwas, das sich als einer ausgibt. Die Anfragen von adx gehen nie über einen Proxy, den die Umgebung nennt, etwa `HTTP_PROXY` mit `NODE_USE_ENV_PROXY`, also erreicht das Token nur den Host der Adresse. adx hat keinen Schlüsselbund und keinen `login`-Befehl.
 
 ### Was noch nicht abgedeckt ist
 
@@ -998,7 +998,7 @@ import { tracker } from '../cli/tracker.ts';
 await tracker.main();
 ```
 
-Das Token kommt aus `TRACKER_TOKEN`. Die Person setzt es, und `tracker schema` nennt die Variable, nie ihren Wert. Ein Test richtet `TRACKER_URL` auf einen Fake-Server.
+Das Token kommt aus `TRACKER_TOKEN`. Die Person setzt es, und `tracker schema` nennt die Variable, nie ihren Wert. Ein Test richtet `TRACKER_URL` auf einen Mock-Server.
 
 **Tickets auflisten.** Die Kurzform hält den Schlüssel und die zwei Felder, die die Liste genannt hat:
 
@@ -1073,7 +1073,7 @@ Mit dem Label, das du `act.send` gegeben hast, "the new ticket", benennt `state`
 
 **Kein Token.** Ohne `TRACKER_TOKEN` wird jeder Aufruf, der den Server erreicht, mit `ENV_MISSING` abgelehnt, Art `ask`.
 
-**Was eine Meldung nennt.** Das erste Argument von `remote()` ist sein Schlüssel: `schema` listet ihn, und eine Meldung an dich, den Autor, nennt ihn auch, etwa für einen Remote, den in einem Test kein Fake beantwortet. `as` ist Pflicht und nennt den Remote in einer Meldung an den Aufrufer: "GET /tickets/CW-112 of the tracker: the server answered 503 after 1.4 seconds".
+**Was eine Meldung nennt.** Das erste Argument von `remote()` ist sein Schlüssel: `schema` listet ihn, und eine Meldung an dich, den Autor, nennt ihn auch, etwa für einen Remote, den in einem Test kein Mock beantwortet. `as` ist Pflicht und nennt den Remote in einer Meldung an den Aufrufer: "GET /tickets/CW-112 of the tracker: the server answered 503 after 1.4 seconds".
 
 **Grenzen.** Jeder Remote nimmt `seconds`, die längste Dauer eines Versuchs einer Anfrage mit seiner Antwort, und `bytes`, die größte Antwort, die adx liest, gezählt, wie sie aus dem Netz kommt, und entpackt. Jede ist eine ganze Zahl bis zu adx' eigenem Wert, 30 Sekunden und 16 MiB, der gilt, wenn du sie weglässt. Aus dem Netz liest adx höchstens `bytes` und die 16 KiB, die ein Kopf einnehmen darf, den Kopf, eine 1xx-Antwort, die Chunk-Rahmung und die Trailer eingeschlossen, wie auch immer der Server die Antwort rahmt. Du kannst eine Grenze nur senken: eine höhere, oder eine, die keine ganze Zahl ab 1 ist, ist beim Start ein `DECLARATION`-Fehler.
 
@@ -1813,7 +1813,7 @@ Das Testkit bewacht die Nummer. Bei seinem ersten Lauf schreibt es einen Fingera
 
 ### Dein Tool testen
 
-Das Testkit, `@honeyglass/adx/test`, prüft jeden Befehl deines Tools auf das Verhalten, das diese Anleitung beschreibt: mehrere Fehler in einem Aufruf, jede Option leer gelassen, unbekannte Felder, ein Wert außerhalb jeder Liste, Probeläufe, die nichts ändern, Schritte, die laufen, Hinweise, die laufen. Du gibst ihm, was nur du weißt: Startdateien, Fake-Server und Variablen. Es läuft auf `node:test`, also ist nichts weiter zu installieren.
+Das Testkit, `@honeyglass/adx/test`, prüft jeden Befehl deines Tools auf das Verhalten, das diese Anleitung beschreibt: mehrere Fehler in einem Aufruf, jede Option leer gelassen, unbekannte Felder, ein Wert außerhalb jeder Liste, Probeläufe, die nichts ändern, Schritte, die laufen, Hinweise, die laufen. Du gibst ihm, was nur du weißt: Startdateien, Mock-Server und Variablen. Es läuft auf `node:test`, also ist nichts weiter zu installieren.
 
 Hier ist die Testdatei für `tracker`, `tests/tracker.test.ts`. Sie importiert das Tool aus `cli/` und einzelne Befehle aus ihrem Feature:
 
@@ -1824,7 +1824,7 @@ import { create } from '../tickets/create.ts';
 import { tickets } from '../tickets/list.ts';
 ```
 
-Zuerst der Fake-Server, eine Tabelle von Routen:
+Zuerst der Mock-Server, eine Tabelle von Routen:
 
 ```ts
 const ticket = {
@@ -1853,12 +1853,12 @@ const routes = {
 };
 ```
 
-Dann die Samples und die Tests. `conformance`, `fake` und `reply` sind Importe aus `@honeyglass/adx/test`:
+Dann die Samples und die Tests. `conformance`, `mock` und `reply` sind Importe aus `@honeyglass/adx/test`:
 
 ```ts
 const samples = {
   env: { TRACKER_TOKEN: 'test-token' },
-  fakes: [fake(api, routes)],
+  mocks: [mock(api, routes)],
 };
 
 test('tracker keeps the agent rules', t => conformance(t, tracker, samples));
@@ -1868,11 +1868,11 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 ```ts
 test('a busy server is a retry', async () => {
-  const busy = fake(api, {
+  const busy = mock(api, {
     'GET /projects': [{ name: 'checkout-web' }],
     [`GET ${project}/tickets`]: reply(503),
   });
-  const options = { ...samples, fakes: [busy] };
+  const options = { ...samples, mocks: [busy] };
   const answer = await tickets.invoke({ project: 'checkout-web' }, options);
   assert.equal(answer.kind, 'retry');
   assert.equal(answer.issues?.[0]?.code, 'SERVER_BUSY');
@@ -1880,29 +1880,29 @@ test('a busy server is a retry', async () => {
 });
 ```
 
-Ein Fake eines öffentlichen Remotes nennt in jeder Route die ganze Adresse, etwa `'GET https://jobs.example.com/1'`: ein Text antwortet als er selbst, Bytes als Bytes. `reply` nimmt als drittes Argument die Header seiner Antwort, so kann ein Fake weiterleiten: `reply(302, undefined, { location: '/2' })`. Es schreibt jeden Namen klein, wie das Netz, also leitet auch `Location` weiter. adx prüft die Adresse jedes Sprungs an ihrem Text; ein Hostname wird nur im echten Netz aufgelöst.
+Ein Mock eines öffentlichen Remotes nennt in jeder Route die ganze Adresse, etwa `'GET https://jobs.example.com/1'`: ein Text antwortet als er selbst, Bytes als Bytes. `reply` nimmt als drittes Argument die Header seiner Antwort, so kann ein Mock weiterleiten: `reply(302, undefined, { location: '/2' })`. Es schreibt jeden Namen klein, wie das Netz, also leitet auch `Location` weiter. adx prüft die Adresse jedes Sprungs an ihrem Text; ein Hostname wird nur im echten Netz aufgelöst.
 
-**Auch ein Programm hat einen Fake.** `fake(soffice, { 'cv.pdf': PDF })` nennt die Dateien, die das Programm hinterlässt, als Bytes nach ihrem Ort im Ordner des Laufs. adx spielt das Programm: Es legt den Ordner an, schreibt `put`, legt die Dateien anstelle des Starts hin und liest `take` zurück. Ein falsches `put` oder ein Fake, dem `take` fehlt, scheitert im Test also wie in echt. Eine Datei, die ein Fake hinterlässt, ist ein Ort wie ein Schlüssel von `put`: Ein Literal, das keinen nennt, kompiliert nicht, und keiner liegt unter einem anderen oder unter einem Schlüssel von `put`. Ein Ordner von `soffice.dir(...)` ist unter einem Fake ein leerer Ordner, denn der Fake steht für das ganze Programm, das dort, wo der Test läuft, nicht installiert sein muss. Die drei Arten, wie ein Lauf scheitert, sind ebenfalls Daten: `exit(1, 'text')`, ein Import neben `reply`, spielt einen Lauf, der mit diesem Code endete, einer ganzen Zahl von 0 bis 255, und diesen Text schrieb; `'missing'` ein Programm an keinem seiner Pfade; `'timeout'` einen Lauf, den adx angehalten hat, ohne zu warten.
+**Auch ein Programm hat einen Mock.** `mock(soffice, { 'cv.pdf': PDF })` nennt die Dateien, die das Programm hinterlässt, als Bytes nach ihrem Ort im Ordner des Laufs. adx spielt das Programm: Es legt den Ordner an, schreibt `put`, legt die Dateien anstelle des Starts hin und liest `take` zurück. Ein falsches `put` oder ein Mock, dem `take` fehlt, scheitert im Test also wie in echt. Eine Datei, die ein Mock hinterlässt, ist ein Ort wie ein Schlüssel von `put`: Ein Literal, das keinen nennt, kompiliert nicht, und keiner liegt unter einem anderen oder unter einem Schlüssel von `put`. Ein Ordner von `soffice.dir(...)` ist unter einem Mock ein leerer Ordner, denn der Mock steht für das ganze Programm, das dort, wo der Test läuft, nicht installiert sein muss. Die drei Arten, wie ein Lauf scheitert, sind ebenfalls Daten: `exit(1, 'text')`, ein Import neben `reply`, spielt einen Lauf, der mit diesem Code endete, einer ganzen Zahl von 0 bis 255, und diesen Text schrieb; `'missing'` ein Programm an keinem seiner Pfade; `'timeout'` einen Lauf, den adx angehalten hat, ohne zu warten.
 
 ```ts
 const PDF = new TextEncoder().encode('%PDF-1.7');
 const samples = {
   seed: { here: 'tests/seed' }, // the seed holds cv.docx
-  fakes: [fake(soffice, { 'cv.pdf': PDF })],
+  mocks: [mock(soffice, { 'cv.pdf': PDF })],
 };
 ```
 
 ```ts
 test('a run that fails says what the program said', async () => {
-  const broken = fake(soffice, exit(1, 'Error: source file could not be loaded'));
-  const options = { ...samples, fakes: [broken] };
+  const broken = mock(soffice, exit(1, 'Error: source file could not be loaded'));
+  const options = { ...samples, mocks: [broken] };
   const answer = await pdf.invoke({ docx: 'cv.docx', out: 'cv.pdf' }, options);
   assert.equal(answer.issues?.[0]?.code, 'CONVERSION_FAILED');
   assert.equal(answer.issues?.[0]?.path, 'docx');
 });
 ```
 
-Unter dem Kit ist ein Programm geschlossen wie das Netz: Nur sein Fake läuft. Der Lauf eines Programms ohne Fake wird als `DECLARATION`-Fehler abgelehnt, der den fehlenden Fake nennt, und eine Probe, die darauf trifft, zählt als "not probed". Ein Fake erreicht auch ein Tool, das das Kit als Programm ausführt, ohne dass du etwas einrichtest: Das Kit antwortet für ihn auf dem lokalen Port, auf dem es seine Fakes bedient. Ein Test darf das echte Programm laufen lassen, für eine Prüfung gegen es: `programs` in den Optionen von `run` nennt die Programme, die wirklich starten.
+Unter dem Kit ist ein Programm geschlossen wie das Netz: Nur sein Mock läuft. Der Lauf eines Programms ohne Mock wird als `DECLARATION`-Fehler abgelehnt, der den fehlenden Mock nennt, und eine Probe, die darauf trifft, zählt als "not probed". Ein Mock erreicht auch ein Tool, das das Kit als Programm ausführt, ohne dass du etwas einrichtest: Das Kit antwortet für ihn auf dem lokalen Port, auf dem es seine Mocks bedient. Ein Test darf das echte Programm laufen lassen, für eine Prüfung gegen es: `programs` in den Optionen von `run` nennt die Programme, die wirklich starten.
 
 ```ts
 test('the real program sets the page', async () => {
@@ -1912,7 +1912,7 @@ test('the real program sets the page', async () => {
 });
 ```
 
-Die gültigen Aufrufe kommen aus den Beispielen deiner Befehle. Der Fake muss sie also beantworten: `CW-112`, das Label `bug`, das Team `web` und der Meilenstein `q3` stehen an beiden Stellen.
+Die gültigen Aufrufe kommen aus den Beispielen deiner Befehle. Der Mock muss sie also beantworten: `CW-112`, das Label `bug`, das Team `web` und der Meilenstein `q3` stehen an beiden Stellen.
 
 ```console
 $ node --test
@@ -1928,7 +1928,7 @@ $ node --test
 ✔ a busy server is a retry (14ms)
 ```
 
-**`conformance` mit einem Tool** führt jede Prüfung im selben Prozess aus, jede in einem frischen Testordner. Es vergleicht den Ordner vor und nach jedem Aufruf. Ein Probelauf, der eine Datei geschrieben hat, schlägt also fehl. Der Fake sitzt hinter einem Rekorder. So sieht das Testkit, dass ein Probelauf von `ticket create` kein `POST` gesendet hat. Das Testkit beobachtet auch stdout. Eine vergessene Debug-Zeile lässt den Test fehlschlagen:
+**`conformance` mit einem Tool** führt jede Prüfung im selben Prozess aus, jede in einem frischen Testordner. Es vergleicht den Ordner vor und nach jedem Aufruf. Ein Probelauf, der eine Datei geschrieben hat, schlägt also fehl. Der Mock sitzt hinter einem Rekorder. So sieht das Testkit, dass ein Probelauf von `ticket create` kein `POST` gesendet hat. Das Testkit beobachtet auch stdout. Eine vergessene Debug-Zeile lässt den Test fehlschlagen:
 
 ```console
 ✖ JSON when piped
@@ -1936,7 +1936,7 @@ $ node --test
   labels [ { name: 'bug', description: '' }, ... ]
 ```
 
-**`conformance` mit einer Kommandozeile** führt dieselben Prüfungen gegen das echte Programm aus, gestartet als Prozess in einem frischen Testordner für Home, Temp und Arbeitsverzeichnis. Es liest `tracker schema` und leitet jeden Aufruf daraus ab. So fängt es auch, was nur der Prozess tut, etwa ein Schreiben auf den Dateideskriptor von stdout, das adx nicht sieht. Es stellt die Fakes auf einem lokalen Port bereit und richtet `TRACKER_URL` darauf. Ein Build-Schritt ist vorher nicht nötig: Node führt `bin/tracker.ts` aus, wie es ist.
+**`conformance` mit einer Kommandozeile** führt dieselben Prüfungen gegen das echte Programm aus, gestartet als Prozess in einem frischen Testordner für Home, Temp und Arbeitsverzeichnis. Es liest `tracker schema` und leitet jeden Aufruf daraus ab. So fängt es auch, was nur der Prozess tut, etwa ein Schreiben auf den Dateideskriptor von stdout, das adx nicht sieht. Es stellt die Mocks auf einem lokalen Port bereit und richtet `TRACKER_URL` darauf. Ein Build-Schritt ist vorher nicht nötig: Node führt `bin/tracker.ts` aus, wie es ist.
 
 **Genannte Befehle.** Das Testkit zerlegt jeden Befehl, den das Tool nennt, in einem `next`-Schritt oder in einem Problem, mit `unbash` in Shell-Wörter. Dann prüft es, dass adx jeden Aufruf kennt: den Befehl, jede Option und jeden Wert. Ein Schritt ohne `needs` muss so laufen, wie er dasteht.
 
@@ -1979,7 +1979,7 @@ test('the input can come through stdin', async () => {
 - `tty` sagt, ob stdout ein Terminal ist. `true` antwortet mit Text. Der Standard ist `false`, also JSON.
 - `stdin` ist der Text, den der Aufruf liest. Der Standard ist `null`: Nichts kommt über eine Pipe.
 - `cwd` ist das Arbeitsverzeichnis. Der Standard ist ein frischer Testordner.
-- `programs` nennt die deklarierten Programme, die wirklich laufen. Jedes andere läuft nur als sein Fake.
+- `programs` nennt die deklarierten Programme, die wirklich laufen. Jedes andere läuft nur als sein Mock.
 - Der Datenordner ist ein Testordner, in den der Seed seines Roots kopiert ist, wie in jeder Prüfung.
 - `run` startet kein Programm, also kosten viele Aufrufe wenig. Es zeigt nicht, was nur der Prozess tut. `conformance` mit einer Kommandozeile bleibt der Test des echten Programms.
 
@@ -1994,19 +1994,19 @@ Dieselbe Prüfung läuft als Befehl, für CI oder für ein Tool, das jemand ande
 
 ```console
 $ pnpm exec adxcheck report --env TRACKER_TOKEN=test-token -- node bin/tracker.ts
-Raw JSON input           not probed   7 calls reached "tracker", which no fake stands for
+Raw JSON input           not probed   7 calls reached "tracker", which no mock stands for
 Schema at run time       met
 JSON when piped          met
 Input hardening          met
-Dry runs                 not probed   no recorder for "tracker": pass a fake to probe sends; 3 calls reached "tracker", which no fake stands for
+Dry runs                 not probed   no recorder for "tracker": pass a mock to probe sends; 3 calls reached "tracker", which no mock stands for
 Agent skill              none named
 Checks in layers         not probed   no probe tells which layer refused a call
 Errors with a hint       not probed   no probe judges whether a hint says what to change
 All or nothing           not probed   no probe makes a write fail halfway
-Exit codes 0, 1, 2       not probed   31 calls reached "tracker", which no fake stands for, so their exit codes show nothing
+Exit codes 0, 1, 2       not probed   31 calls reached "tracker", which no mock stands for, so their exit codes show nothing
 Plan before the file     not probed   no probe compares a plan with the file it writes
-Hints that run           not probed   12 calls reached "tracker", which no fake stands for; TICKET_NOT_FOUND, STILL_OPEN, PROJECT_ARCHIVED, USER_INACTIVE were never raised; 3 calls reached "tracker", which no fake stands for
-Options that list        not probed   6 calls reached "tracker", which no fake stands for
+Hints that run           not probed   12 calls reached "tracker", which no mock stands for; TICKET_NOT_FOUND, STILL_OPEN, PROJECT_ARCHIVED, USER_INACTIVE were never raised; 3 calls reached "tracker", which no mock stands for
+Options that list        not probed   6 calls reached "tracker", which no mock stands for
 Next steps               met
 Nothing passes silently  met
 Context discipline       not probed   no read without an output schema answered
@@ -2020,14 +2020,14 @@ Er antwortet mit einer Zeile pro Agent-DX-Regel, in der Reihenfolge der README: 
 - `--output text` oder `--output json`: erzwingt die Form, wie bei jedem Tool.
 - `--` steht vor der Befehlszeile des Tools.
 
-Eine Variable, die das Kit selbst setzt, etwa `HOME`, `TMPDIR` oder `ADX_FAKES_ONLY`, kann nicht über `--env` kommen, und ein Seed muss ein Ordner sein; beides wird abgelehnt, bevor eine Prüfung läuft.
+Eine Variable, die das Kit selbst setzt, etwa `HOME`, `TMPDIR` oder `ADX_MOCKS_ONLY`, kann nicht über `--env` kommen, und ein Seed muss ein Ordner sein; beides wird abgelehnt, bevor eine Prüfung läuft.
 
-Ein Fake ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfrage über eine Remote von adx erreicht dann keinen Server, und ein Aufruf, der eine stellt, lässt seine Regel "not probed", statt sie scheitern zu lassen.
+Ein Mock ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfrage über eine Remote von adx erreicht dann keinen Server, und ein Aufruf, der eine stellt, lässt seine Regel "not probed", statt sie scheitern zu lassen.
 
 > [!WARNING]
-> Das Test-Kit schließt nur die Anfragen, die über eine Remote von adx gehen, und die Programme, die ein Tool deklariert. Unter dem Kit (`run`, `invoke`, `conformance`, `adxcheck`) geht eine solche Anfrage nur an einen Fake, den das Kit selbst gestartet hat; jede andere Adresse wird abgelehnt, auch die Maschine selbst, denn auch ein Tunnel zur Produktion liegt dort. Ein Handler, der selbst `fetch` aufruft, oder ein Programm, das nicht auf adx gebaut ist, erreicht das Netz, mit jedem Token, das du ihm gibst, und ein Handler, der ein Programm selbst startet, mit `node:child_process`, startet das echte.
+> Das Test-Kit schließt nur die Anfragen, die über eine Remote von adx gehen, und die Programme, die ein Tool deklariert. Unter dem Kit (`run`, `invoke`, `conformance`, `adxcheck`) geht eine solche Anfrage nur an einen Mock, den das Kit selbst gestartet hat; jede andere Adresse wird abgelehnt, auch die Maschine selbst, denn auch ein Tunnel zur Produktion liegt dort. Ein Handler, der selbst `fetch` aufruft, oder ein Programm, das nicht auf adx gebaut ist, erreicht das Netz, mit jedem Token, das du ihm gibst, und ein Handler, der ein Programm selbst startet, mit `node:child_process`, startet das echte.
 
-"Not probed" ist ehrlich: Die Blackbox ohne Fake-Server kann nicht sehen, ob ein Probelauf sendet, und ein Code, den keine Prüfung ausgelöst hat, kann nicht beweisen, dass sein Hinweis läuft. Löse solche Codes in einem eigenen Test aus, und gib dem Tracker dort seine Fakes. Vier Regeln sind in jedem Tool "not probed": Keine Prüfung kann sehen, welche Schicht einen Aufruf abgelehnt hat, die Worte eines Hinweises beurteilen, ein Schreiben mittendrin scheitern lassen oder einen Plan gegen seine Datei halten. "None named" ist auch ehrlich: Der Agent-Skill gehört dir, und adx zählt ein Tool ohne Skill nicht so, als hätte es diese Regel erfüllt.
+"Not probed" ist ehrlich: Die Blackbox ohne Mock-Server kann nicht sehen, ob ein Probelauf sendet, und ein Code, den keine Prüfung ausgelöst hat, kann nicht beweisen, dass sein Hinweis läuft. Löse solche Codes in einem eigenen Test aus, und gib dem Tracker dort seine Mocks. Vier Regeln sind in jedem Tool "not probed": Keine Prüfung kann sehen, welche Schicht einen Aufruf abgelehnt hat, die Worte eines Hinweises beurteilen, ein Schreiben mittendrin scheitern lassen oder einen Plan gegen seine Datei halten. "None named" ist auch ehrlich: Der Agent-Skill gehört dir, und adx zählt ein Tool ohne Skill nicht so, als hätte es diese Regel erfüllt.
 
 ## 6. Was jedes Tool bekommt
 
@@ -2182,7 +2182,7 @@ throw sent.error;
 ## 7. FAQ
 
 **Wie funktioniert die Typsicherheit?**
-Die Typen jedes Befehls kommen aus seinem Zod-Schema. `run`, `plan` und `check` bekommen `z.output` des Schemas: Standardwerte eingesetzt, Pfade in `Dir` oder `File` umgewandelt. `example`, `step()` und `invoke()` nehmen `z.input`: was ein Aufrufer schreibt. Ein Feld mit Standardwert darf also fehlen, und ein Pfad ist ein String. Jede Stelle, die ein Feld nennt, nimmt `keyof` dieses Typs. Ein Tippfehler ist also ein Compilerfehler. Werte kann der Compiler nicht sehen: ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, oder eine Route in einem Fake-Server. Die ersten beiden prüft adx beim Start. Die dritte findet das Testkit.
+Die Typen jedes Befehls kommen aus seinem Zod-Schema. `run`, `plan` und `check` bekommen `z.output` des Schemas: Standardwerte eingesetzt, Pfade in `Dir` oder `File` umgewandelt. `example`, `step()` und `invoke()` nehmen `z.input`: was ein Aufrufer schreibt. Ein Feld mit Standardwert darf also fehlen, und ein Pfad ist ein String. Jede Stelle, die ein Feld nennt, nimmt `keyof` dieses Typs. Ein Tippfehler ist also ein Compilerfehler. Werte kann der Compiler nicht sehen: ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, oder eine Route in einem Mock-Server. Die ersten beiden prüft adx beim Start. Die dritte findet das Testkit.
 
 **Darf ich auf stdout schreiben?**
 Nein. Gib einen Wert zurück und lass adx ihn schreiben. Ergänze `text` für die Form am Terminal. Fortschritt und Logs gehen auf stderr, zum Beispiel mit `console.error`. Während ein Aufruf läuft, schickt adx jedes andere Schreiben auf stdout nach stderr, auch ein vergessenes `console.log`, also hält stdout eine Antwort. `conformance` mit dem Tool selbst lässt es trotzdem fehlschlagen, weil es im Prozess eines Tests in der Antwort landet.
@@ -2191,7 +2191,7 @@ Nein. Gib einen Wert zurück und lass adx ihn schreiben. Ergänze `text` für di
 Führe ihn in `apply` aus, damit ein Probelauf ihn überspringt, und gib dem Befehl einen `look`-Schritt. Scheitert er, wirf `failed(state, error)` mit einem Satz, der sagt, was der Aufruf hinterlassen hat, etwa `failed('The migration ran up to step 3.', error)`. adx ordnet den Fehler einer Art zu, wie bei jedem Fehler, den du nicht zugeordnet hast. Für Dateien und Anfragen schreibt adx diesen Satz für dich.
 
 **Warum nutzt `api` nicht einfach `fetch`?**
-Weil `api` vier Dinge tut, die `fetch` nicht tut. Es prüft jede Antwort gegen ein Schema. Es ordnet einem Status eine Art zu. Es sendet nur über `act.send` in `apply`, also kann ein Probelauf nicht senden. Und das Testkit kann den Server durch einen Fake ersetzen. Wiederholungen, Zeitlimits und das Abbrechen mehrerer Anfragen laufen darin, auf RxJS. Dein Code sieht davon nichts: `api.get` antwortet mit einem Promise.
+Weil `api` vier Dinge tut, die `fetch` nicht tut. Es prüft jede Antwort gegen ein Schema. Es ordnet einem Status eine Art zu. Es sendet nur über `act.send` in `apply`, also kann ein Probelauf nicht senden. Und das Testkit kann den Server durch einen Mock ersetzen. Wiederholungen, Zeitlimits und das Abbrechen mehrerer Anfragen laufen darin, auf RxJS. Dein Code sieht davon nichts: `api.get` antwortet mit einem Promise.
 
 **Kann ich meinen eigenen HTTP-Client oder ein SDK eines Anbieters nutzen?**
 Ja, aber adx kann nicht hindurchsehen. Das Senden gehört dann in `apply` mit `failed`, die Antworten brauchen dein eigenes Zod-Schema, und das Testkit kann sie in einem Probelauf nicht zählen. `remote` spricht JSON über HTTP. Für diesen Fall ist es der kürzere Weg.
@@ -2217,7 +2217,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Ein Programm kann sagen, wo es lief.** adx gibt einem Handler keinen Pfad des Ordners eines Laufs und streicht seinen Pfad aus jeder Meldung. Eine Datei, die das Programm schreibt, kann ihn trotzdem enthalten, etwa ein Protokoll, das es als `take` hinterlässt; der Ordner ist dann schon weg. Ein Programm, das den Pfad in anderer Form schreibt, maskiert oder in anderer Schreibung, behält ihn auch in einer Meldung, so wie ein Geheimnis in anderer Form stehen bleibt.
 - **Eine lange Ausgabe wird von ihrem Ende her gezählt.** adx behält das letzte Mebibyte jeder Ausgabe eines Programms. Der Vermerk eines gekürzten Texts, etwa "the last 20 of 340 lines", zählt die Zeilen dieses Endes.
 - **Ein Handler kann an adx vorbeigehen.** Ein Handler, der selbst `node:fs` oder `fetch` aufruft, kann eine halbe Datei schreiben oder in einem Probelauf senden. adx schützt nur, was durch `files` und einen Remote geht.
-- **Ein öffentlicher Remote hat in einem Programm keinen Fake.** Ein Fake davon antwortet im Prozess des Tests, in `run`, `invoke` und `conformance` eines Tool-Werts. Ein Tool, das das Kit als Programm startet, liest jede Adresse aus dem Feld, also kann das Kit es nicht auf einen Fake lenken, und lehnt einen solchen Fake mit `URL_NOT_ALLOWED` ab.
+- **Ein öffentlicher Remote hat in einem Programm keinen Mock.** Ein Mock davon antwortet im Prozess des Tests, in `run`, `invoke` und `conformance` eines Tool-Werts. Ein Tool, das das Kit als Programm startet, liest jede Adresse aus dem Feld, also kann das Kit es nicht auf einen Mock lenken, und lehnt einen solchen Mock mit `URL_NOT_ALLOWED` ab.
 - **Ein Hardlink wird gelesen wie jede Datei.** adx findet den Ordner eines Roots über seinen echten Pfad und folgt keinem symbolischen Link darunter, sieht aber keinen Hardlink. Ein Hardlink in einem Root auf eine Datei außerhalb wird gelesen, von jedem Lesen seines `File`, von `files.update` und von einem `files.write` darauf: Das Schreiben vergleicht seine Bytes mit der anderen Datei, seine `changes` zeigen die Pfade oder Zeilen der anderen Datei, und ohne eigenen `mode` bekommt die neue Datei den Modus der anderen Datei. Ein Schreiben ersetzt den Link und lässt die andere Datei, wie sie ist.
 - **Ein Wert kann das Bild der Textform ändern.** Am Terminal maskiert adx jedes Steuerzeichen außer dem Zeilenumbruch und dem Tab. Ein Zeilenumbruch in einem Wert oder einer Meldung kann den Text wie einen eigenen Block aussehen lassen, etwa `Next:`, und Zeichen, die die Richtung einer Zeile umkehren, gehen unmaskiert durch. Die JSON-Antwort ist nicht betroffen. Ein Befehl, den adx nennt, und die zitierte Antwort eines Servers sind auch nicht betroffen: Sie schreiben ein solches Zeichen als seine Bytes.
 - **Manche Zeichen gehen noch durch, wie sie sind.** U+2800 BRAILLE PATTERN BLANK ist ein Symbol, das sich als Leerraum zeigt, und U+16FE4 KHITAN SMALL SCRIPT FILLER ein kombinierendes Zeichen, das sich als nichts zeigt. Keine Eigenschaft schließt sie aus, ohne Buchstaben oder Vokalzeichen auszuschließen, also schreibt ein Befehl, den adx nennt, sie als sie selbst, und ein Wert mit einem davon kann wie ein anderer aussehen. NUL hat keine Form: Kein Argument kann es halten, also kann ein Wert mit NUL, den nur `--json` geben kann, in keinem Befehl stehen, der läuft. Ein kombinierendes Zeichen am Anfang eines Werts oder nach einem maskiert geschriebenen Zeichen liegt auf dem Anführungszeichen oder der Maskierung davor, wie in `'́a'` (U+0301 vor einem a). Verbinder und Auswahlzeichen einer Schrift, etwa U+2D7F TIFINAGH CONSONANT JOINER, ändern, wie die nächste oder die vorige Glyphe gezeichnet wird, und gestapelte kombinierende Zeichen stehen auf einer Zelle; keines davon verbirgt Text oder stellt ihn um. Außerhalb eines genannten Befehls und der zitierten Antwort eines Servers, etwa in einem Wert oder einer Meldung am Terminal, geht ein Zeichen, das sich nicht zeigt, durch, wie der Eintrag darüber sagt.
@@ -2230,7 +2230,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Der Seed von `invoke` nimmt in den Typen jeden Namen.** Ein Befehl kennt die Roots seines Tools nicht als Typ, also kompiliert `add.invoke(input, { seed: { hoem: 'a' } })`; seine Antwort lehnt den Namen ab, als `INVALID_INPUT` an `seed.hoem`.
 - **Zwei Tools in einem Prozess teilen ihre Codes.** Jedes `code()` landet in einer Liste pro Prozess, und `schema` gibt sie ganz aus. Ein Test, der zwei Tools in einer Datei baut, sieht in jedem die Codes des anderen, und "Hints that run" kann einen Code des anderen Tools als nie ausgelöst nennen. Ein Codename, der mit zwei Arten oder Hinweisen angelegt ist oder wie einer von adx heißt, ist beim Start ein `DECLARATION`-Fehler, in jedem Tool des Prozesses. Ein Programm führt ein Tool aus, also ist seine Liste seine eigene.
 - **Eine Quelle mit Namen und ohne `Source` meldet einen Tippfehler in `needs` weit weg.** Eine Quelle, die in `values` steht, und eine Quelle mit Namen und dem Typ `Source<...>` melden den Tippfehler an der Quelle. Eine Quelle mit Namen und einem eigenen Parametertyp meldet ihn an der `values`-Zeile, die die Quelle benutzt, in etwa zehn Zeilen und ohne Vorschlag.
-- **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `as`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `as` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein Hinweis für einen Befehl, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `look`, ein Befehl, der in `commands` fehlt, und eine Fake-Route, die nicht zum Pfad in `api.get` passt.
+- **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `as`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `as` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein Hinweis für einen Befehl, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `look`, ein Befehl, der in `commands` fehlt, und eine Mock-Route, die nicht zum Pfad in `api.get` passt.
 - **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Format 1.
 - **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.
 - **Ein Schalter lässt sich nicht mit einer Option auf false setzen.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--json` abgeschaltet.

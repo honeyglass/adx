@@ -3,15 +3,15 @@
  *
  * Remote, Request, Auth: a server a tool talks to, or the open web, a request that changes
  * something, its token.
- * Act, Fake, RemoteFake, ProgramFake: the send of `apply`, a fake of a test, and its two forms.
+ * Act, Mock, RemoteMock, ProgramMock: the send of `apply`, a mock of a test, and its two forms.
  * Network, Address, Outgoing, Incoming, Unreached, NotPublic: the port a remote reaches a server
  * through, an address as it reads one, a request as it leaves the program, the answer of the
  * server, a request that got no whole answer, and one to a name with no public address.
- * noFakeLead, kitMark: how the refusal of a request the test kit's closed network stops begins,
+ * noMockLead, kitMark: how the refusal of a request the test kit's closed network stops begins,
  * and how it ends, with the kit's token, so the kit tells it from a refusal a program prints.
  * KIT_TOKEN: the token a request carries under the kit, whatever the variable holds.
  *
- * The types stand in core/, since command/ types `apply` with Act and invoke with Fake, and
+ * The types stand in core/, since command/ types `apply` with Act and invoke with Mock, and
  * remote/ makes the values. An Incoming has a status and headers, so status() and the guide's
  * table of unmapped errors read it as an HTTP answer when a refusal keeps it as its cause.
  *
@@ -63,14 +63,14 @@ export interface Auth {
 export interface Act {
     send<S extends z.ZodType>(label: string, request: Request, answer: S): Promise<z.output<S>>;
 }
-export type RemoteFake = {
+export type RemoteMock = {
     readonly remote: Remote;
 };
-export type ProgramFake = {
+export type ProgramMock = {
     readonly program: Program;
 };
-/** The fake of a remote, or of a program a tool declares. */
-export type Fake = RemoteFake | ProgramFake;
+/** The mock of a remote, or of a program a tool declares. */
+export type Mock = RemoteMock | ProgramMock;
 /** The parts of an address the WHATWG URL parser reads, the one fetch reads too. */
 export type Address = {
     readonly href: string;
@@ -99,7 +99,7 @@ export type Outgoing = {
     readonly public: boolean;
 };
 /**
- * The body: its bytes as the network read them, a text a fake gave, past the limit, or unread,
+ * The body: its bytes as the network read them, a text a mock gave, past the limit, or unread,
  * in an encoding adx does not read, named as the server wrote it.
  */
 export type Incoming = {
@@ -136,12 +136,12 @@ export interface Network {
     /** Cold: each subscription sends once, and an unsubscribe before the answer aborts the request. */
     send(request: Outgoing): Observable<Incoming | Unreached | NotPublic>;
 }
-/** @returns the start of the message of a request to the remote that no fake answers */
-export declare const noFakeLead: (name: string) => string;
+/** @returns the start of the message of a request to the remote that no mock answers */
+export declare const noMockLead: (name: string) => string;
 /** @returns the end of that message, with the token the kit closed the network with */
 export declare const kitMark: (token: string) => string;
 /**
- * The token every request carries under ADX_FAKES_ONLY, in place of the one of its variable: a
+ * The token every request carries under ADX_MOCKS_ONLY, in place of the one of its variable: a
  * program cannot tell the kit from a caller posing as it, so no secret leaves.
  */
 export declare const KIT_TOKEN = "adx-kit-token";

@@ -9,45 +9,45 @@
  * the person's data; a root whose name or variable has not its form is refused before a folder is
  * made. The seed of each root is copied into its folder, that of a root without a variable into the
  * working directory, which it follows; a root without a seed starts empty, and a seed of a root the
- * tool does not have is refused before a probe. Each fake answers on a local port, and the variable
- * of its remote's address points the program there. ADX_FAKES_ONLY, a fresh token, closes the
- * program's network to the origins ADX_FAKE_ORIGINS names, those of the fakes, so a remote without
- * a fake reaches no server, not even one on the machine itself. The fake of a program reaches the
- * tool with no variable of its own: the first origin of ADX_FAKE_ORIGINS is the kit's own, a server
- * that answers the kit's route for the fakes of programs and nothing else, so that route never
- * shares a server with the routes of a remote's fake. The roots come from `tool schema`, which the
+ * tool does not have is refused before a probe. Each mock answers on a local port, and the variable
+ * of its remote's address points the program there. ADX_MOCKS_ONLY, a fresh token, closes the
+ * program's network to the origins ADX_MOCK_ORIGINS names, those of the mocks, so a remote without
+ * a mock reaches no server, not even one on the machine itself. The mock of a program reaches the
+ * tool with no variable of its own: the first origin of ADX_MOCK_ORIGINS is the kit's own, a server
+ * that answers the kit's route for the mocks of programs and nothing else, so that route never
+ * shares a server with the routes of a remote's mock. The roots come from `tool schema`, which the
  * caller reads once in a bare session.
  *
  * The kit sets PATH, HOME, TMPDIR, the two variables above, the variable of each root and the
- * address of each fake; a variable of the samples cannot replace them, and naming one is refused.
+ * address of each mock; a variable of the samples cannot replace them, and naming one is refused.
  *
  * @example const caller = await programCaller(t, ['node', 'bin/tracker.ts'], samples);
  */
 import { $try } from '@honeyglass/utils/ts';
-import { FAKE_ORIGINS, FAKES_ONLY, invalidInput, nameIssue, NOTHING_CHANGED, refusedWith, urlNotAllowed, } from "../core/index.js";
+import { invalidInput, MOCK_ORIGINS, MOCKS_ONLY, nameIssue, NOTHING_CHANGED, refusedWith, urlNotAllowed, } from "../core/index.js";
 import { network, nonce, program, scratch, seeded, serve, snapshot } from "../node/index.js";
 import { servedBy } from "../program/index.js";
-import { fakeAnswer, heard, urlVariableOf } from "../remote/index.js";
+import { heard, mockAnswer, urlVariableOf } from "../remote/index.js";
 import { seedIssues } from "../tool/index.js";
 import { answerIn, Overview, resultOf } from "./answer.schema.js";
-import { changedIn, fakedBy, fakedPrograms } from "./caller.js";
+import { changedIn, mockedBy, mockedPrograms } from "./caller.js";
 /**
- * @param t - what closes the servers of the fakes when the check ends
+ * @param t - what closes the servers of the mocks when the check ends
  * @param words - the command line that starts the tool
- * @param samples - the variables, the seed and the fakes of every call
- * @throws a refusal URL_NOT_ALLOWED for a fake whose remote has a fixed address or is public,
+ * @param samples - the variables, the seed and the mocks of every call
+ * @throws a refusal URL_NOT_ALLOWED for a mock whose remote has a fixed address or is public,
  * INVALID_INPUT at `env` for a variable of the samples the kit sets itself, and INVALID_INPUT at
  * `seed` for a seed of a root the program does not have
  */
 export async function programCaller(t, words, samples) {
     const heardOf = { sent: [], ran: [] };
-    const all = samples.fakes ?? [];
-    const fakes = all
+    const all = samples.mocks ?? [];
+    const mocks = all
         .filter(made => 'remote' in made)
         .map(made => ({ made, variable: variableOf(made) }));
     const programs = all.filter(made => 'program' in made);
     // The kit's own origin comes first and answers the kit's own route alone, so that route and
-    // the routes of a remote's fake never share a server. It stands with no fake of a program
+    // the routes of a remote's mock never share a server. It stands with no mock of a program
     // too: the first origin is then always the kit's own, and a tool asks no other for a program.
     const ownRoute = servedBy(programs, run => heardOf.ran.push(run), network.encode);
     const own = await serve(async (method, path, body) => ownRoute(method, path, body) ?? NO_ROUTE);
@@ -55,17 +55,17 @@ export async function programCaller(t, words, samples) {
     // One server after another, each closed when the test ends, so none is left listening.
     const addresses = [];
     const origins = [own.url];
-    for (const { made, variable } of fakes) {
+    for (const { made, variable } of mocks) {
         const recorded = heard(made, route => heardOf.sent.push(route));
-        const server = await serve(async (method, path) => fakeAnswer(recorded, method, path));
+        const server = await serve(async (method, path) => mockAnswer(recorded, method, path));
         t.after(server.close);
         addresses.push([variable, server.url]);
         origins.push(server.url);
     }
     const token = nonce();
-    // a fake's server answers at the root of its origin, so its url is its origin
+    // a mock's server answers at the root of its origin, so its url is its origin
     const served = origins.join(',');
-    const kit = { ...Object.fromEntries(addresses), [FAKES_ONLY]: token, [FAKE_ORIGINS]: served };
+    const kit = { ...Object.fromEntries(addresses), [MOCKS_ONLY]: token, [MOCK_ORIGINS]: served };
     const env = { ...samples.env, ...kit };
     const bare = { words, env };
     const roots = await rootsOf(bare, heardOf);
@@ -79,8 +79,8 @@ export async function programCaller(t, words, samples) {
         throw refusedWith([wrong, ...more], NOTHING_CHANGED);
     const run = { words, env, ...(samples.seed === undefined ? {} : { seed: samples.seed }) };
     return {
-        faked: fakedBy(samples),
-        fakedPrograms: fakedPrograms(samples),
+        mocked: mockedBy(samples),
+        mockedPrograms: mockedPrograms(samples),
         closedBy: token,
         session: work => inSession(run, roots, heardOf, work),
         watched: 'the kit watches the scratch folder, which holds the home, temp and working folders of the program',
@@ -90,16 +90,16 @@ export async function programCaller(t, words, samples) {
 const NO_ROUTE = {
     status: 404,
     headers: { 'content-type': 'text/plain; charset=utf-8' },
-    body: { text: 'this origin serves the fakes of programs only\n' },
+    body: { text: 'this origin serves the mocks of programs only\n' },
 };
-// The address of the remote is the one value of its fake the program reads, from its variable.
-// A public remote reads every address from a field, so it has none either. Every fake is
+// The address of the remote is the one value of its mock the program reads, from its variable.
+// A public remote reads every address from a field, so it has none either. Every mock is
 // checked before the first server starts.
 function variableOf(made) {
     const variable = urlVariableOf(made.remote);
     if (variable !== undefined)
         return variable;
-    const message = 'a fake stands for a remote with a fixed address or a public one, so the program cannot reach it: give a server its address with envUrl, and fake a public remote in the process of the test';
+    const message = 'a mock stands for a remote with a fixed address or a public one, so the program cannot reach it: give a server its address with envUrl, and mock a public remote in the process of the test';
     throw refusedWith([urlNotAllowed.issue(message)], NOTHING_CHANGED);
 }
 /**
@@ -124,7 +124,7 @@ function fixedSeedIssues(seed, roots) {
     });
 }
 /** The variables the kit always sets: a definition, from node/program.ts and this file. */
-const KIT_VARIABLES = ['PATH', 'HOME', 'TMPDIR', FAKES_ONLY, FAKE_ORIGINS];
+const KIT_VARIABLES = ['PATH', 'HOME', 'TMPDIR', MOCKS_ONLY, MOCK_ORIGINS];
 /**
  * @param env - the variables of the samples
  * @param more - the variables the kit sets for this tool, such as those of its roots

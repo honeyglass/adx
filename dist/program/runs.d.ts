@@ -1,11 +1,11 @@
-import type { Program, ProgramFake, Surroundings } from '../core/index.ts';
+import type { Program, ProgramMock, Surroundings } from '../core/index.ts';
 import type { Declared } from './declared.ts';
 type Named = {
     name: string;
     programs: readonly Program[];
 };
 export type Way = 'real' | 'served' | {
-    fake: ProgramFake;
+    mock: ProgramMock;
 };
 export declare class Runs {
     #private;
@@ -28,13 +28,13 @@ export declare class Runs {
      */
     standsAt(at: unknown, name: string): string;
     /**
-     * The one check of the kit's programs: in the process only a fake runs, or a program the test
-     * names; a program the kit runs reads its fake from the kit; outside the kit, the program.
+     * The one check of the kit's programs: in the process only a mock runs, or a program the test
+     * names; a program the kit runs reads its mock from the kit; outside the kit, the program.
      *
      * @throws a bug refusal, DECLARATION with the kit's mark, for a program closed in a test
      */
     wayOf(program: Program, name: string): Way;
-    /** @returns the refusal of a program the kit keeps closed, since no fake stands for it */
+    /** @returns the refusal of a program the kit keeps closed, since no mock stands for it */
     closed(name: string): import("../core/refused.ts").Refused<never>;
 }
 /** @throws a bug refusal, DECLARATION, for a program used while no call of its tool runs */

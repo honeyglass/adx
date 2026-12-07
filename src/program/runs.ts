@@ -2,16 +2,16 @@
  * The programs of one call: which a tool lists, and what starts when one of them runs.
  *
  * Runs, runsNow: the programs of a call, and those of the call that runs now.
- * Way: what a run starts: the program itself, a fake of the test, or a fake the kit serves.
+ * Way: what a run starts: the program itself, a mock of the test, or a mock the kit serves.
  *
  * A handler runs a program through a value it imported, with no call at hand, so a call keeps its
  * runs among its values. A run goes only to a program its tool lists, and stands at a top field of
  * the command that runs.
  *
- * Under the test kit a program is closed as the network is: only its fake runs. The kit is a call
- * with fakes, as run(), invoke() and conformance make it, where the fake answers in the process and
- * a test may name the programs that really run, or a program whose ADX_FAKES_ONLY holds the kit's
- * token, which reads its fakes from the origins the kit serves. A program with no fake is refused
+ * Under the test kit a program is closed as the network is: only its mock runs. The kit is a call
+ * with mocks, as run(), invoke() and conformance make it, where the mock answers in the process and
+ * a test may name the programs that really run, or a program whose ADX_MOCKS_ONLY holds the kit's
+ * token, which reads its mocks from the origins the kit serves. A program with no mock is refused
  * with the kit's mark, so the kit tells the refusal from one a program prints itself.
  *
  * @example return new Runs(shell, around, fields).run(work);
@@ -19,20 +19,20 @@
 import {
   declaration,
   entered,
-  FAKES_ONLY,
   kitMark,
+  MOCKS_ONLY,
   noProgramLead,
   refusedWith,
   UNKNOWN_STATE,
   valueOf,
 } from '../core/index.ts';
-import type { Program, ProgramFake, Surroundings } from '../core/index.ts';
+import type { Program, ProgramMock, Surroundings } from '../core/index.ts';
 import { declaredOf, setupIssuesOf } from './declared.ts';
 import type { Declared } from './declared.ts';
 
 type Named = { name: string; programs: readonly Program[] };
 
-export type Way = 'real' | 'served' | { fake: ProgramFake };
+export type Way = 'real' | 'served' | { mock: ProgramMock };
 
 export class Runs {
   readonly around: Surroundings;
@@ -81,28 +81,28 @@ export class Runs {
   }
 
   /**
-   * The one check of the kit's programs: in the process only a fake runs, or a program the test
-   * names; a program the kit runs reads its fake from the kit; outside the kit, the program.
+   * The one check of the kit's programs: in the process only a mock runs, or a program the test
+   * names; a program the kit runs reads its mock from the kit; outside the kit, the program.
    *
    * @throws a bug refusal, DECLARATION with the kit's mark, for a program closed in a test
    */
   wayOf(program: Program, name: string): Way {
-    const { fakes, real, env } = this.around;
-    if (fakes === undefined) return (env[FAKES_ONLY] ?? '') === '' ? 'real' : 'served';
-    const fake = fakes.find(
-      (made): made is ProgramFake => 'program' in made && made.program === program,
+    const { mocks, real, env } = this.around;
+    if (mocks === undefined) return (env[MOCKS_ONLY] ?? '') === '' ? 'real' : 'served';
+    const mock = mocks.find(
+      (made): made is ProgramMock => 'program' in made && made.program === program,
     );
-    if (fake !== undefined) return { fake };
+    if (mock !== undefined) return { mock };
     if (real?.includes(program) === true) return 'real';
     throw this.closed(name);
   }
 
-  /** @returns the refusal of a program the kit keeps closed, since no fake stands for it */
+  /** @returns the refusal of a program the kit keeps closed, since no mock stands for it */
   closed(name: string) {
-    const token = this.around.env[FAKES_ONLY] ?? '';
+    const token = this.around.env[MOCKS_ONLY] ?? '';
     const mark = token === '' ? '' : kitMark(token);
     return bug(
-      `${noProgramLead(name)}, and the test kit runs only its fakes: add a fake of ${name} to the samples${mark}`,
+      `${noProgramLead(name)}, and the test kit runs only its mocks: add a mock of ${name} to the samples${mark}`,
     );
   }
 }

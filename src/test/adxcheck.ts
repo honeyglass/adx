@@ -11,7 +11,7 @@
  * `--output`. adxcheck answers as a tool of adx does: JSON when piped, text at a terminal or with
  * `--output text`, and called alone or with `--help`, what it takes.
  *
- * A fake is a value of a test, so adxcheck has none, and the network of the program stays closed
+ * A mock is a value of a test, so adxcheck has none, and the network of the program stays closed
  * to every request through an adx remote: such a call leaves its rule not probed. The skill is
  * checked only with --skill-file, in a scratch home, so adxcheck never reads the person's own.
  * The issue of a broken rule names no call of the checked tool as its command: that call would

@@ -32,7 +32,7 @@ import {
   tool,
 } from '@honeyglass/adx';
 import type { Program } from '@honeyglass/adx';
-import { exit, fake, run } from '@honeyglass/adx/test';
+import { exit, mock, run } from '@honeyglass/adx/test';
 import type { RunOptions } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -271,7 +271,7 @@ test('a place that is none inside the folder of the run is a bug, and nothing st
     assert.deepEqual([below.kind, below.code], ['bug', 'DECLARATION']);
     assert.equal(
       below.message,
-      "a run of converter puts 'a/b' below 'a': no place of put or of a fake lies below another",
+      "a run of converter puts 'a/b' below 'a': no place of put or of a mock lies below another",
     );
   }
   assert.equal(existsSync(mark), false);
@@ -488,26 +488,26 @@ test('schema lists each program with its words, its paths and its limits', async
   assert.equal(result?.programs.length, 4);
 });
 
-test('under the kit a program runs only as its fake, unless the test names it', async () => {
+test('under the kit a program runs only as its mock, unless the test names it', async () => {
   const copy = () =>
     converter.run({ ...base, args: ['copy', 'in.txt', 'out.txt'], put: { 'in.txt': bytes('CV') } });
   const closed = await refusal(copy, {});
   assert.deepEqual([closed.kind, closed.code], ['bug', 'DECLARATION']);
   assert.equal(
     closed.message,
-    'the program converter has no fake in this test, and the test kit runs only its fakes: add a fake of converter to the samples',
+    'the program converter has no mock in this test, and the test kit runs only its mocks: add a mock of converter to the samples',
   );
-  // a fake of another program opens none, and naming another opens none
-  const other = await refusal(copy, { fakes: [fake(absent, 'missing')], programs: [slow] });
+  // a mock of another program opens none, and naming another opens none
+  const other = await refusal(copy, { mocks: [mock(absent, 'missing')], programs: [slow] });
   assert.equal(other.code, 'DECLARATION');
-  const faked = await answer(copy, { fakes: [fake(converter, { 'out.txt': bytes('a PDF') })] });
-  assert.equal(faked.result?.bytes, 5);
+  const mocked = await answer(copy, { mocks: [mock(converter, { 'out.txt': bytes('a PDF') })] });
+  assert.equal(mocked.result?.bytes, 5);
 });
 
-test('a fake plays the program: the files it leaves, and the three ways a run fails', async () => {
-  const played = async (stands: Parameters<typeof fake>[1], of: Program = converter) => {
+test('a mock plays the program: the files it leaves, and the three ways a run fails', async () => {
+  const played = async (stands: Parameters<typeof mock>[1], of: Program = converter) => {
     const { code: raised, message } = await refusal(() => of.run(base), {
-      fakes: [fake(of, stands as never)],
+      mocks: [mock(of, stands as never)],
     });
     return [raised, message];
   };
@@ -531,62 +531,62 @@ test('a fake plays the program: the files it leaves, and the three ways a run fa
     'CONVERTER_SLOW',
     'The converter did not end within 5 seconds and was stopped and said nothing',
   ]);
-  // a fake that stands for nothing a fake may is a bug of the test, an exit code that is none too
+  // a mock that stands for nothing a mock may is a bug of the test, an exit code that is none too
   for (const stands of [5 as never, exit(1.5), exit(256), exit(-1)]) {
     assert.deepEqual(await played(stands), [
       'DECLARATION',
-      "the fake of the program converter is neither files as bytes, an exit() of a whole number from 0 to 255, 'missing' nor 'timeout'",
+      "the mock of the program converter is neither files as bytes, an exit() of a whole number from 0 to 255, 'missing' nor 'timeout'",
     ]);
   }
   assert.match((await played(exit(255)))[1] ?? '', /^The converter ended with exit code 255 /);
 });
 
-test('with a fake adx still writes put, and a folder beside the program is an empty one', async t => {
+test('with a mock adx still writes put, and a folder beside the program is an empty one', async t => {
   // a file a broken check wrote into the seed of the repository does not stay for the next run
   t.after(() => rmSync(join(SEED, 'own.txt'), { force: true }));
-  const pdf = fake(absent, { 'out.txt': bytes('a PDF') });
-  // the program is installed nowhere, and its fake stands for its folder too
+  const pdf = mock(absent, { 'out.txt': bytes('a PDF') });
+  // the program is installed nowhere, and its mock stands for its folder too
   const made = await answer(
     () => absent.run({ ...base, put: { own: absent.dir('share'), 'in.txt': bytes('x') } }),
-    { fakes: [pdf] },
+    { mocks: [pdf] },
   );
   assert.equal(made.result?.bytes, 5);
-  // a wrong put fails under a fake as it would for real
+  // a wrong put fails under a mock as it would for real
   const outside = await refusal(
     () => absent.run({ ...base, put: { ['../x' as string]: bytes('x') } }),
-    { fakes: [pdf] },
+    { mocks: [pdf] },
   );
   assert.match(outside.message, /^a run of absent names '\.\.\/x', no place inside/);
-  // and a fake writes nothing through a folder the run links in
+  // and a mock writes nothing through a folder the run links in
   const through = await refusal(() => converter.run({ ...base, put: { seed: assets.dir('.') } }), {
-    fakes: [fake(converter, { 'seed/own.txt': bytes('x') })],
+    mocks: [mock(converter, { 'seed/own.txt': bytes('x') })],
   });
   assert.equal(
     through.message,
-    "the fake of the program converter leaves a file where 'seed/own.txt' lies below 'seed': no place of put or of a fake lies below another",
+    "the mock of the program converter leaves a file where 'seed/own.txt' lies below 'seed': no place of put or of a mock lies below another",
   );
   assert.equal(existsSync(join(SEED, 'own.txt')), false);
-  // a file of a fake at a folder of put says that, for a linked folder and for an empty one
+  // a file of a mock at a folder of put says that, for a linked folder and for an empty one
   for (const [of, put] of [
     [converter, { seed: assets.dir('.') }],
     [absent, { seed: absent.dir('share') }],
   ] as const) {
     const at = await refusal(() => of.run({ ...base, put }), {
-      fakes: [fake(of, { seed: bytes('x') })],
+      mocks: [mock(of, { seed: bytes('x') })],
     });
     assert.match(
       at.message,
-      /^the fake of the program \w+ leaves a file that lies at the folder 'seed' of put: a fake writes no file where the run has a folder$/,
+      /^the mock of the program \w+ leaves a file that lies at the folder 'seed' of put: a mock writes no file where the run has a folder$/,
     );
   }
-  // a place of a fake that is none is a mistake of the fake, and the message says so
+  // a place of a mock that is none is a mistake of the mock, and the message says so
   const left = await refusal(() => converter.run(base), {
-    fakes: [fake(converter, { ['../x' as string]: bytes('x') })],
+    mocks: [mock(converter, { ['../x' as string]: bytes('x') })],
   });
   assert.deepEqual([left.kind, left.code], ['bug', 'DECLARATION']);
   assert.match(
     left.message,
-    /^the fake of the program converter leaves a file at '\.\.\/x', no place inside the folder of the run/,
+    /^the mock of the program converter leaves a file at '\.\.\/x', no place inside the folder of the run/,
   );
 });
 

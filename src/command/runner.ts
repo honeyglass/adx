@@ -43,9 +43,9 @@ import {
 import type {
   Act,
   Declared,
-  Fake,
   Issue,
   Known,
+  Mock,
   RootOption,
   Sourced,
   Sources,
@@ -94,11 +94,11 @@ export type Run = {
   folders: Readonly<Record<string, string>>;
 };
 
-/** The samples of an invoke in a test: its variables, the seed of each root, its fakes. */
+/** The samples of an invoke in a test: its variables, the seed of each root, its mocks. */
 export type Scene = {
   env?: Readonly<Record<string, string>>;
   seed?: { readonly [root: string]: string | undefined };
-  fakes?: readonly Fake[];
+  mocks?: readonly Mock[];
 };
 
 /** The input of a call as its options and --json gave it, and what the run is asked for. */

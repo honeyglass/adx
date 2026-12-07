@@ -1,4 +1,4 @@
-import type { Act, Declared, Fake, Issue, RootOption, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '../core/index.ts';
+import type { Act, Declared, Issue, Mock, RootOption, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '../core/index.ts';
 import type { Answered } from './answered.ts';
 import type { AdxOption } from './help.ts';
 import type { Obj, Shared, Spec } from './types.ts';
@@ -16,13 +16,13 @@ export type Run = {
     replace: boolean;
     folders: Readonly<Record<string, string>>;
 };
-/** The samples of an invoke in a test: its variables, the seed of each root, its fakes. */
+/** The samples of an invoke in a test: its variables, the seed of each root, its mocks. */
 export type Scene = {
     env?: Readonly<Record<string, string>>;
     seed?: {
         readonly [root: string]: string | undefined;
     };
-    fakes?: readonly Fake[];
+    mocks?: readonly Mock[];
 };
 /** The input of a call as its options and --json gave it, and what the run is asked for. */
 export type Ready = {

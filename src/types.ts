@@ -15,7 +15,7 @@
  * Stored: a kind of data the tool keeps, with the number of its format.
  * Files, Written, Changes: the writes of a plan, what each answers, and what a replace changes.
  * Page, Listing: one page a list asks for, and what its handler answers.
- * Remote, Request, Auth, Act, Fake: a server, a request of apply, its token, the send, a fake.
+ * Remote, Request, Auth, Act, Mock: a server, a request of apply, its token, the send, a mock.
  * Program: a program the tool declares and runs.
  * InvokeOptions: what invoke takes beside the input.
  * Tool, ToolSpec: what tool() returns, and what it takes.
@@ -32,12 +32,12 @@ export type {
   CommandStep,
   Dir,
   File,
-  Fake,
   Files,
   Fresh,
   Kind,
   Listing,
   ListRef,
+  Mock,
   Needs,
   Page,
   Program,
