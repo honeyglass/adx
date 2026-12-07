@@ -75,11 +75,11 @@ const Overview = z.object({
   commands: z.array(z.object({ command: z.string(), description: z.string(), input: z.unknown() })),
   schemas: z.array(z.string()),
   stored: z.array(z.object({ name: z.string(), version: z.number() })),
-  kinds: z.record(z.string(), z.object({ exitCode: z.number(), description: z.string() })),
-  codes: z.array(z.object({ code: z.string(), kind: z.string(), hint: z.string() })),
+  actions: z.record(z.string(), z.object({ exitCode: z.number(), description: z.string() })),
+  codes: z.array(z.object({ code: z.string(), action: z.string(), hint: z.string() })),
 });
 
-test('schema alone names every command with its input, the schemas, the stored kinds with their format numbers, the kinds and the codes', async () => {
+test('schema alone names every command with its input, the schemas, the stored kinds with their format numbers, the actions and the codes', async () => {
   const { exitCode, stdout } = await run(hello, ['schema']);
   const schema = answerIn(stdout, Overview).result;
   assert.equal(exitCode, 0);
@@ -103,12 +103,12 @@ test('schema alone names every command with its input, the schemas, the stored k
   });
   assert.deepEqual(schema?.schemas, ['person', 'team', 'profile', 'cat']);
   assert.deepEqual(schema?.stored, [{ name: 'friend', version: 2 }]);
-  assert.deepEqual(schema?.kinds.ask, {
+  assert.deepEqual(schema?.actions.ask, {
     exitCode: 1,
     description: 'only the person can solve it: stop and ask',
   });
   assert.deepEqual(
-    Object.entries(schema?.kinds ?? {}).map(([kind, { exitCode }]) => [kind, exitCode]),
+    Object.entries(schema?.actions ?? {}).map(([action, { exitCode }]) => [action, exitCode]),
     [
       ['fix', 1],
       ['ask', 1],
@@ -118,10 +118,10 @@ test('schema alone names every command with its input, the schemas, the stored k
   );
   assert.deepEqual(schema?.codes[0], {
     code: 'UNKNOWN_COMMAND',
-    kind: 'fix',
+    action: 'fix',
     hint: 'Use a command the tool lists',
   });
-  const codes = schema?.codes.map(c => [c.code, c.kind]);
+  const codes = schema?.codes.map(c => [c.code, c.action]);
   assert.deepEqual(
     ['INVALID_INPUT', 'MISSING_INPUT', 'INPUT_TOO_LARGE', 'NEWER_VERSION', 'DECLARATION'].map(
       name => codes?.find(([code]) => code === name),
@@ -188,7 +188,7 @@ test("schema lists the tool's own codes after adx's, and one made the same way t
 });
 
 // One registry per process, so the program runs alone: its codes would break every tool here.
-test('a code made twice with another kind or hint, named like one of adx, or without the form of a code, is a DECLARATION error', async t => {
+test('a code made twice with another action or hint, named like one of adx, or without the form of a code, is a DECLARATION error', async t => {
   const home = await scratch(t);
   const { exitCode, stdout } = await program(CODES, ['schema'], { home });
   assert.deepEqual(

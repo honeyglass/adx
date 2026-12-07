@@ -1,8 +1,8 @@
 /**
- * A code a tool declares once, with its kind and hint, and raises as issues.
+ * A code a tool declares once, with its action and hint, and raises as issues.
  *
  * Code, code: the declared code, and the function that declares it.
- * factsOf: the name, kind and hint of a code, as `schema` lists them.
+ * factsOf: the name, action and hint of a code, as `schema` lists them.
  * codesMade: every code code() made in the process, in the order it made them.
  *
  * Nothing is checked when code() is called: a tool declares its codes when its files load. Each
@@ -13,9 +13,9 @@
  * @example const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
  */
 import type { Root } from './files.ts';
-import { atRoot, Issue, issueAnswer, kindOfIssue } from './issue.ts';
+import { atRoot, Issue, issueAnswer, actionOfIssue } from './issue.ts';
 import type { Parts, Path } from './issue.ts';
-import type { Kind } from './kind.ts';
+import type { Action } from './kind.ts';
 
 export interface Code {
   at<P extends string>(path: P, message?: string): Issue<P>;
@@ -30,8 +30,8 @@ export interface Code {
 /** The one registry of the process, which code() fills and nothing empties. */
 const made: Code[] = [];
 
-export function code(name: string, kind: Kind, hint: string): Code {
-  const declared = new Declared(name, kind, hint);
+export function code(name: string, action: Action, hint: string): Code {
+  const declared = new Declared(name, action, hint);
   made.push(declared);
   return declared;
 }
@@ -41,7 +41,7 @@ export const codesMade = (): readonly Code[] => made;
 /** An issue without a message repeats the hint of its code, so one issue tells all three. */
 export function factsOf(declared: Code) {
   const issue = declared.issue();
-  return { code: issue.code, kind: kindOfIssue(issue), hint: issueAnswer(issue).hint };
+  return { code: issue.code, action: actionOfIssue(issue), hint: issueAnswer(issue).hint };
 }
 
 // A root is the one object `.at` takes that is no list.
@@ -49,12 +49,12 @@ const isPath = (path: string | Path<string> | Root): path is Path<string> => Arr
 
 class Declared implements Code {
   readonly #name: string;
-  readonly #kind: Kind;
+  readonly #action: Action;
   readonly #hint: string;
 
-  constructor(name: string, kind: Kind, hint: string) {
+  constructor(name: string, action: Action, hint: string) {
     this.#name = name;
-    this.#kind = kind;
+    this.#action = action;
     this.#hint = hint;
   }
 
@@ -73,6 +73,6 @@ class Declared implements Code {
 
   // Without a message, the issue repeats the hint of its code.
   #partsOf(message = this.#hint): Parts {
-    return { kind: this.#kind, message, hint: this.#hint };
+    return { action: this.#action, message, hint: this.#hint };
   }
 }

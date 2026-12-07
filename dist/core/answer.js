@@ -2,7 +2,8 @@
  * The answer every call writes, and the exit code it ends with.
  *
  * Answer: that answer, of a success or of a refusal.
- * ExitCode, exitCodeOf: 0 for a success, 1 for a refusal of kind fix, ask or retry, 2 for kind bug.
+ * ExitCode, exitCodeOf: 0 for a success, 1 for a refusal with action fix, ask or retry, 2 for
+ * action bug.
  * refusalAnswer: the answer of a refusal, issues only, since next belongs to a success; a
  * refusal without a state, such as failed('', error), states that its changes are not known.
  * The issues may come apart from the refusal, once their commands are written out.
@@ -11,12 +12,12 @@
  */
 import { readRefusal } from '@honeyglass/utils/ts';
 import { issueAnswer } from "./issue.js";
-import { kindOf } from "./kind.js";
+import { actionOf } from "./kind.js";
 import { UNKNOWN_STATE } from "./refused.js";
 export function exitCodeOf(answer) {
     if (answer.ok)
         return 0;
-    return answer.kind === 'bug' ? 2 : 1;
+    return answer.action === 'bug' ? 2 : 1;
 }
 /**
  * @param refused - the refusal of a call
@@ -26,7 +27,7 @@ export function exitCodeOf(answer) {
 export function refusalAnswer(refused, issues = refused.issues) {
     return {
         ok: false,
-        kind: kindOf(refused.kind),
+        action: actionOf(refused.kind),
         state: readRefusal(refused.message)?.state ?? UNKNOWN_STATE,
         issues: issues.map(issueAnswer),
     };

@@ -282,7 +282,7 @@ test('an enum is a fixed list: alone it lists its values, and a value outside is
 
 test('a value outside the list of its source is refused with the call that lists the values', async () => {
   const outside = await answerOf(hello, 'greet', '--name', 'Ada', '--lang', 'xx');
-  assert.deepEqual([outside.exitCode, outside.kind, outside.next], [1, 'fix', undefined]);
+  assert.deepEqual([outside.exitCode, outside.action, outside.next], [1, 'fix', undefined]);
   assert.deepEqual(
     outside.issues?.map(i => [i.code, i.path, i.command]),
     [['NOT_IN_LIST', 'lang', 'hello greet --name Ada --lang']],
@@ -375,7 +375,7 @@ test('existing lists the names that already exist, and refuses none of them', as
 test('a source that needs another field refuses with MISSING_VALUE at it, before and after the schema', async () => {
   const answer = await answerOf(hello, 'visit', '--city');
   assert.deepEqual(
-    [answer.exitCode, answer.kind, answer.state],
+    [answer.exitCode, answer.action, answer.state],
     [1, 'fix', 'Nothing was changed.'],
   );
   assert.deepEqual(
@@ -482,7 +482,7 @@ test('carry takes a value only when it stands in the list, is no existing name, 
 test('a source that refuses while a refusal carries its field leaves the value out, and the refusal stands', async () => {
   const answer = await answerOf(strict, 'refused', '--a', 'x');
   assert.deepEqual(
-    [answer.exitCode, answer.kind, answer.issues?.map(i => [i.code, i.command])],
+    [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.command])],
     [1, 'fix', [['BOOM', 'strict flaky']]],
   );
   // an error that is no refusal is a bug of the source, and flies on
@@ -498,7 +498,7 @@ const unknownRecipe = code('UNKNOWN_RECIPE', 'fix', 'Pick a recipe the book hold
 const noRecipes = code('NO_RECIPES', 'ask', 'Add a recipe to the book first');
 // One issue object, kept as an author may keep a constant, raised by a source and by a handler.
 const EMPTY = noRecipes.at('recipe', 'The book holds no recipe');
-// A refusal of kind fix that holds an issue of kind ask, as its author wrote it.
+// A refusal of kind fix that holds an issue with action ask, as its author wrote it.
 const unlisted = {
   kind: 'fix',
   step: 'recipe',
@@ -656,10 +656,10 @@ test('a listing counts against a carried value only when it takes the call witho
   );
 });
 
-test('a source refuses the call with refuse, of the kind of its first issue, alone and when it checks a value', async () => {
+test('a source refuses the call with refuse, with the action of its first issue, alone and when it checks a value', async () => {
   const answered = async (...argv: string[]) => {
     const answer = await answerOf(bookTool, ...argv);
-    return [answer.exitCode, answer.kind, answer.issues?.map(i => [i.code, i.path, i.command])];
+    return [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.path, i.command])];
   };
   const grill = ['show', '--book', 'grill', '--menu', 'brunch', '--recipe'];
   assert.deepEqual(await answered(...grill), [
@@ -672,7 +672,7 @@ test('a source refuses the call with refuse, of the kind of its first issue, alo
     'fix',
     [['BOOK_MISMATCH', 'book', 'cookbook show --menu brunch --recipe grill-intro --book']],
   ]);
-  // NO_BOOK has kind ask, so the call answers ask
+  // NO_BOOK has action ask, so the call answers ask
   assert.deepEqual(await answered('show', '--book', 'nobody', '--recipe'), [
     1,
     'ask',
@@ -686,17 +686,17 @@ test('a source refuses the call with refuse, of the kind of its first issue, alo
   ]);
 });
 
-test('a thrown refusal of a source answers as a returned one, of the kind its author wrote', async () => {
+test('a thrown refusal of a source answers as a returned one, with the action its author wrote', async () => {
   const answered = async (...argv: string[]) => {
     const answer = await answerOf(bookTool, ...argv);
-    return [answer.exitCode, answer.kind, answer.issues?.map(i => [i.code, i.path, i.command])];
+    return [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.path, i.command])];
   };
   assert.deepEqual(await answered('show', '--book', 'thrown', '--recipe'), [
     1,
     'ask',
     [['NO_RECIPES', 'recipe', undefined]],
   ]);
-  // the refusal has kind fix and its issue kind ask: the answer keeps the kind of the refusal
+  // the refusal has kind fix and its issue action ask: the answer keeps the kind of the refusal
   assert.deepEqual(await answered('show', '--book', 'held', '--recipe'), [
     1,
     'fix',
@@ -738,7 +738,7 @@ test('a source that answers neither a list nor requires() is a DECLARATION bug',
   ]) {
     const answer = await answerOf(strict, ...argv);
     assert.deepEqual(
-      [argv, answer.exitCode, answer.kind, answer.issues?.map(i => i.code)],
+      [argv, answer.exitCode, answer.action, answer.issues?.map(i => i.code)],
       [argv, 2, 'bug', ['DECLARATION']],
     );
   }
@@ -751,7 +751,7 @@ test('a requires() that names a field the source got is a DECLARATION bug', asyn
   ]) {
     const answer = await answerOf(strict, ...argv);
     assert.deepEqual(
-      [argv, answer.exitCode, answer.kind, answer.issues?.map(i => i.code)],
+      [argv, answer.exitCode, answer.action, answer.issues?.map(i => i.code)],
       [argv, 2, 'bug', ['DECLARATION']],
     );
   }

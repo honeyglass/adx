@@ -30,7 +30,7 @@ declare const rootsOf: unique symbol;
 export interface Tool<N extends string = string> {
   /**
    * Runs one call. It is the outermost function: a refusal that reaches it is answered by its
-   * kind, and any other error once, here, as a bug with exit code 2. It never rejects.
+   * action, and any other error once, here, as a bug with exit code 2. It never rejects.
    */
   main(): Promise<void>;
   readonly [rootsOf]?: N;

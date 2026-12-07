@@ -13,6 +13,6 @@ export declare function call(shell: Shell, around: Around): Promise<Ran>;
  * @param shell - what the call reads of the tool
  * @param around - the tokens of the arguments, and whether stdout is a terminal
  * @param error - what the process caught
- * @returns UNKNOWN_ERROR of kind bug, in the form the call answers in, and the error for stderr
+ * @returns UNKNOWN_ERROR with action bug, in the form the call answers in, and the error for stderr
  */
 export declare function lostAnswer(shell: Shell, around: Around, error: unknown): Ran;

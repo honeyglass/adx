@@ -68,15 +68,15 @@ test('a data directory moved by its variable rides along in the next step', asyn
   );
 });
 
-test('the schema says what each kind asks, and every code', async t => {
+test('the schema says what each action asks, and every code', async t => {
   const home = await scratch(t);
   const Schema = z.object({
-    kinds: z.object({ ask: z.object({ exitCode: z.number() }) }),
-    codes: z.array(z.object({ code: z.string(), kind: z.string() })),
+    actions: z.object({ ask: z.object({ exitCode: z.number() }) }),
+    codes: z.array(z.object({ code: z.string(), action: z.string() })),
   });
   const { exitCode, stdout } = await hello(home, 'schema');
   const schema = answerIn(stdout, Schema).result;
   assert.equal(exitCode, 0);
-  assert.equal(schema?.kinds.ask.exitCode, 1);
-  assert.deepEqual(schema?.codes[0], { code: 'UNKNOWN_COMMAND', kind: 'fix' });
+  assert.equal(schema?.actions.ask.exitCode, 1);
+  assert.deepEqual(schema?.codes[0], { code: 'UNKNOWN_COMMAND', action: 'fix' });
 });

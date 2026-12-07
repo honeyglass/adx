@@ -15,7 +15,7 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import type { Scene } from '../command/index.ts';
-import { invalidInput, kindOfIssue, NOTHING_CHANGED, Refused } from '../core/index.ts';
+import { actionOfIssue, invalidInput, NOTHING_CHANGED, Refused } from '../core/index.ts';
 import type { Disk, Issue, Program, Root, Surroundings } from '../core/index.ts';
 import { seedDirectories } from '../files/index.ts';
 import type { Shell } from './tool.ts';
@@ -92,12 +92,12 @@ export function seedIssues(
     .map((name): Issue => invalidInput.at(['seed', name], `the tool has no root ${name}`));
 }
 
-// run() throws it to the test as it is, and invoke() answers its kind, state and issues, so it
+// run() throws it to the test as it is, and invoke() answers its action, state and issues, so it
 // names the seed of the test, not an answer of the tool.
 function seedRefused(issues: readonly [Issue, ...Issue[]]) {
   const codes = issues.map(issue => issue.code).join(', ');
   const refusal = {
-    kind: kindOfIssue(issues[0]),
+    kind: actionOfIssue(issues[0]),
     step: 'seed',
     reason: `the seed of the test was refused with ${codes}`,
     next: 'fix the seed the test passes, as the issues of this refusal say',

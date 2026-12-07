@@ -65,7 +65,7 @@ $ node hello.ts greet --nmae Ada again | jq
 ```json
 {
   "ok": false,
-  "kind": "fix",
+  "action": "fix",
   "state": "Nothing was changed.",
   "issues": [
     {

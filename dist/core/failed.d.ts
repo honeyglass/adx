@@ -42,6 +42,6 @@ export declare function saidAnew(said: string, system: {
 /**
  * @param error - any thrown value
  * @param state - what the call left; without it, a refusal's own state
- * @returns the refusal of adx for it, of a kind an answer names
+ * @returns the refusal of adx for it, of a kind an answer names as its action
  */
 export declare function refusedOf(error: unknown, state?: string): Refused;

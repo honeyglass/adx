@@ -22,7 +22,7 @@
  * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { description, readOnly: true });
  */
 import { shown } from '@honeyglass/utils/ts';
-import { asBug, declaration, factsOf, kindOfIssue, linkedDir, refusedWith, systemRefused, UNKNOWN_STATE, } from "../core/index.js";
+import { actionOfIssue, asBug, declaration, factsOf, linkedDir, refusedWith, systemRefused, UNKNOWN_STATE, } from "../core/index.js";
 import { directoryAt, handle, listed } from "./handle.js";
 import { wordOf } from "./words.js";
 const places = new WeakMap();
@@ -151,16 +151,16 @@ const SYSTEM_REFUSED = factsOf(systemRefused).code;
 /**
  * A property: the files of a root at a fixed path are the tool's own, so a refusal of one no
  * field chose, or of the directory itself, says the install is broken, which no call can fix. A
- * system error stays SYSTEM_REFUSED of kind ask, since the person settles it, and an issue that
+ * system error stays SYSTEM_REFUSED with action ask, since the person settles it, and an issue that
  * is a bug already keeps its hint.
  *
  * @param root - the root of the file or directory
  * @param issue - the issue of the refusal
- * @returns the issue of kind bug for a root at a fixed path, else as it came
+ * @returns the issue with action bug for a root at a fixed path, else as it came
  */
 export function shippedIssue(root, issue) {
     const kept = placeOf(root)?.kind !== 'fixed' || issue.code === SYSTEM_REFUSED;
-    if (kept || kindOfIssue(issue) === 'bug')
+    if (kept || actionOfIssue(issue) === 'bug')
         return issue;
     return asBug(issue, SHIPPED_HINT);
 }

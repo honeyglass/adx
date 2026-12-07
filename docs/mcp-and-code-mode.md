@@ -42,7 +42,7 @@ $ node hello.ts greet --nmae Ada again | jq
 ```json
 {
   "ok": false,
-  "kind": "fix",
+  "action": "fix",
   "state": "Nothing was changed.",
   "issues": [
     {
@@ -88,9 +88,9 @@ return report; // on success, only this report reaches the model
 
 The script stops at the first refusal, so the model reads one error per run:
 
-- Run 1, kind `ask`: the token is missing. Only the person can set it, so the model asks them.
-- Run 2, kind `ask`: `old-shop` is archived, and only an admin can restore it. The model takes it out of the list, or asks the person.
-- Run 3, kind `fix`: `friends/ada.json` exists. The model asks the person whether it may overwrite their data.
+- Run 1, action `ask`: the token is missing. Only the person can set it, so the model asks them.
+- Run 2, action `ask`: `old-shop` is archived, and only an admin can restore it. The model takes it out of the list, or asks the person.
+- Run 3, action `fix`: `friends/ada.json` exists. The model asks the person whether it may overwrite their data.
 - Run 4 returns the report.
 
 The text of the third error, as the model reads it:
@@ -159,7 +159,7 @@ Where a mark needs a reason:
 - 1 over MCP: MCP itself takes the input as one JSON object.
 - 3: MCP has no terminal and no pipe.
 - 9 in code mode: each call writes all or nothing, but what earlier calls of the script wrote stays.
-- 10 over MCP: no exit code. A refusal is marked as an error and names its kind.
+- 10 over MCP: no exit code. A refusal is marked as an error and names its action.
 - 13: there is no option without a value. With one guiding tool, 13 would come back.
 - 14 in code mode: the model reads no answer between two calls.
 - 16 in code mode: the script picks what reaches the model.

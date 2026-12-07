@@ -1,9 +1,9 @@
-import type { Kind } from './kind.ts';
+import type { Action } from './kind.ts';
 import type { Refused } from './refused.ts';
 export interface Answer<O> {
     ok: boolean;
     applied?: boolean;
-    kind?: Kind;
+    action?: Action;
     state?: string;
     result?: O;
     next?: {

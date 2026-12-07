@@ -1,6 +1,6 @@
 /** The parts of an issue made with no parts, such as `new Issue()`: the maker has a bug. */
 const UNRAISED = {
-    kind: 'bug',
+    action: 'bug',
     message: 'an issue was made without a code',
     hint: 'Raise an issue with code().at() or code().issue()',
 };
@@ -53,9 +53,9 @@ export const withHint = (issue, hint) => new Issue(issue.code, issue.path, { ...
  *
  * @param issue - an issue of a refusal
  * @param hint - what the agent does next
- * @returns the issue of kind bug, with that hint
+ * @returns the issue with action bug, with that hint
  */
-export const asBug = (issue, hint) => new Issue(issue.code, issue.path, { ...partsOf(issue), kind: 'bug', hint });
+export const asBug = (issue, hint) => new Issue(issue.code, issue.path, { ...partsOf(issue), action: 'bug', hint });
 /**
  * For an issue of a value that came from a field, such as a file whose path the input named.
  *
@@ -113,7 +113,7 @@ export const raisedBy = (issue) => partsOf(issue).raisedBy;
 export const placeOf = (issue) => partsOf(issue).place;
 /** @returns the step the issue names, which the answer writes out, or undefined */
 export const stepOf = (issue) => partsOf(issue).step;
-/** The kind of the code that raised the issue. */
-export const kindOfIssue = (issue) => partsOf(issue).kind;
+/** The action of the code that raised the issue. */
+export const actionOfIssue = (issue) => partsOf(issue).action;
 // An object of the shape of an Issue that no constructor made has no parts.
 const partsOf = (issue) => partsByIssue.get(issue) ?? UNRAISED;

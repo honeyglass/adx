@@ -29,7 +29,7 @@ const resultOf = async (...argv: string[]) =>
 const issuesOf = async (...argv: string[]) => {
   const { exitCode, stdout } = await run(hello, argv);
   const answer = answerIn(stdout, z.unknown());
-  return { exitCode, kind: answer.kind, issues: answer.issues?.map(i => [i.code, i.path]) };
+  return { exitCode, action: answer.action, issues: answer.issues?.map(i => [i.code, i.path]) };
 };
 
 test('an unknown option names its value, and each mistake names the call that shows the input', async () => {

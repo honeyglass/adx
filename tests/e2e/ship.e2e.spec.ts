@@ -70,7 +70,7 @@ test('a frozen environment stops a promotion', async t => {
   const { exitCode, stdout } = await ship(call, ...promote, '--env', 'staging', '--dry-run');
   const answer = answerIn(stdout, z.unknown());
   assert.equal(exitCode, 1);
-  assert.equal(answer.kind, 'ask');
+  assert.equal(answer.action, 'ask');
   assert.equal(answer.issues?.[0]?.code, 'ENV_FROZEN');
   // the hint of cli/hints.ts: releases/ refuses, and the command lies in env/
   assert.match(answer.issues?.[0]?.command ?? '', /^ship env list --app shop-web/);

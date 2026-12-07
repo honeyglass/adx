@@ -315,11 +315,11 @@ const answered = async (argv: string[], env: Record<string, string>, cwd?: strin
   return {
     exitCode: ran.exitCode,
     result: answer.result,
-    issue: [issue?.code, answer.kind, issue?.path, issue?.message],
+    issue: [issue?.code, answer.action, issue?.path, issue?.message],
   };
 };
 
-test('a path the caller chose that the system refuses is PATH_REFUSED, kind fix', async t => {
+test('a path the caller chose that the system refuses is PATH_REFUSED, action fix', async t => {
   const { data, env } = await directories(t);
   await mkdir(join(data, 'locked'));
   await writeFile(join(data, 'locked', 'b.txt'), 'b');
@@ -378,7 +378,7 @@ test(
   },
 );
 
-test('every other error at a path the caller chose stays SYSTEM_REFUSED, kind ask', async t => {
+test('every other error at a path the caller chose stays SYSTEM_REFUSED, action ask', async t => {
   const { top, env } = await directories(t);
   // a link to itself on the way into the root: a loop, as the system's ELOOP, is no error of the
   // list
@@ -1105,7 +1105,7 @@ test('a NUL in a location is DECLARATION at startup, and in a moved directory a 
   for (const [argv, env] of moves) {
     const answer = answerIn((await run(kit, argv, { env })).stdout, z.unknown());
     assert.deepEqual(
-      [answer.kind, answer.issues?.map(issue => [issue.code, issue.path])],
+      [answer.action, answer.issues?.map(issue => [issue.code, issue.path])],
       ['fix', [['INVALID_INPUT', 'moved']]],
       argv.join(' '),
     );
@@ -1154,7 +1154,7 @@ test('the kit copies no seed through a link an earlier seed brought', async t =>
   assert.deepEqual(await readdir(outside), []);
 });
 
-test('a refusal of a file or directory the tool ships is a bug of its install, and a path field keeps its kinds', async t => {
+test('a refusal of a file or directory the tool ships is a bug of its install, and a path field keeps its actions', async t => {
   const top = await directory(t);
   const real = join(top, 'assets');
   for (const made of ['assets/sub', 'assets/dir.md', 'assets/locked', 'other']) {
@@ -1200,10 +1200,10 @@ test('a refusal of a file or directory the tool ships is a bug of its install, a
       }),
     },
   });
-  const kindOf = async (argv: string[]) => {
+  const actionOf = async (argv: string[]) => {
     const answer = answerIn((await run(kit, argv)).stdout, z.unknown());
     const [issue] = answer.issues ?? [];
-    return [answer.kind, issue?.code, issue?.path, issue?.hint];
+    return [answer.action, issue?.code, issue?.path, issue?.hint];
   };
   const broken =
     'Stop and tell the person: the files the tool ships are missing or wrong, so its install is broken';
@@ -1218,11 +1218,11 @@ test('a refusal of a file or directory the tool ships is a bug of its install, a
     [['file'], ['bug', 'ROOT_NOT_FOUND', 'flat', broken]],
   ];
   for (const [argv, expected] of cases) {
-    assert.deepEqual(await kindOf(argv), expected, argv.join(' '));
+    assert.deepEqual(await actionOf(argv), expected, argv.join(' '));
   }
-  // a system error stays SYSTEM_REFUSED, kind ask, as at any path the caller did not choose
-  assert.deepEqual((await kindOf(['locked'])).slice(0, 2), ['ask', 'SYSTEM_REFUSED']);
-  // the caller typed the path of a field, so its refusal keeps its kind: met at the plan (a
+  // a system error stays SYSTEM_REFUSED, action ask, as at any path the caller did not choose
+  assert.deepEqual((await actionOf(['locked'])).slice(0, 2), ['ask', 'SYSTEM_REFUSED']);
+  // the caller typed the path of a field, so its refusal keeps its action: met at the plan (a
   // missing file, a directory, a link on the way) or at the use (too large, no UTF-8)
   const typed: [string, unknown[]][] = [
     ['pin.png', ['fix', 'FILE_NOT_FOUND', 'file']],
@@ -1232,6 +1232,6 @@ test('a refusal of a file or directory the tool ships is a bug of its install, a
     ['bad.md', ['ask', 'STORED_INVALID', 'file']],
   ];
   for (const [path, expected] of typed) {
-    assert.deepEqual((await kindOf(['pick', '--file', path])).slice(0, 3), expected, path);
+    assert.deepEqual((await actionOf(['pick', '--file', path])).slice(0, 3), expected, path);
   }
 });

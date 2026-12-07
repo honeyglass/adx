@@ -23,10 +23,10 @@
  */
 import { shown } from '@honeyglass/utils/ts';
 import {
+  actionOfIssue,
   asBug,
   declaration,
   factsOf,
-  kindOfIssue,
   linkedDir,
   refusedWith,
   systemRefused,
@@ -213,16 +213,16 @@ const SYSTEM_REFUSED = factsOf(systemRefused).code;
 /**
  * A property: the files of a root at a fixed path are the tool's own, so a refusal of one no
  * field chose, or of the directory itself, says the install is broken, which no call can fix. A
- * system error stays SYSTEM_REFUSED of kind ask, since the person settles it, and an issue that
+ * system error stays SYSTEM_REFUSED with action ask, since the person settles it, and an issue that
  * is a bug already keeps its hint.
  *
  * @param root - the root of the file or directory
  * @param issue - the issue of the refusal
- * @returns the issue of kind bug for a root at a fixed path, else as it came
+ * @returns the issue with action bug for a root at a fixed path, else as it came
  */
 export function shippedIssue(root: Root, issue: Issue) {
   const kept = placeOf(root)?.kind !== 'fixed' || issue.code === SYSTEM_REFUSED;
-  if (kept || kindOfIssue(issue) === 'bug') return issue;
+  if (kept || actionOfIssue(issue) === 'bug') return issue;
   return asBug(issue, SHIPPED_HINT);
 }
 

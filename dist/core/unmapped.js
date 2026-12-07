@@ -11,7 +11,7 @@
  */
 import { firstIn, isHttpAnswer } from "./cause.js";
 import { accessRefused, networkFailed, remoteRefused, serverBusy, systemRefused, unknownError, } from "./codes.js";
-/** The statuses a later call may pass: a definition, the guide's row of kind retry. */
+/** The statuses a later call may pass: a definition, the guide's row of action retry. */
 const BUSY_STATUSES = new Set([408, 429, 502, 503, 504]);
 /** The statuses that refuse access: a definition, the guide's row of ACCESS_REFUSED. */
 const ACCESS_STATUSES = new Set([401, 403]);
@@ -38,7 +38,7 @@ const NETWORK_CODES = new Set([
  * @param error - any thrown value that is no refusal
  * @param about - what failed, such as the request `GET /apps`, which the message names first
  * @param after - what the message ends with, after its fixed parts, such as the seconds
- * @returns the issue of the first known error of its chain, or UNKNOWN_ERROR of kind bug
+ * @returns the issue of the first known error of its chain, or UNKNOWN_ERROR with action bug
  */
 export function issueOf(error, about, after = '') {
     const said = (text) => `${about === undefined ? '' : `${about}: `}${text}${after}`;

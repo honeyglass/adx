@@ -1,7 +1,7 @@
 import type { Answer, Issue } from '../core/index.ts';
 /**
  * `ran` is set on a success of a command: its whole result, and the input its handler got.
- * `err` is what stderr gets, the error chain of a refusal of kind bug.
+ * `err` is what stderr gets, the error chain of a refusal with action bug.
  */
 export type Answered = {
     answer: Answer<unknown>;

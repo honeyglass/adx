@@ -22,7 +22,7 @@ export declare function request(method: Request['method'], parts: Parts): Reques
  * @param response - the schema of the response
  * @param options - the query, and a value for each status that is no failure here
  * @returns the checked response, or the value of a status `on` names
- * @throws a refusal of the request, kind by the guide's table, after the last try
+ * @throws a refusal of the request, action by the guide's table, after the last try
  */
 export declare function read<S extends z.ZodType, O extends On>(remote: Remote, path: Path, response: S, options: {
     query?: Query;
@@ -35,7 +35,7 @@ export declare const act: Act;
  * @param response - whether the call reads the bytes, or the text, which must be UTF-8
  * @param at - that field, where every refusal of the read stands
  * @returns the bytes or the text of the last answer, after its redirects
- * @throws a refusal of the read at the field, kind by the guide's table, after the last try
+ * @throws a refusal of the read at the field, action by the guide's table, after the last try
  */
 export declare function fetched(remote: Remote, address: unknown, response: unknown, options: unknown): Promise<Uint8Array | string>;
 export {};

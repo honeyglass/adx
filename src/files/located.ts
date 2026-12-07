@@ -13,13 +13,13 @@
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import {
+  actionOfIssue,
   atRoot,
   declaration,
   entered,
   factsOf,
   inDirectory,
   invalidInput,
-  kindOfIssue,
   nameIssue,
   NOTHING_CHANGED,
   pathErrorOf,
@@ -104,7 +104,7 @@ export class Located {
     if ('directory' in where) return where;
     // A root is found before any file is written, so nothing was changed yet. The directory of a
     // root at a fixed path is the tool's own, whatever use meets it.
-    const placed = kindOfIssue(where) === 'bug' ? where : shippedIssue(root, atRoot(where, root));
+    const placed = actionOfIssue(where) === 'bug' ? where : shippedIssue(root, atRoot(where, root));
     throw refusedWith([placed], NOTHING_CHANGED, systemCauses.get(where));
   }
 
@@ -124,7 +124,7 @@ export class Located {
       const where = this.#whereOf(root);
       const unseeded = seeded.includes(root.name) ? [unseededIssue(root)] : [];
       if ('directory' in where) return unseeded;
-      return [kindOfIssue(where) === 'bug' ? where : atRoot(where, root), ...unseeded];
+      return [actionOfIssue(where) === 'bug' ? where : atRoot(where, root), ...unseeded];
     });
   }
 
@@ -142,7 +142,7 @@ export class Located {
       if (root === undefined) return issue;
       const where = this.#whereOf(root);
       if ('directory' in where) return inDirectory(issue, shown(where.directory));
-      if (kindOfIssue(where) === 'bug') throw refusedWith([where], UNKNOWN_STATE);
+      if (actionOfIssue(where) === 'bug') throw refusedWith([where], UNKNOWN_STATE);
       return issue;
     });
   }

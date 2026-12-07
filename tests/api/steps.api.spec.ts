@@ -234,11 +234,11 @@ test('a hint gives every issue of its code the command that helps, unless the is
   assert.equal(own.issues?.[0]?.command, 'hello greet --name x');
 });
 
-test('a refusal of kind bug names the command of its issue, and the hint of its code', async () => {
+test('a refusal with action bug names the command of its issue, and the hint of its code', async () => {
   const own = await run(hello, ['crash', '--which', 'own']);
   const answer = answerIn(own.stdout, z.unknown());
   assert.deepEqual(
-    [own.exitCode, answer.kind, answer.issues?.[0]?.command],
+    [own.exitCode, answer.action, answer.issues?.[0]?.command],
     [2, 'bug', 'hello show --cv x'],
   );
   assert.match(own.stderr, /BROKEN/);

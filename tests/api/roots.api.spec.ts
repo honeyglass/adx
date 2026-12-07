@@ -209,7 +209,7 @@ test('a data directory named by --home or the variable must exist, and the optio
   for (const [moved, env] of cases) {
     const refused = await answer(['add', '--name', ...moved], { env });
     assert.deepEqual(
-      [refused.exitCode, refused.kind, codeOf(refused)],
+      [refused.exitCode, refused.action, codeOf(refused)],
       [1, 'ask', 'ROOT_NOT_FOUND'],
     );
   }
@@ -338,7 +338,7 @@ test('a name longer than 255 bytes is refused in the plan, and one of 255 bytes 
   const data = await directory(t);
   const env = { HELLO_HOME: data };
   const long = await answer(['save', '--file', `notes/${'a'.repeat(256)}`, '--dry-run'], { env });
-  assert.deepEqual([long.kind, codeOf(long)], ['fix', 'INVALID_INPUT']);
+  assert.deepEqual([long.action, codeOf(long)], ['fix', 'INVALID_INPUT']);
   const fits = await answer(['save', '--file', `notes/${'a'.repeat(255)}`], { env });
   assert.equal(fits.exitCode, 0);
   assert.deepEqual(await readdir(join(data, 'notes')), ['a'.repeat(255)]);
@@ -450,7 +450,7 @@ test('a link or a file on the way of a path is NOT_A_DIRECTORY, for a read, a li
     for (const [argv, path] of cases) {
       const refused = await answer(argv, { env });
       assert.deepEqual(
-        [refused.kind, codeOf(refused), refused.issues?.[0]?.path],
+        [refused.action, codeOf(refused), refused.issues?.[0]?.path],
         ['fix', 'NOT_A_DIRECTORY', path],
         argv.join(' '),
       );
@@ -479,7 +479,7 @@ test('exists is true for every entry that stands at the place, and a read after 
   assert.deepEqual((await found('bob')).result, { exists: false, text: null });
   for (const name of ['inside', 'dangling', 'self', 'out', 'dir', 'directory', 'pipe']) {
     const refused = await found(name);
-    assert.deepEqual([refused.kind, codeOf(refused)], ['fix', 'NOT_A_FILE'], name);
+    assert.deepEqual([refused.action, codeOf(refused)], ['fix', 'NOT_A_FILE'], name);
   }
 });
 
@@ -501,7 +501,7 @@ test('a walk names every entry with the suffix, enters only directories, and the
     found: ['pkg/b.go', 'pkg/dir.go', 'pkg/link.go', 'pkg/pipe.go', 'pkg/sub/a.go'],
   });
   const read = await answer(['lint', '--dir', 'pkg'], { cwd: project });
-  assert.deepEqual([read.kind, codeOf(read)], ['fix', 'NOT_A_FILE']);
+  assert.deepEqual([read.action, codeOf(read)], ['fix', 'NOT_A_FILE']);
   const plain = await answer(['lint', '--dir', 'pkg/sub'], { cwd: project });
   assert.deepEqual(plain.result, { texts: ['a'] });
   // a dir field is a directory reached through directories only
@@ -583,7 +583,7 @@ test('root.list() names every entry with the suffix, and the read of one that is
   assert.deepEqual((await answer(['peek', '--name', 'ada'], { env })).result, { text: 'Ada' });
   for (const name of ['directory', 'link', 'out', 'pipe']) {
     const refused = await answer(['peek', '--name', name], { env });
-    assert.deepEqual([refused.kind, codeOf(refused)], ['fix', 'NOT_A_FILE'], name);
+    assert.deepEqual([refused.action, codeOf(refused)], ['fix', 'NOT_A_FILE'], name);
   }
 });
 
@@ -607,7 +607,11 @@ test('root.list() of a missing directory is empty, and anything else at its plac
       ['peek', '--name', 'ada'],
     ]) {
       const refused = await answer(argv, { env });
-      assert.deepEqual([refused.kind, codeOf(refused)], ['fix', 'NOT_A_DIRECTORY'], argv.join(' '));
+      assert.deepEqual(
+        [refused.action, codeOf(refused)],
+        ['fix', 'NOT_A_DIRECTORY'],
+        argv.join(' '),
+      );
     }
   }
 });

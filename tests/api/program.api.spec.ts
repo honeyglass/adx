@@ -128,12 +128,12 @@ async function answer(job: () => Promise<Uint8Array>, options: RunOptions = { pr
   return answerIn(ran.stdout, Result);
 }
 
-/** The first issue of a refused call, with the kind and the state of its answer. */
+/** The first issue of a refused call, with the action and the state of its answer. */
 async function refusal(job: () => Promise<Uint8Array>, options?: RunOptions) {
-  const { kind, state, issues = [] } = await answer(job, options);
+  const { action, state, issues = [] } = await answer(job, options);
   const [first] = issues;
   assert.ok(first !== undefined, 'the call was not refused');
-  return { kind, state, ...first };
+  return { action, state, ...first };
 }
 
 /** A run with every part, of which a test names what it changes. */
@@ -164,7 +164,7 @@ test('the program is looked for at its paths, in order, and nowhere else', async
   const env = { PATH: dirname(STAND_IN) };
   const refused = await refusal(() => absent.run(base), { programs: all, env });
   assert.deepEqual(
-    [refused.kind, refused.code, refused.path, refused.state],
+    [refused.action, refused.code, refused.path, refused.state],
     ['ask', 'NO_CONVERTER', 'out', 'Nothing was changed.'],
   );
   assert.equal(
@@ -263,7 +263,7 @@ test('a place that is none inside the directory of the run is a bug, and nothing
     for (const job of cases) {
       const refused = await refusal(job);
       assert.deepEqual(
-        [refused.kind, refused.code, refused.path],
+        [refused.action, refused.code, refused.path],
         ['bug', 'DECLARATION', undefined],
       );
       assert.ok(refused.message.startsWith(`a run of converter names '${path}', no place inside`));
@@ -278,7 +278,7 @@ test('a place that is none inside the directory of the run is a bug, and nothing
     { 'a/b': bytes('x'), a: bytes('x') },
   ]) {
     const below = await refusal(() => converter.run({ ...hang, inputs }));
-    assert.deepEqual([below.kind, below.code], ['bug', 'DECLARATION']);
+    assert.deepEqual([below.action, below.code], ['bug', 'DECLARATION']);
     assert.equal(
       below.message,
       "a run of converter puts 'a/b' below 'a': no place of inputs or of a mock lies below another",
@@ -312,7 +312,10 @@ test('a run links in a directory of a root that only reads, and of no other', as
   const shipped = await refusal(() =>
     converter.run({ ...base, inputs: { f: assets.dir('nope') } }),
   );
-  assert.deepEqual([shipped.kind, shipped.code, shipped.path], ['bug', 'FILE_NOT_FOUND', 'assets']);
+  assert.deepEqual(
+    [shipped.action, shipped.code, shipped.path],
+    ['bug', 'FILE_NOT_FOUND', 'assets'],
+  );
   const lacking = await refusal(() => converter.run({ ...base, inputs: { f: files.dir('nope') } }));
   assert.deepEqual([lacking.code, lacking.path], ['FILE_NOT_FOUND', 'files']);
   const file = await refusal(() =>
@@ -386,7 +389,7 @@ test('a run past its timeout is stopped with every child in its group, and is th
   const mark = join(OUTSIDE, 'late');
   const late = await refusal(() => slow.run({ ...base, args: ['hang', mark] }));
   const [directory = '', leader, child] = readFileSync(mark, 'utf8').trim().split(' ');
-  assert.deepEqual([late.kind, late.code, late.path], ['retry', 'CONVERTER_SLOW', 'out']);
+  assert.deepEqual([late.action, late.code, late.path], ['retry', 'CONVERTER_SLOW', 'out']);
   assert.equal(
     late.message,
     `Slow did not end within 1000 milliseconds and was stopped and said '${leader} ${child}'`,
@@ -417,7 +420,7 @@ test('each text of env is struck out of what the program said, and a place reads
 test('a run names a field of the command, a program of the tool, and every part', async () => {
   const messageOf = async (job: () => Promise<Uint8Array>) => {
     const refused = await refusal(job);
-    assert.deepEqual([refused.kind, refused.code], ['bug', 'DECLARATION']);
+    assert.deepEqual([refused.action, refused.code], ['bug', 'DECLARATION']);
     return refused.message;
   };
   assert.equal(
@@ -517,7 +520,7 @@ test('under the kit a program runs only as its mock, unless the test names it', 
       inputs: { 'in.txt': bytes('CV') },
     });
   const closed = await refusal(copy, {});
-  assert.deepEqual([closed.kind, closed.code], ['bug', 'DECLARATION']);
+  assert.deepEqual([closed.action, closed.code], ['bug', 'DECLARATION']);
   assert.equal(
     closed.message,
     'the program converter has no mock in this test, and the test kit runs only its mocks: add a mock of converter to the samples',
@@ -611,7 +614,7 @@ test('with a mock adx still writes inputs, and a directory beside the program is
   const left = await refusal(() => converter.run(base), {
     mocks: [mock(converter, { ['../x' as string]: bytes('x') })],
   });
-  assert.deepEqual([left.kind, left.code], ['bug', 'DECLARATION']);
+  assert.deepEqual([left.action, left.code], ['bug', 'DECLARATION']);
   assert.match(
     left.message,
     /^the mock of the program converter leaves a file at '\.\.\/x', no place inside the directory of the run/,
@@ -632,7 +635,7 @@ test('the tool as a program runs the real program, and refuses a temp directory 
   const refused = call(odd);
   const answered = answerIn(refused.stdout, z.unknown());
   const [issue] = answered.issues ?? [];
-  assert.deepEqual([refused.status, answered.kind], [1, 'ask']);
+  assert.deepEqual([refused.status, answered.action], [1, 'ask']);
   assert.deepEqual([issue?.code, issue?.path], ['SYSTEM_REFUSED', 'out']);
   assert.match(
     issue?.message ?? '',

@@ -16,13 +16,13 @@ What a tool built on adx does, without code from you:
 - **Every mistake at once, each with its fix.** All mistakes of a call come back in one answer. Each names its field, its fix and, where one helps, a command to run.
 - **Nothing passes silently.** An unknown command, option, word or input field is refused. adx never guesses.
 - **Options that list their values.** `--lang` given without a value answers the languages the tool knows.
-- **A schema at run time.** `hello schema greet` prints the exact input the command accepts. `hello schema` prints every code and what each kind of refusal asks for.
+- **A schema at run time.** `hello schema greet` prints the exact input the command accepts. `hello schema` prints every code and what each action of a refusal asks for.
 - **Dry runs.** Every command that changes something takes `--dry-run`. It runs the same checks, answers what would happen and changes nothing.
 - **Files written whole.** A command writes all of its files or none. A file that exists is replaced only with `--replace`, unless the tool builds it again from its data, and a dry run shows what the replacement changes.
 - **Next steps.** The tool alone says where to start. A success names the commands that can follow, ready to run.
 - **Short answers by default.** A long list answers an outline. The caller names the fields it wants, or asks for the next page.
-- **One answer shape.** Every adx tool answers the same JSON, with the same four kinds of refusal and the exit codes 0, 1 and 2. An agent learns it once.
-- **The person decides.** A token comes from the person's environment, never from a call. A refusal of kind `ask` stops the agent until the person answers.
+- **One answer shape.** Every adx tool answers the same JSON, with the same four actions of a refusal and the exit codes 0, 1 and 2. An agent learns it once.
+- **The person decides.** A token comes from the person's environment, never from a call. A refusal with action `ask` stops the agent until the person answers.
 - **Typos that do not compile.** Every place you name a field, such as `values: { lang: ... }`, is checked by the TypeScript compiler. `values: { lnag: ... }` is an error in your editor.
 - **A test kit.** One call in `node --test` probes every command for all of the above.
 
@@ -39,7 +39,7 @@ $ hello greet --nmae Ada again
 error: unknown option '--nmae'
 ```
 
-The agent learns one mistake of two, and no fix. adx answers both in one refusal of kind `fix`, and says what the call left. Each issue names its place, its fix and a command that helps:
+The agent learns one mistake of two, and no fix. adx answers both in one refusal with action `fix`, and says what the call left. Each issue names its place, its fix and a command that helps:
 
 ```json
 {
@@ -272,7 +272,7 @@ values: { lang: languageValues },
 
 The keys of `values` are fields of the input. `values: { lnag: languageValues }` does not compile. A source gets the input of the call, as far as it is known, so a list can depend on another field. The [tracker](#wrapping-a-remote-api) shows that.
 
-A source may refuse the call with the issues that keep it from listing. It gets `refuse` as its second argument, as a handler does, and returns `refuse(...issues)`. adx answers that refusal as the refusal of the call, for the option given alone and for a value it checks, of the kind of its first issue. The teams of `tracker` belong to the project a call names, and their source refuses with what keeps that project from listing them, such as `PROJECT_ARCHIVED`:
+A source may refuse the call with the issues that keep it from listing. It gets `refuse` as its second argument, as a handler does, and returns `refuse(...issues)`. adx answers that refusal as the refusal of the call, for the option given alone and for a value it checks, with the action of its first issue. The teams of `tracker` belong to the project a call names, and their source refuses with what keeps that project from listing them, such as `PROJECT_ARCHIVED`:
 
 ```ts
 const all = await api.get(['projects', project, 'teams'], Named, { on: { 410: undefined } });
@@ -289,7 +289,7 @@ Some checks need your knowledge. Here `greet` gets a second option, and not ever
 style: z.enum(['casual', 'formal']).default('casual').describe('how to greet'),
 ```
 
-Declare a code once, with its kind and a hint, and refuse with it where it applies:
+Declare a code once, with its action and a hint, and refuse with it where it applies:
 
 ```ts
 const noFormal = code(
@@ -299,9 +299,9 @@ const noFormal = code(
 );
 ```
 
-The kind tells the caller what to do next:
+The action tells the caller what to do next:
 
-| Kind    | Exit | Meaning                      |
+| Action  | Exit | Meaning                      |
 | :------ | :--- | :--------------------------- |
 | `fix`   | 1    | the caller fixes the input   |
 | `ask`   | 1    | only the person can solve it |
@@ -329,14 +329,14 @@ run: ({ name, lang, style }, { refuse }) => {
 ```
 
 ```console
-$ hello greet --name Ada --lang eo --style formal | jq -c '.kind, .issues[0].message'
+$ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].message'
 "fix"
 "Esperanto has no formal greeting"
 ```
 
 - The field is checked. A refusal at `'styl'` does not compile, and the compiler reports it on the line of the typo.
 - The second argument of `.at()` is the message. Without it, the message repeats the hint of the code.
-- adx refused an unknown `lang` before `run`, since `lang` has a source. The compiler cannot know that, so the code throws in the branch adx has ruled out. It throws a `RefusalError` of kind `bug` from `@honeyglass/utils/ts`, never a bare `Error`, so the answer says who acts next: exit 2, kind `bug`.
+- adx refused an unknown `lang` before `run`, since `lang` has a source. The compiler cannot know that, so the code throws in the branch adx has ruled out. It throws a `RefusalError` of kind `bug` from `@honeyglass/utils/ts`, never a bare `Error`, so the answer says who acts next: exit 2, action `bug`.
 - A refusal that concerns no field, such as an account that is switched off, uses `.issue(message)` in place of `.at()`. It has no `path`. The [tracker](#wrapping-a-remote-api) shows one.
 - A refusal of a directory that no field names, such as a data directory that holds no friend, stands at its root: `.at(home, 'The data directory holds no friend')`. Its `path` is the name of the root, `home`. A handler gets no path of a root, so adx ends the message with the directory of the call: "The data directory holds no friend, in /Users/ada/.hello".
 - A field that holds a list or an object can be refused at one part of it. `.at()` then takes a list that starts with the field. [Input that has parts](#input-that-has-parts) shows it.
@@ -357,7 +357,7 @@ check: ({ name }) => (name.trim() === '' ? [blankName.at('name')] : []),
 
 adx checks in layers: the arguments, then the schema, then each value against its list, then your `check`, then your handler. Each layer collects all its issues, and a later layer runs only when the earlier ones passed.
 
-Network and file system errors need no code of yours, and no `try`. adx sorts them into kinds (see [Errors you did not map](#6-what-every-tool-gets)).
+Network and file system errors need no code of yours, and no `try`. adx sorts them into actions (see [Errors you did not map](#6-what-every-tool-gets)).
 
 ### A command that returns a long list
 
@@ -475,7 +475,7 @@ commands: {
 
 - `files.write` stages one file and answers `{ file, bytes, replaces }`. That is also the answer of the command.
 - `existing` is the source for a new name. A new name has no list of valid values, but a list of names that already exist. `existing` answers those when `--name` comes without a value. It refuses nothing.
-- The group makes the call `hello friends add`, and `hello friends` alone lists its actions.
+- The group makes the call `hello friends add`, and `hello friends` alone lists its commands.
 
 ```console
 $ hello friends add --name ada --lang de --dry-run | jq -c '.applied, .result'
@@ -587,14 +587,14 @@ Without `start`, the start answer names the commands and the step to `schema`.
 A tool built on adx holds no guide text and no free help text. An agent learns it from four answers, all made from your declarations:
 
 - The tool alone names its commands and the first steps (`start`).
-- `hello schema` names every command, every code with its kind and hint, and what each kind asks the caller to do.
+- `hello schema` names every command, every code with its action and hint, and what each action asks the caller to do.
 - Every success names its next steps.
 - Every refusal names the fix, and a command that helps.
 
 ```console
-$ hello schema | jq -c '.result.kinds.ask, .result.codes[0]'
+$ hello schema | jq -c '.result.actions.ask, .result.codes[0]'
 {"exitCode":1,"description":"only the person can solve it: stop and ask"}
-{"code":"UNKNOWN_COMMAND","kind":"fix","hint":"Use a command the tool lists"}
+{"code":"UNKNOWN_COMMAND","action":"fix","hint":"Use a command the tool lists"}
 ```
 
 What is no step belongs in an agent skill: when to use the tool, the flow of a typical task, when to stop and ask the person. A skill is a Markdown manual for agents. It is the one Agent DX rule adx does not build in: the skill is yours, and the tool never opens, embeds or prints it.
@@ -681,7 +681,7 @@ hello greet --lang de --home /tmp/h
 
 The reason: many agents run each command in a new shell, and a variable does not survive from one shell call to the next. Without the option, a named command followed word for word would land in the real data.
 
-A directory named by the variable or the option must exist, as an absolute path or with `~`. An empty value, a relative path, a file and a missing directory are refused with `ROOT_NOT_FOUND`, kind `ask`, a directory the system refuses, such as one below a directory without the right to enter, with `SYSTEM_REFUSED`, kind `ask`. Both stand at the root, so their `path` is `home`. adx never falls back to `~/.hello`.
+A directory named by the variable or the option must exist, as an absolute path or with `~`. An empty value, a relative path, a file and a missing directory are refused with `ROOT_NOT_FOUND`, action `ask`, a directory the system refuses, such as one below a directory without the right to enter, with `SYSTEM_REFUSED`, action `ask`. Both stand at the root, so their `path` is `home`. adx never falls back to `~/.hello`.
 
 ```console
 $ HELLO_HOME= hello friends add --name | jq -r '.issues[0].code'
@@ -721,7 +721,7 @@ const edit = effect({
 
 - adx reads the file itself and calls your function with its text. `LIMIT` is your own number, such as 65,536: the read stops at that size.
 - `files.update` takes no `--replace`, so the command says `replace: false`.
-- It never creates a file. If the file is missing, adx refuses with `FILE_NOT_FOUND`, kind `fix`. A link, a directory or a special file at its place is `NOT_A_FILE`, and nothing changes: `files.update` takes no `--replace` and reads the file first.
+- It never creates a file. If the file is missing, adx refuses with `FILE_NOT_FOUND`, action `fix`. A link, a directory or a special file at its place is `NOT_A_FILE`, and nothing changes: `files.update` takes no `--replace` and reads the file first.
 - A change that answers the text the file already holds writes nothing. The answer then says `replaces: false` and `unchanged: true`, as for a `write` of the same bytes.
 - As with `write`, the refusal comes in `plan`, the answer shows what changes, and a dry run writes nothing.
 
@@ -782,7 +782,7 @@ A path stays inside its root, and a read follows no link: reading a link, a dire
 
 ### No secrets
 
-adx stores no secrets. A tool reads a token from an environment variable it declares, such as `bearer('TRACKER_TOKEN')`. `schema` names the variable, never its value. A missing variable is a refusal of kind `ask`: only the person can supply a token. A token goes only over `https`, or over `http` to the machine itself (`localhost`, `127.0.0.1`, `[::1]`). Any other `http` address of a remote with a token is refused with `URL_NOT_ALLOWED` before a request leaves; one fixed in the tool is a `DECLARATION` error at startup. The address a variable names, such as `TRACKER_URL`, must lie on the host of the fallback or on a host the tool lists as the third argument of `envUrl`, such as `envUrl('TRACKER_URL', 'https://tracker.example.com/api', ['staging.tracker.example.com'])`, with its port when it is not the default one. Any other host is refused with `URL_NOT_ALLOWED` before a request leaves, with a token or without, since an agent can set the variable per call. Under the test kit (`ADX_MOCKS_ONLY`) a request goes only to a mock on `127.0.0.1`, and carries the token `adx-kit-token`, never the one of the variable: a program cannot tell the kit from a caller who sets the same variables, so a secret never reaches a mock or anything posing as one. adx's requests never go through a proxy the environment names, such as `HTTP_PROXY` with `NODE_USE_ENV_PROXY`, so the token reaches only the host of the address. adx has no keychain and no `login` command.
+adx stores no secrets. A tool reads a token from an environment variable it declares, such as `bearer('TRACKER_TOKEN')`. `schema` names the variable, never its value. A missing variable is a refusal with action `ask`: only the person can supply a token. A token goes only over `https`, or over `http` to the machine itself (`localhost`, `127.0.0.1`, `[::1]`). Any other `http` address of a remote with a token is refused with `URL_NOT_ALLOWED` before a request leaves; one fixed in the tool is a `DECLARATION` error at startup. The address a variable names, such as `TRACKER_URL`, must lie on the host of the fallback or on a host the tool lists as the third argument of `envUrl`, such as `envUrl('TRACKER_URL', 'https://tracker.example.com/api', ['staging.tracker.example.com'])`, with its port when it is not the default one. Any other host is refused with `URL_NOT_ALLOWED` before a request leaves, with a token or without, since an agent can set the variable per call. Under the test kit (`ADX_MOCKS_ONLY`) a request goes only to a mock on `127.0.0.1`, and carries the token `adx-kit-token`, never the one of the variable: a program cannot tell the kit from a caller who sets the same variables, so a secret never reaches a mock or anything posing as one. adx's requests never go through a proxy the environment names, such as `HTTP_PROXY` with `NODE_USE_ENV_PROXY`, so the token reaches only the host of the address. adx has no keychain and no `login` command.
 
 ### What is not covered yet
 
@@ -1053,14 +1053,14 @@ The step of the dry run is the same call without `--dry-run`, with the title in 
 **A busy server.** You mapped no status. adx tries a read again up to 3 times, with a growing pause, on a network error, a 429 or a 503. If the server stays busy:
 
 ```console
-$ tracker ticket list --project checkout-web | jq -c '{kind, state, code: .issues[0].code}'
-{"kind":"retry","state":"Nothing was changed.","code":"SERVER_BUSY"}
+$ tracker ticket list --project checkout-web | jq -c '{action, state, code: .issues[0].code}'
+{"action":"retry","state":"Nothing was changed.","code":"SERVER_BUSY"}
 ```
 
 **A send is never tried again by adx.** The connection drops after `ticket create` sent its request. adx cannot know whether the ticket exists, says so, and names the `verify` step:
 
 ```console
-$ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.kind, .state'
+$ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.action, .state'
 retry
 Sent without a response, may have taken effect: the new ticket.
 $ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.issues[0].command'
@@ -1069,9 +1069,9 @@ tracker ticket list --project checkout-web
 
 The label you gave `act.send`, "the new ticket", is how `state` names the request. A command that sends several requests gets each one listed as responded, refused, or sent without a response.
 
-**A server that answers something else.** If the server drops a field, or sends `"state": "archived"`, the answer fails the `Ticket` schema. adx refuses with `REMOTE_REFUSED`, kind `ask`, and the schema's issues in the message. Your code never sees the bad value.
+**A server that answers something else.** If the server drops a field, or sends `"state": "archived"`, the answer fails the `Ticket` schema. adx refuses with `REMOTE_REFUSED`, action `ask`, and the schema's issues in the message. Your code never sees the bad value.
 
-**No token.** Without `TRACKER_TOKEN`, every call that reaches the server is refused with `ENV_MISSING`, kind `ask`.
+**No token.** Without `TRACKER_TOKEN`, every call that reaches the server is refused with `ENV_MISSING`, action `ask`.
 
 **What a message names.** The first argument of `remote()` is its key: `schema` lists it, and so does a message to you, the author, such as a remote no mock answers in a test. `label` is required and names the remote in a message to the caller: "GET /tickets/CW-112 of the tracker: the server responded 503 after 1.4 seconds".
 
@@ -1328,7 +1328,7 @@ $ lintkit check --dir ../secrets/key.go | jq -c '.issues[0] | {code, path}'
 {"code":"PATH_OUTSIDE","path":"dir"}
 ```
 
-From a directory with no `go.mod` above it, every call is refused with `ROOT_NOT_FOUND`, kind `ask`.
+From a directory with no `go.mod` above it, every call is refused with `ROOT_NOT_FOUND`, action `ask`.
 
 ### Files the call names
 
@@ -1422,7 +1422,7 @@ $ notes take --from /etc/hosts --file ideas/hosts.md | jq -c '.issues[0] | {code
 {"code":"PATH_OUTSIDE","path":"from"}
 ```
 
-adx stages no write into a root that only reads, by any way: a `files.write` or `files.update` of one of its files is a `DECLARATION` bug of the tool, and an `outFile` of it is a `DECLARATION` error at startup. A path the caller chose that the system refuses, for a missing right, a missing directory or a read-only place, is `PATH_REFUSED`, kind `fix`: another path can help. Its message names the path relative to its root, such as "open of Downloads/q3.md failed with EACCES".
+adx stages no write into a root that only reads, by any way: a `files.write` or `files.update` of one of its files is a `DECLARATION` bug of the tool, and an `outFile` of it is a `DECLARATION` error at startup. A path the caller chose that the system refuses, for a missing right, a missing directory or a read-only place, is `PATH_REFUSED`, action `fix`: another path can help. Its message names the path relative to its root, such as "open of Downloads/q3.md failed with EACCES".
 
 **A directory the tool ships.** A root can lie at a fixed absolute path, such as the templates a package ships beside its code:
 
@@ -1433,7 +1433,7 @@ const assets = root('assets', join(import.meta.dirname, '../assets'), {
 });
 ```
 
-Such a root only reads: without `readOnly: true` it does not compile, and a path that is not absolute is a `DECLARATION` error at startup. No call moves it, so it takes no option, and `schema` shows its `description` and no location, since its directory is wherever the tool is installed. A directory that is not there is `ROOT_NOT_FOUND` at the root, at its first use. Its files are the tool's own, so a refusal of one the tool names, by `assets.file` or `assets.list`, and of the directory itself, is kind `bug`: the install is broken, and no call can fix it. A missing directory there is refused, never an empty list. A path field over such a root keeps its kinds, since the caller typed the path. The test kit reads the real directory; a seed of it is refused with `INVALID_INPUT`, since the kit writes into no real directory.
+Such a root only reads: without `readOnly: true` it does not compile, and a path that is not absolute is a `DECLARATION` error at startup. No call moves it, so it takes no option, and `schema` shows its `description` and no location, since its directory is wherever the tool is installed. A directory that is not there is `ROOT_NOT_FOUND` at the root, at its first use. Its files are the tool's own, so a refusal of one the tool names, by `assets.file` or `assets.list`, and of the directory itself, is action `bug`: the install is broken, and no call can fix it. A missing directory there is refused, never an empty list. A path field over such a root keeps its actions, since the caller typed the path. The test kit reads the real directory; a seed of it is refused with `INVALID_INPUT`, since the kit writes into no real directory.
 
 **Several files.** Every file staged in one `plan` is written with the others, all or none. The command `add-indexed` stores the note and keeps an index, a file of the tool's own. No field names the index, so its `at` is the root, `{ at: home, label: 'index' }`: a refusal of it stands at `home`, as an issue at a root does, with the directory at the end of its message. The index is created by the first note and updated by the later ones, because `update` never creates a file. `indexWith` is your own function: it answers the index text with the line of the note.
 
@@ -1465,13 +1465,13 @@ Moved in: ideas/q4.md. Not moved: index.md. The temporary file was removed.
 **A full disk.** The answer says what is left:
 
 ```console
-$ notes add --file ideas/q5.md --title Q5 --text='- tbd' | jq -c '.kind, .state, .issues[0].code'
+$ notes add --file ideas/q5.md --title Q5 --text='- tbd' | jq -c '.action, .state, .issues[0].code'
 "ask"
 "Nothing was changed. The temporary file was removed."
 "SYSTEM_REFUSED"
 ```
 
-The kind is `ask`: a full disk is for the person to fix, not for the agent to retry. A missing right on the file the caller named is `PATH_REFUSED`, kind `fix`, as above.
+The action is `ask`: a full disk is for the person to fix, not for the agent to retry. A missing right on the file the caller named is `PATH_REFUSED`, action `fix`, as above.
 
 ### Running a program
 
@@ -1494,7 +1494,7 @@ Every part is required.
 - `'soffice'` is the key: `schema` and a message to you name the program by it. `label` is the word in a sentence to the caller, such as "LibreOffice ended with exit code 1".
 - `paths` are the places adx looks at, in order. Each is absolute. The first that is a file the system can run is the program. adx looks nowhere else, not in `PATH`, so a file named `soffice` in a directory the caller controls is never run.
 - `timeout` is the longest run, in milliseconds. After it adx stops the program with every child in its process group, and the run ends then, whatever a child does. `bytes` is the largest file adx reads back.
-- `codes` holds `missing`, `failed` and `timeout`, three codes of yours, made with `code()`. adx raises `missing` when the program lies at none of its paths, `failed` when it ends with an error, leaves no file or leaves a larger one than `bytes`, and `timeout` when adx stops it. You write the kind and the hint; adx writes the message.
+- `codes` holds `missing`, `failed` and `timeout`, three codes of yours, made with `code()`. adx raises `missing` when the program lies at none of its paths, `failed` when it ends with an error, leaves no file or leaves a larger one than `bytes`, and `timeout` when adx stops it. You write the action and the hint; adx writes the message.
 
 ```ts
 const notInstalled = code(
@@ -1551,7 +1551,7 @@ adx makes a fresh directory, writes `inputs` into it, starts the program there, 
 - `env` holds the only variables the program gets. It sees no variable of the person, not even `PATH`: a program that needs one gets it here, as fixed text.
 - `args` are the arguments. Each is a text, or a list of parts that adx joins.
 
-**The directory of a run.** A handler gets no path, as everywhere in adx. Most programs need none: they run in the directory, and `cv.docx` is a relative name. LibreOffice is the exception: it takes the directory of its profile only as an absolute address. So adx writes the directory into the argument itself. `runDir('profile')` stands for the place `profile` inside the directory of the run, and `runDir()` for the directory. The value holds nothing you can read: it is an empty frozen object, and adx builds the path only when it starts the program. The path reads the same as plain text, inside a URL and inside an XML text, since adx makes the directory only at a path of letters, digits, `.`, `_`, `~`, `-` and `/`. So `'file://'` in front of it is a valid address, with nothing to escape. A temp directory with any other character in its path refuses the run with `SYSTEM_REFUSED`, kind `ask`, and names `TMPDIR`.
+**The directory of a run.** A handler gets no path, as everywhere in adx. Most programs need none: they run in the directory, and `cv.docx` is a relative name. LibreOffice is the exception: it takes the directory of its profile only as an absolute address. So adx writes the directory into the argument itself. `runDir('profile')` stands for the place `profile` inside the directory of the run, and `runDir()` for the directory. The value holds nothing you can read: it is an empty frozen object, and adx builds the path only when it starts the program. The path reads the same as plain text, inside a URL and inside an XML text, since adx makes the directory only at a path of letters, digits, `.`, `_`, `~`, `-` and `/`. So `'file://'` in front of it is a valid address, with nothing to escape. A temp directory with any other character in its path refuses the run with `SYSTEM_REFUSED`, action `ask`, and names `TMPDIR`.
 
 A value of `env` takes the same parts. Pass a place as a part, never as text: `FONTCONFIG_PATH: [runDir()]`, not `FONTCONFIG_PATH: '.'`. adx strikes every text of `env` out of a message, as it strikes a token, and a text as short as `.` would strike every dot of what the program said.
 
@@ -1574,7 +1574,7 @@ This is no lock. adx cannot shut a program in: a program can write through a lin
 **When a run fails.** adx builds the message from fixed parts, then quotes what the program wrote: its error output first, its last 20 lines, at most 2,000 characters. A path of the directory of the run reads as its file name there.
 
 ```console
-$ docs pdf --docx cv.docx --out cv.pdf | jq '.kind, .issues[0]'
+$ docs pdf --docx cv.docx --out cv.pdf | jq '.action, .issues[0]'
 "ask"
 {
   "code": "CONVERSION_FAILED",
@@ -1773,8 +1773,8 @@ plan: ({ name, lang }, { files }) =>
 
 - `Friend.stringify` writes `"version": 2` into the text. `Friend.parse` and `file.json` read it back. A file without the field is format 1.
 - A read converts an older file in memory only. The next real write stores the new format.
-- A file of a newer format is refused with `NEWER_VERSION`, kind `ask`. So an old tool never writes a file back without the fields it does not know.
-- A file that fails its schema is refused with `STORED_INVALID`, kind `ask`. adx never guesses.
+- A file of a newer format is refused with `NEWER_VERSION`, action `ask`. So an old tool never writes a file back without the fields it does not know.
+- A file that fails its schema is refused with `STORED_INVALID`, action `ask`. adx never guesses.
 
 ```console
 $ cat ~/.hello/friends/ada.json
@@ -1872,7 +1872,7 @@ test('a busy server is a retry', async () => {
   });
   const options = { ...samples, mocks: [busy] };
   const answer = await tickets.invoke({ project: 'checkout-web' }, options);
-  assert.equal(answer.kind, 'retry');
+  assert.equal(answer.action, 'retry');
   assert.equal(answer.issues?.[0]?.code, 'SERVER_BUSY');
   assert.equal(answer.state, 'Nothing was changed.');
 });
@@ -2035,8 +2035,8 @@ A mock is a value of a test, so a command line has none. A request through an ad
 **Calls**
 
 - `tool`: name, version, what the tool does (`description`), the name of the skill or `null`, the commands, and the first steps.
-- `tool <group>`: the actions of the group.
-- `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four kinds, every code with its kind and hint, adx's own and then the tool's, the roots with what each holds, its default location, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of the output and of a page, and the timeout of one try of a request, the tries and the pause between them.
+- `tool <group>`: the commands of the group.
+- `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four actions, every code with its action and hint, adx's own and then the tool's, the roots with what each holds, its default location, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their format number, the limits a call meets, such as the size of the input from stdin, of the output and of a page, and the timeout of one try of a request, the tries and the pause between them.
 - `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the key, fields and outline of a list, the fields of a `read` with `output`, the page size, `replace: 'always'` of an effect that replaces a derived file, the example.
 - `tool schema <name>`: one registered schema as JSON Schema.
 - `tool <command> --help`: the same facts as text for people.
@@ -2094,13 +2094,13 @@ Every command in a step or in an issue is complete, so an agent can run it word 
 ```json
 {
   "ok": false,
-  "kind": "fix",
+  "action": "fix",
   "state": "Nothing was changed.",
   "issues": [{ "code": "...", "path": "...", "message": "...", "hint": "...", "command": "..." }]
 }
 ```
 
-`applied` appears only on commands that change something. The real run of an effect answers everything its dry run answered, plus what `apply` returned. A refusal holds issues only: `next` belongs to a success. The `path` of an issue is a field, or a place below it written with dots, such as `people.2.name`, or the name of a root. An issue from `.issue()` has no `path`, and `command` stands only where a command helps. Exit codes: 0 success, 1 a refusal of kind `fix`, `ask` or `retry`, 2 kind `bug`.
+`applied` appears only on commands that change something. The real run of an effect answers everything its dry run answered, plus what `apply` returned. A refusal holds issues only: `next` belongs to a success. The `path` of an issue is a field, or a place below it written with dots, such as `people.2.name`, or the name of a root. An issue from `.issue()` has no `path`, and `command` stands only where a command helps. Exit codes: 0 success, 1 a refusal with action `fix`, `ask` or `retry`, 2 action `bug`.
 
 **Files**
 
@@ -2114,7 +2114,7 @@ return files.write(file, names, { mode: 0o644 });
 - A `files.write` whose bytes equal the existing file writes nothing and answers `replaces: false` and `unchanged: true`. So does a `files.update` whose function answers the text the file holds.
 - A write that writes nothing sets no mode either, also when its `mode` differs from the mode of the file.
 - adx follows no link below the directory of a root. Each part of a path is taken as it stands: a directory on the way must be a directory, and a link, a file or a special file there is `NOT_A_DIRECTORY`, also a link that leads to a directory inside the root or nowhere. A link at the target of a `files.write` counts as a file that exists, also one that leads nowhere or out of the root: without `--replace` it is `ALREADY_EXISTS`, and with it the write replaces the link itself, never the file it leads to. A read and `files.update` refuse a link, a directory or a special file (a pipe, a socket, a device) with `NOT_A_FILE`. The directory of the root itself is found by its real place, so the root may be a link.
-- `root.list(dir, suffix, { at, label })` names every entry of the directory whose name ends in the suffix, whatever it is: a file, a directory, a link, a special file. The read of one that is no regular file is refused with `NOT_A_FILE`, so a broken entry is never left out without a word. `at` and `label` are those of `root.file` for every entry: a list a field asks for, such as the profiles of `--profile`, says `{ at: 'profile', label: 'profile' }`, a list no field asks for `{ at: home, label: 'friend' }`. A missing directory is an empty list, except in a root at a fixed path, where it is refused, kind `bug`; a file, a link or a special file at the place of the directory, or on its way, is `NOT_A_DIRECTORY` at the root, since no field names the directory of a list, and so is a system error of that directory. A refusal of the root itself stands at the root too, whatever used it, a file, a list or a path field, and at the start of a call: a directory of the root that is no directory, `NOT_A_DIRECTORY`, a directory the call cannot find, such as a marker found nowhere, `ROOT_NOT_FOUND` without a directory in its message, and a system error of the directory of the root or of the way to it, `SYSTEM_REFUSED`. Another value of a field cannot help there, so no list of a field attaches.
+- `root.list(dir, suffix, { at, label })` names every entry of the directory whose name ends in the suffix, whatever it is: a file, a directory, a link, a special file. The read of one that is no regular file is refused with `NOT_A_FILE`, so a broken entry is never left out without a word. `at` and `label` are those of `root.file` for every entry: a list a field asks for, such as the profiles of `--profile`, says `{ at: 'profile', label: 'profile' }`, a list no field asks for `{ at: home, label: 'friend' }`. A missing directory is an empty list, except in a root at a fixed path, where it is refused, action `bug`; a file, a link or a special file at the place of the directory, or on its way, is `NOT_A_DIRECTORY` at the root, since no field names the directory of a list, and so is a system error of that directory. A refusal of the root itself stands at the root too, whatever used it, a file, a list or a path field, and at the start of a call: a directory of the root that is no directory, `NOT_A_DIRECTORY`, a directory the call cannot find, such as a marker found nowhere, `ROOT_NOT_FOUND` without a directory in its message, and a system error of the directory of the root or of the way to it, `SYSTEM_REFUSED`. Another value of a field cannot help there, so no list of a field attaches.
 - A real run in which every file is unchanged still answers `applied: true`, because the files are in the wanted state afterwards. `unchanged` stands per file, and `applied` for the whole call.
 - `files.write` and `files.update` answer `{ file, bytes, replaces }`. When the file replaces one, adx adds `changes`:
 
@@ -2139,28 +2139,28 @@ plan: async ({ name, lang }, { files }) => {
 
 **adx's own codes**
 
-`tool schema` prints this list in every tool, each code with its kind and hint, and after it every code the tool makes with `code()`, raised or not.
+`tool schema` prints this list in every tool, each code with its action and hint, and after it every code the tool makes with `code()`, raised or not.
 
 - `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `INVALID_INPUT`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_DIRECTORY`, `ALREADY_EXISTS`, `PATH_REFUSED`, `URL_NOT_ALLOWED`
 - `ask`: `ROOT_NOT_FOUND`, `ENV_MISSING`, `SYSTEM_REFUSED`, `ACCESS_REFUSED`, `REMOTE_REFUSED`, `NEWER_VERSION`, `STORED_INVALID`
 - `retry`: `NETWORK_FAILED`, `SERVER_BUSY`
 - `bug`: `DECLARATION`, `UNKNOWN_ERROR`
 
-`adxcheck` adds one code of its own: `RULE_NOT_MET`, kind `fix`, for a rule a probe broke.
+`adxcheck` adds one code of its own: `RULE_NOT_MET`, action `fix`, for a rule a probe broke.
 
 `INVALID_INPUT` covers every problem with the shape of the input. Its `path` tells them apart. A handler raises it with `check`. `MISSING_VALUE` stands at a field whose option came without a value and has no list to print, and at every field a list needs first. `DECLARATION` means the tool's own setup is wrong in a way the compiler cannot see, such as an `id()` field without a source, an example that fails a `.regex()`, an `apply` without `verify`, or a step to a command that no tool lists. adx checks the setup at every start, so you see it on the first run. A step from `start`, `next`, `after` or an issue is made only while a call runs, so adx checks it when that call writes it.
 
 **Errors you did not map**
 
-- No connection, a timeout, or the status 408, 429, 502, 503 or 504: `NETWORK_FAILED` or `SERVER_BUSY`, kind `retry`.
-- The status 401 or 403, or the token variable is not set: `ACCESS_REFUSED` or `ENV_MISSING`, kind `ask`.
-- Any other status outside 2xx, or an answer that fails its schema: `REMOTE_REFUSED`, kind `ask`.
-- A system error on a path, such as a full disk: `SYSTEM_REFUSED`, kind `ask`. At a path the caller chose, a path field or a directory below a `dir`, a missing right (`EACCES`, `EPERM`), a missing directory (`ENOENT`, `ENOTDIR`) or a read-only file system (`EROFS`) is `PATH_REFUSED`, kind `fix`, since another path can help; the list is the one of POSIX. Its message names the path relative to its root, and one at the directory of the root, or above it, stands at the root.
-- A `RefusalError` of `@honeyglass/utils` that is not adx's own: `UNKNOWN_ERROR`, with the kind it carries, its reason as the message and its next as the hint.
-- Any other thrown error: `UNKNOWN_ERROR`, kind `bug`.
-- An error no call awaits, such as a timer that throws or a promise rejected while nobody awaits it (also one awaited too late): `UNKNOWN_ERROR`, kind `bug`, exit 2. Before the answer it is the answer; after it, it goes to stderr only, so stdout stays one JSON document. The first such error ends the program.
+- No connection, a timeout, or the status 408, 429, 502, 503 or 504: `NETWORK_FAILED` or `SERVER_BUSY`, action `retry`.
+- The status 401 or 403, or the token variable is not set: `ACCESS_REFUSED` or `ENV_MISSING`, action `ask`.
+- Any other status outside 2xx, or an answer that fails its schema: `REMOTE_REFUSED`, action `ask`.
+- A system error on a path, such as a full disk: `SYSTEM_REFUSED`, action `ask`. At a path the caller chose, a path field or a directory below a `dir`, a missing right (`EACCES`, `EPERM`), a missing directory (`ENOENT`, `ENOTDIR`) or a read-only file system (`EROFS`) is `PATH_REFUSED`, action `fix`, since another path can help; the list is the one of POSIX. Its message names the path relative to its root, and one at the directory of the root, or above it, stands at the root.
+- A `RefusalError` of `@honeyglass/utils` that is not adx's own: `UNKNOWN_ERROR`, with the kind it carries as its action, its reason as the message and its next as the hint.
+- Any other thrown error: `UNKNOWN_ERROR`, action `bug`.
+- An error no call awaits, such as a timer that throws or a promise rejected while nobody awaits it (also one awaited too late): `UNKNOWN_ERROR`, action `bug`, exit 2. Before the answer it is the answer; after it, it goes to stderr only, so stdout stays one JSON document. The first such error ends the program.
 
-A read is tried again up to 3 times before it is refused, with a growing pause, on a network error, a 429 or a 503. A send is never tried again by adx: the agent gets kind `retry` and the `verify` step. Every refusal keeps the error that led to it as its `cause`, but for a system error at a path of a root: a handler gets no path of a root, so that cause is an error adx builds from the issue, such as "lstat of locked/b.txt failed with EACCES", with the `syscall` and `code` of the system error. adx keeps the system error whole where no handler reaches it, and shows it in the answer of a bug. A start check of a root, such as the look-up of a marker, keeps its system error the same way, behind a cause that names no directory.
+A read is tried again up to 3 times before it is refused, with a growing pause, on a network error, a 429 or a 503. A send is never tried again by adx: the agent gets action `retry` and the `verify` step. Every refusal keeps the error that led to it as its `cause`, but for a system error at a path of a root: a handler gets no path of a root, so that cause is an error adx builds from the issue, such as "lstat of locked/b.txt failed with EACCES", with the `syscall` and `code` of the system error. adx keeps the system error whole where no handler reaches it, and shows it in the answer of a bug. A start check of a root, such as the look-up of a marker, keeps its system error the same way, behind a cause that names no directory.
 
 The message of a refused request names the request, the status or the error, and the seconds of its last try. A 2xx that adx cannot read, such as an HTML page or a response its schema does not take, is refused the same way. After these fixed parts comes what the server responded, in quotes: its last 20 lines and at most 2,000 characters, with a note when it was cut, such as "in the last 20 of 340 lines". The token of the remote is struck out as `***`, as it is written; a server that echoes it in another form, such as escaped for JSON, keeps it. Each problem of the schema stands quoted whole after the seconds, since it names keys of the server, and a character that does not show stands as its bytes in `$'...'`, so the message keeps to one line: `GET /tickets/CW-132: the server responded 500 after 0.4 seconds and said 'database down'`. What the server responded stands in the message only. The hint of a code stays the same for every issue of it.
 
@@ -2178,7 +2178,7 @@ throw sent.error;
 
 - Write no native `try` block and no `.catch`.
 - Put no `$try` around a bug, such as a typo in your own code. Let it fly.
-- adx catches a bug once, in `main()`, and answers `UNKNOWN_ERROR`, kind `bug`, with exit code 2.
+- adx catches a bug once, in `main()`, and answers `UNKNOWN_ERROR`, action `bug`, with exit code 2.
 
 ## 7. FAQ
 
@@ -2189,10 +2189,10 @@ Each command's types come from its Zod schema. `run`, `plan` and `check` get `z.
 No. Return a value and let adx write it. Add `text` for the terminal form. Progress and logs go to stderr, for example with `console.error`. While a call runs, adx sends every other write to stdout to stderr, a forgotten `console.log` too, so stdout holds one answer. `conformance` with the tool itself still fails it, since in the process of a test it lands in the answer.
 
 **What if my effect is not a file or an HTTP request?**
-Do it in `apply`, so a dry run skips it, and give the command a `verify` step. If it fails, throw `failed(state, error)` with a sentence that says what the call left, such as `failed('The migration ran up to step 3.', error)`. adx sorts the error into a kind as it does for every error you did not map. For files and requests adx writes that sentence for you.
+Do it in `apply`, so a dry run skips it, and give the command a `verify` step. If it fails, throw `failed(state, error)` with a sentence that says what the call left, such as `failed('The migration ran up to step 3.', error)`. adx sorts the error into an action as it does for every error you did not map. For files and requests adx writes that sentence for you.
 
 **Why does `api` not use plain `fetch`?**
-Because `api` does four things `fetch` does not. It checks every answer against a schema. It maps a status to a kind. It sends only through `act.send` in `apply`, so a dry run cannot send. And it lets the test kit mock the server. Retries, timeouts and the cancelling of several requests run inside it, on RxJS. Your code never sees that: `api.get` answers a promise.
+Because `api` does four things `fetch` does not. It checks every answer against a schema. It maps a status to an action. It sends only through `act.send` in `apply`, so a dry run cannot send. And it lets the test kit mock the server. Retries, timeouts and the cancelling of several requests run inside it, on RxJS. Your code never sees that: `api.get` answers a promise.
 
 **Can I use my own HTTP client or a vendor SDK?**
 Yes, but adx cannot see through it. Sends then belong in `apply` with `failed`, the answers need your own Zod schema, and the test kit cannot count them on a dry run. `remote` speaks JSON over HTTP. For that case it is the shorter way.
@@ -2229,7 +2229,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **Two input types to keep apart.** `example: { dir: '.' }` is a string, while `run` gets a `Dir`. A field with a default is optional in `example` and present in `run`.
 - **The types miss a wrong root in a seed held in a variable.** `seed: { hoem: 'tests/seed' }` does not compile, and neither does a variable that names no root of the tool. A variable that names one root and a wrong one, such as `const seed = { home: 'a', hoem: 'b' }`, passes the compiler; the kit refuses it at the start of the test, as `INVALID_INPUT` at `seed.hoem`.
 - **The seed of `invoke` takes any name in the types.** A command does not know the roots of its tool as a type, so `add.invoke(input, { seed: { hoem: 'a' } })` compiles; its answer refuses the name, as `INVALID_INPUT` at `seed.hoem`.
-- **Two tools in one process share their codes.** Every `code()` lands in one list per process, and `schema` prints it all. A test that builds two tools in one file sees the codes of the other in each, and "Hints that run" can name a code of the other tool as never raised. A code name made with two kinds or hints, or named like one of adx's, is a `DECLARATION` error at startup, in every tool of the process. A program runs one tool, so its list is its own.
+- **Two tools in one process share their codes.** Every `code()` lands in one list per process, and `schema` prints it all. A test that builds two tools in one file sees the codes of the other in each, and "Hints that run" can name a code of the other tool as never raised. A code name made with two actions or hints, or named like one of adx's, is a `DECLARATION` error at startup, in every tool of the process. A program runs one tool, so its list is its own.
 - **A named source without `Source` reports a typo in `requires` far from it.** A source written in `values`, and a named source typed with `Source<...>`, report the typo at the source. A named source with a parameter type of its own reports it at the `values` line that uses the source, in about ten lines and without a suggestion.
 - **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `description`, a path field without `label`, a file of `root.file()` or a list of `root.list()` without `at` or `label` (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `verify`, a command left out of `commands`, and a mock route that does not match the path in `api.get`.
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for format 1.

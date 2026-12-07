@@ -17,7 +17,7 @@ test('refuses a formal greeting in a language without one', async t => {
   const answer = answerIn(stdout, z.unknown());
   const issue = answer.issues?.[0];
   assert.equal(exitCode, 1);
-  assert.equal(answer.kind, 'fix');
+  assert.equal(answer.action, 'fix');
   assert.deepEqual([issue?.code, issue?.path], ['NO_FORMAL_GREETING', 'style']);
   // the handler's own message, which adx carries unchanged
   assert.equal(issue?.message, 'Esperanto has no formal greeting');

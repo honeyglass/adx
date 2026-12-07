@@ -314,10 +314,10 @@ async function exits(probing: Probing) {
       if (called.exitCode === 2)
         return [`${line} broke: ${firstOf(answer)}${saidPart(called.stderr, [])}`];
       if (answer === undefined) return [];
-      const expected = answer.ok ? 0 : answer.kind === 'bug' ? 2 : 1;
+      const expected = answer.ok ? 0 : answer.action === 'bug' ? 2 : 1;
       return called.exitCode === expected
         ? []
-        : [`${line} exited ${called.exitCode} for kind ${answer.kind ?? 'ok'}`];
+        : [`${line} exited ${called.exitCode} for action ${answer.action ?? 'ok'}`];
     });
 }
 

@@ -192,7 +192,7 @@ test('other bytes under a taken name are refused, and --replace replaces them', 
   const answer = answerIn(refused.stdout, z.unknown());
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(
-    [answer.kind, answer.state, answer.issues?.[0]?.code, answer.issues?.[0]?.hint],
+    [answer.action, answer.state, answer.issues?.[0]?.code, answer.issues?.[0]?.hint],
     [
       'fix',
       'Nothing was changed.',
@@ -289,7 +289,7 @@ test('files.update changes a file, keeps its mode, and refuses a missing one', a
   const missing = await call(data, 'friends', 'edit', '--name', 'ada', '--lang', 'en');
   const issue = answerIn(missing.stdout, z.unknown());
   assert.deepEqual(
-    [missing.exitCode, issue.kind, issue.issues?.[0]?.code],
+    [missing.exitCode, issue.action, issue.issues?.[0]?.code],
     [1, 'fix', 'FILE_NOT_FOUND'],
   );
   await writeFile(join(data, 'notes.txt'), 'a\n', { mode: 0o640 });
@@ -366,7 +366,7 @@ test('every staged file is written, or none: a failed write leaves nothing', asy
   const failed = await call(data, ...pair);
   const answer = answerIn(failed.stdout, z.unknown());
   assert.deepEqual(
-    [failed.exitCode, answer.kind, answer.issues?.[0]?.code, answer.state],
+    [failed.exitCode, answer.action, answer.issues?.[0]?.code, answer.state],
     [1, 'fix', 'PATH_REFUSED', 'Nothing was changed. The temporary files were removed.'],
   );
   // the temporary file the open met is named by its target, the path the caller passed
@@ -423,7 +423,7 @@ test('a link that stands at the place of a directory by the commit is never take
   const ran = await run(kit, ['racy'], { env: { HELLO_HOME: data } });
   const answer = answerIn(ran.stdout, z.unknown());
   assert.deepEqual(
-    [ran.exitCode, answer.kind, answer.issues?.[0]?.code],
+    [ran.exitCode, answer.action, answer.issues?.[0]?.code],
     [1, 'ask', 'SYSTEM_REFUSED'],
   );
   assert.deepEqual(await readdir(join(outside, 'newdir')), []);
@@ -435,7 +435,7 @@ test('a rename that fails after the first names the files moved in and those not
   const failed = await call(data, 'pair', '--first', 'x/a/b', '--second', 'x/a');
   const answer = answerIn(failed.stdout, z.unknown());
   assert.deepEqual(
-    [answer.kind, answer.state],
+    [answer.action, answer.state],
     ['ask', 'Moved in: x/a/b. Not moved: x/a. The temporary file was removed.'],
   );
   // the rename names its target, not the temporary file it moves; the code differs by system
@@ -490,7 +490,7 @@ test('an update keeps a byte order mark and refuses bytes that are no UTF-8', as
   assert.equal(await readFile(notes, 'utf8'), '\ufeffa\n');
   await writeFile(notes, Uint8Array.of(0x61, 0xff));
   const refused = answerIn((await call(data, 'touch')).stdout, z.unknown());
-  assert.deepEqual([refused.kind, refused.issues?.[0]?.code], ['ask', 'STORED_INVALID']);
+  assert.deepEqual([refused.action, refused.issues?.[0]?.code], ['ask', 'STORED_INVALID']);
   assert.deepEqual([...(await readFile(notes))], [0x61, 0xff]);
 });
 
@@ -498,7 +498,7 @@ test('a stored file past the limit of the tool is STORED_INVALID, for the person
   const data = await directory(t);
   await writeFile(join(data, 'notes.txt'), 'a'.repeat(LIMIT + 1));
   const refused = answerIn((await call(data, 'note', '--line', 'b')).stdout, z.unknown());
-  assert.deepEqual([refused.kind, refused.issues?.[0]?.code], ['ask', 'STORED_INVALID']);
+  assert.deepEqual([refused.action, refused.issues?.[0]?.code], ['ask', 'STORED_INVALID']);
 });
 
 test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces the link, never what it leads to', async t => {
@@ -520,7 +520,7 @@ test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces 
     const link = join(data, 'friends', 'ada.json');
     await symlink(to, link);
     const refused = answerIn((await call(data, ...ADA)).stdout, z.unknown());
-    assert.deepEqual([refused.kind, refused.issues?.[0]?.code], ['fix', 'ALREADY_EXISTS'], to);
+    assert.deepEqual([refused.action, refused.issues?.[0]?.code], ['fix', 'ALREADY_EXISTS'], to);
     const dry = answerIn((await call(data, ...ADA, '--replace', '--dry-run')).stdout, Result);
     assert.deepEqual([dry.result?.replaces, (await lstat(link)).isSymbolicLink()], [true, true]);
     // a link holds no text adx reads, so it changes as a whole
@@ -569,7 +569,7 @@ test('an update at a link is NOT_A_FILE, and the link and what it leads to stay'
     (await call(data, 'friends', 'edit', '--name', 'ada', '--lang', 'en')).stdout,
     z.unknown(),
   );
-  assert.deepEqual([edited.kind, edited.issues?.[0]?.code], ['fix', 'NOT_A_FILE']);
+  assert.deepEqual([edited.action, edited.issues?.[0]?.code], ['fix', 'NOT_A_FILE']);
   assert.equal((await lstat(join(data, 'friends', 'ada.json'))).isSymbolicLink(), true);
   assert.equal(await readFile(real, 'utf8'), '{"name":"ada","lang":"de"}');
 });

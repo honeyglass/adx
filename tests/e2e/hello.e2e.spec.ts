@@ -29,7 +29,7 @@ test('refuses both mistakes of one call at once', async t => {
   const answer = answerIn(stdout, z.unknown());
   assert.equal(exitCode, 1);
   assert.equal(answer.ok, false);
-  assert.equal(answer.kind, 'fix');
+  assert.equal(answer.action, 'fix');
   assert.deepEqual(
     answer.issues?.map(i => [i.code, i.path, i.command]),
     [

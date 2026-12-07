@@ -13,7 +13,7 @@
  */
 import { RefusalError } from '@honeyglass/utils/ts';
 import type { Refusal } from '@honeyglass/utils/ts';
-import { kindOfIssue } from './issue.ts';
+import { actionOfIssue } from './issue.ts';
 import type { Issue } from './issue.ts';
 import type { Step } from './step.ts';
 
@@ -35,7 +35,7 @@ export class Refused<P extends string = string> extends RefusalError {
  * @param issues - the issues of one call, at least one
  * @param state - what the call left, as whole sentences
  * @param cause - the error that led to the refusal, kept whole
- * @returns the refusal, of the kind of its first issue
+ * @returns the refusal, with the action of its first issue
  */
 export function refusedWith<P extends string>(
   issues: readonly [Issue<P>, ...Issue<P>[]],
@@ -44,7 +44,7 @@ export function refusedWith<P extends string>(
 ) {
   const codes = issues.map(issue => issue.code).join(', ');
   const refusal = {
-    kind: kindOfIssue(issues[0]),
+    kind: actionOfIssue(issues[0]),
     step: 'adx',
     reason: `the call was refused with ${codes}`,
     next: 'read the issues of the answer',
@@ -56,7 +56,7 @@ export function refusedWith<P extends string>(
 
 /**
  * The one refuse of every handler and every source: what was refused stopped before adx changed
- * anything, and the refusal has the kind of its first issue.
+ * anything, and the refusal has the action of its first issue.
  *
  * @param issues - the issues of the refusal, at least one
  * @returns the refusal, which a handler or a source returns

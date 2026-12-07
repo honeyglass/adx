@@ -24,7 +24,7 @@ export const answerShape = <R extends z.ZodType>(result: R) =>
   z.object({
     ok: z.boolean(),
     applied: z.boolean().optional(),
-    kind: z.enum(['fix', 'retry', 'ask', 'bug']).optional(),
+    action: z.enum(['fix', 'retry', 'ask', 'bug']).optional(),
     state: z.string().optional(),
     result: result.optional(),
     next: z.array(Step).optional(),

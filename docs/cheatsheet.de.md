@@ -494,7 +494,7 @@ Das Schema:
 ```console
 $ hello schema greet | jq -c '.result.input.required'
 ["name"]
-$ hello schema | jq -c '.result.kinds.ask'
+$ hello schema | jq -c '.result.actions.ask'
 {"exitCode":1,"description":"only the person can solve it: stop and ask"}
 ```
 
@@ -602,7 +602,7 @@ Eine Ablehnung:
 ```json
 {
   "ok": false,
-  "kind": "fix",
+  "action": "fix",
   "state": "Nothing was changed.",
   "issues": [
     {
@@ -626,7 +626,7 @@ Was adx jedem Tool noch gibt:
 - `--fields`: an jeder Liste und an jedem `read` mit `output`.
 - `--home`: an jedem Befehl eines Tools mit einem solchen Root und am allein aufgerufenen Tool.
 - `--help` und `--version`. Die Hilfe kommt aus der Befehlstabelle, einen Hilfetext schreibst du nicht.
-- `hello friends` (eine Gruppe allein): listet ihre Aktionen.
+- `hello friends` (eine Gruppe allein): listet ihre Befehle.
 - `read` und `list` lehnen `--dry-run` ab, wie jede unbekannte Option.
 
 Was ein genannter Befehl mitträgt:

@@ -12,7 +12,7 @@
  * @example return refusalAnswer(refusedWith([schema.at('name')], NOTHING_CHANGED));
  */
 import { RefusalError } from '@honeyglass/utils/ts';
-import { kindOfIssue } from "./issue.js";
+import { actionOfIssue } from "./issue.js";
 export const NOTHING_CHANGED = 'Nothing was changed.';
 /** What an error left when nobody said: adx cannot know what the call changed before it. */
 export const UNKNOWN_STATE = 'The call stopped at an error; what it changed before is not known.';
@@ -27,12 +27,12 @@ export class Refused extends RefusalError {
  * @param issues - the issues of one call, at least one
  * @param state - what the call left, as whole sentences
  * @param cause - the error that led to the refusal, kept whole
- * @returns the refusal, of the kind of its first issue
+ * @returns the refusal, with the action of its first issue
  */
 export function refusedWith(issues, state, cause) {
     const codes = issues.map(issue => issue.code).join(', ');
     const refusal = {
-        kind: kindOfIssue(issues[0]),
+        kind: actionOfIssue(issues[0]),
         step: 'adx',
         reason: `the call was refused with ${codes}`,
         next: 'read the issues of the answer',
@@ -43,7 +43,7 @@ export function refusedWith(issues, state, cause) {
 }
 /**
  * The one refuse of every handler and every source: what was refused stopped before adx changed
- * anything, and the refusal has the kind of its first issue.
+ * anything, and the refusal has the action of its first issue.
  *
  * @param issues - the issues of the refusal, at least one
  * @returns the refusal, which a handler or a source returns

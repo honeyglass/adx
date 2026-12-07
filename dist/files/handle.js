@@ -17,7 +17,7 @@
  * @example const text = await home.file('notes.txt', { at: home, label: 'notes' }).text(4096);
  */
 import { readRefusal, shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, kindOfIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from "../core/index.js";
+import { aboutFile, actionOfIssue, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, NOTHING_CHANGED, pathErrorOf, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from "../core/index.js";
 import { checked, chosenRel, cleaned, found, noFile, noDirectory, notFound, openedOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
 import { placeOf, shippedIssue } from "./roots.js";
@@ -358,8 +358,8 @@ class Placed {
         // A bug of the tool, such as a stored kind it does not list, is no refusal of the file. A file
         // no field chose, in a root at a fixed path, is one the tool ships. A field's path is checked
         // at the plan, which places a missing file or a wrong entry at the field; a refusal of its
-        // use, such as a file too large, comes here and keeps its kind.
-        const ofFile = (issue) => issue.path === undefined && kindOfIssue(issue) !== 'bug';
+        // use, such as a file too large, comes here and keeps its action.
+        const ofFile = (issue) => issue.path === undefined && actionOfIssue(issue) !== 'bug';
         const shipped = (issue) => (this.#chosen ? issue : shippedIssue(this.#root, issue));
         const issues = error.issues.map(issue => (ofFile(issue) ? shipped(placed(own(issue))) : issue));
         const [first, ...rest] = issues;

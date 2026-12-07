@@ -87,12 +87,12 @@ test('the text form escapes control characters, the JSON keeps them', async () =
   assert.equal(piped.result?.greeting, 'Hello, Ada\u001b[2J\u0007\u009b!');
 });
 
-test('a bug in a handler is UNKNOWN_ERROR of kind bug with exit code 2, named on stderr', async () => {
+test('a bug in a handler is UNKNOWN_ERROR with action bug and exit code 2, named on stderr', async () => {
   const { exitCode, stdout, stderr } = await run(hello, ['crash']);
   const answer = answerIn(stdout, z.unknown());
   assert.equal(exitCode, 2);
   assert.equal(answer.ok, false);
-  assert.equal(answer.kind, 'bug');
+  assert.equal(answer.action, 'bug');
   assert.deepEqual(
     answer.issues?.map(i => i.code),
     ['UNKNOWN_ERROR'],
@@ -100,12 +100,12 @@ test('a bug in a handler is UNKNOWN_ERROR of kind bug with exit code 2, named on
   assert.match(stderr, /TypeError: boom/);
 });
 
-test('a refusal a handler throws or returns is answered by its kind', async () => {
+test('a refusal a handler throws or returns is answered by its action', async () => {
   const cases = [
-    { command: 'busy', exitCode: 1, kind: 'retry' },
-    { command: 'returned', exitCode: 1, kind: 'retry' },
-    { command: 'broken', exitCode: 2, kind: 'bug' },
-    { command: 'shut', exitCode: 1, kind: 'ask' },
+    { command: 'busy', exitCode: 1, action: 'retry' },
+    { command: 'returned', exitCode: 1, action: 'retry' },
+    { command: 'broken', exitCode: 2, action: 'bug' },
+    { command: 'shut', exitCode: 1, action: 'ask' },
   ];
   for (const expected of cases) {
     const { exitCode, stdout } = await run(hello, [expected.command]);
@@ -114,7 +114,7 @@ test('a refusal a handler throws or returns is answered by its kind', async () =
       {
         command: expected.command,
         exitCode,
-        kind: answer.kind,
+        action: answer.action,
         state: answer.state,
         ok: answer.ok,
       },
@@ -168,7 +168,7 @@ test('an unknown command is refused with exit code 1', async () => {
   const { exitCode, stdout } = await run(hello, ['grete']);
   const answer = answerIn(stdout, z.unknown());
   assert.equal(exitCode, 1);
-  assert.equal(answer.kind, 'fix');
+  assert.equal(answer.action, 'fix');
   assert.deepEqual(
     answer.issues?.map(i => i.code),
     ['UNKNOWN_COMMAND'],

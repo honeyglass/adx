@@ -18,7 +18,7 @@ import { z } from 'zod';
 export const Answer = z.object({
   ok: z.boolean(),
   applied: z.boolean().optional(),
-  kind: z.enum(['fix', 'retry', 'ask', 'bug']).optional(),
+  action: z.enum(['fix', 'retry', 'ask', 'bug']).optional(),
   state: z.string().optional(),
   result: z.unknown().optional(),
   next: z

@@ -1,12 +1,12 @@
 /**
- * What every feature of adx shares: the answer, its kinds and exit codes, issues and refusals.
+ * What every feature of adx shares: the answer, its actions and exit codes, issues and refusals.
  *
  * Answer, exitCodeOf, refusalAnswer: the answer and the exit code it ends with.
- * Kind: who acts after a refusal.
+ * Action: who acts after a refusal.
  * Path, Issue, withCommand, withHint, asBug, atField, stepOf: an issue, its place, command, hint, field
  * and step.
- * atRoot, rootOf, inDirectory, kindOfIssue: an issue at a root, its root, its message with the
- * directory of the root, and the kind of an issue.
+ * atRoot, rootOf, inDirectory, actionOfIssue: an issue at a root, its root, its message with the
+ * directory of the root, and the action of an issue.
  * SchemaPlace, placed, placeOf: where an INVALID_INPUT issue stands in the schema that failed.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * layersOf, baseOf, schemasAlong, failuresOf, unknownKeysIn, keysOf: a Zod schema's layers and
@@ -20,7 +20,7 @@
  * command.
  * Command, ListCommand, AnyList, builtFor, realRun, Obj, Empty, In, Given, Use, UseGiven,
  * InvokeOptions: a command as a value, as every feature names it, and what it takes.
- * Code, code, factsOf: a code a tool declares and raises, and its name, kind and hint.
+ * Code, code, factsOf: a code a tool declares and raises, and its name, action and hint.
  * unknownCommand, unknownOption, invalidInput, declaration, ...: codes adx raises itself, and
  * ADX_CODES, all of them.
  * Refused, refusedWith, NOTHING_CHANGED, UNKNOWN_STATE: the refusal of adx, and what it left.
@@ -114,7 +114,7 @@ export {
   inDirectory,
   Issue,
   issueAnswer,
-  kindOfIssue,
+  actionOfIssue,
   placed,
   placeOf,
   raisedBy,
@@ -125,7 +125,7 @@ export {
   withHint,
   asBug,
 } from './issue.ts';
-export type { Kind } from './kind.ts';
+export type { Action } from './kind.ts';
 export { STDIN_LIMIT } from './limits.ts';
 export { LARGE_ANSWER, largeness, LONG_LIST } from './large.ts';
 export { nameIssue } from './names.ts';

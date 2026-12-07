@@ -2,7 +2,7 @@
  * The terminal form of an answer, for a person at a terminal.
  *
  * textOf: a result as one field on a line or as the command's own text, whether an effect
- * applied, the next steps below it, and a refusal as its kind, state and issues.
+ * applied, the next steps below it, and a refusal as its action, state and issues.
  * columns: rows of two columns, the first padded, as the start answer and the steps show them.
  *
  * The text leaves for the terminal here, so here every control character is escaped, in a
@@ -92,7 +92,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && Array.isArray(value) === false;
 
 function refusalText(answer: Answer<unknown>) {
-  const head = `refused (${answer.kind}): ${answer.state}`;
+  const head = `refused (${answer.action}): ${answer.state}`;
   const blocks = (answer.issues ?? []).map(issueText);
   return `${[head, ...blocks].join('\n\n')}\n`;
 }

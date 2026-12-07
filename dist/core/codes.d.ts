@@ -22,8 +22,9 @@ export declare const notInListAt: (path: Path<string>, value: unknown) => import
 export declare const pathOutside: import("./code.ts").Code;
 export declare const fileNotFound: import("./code.ts").Code;
 /**
- * Both stand for a path the caller names and for an entry the tool keeps. One code keeps one kind,
- * so the kind is that of the caller's path, and the hint names the person for the tool's entry.
+ * Both stand for a path the caller names and for an entry the tool keeps. One code keeps one
+ * action, so the action is that of the caller's path, and the hint names the person for the
+ * tool's entry.
  */
 export declare const notAFile: import("./code.ts").Code;
 export declare const notADirectory: import("./code.ts").Code;
@@ -43,5 +44,5 @@ export declare const serverBusy: import("./code.ts").Code;
 export declare const accessRefused: import("./code.ts").Code;
 export declare const remoteRefused: import("./code.ts").Code;
 export declare const unknownError: import("./code.ts").Code;
-/** In the order of the guide's list of adx's codes: those of kind fix, then ask, retry, bug. */
+/** In the order of the guide's list of adx's codes: those of action fix, then ask, retry, bug. */
 export declare const ADX_CODES: import("./code.ts").Code[];

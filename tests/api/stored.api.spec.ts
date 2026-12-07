@@ -118,7 +118,7 @@ const answerOf = async (kind: Stored<unknown, never>) => {
   });
   const { exitCode, stdout } = await run(hello, ['show']);
   const answer = answerIn(stdout, z.unknown());
-  return [exitCode, answer.kind, answer.issues?.map(issue => issue.code)];
+  return [exitCode, answer.action, answer.issues?.map(issue => issue.code)];
 };
 
 test('a listed kind whose numbers do not run from the newest down, or whose schema has a version, is a DECLARATION error', async () => {
@@ -192,7 +192,7 @@ const called = async (data: string, command: string) => {
   const { exitCode, stdout } = await run(hello, [command], { env: { HELLO_HOME: data } });
   const answer = answerIn(stdout, z.unknown());
   const [issue] = answer.issues ?? [];
-  return [exitCode, answer.kind, issue?.code, issue?.message.includes('friends/ada.json')];
+  return [exitCode, answer.action, issue?.code, issue?.message.includes('friends/ada.json')];
 };
 
 test('a stored file adx cannot read is refused with its path, through file.json and files.update', async t => {
@@ -254,7 +254,7 @@ test('a kind left out of stored is refused at the call, through file.json, parse
     const { exitCode, stdout } = await run(forgetful, [command], { env: { HELLO_HOME: data } });
     const answer = answerIn(stdout, z.unknown());
     const codes = answer.issues?.map(issue => issue.code);
-    assert.deepEqual([exitCode, answer.kind, codes], [2, 'bug', ['DECLARATION']], command);
+    assert.deepEqual([exitCode, answer.action, codes], [2, 'bug', ['DECLARATION']], command);
     const said = `hello ${use} the stored kind friend, and does not list it in stored`;
     assert.equal(answer.issues?.[0]?.message, said, command);
   }
@@ -273,7 +273,7 @@ test('a kind left out of stored is refused at the call, through file.json, parse
   const saving = await run(forgetful, ['save'], { env: { HELLO_HOME: empty } });
   const saved = answerIn(saving.stdout, z.unknown());
   assert.deepEqual(
-    [saving.exitCode, saved.kind, saved.issues?.map(issue => [issue.code, issue.message])],
+    [saving.exitCode, saved.action, saved.issues?.map(issue => [issue.code, issue.message])],
     [
       2,
       'bug',

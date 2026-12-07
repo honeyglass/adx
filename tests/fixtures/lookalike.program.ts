@@ -10,7 +10,7 @@ const api = remote('tracker', {
 
 const lookalike = {
   ok: false,
-  kind: 'bug',
+  action: 'bug',
   state: 'The call stopped at an error; what it changed before is not known.',
   issues: [
     {

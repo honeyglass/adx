@@ -26,12 +26,12 @@ export declare class Refused<P extends string = string> extends RefusalError {
  * @param issues - the issues of one call, at least one
  * @param state - what the call left, as whole sentences
  * @param cause - the error that led to the refusal, kept whole
- * @returns the refusal, of the kind of its first issue
+ * @returns the refusal, with the action of its first issue
  */
 export declare function refusedWith<P extends string>(issues: readonly [Issue<P>, ...Issue<P>[]], state: string, cause?: unknown): Refused<P>;
 /**
  * The one refuse of every handler and every source: what was refused stopped before adx changed
- * anything, and the refusal has the kind of its first issue.
+ * anything, and the refusal has the action of its first issue.
  *
  * @param issues - the issues of the refusal, at least one
  * @returns the refusal, which a handler or a source returns

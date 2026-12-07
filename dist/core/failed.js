@@ -9,7 +9,7 @@
  *
  * A refusal of adx keeps its issues. A RefusalError keeps its kind, and its reason and next
  * become the message and hint of one UNKNOWN_ERROR issue. Any other error gets the issue that
- * unmapped.ts finds for it, which is UNKNOWN_ERROR of kind bug for an error adx does not know.
+ * unmapped.ts finds for it, which is UNKNOWN_ERROR with action bug for an error adx does not know.
  *
  * @example throw failed('The migration ran up to step 3.', error);
  */
@@ -17,7 +17,7 @@ import { causeText, readRefusal, RefusalError } from '@honeyglass/utils/ts';
 import { refusalAnswer } from "./answer.js";
 import { firstIn } from "./cause.js";
 import { Issue } from "./issue.js";
-import { kindOf } from "./kind.js";
+import { actionOf } from "./kind.js";
 import { Refused, refusedWith, UNKNOWN_STATE } from "./refused.js";
 import { issueOf } from "./unmapped.js";
 /**
@@ -69,7 +69,7 @@ export function saidAnew(said, system, original) {
 /**
  * @param error - any thrown value
  * @param state - what the call left; without it, a refusal's own state
- * @returns the refusal of adx for it, of a kind an answer names
+ * @returns the refusal of adx for it, of a kind an answer names as its action
  */
 export function refusedOf(error, state) {
     if (error instanceof Refused && error.issues.length > 0)
@@ -84,15 +84,15 @@ function restated(refused, state) {
     const r = readRefusal(refused.message);
     if (r === undefined)
         return refusedWith([issueOf(refused)], state ?? UNKNOWN_STATE, refused);
-    const refusal = { ...r, kind: kindOf(r.kind), state: state ?? r.state, cause: refused };
+    const refusal = { ...r, kind: actionOf(r.kind), state: state ?? r.state, cause: refused };
     return new Refused(refusal, refused.issues);
 }
 function foreign(error, state) {
     const r = readRefusal(error.message);
     if (r === undefined)
         return refusedWith([issueOf(error)], state ?? UNKNOWN_STATE, error);
-    const kind = kindOf(r.kind);
-    const issue = new Issue('UNKNOWN_ERROR', undefined, { kind, message: r.reason, hint: r.next });
-    const refusal = { ...r, kind, state: state ?? r.state ?? UNKNOWN_STATE, cause: error };
+    const action = actionOf(r.kind);
+    const issue = new Issue('UNKNOWN_ERROR', undefined, { action, message: r.reason, hint: r.next });
+    const refusal = { ...r, kind: action, state: state ?? r.state ?? UNKNOWN_STATE, cause: error };
     return new Refused(refusal, [issue]);
 }

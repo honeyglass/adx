@@ -145,7 +145,7 @@ function nameIssues(shell) {
         ...unsaid,
     ].filter(issue => issue !== undefined);
 }
-// `schema` lists each code once by its name, so a name must say one kind and one hint, and not
+// `schema` lists each code once by its name, so a name must say one action and one hint, and not
 // hide one of adx's. Every code of the process counts: it is one registry.
 function codeIssues() {
     const adx = new Set(ADX_CODES.map(made => factsOf(made).code));
@@ -162,7 +162,7 @@ function codeIssues() {
                 declaration.issue(`the tool makes the code ${name}, which is one of adx's own: rename it`),
             ];
         }
-        const ways = new Set(own.filter(({ code }) => code === name).map(({ kind, hint }) => `${kind}: ${hint}`));
+        const ways = new Set(own.filter(({ code }) => code === name).map(({ action, hint }) => `${action}: ${hint}`));
         if (ways.size < 2)
             return [];
         return [

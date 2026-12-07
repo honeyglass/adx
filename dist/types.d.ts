@@ -1,7 +1,7 @@
 /**
  * The public types of '@honeyglass/adx'.
  *
- * Answer, Kind: the answer of a call, and who acts after a refusal.
+ * Answer, Action: the answer of a call, and who acts after a refusal.
  * Code, Step, CommandStep: a code a tool declares, a next move, and one to a command.
  * Field, GlobalUse: a field of a schema, and how one command takes the global fields.
  * Entry, Command, ListCommand, Commands: a command as the table sees it, a command and a list as
@@ -23,7 +23,7 @@
  *
  * @example import type { Answer } from '@honeyglass/adx';
  */
-export type { Act, Answer, Auth, Changes, Code, CommandStep, Dir, Existing, File, FileWriter, Kind, Listing, ListRef, Mock, Page, PossibleValue, Program, Remote, Request, Requirement, Root, RootSource, Source, Step, Stored, Written, } from './core/index.ts';
+export type { Act, Action, Answer, Auth, Changes, Code, CommandStep, Dir, Existing, File, FileWriter, Listing, ListRef, Mock, Page, PossibleValue, Program, Remote, Request, Requirement, Root, RootSource, Source, Step, Stored, Written, } from './core/index.ts';
 export type { After, Command, Commands, EffectSpec, Entry, Field, Global, GlobalUse, InvokeOptions, Kinds, ListCommand, ListSpec, ReadSpec, Values, } from './command/index.ts';
 export type { Hint } from './steps/index.ts';
 export type { Tool, ToolSpec } from './tool/index.ts';

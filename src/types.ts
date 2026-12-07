@@ -1,7 +1,7 @@
 /**
  * The public types of '@honeyglass/adx'.
  *
- * Answer, Kind: the answer of a call, and who acts after a refusal.
+ * Answer, Action: the answer of a call, and who acts after a refusal.
  * Code, Step, CommandStep: a code a tool declares, a next move, and one to a command.
  * Field, GlobalUse: a field of a schema, and how one command takes the global fields.
  * Entry, Command, ListCommand, Commands: a command as the table sees it, a command and a list as
@@ -25,6 +25,7 @@
  */
 export type {
   Act,
+  Action,
   Answer,
   Auth,
   Changes,
@@ -34,7 +35,6 @@ export type {
   Existing,
   File,
   FileWriter,
-  Kind,
   Listing,
   ListRef,
   Mock,

@@ -1,5 +1,5 @@
 /**
- * The codes adx raises itself, with their kinds and hints, as the guide lists adx's own codes.
+ * The codes adx raises itself, with their actions and hints, as the guide lists adx's own codes.
  *
  * unknownCommand, optionBeforeCommand: a word that is no command, and an option before one.
  * unknownOption, unexpectedArgument: an option the command does not take, and a stray word.
@@ -48,8 +48,9 @@ export const notInListAt = (path, value) => notInList.at(path, `${JSON.stringify
 export const pathOutside = code('PATH_OUTSIDE', 'fix', 'Name a path inside the directory of the root');
 export const fileNotFound = code('FILE_NOT_FOUND', 'fix', 'Name a file that exists');
 /**
- * Both stand for a path the caller names and for an entry the tool keeps. One code keeps one kind,
- * so the kind is that of the caller's path, and the hint names the person for the tool's entry.
+ * Both stand for a path the caller names and for an entry the tool keeps. One code keeps one
+ * action, so the action is that of the caller's path, and the hint names the person for the
+ * tool's entry.
  */
 export const notAFile = code('NOT_A_FILE', 'fix', 'Name a regular file; a link, a directory or a special file the tool keeps there is for the person to replace');
 export const notADirectory = code('NOT_A_DIRECTORY', 'fix', 'Name a directory reached through directories only; a link, a file or a special file the tool keeps where a directory must be is for the person to replace');
@@ -69,7 +70,7 @@ export const serverBusy = code('SERVER_BUSY', 'retry', 'Call again in a minute')
 export const accessRefused = code('ACCESS_REFUSED', 'ask', 'Ask the person for access');
 export const remoteRefused = code('REMOTE_REFUSED', 'ask', 'Ask the person: the server refused the request');
 export const unknownError = code('UNKNOWN_ERROR', 'bug', 'Stop and tell the person: the tool has a bug, and stderr names the error');
-/** In the order of the guide's list of adx's codes: those of kind fix, then ask, retry, bug. */
+/** In the order of the guide's list of adx's codes: those of action fix, then ask, retry, bug. */
 export const ADX_CODES = [
     unknownCommand,
     optionBeforeCommand,

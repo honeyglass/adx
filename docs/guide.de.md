@@ -329,7 +329,7 @@ run: ({ name, lang, style }, { refuse }) => {
 ```
 
 ```console
-$ hello greet --name Ada --lang eo --style formal | jq -c '.kind, .issues[0].message'
+$ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].message'
 "fix"
 "Esperanto has no formal greeting"
 ```
@@ -475,7 +475,7 @@ commands: {
 
 - `files.write` merkt eine Datei vor und antwortet `{ file, bytes, replaces }`. Das ist auch die Antwort des Befehls.
 - `existing` ist die Quelle für einen neuen Namen. Ein neuer Name hat keine Liste gültiger Werte, aber eine Liste der schon vergebenen Namen. `existing` antwortet mit diesen, wenn `--name` ohne Wert kommt. Es lehnt nichts ab.
-- Die Gruppe macht den Aufruf `hello friends add`, und `hello friends` allein listet ihre Aktionen.
+- Die Gruppe macht den Aufruf `hello friends add`, und `hello friends` allein listet ihre Befehle.
 
 ```console
 $ hello friends add --name ada --lang de --dry-run | jq -c '.applied, .result'
@@ -592,9 +592,9 @@ Ein Tool auf adx enthält keinen Anleitungstext und keinen freien Hilfetext. Ein
 - Jede Ablehnung nennt die Lösung und einen Befehl, der weiterhilft.
 
 ```console
-$ hello schema | jq -c '.result.kinds.ask, .result.codes[0]'
+$ hello schema | jq -c '.result.actions.ask, .result.codes[0]'
 {"exitCode":1,"description":"only the person can solve it: stop and ask"}
-{"code":"UNKNOWN_COMMAND","kind":"fix","hint":"Use a command the tool lists"}
+{"code":"UNKNOWN_COMMAND","action":"fix","hint":"Use a command the tool lists"}
 ```
 
 Was kein Schritt ist, gehört in einen Agent-Skill: wann man das Tool nutzt, der Ablauf einer typischen Aufgabe, wann man anhält und die Person fragt. Ein Skill ist ein Markdown-Handbuch für Agenten. Er ist die eine Agent-DX-Regel, die adx nicht einbaut: Der Skill gehört dir, und das Tool öffnet ihn nie, bettet ihn nie ein und gibt ihn nie aus.
@@ -1053,14 +1053,14 @@ Der Schritt des Probelaufs ist derselbe Aufruf ohne `--dry-run`, mit dem Titel i
 **Ein überlasteter Server.** Du hast keinen Status zugeordnet. adx versucht ein Lesen bis zu 3-mal erneut, mit wachsender Pause, bei einem Netzwerkfehler, einem 429 oder einem 503. Bleibt der Server überlastet:
 
 ```console
-$ tracker ticket list --project checkout-web | jq -c '{kind, state, code: .issues[0].code}'
-{"kind":"retry","state":"Nothing was changed.","code":"SERVER_BUSY"}
+$ tracker ticket list --project checkout-web | jq -c '{action, state, code: .issues[0].code}'
+{"action":"retry","state":"Nothing was changed.","code":"SERVER_BUSY"}
 ```
 
 **Ein Senden versucht adx nie erneut.** Die Verbindung bricht ab, nachdem `ticket create` seine Anfrage gesendet hat. adx kann nicht wissen, ob das Ticket existiert, sagt das und nennt den `verify`-Schritt:
 
 ```console
-$ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.kind, .state'
+$ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.action, .state'
 retry
 Sent without a response, may have taken effect: the new ticket.
 $ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.issues[0].command'
@@ -1465,7 +1465,7 @@ Moved in: ideas/q4.md. Not moved: index.md. The temporary file was removed.
 **Eine volle Platte.** Die Antwort sagt, was übrig ist:
 
 ```console
-$ notes add --file ideas/q5.md --title Q5 --text='- tbd' | jq -c '.kind, .state, .issues[0].code'
+$ notes add --file ideas/q5.md --title Q5 --text='- tbd' | jq -c '.action, .state, .issues[0].code'
 "ask"
 "Nothing was changed. The temporary file was removed."
 "SYSTEM_REFUSED"
@@ -1574,7 +1574,7 @@ Das ist kein Schloss. adx kann ein Programm nicht einsperren: Ein Programm kann 
 **Wenn ein Lauf scheitert.** adx baut die Meldung aus festen Teilen und zitiert dann, was das Programm geschrieben hat: zuerst seine Fehlerausgabe, die letzten 20 Zeilen, höchstens 2.000 Zeichen. Ein Pfad im Ordner des Laufs steht dort als sein Dateiname.
 
 ```console
-$ docs pdf --docx cv.docx --out cv.pdf | jq '.kind, .issues[0]'
+$ docs pdf --docx cv.docx --out cv.pdf | jq '.action, .issues[0]'
 "ask"
 {
   "code": "CONVERSION_FAILED",
@@ -1872,7 +1872,7 @@ test('a busy server is a retry', async () => {
   });
   const options = { ...samples, mocks: [busy] };
   const answer = await tickets.invoke({ project: 'checkout-web' }, options);
-  assert.equal(answer.kind, 'retry');
+  assert.equal(answer.action, 'retry');
   assert.equal(answer.issues?.[0]?.code, 'SERVER_BUSY');
   assert.equal(answer.state, 'Nothing was changed.');
 });
@@ -2035,7 +2035,7 @@ Ein Mock ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfra
 **Aufrufe**
 
 - `tool`: Name, Version, was das Tool tut (`description`), der Name des Skills oder `null`, die Befehle und die ersten Schritte.
-- `tool <group>`: die Aktionen der Gruppe.
+- `tool <group>`: die Befehle der Gruppe.
 - `tool schema`: jeder Befehl, die angemeldeten Schemas, die Optionen, die adx jeder Art von Befehl gibt, die vier Arten, jeder Code mit Art und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die Programme mit ihren Pfaden und Grenzen, die gespeicherten Datenarten mit ihrer Formatnummer, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin, einer Antwort und einer Seite, und das Zeitlimit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
 - `tool schema <command>`: das Eingabeschema, die globalen Felder, die der Befehl nimmt, die Optionen, die er nimmt, welche Felder Listen haben, Schlüssel, Felder und Kurzform einer Liste, die Felder eines `read` mit `output`, die Seitengröße, `replace: 'always'` eines Effekts, der eine abgeleitete Datei ersetzt, das Beispiel.
 - `tool schema <name>`: ein angemeldetes Schema als JSON Schema.
@@ -2094,7 +2094,7 @@ Jeder Befehl in einem Schritt oder in einem Problem ist vollständig. So kann ei
 ```json
 {
   "ok": false,
-  "kind": "fix",
+  "action": "fix",
   "state": "Nothing was changed.",
   "issues": [{ "code": "...", "path": "...", "message": "...", "hint": "...", "command": "..." }]
 }

@@ -193,7 +193,7 @@ a group of commands. `next` is the list from `cli/next.ts` and `hints` the list 
 - Shared sources. `core/sources.ts` holds `appValues` and `envValues`, which ask the server for
   the possible values of `--app` and `env`. `appValues` offers each app by its key, with its name
   as the description. `envValues` answers `requires('app')` while the app is unknown.
-- Shared issue codes. `core/issues.ts` holds `frozen`, `ENV_FROZEN` of kind `ask`, raised by
+- Shared issue codes. `core/issues.ts` holds `frozen`, `ENV_FROZEN` with action `ask`, raised by
   `env var set` and `release promote`.
 - Limits. `core/files.limits.ts` holds `FILE_LIMITS.noteBytes`, 256 KiB, read by
   `release create` and `release notes show`.
@@ -382,7 +382,7 @@ holds the draft `spring` of `shop-web`.
 
 The two command tests call `.invoke(input, options)` with `app` in the input:
 
-- `promote` on a frozen staging, as a dry run, answers kind `ask` with `ENV_FROZEN`, and the
+- `promote` on a frozen staging, as a dry run, answers action `ask` with `ENV_FROZEN`, and the
   command of the issue is the hint from `cli/hints.ts`.
 - `draft` with the taken name `spring` is refused with `ALREADY_EXISTS`, and with `replace: true`
   answers `replaces: true`.

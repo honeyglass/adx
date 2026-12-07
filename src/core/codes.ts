@@ -1,5 +1,5 @@
 /**
- * The codes adx raises itself, with their kinds and hints, as the guide lists adx's own codes.
+ * The codes adx raises itself, with their actions and hints, as the guide lists adx's own codes.
  *
  * unknownCommand, optionBeforeCommand: a word that is no command, and an option before one.
  * unknownOption, unexpectedArgument: an option the command does not take, and a stray word.
@@ -90,8 +90,9 @@ export const pathOutside = code(
 export const fileNotFound = code('FILE_NOT_FOUND', 'fix', 'Name a file that exists');
 
 /**
- * Both stand for a path the caller names and for an entry the tool keeps. One code keeps one kind,
- * so the kind is that of the caller's path, and the hint names the person for the tool's entry.
+ * Both stand for a path the caller names and for an entry the tool keeps. One code keeps one
+ * action, so the action is that of the caller's path, and the hint names the person for the
+ * tool's entry.
  */
 export const notAFile = code(
   'NOT_A_FILE',
@@ -179,7 +180,7 @@ export const unknownError = code(
   'Stop and tell the person: the tool has a bug, and stderr names the error',
 );
 
-/** In the order of the guide's list of adx's codes: those of kind fix, then ask, retry, bug. */
+/** In the order of the guide's list of adx's codes: those of action fix, then ask, retry, bug. */
 export const ADX_CODES = [
   unknownCommand,
   optionBeforeCommand,

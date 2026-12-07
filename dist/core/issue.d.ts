@@ -15,11 +15,11 @@
  * The parts stay in a table beside the issue, not in private fields: an Issue then has only the
  * members an author reads, and no part shows in its type.
  *
- * @example const issue = new Issue('INVALID_INPUT', ['name'], { kind: 'fix', message, hint });
+ * @example const issue = new Issue('INVALID_INPUT', ['name'], { action: 'fix', message, hint });
  */
 import type { Answer } from './answer.ts';
 import type { Root } from './files.ts';
-import type { Kind } from './kind.ts';
+import type { Action } from './kind.ts';
 import type { Step } from './step.ts';
 export type Path<P extends string> = readonly [P, ...(string | number)[]];
 /**
@@ -34,7 +34,7 @@ export type SchemaPlace = {
     named?: object;
 };
 export type Parts = {
-    kind: Kind;
+    action: Action;
     message: string;
     hint: string;
     step?: Step;
@@ -78,7 +78,7 @@ export declare const withHint: (issue: Issue, hint: string) => Issue<string>;
  *
  * @param issue - an issue of a refusal
  * @param hint - what the agent does next
- * @returns the issue of kind bug, with that hint
+ * @returns the issue with action bug, with that hint
  */
 export declare const asBug: (issue: Issue, hint: string) => Issue<string>;
 /**
@@ -132,5 +132,5 @@ export declare const raisedBy: (issue: Issue) => string | undefined;
 export declare const placeOf: (issue: Issue) => SchemaPlace | undefined;
 /** @returns the step the issue names, which the answer writes out, or undefined */
 export declare const stepOf: (issue: Issue) => Step | undefined;
-/** The kind of the code that raised the issue. */
-export declare const kindOfIssue: (issue: Issue) => Kind;
+/** The action of the code that raised the issue. */
+export declare const actionOfIssue: (issue: Issue) => Action;

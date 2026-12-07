@@ -42,12 +42,12 @@ test('invoke answers the object the tool prints', async () => {
 test('invoke answers a refusal and a bug, and never rejects', async () => {
   const refused = await busy.invoke({});
   assert.deepEqual(
-    [refused.ok, refused.kind, refused.issues?.[0]?.code],
+    [refused.ok, refused.action, refused.issues?.[0]?.code],
     [false, 'retry', 'UNKNOWN_ERROR'],
   );
   const broke = await crash.invoke({});
   assert.deepEqual(
-    [broke.ok, broke.kind, broke.issues?.[0]?.code],
+    [broke.ok, broke.action, broke.issues?.[0]?.code],
     [false, 'bug', 'UNKNOWN_ERROR'],
   );
 });
@@ -71,7 +71,7 @@ test('a read without output that answers a long list or a large document is a DE
   tool({ name: 'sized', version: '0.1.0', description: 'x', commands: { sized, typed } });
   const ask = async (items: number, bytes: number) => {
     const invoked = await sized.invoke({ items, bytes });
-    return [invoked.ok, invoked.kind, invoked.issues?.map(i => i.code)];
+    return [invoked.ok, invoked.action, invoked.issues?.map(i => i.code)];
   };
   // fifty items and 8192 bytes are no long list and no large document yet
   assert.deepEqual(await ask(50, 7_000), [true, undefined, undefined]);

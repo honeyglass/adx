@@ -99,9 +99,9 @@ test('a key of more than one word, or with other signs, is a DECLARATION error',
     description: 'x',
     commands: { one, 'add indexed': two, notes: { 'a.b': three } },
   });
-  const { exitCode, kind, issues } = await answerOf(broken, 'one');
+  const { exitCode, action, issues } = await answerOf(broken, 'one');
   assert.equal(exitCode, 2);
-  assert.equal(kind, 'bug');
+  assert.equal(action, 'bug');
   assert.deepEqual(
     issues?.map(i => i.code),
     ['DECLARATION', 'DECLARATION'],
@@ -372,7 +372,7 @@ test('an example that fails the schema of its command is a DECLARATION error, on
     tool({ name: 'tracker', version: '0.1.0', description: 'x', commands: { show: command } });
   const failed = await answerOf(shows(show), 'show', '--key', 'CW-112', '--count', '2');
   assert.deepEqual(
-    [failed.exitCode, failed.kind, failed.issues?.map(i => i.code)],
+    [failed.exitCode, failed.action, failed.issues?.map(i => i.code)],
     [2, 'bug', ['DECLARATION', 'DECLARATION']],
   );
   // the message up to the reason of Zod, which is Zod's wording

@@ -5,8 +5,8 @@
  *
  * A source gets the `refuse` of every handler and may return `refuse(...issues)` for what keeps
  * it from listing. adx throws that refusal, as it does one the source throws, so the call is
- * refused with its issues, of the kind of its author. Each issue of it is a copy marked with the
- * field, so the call that lists the field is not named for it.
+ * refused with its issues, with the action of its author. Each issue of it is a copy marked with
+ * the field, so the call that lists the field is not named for it.
  *
  * A source runs when a call lists a field and when its values are checked, and also while a
  * refusal is answered: for a value a step carries, and for a field a list needs first. There

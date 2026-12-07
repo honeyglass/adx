@@ -3,6 +3,6 @@
  * a route that is shut.
  *
  * @param kind - the kind of a RefusalError
- * @returns the kind the answer names
+ * @returns the action the answer names
  */
-export const kindOf = (kind) => (kind === 'blocked' ? 'ask' : kind);
+export const actionOf = (kind) => (kind === 'blocked' ? 'ask' : kind);

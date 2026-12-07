@@ -2,7 +2,7 @@ import { z } from 'zod';
 export declare const Answer: z.ZodObject<{
     ok: z.ZodBoolean;
     applied: z.ZodOptional<z.ZodBoolean>;
-    kind: z.ZodOptional<z.ZodEnum<{
+    action: z.ZodOptional<z.ZodEnum<{
         fix: "fix";
         retry: "retry";
         ask: "ask";
@@ -70,7 +70,7 @@ export declare function answerIn(stdout: string): {
     answer: {
         ok: boolean;
         applied?: boolean | undefined;
-        kind?: "fix" | "retry" | "ask" | "bug" | undefined;
+        action?: "fix" | "retry" | "ask" | "bug" | undefined;
         state?: string | undefined;
         result?: unknown;
         next?: {

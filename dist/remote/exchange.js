@@ -47,7 +47,7 @@ export function request(method, parts) {
  * @param response - the schema of the response
  * @param options - the query, and a value for each status that is no failure here
  * @returns the checked response, or the value of a status `on` names
- * @throws a refusal of the request, kind by the guide's table, after the last try
+ * @throws a refusal of the request, action by the guide's table, after the last try
  */
 export async function read(remote, path, response, options) {
     const line = lineReady();
@@ -101,7 +101,7 @@ export const act = { send };
  * @param made - the request, from post, put, patch or delete
  * @param response - the schema of the response
  * @returns the checked response
- * @throws a refusal of the request, kind by the guide's table
+ * @throws a refusal of the request, action by the guide's table
  */
 async function send(label, made, response) {
     const line = lineReady();
@@ -131,7 +131,7 @@ async function send(label, made, response) {
  * @param response - whether the call reads the bytes, or the text, which must be UTF-8
  * @param at - that field, where every refusal of the read stands
  * @returns the bytes or the text of the last answer, after its redirects
- * @throws a refusal of the read at the field, kind by the guide's table, after the last try
+ * @throws a refusal of the read at the field, action by the guide's table, after the last try
  */
 export async function fetched(remote, address, response, options) {
     const asked = askedOf(address, response, options);

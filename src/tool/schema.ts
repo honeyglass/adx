@@ -1,5 +1,5 @@
 /**
- * adx's own command `schema`: what every command takes, the schemas, kinds, codes and limits.
+ * adx's own command `schema`: what every command takes, the schemas, actions, codes and limits.
  *
  * namesSchema, schemaAnswer: whether a call names `schema`, and its answer.
  * schemaTargetOf, knows: the schema or the command a name after `schema` shows, and whether
@@ -7,7 +7,7 @@
  *
  * `schema` alone names every command with its input, the schemas, the options adx gives each kind
  * of command, the roots with what each holds, its default location, its variable and option, the remotes by name and their variables,
- * never their values, the programs with the words, the paths and the limits of each, the stored kinds with the format number each is written in, what each kind
+ * never their values, the programs with the words, the paths and the limits of each, the stored kinds with the format number each is written in, what each action
  * asks the caller, adx's own codes followed by every other code made in the process, and the
  * limits a call meets. `schema <command>` shows the
  * input as JSON Schema with what --help shows, and of a list its item, key, outline and page
@@ -48,7 +48,7 @@ import {
   rootOptions,
   shownLocation,
 } from '../files/index.ts';
-import type { Kind, Step, Token } from '../core/index.ts';
+import type { Action, Step, Token } from '../core/index.ts';
 import {
   ANSWER_BYTES,
   nameOf,
@@ -65,8 +65,8 @@ import type { Shell } from './tool.ts';
 /** The word of adx's own command. */
 export const SCHEMA = 'schema';
 
-/** What each kind asks the caller to do, in the order of the guide's table of kinds. */
-const KINDS: readonly (readonly [Kind, string])[] = [
+/** What each action asks the caller to do, in the order of the guide's table of actions. */
+const ACTIONS: readonly (readonly [Action, string])[] = [
   ['fix', 'the caller fixes the input: change the call and run it again'],
   ['ask', 'only the person can solve it: stop and ask'],
   ['retry', 'a later call may succeed: call again later'],
@@ -205,10 +205,10 @@ function overviewOf(shell: Shell) {
     description: runner.description,
     input: jsonSchemaOf(runner.input, 'input'),
   }));
-  const kinds = Object.fromEntries(
-    KINDS.map(([kind, description]) => [
-      kind,
-      { exitCode: exitCodeOf({ ok: false, kind }), description },
+  const actions = Object.fromEntries(
+    ACTIONS.map(([action, description]) => [
+      action,
+      { exitCode: exitCodeOf({ ok: false, action }), description },
     ]),
   );
   const roots = shell.roots.map(root => {
@@ -238,7 +238,7 @@ function overviewOf(shell: Shell) {
     variables,
     programs,
     stored,
-    kinds,
+    actions,
     codes,
     limits: LIMITS,
   };

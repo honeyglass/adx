@@ -14,7 +14,7 @@
  * @example const ran = await inScratch(shell, { seed: { home: 'seed' } }, around => call(shell, around));
  */
 import { $try } from '@honeyglass/utils/ts';
-import { invalidInput, kindOfIssue, NOTHING_CHANGED, Refused } from "../core/index.js";
+import { actionOfIssue, invalidInput, NOTHING_CHANGED, Refused } from "../core/index.js";
 import { seedDirectories } from "../files/index.js";
 /**
  * @param shell - what the call reads of the tool
@@ -81,12 +81,12 @@ export function seedIssues(seed, roots) {
         .filter(name => roots.includes(name) === false)
         .map((name) => invalidInput.at(['seed', name], `the tool has no root ${name}`));
 }
-// run() throws it to the test as it is, and invoke() answers its kind, state and issues, so it
+// run() throws it to the test as it is, and invoke() answers its action, state and issues, so it
 // names the seed of the test, not an answer of the tool.
 function seedRefused(issues) {
     const codes = issues.map(issue => issue.code).join(', ');
     const refusal = {
-        kind: kindOfIssue(issues[0]),
+        kind: actionOfIssue(issues[0]),
         step: 'seed',
         reason: `the seed of the test was refused with ${codes}`,
         next: 'fix the seed the test passes, as the issues of this refusal say',

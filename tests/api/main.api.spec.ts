@@ -44,7 +44,7 @@ test('a rejection no await reaches, before the answer, is the one bug answer wit
   assert.equal(lines.length, 1);
   const answer = JSON.parse(lines[0] ?? '');
   assert.deepEqual(
-    [answer.ok, answer.kind, answer.issues.map((i: { code: string }) => i.code)],
+    [answer.ok, answer.action, answer.issues.map((i: { code: string }) => i.code)],
     [false, 'bug', ['UNKNOWN_ERROR']],
   );
   assert.match(stderr, /lost before the answer/);

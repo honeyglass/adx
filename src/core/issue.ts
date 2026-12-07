@@ -15,11 +15,11 @@
  * The parts stay in a table beside the issue, not in private fields: an Issue then has only the
  * members an author reads, and no part shows in its type.
  *
- * @example const issue = new Issue('INVALID_INPUT', ['name'], { kind: 'fix', message, hint });
+ * @example const issue = new Issue('INVALID_INPUT', ['name'], { action: 'fix', message, hint });
  */
 import type { Answer } from './answer.ts';
 import type { Root } from './files.ts';
-import type { Kind } from './kind.ts';
+import type { Action } from './kind.ts';
 import type { Step } from './step.ts';
 
 export type Path<P extends string> = readonly [P, ...(string | number)[]];
@@ -37,7 +37,7 @@ export type SchemaPlace = {
 };
 
 export type Parts = {
-  kind: Kind;
+  action: Action;
   message: string;
   hint: string;
   step?: Step;
@@ -50,7 +50,7 @@ export type Parts = {
 
 /** The parts of an issue made with no parts, such as `new Issue()`: the maker has a bug. */
 const UNRAISED: Parts = {
-  kind: 'bug',
+  action: 'bug',
   message: 'an issue was made without a code',
   hint: 'Raise an issue with code().at() or code().issue()',
 };
@@ -114,10 +114,10 @@ export const withHint = (issue: Issue, hint: string) =>
  *
  * @param issue - an issue of a refusal
  * @param hint - what the agent does next
- * @returns the issue of kind bug, with that hint
+ * @returns the issue with action bug, with that hint
  */
 export const asBug = (issue: Issue, hint: string) =>
-  new Issue(issue.code, issue.path, { ...partsOf(issue), kind: 'bug', hint });
+  new Issue(issue.code, issue.path, { ...partsOf(issue), action: 'bug', hint });
 
 /**
  * For an issue of a value that came from a field, such as a file whose path the input named.
@@ -189,8 +189,8 @@ export const placeOf = (issue: Issue) => partsOf(issue).place;
 /** @returns the step the issue names, which the answer writes out, or undefined */
 export const stepOf = (issue: Issue) => partsOf(issue).step;
 
-/** The kind of the code that raised the issue. */
-export const kindOfIssue = (issue: Issue) => partsOf(issue).kind;
+/** The action of the code that raised the issue. */
+export const actionOfIssue = (issue: Issue) => partsOf(issue).action;
 
 // An object of the shape of an Issue that no constructor made has no parts.
 const partsOf = (issue: Issue) => partsByIssue.get(issue) ?? UNRAISED;
