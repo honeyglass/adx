@@ -87,7 +87,7 @@ test('the text form escapes control characters, the JSON keeps them', async () =
   assert.equal(piped.result?.greeting, 'Hello, Ada\u001b[2J\u0007\u009b!');
 });
 
-test('a bug in a handler is UNKNOWN_ERROR with action bug and exit code 2, named on stderr', async () => {
+test('a bug in a handler is INTERNAL_ERROR with action bug and exit code 2, named on stderr', async () => {
   const { exitCode, stdout, stderr } = await run(hello, ['crash']);
   const answer = answerIn(stdout, z.unknown());
   assert.equal(exitCode, 2);
@@ -95,7 +95,7 @@ test('a bug in a handler is UNKNOWN_ERROR with action bug and exit code 2, named
   assert.equal(answer.action, 'bug');
   assert.deepEqual(
     answer.issues?.map(i => i.code),
-    ['UNKNOWN_ERROR'],
+    ['INTERNAL_ERROR'],
   );
   assert.match(stderr, /TypeError: boom/);
 });

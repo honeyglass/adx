@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { id } from '@honeyglass/adx';
 import { effect } from '../core/app.ts';
-import { FILE_LIMITS } from '../core/files.limits.ts';
+import { LIMITS } from '../core/files.limits.ts';
 import { api } from '../core/server.ts';
 import { releases } from './list.ts';
 import { draftFile, drafts } from './notes/drafts.ts';
@@ -20,11 +20,11 @@ export const create = effect({
   replace: false,
   plan: async ({ app, commit, notes }) => {
     const draft = notes === undefined ? undefined : draftFile(app, notes, 'notes');
-    return { app, commit, notes: (await draft?.text(FILE_LIMITS.noteBytes)) ?? '' };
+    return { app, commit, notes: (await draft?.text(LIMITS.noteBytes)) ?? '' };
   },
   apply: async ({ app }, { act, planned }) => {
-    const data = { commit: planned.commit, notes: planned.notes };
-    const request = api.post(['apps', app, 'releases'], data);
+    const body = { commit: planned.commit, notes: planned.notes };
+    const request = api.post(['apps', app, 'releases'], body);
     return { release: await act.send('the new release', request, Release) };
   },
   verify: () => releases.step(),

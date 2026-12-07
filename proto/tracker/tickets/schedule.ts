@@ -27,7 +27,7 @@ const milestones: Source<{ project: string; team: string }> = async ({ project, 
 export const schedule = effect({
   description: 'puts a ticket into a milestone',
   input: z.object({
-    id: id().describe('the ticket key'),
+    id: id().describe('the ticket id'),
     team: z.string().describe('a team of the project'),
     milestone: z.string().describe('a milestone of the team'),
   }),

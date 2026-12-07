@@ -396,22 +396,22 @@ $ hello languages | jq -c '.result.items[0], .result.total'
 42
 $ hello languages | jq -c '.next[]'
 {"description":"the following page","command":"hello languages --page 10"}
-{"description":"shows one language in full","command":"hello language","requires":["code"]}
+{"description":"shows one language in full","command":"hello language","requires":["lang"]}
 ```
 
-Der zweite Schritt kommt von dem Befehl, der einen Eintrag zeigt. `detailOf(languages)` ist eine Quelle: Sie sagt, dass das Feld `code` einen Schlüssel dieser Liste nimmt und dass dieser Befehl einen Eintrag ganz zeigt.
+Der zweite Schritt kommt von dem Befehl, der einen Eintrag zeigt. `detailOf(languages)` ist eine Quelle: Sie sagt, dass das Feld `lang` einen Schlüssel dieser Liste nimmt und dass dieser Befehl einen Eintrag ganz zeigt.
 
 ```ts
-const unknownLanguage = code('UNKNOWN_LANGUAGE', 'fix', 'Use a code the list answers');
+const noLanguage = code('LANGUAGE_NOT_FOUND', 'fix', 'Use a code the list answers');
 ```
 
 ```ts
 const language = read({
   description: 'shows one language in full',
-  input: z.object({ code: id().describe('the language code') }),
-  example: { code: 'de' },
-  values: { code: detailOf(languages) },
-  run: ({ code }, { refuse }) => byCode(code) ?? refuse(unknownLanguage.at('code')),
+  input: z.object({ lang: id().describe('the language code') }),
+  example: { lang: 'de' },
+  values: { lang: detailOf(languages) },
+  run: ({ lang }, { refuse }) => byCode(lang) ?? refuse(noLanguage.at('lang')),
 });
 ```
 
@@ -554,12 +554,12 @@ Lass die Schritte den Tatsachen der Antwort folgen, und gib keinen zurück, wenn
 Auch ein Problem kann einen Schritt tragen. `.command()` hängt einen Befehl an, der weiterhilft. Hier zeigt das Problem von `greet` auf die Sprache:
 
 ```ts
-.command(language.step({ code: l.code })),
+.command(language.step({ lang: l.code })),
 ```
 
 ```console
 $ hello greet --name Ada --lang eo --style formal | jq -r '.issues[0].command'
-hello language --code eo
+hello language --lang eo
 ```
 
 `language` wird in der Datei weiter unten angelegt als `greet`. Das geht, weil `run` es erst nutzt, wenn es läuft.
@@ -701,7 +701,7 @@ const friends = async () => (await friendNames()).map(name => ({ value: name }))
 `friends edit` nimmt dieselbe Eingabe wie `friends add`. Vier Befehle dieses Kapitels lesen dieses Schema, darum hat es jetzt einen Namen:
 
 ```ts
-const FriendIn = z.object({
+const Friend = z.object({
   name: id().describe("the friend's short name"),
   lang: z.string().describe("the friend's language code"),
 });
@@ -710,7 +710,7 @@ const FriendIn = z.object({
 ```ts
 const edit = effect({
   description: "changes a friend's language",
-  input: FriendIn,
+  input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
   replace: false,
@@ -773,7 +773,7 @@ $ hello schema friends export | jq -c '.result.replace'
 `home.file(...)` antwortet mit einem `File`. Es hat `path`, `exists`, `text(limit)`, `bytes(limit)` und `json(limit, schema)`. Jedes Lesen nimmt eine Grenze und hört dort auf, und `json` prüft den Inhalt gegen das Schema:
 
 ```ts
-run: ({ name }) => friendFile(name).json(LIMIT, FriendIn),
+run: ({ name }) => friendFile(name).json(LIMIT, Friend),
 ```
 
 `home.file(path, { at, label })` nimmt neben dem Pfad zwei Wörter: `at`, das Feld des Aufrufs, zu dem die Datei gehört, und `label`, das Wort für die Datei in einem Satz. `friendFile` sagt `{ at: 'name', label: 'friend' }`. Jede Ablehnung der Datei steht an diesem Feld, und ihre Meldung nennt das Wort: Eine Datei ohne JSON ist `STORED_INVALID` an `name`, "The friend friends/ada.json holds no JSON". Ebenso eine fehlende Datei, ein Fehler des Systems und eine Datei, die existiert. Beide Wörter sind Pflicht: Eine Datei ohne sie kompiliert nicht und ist beim Aufruf ein `DECLARATION`-Fehler. adx prüft `at` vor jeder Nutzung der Datei, ob die Nutzung scheitert oder nicht: Es muss ein oberstes Feld des laufenden Befehls sein oder der eigene Root der Datei. Ein Tippfehler, ein anderer Root oder ein Root keines Tools ist ein `DECLARATION`-Fehler.
@@ -867,7 +867,7 @@ Ein globales Feld nimmt jede Quelle außer `keyOf` und `detailOf`, die dort nich
 
 ```ts
 export const Ticket = z.object({
-  id: id().describe('the ticket key, such as CW-112'),
+  id: id().describe('the ticket id, such as CW-112'),
   title: z.string().describe('the one-line title'),
   state: z.enum(['open', 'closed']).describe('open or closed'),
   labels: z.array(z.string()).describe('the labels'),
@@ -878,7 +878,7 @@ export const Ticket = z.object({
 **Die Liste**, in `tickets/list.ts`. Der Server blättert, und der Handler reicht dessen Cursor durch. `project` steht in der Eingabe neben den eigenen Feldern des Befehls. Das Schema einer Seite liest nur dieser Befehl, darum steht es in dieser Datei:
 
 ```ts
-const TicketPage = z.object({
+const TicketListing = z.object({
   items: z.array(Ticket),
   nextCursor: z.string().optional(),
   total: z.number(),
@@ -896,7 +896,7 @@ export const tickets = list({
   fields: ['title', 'state'],
   run: ({ project, state }, { page }) => {
     const query = { state, cursor: page.cursor, limit: page.size };
-    return api.get(['projects', project, 'tickets'], TicketPage, { query });
+    return api.get(['projects', project, 'tickets'], TicketListing, { query });
   },
 });
 ```
@@ -912,7 +912,7 @@ const noTicket = code('TICKET_NOT_FOUND', 'fix', 'Use a key the list command ans
 ```ts
 export const show = read({
   description: 'shows one ticket in full',
-  input: z.object({ id: id().describe('the ticket key') }),
+  input: z.object({ id: id().describe('the ticket id') }),
   example: { id: 'CW-112' },
   values: { id: detailOf(tickets) },
   output: Ticket,
@@ -1185,7 +1185,7 @@ $ tracker whoami | jq -c '.next[0]'
 
 - Ein `next`, dessen Schritte im eigenen Ordner des Befehls bleiben, steht am Befehl, wie in `ticket create`. Ein `next` zu einem Befehl eines anderen Ordners steht am Tool.
 - `after` nimmt einen Befehl und eine Funktion wie `next`. Die Funktion bekommt die Antwort des echten Laufs und die Eingabe, beide vom Befehl typisiert.
-- `after` nimmt statt eines Befehls auch eine Liste von Befehlen: `after([create, close], fn)` gibt beiden dieselben Schritte. Die Funktion muss zu jedem Befehl der Liste passen, also liest sie nur, was alle antworten und nehmen. Eine leere Liste kompiliert nicht.
+- `after` nimmt statt eines Befehls auch eine Liste von Befehlen: `after([create, close], next)` gibt beiden dieselben Schritte. Die Funktion muss zu jedem Befehl der Liste passen, also liest sie nur, was alle antworten und nehmen. Eine leere Liste kompiliert nicht.
 - Seine Schritte folgen den Schritten des eigenen `next` des Befehls.
 - Ein `after` für einen Befehl, den das Tool nicht listet, ist ein `DECLARATION`-Fehler beim Start.
 - In einem größeren Tool bekommt die Liste von `next` eine eigene Datei in `cli/`.
@@ -1244,14 +1244,14 @@ const SOURCE_BYTES = 1_048_576; // no Go file of ours is larger than 1 MiB
 async function findAll(directory: Dir, only: readonly string[]) {
   const all: z.output<typeof Finding>[] = [];
   for await (const file of directory.walk('.go')) {
-    const source = await file.text(SOURCE_BYTES);
-    all.push(...check(file.path, source, only));
+    const text = await file.text(SOURCE_BYTES);
+    all.push(...lint(file.path, text, only));
   }
   return all;
 }
 ```
 
-`check` und `RULES` kommen aus `rules.ts`, deinem eigenen Modul. `RULES` ist die Liste der Regelnamen, `as const`, und `check` baut jeden Fund, mit einer id, die aus Regel, Datei und Zeile gehasht ist. Eine zu große Datei oder ein Eintrag, der keine reguläre Datei ist, etwa ein Link, lässt `file.text` die eigene Ablehnung von adx werfen, die die Datei schon nennt. Ein `--dir`, das das Modul verlässt oder kein Ordner ist, der nur über Ordner erreicht wird, wird vor `run` abgelehnt. Du fängst keins von beiden.
+`lint` und `RULES` kommen aus `rules.ts`, deinem eigenen Modul. `RULES` ist die Liste der Regelnamen, `as const`, und `lint` baut jeden Fund, mit einer id, die aus Regel, Datei und Zeile gehasht ist. Eine zu große Datei oder ein Eintrag, der keine reguläre Datei ist, etwa ein Link, lässt `file.text` die eigene Ablehnung von adx werfen, die die Datei schon nennt. Ein `--dir`, das das Modul verlässt oder kein Ordner ist, der nur über Ordner erreicht wird, wird vor `run` abgelehnt. Du fängst keins von beiden.
 
 Die Liste, mit einer Regel über zwei Felder in `check` und einem eigenen Schritt in `next`:
 
@@ -1344,7 +1344,7 @@ const NoteIn = z.object({
   title: z.string().describe("the note's title"),
   text: multiline().describe('the note itself, Markdown'),
 });
-const sample = {
+const example = {
   file: 'ideas/q3.md',
   title: 'Q3 roadmap',
   text: '- ship saved carts',
@@ -1355,7 +1355,7 @@ const sample = {
 const add = effect({
   description: 'stores one note',
   input: NoteIn,
-  example: sample,
+  example,
   plan: (note, { files }) => files.write(note.file, render(note)),
 });
 ```
@@ -1713,7 +1713,7 @@ $ hello friends describe --name ada --input '{"about":{"team":7}}' | jq -c '.iss
 Ein geprüftes Schema, das das Tool nicht listet, kann ein gelistetes nennen, mit einem vierten Argument. `friends card` prüft eine Karte gegen das Schema, das die Art des Freundes nimmt: Ein Kollege bekommt 80 Zeichen, ein Verwandter 400. Das Tool listet keine Karte pro Art, aber es listet `card`, das beide zeigt:
 
 ```ts
-const said = check(CARD[friend.kind], card, ['card'], { as: Card });
+const said = check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
 ```
 
 - `as` nimmt ein Schema, das das Tool in `schemas` listet, den Wert selbst und nicht seinen Namen.
@@ -1832,22 +1832,22 @@ const ticket = {
   labels: ['bug'],
   body: '',
 };
-const project = '/projects/checkout-web';
+const projectPath = '/projects/checkout-web';
 ```
 
 ```ts
 const routes = {
   'GET /user': { login: 'ada', active: true },
   'GET /stats': { open: 73, closed: 412 },
-  [`GET ${project}/stats`]: { open: 73, closed: 412 },
+  [`GET ${projectPath}/stats`]: { open: 73, closed: 412 },
   'GET /projects': [{ name: 'checkout-web' }],
-  [`GET ${project}/labels`]: [{ name: 'bug' }, { name: 'payments' }],
-  [`GET ${project}/teams`]: [{ name: 'web' }],
-  [`GET ${project}/teams/web/milestones`]: [{ name: 'q3' }],
-  [`GET ${project}/tickets`]: { items: [ticket], total: 1 },
-  [`GET ${project}/tickets/CW-112`]: ticket,
-  [`POST ${project}/tickets`]: { ...ticket, id: 'CW-132' },
-  [`PATCH ${project}/tickets/CW-112`]: { ...ticket, state: 'closed' },
+  [`GET ${projectPath}/labels`]: [{ name: 'bug' }, { name: 'payments' }],
+  [`GET ${projectPath}/teams`]: [{ name: 'web' }],
+  [`GET ${projectPath}/teams/web/milestones`]: [{ name: 'q3' }],
+  [`GET ${projectPath}/tickets`]: { items: [ticket], total: 1 },
+  [`GET ${projectPath}/tickets/CW-112`]: ticket,
+  [`POST ${projectPath}/tickets`]: { ...ticket, id: 'CW-132' },
+  [`PATCH ${projectPath}/tickets/CW-112`]: { ...ticket, state: 'closed' },
 };
 ```
 
@@ -1868,7 +1868,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 test('a busy server is a retry', async () => {
   const busy = mock(api, {
     'GET /projects': [{ name: 'checkout-web' }],
-    [`GET ${project}/tickets`]: reply(503),
+    [`GET ${projectPath}/tickets`]: reply(503),
   });
   const options = { ...samples, mocks: [busy] };
   const answer = await tickets.invoke({ project: 'checkout-web' }, options);
@@ -1943,7 +1943,7 @@ $ node --test
 **Ein Tool mit einem Datenordner** nennt einen `seed`: einen Ordner pro Root, nach dem Namen des Roots, mit den Dateien, die das Tool dort vorfinden soll, etwa `{ home: 'tests/seed/home', files: 'tests/seed/files' }`. Das Testkit kopiert jeden in den Ordner seines Roots im Testordner jeder Prüfung; der Seed eines Roots aus einer Markierung oder `cwd` kommt in das Arbeitsverzeichnis, das das Kit anlegt. Ein Root ohne Seed beginnt leer. Ein Name, der kein Root des Tools ist, kompiliert in den Samples eines Tools nicht, außer wo [Bekannte Grenzen](#8-bekannte-grenzen) es sagt, und wird abgelehnt, bevor eine Prüfung läuft, auch für eine Befehlszeile. Ein Aufruf, der einen Root verschiebt, den das Testkit befüllt hat, über seine Variable oder seine Option, lehnt den Seed als `INVALID_INPUT` an `seed.<root>` ab: Das Testkit füllt keinen Ordner, den der Test nennt. Dieses Tool nennt auch einen `skill`, also nennen die Samples seine `SKILL.md` als `skillFile`:
 
 ```ts
-const samples = { seed: { home: 'test/seed' }, skillFile: 'SKILL.md' }; // the seed holds the friend ada
+const samples = { seed: { home: 'tests/seed' }, skillFile: 'SKILL.md' }; // the seed holds the friend ada
 
 test('hello keeps the agent rules', t => conformance(t, hello, samples));
 
@@ -2130,8 +2130,9 @@ $ hello friends edit --name ada --lang en --dry-run | jq -c '.result.changes'
 
 ```ts
 plan: async ({ name, lang }, { files }) => {
-  const next = (old: string) => JSON.stringify({ ...JSON.parse(old), lang });
-  const written = await files.update(friendFile(name), LIMIT, next);
+  const written = await files.update(friendFile(name), LIMIT, old =>
+    JSON.stringify({ ...JSON.parse(old), lang }),
+  );
   const changes = { added: [], changed: ['language'], removed: [], more: 0 };
   return { ...written, changes };
 },
@@ -2144,7 +2145,7 @@ plan: async ({ name, lang }, { files }) => {
 - `fix`: `UNKNOWN_COMMAND`, `OPTION_BEFORE_COMMAND`, `UNKNOWN_OPTION`, `UNEXPECTED_ARGUMENT`, `UNEXPECTED_VALUE`, `REPEATED_OPTION`, `MISSING_VALUE`, `MISSING_INPUT`, `INVALID_JSON`, `INPUT_TOO_LARGE`, `INVALID_INPUT`, `NOT_IN_LIST`, `PATH_OUTSIDE`, `FILE_NOT_FOUND`, `NOT_A_FILE`, `NOT_A_DIRECTORY`, `ALREADY_EXISTS`, `PATH_REFUSED`, `URL_NOT_ALLOWED`
 - `ask`: `ROOT_NOT_FOUND`, `ENV_MISSING`, `SYSTEM_REFUSED`, `ACCESS_REFUSED`, `SERVER_REFUSED`, `NEWER_VERSION`, `STORED_INVALID`
 - `retry`: `NETWORK_FAILED`, `SERVER_BUSY`
-- `bug`: `DECLARATION`, `UNKNOWN_ERROR`
+- `bug`: `DECLARATION`, `INTERNAL_ERROR`
 
 `adxcheck` fügt einen eigenen Code hinzu: `RULE_NOT_MET`, Art `fix`, für eine Regel, die eine Prüfung gebrochen hat.
 
@@ -2156,9 +2157,9 @@ plan: async ({ name, lang }, { files }) => {
 - Der Status 401 oder 403, oder die Token-Variable ist nicht gesetzt: `ACCESS_REFUSED` oder `ENV_MISSING`, Art `ask`.
 - Jeder andere Status außerhalb von 2xx, oder eine Antwort, die ihr Schema nicht erfüllt: `SERVER_REFUSED`, Art `ask`.
 - Ein Systemfehler auf einem Pfad, etwa eine volle Platte: `SYSTEM_REFUSED`, Art `ask`. An einem Pfad, den der Aufrufer gewählt hat, einem Pfadfeld oder einem Ordner unter einem `dir`, ist ein fehlendes Recht (`EACCES`, `EPERM`), ein fehlender Ordner (`ENOENT`, `ENOTDIR`) oder ein Dateisystem, das nur gelesen werden kann (`EROFS`), `PATH_REFUSED`, Art `fix`, denn ein anderer Pfad kann helfen; die Liste ist die von POSIX. Seine Meldung nennt den Pfad relativ zu seinem Root, und einer am Ordner des Roots oder darüber steht am Root.
-- Ein `RefusalError` aus `@honeyglass/utils`, der nicht von adx stammt: `UNKNOWN_ERROR`, mit der Art, die er trägt, seinem reason als Meldung und seinem next als Hinweis.
-- Jeder andere geworfene Fehler: `UNKNOWN_ERROR`, Art `bug`.
-- Ein Fehler, auf den kein Aufruf wartet, etwa ein Timer, der wirft, oder ein Promise, das abgelehnt wird, während niemand darauf wartet (auch eines, auf das zu spät gewartet wird): `UNKNOWN_ERROR`, Art `bug`, Exit 2. Vor der Antwort ist er die Antwort; danach geht er nur nach stderr, sodass stdout ein JSON-Dokument bleibt. Der erste solche Fehler beendet das Programm.
+- Ein `RefusalError` aus `@honeyglass/utils`, der nicht von adx stammt: `INTERNAL_ERROR`, mit der Art, die er trägt, seinem reason als Meldung und seinem next als Hinweis.
+- Jeder andere geworfene Fehler: `INTERNAL_ERROR`, Art `bug`.
+- Ein Fehler, auf den kein Aufruf wartet, etwa ein Timer, der wirft, oder ein Promise, das abgelehnt wird, während niemand darauf wartet (auch eines, auf das zu spät gewartet wird): `INTERNAL_ERROR`, Art `bug`, Exit 2. Vor der Antwort ist er die Antwort; danach geht er nur nach stderr, sodass stdout ein JSON-Dokument bleibt. Der erste solche Fehler beendet das Programm.
 
 Ein Lesen wird bis zu 3-mal erneut versucht, bevor es abgelehnt wird, mit wachsender Pause, bei einem Netzwerkfehler, einem 429 oder einem 503. Ein Senden versucht adx nie erneut: Der Agent bekommt die Art `retry` und den `verify`-Schritt. Jede Ablehnung behält den Fehler, der zu ihr geführt hat, als ihre `cause`, außer bei einem Fehler des Systems an einem Pfad eines Roots: Ein Handler bekommt keinen Pfad eines Roots, also ist diese `cause` ein Fehler, den adx aus dem Problem baut, etwa "lstat of locked/b.txt failed with EACCES", mit `syscall` und `code` des Systemfehlers. adx behält den Systemfehler ganz an einer Stelle, die kein Handler erreicht, und zeigt ihn in der Antwort eines Bugs. Eine Startprüfung eines Roots, etwa die Suche nach einer Markierung, behält ihren Systemfehler ebenso, hinter einer `cause`, die keinen Ordner nennt.
 
@@ -2178,7 +2179,7 @@ throw sent.error;
 
 - Schreibe keinen nativen `try`-Block und kein `.catch`.
 - Lege kein `$try` um einen Bug, etwa einen Tippfehler in deinem eigenen Code. Lass ihn fliegen.
-- adx fängt einen Bug einmal, in `main()`, und antwortet mit `UNKNOWN_ERROR`, Art `bug`, und Exit-Code 2.
+- adx fängt einen Bug einmal, in `main()`, und antwortet mit `INTERNAL_ERROR`, Art `bug`, und Exit-Code 2.
 
 ## 7. FAQ
 
@@ -2189,7 +2190,7 @@ Die Typen jedes Befehls kommen aus seinem Zod-Schema. `run`, `plan` und `check` 
 Nein. Gib einen Wert zurück und lass adx ihn schreiben. Ergänze `text` für die Form am Terminal. Fortschritt und Logs gehen auf stderr, zum Beispiel mit `console.error`. Während ein Aufruf läuft, schickt adx jedes andere Schreiben auf stdout nach stderr, auch ein vergessenes `console.log`, also hält stdout eine Antwort. `conformance` mit dem Tool selbst lässt es trotzdem fehlschlagen, weil es im Prozess eines Tests in der Antwort landet.
 
 **Was, wenn mein Effekt weder eine Datei noch eine HTTP-Anfrage ist?**
-Führe ihn in `apply` aus, damit ein Probelauf ihn überspringt, und gib dem Befehl einen `verify`-Schritt. Scheitert er, wirf `failed(state, error)` mit einem Satz, der sagt, was der Aufruf hinterlassen hat, etwa `failed('The migration ran up to step 3.', error)`. adx ordnet den Fehler einer Art zu, wie bei jedem Fehler, den du nicht zugeordnet hast. Für Dateien und Anfragen schreibt adx diesen Satz für dich.
+Führe ihn in `apply` aus, damit ein Probelauf ihn überspringt, und gib dem Befehl einen `verify`-Schritt. Scheitert er, wirf `failed(state, cause)` mit einem Satz, der sagt, was der Aufruf hinterlassen hat, etwa `failed('The migration ran up to step 3.', error)`. adx ordnet den Fehler einer Art zu, wie bei jedem Fehler, den du nicht zugeordnet hast. Für Dateien und Anfragen schreibt adx diesen Satz für dich.
 
 **Warum nutzt `api` nicht einfach `fetch`?**
 Weil `api` vier Dinge tut, die `fetch` nicht tut. Es prüft jede Antwort gegen ein Schema. Es ordnet einem Status eine Art zu. Es sendet nur über `act.send` in `apply`, also kann ein Probelauf nicht senden. Und das Testkit kann den Server durch einen Mock ersetzen. Wiederholungen, Zeitlimits und das Abbrechen mehrerer Anfragen laufen darin, auf RxJS. Dein Code sieht davon nichts: `api.get` antwortet mit einem Promise.

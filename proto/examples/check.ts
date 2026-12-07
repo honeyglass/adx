@@ -50,7 +50,7 @@ const friendValues: Source<{ kind: z.output<typeof Friend>['kind'] }> = async ({
 };
 
 // What a card to a friend says, by the kind of friend: a colleague gets a short one.
-const CARD = {
+const CARD_BY_KIND = {
   colleague: z.object({ text: z.string().max(80).describe('what the card says') }),
   relative: z.object({ text: z.string().max(400).describe('what the card says') }),
 };
@@ -88,7 +88,7 @@ const card = effect({
   values: { name: friends },
   plan: async ({ name, card }, { files, refuse }) => {
     const friend = await friendFile(name).json(LIMIT, Friend);
-    const said = check(CARD[friend.kind], card, ['card'], { as: Card });
+    const said = check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
     if (said.issues !== null) return refuse(...said.issues);
     const cardFile = home.file(`cards/${name}.txt`, { at: 'name', label: 'card' });
     return files.write(cardFile, `${said.data.text}\n`);

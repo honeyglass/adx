@@ -117,6 +117,6 @@ global({
 global({
   input: z.object({ project: z.string() }),
   example: { project: 'checkout-web' },
-  // @ts-expect-error a global field takes no key of a list, nor the one-item command of one
+  // @ts-expect-error a global field takes no key of a list, nor the detail command of one
   values: { project: detailOf(keys) },
 });

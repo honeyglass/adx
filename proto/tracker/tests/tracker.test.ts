@@ -13,20 +13,20 @@ const ticket = {
   labels: ['bug'],
   body: '',
 };
-const project = '/projects/checkout-web';
+const projectPath = '/projects/checkout-web';
 
 const routes = {
   'GET /user': { login: 'ada', active: true },
   'GET /stats': { open: 73, closed: 412 },
-  [`GET ${project}/stats`]: { open: 73, closed: 412 },
+  [`GET ${projectPath}/stats`]: { open: 73, closed: 412 },
   'GET /projects': [{ name: 'checkout-web' }],
-  [`GET ${project}/labels`]: [{ name: 'bug' }, { name: 'payments' }],
-  [`GET ${project}/teams`]: [{ name: 'web' }],
-  [`GET ${project}/teams/web/milestones`]: [{ name: 'q3' }],
-  [`GET ${project}/tickets`]: { items: [ticket], total: 1 },
-  [`GET ${project}/tickets/CW-112`]: ticket,
-  [`POST ${project}/tickets`]: { ...ticket, id: 'CW-132' },
-  [`PATCH ${project}/tickets/CW-112`]: { ...ticket, state: 'closed' },
+  [`GET ${projectPath}/labels`]: [{ name: 'bug' }, { name: 'payments' }],
+  [`GET ${projectPath}/teams`]: [{ name: 'web' }],
+  [`GET ${projectPath}/teams/web/milestones`]: [{ name: 'q3' }],
+  [`GET ${projectPath}/tickets`]: { items: [ticket], total: 1 },
+  [`GET ${projectPath}/tickets/CW-112`]: ticket,
+  [`POST ${projectPath}/tickets`]: { ...ticket, id: 'CW-132' },
+  [`PATCH ${projectPath}/tickets/CW-112`]: { ...ticket, state: 'closed' },
 };
 
 const samples = {
@@ -41,7 +41,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 test('a busy server is a retry', async () => {
   const busy = mock(api, {
     'GET /projects': [{ name: 'checkout-web' }],
-    [`GET ${project}/tickets`]: reply(503),
+    [`GET ${projectPath}/tickets`]: reply(503),
   });
   const options = { ...samples, mocks: [busy] };
   const answer = await tickets.invoke({ project: 'checkout-web' }, options);

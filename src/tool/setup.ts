@@ -5,7 +5,7 @@
  * a keyOf or a detailOf names that the tool does not list, per code that has a second hint, per
  * hint whose step names a command the tool does not list or a name `schema` does not know, for
  * a command or a group named `schema`, per name of `schemas` that is no word or has the word of a
- * command, per list whose pages or one-item command do not fit, per effect with `apply` and no
+ * command, per list whose pages or detail command do not fit, per effect with `apply` and no
  * `verify`, per id() field without a source, per place where an example fails the input of its
  * command, per remote whose own URL or token cannot work, per program whose declaration lacks a
  * part or has one without its form, per stored kind whose versions do not run from the newest
@@ -142,7 +142,7 @@ function readOnlyIssues(shell: Shell) {
   return [...roots.filter(issue => issue !== undefined), ...fields];
 }
 
-// adx names a file by its word in every issue of it, so a path field must have one.
+// adx names a file by its label in every issue of it, so a path field must have one.
 function unnamedPathIssues(shell: Shell) {
   return [...runnersIn(shell.commands)].flatMap(runner =>
     schemasIn(runner.input)

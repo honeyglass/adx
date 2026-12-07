@@ -3,7 +3,7 @@ import { effect } from '../core/app.ts';
 import { Env } from '../core/env.schema.ts';
 import { api } from '../core/server.ts';
 import { envValues } from '../core/sources.ts';
-import * as issue from './issues.ts';
+import * as codes from './issues.ts';
 import { releases } from './list.ts';
 
 export const rollback = effect({
@@ -14,9 +14,9 @@ export const rollback = effect({
   replace: false,
   plan: async ({ app, env }, { refuse }) => {
     const { release, previous } = await api.get(['apps', app, 'envs', env], Env);
-    if (release === undefined) return refuse(issue.noPrevious.at('env', `${env} has no release`));
+    if (release === undefined) return refuse(codes.noPrevious.at('env', `${env} has no release`));
     return previous === undefined
-      ? refuse(issue.noPrevious.at('env', `${env} had no release before ${release}`))
+      ? refuse(codes.noPrevious.at('env', `${env} had no release before ${release}`))
       : { app, env, from: release, to: previous };
   },
   apply: async ({ app, env }, { act, planned }) => {

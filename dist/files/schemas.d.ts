@@ -3,7 +3,7 @@
  *
  * dir, inFile, outFile: a path the caller writes, which a handler gets as a Dir or a File.
  * Roots: the root of a field, or its roots in their order.
- * isUnnamed, writtenRoot, rootsOf: a path field made without its word, the root of a file to
+ * isUnnamed, writtenRoot, rootsOf: a path field made without its label, the root of a file to
  * write, and the roots of any path field.
  * id: a name of letters, digits, `-` and `_`, safe in a path and in a URL.
  * multiline: a string that may hold line breaks and tabs, and no other control character.
@@ -33,7 +33,7 @@ export declare function inFile(roots: Roots, options: {
 export declare function outFile(root: Root, options: {
     label: string;
 }): z.ZodType<File, string>;
-/** @returns whether the schema is the transform of a path field made without its word */
+/** @returns whether the schema is the transform of a path field made without its label */
 export declare const isUnnamed: (schema: object) => boolean;
 /** @returns the root an outFile writes into, for the transform of one, else undefined */
 export declare const writtenRoot: (schema: object) => Root<boolean> | undefined;

@@ -15,7 +15,7 @@ import {
   tool,
 } from '@honeyglass/adx';
 import type { Dir } from '@honeyglass/adx';
-import { check, RULES } from './rules.ts';
+import { lint, RULES } from './rules.ts';
 
 const gomod = root('module', marker('go.mod'), { description: 'holds the Go module to check' });
 
@@ -33,8 +33,8 @@ const SOURCE_BYTES = 1_048_576; // no Go file of ours is larger than 1 MiB
 async function findAll(directory: Dir, only: readonly string[]) {
   const all: z.output<typeof Finding>[] = [];
   for await (const file of directory.walk('.go')) {
-    const source = await file.text(SOURCE_BYTES);
-    all.push(...check(file.path, source, only));
+    const text = await file.text(SOURCE_BYTES);
+    all.push(...lint(file.path, text, only));
   }
   return all;
 }

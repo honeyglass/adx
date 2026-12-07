@@ -197,11 +197,11 @@ class Directory {
     constructor(name) {
         this.name = name;
     }
-    /** @throws a bug refusal, DECLARATION, for a file without its place or its word */
+    /** @throws a bug refusal, DECLARATION, for a file without its place or its label */
     file(path, options) {
         return handle(this, path, 'plain', named(`the file ${shown(path)}`, this, options));
     }
-    /** @throws a bug refusal, DECLARATION, for a list without its place or its word */
+    /** @throws a bug refusal, DECLARATION, for a list without its place or its label */
     async list(dir, suffix, options) {
         return listed(this, dir, suffix, named(`the list ${shown(dir)}`, this, options));
     }

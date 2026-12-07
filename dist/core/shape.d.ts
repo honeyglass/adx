@@ -95,7 +95,7 @@ export declare function unknownKindsIn(schema: z.core.$ZodType, below?: Part[], 
     kind: string;
 }[];
 /**
- * For a start check of a schema adx made, such as a path field without its word: every layer,
+ * For a start check of a schema adx made, such as a path field without its label: every layer,
  * both sides of a pipe and each part, at its place. A schema that names itself is walked once.
  *
  * @returns each schema the schema holds, itself first, with the keys and indexes it stands at

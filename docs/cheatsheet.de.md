@@ -196,7 +196,7 @@ global: { project: 'optional' },
 
 - `z.enum([...])` im Schema: eine feste Liste. Mehr ist nicht nötig.
 - eine Funktion: eine berechnete Liste, `() => [{ value, description }]`.
-- `existing(fn)`: ein neuer Name. `fn` antwortet mit den vergebenen Namen. `existing` lehnt nichts ab.
+- `existing(taken)`: ein neuer Name. `taken` antwortet mit den vergebenen Namen. `existing` lehnt nichts ab.
 - `keyOf(list)`: Das Feld nimmt einen Schlüssel dieser Liste. Eine Liste, die das Tool nicht listet, ist beim Start ein `DECLARATION`-Fehler.
 - `detailOf(list)`: wie `keyOf`, und dieser Befehl zeigt einen Eintrag ganz.
 - `requires('project')`: Rückgabe einer Quelle, die erst ein anderes Feld braucht.
@@ -209,7 +209,7 @@ values: { name: existing(friendNames), lang: languageValues },
 ```
 
 ```ts
-values: { code: detailOf(languages) },
+values: { lang: detailOf(languages) },
 ```
 
 Jedes `id()`-Feld braucht eine Quelle. Sonst startet das Tool nicht.
@@ -226,7 +226,7 @@ Jedes `id()`-Feld braucht eine Quelle. Sonst startet das Tool nicht.
 - `schemas: { person: Person }` im Tool: `schema` listet das Schema, `schema person` gibt es aus, und ein `INVALID_INPUT`-Problem darin nennt diesen Aufruf.
 - `check(schema, value, path)`: prüft einen Teil im Handler, etwa einen, dessen Schema gespeicherte Daten bestimmen. Es antwortet `{ data, issues }`. Die Probleme haben den Code `INVALID_INPUT` und stehen am Pfad, einer Liste wie bei `.at`. Bei einem Schema aus `schemas` ist ihr Befehl `schema <name>`. Ein viertes Argument `{ as: Item }` nennt ein Schema aus `schemas`, dessen Befehl die Probleme statt des geprüften zeigen.
 - `refuse(...)` aus `ctx`: lehnt ab. Der Handler gibt das Ergebnis zurück.
-- `failed(state, error)`: wird in `apply` geworfen, mit einem Satz zum Zustand.
+- `failed(state, cause)`: wird in `apply` geworfen, mit einem Satz zum Zustand.
 
 ```ts
 const noFormal = code(
@@ -259,7 +259,7 @@ if (said.issues !== null) return refuse(...said.issues);
 ```
 
 ```ts
-check(CARD[friend.kind], card, ['card'], { as: Card });
+check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
 ```
 
 Schichten: Argumente, Schema, jeder Wert gegen seine Liste, `check`, Handler.
@@ -274,8 +274,8 @@ Schichten: Argumente, Schema, jeder Wert gegen seine Liste, `check`, Handler.
 - Ein Wert mit einem Zeichen, das sich nicht zeigt, etwa einem Zeilenumbruch oder U+202E, steht in einem Befehl als seine Bytes in `$'...'`, auch der Datenordner. Ein Buchstabe, ein kombinierendes Zeichen, eine Zahl, ein Satzzeichen, ein Symbol und das einfache Leerzeichen zeigen sich als sie selbst, sodass `'Jürgen.png'` (u und U+0308, wie macOS es schreibt) sein zerlegtes ü behält.
 - `schema.step('person')`: ein Schritt zu adx' eigenem Befehl `schema`, für ein angemeldetes Schema oder einen Befehl. Ein Name, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler: beim Start in einem `hint`, sonst wenn ein Aufruf den Schritt schreibt.
 - Folgt nichts, gibt `next` keinen Schritt zurück.
-- `after(command, fn)` in `next` des Tools: Schritte nach einem Befehl, die zu einem Befehl eines anderen Ordners führen. `fn` bekommt, was `next` bekommt. Eine Liste von Befehlen statt eines Befehls gibt jedem dieselben Schritte, und `fn` muss zu jedem von ihnen passen.
-- `hint(code, fn)` in `hints` des Tools: der Befehl für jedes Problem eines Codes, wenn er in einem anderen Ordner liegt. `fn` bekommt nichts und antwortet mit einem Schritt zu einem Befehl. Ein `.command(step)` am Problem gewinnt.
+- `after(command, next)` in `next` des Tools: Schritte nach einem Befehl, die zu einem Befehl eines anderen Ordners führen. `next` bekommt, was das `next` eines Befehls bekommt. Eine Liste von Befehlen statt eines Befehls gibt jedem dieselben Schritte, und `next` muss zu jedem von ihnen passen.
+- `hint(code, step)` in `hints` des Tools: der Befehl für jedes Problem eines Codes, wenn er in einem anderen Ordner liegt. `step` bekommt nichts und antwortet mit einem Schritt zu einem Befehl. Ein `.command(step)` am Problem gewinnt.
 - `.carry('kind')` an einem Schritt: adx nimmt dieses Feld aus dem abgelehnten Aufruf nur, wenn der Zielbefehl den Wert in einem echten Aufruf annehmen würde: Er erfüllt das Schema, er steht in der Liste der Quelle des Feldes, und bei `existing` ist der Name nicht vergeben. adx prüft die mitgetragenen Werte zusammen, als einen Aufruf, in der Reihenfolge der Felder; ein Wert, der auf ein anderes Feld wartet, wird geprüft, sobald dieses Feld genommen ist. Ein Wert, der einen anderen aus dessen Liste schiebt, bleibt weg, und ebenso einer, mit dem die Quelle des gelisteten Feldes einen Aufruf ablehnt, den sie ohne den Wert annimmt. Kann adx das nicht prüfen, bleibt das Feld weg: bei einer Quelle, die `requires` antwortet, oder einer, die einen Remote aufruft. adx sperrt jeden Remote, während es eine Ablehnung beantwortet, also sendet eine Ablehnung nie eine Anfrage.
 - `.lists('name')` an einem Schritt: Der Schritt nennt die Option ohne Wert, also listet der Aufruf ihre Werte. Nur für ein Feld mit einer Quelle in `values` des Zielbefehls, also nicht für ein globales Feld und nicht für ein Feld, dem der Schritt einen Wert gab. Das Feld steht nicht in `requires`, und `.needs` und `.lists` für ein Feld kompilieren nicht.
 
@@ -330,7 +330,7 @@ Faustregel: `add`, `create`, `save` nutzen `files.write`. `edit`, `update`, `app
 ```ts
 const edit = effect({
   description: "changes a friend's language",
-  input: FriendIn,
+  input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
   replace: false,

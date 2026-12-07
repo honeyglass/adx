@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { detailOf, id } from '@honeyglass/adx';
 import { read } from '../core/app.ts';
 import { api } from '../core/server.ts';
-import * as issue from './issues.ts';
+import * as codes from './issues.ts';
 import { releases } from './list.ts';
 import { Release } from './release.schema.ts';
 
@@ -15,6 +15,6 @@ export const show = read({
   run: async ({ app, release }, { refuse }) => {
     const path = ['apps', app, 'releases', release];
     const found = await api.get(path, Release, { on: { 404: undefined } });
-    return found ?? refuse(issue.noRelease.at('release', `${app} has no release ${release}`));
+    return found ?? refuse(codes.noRelease.at('release', `${app} has no release ${release}`));
   },
 });

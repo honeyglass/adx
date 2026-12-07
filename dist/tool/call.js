@@ -7,13 +7,13 @@
  * lostAnswer: what the program writes for an error that no call awaited, for main().
  *
  * The one $try of adx around a whole call stands here, since main() and run() share it. Below it,
- * nothing catches a bug, so a programming error reaches it and is answered as UNKNOWN_ERROR.
+ * nothing catches a bug, so a programming error reaches it and is answered as INTERNAL_ERROR.
  *
  * @example const ran = await call(shell, { tokens: tokensOf(['greet']), tty: false, stdin });
  */
 import { $try } from '@honeyglass/utils/ts';
 import { formOf, listed, refused, route } from "../command/index.js";
-import { answerOfError, answerOfRefused, exitCodeOf, listing, movable, refusedWith, stepOf, UNKNOWN_STATE, unknownError, } from "../core/index.js";
+import { answerOfError, answerOfRefused, exitCodeOf, internalError, listing, movable, refusedWith, stepOf, UNKNOWN_STATE, } from "../core/index.js";
 import { Located, rootOptions, within } from "../files/index.js";
 import { Runs } from "../program/index.js";
 import { Line } from "../remote/index.js";
@@ -46,10 +46,10 @@ export async function call(shell, around) {
  * @param shell - what the call reads of the tool
  * @param around - the tokens of the arguments, and whether stdout is a terminal
  * @param error - what the process caught
- * @returns UNKNOWN_ERROR with action bug, in the form the call answers in, and the error for stderr
+ * @returns INTERNAL_ERROR with action bug, in the form the call answers in, and the error for stderr
  */
 export function lostAnswer(shell, around, error) {
-    const issue = unknownError.issue('the tool broke on an error that no call awaited');
+    const issue = internalError.issue('the tool broke on an error that no call awaited');
     const { answer, err } = answerOfRefused(refusedWith([issue], UNKNOWN_STATE, error));
     return { ...written({ answer }, ttyOf(formOf(around.tokens, shell.name), around)), stderr: err };
 }

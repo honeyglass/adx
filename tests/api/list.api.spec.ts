@@ -160,7 +160,7 @@ test('--page asks for the page a previous answer named, and the last page names 
   );
 });
 
-test('the following page and the one-item command carry the fields of the call', async () => {
+test('the following page and the detail command carry the fields of the call', async () => {
   const { next } = await answerOf('languages', '--script', 'latin', '--fields', 'code,formal');
   assert.deepEqual(
     next?.map(step => step.command),
@@ -378,7 +378,7 @@ test('schema of a list shows its item, key, outline, page size and options', asy
   assert.deepEqual([sized.outline, sized.pageSize], [['id'], 50]);
 });
 
-test('a global field rides along in the following page and the one-item command', async () => {
+test('a global field rides along in the following page and the detail command', async () => {
   const project = global({ input: z.object({ project: z.string() }), example: { project: 'web' } });
   const all = project.list({
     description: 'lists the tickets',

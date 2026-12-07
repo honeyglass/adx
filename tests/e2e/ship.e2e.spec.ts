@@ -13,8 +13,8 @@ import type { Routes } from '../utils/server.ts';
 
 const SHIP = join(PROTO, 'ship', 'bin', 'ship.ts');
 
-const app = '/apps/shop-web';
-const staging = `${app}/envs/staging`;
+const appPath = '/apps/shop-web';
+const staging = `${appPath}/envs/staging`;
 const release = { id: 'r214', state: 'built', commit: '4f2a91c', author: 'ada', notes: '' };
 const env = {
   name: 'staging',
@@ -28,9 +28,9 @@ const env = {
 const ROUTES: Routes = {
   'GET /user': { login: 'ada', active: true },
   'GET /apps': [{ key: 'shop-web', name: 'Shop', team: 'checkout' }],
-  [`GET ${app}/releases`]: { items: [release], total: 1 },
-  [`GET ${app}/releases/r214`]: release,
-  [`GET ${app}/envs`]: [env],
+  [`GET ${appPath}/releases`]: { items: [release], total: 1 },
+  [`GET ${appPath}/releases/r214`]: release,
+  [`GET ${appPath}/envs`]: [env],
   [`GET ${staging}`]: env,
 };
 

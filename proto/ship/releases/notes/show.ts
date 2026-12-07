@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { id, multiline } from '@honeyglass/adx';
 import { read } from '../../core/app.ts';
-import { FILE_LIMITS } from '../../core/files.limits.ts';
+import { LIMITS } from '../../core/files.limits.ts';
 import { draftFile, drafts } from './drafts.ts';
 
 export const show = read({
@@ -15,6 +15,6 @@ export const show = read({
   }),
   run: async ({ app, name }) => ({
     name,
-    text: await draftFile(app, name, 'name').text(FILE_LIMITS.noteBytes),
+    text: await draftFile(app, name, 'name').text(LIMITS.noteBytes),
   }),
 });

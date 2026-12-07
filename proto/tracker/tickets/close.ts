@@ -12,7 +12,7 @@ const stillOpen = code('STILL_OPEN', 'retry', 'Look at the ticket, then close it
 
 export const close = effect({
   description: 'closes one ticket',
-  input: z.object({ id: id().describe('the ticket key') }),
+  input: z.object({ id: id().describe('the ticket id') }),
   example: { id: 'CW-112' },
   values: { id: keyOf(tickets) },
   replace: false,

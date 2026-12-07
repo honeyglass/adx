@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { effect } from '../../core/app.ts';
 import { api } from '../../core/server.ts';
 import { envValues } from '../../core/sources.ts';
-import * as issue from '../issues.ts';
+import * as codes from '../issues.ts';
 import { Domain } from './domain.schema.ts';
 import { domains } from './list.ts';
 
@@ -15,11 +15,11 @@ export const add = effect({
   example: { env: 'staging', host: 'beta.shop.example.com' },
   values: { env: envValues },
   replace: false,
-  check: ({ host }) => (/^[a-z0-9.-]+$/.test(host) ? [] : [issue.badHost.at('host')]),
+  check: ({ host }) => (/^[a-z0-9.-]+$/.test(host) ? [] : [codes.badHost.at('host')]),
   plan: async ({ app, env, host }, { refuse }) => {
     const served = await api.get(['apps', app, 'envs', env, 'domains'], z.array(Domain));
     return served.some(d => d.host === host)
-      ? refuse(issue.hostTaken.at('host', `${env} already serves ${host}`))
+      ? refuse(codes.hostTaken.at('host', `${env} already serves ${host}`))
       : { env, host };
   },
   apply: async ({ app, env, host }, { act }) => {

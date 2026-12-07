@@ -184,7 +184,7 @@ test("schema lists the tool's own codes after adx's, and one made the same way t
     [names.filter(name => name === 'TICKET_NOT_FOUND').length, names.at(-1)],
     [1, 'TICKET_NOT_FOUND'],
   );
-  assert.equal(names.indexOf('TICKET_NOT_FOUND') > names.indexOf('UNKNOWN_ERROR'), true);
+  assert.equal(names.indexOf('TICKET_NOT_FOUND') > names.indexOf('INTERNAL_ERROR'), true);
 });
 
 // One registry per process, so the program runs alone: its codes would break every tool here.

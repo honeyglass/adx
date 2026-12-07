@@ -8,7 +8,7 @@ const noTicket = code('TICKET_NOT_FOUND', 'fix', 'Use a key the list command ans
 
 export const show = read({
   description: 'shows one ticket in full',
-  input: z.object({ id: id().describe('the ticket key') }),
+  input: z.object({ id: id().describe('the ticket id') }),
   example: { id: 'CW-112' },
   values: { id: detailOf(tickets) },
   output: Ticket,

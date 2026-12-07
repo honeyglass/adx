@@ -8,7 +8,7 @@
  * A relative path of a test, a seed or a working directory, is read from the directory the test
  * runs in.
  *
- * @example const made = scratch(undefined); seeded('test/seed', join(made.home, '.hello'));
+ * @example const made = scratch(undefined); seeded('tests/seed', join(made.home, '.hello'));
  */
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

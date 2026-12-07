@@ -5,7 +5,7 @@ import { Env } from '../../core/env.schema.ts';
 import * as shared from '../../core/issues.ts';
 import { api } from '../../core/server.ts';
 import { envValues } from '../../core/sources.ts';
-import * as issue from '../issues.ts';
+import * as codes from '../issues.ts';
 import { vars } from './list.ts';
 import { show } from './show.ts';
 import { Var } from './var.schema.ts';
@@ -26,7 +26,7 @@ export const set = effect({
     const path = ['apps', app, 'envs', env, 'vars', key];
     const old = await api.get(path, Var, { on: { 404: undefined } });
     return old === undefined
-      ? refuse(issue.noVar.at('key', `${env} has no variable ${key}`))
+      ? refuse(codes.noVar.at('key', `${env} has no variable ${key}`))
       : { env, key, secret: old.secret, changedBefore: old.updated };
   },
   apply: async ({ app, env, key, value }, { act }) => {

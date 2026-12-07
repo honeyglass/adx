@@ -7,7 +7,7 @@ const UNRAISED = {
 const partsByIssue = new WeakMap();
 export class Issue {
     code;
-    constructor(code = 'UNKNOWN_ERROR', path, parts = UNRAISED) {
+    constructor(code = 'INTERNAL_ERROR', path, parts = UNRAISED) {
         this.code = code;
         if (path !== undefined)
             this.path = path;

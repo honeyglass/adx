@@ -1,7 +1,7 @@
 /**
  * The issue adx gives an error that nobody mapped, as the guide's "Errors you did not map" says.
  *
- * issueOf: the issue of the first error along the chain that adx knows, else UNKNOWN_ERROR.
+ * issueOf: the issue of the first error along the chain that adx knows, else INTERNAL_ERROR.
  * PathError, pathErrorOf: a system error on a path, and the first one along the chain.
  *
  * Each error is known by its properties, not by its class: an HTTP answer by its status and
@@ -12,11 +12,11 @@
 import { firstIn, isHttpAnswer } from './cause.ts';
 import {
   accessRefused,
+  internalError,
   networkFailed,
-  serverRefused,
   serverBusy,
+  serverRefused,
   systemRefused,
-  unknownError,
 } from './codes.ts';
 import type { Issue } from './issue.ts';
 
@@ -50,12 +50,12 @@ const NETWORK_CODES = new Set([
  * @param error - any thrown value that is no refusal
  * @param about - what failed, such as the request `GET /apps`, which the message names first
  * @param after - what the message ends with, after its fixed parts, such as the seconds
- * @returns the issue of the first known error of its chain, or UNKNOWN_ERROR with action bug
+ * @returns the issue of the first known error of its chain, or INTERNAL_ERROR with action bug
  */
 export function issueOf(error: unknown, about?: string, after = ''): Issue<never> {
   const said = (text: string) => `${about === undefined ? '' : `${about}: `}${text}${after}`;
   const known = firstIn(error, link => knownIssue(link, said));
-  return known ?? unknownError.issue(said('the tool broke on an error it did not expect'));
+  return known ?? internalError.issue(said('the tool broke on an error it did not expect'));
 }
 
 function knownIssue(link: object, said: (text: string) => string) {

@@ -5,7 +5,7 @@ import { Env } from '../core/env.schema.ts';
 import * as shared from '../core/issues.ts';
 import { api } from '../core/server.ts';
 import { envValues } from '../core/sources.ts';
-import * as issue from './issues.ts';
+import * as codes from './issues.ts';
 import { releases } from './list.ts';
 import { Release } from './release.schema.ts';
 import { rollback } from './rollback.ts';
@@ -27,11 +27,11 @@ export const promote = effect({
     // both checks cost a request, so one answer names both
     const issues = [];
     if (target.frozen) issues.push(shared.frozen.at('env', `${env} is frozen`));
-    if (found === undefined) issues.push(issue.noRelease.at('release'));
-    if (found?.state === 'retired') issues.push(issue.retired.at('release'));
+    if (found === undefined) issues.push(codes.noRelease.at('release'));
+    if (found?.state === 'retired') issues.push(codes.retired.at('release'));
     const [first, ...more] = issues;
     if (first !== undefined) return refuse(first, ...more);
-    return { app, release, env, replaces: target.release ?? null };
+    return { app, release, env, previous: target.release ?? null };
   },
   apply: async ({ app, release, env }, { act }) => {
     const request = api.put(['apps', app, 'envs', env, 'release'], { release });

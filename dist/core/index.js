@@ -2,7 +2,7 @@ export { entered, Held, isHeld, isRefusing, refusing, valueOf } from "./call.js"
 export { listing, unlisted } from "./listed.js";
 export { exitCodeOf, refusalAnswer } from "./answer.js";
 export { code, codesMade, factsOf } from "./code.js";
-export { ADX_CODES, alreadyExists, declaration, envMissing, fileNotFound, inputTooLarge, invalidInput, invalidJson, missingInput, missingValue, networkFailed, newerVersion, notAFile, notADirectory, notInList, notInListAt, optionBeforeCommand, pathOutside, pathRefused, serverRefused, repeatedOption, rootNotFound, storedInvalid, systemRefused, unexpectedArgument, unexpectedValue, unknownCommand, unknownError, unknownOption, urlNotAllowed, } from "./codes.js";
+export { ADX_CODES, alreadyExists, declaration, envMissing, fileNotFound, inputTooLarge, internalError, invalidInput, invalidJson, missingInput, missingValue, networkFailed, newerVersion, notADirectory, notAFile, notInList, notInListAt, optionBeforeCommand, pathOutside, pathRefused, repeatedOption, rootNotFound, serverRefused, storedInvalid, systemRefused, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, urlNotAllowed, } from "./codes.js";
 export { isDecimal } from "./decimal.js";
 export { escaped, oneLine } from "./escape.js";
 export { codePointsIn } from "./length.js";

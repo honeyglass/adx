@@ -40,7 +40,7 @@ const noFormal = code(
   'Greet casually, or pick a language with a formal greeting',
 );
 const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
-const unknownLanguage = code('UNKNOWN_LANGUAGE', 'fix', 'Use a code the list answers');
+const noLanguage = code('LANGUAGE_NOT_FOUND', 'fix', 'Use a code the list answers');
 
 const greet = read({
   description: 'greets one person',
@@ -66,7 +66,7 @@ const greet = read({
       return refuse(
         noFormal
           .at('style', `${l.name} has no formal greeting`)
-          .command(language.step({ code: l.code })),
+          .command(language.step({ lang: l.code })),
       );
     const word = style === 'formal' ? l.formal : l.hello;
     return { greeting: `${word}, ${name}!` };
@@ -92,10 +92,10 @@ const languages = list({
 
 const language = read({
   description: 'shows one language in full',
-  input: z.object({ code: id().describe('the language code') }),
-  example: { code: 'de' },
-  values: { code: detailOf(languages) },
-  run: ({ code }, { refuse }) => byCode(code) ?? refuse(unknownLanguage.at('code')),
+  input: z.object({ lang: id().describe('the language code') }),
+  example: { lang: 'de' },
+  values: { lang: detailOf(languages) },
+  run: ({ lang }, { refuse }) => byCode(lang) ?? refuse(noLanguage.at('lang')),
 });
 
 const add = effect({

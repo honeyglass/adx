@@ -265,12 +265,12 @@ class Directory<N extends string = string> implements Root {
     this.name = name;
   }
 
-  /** @throws a bug refusal, DECLARATION, for a file without its place or its word */
+  /** @throws a bug refusal, DECLARATION, for a file without its place or its label */
   file(path: string, options: { at: string | Root; label: string }): File {
     return handle(this, path, 'plain', named(`the file ${shown(path)}`, this, options));
   }
 
-  /** @throws a bug refusal, DECLARATION, for a list without its place or its word */
+  /** @throws a bug refusal, DECLARATION, for a list without its place or its label */
   async list(
     dir: string,
     suffix: string,

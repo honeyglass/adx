@@ -250,7 +250,7 @@ export function unknownKindsIn(schema, below = [], seen = new Set()) {
     return partsOf(schema).flatMap(([part, child]) => unknownKindsIn(child, part === undefined ? below : [...below, part], seen));
 }
 /**
- * For a start check of a schema adx made, such as a path field without its word: every layer,
+ * For a start check of a schema adx made, such as a path field without its label: every layer,
  * both sides of a pipe and each part, at its place. A schema that names itself is walked once.
  *
  * @returns each schema the schema holds, itself first, with the keys and indexes it stands at

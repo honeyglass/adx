@@ -63,7 +63,7 @@ import { systemIssue } from './system.ts';
 export type Kind = 'plain' | 'walked' | 'in' | 'out' | 'dir';
 
 /**
- * Where the refusals of a file or a directory stand, a place of the input or a root, and the word
+ * Where the refusals of a file or a directory stand, a place of the input or a root, and the label
  * for it in a message. A path field leaves `at` out: the call sets it to the place of the value
  * in the input. `typed` is the path as the caller typed it, where adx walks another form of it,
  * such as a `..` joined to a directory, so every message names it as typed.
@@ -263,7 +263,7 @@ export const tree = (root: Root, path: string, named: Named) => new Tree(root, p
  * @param root - the root of the directory
  * @param directory - the directory, relative to the root
  * @param suffix - the end of every name listed, such as `.json`
- * @param named - where the refusals of each entry stand, and the word for an entry
+ * @param named - where the refusals of each entry stand, and the label for an entry
  * @returns each entry directly in the directory whose name ends in the suffix, whatever it is, by
  * name, with its stem; none when the directory is not there
  * @throws a bug refusal, DECLARATION, for a place of the list the allow-list refuses, before the
@@ -378,8 +378,8 @@ async function* walked(
 }
 
 /**
- * The place and the word of a file, a directory or a list. The place is set once: by the author for
- * root.file() and root.list(), or by the call for a value of the input.
+ * The place and the label of a file, a directory or a list. The place is set once: by the author
+ * for root.file() and root.list(), or by the call for a value of the input.
  */
 class Placed {
   readonly #root: Root;

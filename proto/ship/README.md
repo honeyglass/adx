@@ -10,7 +10,7 @@ adx in `../../dist/`, and nothing runs.
 In adx a command is a value made by `read({...})`, `list({...})` or `effect({...})`. The
 tool is one `tool({...})` literal whose `commands` table nests the command words. Each feature
 directory brings its own table, and `cli/ship.ts` hangs them in. A step from a command of one feature
-to a command of another stands in `cli/next.ts`, made with `after(command, steps)`. A command
+to a command of another stands in `cli/next.ts`, made with `after(command, next)`. A command
 that helps with a refusal and lies in another feature stands in `cli/hints.ts`, made with
 `hint(code, step)`.
 
@@ -31,7 +31,7 @@ ship/
 │   ├── sources.ts            appValues and envValues: values that come from the server
 │   ├── env.schema.ts         Env, one environment, read by env/ and releases/
 │   ├── issues.ts             frozen (ENV_FROZEN), raised by env/ and releases/
-│   └── files.limits.ts       FILE_LIMITS.noteBytes, the largest notes draft ship reads
+│   └── files.limits.ts       LIMITS.noteBytes, the largest notes draft ship reads
 ├── account/
 │   └── whoami.ts             whoami
 ├── apps/
@@ -193,9 +193,9 @@ a group of commands. `next` is the list from `cli/next.ts` and `hints` the list 
 - Shared sources. `core/sources.ts` holds `appValues` and `envValues`, which ask the server for
   the possible values of `--app` and `env`. `appValues` offers each app by its key, with its name
   as the description. `envValues` answers `requires('app')` while the app is unknown.
-- Shared issue codes. `core/issues.ts` holds `frozen`, `ENV_FROZEN` with action `ask`, raised by
+- Shared codes. `core/issues.ts` holds `frozen`, `ENV_FROZEN` with action `ask`, raised by
   `env var set` and `release promote`.
-- Limits. `core/files.limits.ts` holds `FILE_LIMITS.noteBytes`, 256 KiB, read by
+- Limits. `core/files.limits.ts` holds `LIMITS.noteBytes`, 256 KiB, read by
   `release create` and `release notes show`.
 
 ### A feature directory
@@ -215,14 +215,14 @@ lie and which exist.
 
 ### Where schemas live
 
-- Inline, when one command reads the shape: `App` in `apps/list.ts`, `Page` in `releases/list.ts`,
-  the user in `account/whoami.ts`, the output of `release notes show`.
+- Inline, when one command reads the shape: `App` in `apps/list.ts`, `ReleaseListing` in
+  `releases/list.ts`, the user in `account/whoami.ts`, the output of `release notes show`.
 - In the feature as `*.schema.ts`, when several of its commands read it: `Release`, `Var`,
   `Domain`.
 - In `core/`, when several features read it: `Env`, read by `env list`, `env var set`,
   `release promote` and `rollback`.
 
-Issue codes follow the same rule: `whoami` keeps its one code `USER_INACTIVE` in its own file,
+Codes follow the same rule: `whoami` keeps its one code `USER_INACTIVE` in its own file,
 `env/` and `releases/` have an `issues.ts`, and `ENV_FROZEN` sits in `core/issues.ts`.
 
 ## One command: `env var set`
@@ -251,7 +251,7 @@ export const set = effect({
     const path = ["apps", app, "envs", env, "vars", key];
     const old = await api.get(path, Var, { on: { 404: undefined } });
     return old === undefined
-      ? refuse(issue.noVar.at("key", `${env} has no variable ${key}`))
+      ? refuse(codes.noVar.at("key", `${env} has no variable ${key}`))
       : { env, key, secret: old.secret, changedBefore: old.updated };
   },
   apply: async ({ app, env, key, value }, { act }) => {

@@ -39,7 +39,7 @@ const NoteIn = z.object({
   title: z.string().describe("the note's title"),
   text: multiline().describe('the note itself, Markdown'),
 });
-const sample = {
+const example = {
   file: 'ideas/q3.md',
   title: 'Q3 roadmap',
   text: '- ship saved carts',
@@ -49,7 +49,7 @@ const sample = {
 const add = effect({
   description: 'stores one note',
   input: NoteIn,
-  example: sample,
+  example,
   plan: (note, { files }) => files.write(note.file, render(note)),
 });
 
@@ -69,7 +69,7 @@ const append = effect({
 const addIndexed = effect({
   description: 'stores one note and updates the index',
   input: NoteIn,
-  example: sample,
+  example,
   plan: async (note, { files }) => {
     const index = home.file('index.md', { at: home, label: 'index' });
     return {

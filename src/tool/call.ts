@@ -7,7 +7,7 @@
  * lostAnswer: what the program writes for an error that no call awaited, for main().
  *
  * The one $try of adx around a whole call stands here, since main() and run() share it. Below it,
- * nothing catches a bug, so a programming error reaches it and is answered as UNKNOWN_ERROR.
+ * nothing catches a bug, so a programming error reaches it and is answered as INTERNAL_ERROR.
  *
  * @example const ran = await call(shell, { tokens: tokensOf(['greet']), tty: false, stdin });
  */
@@ -18,12 +18,12 @@ import {
   answerOfError,
   answerOfRefused,
   exitCodeOf,
+  internalError,
   listing,
   movable,
   refusedWith,
   stepOf,
   UNKNOWN_STATE,
-  unknownError,
 } from '../core/index.ts';
 import type { Around, Issue, Ran, Surroundings, Token } from '../core/index.ts';
 import { Located, rootOptions, within } from '../files/index.ts';
@@ -61,10 +61,10 @@ export async function call(shell: Shell, around: Around): Promise<Ran> {
  * @param shell - what the call reads of the tool
  * @param around - the tokens of the arguments, and whether stdout is a terminal
  * @param error - what the process caught
- * @returns UNKNOWN_ERROR with action bug, in the form the call answers in, and the error for stderr
+ * @returns INTERNAL_ERROR with action bug, in the form the call answers in, and the error for stderr
  */
 export function lostAnswer(shell: Shell, around: Around, error: unknown): Ran {
-  const issue = unknownError.issue('the tool broke on an error that no call awaited');
+  const issue = internalError.issue('the tool broke on an error that no call awaited');
   const { answer, err } = answerOfRefused(refusedWith([issue], UNKNOWN_STATE, error));
   return { ...written({ answer }, ttyOf(formOf(around.tokens, shell.name), around)), stderr: err };
 }

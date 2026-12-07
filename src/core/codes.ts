@@ -19,7 +19,7 @@
  * envMissing: an environment variable the tool reads, such as its token, that is not set.
  * declaration: a declaration of the tool that is wrong in a way the compiler cannot see.
  * systemRefused, networkFailed, serverBusy, accessRefused, serverRefused: an error nobody mapped.
- * unknownError: any other error, a bug.
+ * internalError: any other error, a bug.
  * ADX_CODES: every code above, in the order `schema` lists them.
  *
  * @example return refusedWith([unknownCommand.issue(`hello has no command ${word}`)], NOTHING_CHANGED);
@@ -174,8 +174,8 @@ export const serverRefused = code(
   'Ask the person: the server refused the request',
 );
 
-export const unknownError = code(
-  'UNKNOWN_ERROR',
+export const internalError = code(
+  'INTERNAL_ERROR',
   'bug',
   'Stop and tell the person: the tool has a bug, and stderr names the error',
 );
@@ -211,5 +211,5 @@ export const ADX_CODES = [
   networkFailed,
   serverBusy,
   declaration,
-  unknownError,
+  internalError,
 ];

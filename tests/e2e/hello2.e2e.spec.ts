@@ -20,7 +20,7 @@ test('lists the languages in an outline, and names the command for one', async t
   const listed = answerIn((await hello(home, 'languages')).stdout, Items);
   assert.deepEqual(listed.result?.items[0], { code: 'ar', name: 'Arabic' });
   assert.deepEqual(listed.next, [
-    { description: 'shows one language in full', command: 'hello language', requires: ['code'] },
+    { description: 'shows one language in full', command: 'hello language', requires: ['lang'] },
   ]);
   const named = answerIn((await hello(home, 'languages', '--fields', 'code,formal')).stdout, Items);
   assert.deepEqual(named.result?.items[0], { code: 'ar', formal: 'As-salamu alaykum' });
@@ -53,7 +53,7 @@ test('a refusal names the language that has no formal greeting', async t => {
   const argv = ['greet', '--name', 'Ada', '--lang', 'eo', '--style', 'formal'];
   const { exitCode, stdout } = await hello(home, ...argv);
   assert.equal(exitCode, 1);
-  assert.equal(answerIn(stdout, z.unknown()).issues?.[0]?.command, 'hello language --code eo');
+  assert.equal(answerIn(stdout, z.unknown()).issues?.[0]?.command, 'hello language --lang eo');
 });
 
 test('a data directory moved by its variable rides along in the next step', async t => {

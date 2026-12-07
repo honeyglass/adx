@@ -8,7 +8,7 @@
  * markerIssue, locationIssue: the DECLARATION of a marker or a location that holds a NUL.
  * isReadOnly, readOnlyIssue: a root that only reads, and a `readOnly` that is no boolean.
  * dir, inFile, outFile, id, multiline: the field schemas adx gives; isUnnamed, a path field
- * made without its word; writtenRoot, the root an outFile writes into; rootsOf, the roots of
+ * made without its label; writtenRoot, the root an outFile writes into; rootsOf, the roots of
  * any path field; Roots, the root or roots a field takes.
  * Located, Moved, within, seedDirectories: the roots of one call, the call a handler reads in, and
  * the directories the test kit seeds.

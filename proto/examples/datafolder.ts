@@ -15,7 +15,7 @@ const friendNames = async () =>
 const friends = async () => (await friendNames()).map(name => ({ value: name }));
 
 // Four commands read this schema, so it has a name.
-const FriendIn = z.object({
+const Friend = z.object({
   name: id().describe("the friend's short name"),
   lang: z.string().describe("the friend's language code"),
 });
@@ -23,7 +23,7 @@ const FriendIn = z.object({
 // Creates something new: files.write, and --replace for a taken name.
 const add = effect({
   description: 'remembers a friend',
-  input: FriendIn,
+  input: Friend,
   example: { name: 'ada', lang: 'de' },
   values: { name: existing(friendNames) },
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
@@ -32,7 +32,7 @@ const add = effect({
 // Exists to change: files.update, and no --replace.
 const edit = effect({
   description: "changes a friend's language",
-  input: FriendIn,
+  input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
   replace: false,
@@ -46,19 +46,20 @@ const show = read({
   input: z.object({ name: id().describe("the friend's short name") }),
   example: { name: 'ada' },
   values: { name: friends },
-  run: ({ name }) => friendFile(name).json(LIMIT, FriendIn),
+  run: ({ name }) => friendFile(name).json(LIMIT, Friend),
 });
 
 // A plan that returns its own changes, in the tool's words.
 const change = effect({
   description: "changes a friend's language and says so",
-  input: FriendIn,
+  input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
   replace: false,
   plan: async ({ name, lang }, { files }) => {
-    const next = (old: string) => JSON.stringify({ ...JSON.parse(old), lang });
-    const written = await files.update(friendFile(name), LIMIT, next);
+    const written = await files.update(friendFile(name), LIMIT, old =>
+      JSON.stringify({ ...JSON.parse(old), lang }),
+    );
     const changes = { added: [], changed: ['language'], removed: [], more: 0 };
     return { ...written, changes };
   },
@@ -87,5 +88,5 @@ export const hello = tool({
   },
 });
 
-export { friendFile, FriendIn }; // for datafolder.types.ts
+export { Friend, friendFile }; // for datafolder.types.ts
 if (import.meta.main) await hello.main();

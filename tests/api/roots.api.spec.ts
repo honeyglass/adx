@@ -909,7 +909,7 @@ test('--version refuses the option of a root as changing nothing, and names --ve
   assert.deepEqual(await loneIssues(['--version', `--home=${data}`]), [1, [unchanged]]);
 });
 
-// Every file names its field and its word, and a root says what it holds and can carry an issue.
+// Every file names its field and its label, and a root says what it holds and can carry an issue.
 const HOMED = fileURLToPath(new URL('../fixtures/homed.program.ts', import.meta.url));
 
 const cvHome = root('home', envDir('CVS_HOME'), { description: 'holds the CVs' });
@@ -1132,7 +1132,7 @@ const cvIssue = async (argv: string[], home: string) => {
   return [issue?.code, issue?.path, issue?.message];
 };
 
-test('every refusal of a file of root.file() stands at its field, and its message names its word', async t => {
+test('every refusal of a file of root.file() stands at its field, and its message names its label', async t => {
   const data = await cvData(t);
   const cases: [string[], string, string][] = [
     [['show', '--cv', 'jane'], 'STORED_INVALID', 'The CV cvs/jane.json holds no JSON'],
@@ -1194,7 +1194,7 @@ test('every refusal of a file of root.file() stands at its field, and its messag
   ]);
 });
 
-test('a read of a path field inside the handler stands at the field, and a dir names its word', async t => {
+test('a read of a path field inside the handler stands at the field, and a dir names its label', async t => {
   const data = await cvData(t);
   assert.deepEqual(await cvIssue(['open', '--file', 'cvs/jane.json'], data), [
     'STORED_INVALID',
@@ -1261,7 +1261,7 @@ test('an issue at a root stands at its name, its message ending with the directo
 test('root.file() and root.list() without at or label are a DECLARATION error at the call', async t => {
   const lone = read({
     description: 'x',
-    // @ts-expect-error a file names its place and its word
+    // @ts-expect-error a file names its place and its label
     run: async () => ({ text: await cvHome.file('a.txt').text(10) }),
   });
   const listing = read({

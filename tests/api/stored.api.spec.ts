@@ -296,7 +296,7 @@ test('a kind left out of stored is refused at the call, through file.json, parse
   );
 });
 
-test('a step up that throws flies on as a bug of the tool, UNKNOWN_ERROR with exit 2', async t => {
+test('a step up that throws flies on as a bug of the tool, INTERNAL_ERROR with exit 2', async t => {
   const data = await holding(t, '{"name":"ada","lang":"de"}');
-  assert.deepEqual(await called(data, 'broken'), [2, 'bug', 'UNKNOWN_ERROR', false]);
+  assert.deepEqual(await called(data, 'broken'), [2, 'bug', 'INTERNAL_ERROR', false]);
 });

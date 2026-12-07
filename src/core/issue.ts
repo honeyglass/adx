@@ -62,7 +62,7 @@ export class Issue<P extends string = string> {
   /** Absent, not undefined, on an issue at no field, so the answer has no path. */
   declare readonly path?: Path<P>;
 
-  constructor(code = 'UNKNOWN_ERROR', path?: Path<P>, parts = UNRAISED) {
+  constructor(code = 'INTERNAL_ERROR', path?: Path<P>, parts = UNRAISED) {
     this.code = code;
     if (path !== undefined) this.path = path;
     partsByIssue.set(this, parts);

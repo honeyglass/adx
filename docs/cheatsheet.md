@@ -196,7 +196,7 @@ global: { project: 'optional' },
 
 - `z.enum([...])` in the schema: a fixed list. Nothing more is needed.
 - a function: a computed list, `() => [{ value, description }]`.
-- `existing(fn)`: a new name. `fn` answers the names that already exist. `existing` refuses nothing.
+- `existing(taken)`: a new name. `taken` answers the names that already exist. `existing` refuses nothing.
 - `keyOf(list)`: the field takes a key of that list. A list the tool does not list is a `DECLARATION` error at startup.
 - `detailOf(list)`: like `keyOf`, and this command shows one item in full.
 - `requires('project')`: what a source returns when it needs another field first.
@@ -209,7 +209,7 @@ values: { name: existing(friendNames), lang: languageValues },
 ```
 
 ```ts
-values: { code: detailOf(languages) },
+values: { lang: detailOf(languages) },
 ```
 
 Every `id()` field needs a source. Otherwise the tool does not start.
@@ -226,7 +226,7 @@ Every `id()` field needs a source. Otherwise the tool does not start.
 - `schemas: { person: Person }` in the tool: `schema` lists the schema, `schema person` prints it, and an `INVALID_INPUT` issue inside it names that call.
 - `check(schema, value, path)`: checks a part in the handler, such as one whose schema stored data picks. It answers `{ data, issues }`. The issues have the code `INVALID_INPUT` and stand at the path, a list as for `.at`. For a schema in `schemas`, their command is `schema <name>`. A fourth argument `{ as: Item }` names a schema of `schemas` whose command the issues show in place of the checked one.
 - `refuse(...)` from `ctx`: refuses. The handler returns the result.
-- `failed(state, error)`: thrown in `apply`, with a sentence on the state.
+- `failed(state, cause)`: thrown in `apply`, with a sentence on the state.
 
 ```ts
 const noFormal = code(
@@ -259,7 +259,7 @@ if (said.issues !== null) return refuse(...said.issues);
 ```
 
 ```ts
-check(CARD[friend.kind], card, ['card'], { as: Card });
+check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
 ```
 
 Layers: the arguments, the schema, each value against its list, `check`, the handler.
@@ -274,8 +274,8 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 - A value with a character that does not show, such as a line break or U+202E, stands in a command as its bytes in `$'...'`, the data directory too. A letter, a combining mark, a number, punctuation, a symbol and the plain space show as themselves, so `'Jürgen.png'` (u and U+0308, as macOS writes it) keeps its decomposed ü.
 - `schema.step('person')`: a step to adx's own command `schema`, for a registered schema or a command. A name `schema` does not know is a `DECLARATION` error: at startup in a `hint`, else when a call writes the step.
 - When nothing follows, `next` returns no step.
-- `after(command, fn)` in the `next` of the tool: steps after a command that lead to a command of another directory. `fn` gets what `next` gets. A list of commands in place of one gives each the same steps, and `fn` must fit every one of them.
-- `hint(code, fn)` in the `hints` of the tool: the command for every issue of a code, when it lies in another directory. `fn` gets nothing and answers one step to a command. A `.command(step)` at the issue wins.
+- `after(command, next)` in the `next` of the tool: steps after a command that lead to a command of another directory. `next` gets what the `next` of a command gets. A list of commands in place of one gives each the same steps, and `next` must fit every one of them.
+- `hint(code, step)` in the `hints` of the tool: the command for every issue of a code, when it lies in another directory. `step` gets nothing and answers one step to a command. A `.command(step)` at the issue wins.
 - `.carry('kind')` on a step: adx takes that field from the refused call only when the target command would accept the value in a real call: it passes the schema, it stands in the list of the field's source, and with `existing` the name does not exist yet. adx checks the carried values together, as one call, in the order of the fields; a value that waits for another field is checked once that field is taken. A value that moves another out of its list stays out, and so does one with which the source of the listed field refuses a call it takes without the value. When adx cannot check that, the field stays out: a source that answers `requires`, or one that calls a remote. adx blocks every remote while it answers a refusal, so a refusal never sends a request.
 - `.lists('name')` on a step: the step names the option without a value, so the call lists its values. Only for a field with a source in the `values` of the target command, so not for a global field, and not for a field the step gave a value. The field stays out of `requires`, and `.needs` and `.lists` of one field do not compile.
 
@@ -330,7 +330,7 @@ Rule of thumb: `add`, `create`, `save` use `files.write`. `edit`, `update`, `app
 ```ts
 const edit = effect({
   description: "changes a friend's language",
-  input: FriendIn,
+  input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
   replace: false,

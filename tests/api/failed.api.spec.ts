@@ -11,7 +11,7 @@ const answered = (status: number) =>
 const systemError = (fields: Record<string, string | number>) =>
   Object.assign(new Error('a system call failed'), fields);
 
-test('an error adx does not know fails as UNKNOWN_ERROR of kind bug, with the state', () => {
+test('an error adx does not know fails as INTERNAL_ERROR of kind bug, with the state', () => {
   const cause = new TypeError('undefined is not a function');
   const refused = failed(STATE, cause);
   assert.ok(refused instanceof Refused);
@@ -19,7 +19,7 @@ test('an error adx does not know fails as UNKNOWN_ERROR of kind bug, with the st
   assert.equal(refused.kind, 'bug');
   assert.deepEqual(
     refused.issues.map(i => i.code),
-    ['UNKNOWN_ERROR'],
+    ['INTERNAL_ERROR'],
   );
   assert.equal(refused.cause, cause);
   assert.equal(readRefusal(refused.message)?.state, STATE);
@@ -55,11 +55,11 @@ test('an error nobody mapped gets the code and kind of its row', () => {
     ['401', answered(401), 'ACCESS_REFUSED', 'ask'],
     ['403', answered(403), 'ACCESS_REFUSED', 'ask'],
     ['404', answered(404), 'SERVER_REFUSED', 'ask'],
-    ['a program that exits 127', systemError({ status: 127, pid: 7 }), 'UNKNOWN_ERROR', 'bug'],
+    ['a program that exits 127', systemError({ status: 127, pid: 7 }), 'INTERNAL_ERROR', 'bug'],
     [
       'a system error on no path',
       systemError({ code: 'EPERM', syscall: 'kill' }),
-      'UNKNOWN_ERROR',
+      'INTERNAL_ERROR',
       'bug',
     ],
   ];

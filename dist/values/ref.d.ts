@@ -1,5 +1,5 @@
 /**
- * A field that takes a key of a list command: keyOf, and detailOf for the one-item command.
+ * A field that takes a key of a list command: keyOf, and detailOf for the detail command.
  *
  * keyOf, detailOf, refOf: the two, and the list and role one of them names.
  *

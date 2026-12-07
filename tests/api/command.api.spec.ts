@@ -43,12 +43,12 @@ test('invoke answers a refusal and a bug, and never rejects', async () => {
   const refused = await busy.invoke({});
   assert.deepEqual(
     [refused.ok, refused.action, refused.issues?.[0]?.code],
-    [false, 'retry', 'UNKNOWN_ERROR'],
+    [false, 'retry', 'INTERNAL_ERROR'],
   );
   const broke = await crash.invoke({});
   assert.deepEqual(
     [broke.ok, broke.action, broke.issues?.[0]?.code],
-    [false, 'bug', 'UNKNOWN_ERROR'],
+    [false, 'bug', 'INTERNAL_ERROR'],
   );
 });
 

@@ -8,8 +8,8 @@
  * saidAnew: the cause of a refusal that says a system error anew, the original kept apart.
  *
  * A refusal of adx keeps its issues. A RefusalError keeps its kind, and its reason and next
- * become the message and hint of one UNKNOWN_ERROR issue. Any other error gets the issue that
- * unmapped.ts finds for it, which is UNKNOWN_ERROR with action bug for an error adx does not know.
+ * become the message and hint of one INTERNAL_ERROR issue. Any other error gets the issue that
+ * unmapped.ts finds for it, which is INTERNAL_ERROR with action bug for an error adx does not know.
  *
  * @example throw failed('The migration ran up to step 3.', error);
  */
@@ -99,7 +99,7 @@ function foreign(error: RefusalError, state: string | undefined) {
   const r = readRefusal(error.message);
   if (r === undefined) return refusedWith([issueOf(error)], state ?? UNKNOWN_STATE, error);
   const action = actionOf(r.kind);
-  const issue = new Issue('UNKNOWN_ERROR', undefined, { action, message: r.reason, hint: r.next });
+  const issue = new Issue('INTERNAL_ERROR', undefined, { action, message: r.reason, hint: r.next });
   const refusal = { ...r, kind: action, state: state ?? r.state ?? UNKNOWN_STATE, cause: error };
   return new Refused(refusal, [issue]);
 }

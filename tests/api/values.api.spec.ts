@@ -487,7 +487,7 @@ test('a source that refuses while a refusal carries its field leaves the value o
   );
   // an error that is no refusal is a bug of the source, and flies on
   const bug = await answerOf(strict, 'refused', '--a', 'x', '--b', 'raw');
-  assert.deepEqual([bug.exitCode, bug.issues?.[0]?.code], [2, 'UNKNOWN_ERROR']);
+  assert.deepEqual([bug.exitCode, bug.issues?.[0]?.code], [2, 'INTERNAL_ERROR']);
 });
 
 // A cookbook tool: the menu brunch belongs to the book baking, so the recipes of grill with brunch

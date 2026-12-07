@@ -1,11 +1,11 @@
 // What must not compile in datafolder.ts. The typecheck reads this file, and nothing runs it.
 import { effect } from '@honeyglass/adx';
-import { friendFile, FriendIn } from './datafolder.ts';
+import { Friend, friendFile } from './datafolder.ts';
 
 // ---- what must NOT compile ----
 effect({
   description: 'x',
-  input: FriendIn,
+  input: Friend,
   example: { name: 'ada', lang: 'de' },
   replace: 'always',
   // @ts-expect-error a write has no replaces option: the command says it, for all of its writes
@@ -13,7 +13,7 @@ effect({
 });
 effect({
   description: 'x',
-  input: FriendIn,
+  input: Friend,
   example: { name: 'ada', lang: 'de' },
   // @ts-expect-error replace takes false or 'always', and no other word
   replace: 'never',

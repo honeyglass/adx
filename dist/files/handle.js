@@ -176,7 +176,7 @@ export const tree = (root, path, named) => new Tree(root, path, named);
  * @param root - the root of the directory
  * @param directory - the directory, relative to the root
  * @param suffix - the end of every name listed, such as `.json`
- * @param named - where the refusals of each entry stand, and the word for an entry
+ * @param named - where the refusals of each entry stand, and the label for an entry
  * @returns each entry directly in the directory whose name ends in the suffix, whatever it is, by
  * name, with its stem; none when the directory is not there
  * @throws a bug refusal, DECLARATION, for a place of the list the allow-list refuses, before the
@@ -289,8 +289,8 @@ async function* walked(root, rel, real, suffix, directory) {
     }
 }
 /**
- * The place and the word of a file, a directory or a list. The place is set once: by the author for
- * root.file() and root.list(), or by the call for a value of the input.
+ * The place and the label of a file, a directory or a list. The place is set once: by the author
+ * for root.file() and root.list(), or by the call for a value of the input.
  */
 class Placed {
     #root;

@@ -6,8 +6,8 @@ import { api } from '../core/server.ts';
 import { draft } from '../releases/notes/draft.ts';
 import { promote } from '../releases/promote.ts';
 
-const app = '/apps/shop-web';
-const staging = `${app}/envs/staging`;
+const appPath = '/apps/shop-web';
+const staging = `${appPath}/envs/staging`;
 const release = { id: 'r214', state: 'built', commit: '4f2a91c', author: 'ada', notes: '' };
 const env = {
   name: 'staging',
@@ -28,11 +28,11 @@ const routes = {
   'GET /user': { login: 'ada', active: true },
   'GET /status': { live: 4, frozen: 1 },
   'GET /apps': [{ key: 'shop-web', name: 'Shop', team: 'checkout' }],
-  [`GET ${app}/status`]: { live: 2, frozen: 0 },
-  [`GET ${app}/releases`]: { items: [release], total: 1 },
-  [`GET ${app}/releases/r214`]: release,
-  [`POST ${app}/releases`]: { ...release, id: 'r215' },
-  [`GET ${app}/envs`]: [env],
+  [`GET ${appPath}/status`]: { live: 2, frozen: 0 },
+  [`GET ${appPath}/releases`]: { items: [release], total: 1 },
+  [`GET ${appPath}/releases/r214`]: release,
+  [`POST ${appPath}/releases`]: { ...release, id: 'r215' },
+  [`GET ${appPath}/envs`]: [env],
   [`GET ${staging}`]: env,
   [`PUT ${staging}/release`]: { ...env, release: 'r214', previous: 'r213' },
   [`GET ${staging}/vars`]: [variable],

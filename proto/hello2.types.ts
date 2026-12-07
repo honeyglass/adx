@@ -63,11 +63,11 @@ list({
 });
 read({
   description: 'x',
-  input: z.object({ code: id() }),
-  example: { code: 'de' },
+  input: z.object({ lang: id() }),
+  example: { lang: 'de' },
   // @ts-expect-error detailOf at a field the input does not have
-  values: { kode: detailOf(languages) },
-  run: ({ code }) => ({ code }),
+  values: { lnag: detailOf(languages) },
+  run: ({ lang }) => ({ lang }),
 });
 effect({
   description: 'x',
@@ -131,11 +131,11 @@ root('bad13', envDir('HELLO_HOME'), { description: 'x', option: false });
 // @ts-expect-error a root says what it holds
 root('bad14', envDir('HELLO_HOME'));
 const kept = root('kept', envDir('KEPT_HOME'), { description: 'holds the notes' });
-// @ts-expect-error a file names its field or its root, and its word
+// @ts-expect-error a file names its field or its root, and its label
 kept.file('a.txt');
-// @ts-expect-error a file names its word
+// @ts-expect-error a file names its label
 kept.file('a.txt', { at: 'name' });
-// @ts-expect-error a list names the place and the word of its entries
+// @ts-expect-error a list names the place and the label of its entries
 kept.list('notes', '.md');
 // @ts-expect-error a path field names its file
 inFile(kept);
