@@ -7,7 +7,7 @@
  * parsedBy: the input checked against the schema, or one INVALID_INPUT issue per problem, placed in
  * the schema, and one NOT_IN_LIST issue per value an enum field does not list.
  * knownOf: the fields a call gave, checked, for a source that gets the input as far as known.
- * choicesOf: the values of an enum field, which lists them as a source does.
+ * enumValuesOf: the values of an enum field, which lists them as a source does.
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
  * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
  *
@@ -140,7 +140,7 @@ export function knownOf(schema, given) {
  * @param field - a field the schema may not name
  * @returns the values of an enum field, or of a field that holds a list of an enum; else undefined
  */
-export function choicesOf(schema, field) {
+export function enumValuesOf(schema, field) {
     const shape = Object.hasOwn(schema.shape, field) ? schema.shape[field] : undefined;
     if (shape === undefined)
         return undefined;
@@ -170,7 +170,7 @@ function listedPath(schema, path) {
         return undefined;
     if (index !== undefined && typeof index !== 'number')
         return undefined;
-    if (choicesOf(schema, field) === undefined)
+    if (enumValuesOf(schema, field) === undefined)
         return undefined;
     return index === undefined ? [field] : [field, index];
 }

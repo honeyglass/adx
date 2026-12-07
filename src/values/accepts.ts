@@ -122,10 +122,10 @@ async function takes(
 ) {
   const answer = await asked(field, command.sourceOf(field), accepted);
   switch (answer.kind) {
-    case 'choices':
+    case 'values':
       return Array.isArray(value)
-        ? value.every(item => isListed(item, answer.choices))
-        : isListed(value, answer.choices);
+        ? value.every(item => isListed(item, answer.values))
+        : isListed(value, answer.values);
     case 'taken':
       return (
         isListed(

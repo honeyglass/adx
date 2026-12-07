@@ -1,7 +1,7 @@
 /**
  * Where the values of a field come from, and the port through which a command asks its sources.
  *
- * Choice, Source, Needs, Fresh, ListRef: the types of a source.
+ * PossibleValue, Source, Needs, Fresh, ListRef: the types of a source.
  * needsBrand, freshBrand, refBrand: their brands, real symbols, so values/ makes branded values.
  * Declared: any source as adx calls it, whatever input its command types.
  * Sourced, Known, Listed, Sources: a command as its sources see it, the input it knows, the
@@ -19,7 +19,7 @@ import type { Step, Target } from './step.ts';
 
 type Maybe<T> = T | Promise<T>;
 
-export type Choice = { value: string; description?: string };
+export type PossibleValue = { value: string; description?: string };
 
 export const needsBrand: unique symbol = Symbol('needs');
 export const freshBrand: unique symbol = Symbol('fresh');
@@ -33,7 +33,7 @@ export type Source<I> = (
   ctx: {
     refuse: <P extends keyof I & string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
   },
-) => Maybe<Choice[] | Needs<keyof I & string> | Refused<keyof I & string>>;
+) => Maybe<PossibleValue[] | Needs<keyof I & string> | Refused<keyof I & string>>;
 export interface Fresh<I> {
   readonly [freshBrand]: (input: Partial<I>) => Maybe<string[]>;
 }
@@ -48,7 +48,7 @@ type Asking = {
   ask(
     input: Readonly<Record<string, unknown>>,
     ctx: { refuse: <P extends string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P> },
-  ): Maybe<Choice[] | Needs<string> | Refused>;
+  ): Maybe<PossibleValue[] | Needs<string> | Refused>;
 }['ask'];
 
 /** A value of `values`, or an enum's fixed list as a source. */
@@ -68,7 +68,7 @@ export type Known = {
 
 /** What an option alone answers: the values, the names taken, or why it cannot list them. */
 export type Listed =
-  | { values: readonly Choice[] }
+  | { values: readonly PossibleValue[] }
   | { taken: readonly string[] }
   | { issues: readonly [Issue, ...Issue[]] };
 

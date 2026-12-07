@@ -7,7 +7,7 @@
  * parsedBy: the input checked against the schema, or one INVALID_INPUT issue per problem, placed in
  * the schema, and one NOT_IN_LIST issue per value an enum field does not list.
  * knownOf: the fields a call gave, checked, for a source that gets the input as far as known.
- * choicesOf: the values of an enum field, which lists them as a source does.
+ * enumValuesOf: the values of an enum field, which lists them as a source does.
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
  * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
  *
@@ -28,7 +28,7 @@ import {
   unknownKeysIn,
 } from '../core/index.ts';
 import type { Failure, Issue, OptionType, Path } from '../core/index.ts';
-import type { Choice } from '../core/index.ts';
+import type { PossibleValue } from '../core/index.ts';
 import type { Obj, Spec } from './types.ts';
 
 export type FieldOf = {
@@ -169,7 +169,7 @@ export function knownOf(schema: Obj, given: Readonly<Record<string, unknown>>) {
  * @param field - a field the schema may not name
  * @returns the values of an enum field, or of a field that holds a list of an enum; else undefined
  */
-export function choicesOf(schema: Obj, field: string): Choice[] | undefined {
+export function enumValuesOf(schema: Obj, field: string): PossibleValue[] | undefined {
   const shape = Object.hasOwn(schema.shape, field) ? schema.shape[field] : undefined;
   if (shape === undefined) return undefined;
   const base = baseOf(shape);
@@ -199,7 +199,7 @@ function listedPath(schema: Obj, path: readonly PropertyKey[]): Path<string> | u
   const [field, index, ...below] = path;
   if (typeof field !== 'string' || below.length > 0) return undefined;
   if (index !== undefined && typeof index !== 'number') return undefined;
-  if (choicesOf(schema, field) === undefined) return undefined;
+  if (enumValuesOf(schema, field) === undefined) return undefined;
   return index === undefined ? [field] : [field, index];
 }
 
@@ -234,7 +234,7 @@ export function acceptsValue(schema: Obj, field: string, value: unknown) {
  * @param output - the schema of the answer of a read
  * @returns the fields of an object answer, or of each item of a list answer, with their texts
  */
-export function answerFieldsOf(output: z.core.$ZodType): Choice[] {
+export function answerFieldsOf(output: z.core.$ZodType): PossibleValue[] {
   const base = baseOf(output);
   const item = base instanceof z.ZodArray ? baseOf(base.element) : base;
   if (item instanceof z.ZodObject === false) return [];

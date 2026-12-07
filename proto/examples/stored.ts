@@ -15,14 +15,14 @@ const Friend = stored('friend', 2, FriendV2).from(1, FriendV1, old => ({
 const LIMIT = 65_536; // no friend file of ours is larger than 64 KiB
 const friendFile = (name: string) =>
   home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
-const friendChoices = async () =>
+const friends = async () =>
   (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => ({ value: f.stem }));
 
 const show = read({
   description: 'shows one friend',
   input: z.object({ name: id().describe("the friend's short name") }),
   example: { name: 'ada' },
-  values: { name: friendChoices },
+  values: { name: friends },
   run: ({ name }) => friendFile(name).json(LIMIT, Friend),
   text: friend => `${friend.name}: ${friend.langs.join(', ')}`,
 });
@@ -34,7 +34,7 @@ const learn = effect({
     lang: z.string().describe('the language code to add'),
   }),
   example: { name: 'ada', lang: 'eo' },
-  values: { name: friendChoices },
+  values: { name: friends },
   replace: false,
   plan: ({ name, lang }, { files }) =>
     files.update(friendFile(name), LIMIT, old => {

@@ -1,7 +1,7 @@
 /**
  * The entry of '@honeyglass/adx/test', the test kit.
  *
- * Checked, RunOptions, Ran, run: one whole call of a tool in the process of the test, and what
+ * RunOptions, Ran, run: one whole call of a tool in the process of the test, and what
  * it left.
  * mock, reply, Reply: a mock of a remote or of a program, and an answer with a status.
  * exit, Exit: a run of a mocked program that ends with an exit code and what it wrote to stderr.
@@ -17,5 +17,5 @@ export { reply } from '../remote/index.ts';
 export type { Reply } from '../remote/index.ts';
 export { mock } from './fake.ts';
 export { conformance } from './conformance.ts';
-export type { Checked, RunOptions, Samples } from './run.ts';
+export type { RunOptions, Samples } from './run.ts';
 export { run } from './run.ts';

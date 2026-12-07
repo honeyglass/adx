@@ -65,7 +65,7 @@ import type { AdxOption, Help } from './help.ts';
 import {
   acceptsValue,
   answerFieldsOf,
-  choicesOf,
+  enumValuesOf,
   fieldsOf,
   inputOf,
   knownOf,
@@ -267,8 +267,8 @@ export class Runner implements Sourced {
     if (own !== undefined) return own;
     const shared = this.#takesGlobal(field) ? valueIn(this.#global?.values, field) : undefined;
     if (shared !== undefined) return shared;
-    const choices = choicesOf(this.input, field);
-    return choices === undefined ? undefined : () => choices;
+    const values = enumValuesOf(this.input, field);
+    return values === undefined ? undefined : () => values;
   }
 
   /**

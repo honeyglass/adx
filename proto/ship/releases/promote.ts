@@ -4,7 +4,7 @@ import { effect } from '../core/app.ts';
 import { Env } from '../core/env.schema.ts';
 import * as shared from '../core/issues.ts';
 import { api } from '../core/server.ts';
-import { envChoices } from '../core/sources.ts';
+import { envValues } from '../core/sources.ts';
 import * as issue from './issues.ts';
 import { releases } from './list.ts';
 import { Release } from './release.schema.ts';
@@ -18,7 +18,7 @@ export const promote = effect({
     env: z.string().describe('the environment to release to'),
   }),
   example: { release: 'r214', env: 'staging' },
-  values: { release: keyOf(releases), env: envChoices },
+  values: { release: keyOf(releases), env: envValues },
   replace: false,
   plan: async ({ app, release, env }, { refuse }) => {
     const target = await api.get(['apps', app, 'envs', env], Env);

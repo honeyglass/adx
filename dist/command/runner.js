@@ -27,7 +27,7 @@ import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { itemsOf, namesOf, picked, pickedItems } from "./fields.js";
 import { helpFacts, helpOf } from "./help.js";
-import { acceptsValue, answerFieldsOf, choicesOf, fieldsOf, inputOf, knownOf, parsedBy, sharedWithGlobal, } from "./input.js";
+import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, parsedBy, sharedWithGlobal, } from "./input.js";
 import { jsonInput } from "./json.js";
 import { PAGE_SIZE } from "./limits.js";
 import { listedAnswer } from "./listed.js";
@@ -156,8 +156,8 @@ export class Runner {
         const shared = this.#takesGlobal(field) ? valueIn(this.#global?.values, field) : undefined;
         if (shared !== undefined)
             return shared;
-        const choices = choicesOf(this.input, field);
-        return choices === undefined ? undefined : () => choices;
+        const values = enumValuesOf(this.input, field);
+        return values === undefined ? undefined : () => values;
     }
     /**
      * The one place that decides the values a step carries: each passes the schema of its field,

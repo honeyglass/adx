@@ -1,8 +1,5 @@
 import type { Mock, Program, Ran } from '../core/index.ts';
 import type { Tool } from '../tool/index.ts';
-/** A tool tool() made; `N` names its roots, which a seed takes. */
-export interface Checked<N extends string = string> extends Tool<N> {
-}
 /** What only the test knows of a tool's surroundings, for run() and for conformance. */
 export interface Samples<N extends string = string> {
     /** The mocks that answer in place of the servers of their remotes, and of the programs. */
@@ -43,4 +40,4 @@ export interface RunOptions<N extends string = string> extends Samples<N> {
  * @returns the exit code, and what the call wrote to stdout and stderr
  * @throws a fix RefusalError for a tool that tool() did not make
  */
-export declare function run<N extends string>(tool: Checked<N>, argv: readonly string[], options?: RunOptions<NoInfer<N>>): Promise<Ran>;
+export declare function run<N extends string>(tool: Tool<N>, argv: readonly string[], options?: RunOptions<NoInfer<N>>): Promise<Ran>;

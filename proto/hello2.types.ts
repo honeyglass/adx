@@ -20,8 +20,8 @@ import {
   greet,
   Language,
   LANGUAGES,
-  languageChoices,
   languages,
+  languageValues,
   noFormal,
   noFriends,
 } from './hello2.ts';
@@ -32,7 +32,7 @@ read({
   input: z.object({ name: z.string(), lang: z.string() }),
   example: { name: 'Ada', lang: 'de' },
   // @ts-expect-error typo in a values key
-  values: { lnag: languageChoices },
+  values: { lnag: languageValues },
   run: ({ name }) => ({ greeting: name }),
 });
 read({

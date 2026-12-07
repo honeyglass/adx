@@ -28,7 +28,7 @@ const friendFile = (name: string) =>
 const friendNames = async () =>
   (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => f.stem);
 
-const friendChoices = async () => (await friendNames()).map(name => ({ value: name }));
+const friends = async () => (await friendNames()).map(name => ({ value: name }));
 
 // What a caller says about a friend, by the kind of friend. No command takes one whole.
 const Colleague = z.object({ team: z.string().describe('the team you share') });
@@ -41,7 +41,7 @@ const Friend = z.object({
 });
 
 // The friends of one kind, so a call that names the kind lists only those.
-const friendsOf: Source<{ kind: z.output<typeof Friend>['kind'] }> = async ({ kind }) => {
+const friendValues: Source<{ kind: z.output<typeof Friend>['kind'] }> = async ({ kind }) => {
   if (kind === undefined) return needs('kind');
   const friends = await Promise.all(
     (await friendNames()).map(name => friendFile(name).json(LIMIT, Friend)),
@@ -66,7 +66,7 @@ const describe = effect({
     about: z.unknown().describe('a colleague or a relative, as the kind of the friend says'),
   }),
   example: { name: 'ada', about: { team: 'billing' } },
-  values: { name: friendChoices },
+  values: { name: friends },
   replace: false,
   plan: async ({ name, about }, { files, refuse }) => {
     const friend = await friendFile(name).json(LIMIT, Friend);
@@ -85,7 +85,7 @@ const card = effect({
     card: z.unknown().describe('the card, as long as the kind of the friend allows'),
   }),
   example: { name: 'ada', card: { text: 'Happy birthday!' } },
-  values: { name: friendChoices },
+  values: { name: friends },
   plan: async ({ name, card }, { files, refuse }) => {
     const friend = await friendFile(name).json(LIMIT, Friend);
     const said = check(CARD[friend.kind], card, ['card'], { as: Card });
@@ -102,7 +102,7 @@ const show = read({
     name: id().describe("the friend's short name"),
   }),
   example: { kind: 'colleague', name: 'ada' },
-  values: { name: friendsOf },
+  values: { name: friendValues },
   run: ({ name }) => friendFile(name).json(LIMIT, Friend),
 });
 
@@ -115,7 +115,7 @@ const greet = read({
     name: id().describe("the friend's short name"),
   }),
   example: { kind: 'colleague', name: 'ada' },
-  values: { name: friendChoices },
+  values: { name: friends },
   run: async ({ kind, name }, { refuse }) => {
     const friend = await friendFile(name).json(LIMIT, Friend);
     if (friend.kind !== kind) return refuse(wrongKind.at('name', `${name} is a ${friend.kind}`));

@@ -4,7 +4,7 @@ import { effect } from '../core/app.ts';
 import { FILE_LIMITS } from '../core/files.limits.ts';
 import { api } from '../core/server.ts';
 import { releases } from './list.ts';
-import { draftChoices, draftFile } from './notes/drafts.ts';
+import { draftFile, drafts } from './notes/drafts.ts';
 import { promote } from './promote.ts';
 import { Release } from './release.schema.ts';
 import { show } from './show.ts';
@@ -16,7 +16,7 @@ export const create = effect({
     notes: id().optional().describe('a notes draft to attach'),
   }),
   example: { commit: '4f2a91c' },
-  values: { notes: draftChoices },
+  values: { notes: drafts },
   replace: false,
   plan: async ({ app, commit, notes }) => {
     const draft = notes === undefined ? undefined : draftFile(app, notes, 'notes');

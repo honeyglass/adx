@@ -19,7 +19,7 @@ const WIDTH = 8;
  */
 export function listedAnswer(option, listed) {
     const [label, words] = 'values' in listed
-        ? ['values', listed.values.map(choice => choice.value)]
+        ? ['values', listed.values.map(({ value }) => value)]
         : ['taken', listed.taken];
     return {
         answer: { ok: true, result: { option, ...listed } },

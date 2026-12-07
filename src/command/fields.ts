@@ -12,7 +12,7 @@
  * @example const answer = picked(result, ['code', 'formal']);
  */
 import { notInList } from '../core/index.ts';
-import type { Choice } from '../core/index.ts';
+import type { PossibleValue } from '../core/index.ts';
 
 /**
  * @param value - the value of --fields, names joined by commas
@@ -22,7 +22,7 @@ import type { Choice } from '../core/index.ts';
  */
 export function namesOf(
   value: string,
-  fields: readonly Choice[],
+  fields: readonly PossibleValue[],
   call: { command: string; lists: string },
 ) {
   const names = value

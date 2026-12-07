@@ -9,7 +9,7 @@
  */
 import { z } from 'zod';
 import { detailOf, effect, fresh, global, keyOf, list, needs, read } from '@honeyglass/adx';
-import type { Choice, Source } from '@honeyglass/adx';
+import type { PossibleValue, Source } from '@honeyglass/adx';
 
 const project = global({
   input: z.object({ project: z.string() }),
@@ -17,19 +17,19 @@ const project = global({
   values: { project: () => [{ value: 'web' }] },
 });
 
-const choices = (names: string[]): Choice[] => names.map(value => ({ value }));
+const toValues = (names: string[]): PossibleValue[] => names.map(value => ({ value }));
 
 // A named source says which fields it reads, and names every field that is surely missing.
 type Fields = { project: string; team: string };
 export const milestones: Source<Fields> = async ({ project, team }) => {
   if (project === undefined && team === undefined) return needs('project', 'team');
   if (team === undefined) return needs('team');
-  return choices([`${project}/${team}`]);
+  return toValues([`${project}/${team}`]);
 };
 // A typo in needs of a named source does not compile, and the error stands at the source.
 export const typo: Source<Fields> = async ({ project }) =>
   // @ts-expect-error tema is no field the source reads
-  project === undefined ? needs('project', 'tema') : choices([]);
+  project === undefined ? needs('project', 'tema') : toValues([]);
 // @ts-expect-error needs takes at least one field
 needs();
 
@@ -39,7 +39,7 @@ const input = z.object({ team: z.string(), milestone: z.string() });
 project.effect({
   description: 'x',
   input,
-  values: { team: () => choices(['web']), milestone: milestones },
+  values: { team: () => toValues(['web']), milestone: milestones },
   plan: () => ({}),
 });
 project.effect({
@@ -47,13 +47,13 @@ project.effect({
   input,
   values: {
     // @ts-expect-error tema is no field of this command
-    milestone: ({ project }) => (project === undefined ? needs('project', 'tema') : choices([])),
+    milestone: ({ project }) => (project === undefined ? needs('project', 'tema') : toValues([])),
   },
   plan: () => ({}),
 });
 // A source that reads a field the command does not have does not compile where it is used.
 const other: Source<{ region: string }> = ({ region }) =>
-  region === undefined ? needs('region') : choices([]);
+  region === undefined ? needs('region') : toValues([]);
 effect({
   description: 'x',
   input,
@@ -69,8 +69,8 @@ project.effect({
   values: { name: fresh(({ project }) => (project === undefined ? [] : [`${project}-ada`])) },
   plan: () => ({}),
 });
-// @ts-expect-error fresh answers names, not choices
-fresh(() => choices(['ada']));
+// @ts-expect-error fresh answers names, not possible values
+fresh(() => toValues(['ada']));
 
 // keyOf and detailOf take a list, at a field of the command.
 const languages = list({

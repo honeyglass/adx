@@ -205,7 +205,7 @@ global: { project: 'optional' },
 - `Source<{ project: string }>`: der Typ einer Quelle mit Namen. Er nennt die Felder, die sie liest. Eine Quelle direkt in `values` braucht keinen Typ.
 
 ```ts
-values: { name: fresh(friendNames), lang: languageChoices },
+values: { name: fresh(friendNames), lang: languageValues },
 ```
 
 ```ts
@@ -332,7 +332,7 @@ const edit = effect({
   description: "changes a friend's language",
   input: FriendIn,
   example: { name: 'ada', lang: 'en' },
-  values: { name: friendChoices },
+  values: { name: friends },
   replace: false,
   plan: ({ name, lang }, { files }) =>
     files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),

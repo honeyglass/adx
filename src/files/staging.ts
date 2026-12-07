@@ -25,7 +25,7 @@ import {
   refusedWith,
   withHint,
 } from '../core/index.ts';
-import type { File, Files, Issue, Path, Step, Writer, Written } from '../core/index.ts';
+import type { File, FileWriter, Issue, Path, Step, Writer, Written } from '../core/index.ts';
 import { changesOf } from './changes.ts';
 import { Handle, readBytes, textOf, Tree } from './handle.ts';
 import { CHANGES_BYTES, FILE_MODE, DIRECTORY_MODE } from './limits.ts';
@@ -59,7 +59,7 @@ export const staging = (call: Replace): Writer => new Staging(call);
 
 class Staging implements Writer {
   writes = 0;
-  readonly files: Files;
+  readonly files: FileWriter;
   readonly #call: Replace;
   readonly #staged: Staged[] = [];
   /** The temporary files the commit made, in the order of the staged files. */

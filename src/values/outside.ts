@@ -17,7 +17,7 @@
  * @example const issues = await outside(command, { given, checked: input });
  */
 import { notInListAt } from '../core/index.ts';
-import type { Choice, Issue, Known, Path, Sourced } from '../core/index.ts';
+import type { Issue, Known, Path, PossibleValue, Sourced } from '../core/index.ts';
 import { asked } from './ask.ts';
 import { listStepAt } from './liststep.ts';
 import { missingIssues } from './missing.ts';
@@ -57,8 +57,7 @@ export async function judged(command: Sourced, known: Known) {
         if (Object.hasOwn(known.given, name) || needed.has(name)) continue;
         needed.set(name, field);
       }
-      const wrong =
-        answer.kind === 'choices' ? outsideOf(command, field, known, answer.choices) : [];
+      const wrong = answer.kind === 'values' ? outsideOf(command, field, known, answer.values) : [];
       issues.push(...wrong);
       if (names.length === 0 && wrong.length === 0) accepted[field] = known.checked[field];
     }
@@ -67,13 +66,18 @@ export async function judged(command: Sourced, known: Known) {
   return { issues: [...issues, ...missing], accepted };
 }
 
-function outsideOf(command: Sourced, field: string, known: Known, choices: readonly Choice[]) {
+function outsideOf(
+  command: Sourced,
+  field: string,
+  known: Known,
+  values: readonly PossibleValue[],
+) {
   const value = known.checked[field];
   const placed: [Path<string>, unknown][] = Array.isArray(value)
     ? value.map((item, index) => [[field, index], item])
     : [[[field], value]];
   return placed
-    .filter(([, item]) => isListed(item, choices) === false)
+    .filter(([, item]) => isListed(item, values) === false)
     .map(([path, item]) => {
       const issue = notInListAt(path, item);
       const step = listStepAt(command, issue, known.given);
@@ -82,14 +86,14 @@ function outsideOf(command: Sourced, field: string, known: Known, choices: reado
 }
 
 /**
- * A choice is text, so a number stands in its list by its decimal form, and any other value in
- * none.
+ * A possible value is text, so a number stands in its list by its decimal form, and any other
+ * value in none.
  *
  * @param value - one value of a field
- * @param choices - the list of the field's source
+ * @param values - the list of the field's source
  * @returns whether the list holds the value
  */
-export function isListed(value: unknown, choices: readonly Choice[]) {
+export function isListed(value: unknown, values: readonly PossibleValue[]) {
   const text = typeof value === 'number' ? `${value}` : value;
-  return choices.some(choice => choice.value === text);
+  return values.some(listed => listed.value === text);
 }

@@ -15,7 +15,7 @@
  * @example for (const check of await checksOf(t, hello, samples)) await check.outcome();
  */
 import { specOf } from '../tool/index.ts';
-import type { Shell } from '../tool/index.ts';
+import type { Shell, Tool } from '../tool/index.ts';
 import { toolCaller } from './caller.ts';
 import type { Cleanup } from './caller.ts';
 import { storedFindings } from './kept.ts';
@@ -26,7 +26,7 @@ import { Probing } from './probing.ts';
 import type { Known } from './probing.ts';
 import { programCaller } from './program.ts';
 import type { Outcome } from './rules.ts';
-import type { Checked, Samples } from './run.ts';
+import type { Samples } from './run.ts';
 import { skillFailure } from './skill.ts';
 
 export type Check = { name: string; outcome: () => Promise<Outcome> };
@@ -40,7 +40,7 @@ export type Check = { name: string; outcome: () => Promise<Outcome> };
  */
 export async function checksOf(
   t: Cleanup,
-  target: Checked | readonly string[],
+  target: Tool | readonly string[],
   samples: Samples,
 ): Promise<Check[]> {
   const caller =

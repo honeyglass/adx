@@ -20,7 +20,7 @@ import type {
   Act,
   Declared,
   Empty,
-  Files,
+  FileWriter,
   Fresh,
   Given,
   In,
@@ -141,7 +141,7 @@ export interface EffectSpec<
   /** Runs every check and stages every file. Its answer is the answer of the dry run. */
   plan: (
     input: All<I, G, U>,
-    ctx: { files: Files; refuse: Refuse<Fields<I, G, U>> },
+    ctx: { files: FileWriter; refuse: Refuse<Fields<I, G, U>> },
   ) => Out<O, I, G, U>;
   /**
    * Only for a send or another effect that is no file. It returns what the real run adds;
@@ -178,7 +178,7 @@ export interface Spec {
   readonly replace?: false | 'always';
   check?(input: unknown): readonly Issue[];
   run?(input: unknown, ctx: LooseRefuse & { page?: Page }): unknown;
-  plan?(input: unknown, ctx: LooseRefuse & { files?: Files }): unknown;
+  plan?(input: unknown, ctx: LooseRefuse & { files?: FileWriter }): unknown;
   apply?(input: unknown, ctx: LooseRefuse & { act: Act; planned: unknown }): unknown;
   look?(input: unknown): Step;
   text?(result: unknown): string;

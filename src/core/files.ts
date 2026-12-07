@@ -3,15 +3,15 @@
  *
  * File, Dir, Root, RootSource: a file, a directory and a root as a handler reads them.
  * Stored: a kind of stored data, as File.json takes it; stored/ makes it.
- * Changes, Written, Files: what a write changes, what it answers, and the writes of a plan.
+ * Changes, Written, FileWriter: what a write changes, what it answers, and the writes of a plan.
  * Writer: the writes of one call, which the tool hands a command: the check of the paths its
  * input names, the files of its plan, and the commit after it.
  * shownAs, pathOf: a file or directory adx made, by its path as adx shows it, and that path.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
  *
- * The types stand in core/, since command/ types the plan of an effect with Files, and files/
- * makes the values. movable stands here too, since command/ gives each command the option of a
- * root and tool/ reads the tokens by them.
+ * The types stand in core/, since command/ types the plan of an effect with FileWriter, and
+ * files/ makes the values. movable stands here too, since command/ gives each command the option
+ * of a root and tool/ reads the tokens by them.
  *
  * @example const written: Written = files.write(file, text);
  */
@@ -87,7 +87,7 @@ export interface Written {
   readonly changes?: Changes;
 }
 
-export interface Files {
+export interface FileWriter {
   write(file: File, data: string | Uint8Array, options?: { mode?: number }): Written;
   update(file: File, limit: number, change: (old: string) => string): Promise<Written>;
 }
@@ -119,7 +119,7 @@ export const movable = (roots: readonly RootOption[]) =>
 export interface Writer {
   /** One issue per path of the input that leaves its root or names the wrong kind of entry. */
   paths(input: unknown): Promise<Issue[]>;
-  readonly files: Files;
+  readonly files: FileWriter;
   /** How many writes the plan staged with files.write; with none, the call refuses --replace. */
   readonly writes: number;
   /** How many files the plan staged, by write and by update. */

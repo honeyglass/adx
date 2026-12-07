@@ -1,6 +1,7 @@
+import type { Tool } from '../tool/index.ts';
 import type { Cleanup } from './caller.ts';
 import type { Outcome } from './rules.ts';
-import type { Checked, Samples } from './run.ts';
+import type { Samples } from './run.ts';
 export type Check = {
     name: string;
     outcome: () => Promise<Outcome>;
@@ -12,4 +13,4 @@ export type Check = {
  * @returns the checks in the order they run; each probe calls only when its outcome is asked
  * @throws a fix RefusalError when the target cannot be probed
  */
-export declare function checksOf(t: Cleanup, target: Checked | readonly string[], samples: Samples): Promise<Check[]>;
+export declare function checksOf(t: Cleanup, target: Tool | readonly string[], samples: Samples): Promise<Check[]>;

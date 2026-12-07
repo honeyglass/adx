@@ -1,4 +1,4 @@
-import type { Choice } from '../core/index.ts';
+import type { PossibleValue } from '../core/index.ts';
 import type { Answered } from './answered.ts';
 /**
  * @param option - the option without its dashes, such as home-town
@@ -7,7 +7,7 @@ import type { Answered } from './answered.ts';
  * in a value escaped
  */
 export declare function listedAnswer(option: string, listed: {
-    values: readonly Choice[];
+    values: readonly PossibleValue[];
 } | {
     taken: readonly string[];
 }): Answered;

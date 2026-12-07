@@ -1,7 +1,7 @@
-import type { AnyList, Choice, Declared } from '../core/index.ts';
+import type { AnyList, Declared, PossibleValue } from '../core/index.ts';
 export type Asked = {
-    kind: 'choices';
-    choices: readonly Choice[];
+    kind: 'values';
+    values: readonly PossibleValue[];
 } | {
     kind: 'needs';
     fields: readonly string[];
@@ -18,7 +18,7 @@ export type Asked = {
  * @param field - the field whose source it is, for the message of a bug
  * @param source - the source of the field, if it has one
  * @param input - the input of the call as far as it passed the schema and its lists
- * @returns the choices, the fields it needs first, the names taken, or the list of its keys
+ * @returns the possible values, the fields it needs first, the names taken, or the list of its keys
  * @throws a bug refusal, DECLARATION, for an answer of no kind, or a needs() of a field it got
  */
 export declare function asked(field: string, source: Declared | undefined, input: Readonly<Record<string, unknown>>): Promise<Asked>;

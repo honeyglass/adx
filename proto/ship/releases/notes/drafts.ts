@@ -10,5 +10,5 @@ export const draftFile = (app: string, name: string, at: string) =>
 export const draftNames = async (app: string) =>
   (await home.list(`notes/${app}`, '.md', { at: home, as: 'draft' })).map(f => f.stem);
 
-export const draftChoices: Source<{ app: string }> = async ({ app }) =>
+export const drafts: Source<{ app: string }> = async ({ app }) =>
   app === undefined ? needs('app') : (await draftNames(app)).map(value => ({ value }));

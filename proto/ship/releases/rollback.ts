@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { effect } from '../core/app.ts';
 import { Env } from '../core/env.schema.ts';
 import { api } from '../core/server.ts';
-import { envChoices } from '../core/sources.ts';
+import { envValues } from '../core/sources.ts';
 import * as issue from './issues.ts';
 import { releases } from './list.ts';
 
@@ -10,7 +10,7 @@ export const rollback = effect({
   description: 'puts the release that was live before back',
   input: z.object({ env: z.string().describe('the environment to roll back') }),
   example: { env: 'staging' },
-  values: { env: envChoices },
+  values: { env: envValues },
   replace: false,
   plan: async ({ app, env }, { refuse }) => {
     const { release, previous } = await api.get(['apps', app, 'envs', env], Env);

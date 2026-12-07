@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { detailOf, id } from '@honeyglass/adx';
 import { read } from '../../core/app.ts';
 import { api } from '../../core/server.ts';
-import { envChoices } from '../../core/sources.ts';
+import { envValues } from '../../core/sources.ts';
 import * as issue from '../issues.ts';
 import { vars } from './list.ts';
 import { Var } from './var.schema.ts';
@@ -14,7 +14,7 @@ export const show = read({
     key: id().describe('the variable'),
   }),
   example: { env: 'staging', key: 'PAYMENT_URL' },
-  values: { env: envChoices, key: detailOf(vars) },
+  values: { env: envValues, key: detailOf(vars) },
   output: Var,
   run: async ({ app, env, key }, { refuse }) => {
     const path = ['apps', app, 'envs', env, 'vars', key];

@@ -12,7 +12,7 @@ const LANGUAGES = [
 ];
 const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
 
-const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
+const languages = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 
 const noFormal = code(
   'NO_FORMAL_GREETING',
@@ -29,7 +29,7 @@ const greet = read({
     style: z.enum(['casual', 'formal']).default('casual').describe('how to greet'),
   }),
   example: { name: 'Ada' },
-  values: { lang: languageChoices },
+  values: { lang: languages },
   check: ({ name }) => (name.trim() === '' ? [blankName.at('name')] : []),
   run: ({ name, lang, style }, { refuse }) => {
     const l = byCode(lang);

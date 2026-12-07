@@ -12,7 +12,7 @@ const friendFile = (name: string) =>
 const friendNames = async () =>
   (await home.list('friends', '.json', { at: home, as: 'friend' })).map(f => f.stem);
 
-const friendChoices = async () => (await friendNames()).map(name => ({ value: name }));
+const friends = async () => (await friendNames()).map(name => ({ value: name }));
 
 // Four commands read this schema, so it has a name.
 const FriendIn = z.object({
@@ -34,7 +34,7 @@ const edit = effect({
   description: "changes a friend's language",
   input: FriendIn,
   example: { name: 'ada', lang: 'en' },
-  values: { name: friendChoices },
+  values: { name: friends },
   replace: false,
   plan: ({ name, lang }, { files }) =>
     files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
@@ -45,7 +45,7 @@ const show = read({
   description: 'shows one friend',
   input: z.object({ name: id().describe("the friend's short name") }),
   example: { name: 'ada' },
-  values: { name: friendChoices },
+  values: { name: friends },
   run: ({ name }) => friendFile(name).json(LIMIT, FriendIn),
 });
 
@@ -54,7 +54,7 @@ const change = effect({
   description: "changes a friend's language and says so",
   input: FriendIn,
   example: { name: 'ada', lang: 'en' },
-  values: { name: friendChoices },
+  values: { name: friends },
   replace: false,
   plan: async ({ name, lang }, { files }) => {
     const next = (old: string) => JSON.stringify({ ...JSON.parse(old), lang });

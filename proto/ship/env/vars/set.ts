@@ -4,7 +4,7 @@ import { effect } from '../../core/app.ts';
 import { Env } from '../../core/env.schema.ts';
 import * as shared from '../../core/issues.ts';
 import { api } from '../../core/server.ts';
-import { envChoices } from '../../core/sources.ts';
+import { envValues } from '../../core/sources.ts';
 import * as issue from '../issues.ts';
 import { vars } from './list.ts';
 import { show } from './show.ts';
@@ -18,7 +18,7 @@ export const set = effect({
     value: z.string().describe('the new value'),
   }),
   example: { env: 'staging', key: 'PAYMENT_URL', value: 'https://pay.example.com' },
-  values: { env: envChoices, key: keyOf(vars) },
+  values: { env: envValues, key: keyOf(vars) },
   replace: false,
   plan: async ({ app, env, key }, { refuse }) => {
     const target = await api.get(['apps', app, 'envs', env], Env);

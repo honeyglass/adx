@@ -52,7 +52,7 @@ export async function judged(command, known) {
                     continue;
                 needed.set(name, field);
             }
-            const wrong = answer.kind === 'choices' ? outsideOf(command, field, known, answer.choices) : [];
+            const wrong = answer.kind === 'values' ? outsideOf(command, field, known, answer.values) : [];
             issues.push(...wrong);
             if (names.length === 0 && wrong.length === 0)
                 accepted[field] = known.checked[field];
@@ -61,13 +61,13 @@ export async function judged(command, known) {
     const missing = await missingIssues(command, needed, { given: known.given, checked: accepted });
     return { issues: [...issues, ...missing], accepted };
 }
-function outsideOf(command, field, known, choices) {
+function outsideOf(command, field, known, values) {
     const value = known.checked[field];
     const placed = Array.isArray(value)
         ? value.map((item, index) => [[field, index], item])
         : [[[field], value]];
     return placed
-        .filter(([, item]) => isListed(item, choices) === false)
+        .filter(([, item]) => isListed(item, values) === false)
         .map(([path, item]) => {
         const issue = notInListAt(path, item);
         const step = listStepAt(command, issue, known.given);
@@ -75,14 +75,14 @@ function outsideOf(command, field, known, choices) {
     });
 }
 /**
- * A choice is text, so a number stands in its list by its decimal form, and any other value in
- * none.
+ * A possible value is text, so a number stands in its list by its decimal form, and any other
+ * value in none.
  *
  * @param value - one value of a field
- * @param choices - the list of the field's source
+ * @param values - the list of the field's source
  * @returns whether the list holds the value
  */
-export function isListed(value, choices) {
+export function isListed(value, values) {
     const text = typeof value === 'number' ? `${value}` : value;
-    return choices.some(choice => choice.value === text);
+    return values.some(listed => listed.value === text);
 }

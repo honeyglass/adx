@@ -254,10 +254,10 @@ const LANGUAGES = [
 const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
 ```
 
-A source is a function that answers choices. Each choice has a `value` and may have a `description`:
+A source is a function that answers the possible values. Each has a `value` and may have a `description`:
 
 ```ts
-const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
+const languageValues = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 ```
 
 `lang` becomes a plain string in the schema, and `values` of the command names its source:
@@ -267,10 +267,10 @@ lang: z.string().default('en').describe('the language code'),
 ```
 
 ```ts
-values: { lang: languageChoices },
+values: { lang: languageValues },
 ```
 
-The keys of `values` are fields of the input. `values: { lnag: languageChoices }` does not compile. A source gets the input of the call, as far as it is known, so a list can depend on another field. The [tracker](#wrapping-a-remote-api) shows that.
+The keys of `values` are fields of the input. `values: { lnag: languageValues }` does not compile. A source gets the input of the call, as far as it is known, so a list can depend on another field. The [tracker](#wrapping-a-remote-api) shows that.
 
 A source may refuse the call with the issues that keep it from listing. It gets `refuse` as its second argument, as a handler does, and returns `refuse(...issues)`. adx answers that refusal as the refusal of the call, for the option given alone and for a value it checks, of the kind of its first issue. The teams of `tracker` belong to the project a call names, and their source refuses with what keeps that project from listing them, such as `PROJECT_ARCHIVED`:
 
@@ -695,7 +695,7 @@ ROOT_NOT_FOUND
 Some commands exist to change a file: an edit, an update, an append. They use `files.update`. It takes the file, a size limit for the read, and a function from the old text to the new one:
 
 ```ts
-const friendChoices = async () => (await friendNames()).map(name => ({ value: name }));
+const friends = async () => (await friendNames()).map(name => ({ value: name }));
 ```
 
 `friends edit` takes the same input as `friends add`. Four commands of this chapter read that schema, so it now has a name:
@@ -712,7 +712,7 @@ const edit = effect({
   description: "changes a friend's language",
   input: FriendIn,
   example: { name: 'ada', lang: 'en' },
-  values: { name: friendChoices },
+  values: { name: friends },
   replace: false,
   plan: ({ name, lang }, { files }) =>
     files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
@@ -849,7 +849,7 @@ export const project = global({
 export const { read, list, effect } = project;
 ```
 
-`projects` is the source of the project's values. It asks the server and answers choices:
+`projects` is the source of the project's values. It asks the server and answers the possible values:
 
 ```ts
 export const Named = z.array(z.object({ name: z.string(), description: z.string().default('') }));

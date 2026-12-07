@@ -257,7 +257,7 @@ const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
 Eine Quelle ist eine Funktion, die mit Auswahlwerten antwortet. Jeder hat einen `value` und kann in `description` sagen, was er bedeutet:
 
 ```ts
-const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
+const languageValues = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 ```
 
 `lang` wird im Schema ein einfacher String, und `values` des Befehls nennt seine Quelle:
@@ -267,10 +267,10 @@ lang: z.string().default('en').describe('the language code'),
 ```
 
 ```ts
-values: { lang: languageChoices },
+values: { lang: languageValues },
 ```
 
-Die Schlüssel von `values` sind Felder der Eingabe. `values: { lnag: languageChoices }` kompiliert nicht. Eine Quelle bekommt die Eingabe des Aufrufs, soweit sie bekannt ist. So kann eine Liste von einem anderen Feld abhängen. Der [Tracker](#eine-remote-api-einbinden) zeigt das.
+Die Schlüssel von `values` sind Felder der Eingabe. `values: { lnag: languageValues }` kompiliert nicht. Eine Quelle bekommt die Eingabe des Aufrufs, soweit sie bekannt ist. So kann eine Liste von einem anderen Feld abhängen. Der [Tracker](#eine-remote-api-einbinden) zeigt das.
 
 Eine Quelle darf den Aufruf mit den Problemen ablehnen, die sie am Listen hindern. Sie bekommt `refuse` als zweites Argument, wie ein Handler, und gibt `refuse(...issues)` zurück. adx beantwortet diese Ablehnung als Ablehnung des Aufrufs, für die Option ohne Wert und für einen Wert, den es prüft, mit der Art ihres ersten Problems. Die Teams von `tracker` gehören zu dem Projekt, das ein Aufruf nennt, und ihre Quelle lehnt mit dem ab, was das Listen für dieses Projekt verhindert, etwa `PROJECT_ARCHIVED`:
 
@@ -695,7 +695,7 @@ ROOT_NOT_FOUND
 Manche Befehle sind dazu da, eine Datei zu ändern: ein Bearbeiten, ein Aktualisieren, ein Anhängen. Sie nutzen `files.update`. Es nimmt die Datei, eine Größengrenze für das Lesen und eine Funktion vom alten Text zum neuen:
 
 ```ts
-const friendChoices = async () => (await friendNames()).map(name => ({ value: name }));
+const friends = async () => (await friendNames()).map(name => ({ value: name }));
 ```
 
 `friends edit` nimmt dieselbe Eingabe wie `friends add`. Vier Befehle dieses Kapitels lesen dieses Schema, darum hat es jetzt einen Namen:
@@ -712,7 +712,7 @@ const edit = effect({
   description: "changes a friend's language",
   input: FriendIn,
   example: { name: 'ada', lang: 'en' },
-  values: { name: friendChoices },
+  values: { name: friends },
   replace: false,
   plan: ({ name, lang }, { files }) =>
     files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),

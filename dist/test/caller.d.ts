@@ -1,4 +1,5 @@
-import type { Checked, Samples } from './run.ts';
+import type { Tool } from '../tool/index.ts';
+import type { Samples } from './run.ts';
 /** `command` names the command the probe calls, by its words, for the checks of its kind. */
 export type Asked = {
     argv: readonly string[];
@@ -47,7 +48,7 @@ export interface Caller {
  * @param samples - the variables, the seed and the mocks of every call
  * @throws a fix RefusalError for a tool that tool() did not make
  */
-export declare function toolCaller(tool: Checked, samples: Samples): Caller;
+export declare function toolCaller(tool: Tool, samples: Samples): Caller;
 /** What the mocks heard while a call ran: the requests of remotes, and the runs of programs. */
 export type Heard = {
     sent: string[];

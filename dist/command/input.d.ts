@@ -7,7 +7,7 @@
  * parsedBy: the input checked against the schema, or one INVALID_INPUT issue per problem, placed in
  * the schema, and one NOT_IN_LIST issue per value an enum field does not list.
  * knownOf: the fields a call gave, checked, for a source that gets the input as far as known.
- * choicesOf: the values of an enum field, which lists them as a source does.
+ * enumValuesOf: the values of an enum field, which lists them as a source does.
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
  * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
  *
@@ -18,7 +18,7 @@
  */
 import { z } from 'zod';
 import type { Issue, OptionType } from '../core/index.ts';
-import type { Choice } from '../core/index.ts';
+import type { PossibleValue } from '../core/index.ts';
 import type { Obj, Spec } from './types.ts';
 export type FieldOf = {
     field: string;
@@ -72,7 +72,7 @@ export declare function knownOf(schema: Obj, given: Readonly<Record<string, unkn
  * @param field - a field the schema may not name
  * @returns the values of an enum field, or of a field that holds a list of an enum; else undefined
  */
-export declare function choicesOf(schema: Obj, field: string): Choice[] | undefined;
+export declare function enumValuesOf(schema: Obj, field: string): PossibleValue[] | undefined;
 /**
  * @param schema - the input schema of the command
  * @param field - the field, which the schema may not name
@@ -84,4 +84,4 @@ export declare function acceptsValue(schema: Obj, field: string, value: unknown)
  * @param output - the schema of the answer of a read
  * @returns the fields of an object answer, or of each item of a list answer, with their texts
  */
-export declare function answerFieldsOf(output: z.core.$ZodType): Choice[];
+export declare function answerFieldsOf(output: z.core.$ZodType): PossibleValue[];

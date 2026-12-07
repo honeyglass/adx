@@ -24,8 +24,8 @@ export async function listed(command: Sourced, field: string, called: Known): Pr
   const known = { given: called.given, checked: accepted };
   const answer = await asked(field, command.sourceOf(field), known.checked);
   switch (answer.kind) {
-    case 'choices':
-      return { values: answer.choices };
+    case 'values':
+      return { values: answer.values };
     case 'taken':
       return { taken: answer.names };
     case 'needs': {

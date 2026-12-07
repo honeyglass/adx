@@ -11,10 +11,11 @@
  */
 import { RefusalError } from '@honeyglass/utils/ts';
 import type { TestContext } from '../node/index.ts';
+import type { Tool } from '../tool/index.ts';
 import type { Context } from './caller.ts';
 import { checksOf } from './checks.ts';
 import type { Outcome } from './rules.ts';
-import type { Checked, Samples } from './run.ts';
+import type { Samples } from './run.ts';
 
 /**
  * @param t - the test, whose subtests the checks are
@@ -24,7 +25,7 @@ import type { Checked, Samples } from './run.ts';
  */
 export async function conformance<N extends string>(
   t: TestContext,
-  target: Checked<N> | readonly string[],
+  target: Tool<N> | readonly string[],
   samples: Samples<NoInfer<N>> = {},
 ) {
   // the test of node:test, through the members conformance uses, so only node/ names Node's own

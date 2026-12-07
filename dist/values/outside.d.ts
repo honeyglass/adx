@@ -1,4 +1,4 @@
-import type { Choice, Issue, Known, Sourced } from '../core/index.ts';
+import type { Issue, Known, PossibleValue, Sourced } from '../core/index.ts';
 /** @returns the issues of the values a call gave; none when every value stands in its list */
 export declare function outside(command: Sourced, known: Known): Promise<Issue[]>;
 /**
@@ -13,11 +13,11 @@ export declare function judged(command: Sourced, known: Known): Promise<{
     };
 }>;
 /**
- * A choice is text, so a number stands in its list by its decimal form, and any other value in
- * none.
+ * A possible value is text, so a number stands in its list by its decimal form, and any other
+ * value in none.
  *
  * @param value - one value of a field
- * @param choices - the list of the field's source
+ * @param values - the list of the field's source
  * @returns whether the list holds the value
  */
-export declare function isListed(value: unknown, choices: readonly Choice[]): boolean;
+export declare function isListed(value: unknown, values: readonly PossibleValue[]): boolean;

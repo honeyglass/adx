@@ -28,7 +28,7 @@ ship/
 │   ├── app.ts                the global input --app, and read, list, effect typed with it
 │   ├── server.ts             the server every feature talks to (SHIP_URL, SHIP_TOKEN)
 │   ├── home.ts               the data directory ~/.ship (--home, SHIP_HOME)
-│   ├── sources.ts            appChoices and envChoices: values that come from the server
+│   ├── sources.ts            appValues and envValues: values that come from the server
 │   ├── env.schema.ts         Env, one environment, read by env/ and releases/
 │   ├── issues.ts             frozen (ENV_FROZEN), raised by env/ and releases/
 │   └── files.limits.ts       FILE_LIMITS.noteBytes, the largest notes draft ship reads
@@ -65,7 +65,7 @@ ship/
 │       ├── commands.ts       the table of notes/: draft, show
 │       ├── draft.ts          release notes draft
 │       ├── show.ts           release notes show
-│       └── drafts.ts         where drafts lie in ~/.ship, which exist, and draftChoices
+│       └── drafts.ts         where drafts lie in ~/.ship, which exist, and `drafts`
 └── tests/
     ├── ship.test.ts          conformance of the tool and of the program, two command tests, one call
     └── seed/notes/shop-web/
@@ -174,7 +174,7 @@ a group of commands. `next` is the list from `cli/next.ts` and `hints` the list 
   export const app = global({
     input: z.object({ app: id().describe("the app key, such as shop-web") }),
     example: { app: "shop-web" },
-    values: { app: appChoices },
+    values: { app: appValues },
   });
 
   export const { read, list, effect } = app;
@@ -190,9 +190,9 @@ a group of commands. `next` is the list from `cli/next.ts` and `hints` the list 
 - Data directory. `core/home.ts` is `root('home', envDir('SHIP_HOME'))`: `~/.ship`, moved by
   `SHIP_HOME` or `--home`. Only `releases/notes/` uses it.
 - Shared schemas. `core/env.schema.ts` holds `Env`.
-- Shared sources. `core/sources.ts` holds `appChoices` and `envChoices`, which ask the server for
-  the possible values of `--app` and `env`. `appChoices` offers each app by its key, with its name
-  as the description. `envChoices` answers `needs('app')` while the app is unknown.
+- Shared sources. `core/sources.ts` holds `appValues` and `envValues`, which ask the server for
+  the possible values of `--app` and `env`. `appValues` offers each app by its key, with its name
+  as the description. `envValues` answers `needs('app')` while the app is unknown.
 - Shared issue codes. `core/issues.ts` holds `frozen`, `ENV_FROZEN` of kind `ask`, raised by
   `env var set` and `release promote`.
 - Limits. `core/files.limits.ts` holds `FILE_LIMITS.noteBytes`, 256 KiB, read by
@@ -242,7 +242,7 @@ export const set = effect({
     key: "PAYMENT_URL",
     value: "https://pay.example.com",
   },
-  values: { env: envChoices, key: keyOf(vars) },
+  values: { env: envValues, key: keyOf(vars) },
   replace: false,
   plan: async ({ app, env, key }, { refuse }) => {
     const target = await api.get(["apps", app, "envs", env], Env);
@@ -272,7 +272,7 @@ What each part is for:
 - `description` is the one line that describes the command.
 - `input` is what this command adds to the global input. `id()` marks the key as an identifier.
 - `example` is one valid input. The global part, `app: 'shop-web'`, comes from `core/app.ts`.
-- `values` says where a field's values come from. `env` asks the server through `envChoices`.
+- `values` says where a field's values come from. `env` asks the server through `envValues`.
   `keyOf(vars)` says the key is a key of the `env var list` answer.
 - `replace: false` switches off `--replace`, which every effect takes otherwise. `set` sends a
   request and writes no file, so there is nothing to replace.
@@ -310,7 +310,7 @@ rollback --env staging            look: release list --state live
 `release create --commit 4f2a91c` looks with `release list` and names two next steps for the new
 release: `release show` and `release promote`, both with `release: release.id` from the answer.
 `release notes draft --name winter-sale` names `release create --notes winter-sale` as next, and
-`create` offers the existing drafts through `draftChoices`.
+`create` offers the existing drafts through `drafts`.
 
 For variables, `env var list --env staging` has the key `key`, `env var show` takes
 `detailOf(vars)`, and `env var set` takes `keyOf(vars)` and looks with
@@ -396,11 +396,11 @@ A feature directory imports only from `core/` and from itself, `core/` only from
 `apps/`, `env/` and `releases/` reach only `core/` and their own directory. These are the places
 where the rule decides where a file goes:
 
-- `envChoices` is in `core/sources.ts`, because `release promote` and `rollback` need the
+- `envValues` is in `core/sources.ts`, because `release promote` and `rollback` need the
   environments of an app and `releases/` may not import `env/`.
 - `Env` is in `core/env.schema.ts` for the same reason.
 - `ENV_FROZEN` is in `core/issues.ts`, because `env/` and `releases/` both raise it.
-- `appChoices` is in `core/sources.ts`, because `core/app.ts` needs it and `core/` imports only
+- `appValues` is in `core/sources.ts`, because `core/app.ts` needs it and `core/` imports only
   `core/`.
 - `start` and the `app` table are in `cli/ship.ts`, the one place that may combine `apps/` and
   `releases/`.

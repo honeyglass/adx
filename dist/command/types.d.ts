@@ -16,7 +16,7 @@
  * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
 import type { z } from 'zod';
-import type { Act, Declared, Empty, Files, Fresh, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Source, Step, Use } from '../core/index.ts';
+import type { Act, Declared, Empty, FileWriter, Fresh, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Source, Step, Use } from '../core/index.ts';
 import type { Entry } from './command.ts';
 export type { Empty, Given, In, InvokeOptions, Obj, UseGiven } from '../core/index.ts';
 export type Maybe<T> = T | Promise<T>;
@@ -100,7 +100,7 @@ export interface EffectSpec<I extends Obj, G extends Obj, O, A extends object | 
     replace?: false | 'always';
     /** Runs every check and stages every file. Its answer is the answer of the dry run. */
     plan: (input: All<I, G, U>, ctx: {
-        files: Files;
+        files: FileWriter;
         refuse: Refuse<Fields<I, G, U>>;
     }) => Out<O, I, G, U>;
     /**
@@ -142,7 +142,7 @@ export interface Spec {
         page?: Page;
     }): unknown;
     plan?(input: unknown, ctx: LooseRefuse & {
-        files?: Files;
+        files?: FileWriter;
     }): unknown;
     apply?(input: unknown, ctx: LooseRefuse & {
         act: Act;

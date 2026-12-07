@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { effect } from '../../core/app.ts';
 import { api } from '../../core/server.ts';
-import { envChoices } from '../../core/sources.ts';
+import { envValues } from '../../core/sources.ts';
 import * as issue from '../issues.ts';
 import { Domain } from './domain.schema.ts';
 import { domains } from './list.ts';
@@ -13,7 +13,7 @@ export const add = effect({
     host: z.string().describe('the host name, such as beta.shop.example.com'),
   }),
   example: { env: 'staging', host: 'beta.shop.example.com' },
-  values: { env: envChoices },
+  values: { env: envValues },
   replace: false,
   check: ({ host }) => (/^[a-z0-9.-]+$/.test(host) ? [] : [issue.badHost.at('host')]),
   plan: async ({ app, env, host }, { refuse }) => {

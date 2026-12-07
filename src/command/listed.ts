@@ -9,7 +9,7 @@
  * @example return listedAnswer('lang', { values: [{ value: 'en' }, { value: 'de' }] });
  */
 import { oneLine } from '../core/index.ts';
-import type { Choice } from '../core/index.ts';
+import type { PossibleValue } from '../core/index.ts';
 import type { Answered } from './answered.ts';
 
 /** The longer label, option, and two spaces, so both values start in one column. */
@@ -23,11 +23,11 @@ const WIDTH = 8;
  */
 export function listedAnswer(
   option: string,
-  listed: { values: readonly Choice[] } | { taken: readonly string[] },
+  listed: { values: readonly PossibleValue[] } | { taken: readonly string[] },
 ): Answered {
   const [label, words] =
     'values' in listed
-      ? ['values', listed.values.map(choice => choice.value)]
+      ? ['values', listed.values.map(({ value }) => value)]
       : ['taken', listed.taken];
   return {
     answer: { ok: true, result: { option, ...listed } },

@@ -26,7 +26,7 @@ const LANGUAGES = [
 ];
 const byCode = (code: string) => LANGUAGES.find(l => l.code === code);
 
-const languageChoices = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
+const languageValues = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 
 const friendFile = (name: string) =>
   home.file(`friends/${name}.json`, { at: 'name', as: 'friend' });
@@ -50,7 +50,7 @@ const greet = read({
     style: z.enum(['casual', 'formal']).default('casual').describe('how to greet'),
   }),
   example: { name: 'Ada' },
-  values: { lang: languageChoices },
+  values: { lang: languageValues },
   check: ({ name }) => (name.trim() === '' ? [blankName.at('name')] : []),
   run: ({ name, lang, style }, { refuse }) => {
     const l = byCode(lang);
@@ -105,7 +105,7 @@ const add = effect({
     lang: z.string().describe("the friend's language code"),
   }),
   example: { name: 'ada', lang: 'de' },
-  values: { name: fresh(friendNames), lang: languageChoices },
+  values: { name: fresh(friendNames), lang: languageValues },
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
   next: (_, friend) => [greet.step({ lang: friend.lang })],
 });
@@ -146,6 +146,6 @@ greet.step({ lang: 'de' }).needs('style');
 
 export { add, language };
 // for hello2.types.ts
-export { blankName, friendFile, greet, Language, LANGUAGES, languageChoices, languages };
+export { blankName, friendFile, greet, Language, LANGUAGES, languages, languageValues };
 export { noFormal, noFriends };
 if (import.meta.main) await hello.main();

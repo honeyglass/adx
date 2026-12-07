@@ -9,7 +9,7 @@ const project = global({
 });
 const { effect } = project;
 
-const choices = (names: string[]) => names.map(value => ({ value }));
+const toValues = (names: string[]) => names.map(value => ({ value }));
 
 // A named source says which fields it reads, with the type `Source`.
 type Fields = { project: string; team: string };
@@ -19,14 +19,14 @@ const milestones: Source<Fields> = async ({ project, team }) => {
   if (project === undefined && team === undefined) return needs('project', 'team');
   if (project === undefined) return needs('project');
   if (team === undefined) return needs('team');
-  return choices([`${project}/${team}/m1`]);
+  return toValues([`${project}/${team}/m1`]);
 };
 
 // Whether the second field is needed depends on the first: name only what is surely missing.
 const sprints: Source<Fields> = async ({ project, team }) => {
   if (project === undefined) return needs('project');
   if (project === 'shop' && team === undefined) return needs('team');
-  return choices(['s1']);
+  return toValues(['s1']);
 };
 
 const input = z.object({
@@ -40,7 +40,7 @@ const schedule = effect({
   input,
   example: { team: 'web', milestone: 'checkout-web/web/m1', sprint: 's1' },
   values: {
-    team: () => choices(['web']),
+    team: () => toValues(['web']),
     milestone: milestones,
     sprint: sprints,
   },
@@ -58,7 +58,7 @@ export const tracker = tool({
 // A typo in needs of a named source does not compile, and the error stands at the source.
 const typo: Source<Fields> = async ({ project }) =>
   // @ts-expect-error tema is no field the source reads
-  project === undefined ? needs('project', 'tema') : choices([]);
+  project === undefined ? needs('project', 'tema') : toValues([]);
 
 // A source written in `values` gets its fields from the command, and a typo stands at its line.
 effect({
@@ -66,22 +66,22 @@ effect({
   input,
   example: { team: 'web', milestone: 'm1', sprint: 's1' },
   values: {
-    team: () => choices(['web']),
+    team: () => toValues(['web']),
     // @ts-expect-error tema is no field of this command
-    milestone: ({ project }) => (project === undefined ? needs('project', 'tema') : choices([])),
+    milestone: ({ project }) => (project === undefined ? needs('project', 'tema') : toValues([])),
   },
   plan: () => ({}),
 });
 
 // A source that reads a field the command does not have does not compile where it is used.
 const other: Source<{ region: string }> = ({ region }) =>
-  region === undefined ? needs('region') : choices([]);
+  region === undefined ? needs('region') : toValues([]);
 effect({
   description: 'x',
   input,
   example: { team: 'web', milestone: 'm1', sprint: 's1' },
   // @ts-expect-error region is no field of this command
-  values: { team: () => choices(['web']), milestone: other },
+  values: { team: () => toValues(['web']), milestone: other },
   plan: () => ({}),
 });
 

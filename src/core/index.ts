@@ -29,7 +29,7 @@
  * failed, refusedOf, answerOfError, answerOfRefused, saidAnew: any error as a refusal of adx, as an
  * answer.
  * isDecimal, escaped, oneLine: the one form of a number, and text escaped for a terminal.
- * Choice, Source, Sources, ...: where the values of a field come from, and the port to them.
+ * PossibleValue, Source, Sources, ...: where the values of a field come from, and the port to them.
  * status: the HTTP status of a failed send.
  * issueOf: the issue of an error nobody mapped, as the guide's table sorts it.
  * PathError, pathErrorOf: a system error on a path, and the first one along a chain.
@@ -46,8 +46,8 @@
  * listing, unlisted: the stored kinds of the call that runs, and the refusal of one it lacks.
  * urlNotAllowed, envMissing, remoteRefused, networkFailed: the codes of remotes.
  * Token, Piped, Stdin, Disk, Entry, Surroundings, Around, Ran: what one call gets and leaves.
- * File, Dir, Root, RootSource, Stored, Changes, Written, Files, Writer: roots and files, and the
- * writes of one call.
+ * File, Dir, Root, RootSource, Stored, Changes, Written, FileWriter, Writer: roots and files, and
+ * the writes of one call.
  * shownAs, pathOf: a file or directory adx made, and its path as adx shows it.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
  * pathOutside, fileNotFound, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound,
@@ -172,13 +172,13 @@ export type {
   UseGiven,
 } from './command.ts';
 export type {
-  Choice,
   Declared,
   Fresh,
   Known,
   Listed,
   ListRef,
   Needs,
+  PossibleValue,
   Source,
   Sourced,
   Sources,
@@ -255,7 +255,7 @@ export type {
   Changes,
   Dir,
   File,
-  Files,
+  FileWriter,
   Root,
   RootOption,
   RootSource,

@@ -27,8 +27,8 @@ import { captured, nonce, snapshot, testDirectory, tokensOf } from '../node/inde
 import { declaredOf, heard as heardProgram } from '../program/index.ts';
 import { heard, nameOf } from '../remote/index.ts';
 import { call, inScratch, specOf } from '../tool/index.ts';
-import type { Shell } from '../tool/index.ts';
-import type { Checked, Samples } from './run.ts';
+import type { Shell, Tool } from '../tool/index.ts';
+import type { Samples } from './run.ts';
 
 /** `command` names the command the probe calls, by its words, for the checks of its kind. */
 export type Asked = { argv: readonly string[]; stdin?: string; command?: string };
@@ -80,7 +80,7 @@ export interface Caller {
  * @param samples - the variables, the seed and the mocks of every call
  * @throws a fix RefusalError for a tool that tool() did not make
  */
-export function toolCaller(tool: Checked, samples: Samples): Caller {
+export function toolCaller(tool: Tool, samples: Samples): Caller {
   const shell = specOf(tool);
   if (shell === undefined) {
     throw new RefusalError({
