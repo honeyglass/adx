@@ -254,9 +254,9 @@ test('an answer that can hold no body is empty, whatever its encoding', async t 
 });
 
 test('a certificate is checked even when NODE_TLS_REJECT_UNAUTHORIZED turns it off', async t => {
-  const folder = mkdtempSync(join(tmpdir(), 'adx-tls-'));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-  const [key, cert] = [join(folder, 'key.pem'), join(folder, 'cert.pem')];
+  const directory = mkdtempSync(join(tmpdir(), 'adx-tls-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const [key, cert] = [join(directory, 'key.pem'), join(directory, 'cert.pem')];
   const made = spawnSync('openssl', [
     'req',
     '-x509',
@@ -567,9 +567,9 @@ test('an endless run of 1xx answers before the answer stops at the bound, unreac
 });
 
 test('over https the bound counts the bytes the TLS socket hands the parser, framing and all', async t => {
-  const folder = mkdtempSync(join(tmpdir(), 'adx-tls-'));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-  const [key, cert] = [join(folder, 'key.pem'), join(folder, 'cert.pem')];
+  const directory = mkdtempSync(join(tmpdir(), 'adx-tls-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const [key, cert] = [join(directory, 'key.pem'), join(directory, 'cert.pem')];
   const made = spawnSync('openssl', [
     ...['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1'],
     ...['-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert],

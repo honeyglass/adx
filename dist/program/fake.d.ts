@@ -7,7 +7,7 @@
  * heard, hearerOf: a mock that tells the test kit each run it answers, and who hears a mock.
  * playOf: what a mock plays in place of the start, as the port takes it.
  *
- * A mock is data: the files the program leaves, by their place in the folder of the run, or one
+ * A mock is data: the files the program leaves, by their place in the directory of the run, or one
  * of the three ways a run fails. Nothing is checked when a mock is made: a test makes it before
  * the call runs, and the run reads it.
  *
@@ -18,7 +18,7 @@ export interface Exit {
     readonly code: number;
 }
 /**
- * The files a program leaves, each as bytes by its place in the folder of the run. A key that is
+ * The files a program leaves, each as bytes by its place in the directory of the run. A key that is
  * a literal and names no place there does not compile, as a key of `put`.
  */
 export type Leaves = Readonly<Record<string, Uint8Array>>;

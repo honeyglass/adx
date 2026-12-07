@@ -7,8 +7,8 @@
  * The kit writes a fingerprint the file does not hold yet, such as on its first run or for a new format,
  * and compares every other one.
  *
- * @example const findings = storedFindings(folder, shell.stored);
+ * @example const findings = storedFindings(directory, shell.stored);
  */
 import type { Stored } from '../core/index.ts';
 /** @returns one finding per format whose schema changed under its number */
-export declare function storedFindings(folder: string, kinds: readonly Stored<unknown, never>[]): string[];
+export declare function storedFindings(directory: string, kinds: readonly Stored<unknown, never>[]): string[];

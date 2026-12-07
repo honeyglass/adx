@@ -1,14 +1,14 @@
 /**
  * The surroundings of a call in the process of a test, so a test never touches the person's data.
  *
- * inScratch: runs the work in a fresh home folder with the seed of each root copied into its
- * folder, in the working directory the test names or a fresh one, with the variables and the
+ * inScratch: runs the work in a fresh home directory with the seed of each root copied into its
+ * directory, in the working directory the test names or a fresh one, with the variables and the
  * mocks the test names, and the programs it lets really run.
  * seedIssues: one INVALID_INPUT issue per root of a seed that the tool does not have.
- * Every root the test does not name lies in the scratch folder, also one at an absolute place.
+ * Every root the test does not name lies in the scratch directory, also one at an absolute place.
  * A root without a seed starts empty.
  *
- * The scratch folders are removed on every path, also when the work fails. Node enters through
+ * The scratch directories are removed on every path, also when the work fails. Node enters through
  * an import when a test runs, as main() imports it, so code that only builds a tool loads none.
  *
  * @example const ran = await inScratch(shell, { seed: { home: 'seed' } }, around => call(shell, around));
@@ -17,16 +17,16 @@ import { $try } from '@honeyglass/utils/ts';
 import type { Scene } from '../command/index.ts';
 import { invalidInput, kindOfIssue, NOTHING_CHANGED, Refused } from '../core/index.ts';
 import type { Disk, Issue, Program, Root, Surroundings } from '../core/index.ts';
-import { seedFolders } from '../files/index.ts';
+import { seedDirectories } from '../files/index.ts';
 import type { Shell } from './tool.ts';
 
 /**
  * @param shell - what the call reads of the tool
  * @param scene - the variables, the seed, the working directory and the programs the test names
  * @param work - the call in these surroundings
- * @returns what the work answers; its error is thrown again once the folders are removed
+ * @returns what the work answers; its error is thrown again once the directories are removed
  * @throws a refusal INVALID_INPUT at `seed` for a seed of a root the tool does not have, before a
- * folder is made, and for one whose folder lies outside the scratch folder, before a seed is copied
+ * directory is made, and for one whose directory lies outside the scratch directory, before a seed is copied
  */
 export async function inScratch<T>(
   shell: Shell,
@@ -52,21 +52,21 @@ export async function inScratch<T>(
     programs,
     mocks: scene.mocks ?? [],
     real: scene.programs ?? [],
-    confined: made.folder,
+    confined: made.directory,
     seeded: Object.keys(seed),
   };
   const { data, error } = await $try(async () => {
-    const folders = seedFolders(shell, around, Object.keys(seed));
-    const [outside, ...beside] = unfilledIssues(folders, made.folder, disk);
+    const directories = seedDirectories(shell, around, Object.keys(seed));
+    const [outside, ...beside] = unfilledIssues(directories, made.directory, disk);
     if (outside !== undefined) throw seedRefused([outside, ...beside]);
-    const scratch = realPlace(disk, made.folder);
-    for (const { root, folder } of folders) {
+    const scratch = realPlace(disk, made.directory);
+    for (const { root, directory } of directories) {
       const from = Object.hasOwn(seed, root.name) ? seed[root.name] : undefined;
-      if (from === undefined || folder === undefined) continue;
-      // on the disk, just before the copy: a link an earlier seed brought may lead the folder out
-      const lies = realPlace(disk, folder);
+      if (from === undefined || directory === undefined) continue;
+      // on the disk, just before the copy: a link an earlier seed brought may lead the directory out
+      const lies = realPlace(disk, directory);
       if (disk.within(lies, scratch) === false) throw seedRefused([outsideIssue(root)]);
-      node.seeded(from, folder);
+      node.seeded(from, directory);
     }
     return work(around);
   });
@@ -76,10 +76,10 @@ export async function inScratch<T>(
 }
 
 /**
- * An allow-list: the names of the tool's roots. A seed under any other name would fill no folder,
+ * An allow-list: the names of the tool's roots. A seed under any other name would fill no directory,
  * so a file a probe needs would be missing without a word.
  *
- * @param seed - the folder of each root, by the name of the root
+ * @param seed - the directory of each root, by the name of the root
  * @param roots - the names of the tool's roots
  * @returns one INVALID_INPUT issue at `seed` per name that is no root of the tool
  */
@@ -106,29 +106,29 @@ function seedRefused(issues: readonly [Issue, ...Issue[]]) {
   return new Refused(refusal, issues);
 }
 
-// A property: the kit copies a seed only into a folder inside its scratch folder, its home or a
-// working directory it made, so it writes into no folder of the person nor of the tool, whatever
+// A property: the kit copies a seed only into a directory inside its scratch directory, its home or a
+// working directory it made, so it writes into no directory of the person nor of the tool, whatever
 // kind of place a root has. A working directory the test names, a root at a fixed path and one
-// whose folder is not there all lie outside. This checks the form of every seed's folder before
+// whose directory is not there all lie outside. This checks the form of every seed's directory before
 // any copy; the real place is checked again just before each copy. A root the call moves, by its
-// variable or its option, the call refuses itself, once it knows its folders (Located.issues).
+// variable or its option, the call refuses itself, once it knows its directories (Located.issues).
 function unfilledIssues(
-  folders: readonly { root: Root; folder: string | undefined }[],
+  directories: readonly { root: Root; directory: string | undefined }[],
   scratch: string,
   disk: Disk,
 ) {
-  return folders
-    .filter(({ folder }) => folder === undefined || disk.within(folder, scratch) === false)
+  return directories
+    .filter(({ directory }) => directory === undefined || disk.within(directory, scratch) === false)
     .map(({ root }) => outsideIssue(root));
 }
 
 const outsideIssue = (root: Root): Issue =>
   invalidInput.at(
     ['seed', root.name],
-    `the root ${root.name} lies outside the scratch folder of the kit, which fills no other folder: seed that folder yourself`,
+    `the root ${root.name} lies outside the scratch directory of the kit, which fills no other directory: seed that directory yourself`,
   );
 
-// The real place of a folder that need not be there yet: its nearest real parent and the parts
+// The real place of a directory that need not be there yet: its nearest real parent and the parts
 // below it, so a link on the way counts where it leads.
 function realPlace(disk: Disk, path: string): string {
   const real = disk.real(path);

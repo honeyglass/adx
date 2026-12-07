@@ -5,15 +5,15 @@
  * or the word the table does not hold.
  * listed: the answer of a group called alone: every command below it.
  * commandsIn: every command below a table, with its words and what it does.
- * unchangedBy: the refusal of a root's option on a call whose answer no folder changes.
+ * unchangedBy: the refusal of a root's option on a call whose answer no directory changes.
  * rootValues, commandWords: the one reading of the words before a command, which `schema` shares.
  *
  * Command words come first, options after. An option before the command words is refused, and
  * reading goes on, so the answer also names the mistakes after it. The option of a root takes
- * the word after it as its value, as on a command, so a folder is never read as a command word.
- * The tool called alone takes the options of its roots, since its first steps read the folders.
- * A group called alone answers the same in every folder, so such an option changes nothing there
- * and is refused as unknown (rule 15). A refusal holds the folders the options of the call named,
+ * the word after it as its value, as on a command, so a directory is never read as a command word.
+ * The tool called alone takes the options of its roots, since its first steps read the directories.
+ * A group called alone answers the same in every directory, so such an option changes nothing there
+ * and is refused as unknown (rule 15). A refusal holds the directories the options of the call named,
  * read as the tool alone reads them, so the tool can carry them into a step to the tool alone.
  *
  * @example const routed = route(spec.commands, tokens, spec.name, ['home']);
@@ -55,23 +55,23 @@ export function route(root, tokens, tool, roots) {
             return { found: 'command', runner, rest, before: before.map(beforeCommand) };
         }
         if (entry === undefined || isTable(entry) === false) {
-            const read = rootFolders(tokens, roots, tool);
-            // At the tool alone, whose answer reads the folder, a root option that names none is wrong.
+            const read = rootDirectories(tokens, roots, tool);
+            // At the tool alone, whose answer reads the directory, a root option that names none is wrong.
             const own = words.length === 0 ? read.issues : [];
             const issues = [...before.map(beforeCommand), unknownWord(tool, words, token.value), ...own];
-            return { found: 'nothing', issues, folders: foldersOf(read) };
+            return { found: 'nothing', issues, directories: directoriesOf(read) };
         }
         words.push(token.value);
         table = entry;
     }
-    const read = rootFolders(tokens, roots, tool);
+    const read = rootDirectories(tokens, roots, tool);
     if (words.length === 0)
         return alone(table, before, read);
     const group = [tool, ...words].join(' ');
     const issues = before.map(one => (one.rooted ? unchanged(one, group) : withoutCommand(one)));
     if (issues.length > 0)
-        return { found: 'nothing', issues, folders: foldersOf(read) };
-    return { found: 'group', words, table, folders: {} };
+        return { found: 'nothing', issues, directories: directoriesOf(read) };
+    return { found: 'group', words, table, directories: {} };
 }
 /**
  * The one reading of the words before a command: the option of a root without `=` takes the
@@ -104,20 +104,20 @@ function alone(table, before, read) {
     const others = before.filter(one => one.rooted === false).map(withoutCommand);
     const issues = [...read.issues, ...others];
     if (issues.length > 0)
-        return { found: 'nothing', issues, folders: foldersOf(read) };
-    return { found: 'group', words: [], table, folders: foldersOf(read) ?? {} };
+        return { found: 'nothing', issues, directories: directoriesOf(read) };
+    return { found: 'group', words: [], table, directories: directoriesOf(read) ?? {} };
 }
 // Every option of a root in the call, with the word it took, read as a command reads them.
-function rootFolders(tokens, roots, tool) {
+function rootDirectories(tokens, roots, tool) {
     const values = rootValues(tokens, roots);
     const taken = tokens.filter((token, index) => values.has(index) || (token.kind === 'option' && roots.includes(token.name)));
     const options = new Map(roots.map(name => [name, { name, takes: 'text', repeats: false }]));
     return argumentsOf(taken, options, { command: tool, listable: new Set() });
 }
-// An option given twice or without a value names no folder the call could carry.
-const foldersOf = (read) => read.issues.length > 0
+// An option given twice or without a value names no directory the call could carry.
+const directoriesOf = (read) => read.issues.length > 0
     ? undefined
-    : Object.fromEntries(Object.entries(read.adx).map(([name, folder]) => [name, `${folder}`]));
+    : Object.fromEntries(Object.entries(read.adx).map(([name, directory]) => [name, `${directory}`]));
 const rawOf = (token) => (token.kind === 'option' ? token.rawName : '--');
 const pathOf = (token) => (token.kind === 'option' ? token.name : '--');
 // Before a command, the issue gets the call that shows what the command takes, as every issue
@@ -127,7 +127,7 @@ const beforeCommand = ({ token }) => optionBeforeCommand.at(pathOf(token), `${ra
 const withoutCommand = ({ token, place }) => optionBeforeCommand
     .at(pathOf(token), `${rawOf(token)} needs a command, and ${place} names none`)
     .command({ description: 'lists the commands', command: place });
-// A group answers the same in every folder, so the option of a root changes nothing there,
+// A group answers the same in every directory, so the option of a root changes nothing there,
 // wherever it stood among the words of the group.
 const unchanged = ({ token, taken }, group) => unchangedBy(token, taken[1], group).command({
     description: 'lists the commands',
@@ -138,7 +138,7 @@ const unchanged = ({ token, taken }, group) => unchangedBy(token, taken[1], grou
  *
  * @param token - the option of a root, as the call wrote it
  * @param after - the word it took as its value, if any
- * @param place - the call whose answer no folder changes, such as `hello friends`
+ * @param place - the call whose answer no directory changes, such as `hello friends`
  * @returns UNKNOWN_OPTION for the option of a root on that call, which says to leave it out
  */
 export function unchangedBy(token, after, place) {
@@ -148,7 +148,7 @@ export function unchangedBy(token, after, place) {
             ? token.value
             : undefined;
     const was = value === undefined ? '' : ` (its value was ${value})`;
-    return unknownOption.at(pathOf(token), `${rawOf(token)} changes nothing here: ${place} answers the same in every folder, so leave it out${was}`);
+    return unknownOption.at(pathOf(token), `${rawOf(token)} changes nothing here: ${place} answers the same in every directory, so leave it out${was}`);
 }
 function unknownWord(tool, words, word) {
     const place = [tool, ...words].join(' ');

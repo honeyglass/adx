@@ -584,21 +584,21 @@ test('a refusal in apply names the look only after a send, else the hint of its 
 });
 
 test('the state after apply names the files written and each send, after the state of failed', async t => {
-  const folder = mkdtempSync(join(tmpdir(), 'adx-remote-'));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const directory = mkdtempSync(join(tmpdir(), 'adx-remote-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
   const { env } = await server(t, ({ method }) => (method === 'POST' ? 'drop' : { status: 200 }));
   const unready = await answerOf(['stock', '--name', 'ink'], {
-    cwd: folder,
+    cwd: directory,
     env: { SHOP_URL: env.SHOP_URL, SHOP_HOSTS: env.SHOP_HOSTS },
   });
   assert.deepEqual([codesOf(unready), unready.state], [['ENV_MISSING'], 'Nothing was changed.']);
-  assert.equal(existsSync(join(folder, 'ink.json')), false);
-  const dropped = await answerOf(['stock', '--name', 'pen'], { cwd: folder, env });
+  assert.equal(existsSync(join(directory, 'ink.json')), false);
+  const dropped = await answerOf(['stock', '--name', 'pen'], { cwd: directory, env });
   assert.equal(
     dropped.state,
     'Written: pen.json. Sent without an answer, may have taken effect: the stock.',
   );
-  assert.equal(existsSync(join(folder, 'pen.json')), true);
+  assert.equal(existsSync(join(directory, 'pen.json')), true);
   const { env: answering } = await server(t, () => ({ status: 200 }));
   const migrated = await answerOf(['migrate'], { env: answering });
   assert.equal(migrated.state, 'The migration ran up to step 3. Answered: the note.');

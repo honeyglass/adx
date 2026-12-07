@@ -41,7 +41,7 @@ export class CommandValue {
             lists: undefined,
             page: undefined,
             replace: options.replace ?? false,
-            folders: {},
+            directories: {},
         };
         const scene = { env: options.env, seed: options.seed, mocks: options.mocks };
         const { data, error } = await $try(() => this.#runner.through(input, run, scene));

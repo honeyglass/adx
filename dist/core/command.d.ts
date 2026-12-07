@@ -29,7 +29,7 @@ export type UseGiven<T, U> = [U] extends [false] ? {
 export interface InvokeOptions {
     env?: Record<string, string>;
     mocks?: Mock[];
-    /** One folder per root, by the root's name, copied into the folder of that root. */
+    /** One directory per root, by the root's name, copied into the directory of that root. */
     seed?: {
         readonly [root: string]: string | undefined;
     };

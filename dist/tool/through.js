@@ -3,7 +3,7 @@
  *
  * through: the answer of the handler with the steps after a success, or the refusal with the
  * command that helps each issue, all within the roots of the call.
- * invoked: the same for invoke, in scratch folders with the seed and the variables of a test.
+ * invoked: the same for invoke, in scratch directories with the seed and the variables of a test.
  *
  * A success gets the steps a list derives, the following page and the command for one item,
  * then the command's own `next`, then each `after` of the tool for it, in their order; a dry run
@@ -12,7 +12,7 @@
  * step of the tool's hint for its code, else, at a field with a source or one item of it, the
  * call that lists the field's values, and at the cursor of a list, the first page. Each step is
  * written out with the input of the call, each path as adx shows it, so it carries the call's
- * global fields, the folders it moved and the fields it carries. A folder the call moved must
+ * global fields, the directories it moved and the fields it carries. A directory the call moved must
  * be there before anything runs: a missing one is refused, never replaced by another.
  *
  * The call runs on a line of the tool's remotes, and among the programs the tool declares. While it answers a refusal, every remote is
@@ -45,13 +45,13 @@ import { knows } from "./schema.js";
 /**
  * @param shell - what the call reads of the tool
  * @param call - the command, the input as its caller gave it, and what the run is asked for
- * @param around - the variables, folders and disk of the call
+ * @param around - the variables, directories and disk of the call
  * @returns the answer of the call
  * @throws any error that is no refusal of adx, as it came
  */
 export async function through(shell, call, around) {
     const fields = call.runner.fieldNames();
-    const roots = new Located(shell, around, call.run.folders, fields);
+    const roots = new Located(shell, around, call.run.directories, fields);
     const [missing, ...more] = roots.issues();
     if (missing !== undefined)
         return refused([missing, ...more]);
@@ -66,7 +66,12 @@ export function invoked(shell, call) {
 }
 async function answeredIn(shell, call, roots, line) {
     const input = call.runner.shown(isRecord(call.input) ? call.input : {});
-    const context = { tool: shell.name, input, folders: roots.moved(), knowsSchema: knows(shell) };
+    const context = {
+        tool: shell.name,
+        input,
+        directories: roots.moved(),
+        knowsSchema: knows(shell),
+    };
     const staged = staging({
         replace: call.runner.spec.replace,
         replacing: call.run.replace,

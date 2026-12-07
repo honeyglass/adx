@@ -1,7 +1,7 @@
 /**
  * Programs: the programs a tool declares and runs, and their mocks in a test.
  *
- * program, runDir: a declared program, and a place inside the folder of its run.
+ * program, runDir: a declared program, and a place inside the directory of its run.
  * Runs: the programs of one call, which the tool runs each call on.
  * declaredOf, shownOf, setupIssuesOf: what a program is, what `schema` lists of it, and what of
  * its declaration the start checks.

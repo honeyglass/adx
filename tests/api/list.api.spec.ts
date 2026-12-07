@@ -232,8 +232,8 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
   const gomod = root('module', marker('go.mod'), { description: 'holds the files of the test' });
   const Finding = z.object({ id: z.string(), rule: z.string(), source: z.string() });
   const findings = list({
-    description: 'checks the Go files of a folder',
-    input: z.object({ dir: dir(gomod, { as: 'folder' }) }),
+    description: 'checks the Go files of a directory',
+    input: z.object({ dir: dir(gomod, { as: 'directory' }) }),
     item: Finding,
     key: 'id',
     outline: ['rule'],
@@ -249,7 +249,7 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
   });
   const finding = read({
     description: 'shows one finding in full',
-    input: z.object({ dir: dir(gomod, { as: 'folder' }), id: z.string() }),
+    input: z.object({ dir: dir(gomod, { as: 'directory' }), id: z.string() }),
     values: { id: detailOf(findings) },
     run: ({ id }) => ({ id }),
   });

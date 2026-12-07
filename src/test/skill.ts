@@ -25,7 +25,7 @@ const FRONTMATTER = /^---\r?\n(?:.*\r?\n)*?---\r?\n/;
 
 /**
  * @param skill - the name the tool gives its skill
- * @param file - samples.skillFile, relative to the working folder of the test
+ * @param file - samples.skillFile, relative to the working directory of the test
  * @returns why the skill fails, or undefined when it is a skill
  */
 export function skillFailure(skill: string, file: string | undefined): Failure | undefined {
@@ -64,13 +64,13 @@ const fileFailure = (file: string, findings: string[]): Failure => ({
 });
 
 const misnamed = (skill: string): Failure => ({
-  reason: `the skill name ${JSON.stringify(skill)} cannot name a folder under ~/.claude/skills/`,
+  reason: `the skill name ${JSON.stringify(skill)} cannot name a directory under ~/.claude/skills/`,
   next: 'rename the skill in tool(): lowercase letters, digits and -, at most 64 characters',
   findings: [`the skill ${JSON.stringify(skill)} has no name of lowercase letters, digits and -`],
 });
 
 const unnamed = (skill: string): Failure => ({
   reason: `the tool names the skill ${skill}, and the samples name no SKILL.md`,
-  next: "name the repository's SKILL.md in samples.skillFile, relative to the test's working folder",
+  next: "name the repository's SKILL.md in samples.skillFile, relative to the test's working directory",
   findings: [`the tool names the skill ${skill}, and samples.skillFile names no SKILL.md`],
 });

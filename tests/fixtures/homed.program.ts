@@ -1,5 +1,5 @@
-// A tool with a data folder in its default place, as a program: roots.api.spec.ts sets HOME, so
-// the test can lay a file where the folder `~/.homed` should be.
+// A tool with a data directory in its default location, as a program: roots.api.spec.ts sets HOME, so
+// the test can lay a file where the directory `~/.homed` should be.
 import { z } from 'zod';
 import { envDir, inFile, read, root, tool } from '@honeyglass/adx';
 

@@ -11,14 +11,14 @@ const files = root('files', envDir('NOTES_FILES', '~'), {
 
 // ---- what compiles ----
 inFile([here, files], { as: 'file' });
-dir([here, files], { as: 'folder' });
+dir([here, files], { as: 'directory' });
 inFile(files, { as: 'file' });
 
 // ---- what must NOT compile ----
 // @ts-expect-error a list of roots holds one root at least
 inFile([], { as: 'file' });
-// @ts-expect-error nor for a folder
-dir([], { as: 'folder' });
+// @ts-expect-error nor for a directory
+dir([], { as: 'directory' });
 // @ts-expect-error a file to write lies in one root
 outFile([here, files], { as: 'note' });
 // @ts-expect-error a list holds roots only

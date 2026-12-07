@@ -5,8 +5,8 @@
  * Kind: who acts after a refusal.
  * Path, Issue, withCommand, withHint, asBug, atField, stepOf: an issue, its place, command, hint, field
  * and step.
- * atRoot, rootOf, inFolder, kindOfIssue: an issue at a root, its root, its message with the
- * folder of the root, and the kind of an issue.
+ * atRoot, rootOf, inDirectory, kindOfIssue: an issue at a root, its root, its message with the
+ * directory of the root, and the kind of an issue.
  * SchemaPlace, placed, placeOf: where an INVALID_INPUT issue stands in the schema that failed.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * layersOf, baseOf, schemasAlong, failuresOf, unknownKeysIn, keysOf: a Zod schema's layers and
@@ -38,7 +38,7 @@
  * MOCKS_ONLY, MOCK_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
  * kit and a tool it runs as a program agree on.
  * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
- * declared program, the parts of its arguments, and the folders a run links in.
+ * declared program, the parts of its arguments, and the directories a run links in.
  * Programs, RunCall, RunPart, Laid, Play, RunEnded, RunBroken, RunResult: the port to the programs
  * of the system, one run through it, and how it ended.
  * entered, valueOf, refusing, isRefusing, isHeld, Held: the values of the call that runs, and the
@@ -48,9 +48,9 @@
  * Token, Piped, Stdin, Disk, Entry, Surroundings, Around, Ran: what one call gets and leaves.
  * File, Dir, Root, RootSource, Stored, Changes, Written, Files, Writer: roots and files, and the
  * writes of one call.
- * shownAs, pathOf: a file or folder adx made, and its path as adx shows it.
+ * shownAs, pathOf: a file or directory adx made, and its path as adx shows it.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
- * pathOutside, fileNotFound, notAFile, notAFolder, alreadyExists, pathRefused, rootNotFound,
+ * pathOutside, fileNotFound, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound,
  * storedInvalid, newerVersion: the codes of roots and files.
  * STDIN_LIMIT: how many characters of stdin `--json -` takes.
  * LONG_LIST, LARGE_ANSWER, largeness: when an answer is a long list or a large document.
@@ -84,7 +84,7 @@ export {
   networkFailed,
   newerVersion,
   notAFile,
-  notAFolder,
+  notADirectory,
   notInList,
   notInListAt,
   optionBeforeCommand,
@@ -111,7 +111,7 @@ export type { Path, SchemaPlace } from './issue.ts';
 export {
   atField,
   atRoot,
-  inFolder,
+  inDirectory,
   Issue,
   issueAnswer,
   kindOfIssue,

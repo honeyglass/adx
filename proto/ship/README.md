@@ -2,32 +2,32 @@
 
 `ship` releases apps to their environments. It lists apps, builds releases from commits, promotes
 a release to an environment and rolls it back, and changes the variables and host names of an
-environment. All of it goes through one server, and notes drafts are kept in a data folder. The
+environment. All of it goes through one server, and notes drafts are kept in a data directory. The
 example shows the tool API of adx on a CLI of realistic size: 39 TypeScript files and 16
 commands, cut by feature. It has types only: `pnpm run typecheck` checks it against the build of
 adx in `../../dist/`, and nothing runs.
 
 In adx a command is a value made by `read({...})`, `list({...})` or `effect({...})`. The
 tool is one `tool({...})` literal whose `commands` table nests the command words. Each feature
-folder brings its own table, and `cli/ship.ts` hangs them in. A step from a command of one feature
+directory brings its own table, and `cli/ship.ts` hangs them in. A step from a command of one feature
 to a command of another stands in `cli/next.ts`, made with `after(command, steps)`. A command
 that helps with a refusal and lies in another feature stands in `cli/hints.ts`, made with
 `hint(code, step)`.
 
-## Folders
+## Directories
 
 ```text
 ship/
 ├── bin/
 │   └── ship.ts               the program: runs the tool on the arguments of the call
 ├── cli/
-│   ├── ship.ts               the tool: name, data folder, server, global input, command table, start
+│   ├── ship.ts               the tool: name, data directory, server, global input, command table, start
 │   ├── next.ts               the steps that lead from one feature into another
 │   └── hints.ts              the commands that help with a refusal and lie in another feature
 ├── core/                     what several features share; imports only core/
 │   ├── app.ts                the global input --app, and read, list, effect typed with it
 │   ├── server.ts             the server every feature talks to (SHIP_URL, SHIP_TOKEN)
-│   ├── home.ts               the data folder ~/.ship (--home, SHIP_HOME)
+│   ├── home.ts               the data directory ~/.ship (--home, SHIP_HOME)
 │   ├── sources.ts            appChoices and envChoices: values that come from the server
 │   ├── env.schema.ts         Env, one environment, read by env/ and releases/
 │   ├── issues.ts             frozen (ENV_FROZEN), raised by env/ and releases/
@@ -69,7 +69,7 @@ ship/
 └── tests/
     ├── ship.test.ts          conformance of the tool and of the program, two command tests, one call
     └── seed/notes/shop-web/
-        └── spring.md         a notes draft the tests find in the data folder
+        └── spring.md         a notes draft the tests find in the data directory
 ```
 
 ## Commands
@@ -100,7 +100,7 @@ Every command takes `--app`, the global input, with three exceptions: `app list`
 `global: false` and take no app, and `status` sets `global: { app: 'optional' }` and counts all
 apps when `--app` is missing.
 
-A folder is named for what it holds, a command word for what the user types. They differ on
+A directory is named for what it holds, a command word for what the user types. They differ on
 purpose in these places:
 
 - `releases/` is called as `release`, and `apps/` as `app`.
@@ -134,7 +134,7 @@ await ship.main();
 ### The tool table
 
 `cli/ship.ts` is the only file that sees every feature. It names the tool, hands adx the data
-folder and the server, sets the global input, and hangs in the tables:
+directory and the server, sets the global input, and hangs in the tables:
 
 ```ts
 export const ship = tool({
@@ -187,7 +187,7 @@ a group of commands. `next` is the list from `cli/next.ts` and `hints` the list 
   `https://ship.example.com/api`) and a bearer token from `SHIP_TOKEN`. Commands read with
   `api.get(path, schema)`, which checks the answer against the schema, and build sends with
   `api.post` and `api.put`.
-- Data folder. `core/home.ts` is `root('home', envDir('SHIP_HOME'))`: `~/.ship`, moved by
+- Data directory. `core/home.ts` is `root('home', envDir('SHIP_HOME'))`: `~/.ship`, moved by
   `SHIP_HOME` or `--home`. Only `releases/notes/` uses it.
 - Shared schemas. `core/env.schema.ts` holds `Env`.
 - Shared sources. `core/sources.ts` holds `appChoices` and `envChoices`, which ask the server for
@@ -198,11 +198,11 @@ a group of commands. `next` is the list from `cli/next.ts` and `hints` the list 
 - Limits. `core/files.limits.ts` holds `FILE_LIMITS.noteBytes`, 256 KiB, read by
   `release create` and `release notes show`.
 
-### A feature folder
+### A feature directory
 
-A feature folder holds one file per command, a `commands.ts` with its table, an `issues.ts` with
+A feature directory holds one file per command, a `commands.ts` with its table, an `issues.ts` with
 the codes it raises, and a `*.schema.ts` for a shape several of its commands read. A sub-feature is
-a folder inside it with its own `commands.ts`, which the parent table hangs in under one word:
+a directory inside it with its own `commands.ts`, which the parent table hangs in under one word:
 
 ```ts
 export const commands = { list: envs, var: variable, domain };
@@ -322,7 +322,7 @@ the two lists to begin with.
 
 ### Steps across features
 
-A `next` whose steps stay in the command's own folder stands at the command: `release promote`
+A `next` whose steps stay in the command's own directory stands at the command: `release promote`
 names `rollback`, and both lie in `releases/`. A step into another feature cannot stand there,
 because a feature imports no other feature. Such steps stand in `cli/next.ts`, the list that
 `cli/ship.ts` hands to the tool as `next`:
@@ -374,9 +374,9 @@ from the source of the field, here the list of values of `env`.
 - `run` from `@honeyglass/adx/test`, to run one whole call in the process of the test.
 
 The tool comes from `cli/` because only there do the commands have their words, the global input,
-the data folder and the server. `conformance(t, ship, samples)` checks the agent rules on the whole
+the data directory and the server. `conformance(t, ship, samples)` checks the agent rules on the whole
 tool in-process, and `conformance(t, ['node', 'bin/ship.ts'], samples)` checks them on the real
-program. The samples set `SHIP_TOKEN`, the mock server, and `tests/seed` as the data folder, which
+program. The samples set `SHIP_TOKEN`, the mock server, and `tests/seed` as the data directory, which
 holds the draft `spring` of `shop-web`.
 
 The two command tests call `.invoke(input, options)` with `app` in the input:
@@ -391,9 +391,9 @@ with a mistyped command, from the arguments to the exit code 1.
 
 ## The import rule
 
-A feature folder imports only from `core/` and from itself, `core/` only from `core/`, and only
+A feature directory imports only from `core/` and from itself, `core/` only from `core/`, and only
 `cli/` combines features. `bin/` and `tests/` sit outside the rule. The imports of `account/`,
-`apps/`, `env/` and `releases/` reach only `core/` and their own folder. These are the places
+`apps/`, `env/` and `releases/` reach only `core/` and their own directory. These are the places
 where the rule decides where a file goes:
 
 - `envChoices` is in `core/sources.ts`, because `release promote` and `rollback` need the

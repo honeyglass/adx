@@ -9,7 +9,7 @@
  * placeAll, declarationIssues, runnersIn, isWord: the words of each command, the setup checked at
  * every call, the commands a table lists, and a key that is one word.
  * route, listed, commandsIn, unchangedBy, rootValues, commandWords: the command the words of a call
- * name, a group called alone, the refusal of a root's option where no folder changes the answer,
+ * name, a group called alone, the refusal of a root's option where no directory changes the answer,
  * and the one reading of the words before a command.
  * Answered, refused: what a command answers, with its terminal form.
  * Form, formOf: --output, the form of the answer every call can force.

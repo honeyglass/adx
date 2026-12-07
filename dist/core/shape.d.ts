@@ -66,7 +66,7 @@ export declare function unknownKeysIn(schema: z.core.$ZodType, value: unknown, b
 export declare function keysOf(schema: z.core.$ZodType): string[];
 /** The check multiline() carries: it lets line breaks and tabs through, and no other control. */
 export declare const MULTILINE: z.core.$ZodCheck<string>;
-/** The check id() carries: an allow-list, since a character not named, such as `.` or `/`, can lead out of a folder. */
+/** The check id() carries: an allow-list, since a character not named, such as `.` or `/`, can lead out of a directory. */
 export declare const ID: z.core.$ZodCheckRegex;
 /**
  * The check stays in the schema through .describe(), .optional() and further checks, and the walk

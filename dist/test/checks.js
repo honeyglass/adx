@@ -3,12 +3,12 @@
  *
  * Check, checksOf: one check by its name, and every check of a tool or a command line.
  *
- * Both targets run the same probes, each call in a fresh scratch folder with the seed copied in
+ * Both targets run the same probes, each call in a fresh scratch directory with the seed copied in
  * and the mocks in place of the servers. A probe whose calls broke its rule fails with one
  * finding per call. The agent skill is the SKILL.md that samples.skillFile names, found by its
  * name in a scratch home; a tool that names a skill and no such file fails the check, since a
  * todo would pass. A program names its skill in its start answer. The stored data lies next to
- * the tool's package.json, which comes from packageFolder() alone; while it is not known, its
+ * the tool's package.json, which comes from packageDirectory() alone; while it is not known, its
  * check is a todo. A program does not show its stored schemas, so the kit checks them only in the
  * process.
  *
@@ -17,7 +17,7 @@
 import { specOf } from "../tool/index.js";
 import { toolCaller } from "./caller.js";
 import { storedFindings } from "./kept.js";
-import { packageFolder } from "./package.js";
+import { packageDirectory } from "./package.js";
 import { countOf, PROBES, quotedNames } from "./probes.js";
 import { Probing } from "./probing.js";
 import { programCaller } from "./program.js";
@@ -92,10 +92,10 @@ function storedOutcome(shell) {
         return { todo: 'only conformance with the tool reads the stored schemas' };
     if (shell.stored.length === 0)
         return { subject: false };
-    const folder = packageFolder();
-    if (folder === undefined)
-        return { subject: true, todo: 'the folder of package.json is not known yet' };
-    const findings = storedFindings(folder, shell.stored);
+    const directory = packageDirectory();
+    if (directory === undefined)
+        return { subject: true, todo: 'the directory of package.json is not known yet' };
+    const findings = storedFindings(directory, shell.stored);
     return findings.length === 0
         ? { subject: true }
         : { subject: true, failed: { ...STORED, findings } };

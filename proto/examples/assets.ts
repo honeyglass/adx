@@ -1,4 +1,4 @@
-// Guide, chapter "A file the person names anywhere": a folder the tool ships, at a fixed path.
+// Guide, chapter "A file the person names anywhere": a directory the tool ships, at a fixed path.
 import { join } from 'node:path';
 import { read, root, tool } from '@honeyglass/adx';
 

@@ -131,7 +131,7 @@ const NOT_ONE_LINE = /[\p{Cc}\p{Zl}\p{Zp}]/u;
 const LAYOUT = /[\n\r\t]/g;
 /** The check multiline() carries: it lets line breaks and tabs through, and no other control. */
 export const MULTILINE = z.refine((text) => /\p{Cc}/u.test(text.replace(LAYOUT, '')) === false, { error: 'the text holds a control character other than a line break or a tab' });
-/** The check id() carries: an allow-list, since a character not named, such as `.` or `/`, can lead out of a folder. */
+/** The check id() carries: an allow-list, since a character not named, such as `.` or `/`, can lead out of a directory. */
 export const ID = z.regex(/^[A-Za-z0-9_-]+$/, {
     error: 'an id holds letters, digits, - and _ only',
 });

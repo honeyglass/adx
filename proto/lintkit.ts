@@ -30,11 +30,11 @@ const Finding = z.object({
 
 const SOURCE_BYTES = 1_048_576; // no Go file of ours is larger than 1 MiB
 
-async function findAll(folder: Dir, only: readonly string[]) {
+async function findAll(directory: Dir, only: readonly string[]) {
   const all: z.output<typeof Finding>[] = [];
-  for await (const file of folder.walk('.go')) {
+  for await (const file of directory.walk('.go')) {
     const source = await file.text(SOURCE_BYTES);
-    all.push(...check(file.rel, source, only));
+    all.push(...check(file.path, source, only));
   }
   return all;
 }
@@ -43,9 +43,9 @@ const noRule = code('NO_RULE', 'fix', 'Name a rule, or leave --strict out');
 const noFinding = code('FINDING_NOT_FOUND', 'fix', 'Run the check again and use an id it lists');
 
 const findings = list({
-  description: 'checks the Go files of a folder',
+  description: 'checks the Go files of a directory',
   input: z.object({
-    dir: dir(gomod, { as: 'folder' }).describe('the folder to check'),
+    dir: dir(gomod, { as: 'directory' }).describe('the directory to check'),
     rule: z.array(z.enum(RULES)).default([]).describe('a rule; may repeat'),
     strict: z.boolean().default(false).describe('refuse a check of all rules'),
   }),
@@ -61,7 +61,7 @@ const findings = list({
 const finding = read({
   description: 'shows one finding in full',
   input: z.object({
-    dir: dir(gomod, { as: 'folder' }).describe('the folder that was checked'),
+    dir: dir(gomod, { as: 'directory' }).describe('the directory that was checked'),
     id: id().describe('an id the check answered'),
   }),
   example: { dir: '.', id: 'f-7c2e91' },
@@ -83,7 +83,10 @@ export const lintkit = tool({
 // A typo in a list's check does not compile.
 list({
   description: 'x',
-  input: z.object({ dir: dir(gomod, { as: 'folder' }), rule: z.array(z.enum(RULES)).default([]) }),
+  input: z.object({
+    dir: dir(gomod, { as: 'directory' }),
+    rule: z.array(z.enum(RULES)).default([]),
+  }),
   example: { dir: '.' },
   item: Finding,
   key: 'id',

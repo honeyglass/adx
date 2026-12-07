@@ -6,13 +6,13 @@ import { dir, marker, read, root, tool } from '@honeyglass/adx';
 const module = root('module', marker('go.mod'), { description: 'holds the files of the test' });
 
 const walk = read({
-  description: 'lists the Go files of a folder',
-  input: z.object({ dir: dir(module, { as: 'folder' }) }),
+  description: 'lists the Go files of a directory',
+  input: z.object({ dir: dir(module, { as: 'directory' }) }),
   example: { dir: '.' },
   run: async ({ dir }) => {
     const found: string[] = [];
-    for await (const file of dir.walk('.go')) found.push(file.rel);
-    return { dir: dir.rel, found };
+    for await (const file of dir.walk('.go')) found.push(file.path);
+    return { dir: dir.path, found };
   },
 });
 

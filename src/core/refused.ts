@@ -80,7 +80,7 @@ export const lookOf = (error: unknown) =>
   typeof error === 'object' && error !== null ? looks.get(error) : undefined;
 
 /** A file as a refusal names it: by its word when it has one, such as "The friend x.json". */
-export type NamedFile = { word: string | undefined; rel: string };
+export type NamedFile = { word: string | undefined; path: string };
 
 const files = new WeakMap<object, (file: NamedFile) => Refused>();
 

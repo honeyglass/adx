@@ -34,7 +34,7 @@ const ROUTES: Routes = {
   [`GET ${staging}`]: env,
 };
 
-// A call against a server of the routes, its data folder holding the draft spring of shop-web.
+// A call against a server of the routes, its data directory holding the draft spring of shop-web.
 // ship lists no host of its own beside its fallback, so the call runs as the test kit runs a
 // program, with the server as the one mock it serves.
 async function callWith(t: TestContext, routes: Routes): Promise<Call> {

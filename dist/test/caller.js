@@ -1,19 +1,19 @@
 /**
  * How conformance calls a tool in the process of the test, the same way for every probe.
  *
- * Asked, Called, Session, Caller: one call a probe asks for, what it left, the scratch folder
- * that calls share, and what makes such folders.
+ * Asked, Called, Session, Caller: one call a probe asks for, what it left, the scratch directory
+ * that calls share, and what makes such directories.
  * Context, Cleanup: what conformance uses of the test it runs in, and the part of it a check
  * that runs outside a test, such as adxcheck, gives too.
  * toolCaller: the caller of a tool that tool() made.
- * changedIn: each path two snapshots of a folder hold differently.
+ * changedIn: each path two snapshots of a directory hold differently.
  * mockedBy, mockedPrograms: the remotes and the programs the mocks of the samples stand for, by
  * name.
  * Heard: what the mocks heard while a call ran.
  *
- * Each session is a fresh scratch folder with the seed copied in, and each call in it goes
+ * Each session is a fresh scratch directory with the seed copied in, and each call in it goes
  * through the same call as main(), so what a probe sees is what the program answers. A session
- * notes what each call changed in its scratch folder and at the top of the test's working
+ * notes what each call changed in its scratch directory and at the top of the test's working
  * directory, where a handler that writes around adx lands, which requests reached the mocks of
  * remotes, and which runs the mocks of programs answered.
  * What a handler writes with console stands before the answer, as in the program.
@@ -22,7 +22,7 @@
  */
 import { RefusalError } from '@honeyglass/utils/ts';
 import { MOCKS_ONLY } from "../core/index.js";
-import { captured, nonce, snapshot, testFolder, tokensOf } from "../node/index.js";
+import { captured, nonce, snapshot, testDirectory, tokensOf } from "../node/index.js";
 import { declaredOf, heard as heardProgram } from "../program/index.js";
 import { heard, nameOf } from "../remote/index.js";
 import { call, inScratch, specOf } from "../tool/index.js";
@@ -52,17 +52,17 @@ export function toolCaller(tool, samples) {
         mockedPrograms: mockedPrograms(samples),
         closedBy,
         session: work => inScratch(shell, scene, around => work(sessionIn(shell, around, heardOf))),
-        watched: 'in the process the kit watches the scratch folder and the top of the working directory of the test, not the temp folder; conformance with the command line watches every folder the program gets',
+        watched: 'in the process the kit watches the scratch directory and the top of the working directory of the test, not the temp directory; conformance with the command line watches every directory the program gets',
     };
 }
 // The requests and the runs of one call are those the mocks heard while it ran: calls of a
 // session run one after another.
 function sessionIn(shell, around, heardOf) {
-    const folder = around.confined ?? around.cwd;
+    const directory = around.confined ?? around.cwd;
     return {
         call: async (asked) => {
-            const before = snapshot(folder);
-            const outside = testFolder();
+            const before = snapshot(directory);
+            const outside = testDirectory();
             heardOf.sent.length = 0;
             heardOf.ran.length = 0;
             const piped = asked.stdin ?? null;
@@ -75,8 +75,8 @@ function sessionIn(shell, around, heardOf) {
                 out: `${ran.out}${ran.data.out}`,
                 err: `${ran.err}${ran.data.err}`,
                 changed: [
-                    ...changedIn(before, snapshot(folder)),
-                    ...changedIn(outside, testFolder()).map(name => `${name} in the working directory of the test`),
+                    ...changedIn(before, snapshot(directory)),
+                    ...changedIn(outside, testDirectory()).map(name => `${name} in the working directory of the test`),
                 ],
                 sent: [...heardOf.sent],
                 ran: [...heardOf.ran],

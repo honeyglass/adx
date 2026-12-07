@@ -154,7 +154,7 @@ export const MULTILINE = z.refine<string>(
   { error: 'the text holds a control character other than a line break or a tab' },
 );
 
-/** The check id() carries: an allow-list, since a character not named, such as `.` or `/`, can lead out of a folder. */
+/** The check id() carries: an allow-list, since a character not named, such as `.` or `/`, can lead out of a directory. */
 export const ID = z.regex(/^[A-Za-z0-9_-]+$/, {
   error: 'an id holds letters, digits, - and _ only',
 });

@@ -105,5 +105,5 @@ const newer = (of, version, current) => `${of} is of format ${version}, and the 
 // as a file of the kind when it has none, such as an entry of a walk.
 function unreadable(name, issueOf, cause) {
     const said = (of) => refusedWith([issueOf(of)], NOTHING_CHANGED, cause);
-    return aboutText(said(`a stored ${name}`), ({ word, rel }) => said(word ?? `the ${name} file ${shown(rel)}`));
+    return aboutText(said(`a stored ${name}`), ({ word, path }) => said(word ?? `the ${name} file ${shown(path)}`));
 }

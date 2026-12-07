@@ -11,7 +11,7 @@
  * Values: the sources a command names for its fields.
  * After, Hint: the steps after a command, and the command that helps with a code, at the tool.
  * Choice, Source, Needs, Fresh, ListRef: where the values of a field come from.
- * File, Dir, Root, RootSource: a file, a folder and a root, as a handler reads them.
+ * File, Dir, Root, RootSource: a file, a directory and a root, as a handler reads them.
  * Stored: a kind of data the tool keeps, with the number of its format.
  * Files, Written, Changes: the writes of a plan, what each answers, and what a replace changes.
  * Page, Listing: one page a list asks for, and what its handler answers.

@@ -25,7 +25,7 @@ import { PIPES_MS } from "./limits.js";
 /**
  * @param file - the program, started as given
  * @param args - its arguments
- * @param start - its folder, its variables, its stdin and its limits
+ * @param start - its directory, its variables, its stdin and its limits
  * @returns how the process ended, and the end of what it wrote
  * @throws the error of the system for a process that did not start
  */

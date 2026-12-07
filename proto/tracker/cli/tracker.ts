@@ -1,4 +1,4 @@
-// The tool: what it is, and the table of its commands. Only this folder combines the features.
+// The tool: what it is, and the table of its commands. Only this directory combines the features.
 import { after, tool } from '@honeyglass/adx';
 import { api, project } from '../core/tracker.ts';
 import { close } from '../tickets/close.ts';

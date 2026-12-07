@@ -10,7 +10,7 @@
  * fixed: a remote with a fixed address, whose mock no program can reach.
  * skilled: a tool that names its skill, which keeps the rules when its test names a skill file.
  * taking: a tool whose field takes a path from the working directory and one under the home
- * folder, which keeps the rules with a seed of its working directory.
+ * directory, which keeps the rules with a seed of its working directory.
  * shipped: a tool with a root at a fixed path, which keeps the rules.
  */
 import { writeFileSync } from 'node:fs';
@@ -316,7 +316,7 @@ export const unquoted = exactly(['hello exact --value a|b']);
 export const fixed = remote('fixed', { as: 'the fixed server', url: 'https://fixed.example.com' });
 
 // The guide's take: one field reads a path from the working directory and one under the home
-// folder; the seed of `here` lands in the working directory the kit makes.
+// directory; the seed of `here` lands in the working directory the kit makes.
 const here = root('here', cwd, { description: 'holds the files from here', readOnly: true });
 const named = root('files', envDir('TAKING_FILES', '~'), {
   description: 'holds the files the person names',
@@ -341,7 +341,7 @@ export const taking = tool({
   },
 });
 
-// A third: a root at a fixed path, the seed folder of the fixtures, which the kit reads as it is.
+// A third: a root at a fixed path, the seed directory of the fixtures, which the kit reads as it is.
 const fixedShelf = root('shipped', join(import.meta.dirname, 'seed'), {
   description: 'holds the friends the tool ships',
   readOnly: true,

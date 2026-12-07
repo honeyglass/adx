@@ -59,7 +59,7 @@ export const asBug = (issue, hint) => new Issue(issue.code, issue.path, { ...par
 /**
  * For an issue of a value that came from a field, such as a file whose path the input named.
  *
- * An issue at a root leaves the root behind, so its message does not end with the folder of a
+ * An issue at a root leaves the root behind, so its message does not end with the directory of a
  * root it no longer stands at.
  *
  * @param issue - an issue at no field, at a root, or at a place it is moved from
@@ -72,9 +72,9 @@ export function atField(issue, path) {
 }
 /**
  * A handler gets no path of a root, so the issue holds the root, and the call ends its message
- * with the folder of the root where the answer is written.
+ * with the directory of the root where the answer is written.
  *
- * @param issue - an issue, such as the one of a folder no field names
+ * @param issue - an issue, such as the one of a directory no field names
  * @param root - the root it concerns
  * @returns the issue at the name of the root
  */
@@ -83,12 +83,12 @@ export const atRoot = (issue, root) => new Issue(issue.code, [root.name], { ...p
 export const rootOf = (issue) => partsOf(issue).root;
 /**
  * @param issue - an issue at a root
- * @param folder - the folder of the root in the call, as the message shows it
- * @returns the issue with the folder at the end of its message
+ * @param directory - the directory of the root in the call, as the message shows it
+ * @returns the issue with the directory at the end of its message
  */
-export const inFolder = (issue, folder) => new Issue(issue.code, issue.path, {
+export const inDirectory = (issue, directory) => new Issue(issue.code, issue.path, {
     ...partsOf(issue),
-    message: `${partsOf(issue).message}, in ${folder}`,
+    message: `${partsOf(issue).message}, in ${directory}`,
 });
 /**
  * The tool names the command of such an issue, since only it knows its schemas.

@@ -385,7 +385,7 @@ export class Runner {
             command: `${place.tool} schema ${place.words}`,
         };
     }
-    // The options of adx a run takes, and the folder of each root option, by its root.
+    // The options of adx a run takes, and the directory of each root option, by its root.
     #runOf(read) {
         const named = this.#roots().filter(({ name }) => typeof read.adx[name] === 'string');
         return {
@@ -394,7 +394,7 @@ export class Runner {
             lists: undefined,
             page: typeof read.adx.page === 'string' ? read.adx.page : undefined,
             replace: read.adx.replace === true,
-            folders: Object.fromEntries(named.map(({ name }) => [name, `${read.adx[name]}`])),
+            directories: Object.fromEntries(named.map(({ name }) => [name, `${read.adx[name]}`])),
         };
     }
     // The other fields of the call pass their schema first, so a source gets checked values.
@@ -489,7 +489,7 @@ export class Runner {
         const roots = movable(this.#roots()).map(({ name, variable }) => ({
             option: `--${name}`,
             takes: 'text',
-            description: `the folder of the root ${name}, in place of ${variable}`,
+            description: `the directory of the root ${name}, in place of ${variable}`,
         }));
         const taker = this.#taker();
         const given = SHARED.filter(shared => shared.given(taker)).map(({ option, takes, description }) => ({ option, takes, description }));
@@ -601,7 +601,7 @@ const besideListed = (read) => read.listed === undefined ? [] : besideOptions(re
 function besideOptions(read, listed) {
     return RUN_OPTIONS.filter(name => name !== listed && Object.hasOwn(read.adx, name)).map(name => unknownOption.at(name, `--${name} is no option of a call that lists the values of --${listed}`));
 }
-// A path field holds a file or a folder, a repeated one a list of them.
+// A path field holds a file or a directory, a repeated one a list of them.
 function shownPath(value) {
     if (Array.isArray(value) === false)
         return pathOf(value);

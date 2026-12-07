@@ -50,7 +50,7 @@ export declare const lookOf: (error: unknown) => Step | undefined;
 /** A file as a refusal names it: by its word when it has one, such as "The friend x.json". */
 export type NamedFile = {
     word: string | undefined;
-    rel: string;
+    path: string;
 };
 /**
  * A stored kind reads a text and knows no file, so the reader of the file says it again of the

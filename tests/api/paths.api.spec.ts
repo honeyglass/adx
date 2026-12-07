@@ -53,7 +53,7 @@ const show = read({
   description: 'shows a note the caller names',
   input: z.object({ file: inFile(home, { as: 'note' }) }),
   example: { file: 'a.txt' },
-  run: async ({ file }) => ({ file: file.rel, text: await file.text(LIMIT) }),
+  run: async ({ file }) => ({ file: file.path, text: await file.text(LIMIT) }),
 });
 
 const save = effect({
@@ -81,33 +81,33 @@ const back = effect({
 });
 
 const count = read({
-  description: 'counts the files of a folder the caller names',
-  input: z.object({ folder: dir(home, { as: 'folder' }) }),
-  example: { folder: '.' },
-  run: async ({ folder }) => {
+  description: 'counts the files of a directory the caller names',
+  input: z.object({ directory: dir(home, { as: 'directory' }) }),
+  example: { directory: '.' },
+  run: async ({ directory }) => {
     let n = 0;
-    for await (const _ of folder.walk()) n += 1;
+    for await (const _ of directory.walk()) n += 1;
     return { n };
   },
 });
 
 const texts = read({
-  description: 'reads every file of a folder the caller names',
-  input: z.object({ folder: dir(home, { as: 'folder' }) }),
-  example: { folder: '.' },
-  run: async ({ folder }) => {
+  description: 'reads every file of a directory the caller names',
+  input: z.object({ directory: dir(home, { as: 'directory' }) }),
+  example: { directory: '.' },
+  run: async ({ directory }) => {
     const all: string[] = [];
-    for await (const file of folder.walk()) all.push(await file.text(LIMIT));
+    for await (const file of directory.walk()) all.push(await file.text(LIMIT));
     return { all };
   },
 });
 
 const stored = read({
   description: 'reads a note of the tool by its own path',
-  input: z.object({ rel: z.string() }),
-  example: { rel: 'a.txt' },
-  run: async ({ rel }) => ({
-    text: await home.file(rel, { at: 'rel', as: 'note' }).text(LIMIT),
+  input: z.object({ path: z.string() }),
+  example: { path: 'a.txt' },
+  run: async ({ path }) => ({
+    text: await home.file(path, { at: 'path', as: 'note' }).text(LIMIT),
   }),
 });
 
@@ -235,10 +235,10 @@ const paths = tool({
   },
 });
 
-/** What gives back the rights a test took, run before its scratch folder is removed. */
+/** What gives back the rights a test took, run before its scratch directory is removed. */
 const sealedBy = new WeakMap<TestContext, (() => unknown)[]>();
 
-async function folder(t: TestContext) {
+async function directory(t: TestContext) {
   const made = await realpath(await mkdtemp(join(tmpdir(), 'adx-paths-')));
   t.after(async () => {
     for (const unseal of sealedBy.get(t) ?? []) await unseal();
@@ -252,7 +252,7 @@ async function seal(t: TestContext, path: string, mode: number) {
   sealedBy.set(t, [...(sealedBy.get(t) ?? []), () => chmod(path, 0o700)]);
 }
 
-// A folder the system lets nobody change, whatever its mode: EPERM, by a flag of macOS.
+// A directory the system lets nobody change, whatever its mode: EPERM, by a flag of macOS.
 function freeze(t: TestContext, path: string) {
   execFileSync('chflags', ['uchg', path]);
   sealedBy.set(t, [...(sealedBy.get(t) ?? []), () => execFileSync('chflags', ['nouchg', path])]);
@@ -264,13 +264,13 @@ const look = read({
   description: 'shows where a file the caller names lies',
   input: z.object({ from: inFile([here, files], { as: 'file' }) }),
   example: { from: 'a.txt' },
-  run: async ({ from }) => ({ rel: from.rel, text: await from.text(LIMIT) }),
+  run: async ({ from }) => ({ path: from.path, text: await from.text(LIMIT) }),
 });
 const glance = read({
-  description: 'shows where a folder the caller names lies',
-  input: z.object({ folder: dir([here, files], { as: 'folder' }) }),
-  example: { folder: '.' },
-  run: async ({ folder }) => ({ rel: folder.rel }),
+  description: 'shows where a directory the caller names lies',
+  input: z.object({ directory: dir([here, files], { as: 'directory' }) }),
+  example: { directory: '.' },
+  run: async ({ directory }) => ({ path: directory.path }),
 });
 const keep = effect({
   description: 'copies a file the caller names into the notes',
@@ -289,9 +289,9 @@ const several = tool({
   commands: { look, glance, keep },
 });
 
-// A data folder and a folder of the person's files, each with a.txt.
-async function folders(t: TestContext) {
-  const top = await folder(t);
+// A data directory and a directory of the person's files, each with a.txt.
+async function directories(t: TestContext) {
+  const top = await directory(t);
   const data = join(top, 'data');
   const mine = join(top, 'mine');
   await mkdir(data);
@@ -313,7 +313,7 @@ const answered = async (argv: string[], env: Record<string, string>, cwd?: strin
 };
 
 test('a path the caller chose that the system refuses is PATH_REFUSED, kind fix', async t => {
-  const { data, env } = await folders(t);
+  const { data, env } = await directories(t);
   await mkdir(join(data, 'locked'));
   await writeFile(join(data, 'locked', 'b.txt'), 'b');
   await seal(t, join(data, 'locked'), 0o000);
@@ -328,38 +328,38 @@ test('a path the caller chose that the system refuses is PATH_REFUSED, kind fix'
     'file',
     'lstat of locked/c.txt failed with EACCES',
   ]);
-  assert.deepEqual((await answered(['count', '--folder', 'locked'], env)).issue, [
+  assert.deepEqual((await answered(['count', '--directory', 'locked'], env)).issue, [
     ...refused,
-    'folder',
+    'directory',
     'scandir of locked failed with EACCES',
   ]);
   // the same error at a file the tool names by its own path stays the person's
-  assert.deepEqual((await answered(['stored', '--rel', 'locked/b.txt'], env)).issue, [
+  assert.deepEqual((await answered(['stored', '--path', 'locked/b.txt'], env)).issue, [
     'SYSTEM_REFUSED',
     'ask',
-    'rel',
+    'path',
     'lstat of locked/b.txt failed with EACCES',
   ]);
 });
 
-test('a file a walk of a folder field found is a path the caller chose', async t => {
-  const { data, env } = await folders(t);
+test('a file a walk of a directory field found is a path the caller chose', async t => {
+  const { data, env } = await directories(t);
   await mkdir(join(data, 'sub'));
   await writeFile(join(data, 'sub', 'c.txt'), 'c');
   await seal(t, join(data, 'sub', 'c.txt'), 0o000);
-  assert.deepEqual((await answered(['texts', '--folder', 'sub'], env)).issue, [
+  assert.deepEqual((await answered(['texts', '--directory', 'sub'], env)).issue, [
     'PATH_REFUSED',
     'fix',
-    'folder',
+    'directory',
     'open of sub/c.txt failed with EACCES',
   ]);
 });
 
 test(
-  'a folder the system lets nobody change is PATH_REFUSED as a missing right is',
+  'a directory the system lets nobody change is PATH_REFUSED as a missing right is',
   { skip: process.platform !== 'darwin' && 'chflags is of macOS' },
   async t => {
-    const { data, env } = await folders(t);
+    const { data, env } = await directories(t);
     await mkdir(join(data, 'frozen'));
     freeze(t, join(data, 'frozen'));
     assert.deepEqual((await answered(['save', '--file', 'frozen/a.txt'], env)).issue, [
@@ -372,7 +372,7 @@ test(
 );
 
 test('every other error at a path the caller chose stays SYSTEM_REFUSED, kind ask', async t => {
-  const { top, env } = await folders(t);
+  const { top, env } = await directories(t);
   // a link to itself on the way into the root: a loop, as the system's ELOOP, is no error of the
   // list
   await symlink(join(top, 'loop'), join(top, 'loop'));
@@ -385,20 +385,20 @@ test('every other error at a path the caller chose stays SYSTEM_REFUSED, kind as
   ]);
 });
 
-test('a system error at a file of a root never shows the folder of the root to the handler', async t => {
-  const { data, env } = await folders(t);
+test('a system error at a file of a root never shows the directory of the root to the handler', async t => {
+  const { data, env } = await directories(t);
   await seal(t, data, 0o000);
-  // the folder of the root itself stands at the root, the call adds where it lies
-  assert.deepEqual((await answered(['count', '--folder', '.'], env)).issue, [
+  // the directory of the root itself stands at the root, the call adds where it lies
+  assert.deepEqual((await answered(['count', '--directory', '.'], env)).issue, [
     'SYSTEM_REFUSED',
     'ask',
     'home',
-    `scandir of the folder of the root home failed with EACCES, in ${data}`,
+    `scandir of the directory of the root home failed with EACCES, in ${data}`,
   ]);
 });
 
 test('a root under a link above it names its paths as any other root', async t => {
-  const { top, mine } = await folders(t);
+  const { top, mine } = await directories(t);
   await mkdir(join(top, 'w-real', 'data', 'locked'), { recursive: true });
   await writeFile(join(top, 'w-real', 'data', 'locked', 'b.txt'), 'b');
   await symlink(join(top, 'w-real'), join(top, 'w'));
@@ -416,7 +416,7 @@ test('a root under a link above it names its paths as any other root', async t =
 });
 
 test('a refusal a handler takes holds no path of the root, in its message or any cause', async t => {
-  const { top, mine } = await folders(t);
+  const { top, mine } = await directories(t);
   const real = join(top, 'w-real', 'data');
   await mkdir(join(real, 'locked'), { recursive: true });
   await mkdir(join(real, 'sub'));
@@ -429,7 +429,7 @@ test('a refusal a handler takes holds no path of the root, in its message or any
   const held = (await answered(['peek'], env)).result as { file: string; listed: string };
   assert.match(held.file, /lstat of locked\/b.txt failed with EACCES/);
   assert.match(held.listed, /open of sub\/c.txt failed with EACCES/);
-  // neither the folder as the call names it, below the link, nor its real place
+  // neither the directory as the call names it, below the link, nor its real place
   for (const text of [held.file, held.listed]) assert.equal(text.includes(top), false, text);
   // the error stays whole where adx shows a cause: the answer of a bug
   const ran = await run(paths, ['broke'], { env });
@@ -440,7 +440,7 @@ test('a refusal a handler takes holds no path of the root, in its message or any
 });
 
 test('a system error outside the root names the path as the caller wrote it', async t => {
-  const { top, env } = await folders(t);
+  const { top, env } = await directories(t);
   await mkdir(join(top, 'wl-real', 'other', 'locked'), { recursive: true });
   await symlink(join(top, 'wl-real'), join(top, 'wl'));
   await seal(t, join(top, 'wl-real', 'other', 'locked'), 0o000);
@@ -454,7 +454,7 @@ test('a system error outside the root names the path as the caller wrote it', as
 });
 
 test('a start check a handler meets keeps its system error for the answer of a bug alone', async t => {
-  const { top, env } = await folders(t);
+  const { top, env } = await directories(t);
   const blind = join(top, 'blind');
   await mkdir(blind);
   await seal(t, blind, 0o600);
@@ -468,7 +468,7 @@ test('a start check a handler meets keeps its system error for the answer of a b
 });
 
 test('a root that only reads takes no write, by any way a plan writes', async t => {
-  const { mine, env } = await folders(t);
+  const { mine, env } = await directories(t);
   for (const command of ['into', 'changed', 'listed']) {
     const { exit, issue } = await answered([command], env);
     assert.equal(exit, 2, command);
@@ -510,7 +510,7 @@ test('a file to write into a root that only reads, and a readOnly of no boolean,
 });
 
 test('a path field takes an absolute path whose real place lies inside its root', async t => {
-  const { top, data, mine, env } = await folders(t);
+  const { top, data, mine, env } = await directories(t);
   // the handler gets the path relative to its root, as adx names every path of a root
   const shown = await answered(['show', '--file', join(data, 'a.txt')], env);
   assert.deepEqual(shown.result, { file: 'a.txt', text: 'note' });
@@ -525,7 +525,7 @@ test('a path field takes an absolute path whose real place lies inside its root'
 });
 
 test('an absolute path that enters the root through a link follows no link below the root', async t => {
-  const { top, data, env } = await folders(t);
+  const { top, data, env } = await directories(t);
   const out = join(top, 'out');
   await mkdir(out);
   await mkdir(join(data, 'sub'));
@@ -538,7 +538,8 @@ test('an absolute path that enters the root through a link follows no link below
   await symlink(join(data, 'target.txt'), join(out, 'toTarget'));
   // a second case: the path a link holds goes on through a link below the root
   await symlink(join(data, 'inlinkdir', 's.txt'), join(out, 'held'));
-  const through = 'The note inlinkdir/s.txt goes through inlinkdir, which is a link, not a folder';
+  const through =
+    'The note inlinkdir/s.txt goes through inlinkdir, which is a link, not a directory';
   const reads: [string[], unknown[]][] = [
     [
       ['show', '--file', join(out, 'toInLink')],
@@ -546,15 +547,15 @@ test('an absolute path that enters the root through a link follows no link below
     ],
     [
       ['show', '--file', join(out, 'toInLinkDir', 's.txt')],
-      ['NOT_A_FOLDER', 'fix', 'file', through],
+      ['NOT_A_DIRECTORY', 'fix', 'file', through],
     ],
     [
       ['show', '--file', join(out, 'held')],
-      ['NOT_A_FOLDER', 'fix', 'file', through],
+      ['NOT_A_DIRECTORY', 'fix', 'file', through],
     ],
     [
-      ['count', '--folder', join(out, 'toInLinkDir')],
-      ['NOT_A_FOLDER', 'fix', 'folder', 'The folder inlinkdir is a link, not a folder'],
+      ['count', '--directory', join(out, 'toInLinkDir')],
+      ['NOT_A_DIRECTORY', 'fix', 'directory', 'The directory inlinkdir is a link, not a directory'],
     ],
   ];
   for (const [argv, issue] of reads) {
@@ -589,7 +590,7 @@ test('an absolute path that enters the root through a link follows no link below
 });
 
 test('a write of a file the caller chose to read follows no link at its end either', async t => {
-  const { top, data, env } = await folders(t);
+  const { top, data, env } = await directories(t);
   const out = join(top, 'out');
   await mkdir(out);
   await writeFile(join(data, 'target.txt'), 'target');
@@ -611,7 +612,7 @@ test('a write of a file the caller chose to read follows no link at its end eith
 });
 
 test('the way in resolves no link below the root, and counts the links it follows', async t => {
-  const { top, data, env } = await folders(t);
+  const { top, data, env } = await directories(t);
   const out = join(top, 'out');
   await mkdir(out);
   await mkdir(join(data, 'locked'));
@@ -644,7 +645,7 @@ test('the way in resolves no link below the root, and counts the links it follow
 });
 
 test('the way into the root takes time in step with its parts', async t => {
-  const { top, data, env } = await folders(t);
+  const { top, data, env } = await directories(t);
   await symlink(data, join(top, 'toData'));
   const timed = async (parts: number) => {
     const path = `${top}/${'./'.repeat(parts)}toData/a.txt`;
@@ -658,8 +659,8 @@ test('the way into the root takes time in step with its parts', async t => {
   assert.ok(large < 8 * small + 200, `${Math.round(small)} ms, then ${Math.round(large)} ms`);
 });
 
-test('the way in takes the folders as the disk stores them, where the file system folds them', async t => {
-  const { top, env } = await folders(t);
+test('the way in takes the directories as the disk stores them, where the file system folds them', async t => {
+  const { top, env } = await directories(t);
   const folds = existsSync(join(top, 'DATA'));
   if (folds === false) return t.skip('the file system does not fold case');
   // a second case: a root stored in NFD, named in NFD, and a path to it typed in NFC
@@ -677,7 +678,7 @@ test('the way in takes the folders as the disk stores them, where the file syste
 });
 
 test('an absolute path outside its root, or through a link below it, is refused as a relative one is', async t => {
-  const { top, data, mine, env } = await folders(t);
+  const { top, data, mine, env } = await directories(t);
   const outside = (field: string, path: string) => [
     'PATH_OUTSIDE',
     'fix',
@@ -699,15 +700,15 @@ test('an absolute path outside its root, or through a link below it, is refused 
   await symlink(mine, join(data, 'link'));
   for (const path of [join(data, 'link', 'a.txt'), 'link/a.txt']) {
     const { issue } = await answered(['show', '--file', path], env);
-    assert.deepEqual(issue.slice(0, 3), ['NOT_A_FOLDER', 'fix', 'file'], path);
+    assert.deepEqual(issue.slice(0, 3), ['NOT_A_DIRECTORY', 'fix', 'file'], path);
   }
   // a file the tool names by its own path takes no absolute one
-  const own = await answered(['stored', '--rel', join(data, 'a.txt')], env);
+  const own = await answered(['stored', '--path', join(data, 'a.txt')], env);
   assert.equal(own.issue[0], 'PATH_OUTSIDE');
 });
 
 test('a refusal of a moved root at the start stands at the root, and no marker is looked for', async t => {
-  const { top, data, env } = await folders(t);
+  const { top, data, env } = await directories(t);
   await mkdir(join(top, 'sealed', 'inner'), { recursive: true });
   await seal(t, join(top, 'sealed'), 0o000);
   const inner = join(top, 'sealed', 'inner');
@@ -734,12 +735,12 @@ test('a refusal of a moved root at the start stands at the root, and no marker i
     'SYSTEM_REFUSED',
     'ask',
     'module',
-    `lstat failed with EACCES at ${blind}, on the way from ${blind} up to a folder that holds go.mod`,
+    `lstat failed with EACCES at ${blind}, on the way from ${blind} up to a directory that holds go.mod`,
   ]);
 });
 
-test('a root at a fixed path reads its real folder, takes no option and no seed', async t => {
-  const top = await folder(t);
+test('a root at a fixed path reads its real directory, takes no option and no seed', async t => {
+  const top = await directory(t);
   const real = join(top, 'assets-real');
   await mkdir(real);
   await writeFile(join(real, 'note.md'), 'tpl');
@@ -759,7 +760,7 @@ test('a root at a fixed path reads its real folder, takes no option and no seed'
     description: 'shows a template the caller names',
     input: z.object({ file: inFile(assets, { as: 'template' }) }),
     example: { file: 'note.md' },
-    run: async ({ file }) => ({ file: file.rel, text: await file.text(LIMIT) }),
+    run: async ({ file }) => ({ file: file.path, text: await file.text(LIMIT) }),
   });
   const kit = tool({
     name: 'kit',
@@ -779,7 +780,7 @@ test('a root at a fixed path reads its real folder, takes no option and no seed'
   assert.equal((await answer(['tpl', '--assets', top])).issues?.[0]?.code, 'UNKNOWN_OPTION');
   const overview = (await answer(['schema'])).result as { roots: unknown[] };
   assert.deepEqual(overview.roots, [{ root: 'assets', description: 'holds the templates' }]);
-  // the kit writes into no real folder
+  // the kit writes into no real directory
   await assert.rejects(run(kit, ['tpl'], { seed: { assets: real } }), (error: unknown) => {
     const issues = (error as { issues?: { code: string; path?: string[] }[] }).issues ?? [];
     return issues.map(i => [i.code, i.path?.join('.')]).join() === 'INVALID_INPUT,seed.assets';
@@ -788,7 +789,7 @@ test('a root at a fixed path reads its real folder, takes no option and no seed'
 });
 
 test('a fixed path that is not absolute, or that may be written, is DECLARATION, and one not there is ROOT_NOT_FOUND', async t => {
-  const top = await folder(t);
+  const top = await directory(t);
   const idle = read({ description: 'needs no root', run: () => ({ ok: true }) });
   const declared = async (made: Parameters<typeof tool>[0]['roots']) => {
     const kit = tool({
@@ -849,7 +850,7 @@ test('a fixed path that is not absolute, or that may be written, is DECLARATION,
 });
 
 test('a field of several roots takes a relative path in the first and an absolute one in the first it leads into', async t => {
-  const { top, data, mine, env } = await folders(t);
+  const { top, data, mine, env } = await directories(t);
   const work = join(top, 'work');
   await mkdir(work);
   await writeFile(join(work, 'w.txt'), 'here');
@@ -866,13 +867,13 @@ test('a field of several roots takes a relative path in the first and an absolut
   };
   const cases: [string, string, unknown][] = [
     // a relative path from the working directory
-    ['w.txt', work, { rel: 'w.txt', text: 'here' }],
+    ['w.txt', work, { path: 'w.txt', text: 'here' }],
     // an absolute path under the files, outside the working directory
-    [join(mine, 'a.txt'), work, { rel: 'a.txt', text: 'mine' }],
+    [join(mine, 'a.txt'), work, { path: 'a.txt', text: 'mine' }],
     // an absolute path inside both belongs to the first
-    [join(deep, 'd.txt'), deep, { rel: 'd.txt', text: 'deep' }],
+    [join(deep, 'd.txt'), deep, { path: 'd.txt', text: 'deep' }],
     // `..` out of the working directory into a later root, and into none, named as typed
-    ['../a.txt', deep, { rel: 'a.txt', text: 'mine' }],
+    ['../a.txt', deep, { path: 'a.txt', text: 'mine' }],
     [
       '../elsewhere/./x.txt',
       work,
@@ -884,19 +885,22 @@ test('a field of several roots takes a relative path in the first and an absolut
       ['PATH_OUTSIDE', `The file ${join(top, 'x.txt')} leads out of the root here`],
     ],
     // a link on the way into a root is followed, one below a root is not
-    [join(top, 'toMine', 'a.txt'), work, { rel: 'a.txt', text: 'mine' }],
+    [join(top, 'toMine', 'a.txt'), work, { path: 'a.txt', text: 'mine' }],
     [
       'toMine/a.txt',
       work,
-      ['NOT_A_FOLDER', 'The file toMine/a.txt goes through toMine, which is a link, not a folder'],
+      [
+        'NOT_A_DIRECTORY',
+        'The file toMine/a.txt goes through toMine, which is a link, not a directory',
+      ],
     ],
   ];
   for (const [from, cwd, expected] of cases) {
     assert.deepEqual(await at(['look', '--from', from], cwd), expected, `${from} in ${cwd}`);
   }
-  // a folder field the same way
-  assert.deepEqual(await at(['glance', '--folder', '../deep'], join(mine, 'deep')), {
-    rel: 'deep',
+  // a directory field the same way
+  assert.deepEqual(await at(['glance', '--directory', '../deep'], join(mine, 'deep')), {
+    path: 'deep',
   });
   // a step names the path from `/`, so it holds from any working directory
   const dry = await run(several, ['keep', '--from', 'w.txt', '--file', 'b.txt', '--dry-run'], {
@@ -943,8 +947,8 @@ test('a field of several roots takes only roots of the tool, at startup', async 
   );
 });
 
-test('a `..` out of the first root of a field steps from the real place of its folder', async t => {
-  const top = await folder(t);
+test('a `..` out of the first root of a field steps from the real place of its directory', async t => {
+  const top = await directory(t);
   for (const made of ['real/notes', 'real/w', 'c/b', 'h', 'w', 'mine/f']) {
     await mkdir(join(top, made), { recursive: true });
   }
@@ -960,7 +964,7 @@ test('a `..` out of the first root of a field steps from the real place of its f
   await symlink('loop', join(top, 'loop'));
   const notes = root('notes', envDir('R_NOTES'), { description: 'holds notes', readOnly: true });
   const ab = root('ab', envDir('R_AB'), {
-    description: 'holds a folder behind a link',
+    description: 'holds a directory behind a link',
     readOnly: true,
   });
   const all = root('all', envDir('R_ALL'), { description: 'holds everything', readOnly: true });
@@ -979,7 +983,7 @@ test('a `..` out of the first root of a field steps from the real place of its f
       description: 'reads a file the caller names',
       input: z.object({ from: inFile(roots, { as: 'file' }) }),
       example: { from: 'a.txt' },
-      run: async ({ from }) => ({ rel: from.rel, text: await from.text(LIMIT) }),
+      run: async ({ from }) => ({ path: from.path, text: await from.text(LIMIT) }),
     });
   const kit = tool({
     name: 'kit',
@@ -993,10 +997,10 @@ test('a `..` out of the first root of a field steps from the real place of its f
       markAll: reader([mark, all]),
       notesAlone: reader([notes2, box]),
       markDir: read({
-        description: 'names a folder the caller names',
-        input: z.object({ folder: dir([mark, all], { as: 'folder' }) }),
-        example: { folder: '.' },
-        run: async ({ folder }) => ({ rel: folder.rel }),
+        description: 'names a directory the caller names',
+        input: z.object({ directory: dir([mark, all], { as: 'directory' }) }),
+        example: { directory: '.' },
+        run: async ({ directory }) => ({ path: directory.path }),
       }),
       rewrite: effect({
         description: 'rewrites a note the caller names',
@@ -1024,12 +1028,12 @@ test('a `..` out of the first root of a field steps from the real place of its f
     `The file ${path} leads out of the root ${root}`,
   ];
   const cases: [string[], string | undefined, unknown][] = [
-    // `..` steps from the real folder: `notes` is a link to real/notes, so ../x.txt is real/x.txt
-    [['notesAll', '--from', '../x.txt'], undefined, { rel: 'real/x.txt', text: 'real-x' }],
-    // a second case: a link above the folder, `a` to c, so ../y.txt from a/b is c/y.txt
-    [['abAll', '--from', '../y.txt'], undefined, { rel: 'c/y.txt', text: 'c-y' }],
+    // `..` steps from the real directory: `notes` is a link to real/notes, so ../x.txt is real/x.txt
+    [['notesAll', '--from', '../x.txt'], undefined, { path: 'real/x.txt', text: 'real-x' }],
+    // a second case: a link above the directory, `a` to c, so ../y.txt from a/b is c/y.txt
+    [['abAll', '--from', '../y.txt'], undefined, { path: 'c/y.txt', text: 'c-y' }],
     // the working directory of the kit that is a link, lw to real/w
-    [['nearAll', '--from', '../x.txt'], join(top, 'lw'), { rel: 'real/x.txt', text: 'real-x' }],
+    [['nearAll', '--from', '../x.txt'], join(top, 'lw'), { path: 'real/x.txt', text: 'real-x' }],
     // `..` out of the first root and back into it is not the first root's, and in no later one
     [['notesAlone', '--from', '../mine/a.txt'], undefined, outOf('../mine/a.txt', 'notes2')],
     // an absolute way that loops for the first root lies in a later one it reached before
@@ -1037,28 +1041,28 @@ test('a `..` out of the first root of a field steps from the real place of its f
       ['nearAll', '--from', join(top, 'loop', 'a.txt')],
       undefined,
       [
-        'NOT_A_FOLDER',
+        'NOT_A_DIRECTORY',
         'from',
-        `The file loop/a.txt goes through loop, which is a link, not a folder`,
+        `The file loop/a.txt goes through loop, which is a link, not a directory`,
       ],
     ],
   ];
   for (const [argv, cwd, expected] of cases) {
     assert.deepEqual(await at(argv, cwd), expected, argv.join(' '));
   }
-  // a first root with no folder answers its refusal, for a `..` too, a folder field as well
+  // a first root with no directory answers its refusal, for a `..` too, a directory field as well
   for (const command of ['markAll', 'markDir']) {
-    const argv = [command, command === 'markDir' ? '--folder' : '--from', '../mine/f'];
+    const argv = [command, command === 'markDir' ? '--directory' : '--from', '../mine/f'];
     const [code, path] = (await at(argv)) as unknown[];
     assert.deepEqual([code, path], ['ROOT_NOT_FOUND', 'mark'], command);
   }
-  // a write of a path found by `..` names it as typed, never the first root's folder
+  // a write of a path found by `..` names it as typed, never the first root's directory
   const written = await at(['rewrite', '--from', '../toHn', '--replace']);
   assert.deepEqual(written, ['PATH_OUTSIDE', 'from', 'The note ../toHn leads out of the root box']);
   assert.equal(await readFile(join(top, 'h', 'n.txt'), 'utf8'), 'h-n');
 });
 
-test('a NUL in a location is DECLARATION at startup, and in a moved folder a refusal at the root', async () => {
+test('a NUL in a location is DECLARATION at startup, and in a moved directory a refusal at the root', async () => {
   const nul = root('nul', envDir('NUL_HOME', '~/a\0b'), { description: 'x', readOnly: true });
   const moved = root('moved', envDir('MOVED_HOME'), { description: 'x', readOnly: true });
   const idle = read({ description: 'needs no root', run: () => ({ ok: true }) });
@@ -1100,7 +1104,7 @@ test('a NUL in a location is DECLARATION at startup, and in a moved folder a ref
 });
 
 test('the kit copies no seed through a link an earlier seed brought', async t => {
-  const top = await folder(t);
+  const top = await directory(t);
   const outside = join(top, 'outside');
   for (const made of ['outside', 'seedA', 'seedB/b', 'seedH', 'seedT']) {
     await mkdir(join(top, made), { recursive: true });
@@ -1111,11 +1115,11 @@ test('the kit copies no seed through a link an earlier seed brought', async t =>
   await writeFile(join(top, 'seedT', 't.txt'), 't');
   const a = root('a', envDir('SEED_A', '~'), { description: 'holds a home with a link' });
   const b = root('b', envDir('SEED_B', '~/out/b'), {
-    description: 'holds a folder behind the link',
+    description: 'holds a directory behind the link',
   });
   const h = root('h', envDir('SEED_H', '~'), { description: 'holds a home with a link' });
   const tl = root('tl', envDir('SEED_T', '~/.tool'), {
-    description: 'holds the folder of the tool',
+    description: 'holds the directory of the tool',
   });
   const idle = read({ description: 'needs no root', run: () => ({ ok: true }) });
   const lone = read({ description: 'needs no root either', run: () => ({ ok: true }) });
@@ -1141,8 +1145,8 @@ test('the kit copies no seed through a link an earlier seed brought', async t =>
   assert.deepEqual(await readdir(outside), []);
 });
 
-test('a refusal of a file or folder the tool ships is a bug of its install, and a path field keeps its kinds', async t => {
-  const top = await folder(t);
+test('a refusal of a file or directory the tool ships is a bug of its install, and a path field keeps its kinds', async t => {
+  const top = await directory(t);
   const real = join(top, 'assets');
   for (const made of ['assets/sub', 'assets/dir.md', 'assets/locked', 'other']) {
     await mkdir(join(top, made), { recursive: true });
@@ -1156,10 +1160,10 @@ test('a refusal of a file or folder the tool ships is a bug of its install, and 
   const assets = root('assets', real, { description: 'holds the templates', readOnly: true });
   const gone = root('gone', join(top, 'gone'), { description: 'holds nothing', readOnly: true });
   const flat = root('flat', join(top, 'flat'), { description: 'holds nothing', readOnly: true });
-  const shipped = (of: Root, rel: string) =>
+  const shipped = (of: Root, path: string) =>
     read({
-      description: `reads ${rel} the tool ships`,
-      run: async () => ({ text: await of.file(rel, { at: of, as: 'icon' }).text(LIMIT) }),
+      description: `reads ${path} the tool ships`,
+      run: async () => ({ text: await of.file(path, { at: of, as: 'icon' }).text(LIMIT) }),
     });
   const kit = tool({
     name: 'kit',
@@ -1168,13 +1172,13 @@ test('a refusal of a file or folder the tool ships is a bug of its install, and 
     roots: [assets, gone, flat],
     commands: {
       missing: shipped(assets, 'pin.png'),
-      folder: shipped(assets, 'dir.md'),
+      directory: shipped(assets, 'dir.md'),
       linked: shipped(assets, 'lnk/x.md'),
       locked: shipped(assets, 'locked/x.md'),
       unthere: shipped(gone, 'a.md'),
       file: shipped(flat, 'a.md'),
       listed: read({
-        description: 'lists a folder the tool ships',
+        description: 'lists a directory the tool ships',
         run: async () => ({
           n: (await assets.list('icons', '.png', { at: assets, as: 'icon' })).length,
         }),
@@ -1196,10 +1200,10 @@ test('a refusal of a file or folder the tool ships is a bug of its install, and 
     'Stop and tell the person: the files the tool ships are missing or wrong, so its install is broken';
   const cases: [string[], unknown[]][] = [
     [['missing'], ['bug', 'FILE_NOT_FOUND', 'assets', broken]],
-    // second cases of the same cause: a folder where the file should be, a link below the root,
-    // a missing folder of a list, and the folder of the root itself, missing or a file
-    [['folder'], ['bug', 'NOT_A_FILE', 'assets', broken]],
-    [['linked'], ['bug', 'NOT_A_FOLDER', 'assets', broken]],
+    // second cases of the same cause: a directory where the file should be, a link below the root,
+    // a missing directory of a list, and the directory of the root itself, missing or a file
+    [['directory'], ['bug', 'NOT_A_FILE', 'assets', broken]],
+    [['linked'], ['bug', 'NOT_A_DIRECTORY', 'assets', broken]],
     [['listed'], ['bug', 'FILE_NOT_FOUND', 'assets', broken]],
     [['unthere'], ['bug', 'ROOT_NOT_FOUND', 'gone', broken]],
     [['file'], ['bug', 'ROOT_NOT_FOUND', 'flat', broken]],
@@ -1210,11 +1214,11 @@ test('a refusal of a file or folder the tool ships is a bug of its install, and 
   // a system error stays SYSTEM_REFUSED, kind ask, as at any path the caller did not choose
   assert.deepEqual((await kindOf(['locked'])).slice(0, 2), ['ask', 'SYSTEM_REFUSED']);
   // the caller typed the path of a field, so its refusal keeps its kind: met at the plan (a
-  // missing file, a folder, a link on the way) or at the use (too large, no UTF-8)
+  // missing file, a directory, a link on the way) or at the use (too large, no UTF-8)
   const typed: [string, unknown[]][] = [
     ['pin.png', ['fix', 'FILE_NOT_FOUND', 'file']],
     ['dir.md', ['fix', 'NOT_A_FILE', 'file']],
-    ['lnk/x.md', ['fix', 'NOT_A_FOLDER', 'file']],
+    ['lnk/x.md', ['fix', 'NOT_A_DIRECTORY', 'file']],
     ['big.md', ['fix', 'INPUT_TOO_LARGE', 'file']],
     ['bad.md', ['ask', 'STORED_INVALID', 'file']],
   ];

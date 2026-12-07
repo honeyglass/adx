@@ -82,7 +82,7 @@ export type Kind = 'read' | 'list' | 'effect';
 
 /**
  * `fields` holds the names --fields gave, if any; `lists` the field whose option came alone;
- * `page` the cursor --page gave; `replace` whether the call said --replace; `folders` the folder
+ * `page` the cursor --page gave; `replace` whether the call said --replace; `directories` the directory
  * each root option gave, by the name of its root.
  */
 export type Run = {
@@ -91,7 +91,7 @@ export type Run = {
   lists: string | undefined;
   page: string | undefined;
   replace: boolean;
-  folders: Readonly<Record<string, string>>;
+  directories: Readonly<Record<string, string>>;
 };
 
 /** The samples of an invoke in a test: its variables, the seed of each root, its mocks. */
@@ -518,7 +518,7 @@ export class Runner implements Sourced {
     };
   }
 
-  // The options of adx a run takes, and the folder of each root option, by its root.
+  // The options of adx a run takes, and the directory of each root option, by its root.
   #runOf(read: Read): Run {
     const named = this.#roots().filter(({ name }) => typeof read.adx[name] === 'string');
     return {
@@ -527,7 +527,7 @@ export class Runner implements Sourced {
       lists: undefined,
       page: typeof read.adx.page === 'string' ? read.adx.page : undefined,
       replace: read.adx.replace === true,
-      folders: Object.fromEntries(named.map(({ name }) => [name, `${read.adx[name]}`])),
+      directories: Object.fromEntries(named.map(({ name }) => [name, `${read.adx[name]}`])),
     };
   }
 
@@ -621,7 +621,7 @@ export class Runner implements Sourced {
     const roots = movable(this.#roots()).map(({ name, variable }): AdxOption => ({
       option: `--${name}`,
       takes: 'text',
-      description: `the folder of the root ${name}, in place of ${variable}`,
+      description: `the directory of the root ${name}, in place of ${variable}`,
     }));
     const taker = this.#taker();
     const given = SHARED.filter(shared => shared.given(taker)).map(
@@ -756,7 +756,7 @@ function besideOptions(read: Read, listed: string) {
   );
 }
 
-// A path field holds a file or a folder, a repeated one a list of them.
+// A path field holds a file or a directory, a repeated one a list of them.
 function shownPath(value: unknown) {
   if (Array.isArray(value) === false) return pathOf(value);
   const paths = value.map(pathOf);

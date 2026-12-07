@@ -1,4 +1,4 @@
-// Guide, "Testing your tool": a tool with a data folder.
+// Guide, "Testing your tool": a tool with a data directory.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { conformance, run } from '@honeyglass/adx/test';

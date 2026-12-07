@@ -1,7 +1,7 @@
 /**
  * What a program of the test kit holds open, so a signal does not leave it behind.
  *
- * hold: registers what closes a thing, such as a scratch folder or the group of a checked
+ * hold: registers what closes a thing, such as a scratch directory or the group of a checked
  * program, and answers the function that closes it once and forgets it.
  * endOnSignals: on SIGINT or SIGTERM closes everything held, the newest first, and ends.
  * watched: holds a thing as hold does, and while it is held a signal that would end the process
@@ -17,7 +17,7 @@
  * awaited, closes everything held too. Nothing closes on SIGKILL, which no process sees, nor on a
  * signal outside the three, nor once the process takes the listener of adx away itself.
  *
- * @example const release = hold(() => rmSync(folder, { recursive: true, force: true }));
+ * @example const release = hold(() => rmSync(directory, { recursive: true, force: true }));
  */
 import process from 'node:process';
 import { trySync$ } from '@honeyglass/utils/ts';
@@ -47,7 +47,7 @@ const INTERRUPTS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
  */
 const live = new Set();
 /**
- * @param close - what closes the thing, such as the removal of the folder of a run
+ * @param close - what closes the thing, such as the removal of the directory of a run
  * @returns the function that closes it once and forgets it
  */
 export function watched(close) {

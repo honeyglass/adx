@@ -5,7 +5,7 @@
  * textAt, keep, digestOf: the start of a file's text, a text written whole, and the digest of a
  * text.
  *
- * @example const head = textAt(join(folder, 'SKILL.md'), 4096);
+ * @example const head = textAt(join(directory, 'SKILL.md'), 4096);
  */
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, openSync, readSync, statSync, writeFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-// The commands of this folder, by the word that calls each.
+// The commands of this directory, by the word that calls each.
 import { draft } from './draft.ts';
 import { show } from './show.ts';
 

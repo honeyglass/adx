@@ -27,19 +27,19 @@ const TIMEOUT_MS = 60_000;
 
 const TRACKER = ['node', 'proto/tracker/bin/tracker.ts'];
 
-/** A fresh folder that the test removes when it ends. */
-function folder(t: TestContext, name: string) {
+/** A fresh directory that the test removes when it ends. */
+function directory(t: TestContext, name: string) {
   const made = mkdtempSync(join(tmpdir(), `adx-e2e-${name}-`));
   t.after(() => rmSync(made, { recursive: true, force: true }));
   return made;
 }
 
 /**
- * adxcheck from the folder of the repository, as the guide runs it from the tool's own. Its home
+ * adxcheck from the directory of the repository, as the guide runs it from the tool's own. Its home
  * holds a skill of the name the fixtures give, so a check that read the home would find it.
  */
-function started(t: TestContext, args: readonly string[], tmp = folder(t, 'tmp')) {
-  const home = folder(t, 'home');
+function started(t: TestContext, args: readonly string[], tmp = directory(t, 'tmp')) {
+  const home = directory(t, 'home');
   mkdirSync(join(home, '.claude', 'skills', 'hello'), { recursive: true });
   cpSync(join(ROOT, 'tests/fixtures/skill/SKILL.md'), join(home, '.claude/skills/hello/SKILL.md'));
   const env = { PATH: process.env.PATH, HOME: home, TMPDIR: tmp };
@@ -60,7 +60,7 @@ async function adxcheck(t: TestContext, ...args: string[]) {
   return { exit, out, err };
 }
 
-/** Every path below the folder with its bytes. */
+/** Every path below the directory with its bytes. */
 function listing(root: string) {
   return readdirSync(root, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
@@ -141,7 +141,7 @@ test('run exits 0 when every probed rule is met', async t => {
 });
 
 // a file the tool ships that is missing is a bug of its install, in the program and under adxcheck,
-// which reads the real folder
+// which reads the real directory
 test('a missing file the tool ships answers kind bug, and adxcheck finds the broken call', async t => {
   const shipless = ['node', 'tests/fixtures/shipless.program.ts'];
   const ran = spawnSync(process.execPath, [shipless[1] ?? '', 'icon'], {
@@ -237,7 +237,7 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
       ],
       ['INVALID_INPUT'],
     ],
-    // a root at a fixed path lies in a real folder of the tool, which the kit never writes into
+    // a root at a fixed path lies in a real directory of the tool, which the kit never writes into
     [
       [
         'report',
@@ -260,7 +260,7 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
       ['INVALID_INPUT', 'INVALID_INPUT'],
     ],
     [['report', '--seed', 'home=no/such/seed', '--', 'node', 'x.ts'], ['FILE_NOT_FOUND']],
-    [['report', '--seed', 'home=package.json', '--', 'node', 'x.ts'], ['NOT_A_FOLDER']],
+    [['report', '--seed', 'home=package.json', '--', 'node', 'x.ts'], ['NOT_A_DIRECTORY']],
     [['report', '--', 'no-such-program-of-adx'], ['FILE_NOT_FOUND']],
     [['report', '--', 'node', '-e', 'console.log(1)'], ['INVALID_INPUT']],
   ] as const) {
@@ -276,7 +276,7 @@ test('a program that leaves a child behind does not hold adxcheck', async t => {
   assert.deepEqual([exit, Date.now() - started < 20_000], [1, true]);
 });
 
-test('a signal to adxcheck removes its scratch folders and ends the program it checks', async t => {
+test('a signal to adxcheck removes its scratch directories and ends the program it checks', async t => {
   const { child, tmp, ended } = started(t, ['report', '--', 'sh', '-c', 'sleep 1000']);
   const scratched = () => readdirSync(tmp).filter(name => name.startsWith('adx-run-'));
   for (let waited = 0; scratched().length === 0 && waited < 5_000; waited += 50)

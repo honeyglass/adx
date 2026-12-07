@@ -2,7 +2,7 @@
 # Stands in for a program a tool declares, in the tests of adx: its first argument says what it
 # does. It names every other program by its absolute path, since a run has no PATH.
 case "$1" in
-  # leaves a copy of a file of its folder
+  # leaves a copy of a file of its directory
   copy) /bin/cp "$2" "$3" ;;
   # writes a text to stdout and one to stderr, each unless it is empty, and ends with an exit code
   say)
@@ -10,20 +10,20 @@ case "$1" in
     if [ -n "$3" ]; then printf '%s\n' "$3" >&2; fi
     exit "$4"
     ;;
-  # leaves its folder and its environment in two files; env prints NAME=value in every shell,
+  # leaves its directory and its environment in two files; env prints NAME=value in every shell,
   # where the quotes of export -p differ: bash writes "value", dash 'value'
   where)
     pwd >"$2"
     /usr/bin/env >"$3"
     ;;
-  # says where a file of its folder lies, as an error names a path
+  # says where a file of its directory lies, as an error names a path
   blame)
     printf '%s/%s is broken, in %s\n' "$(pwd)" "$2" "$(pwd)" >&2
     exit 1
     ;;
   # leaves the argument it got, so a test reads what adx wrote into it
   echo) printf '%s' "$2" >"$3" ;;
-  # starts a child, says both process ids, leaves its folder in a file anywhere, and does not end.
+  # starts a child, says both process ids, leaves its directory in a file anywhere, and does not end.
   # The child holds no output of the program open, so a test that finds it alive fails at once
   # and does not wait for it.
   hang)
@@ -46,15 +46,15 @@ case "$1" in
     "$2" -e 'const child = require("node:child_process").spawn("/bin/sleep", ["60"], { detached: true, stdio: "inherit" }); require("node:fs").writeFileSync(process.argv[1], String(child.pid)); child.unref();' "$3"
     if [ -n "$4" ]; then /bin/sleep 60; fi
     ;;
-  # leaves a file, and gives a folder of its own a mode, such as one its owner cannot write
+  # leaves a file, and gives a directory of its own a mode, such as one its owner cannot write
   lock)
     printf 'x' >out.txt
     /bin/mkdir -p deep/er
     printf 'y' >deep/er/file.txt
     /bin/chmod "$2" "$3"
     ;;
-  # leaves a file, folders their owner cannot write, each with a file, and beside them a branch
-  # of folders deeper than the longest path a system takes: forty names of 128 letters
+  # leaves a file, directories their owner cannot write, each with a file, and beside them a branch
+  # of directories deeper than the longest path a system takes: forty names of 128 letters
   deep)
     printf 'x' >out.txt
     for name in a0 a1 a2 a3 a4 z0 z1 z2 z3 z4; do
@@ -72,9 +72,9 @@ case "$1" in
       i=$((i + 1))
     done
     ;;
-  # leaves a file, goes down until its folder lies just short of the longest path the system
-  # takes, and there makes folders their owner cannot write, each with a file, between folders
-  # whose names reach past that path, so the walk of adx meets both in one folder
+  # leaves a file, goes down until its directory lies just short of the longest path the system
+  # takes, and there makes directories their owner cannot write, each with a file, between directories
+  # whose names reach past that path, so the walk of adx meets both in one directory
   beside)
     printf 'x' >out.txt
     longest=$(/usr/bin/getconf PATH_MAX /)
@@ -94,7 +94,7 @@ case "$1" in
     ;;
   # ends itself by a signal
   die) kill -TERM "$$" ;;
-  # leaves a link in place of a folder, and a link in place of a file
+  # leaves a link in place of a directory, and a link in place of a file
   links)
     /bin/ln -s /etc out
     /bin/ln -s /etc/hosts linked.txt

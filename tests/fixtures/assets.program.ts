@@ -1,4 +1,4 @@
-// A tool with a root at a fixed path, as a program: the root is the seed folder of the fixtures,
+// A tool with a root at a fixed path, as a program: the root is the seed directory of the fixtures,
 // which the tool only reads.
 import { join } from 'node:path';
 import { read, root, tool } from '@honeyglass/adx';

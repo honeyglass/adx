@@ -1,5 +1,5 @@
 /**
- * Steps after a command, given where the tool is put together, for a step that crosses folders.
+ * Steps after a command, given where the tool is put together, for a step that crosses directories.
  *
  * After, after: the steps that follow one command or each command of a list.
  * followsOf: the commands an after follows, and its function, for the tool.
@@ -24,7 +24,7 @@ type Follows = {
 export declare const followsOf: (value: object) => Follows | undefined;
 /**
  * Next steps for a command, given where the tool is put together. They follow the steps of the
- * command's own `next`. For a step to a command that the command's own folder does not import.
+ * command's own `next`. For a step to a command that the command's own directory does not import.
  */
 export declare function after<I extends Obj, O, G extends Obj, U, R>(command: Command<I, O, G, U, R>, next: (out: R, input: All<I, G, U>) => Step[]): After<G>;
 /** The same steps after each command of a list. `next` must fit every command of the list. */

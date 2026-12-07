@@ -2,7 +2,7 @@
  * The shell of adx: it puts the features together into a tool.
  *
  * Tool, ToolSpec, tool: the tool and what tool() takes.
- * call, specOf, inScratch: one whole call, what a call reads of a tool, and the scratch folders
+ * call, specOf, inScratch: one whole call, what a call reads of a tool, and the scratch directories
  * of a test, for the test kit's run().
  * seedIssues: the roots of a seed that a tool does not have, for the test kit's program.
  * textOf: the terminal form of an answer, for adxcheck.

@@ -1,8 +1,8 @@
 // A process with a listener of its own for a signal, which runs the stand-in program through the
 // port of adx. The test sends it the signal and reads how it ended.
-// Its arguments: the file the stand-in leaves its folder in; the listener, `once` or `alone`;
+// Its arguments: the file the stand-in leaves its directory in; the listener, `once` or `alone`;
 // `before`, `during` or `between`: whether the listener is added before the run begins, after,
-// or between the starts of two runs, the second leaving its folder in the file with a `2` added;
+// or between the starts of two runs, the second leaving its directory in the file with a `2` added;
 // `add` or `prepend`: whether the listener is added after the others or put first; and the
 // signal, SIGINT or SIGTERM.
 // `once`: a listener taken away as it is called, which cleans up for a while and lets the process

@@ -4,8 +4,8 @@ import { formatsOf } from "../stored/index.js";
 import { fingerprintsIn } from "./answer.schema.js";
 import { STORED_FILE, STORED_FILE_BYTES } from "./limits.js";
 /** @returns one finding per format whose schema changed under its number */
-export function storedFindings(folder, kinds) {
-    const path = `${folder}/${STORED_FILE}`;
+export function storedFindings(directory, kinds) {
+    const path = `${directory}/${STORED_FILE}`;
     const before = textAt(path, STORED_FILE_BYTES);
     const kept = fingerprintsIn(before);
     const prints = kinds.map(kind => ({ kind, now: fingerprintsOf(kind) }));

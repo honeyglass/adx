@@ -2,13 +2,13 @@
  * One run of a declared program: what the handler gave, checked, then the run through the port.
  *
  * ran: what `program.run` answers.
- * besideOf: where a folder beside a program lies, for `program.dir`.
+ * besideOf: where a directory beside a program lies, for `program.dir`.
  *
  * Every part of a run is required, and each is read as given: a part that is missing or has not its
- * form is a DECLARATION, a bug of the tool. A place inside the folder of the run is checked behind
+ * form is a DECLARATION, a bug of the tool. A place inside the directory of the run is checked behind
  * the port, where its path is built. The program is looked for at each run, at its paths and
- * nowhere else. With a mock, adx still makes the folder, writes `put` and lays the files of the
- * mock in place of the start, and a folder beside the program is an empty folder, since a mock
+ * nowhere else. With a mock, adx still makes the directory, writes `put` and lays the files of the
+ * mock in place of the start, and a directory beside the program is an empty directory, since a mock
  * stands for the whole program, which need not be installed.
  *
  * @example const pdf = await ran(soffice, { at: 'out', args, put, take: 'cv.pdf', env: {} });
@@ -104,14 +104,14 @@ function givenOf(runs, name, options) {
 function partsIn(name, what, value) {
     const parts = partsOf(value);
     if (parts === 'empty') {
-        throw bug(`a run of ${name} names a place of an empty text in ${what}: runDir() is the folder`);
+        throw bug(`a run of ${name} names a place of an empty text in ${what}: runDir() is the directory`);
     }
     if (parts !== undefined)
         return parts;
     throw bug(`a run of ${name} has ${what} that is neither a text nor a list of texts and places of runDir, or holds a NUL`);
 }
 /**
- * An allow-list: bytes, which adx writes, or a folder `dir` made of a root that only reads or
+ * An allow-list: bytes, which adx writes, or a directory `dir` made of a root that only reads or
  * of a program, which adx links in, so a run cannot change the tool's data past adx.
  */
 function laidOf(name, rel, value, at, mocked) {
@@ -119,25 +119,25 @@ function laidOf(name, rel, value, at, mocked) {
         return { rel, bytes: value };
     const link = linkOf(value);
     if (link === undefined) {
-        throw bug(`a run of ${name} puts at ${quoted(rel)} neither bytes nor a folder of dir()`);
+        throw bug(`a run of ${name} puts at ${quoted(rel)} neither bytes nor a directory of dir()`);
     }
     if (link.readOnly() === false) {
-        throw bug(`a run of ${name} links in a folder at ${quoted(rel)} of a root that takes writes`);
+        throw bug(`a run of ${name} links in a directory at ${quoted(rel)} of a root that takes writes`);
     }
-    return mocked && link.ofProgram ? { rel, empty: true } : { rel, link: link.folder(at) };
+    return mocked && link.ofProgram ? { rel, empty: true } : { rel, link: link.directory(at) };
 }
 /**
- * The folder is relative to the one the program file really lies in, links followed, and may
+ * The directory is relative to the one the program file really lies in, links followed, and may
  * lead up from it, as `../Resources/fonts` does: it is the author's fixed text, like the fixed
  * path of a root. An allow-list: a relative text that is not empty and holds no NUL.
  *
- * @param program - the program the folder lies beside
- * @param rel - the folder, relative to that of the program
- * @param at - the field of the run that links the folder in
- * @returns the real path of the folder
- * @throws `missing` for a program at none of its paths, `failed` for a folder that is not there
+ * @param program - the program the directory lies beside
+ * @param rel - the directory, relative to that of the program
+ * @param at - the field of the run that links the directory in
+ * @returns the real path of the directory
+ * @throws `missing` for a program at none of its paths, `failed` for a directory that is not there
  * or is none, SYSTEM_REFUSED for a system error on the way, each at the field; a bug refusal,
- * DECLARATION, for a text that names no folder beside a program
+ * DECLARATION, for a text that names no directory beside a program
  */
 export function besideOf(program, rel, at) {
     const runs = runsNow();
@@ -152,11 +152,11 @@ export function besideOf(program, rel, at) {
     if (file === undefined)
         throw missing(declared, at);
     const found = trySync$(() => {
-        const real = disk.real(disk.join(programs.folderOf(file), rel));
-        return real !== undefined && disk.entry(real) === 'folder' ? real : undefined;
+        const real = disk.real(disk.join(programs.directoryOf(file), rel));
+        return real !== undefined && disk.entry(real) === 'directory' ? real : undefined;
     });
     if (found.error !== null) {
-        const step = `looking for the folder ${quoted(rel)} beside its program`;
+        const step = `looking for the directory ${quoted(rel)} beside its program`;
         const code = codeOf(found.error);
         const message = `${as}: ${step} failed with ${code}`;
         const cause = saidAnew(message, { syscall: step, code }, found.error);
@@ -164,7 +164,7 @@ export function besideOf(program, rel, at) {
     }
     if (found.data !== undefined)
         return found.data;
-    throw failing(declared, at, `${as} has no folder ${quoted(rel)} beside its program`);
+    throw failing(declared, at, `${as} has no directory ${quoted(rel)} beside its program`);
 }
 const codeOf = (error) => 'code' in error && typeof error.code === 'string' ? error.code : 'an error without a code';
 const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;

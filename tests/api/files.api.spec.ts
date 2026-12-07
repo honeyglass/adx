@@ -134,8 +134,8 @@ const Result = z.object({
     .optional(),
 });
 
-/** A data folder the test owns, which HELLO_HOME names, removed after the test. */
-async function folder(t: TestContext) {
+/** A data directory the test owns, which HELLO_HOME names, removed after the test. */
+async function directory(t: TestContext) {
   const made = await mkdtemp(join(tmpdir(), 'adx-files-'));
   t.after(() => rm(made, { recursive: true, force: true }));
   return made;
@@ -148,7 +148,7 @@ const ADA = ['friends', 'add', '--name', 'ada', '--lang', 'de'];
 const modeOf = async (path: string) => (await stat(path)).mode & 0o777;
 
 test('a dry run answers the write and changes nothing; the real run writes it with mode 0600', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   const dry = answerIn((await call(data, ...ADA, '--dry-run')).out, Result);
   assert.deepEqual(dry.result, { file: 'friends/ada.json', bytes: 26, replaces: false });
   assert.deepEqual(await readdir(data), []);
@@ -162,7 +162,7 @@ test('a dry run answers the write and changes nothing; the real run writes it wi
 });
 
 test('the same bytes again write nothing and need no --replace', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   await call(data, ...ADA);
   const file = join(data, 'friends', 'ada.json');
   await chmod(file, 0o640);
@@ -180,7 +180,7 @@ test('the same bytes again write nothing and need no --replace', async t => {
 });
 
 test('other bytes under a taken name are refused, and --replace replaces them', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   await call(data, ...ADA);
   const file = join(data, 'friends', 'ada.json');
   await chmod(file, 0o640);
@@ -215,7 +215,7 @@ test('other bytes under a taken name are refused, and --replace replaces them', 
 });
 
 test('a command without --replace refuses a taken name with "pick another name"', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   await call(data, ...ADA);
   const refused = await call(data, 'friends', 'keep', '--name', 'ada', '--lang', 'en');
   const issue = answerIn(refused.out, z.unknown()).issues?.[0];
@@ -234,7 +234,7 @@ test('a command without --replace refuses a taken name with "pick another name"'
 });
 
 test("replace: 'always' replaces without the option, sets its given mode again and shows in schema", async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   const argv = ['export', '--file', 'public/names.txt', '--names', 'ada'];
   const first = answerIn((await call(data, ...argv)).out, Result);
   assert.equal(first.result?.replaces, false);
@@ -255,7 +255,7 @@ test("replace: 'always' replaces without the option, sets its given mode again a
 });
 
 test('the same bytes with a mode write nothing and set no mode', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   const argv = ['export', '--file', 'public/names.txt', '--names', 'ada'];
   await call(data, ...argv);
   const file = join(data, 'public', 'names.txt');
@@ -266,7 +266,7 @@ test('the same bytes with a mode write nothing and set no mode', async t => {
 });
 
 test('--replace is refused when the plan stages no files.write', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   await writeFile(join(data, 'notes.txt'), 'a\n');
   for (const argv of [
     ['nothing', '--replace'],
@@ -282,7 +282,7 @@ test('--replace is refused when the plan stages no files.write', async t => {
 });
 
 test('files.update changes a file, keeps its mode, and refuses a missing one', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   const missing = await call(data, 'friends', 'edit', '--name', 'ada', '--lang', 'en');
   const issue = answerIn(missing.out, z.unknown());
   assert.deepEqual(
@@ -308,7 +308,7 @@ test('files.update changes a file, keeps its mode, and refuses a missing one', a
 });
 
 test('changes name JSON paths and lines, at most 20 per list, and count the rest', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   await mkdir(join(data, 'friends'));
   const old = { name: 'ada', lang: 'de', langs: ['de'], gone: 1 };
   await writeFile(join(data, 'friends', 'ada.json'), JSON.stringify(old));
@@ -353,7 +353,7 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
 });
 
 test('every staged file is written, or none: a failed write leaves nothing', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   await mkdir(join(data, 'b'));
   await chmod(join(data, 'b'), 0o500);
   const pair = ['pair', '--first', 'a/one.txt', '--second', 'b/two.txt'];
@@ -378,7 +378,7 @@ test('every staged file is written, or none: a failed write leaves nothing', asy
 });
 
 test('a plan that writes a link and the file it leads to writes two places: the link is replaced', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   await mkdir(join(data, 'a'));
   await writeFile(join(data, 'a', 'real.txt'), 'real');
   await symlink('real.txt', join(data, 'a', 'link.txt'));
@@ -394,12 +394,12 @@ test('a plan that writes a link and the file it leads to writes two places: the 
   );
 });
 
-test('a link that stands at the place of a folder by the commit is never taken as the folder', async t => {
-  const data = await folder(t);
-  const outside = await folder(t);
+test('a link that stands at the place of a directory by the commit is never taken as the directory', async t => {
+  const data = await directory(t);
+  const outside = await directory(t);
   // the plan stands in for another program that places a link after adx read the path
   const racy = effect({
-    description: 'writes a file while a link appears at its folder',
+    description: 'writes a file while a link appears at its directory',
     plan: (_, { files }) => {
       const written = files.write(home.file('late/x.txt', { at: home, as: 'file' }), 'x');
       mkdirSync(join(outside, 'newdir'));
@@ -421,8 +421,8 @@ test('a link that stands at the place of a folder by the commit is never taken a
 });
 
 test('a rename that fails after the first names the files moved in and those not', async t => {
-  const data = await folder(t);
-  // The second file goes where the first one's folder stands by then, so its rename fails.
+  const data = await directory(t);
+  // The second file goes where the first one's directory stands by then, so its rename fails.
   const failed = await call(data, 'pair', '--first', 'x/a/b', '--second', 'x/a');
   const answer = answerIn(failed.out, z.unknown());
   assert.deepEqual(
@@ -437,7 +437,7 @@ test('a rename that fails after the first names the files moved in and those not
 test('a plan that writes one file twice is a DECLARATION error, also by a name the file system folds', async t => {
   // Unicode normalization always; case only where the file system folds it, as APFS does and
   // ext4 does not, so the second write would replace the first
-  const probe = await folder(t);
+  const probe = await directory(t);
   await writeFile(join(probe, 'Probe'), '');
   const foldsCase = existsSync(join(probe, 'probe'));
   const cased = [
@@ -452,7 +452,7 @@ test('a plan that writes one file twice is a DECLARATION error, also by a name t
   ];
   for (const [first = '', second = ''] of pairs) {
     for (const existing of [false, true]) {
-      const data = await folder(t);
+      const data = await directory(t);
       if (existing) await mkdir(join(data, second, '..'), { recursive: true });
       if (existing) await writeFile(join(data, second), 'old');
       const replace = existing ? ['--replace'] : [];
@@ -467,13 +467,13 @@ test('a plan that writes one file twice is a DECLARATION error, also by a name t
   }
   if (foldsCase) return;
   // a file system that keeps case keeps both files
-  const data = await folder(t);
+  const data = await directory(t);
   const ran = await call(data, 'twice', '--first', 'Notes.txt', '--second', 'notes.txt');
   assert.deepEqual([ran.exit, (await readdir(data)).sort()], [0, ['Notes.txt', 'notes.txt']]);
 });
 
 test('an update keeps a byte order mark and refuses bytes that are no UTF-8', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   const notes = join(data, 'notes.txt');
   await writeFile(notes, '\ufeffa\n');
   const kept = answerIn((await call(data, 'touch')).out, Result);
@@ -486,14 +486,14 @@ test('an update keeps a byte order mark and refuses bytes that are no UTF-8', as
 });
 
 test('a stored file past the limit of the tool is STORED_INVALID, for the person', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   await writeFile(join(data, 'notes.txt'), 'a'.repeat(LIMIT + 1));
   const refused = answerIn((await call(data, 'note', '--line', 'b')).out, z.unknown());
   assert.deepEqual([refused.kind, refused.issues?.[0]?.code], ['ask', 'STORED_INVALID']);
 });
 
 test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces the link, never what it leads to', async t => {
-  const outside = await folder(t);
+  const outside = await directory(t);
   await writeFile(join(outside, 'kept'), 'kept', { mode: 0o640 });
   // the file inside holds the bytes of the write, so only a write through the link would pass
   const leads: [string, string | undefined][] = [
@@ -504,7 +504,7 @@ test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces 
     [join(outside, 'kept'), undefined],
   ];
   for (const [to, bytes] of leads) {
-    const data = await folder(t);
+    const data = await directory(t);
     await mkdir(join(data, 'friends'));
     const inside = join(data, 'friends', to);
     if (bytes !== undefined) await writeFile(inside, bytes, { mode: 0o640 });
@@ -533,7 +533,7 @@ test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces 
 });
 
 test('a command that replaces always replaces a link at its target, and leaves what it leads to', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   await mkdir(join(data, 'public'));
   await writeFile(join(data, 'real.txt'), 'real');
   await symlink('../real.txt', join(data, 'public', 'names.txt'));
@@ -551,7 +551,7 @@ test('a command that replaces always replaces a link at its target, and leaves w
 });
 
 test('an update at a link is NOT_A_FILE, and the link and what it leads to stay', async t => {
-  const data = await folder(t);
+  const data = await directory(t);
   await mkdir(join(data, 'friends'));
   const real = join(data, 'friends', 'real.json');
   await writeFile(real, '{"name":"ada","lang":"de"}');

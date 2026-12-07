@@ -1,4 +1,4 @@
-// The commands of this folder, by the word that calls each. rollback.ts is not here: the tool
+// The commands of this directory, by the word that calls each. rollback.ts is not here: the tool
 // lists it at the top, as `ship rollback`.
 import { create } from './create.ts';
 import { releases } from './list.ts';

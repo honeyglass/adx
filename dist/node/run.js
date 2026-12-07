@@ -4,23 +4,23 @@
  * programs: the port program/ runs a declared program through.
  *
  * A program is found only at a path it was given, absolute, never by a name in PATH. A run gets
- * a fresh folder in the real temp folder of the system, which only this user enters; adx writes
- * the files of the call into it and links its folders in, starts the program there with the
- * variables of the call and no other, reads one file back and removes the folder. The folder is
+ * a fresh directory in the real temp directory of the system, which only this user enters; adx writes
+ * the files of the call into it and links its directories in, starts the program there with the
+ * variables of the call and no other, reads one file back and removes the directory. The directory is
  * made only at a path that needs no escape, in an argument, a URL or an XML text. It is removed
  * on every way out: after the run, after a step the system refused, after an error
  * nobody expected, and on a signal or an exit of the process while the run is live (held.ts),
- * whatever modes the program gave the folders in it. The process leads a group of its own,
+ * whatever modes the program gave the directories in it. The process leads a group of its own,
  * which ends with it or after its time (started.ts).
  *
- * The path of the folder stays in this file. A place of the call is relative to the folder, and
+ * The path of the directory stays in this file. A place of the call is relative to the directory, and
  * each is checked here, where its path is built: its parts are names, so it has no way up and
  * is not absolute, and no part of the way to it is a link, so nothing is written or read
- * through a folder the call linked in. What the program wrote comes back with every path of the
- * folder named relative to it, and a system error by its code and a place relative to the
- * folder.
+ * through a directory the call linked in. What the program wrote comes back with every path of the
+ * directory named relative to it, and a system error by its code and a place relative to the
+ * directory.
  *
- * Left when the process itself is killed hard: the folder, and the program, which leads its own
+ * Left when the process itself is killed hard: the directory, and the program, which leads its own
  * group and runs to its own end.
  *
  * @example const result = await programs.run({ args, put, take: 'cv.pdf', limit, env, ms, keep, play: { file } });
@@ -34,7 +34,7 @@ import { watched } from "./held.js";
 import { started } from "./started.js";
 export const programs = {
     installed: paths => paths.find(runs),
-    folderOf: file => dirname(realpathSync.native(file)),
+    directoryOf: file => dirname(realpathSync.native(file)),
     run,
 };
 // An allow-list: an absolute path, so nothing is looked up, at which a regular file stands that
@@ -51,41 +51,41 @@ function runs(path) {
 async function run(call) {
     const temp = trySync$(() => realpathSync.native(tmpdir()));
     if (temp.error !== null)
-        return brokenBy(temp.error, 'finding the temp folder of the system');
+        return brokenBy(temp.error, 'finding the temp directory of the system');
     if (UNESCAPED.test(temp.data) === false)
         return { unfit: true };
     const made = trySync$(() => mkdtempSync(join(temp.data, 'adx-run-')));
     if (made.error !== null)
-        return brokenBy(made.error, 'making the folder of the run');
-    const folder = made.data;
-    const release = watched(() => cleared(folder));
-    const ran = await $try(() => ranIn(folder, call));
+        return brokenBy(made.error, 'making the directory of the run');
+    const directory = made.data;
+    const release = watched(() => cleared(directory));
+    const ran = await $try(() => ranIn(directory, call));
     const removed = trySync$(release);
     if (ran.error !== null)
         throw ran.error;
     if (removed.error !== null)
-        return brokenBy(removed.error, 'removing the folder of the run');
+        return brokenBy(removed.error, 'removing the directory of the run');
     return ran.data;
 }
 /**
- * The removal of the folder of a run, whatever modes the program gave the folders in it: a
- * program decides those inside its own folder, and a folder its owner cannot write or search
+ * The removal of the directory of a run, whatever modes the program gave the directories in it: a
+ * program decides those inside its own directory, and a directory its owner cannot write or search
  * cannot be emptied. A file flag that forbids the removal, such as `uchg`, stays, and so does a
- * folder the program locked deeper than the longest path the system takes, which no call by a
+ * directory the program locked deeper than the longest path the system takes, which no call by a
  * path reaches.
  */
-function cleared(folder) {
-    owned(folder);
-    rmSync(folder, { recursive: true, force: true });
+function cleared(directory) {
+    owned(directory);
+    rmSync(directory, { recursive: true, force: true });
 }
-/** What the owner needs on a folder to empty it: to list it, to write it and to search it. */
+/** What the owner needs on a directory to empty it: to list it, to write it and to search it. */
 const OWNER = 0o700;
 /**
- * Gives the owner those rights on the folder and on each folder below it. A property: only what
- * `lstat` calls a folder is entered and changed, so no link is followed out of the tree, and a
- * folder that has the rights is left as it is. An error at one entry ends that entry alone,
+ * Gives the owner those rights on the directory and on each directory below it. A property: only what
+ * `lstat` calls a directory is entered and changed, so no link is followed out of the tree, and a
+ * directory that has the rights is left as it is. An error at one entry ends that entry alone,
  * such as one a child of the program removed meanwhile or one deeper than the longest path the
- * system takes, so every other folder still gets its rights and the removal is still tried.
+ * system takes, so every other directory still gets its rights and the removal is still tried.
  */
 function owned(path) {
     trySync$(() => {
@@ -99,54 +99,54 @@ function owned(path) {
     });
 }
 /**
- * A property of the folder adx makes: its path holds only the unreserved characters of RFC 3986
+ * A property of the directory adx makes: its path holds only the unreserved characters of RFC 3986
  * section 2.3 and `/`, so it reads the same as a plain path, inside a URL and inside an XML text,
  * and an author who cannot read it has nothing to escape. The name adx adds, `adx-run-` and the
  * letters and digits of mkdtemp, keeps to it.
  */
 const UNESCAPED = /^[A-Za-z0-9._~/-]+$/;
-async function ranIn(folder, call) {
+async function ranIn(directory, call) {
     const args = [];
     for (const parts of call.args) {
-        const arg = textOf(folder, parts);
+        const arg = textOf(directory, parts);
         if (typeof arg !== 'string')
             return arg;
         args.push(arg);
     }
     const env = {};
     for (const [name, parts] of Object.entries(call.env)) {
-        const value = textOf(folder, parts);
+        const value = textOf(directory, parts);
         if (typeof value !== 'string')
             return value;
         env[name] = value;
     }
-    // Before anything is written or started: every place of the call is one inside the folder,
+    // Before anything is written or started: every place of the call is one inside the directory,
     // and no place of `put` lies below another, whatever the order they come in.
     const places = call.put.map(entry => entry.rel);
-    const outside = [call.take, ...places].find(rel => placeIn(folder, rel, false) === undefined);
+    const outside = [call.take, ...places].find(rel => placeIn(directory, rel, false) === undefined);
     if (outside !== undefined)
         return { outside };
     const shared = nested(places);
     if (shared !== undefined)
         return shared;
     for (const entry of call.put) {
-        const refused = laid(folder, entry, 'wx');
+        const refused = laid(directory, entry, 'wx');
         if (refused !== undefined)
             return refused;
     }
-    const played = await playedIn(folder, { args, env }, call);
+    const played = await playedIn(directory, { args, env }, call);
     if ('exit' in played === false)
         return played;
-    const taken = takenFrom(folder, call.take, call.limit);
+    const taken = takenFrom(directory, call.take, call.limit);
     if (taken instanceof Uint8Array === false && typeof taken !== 'string')
         return taken;
-    return { ...played, out: named(played.out, folder), err: named(played.err, folder), taken };
+    return { ...played, out: named(played.out, directory), err: named(played.err, directory), taken };
 }
-// The parts of one argument or one variable joined, a place inside the folder by its path.
-function textOf(folder, parts) {
+// The parts of one argument or one variable joined, a place inside the directory by its path.
+function textOf(directory, parts) {
     const texts = [];
     for (const part of parts) {
-        const text = typeof part === 'string' ? part : placeIn(folder, part.inside, true);
+        const text = typeof part === 'string' ? part : placeIn(directory, part.inside, true);
         if (text === undefined)
             return { outside: typeof part === 'string' ? '' : part.inside };
         texts.push(text);
@@ -154,30 +154,32 @@ function textOf(folder, parts) {
     return texts.join('');
 }
 // The start, or what a mock plays in its place.
-async function playedIn(folder, given, call) {
+async function playedIn(directory, given, call) {
     const { play } = call;
     if ('file' in play) {
-        const start = { cwd: folder, env: given.env, stdin: null, ms: call.ms, keep: call.keep };
+        const start = { cwd: directory, env: given.env, stdin: null, ms: call.ms, keep: call.keep };
         const { data, error } = await $try(() => started(play.file, given.args, start));
         return error === null ? data : { unstarted: codeOf(error), original: error };
     }
     const quiet = { signal: null, late: false, out: '', err: '', ms: 0 };
     if ('leaves' in play) {
         // The files a mock leaves pass the checks of `put`, with it: a mock may write a file of
-        // `put` anew, as a program does, and nothing below one, nor at or below a folder of `put`.
+        // `put` anew, as a program does, and nothing below one, nor at or below a directory of `put`.
         const left = play.leaves.map(entry => entry.rel);
-        const outside = left.find(rel => placeIn(folder, rel, false) === undefined);
+        const outside = left.find(rel => placeIn(directory, rel, false) === undefined);
         if (outside !== undefined)
             return { outside, mock: true };
-        const folders = call.put.filter(entry => 'bytes' in entry === false).map(entry => entry.rel);
-        const taken = left.find(rel => folders.includes(rel));
+        const directories = call.put
+            .filter(entry => 'bytes' in entry === false)
+            .map(entry => entry.rel);
+        const taken = left.find(rel => directories.includes(rel));
         if (taken !== undefined)
             return { below: taken, above: taken, mock: true };
         const shared = nested([...new Set([...call.put.map(entry => entry.rel), ...left])]);
         if (shared !== undefined)
             return { ...shared, mock: true };
         for (const entry of play.leaves) {
-            const refused = laid(folder, entry, 'w');
+            const refused = laid(directory, entry, 'w');
             if (refused !== undefined)
                 return refused;
         }
@@ -188,13 +190,13 @@ async function playedIn(folder, given, call) {
     return { ...quiet, exit: null, signal: 'SIGKILL', late: true, ms: call.ms };
 }
 // `wx` for a file of the call, so no two entries share a place; a mock writes as a program does.
-function laid(folder, entry, flag) {
+function laid(directory, entry, flag) {
     const { rel } = entry;
-    const path = placeIn(folder, rel, false);
+    const path = placeIn(directory, rel, false);
     if (path === undefined)
         return { outside: rel };
     const done = trySync$(() => {
-        if (wayIn(folder, rel, true) === false)
+        if (wayIn(directory, rel, true) === false)
             return false;
         if ('bytes' in entry)
             writeFileSync(path, entry.bytes, { flag, mode: 0o600 });
@@ -205,37 +207,37 @@ function laid(folder, entry, flag) {
         return true;
     });
     if (done.error !== null)
-        return brokenBy(done.error, `laying ${rel} into the folder of the run`);
+        return brokenBy(done.error, `laying ${rel} into the directory of the run`);
     return done.data ? undefined : { outside: rel };
 }
-function takenFrom(folder, rel, limit) {
-    const path = placeIn(folder, rel, false);
+function takenFrom(directory, rel, limit) {
+    const path = placeIn(directory, rel, false);
     if (path === undefined)
         return { outside: rel };
     const read = trySync$(() => {
-        if (wayIn(folder, rel, false) === false)
+        if (wayIn(directory, rel, false) === false)
             return 'none';
         if (lstatSync(path, { throwIfNoEntry: false })?.isFile() !== true)
             return 'none';
         return disk.read(path, limit) ?? 'large';
     });
     if (read.error !== null)
-        return brokenBy(read.error, `reading ${rel} in the folder of the run`);
+        return brokenBy(read.error, `reading ${rel} in the directory of the run`);
     return read.data;
 }
 /**
  * An allow-list: `rel` split at `/`, and each part is a name: not empty, not `.`, not `..`, and
  * with no NUL, which ends every path. So the place is relative and has no way up. `` is the
- * folder itself, for an argument only.
+ * directory itself, for an argument only.
  *
- * @returns the path of the place, or undefined for a text that names none inside the folder
+ * @returns the path of the place, or undefined for a text that names none inside the directory
  */
-function placeIn(folder, rel, orFolder) {
+function placeIn(directory, rel, orDirectory) {
     if (rel === '')
-        return orFolder ? folder : undefined;
+        return orDirectory ? directory : undefined;
     const parts = rel.split('/');
     const names = parts.every(part => part !== '' && part !== '.' && part !== '..' && part.includes('\0') === false);
-    return names ? join(folder, ...parts) : undefined;
+    return names ? join(directory, ...parts) : undefined;
 }
 /**
  * An allow-list of the places together: no place lies below another. The places are paths of
@@ -252,14 +254,14 @@ function nested(places) {
     return undefined;
 }
 /**
- * A property: every part of the way to a place is a real folder of the run, no link, so the
- * place lies in the folder whatever the call linked in or the program left. With `make`, a
- * folder of the way that is missing is made.
+ * A property: every part of the way to a place is a real directory of the run, no link, so the
+ * place lies in the directory whatever the call linked in or the program left. With `make`, a
+ * directory of the way that is missing is made.
  *
- * @returns whether the way to the place leads through folders of the run alone
+ * @returns whether the way to the place leads through directories of the run alone
  */
-function wayIn(folder, rel, make) {
-    let at = folder;
+function wayIn(directory, rel, make) {
+    let at = directory;
     for (const part of rel.split('/').slice(0, -1)) {
         at = join(at, part);
         const stats = lstatSync(at, { throwIfNoEntry: false });
@@ -270,8 +272,8 @@ function wayIn(folder, rel, make) {
     }
     return true;
 }
-// Every path of the folder by its name in it, and the folder itself as `.`.
-const named = (text, folder) => text.replaceAll(`${folder}/`, '').replaceAll(folder, '.');
+// Every path of the directory by its name in it, and the directory itself as `.`.
+const named = (text, directory) => text.replaceAll(`${directory}/`, '').replaceAll(directory, '.');
 const brokenBy = (error, step) => ({
     broken: step,
     code: codeOf(error),

@@ -9,11 +9,11 @@
  * tell, schema: a step for the person, and a step to adx's own command schema.
  * after, hint: the steps after a command, and the command that helps with a code, at the tool.
  * needs, fresh, keyOf, detailOf: what a source answers, and the sources adx makes.
- * root, envDir, marker, cwd: a folder the tool may use, and where it lies.
+ * root, envDir, marker, cwd: a directory the tool may use, and where it lies.
  * dir, inFile, outFile, id, multiline: the field schemas adx gives.
  * paged: one page of a list cut out of a whole array.
  * remote, envUrl, bearer: a server the tool talks to, its address and its token.
- * program, runDir: a program the tool runs, and a place inside the folder of its run.
+ * program, runDir: a program the tool runs, and a place inside the directory of its run.
  * stored: a kind of data the tool keeps, with the number of its format.
  * tool: the tool, whose main() runs one call.
  *

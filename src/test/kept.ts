@@ -7,7 +7,7 @@
  * The kit writes a fingerprint the file does not hold yet, such as on its first run or for a new format,
  * and compares every other one.
  *
- * @example const findings = storedFindings(folder, shell.stored);
+ * @example const findings = storedFindings(directory, shell.stored);
  */
 import type { Stored } from '../core/index.ts';
 import { digestOf, keep, textAt } from '../node/index.ts';
@@ -17,8 +17,8 @@ import { fingerprintsIn } from './answer.schema.ts';
 import { STORED_FILE, STORED_FILE_BYTES } from './limits.ts';
 
 /** @returns one finding per format whose schema changed under its number */
-export function storedFindings(folder: string, kinds: readonly Stored<unknown, never>[]) {
-  const path = `${folder}/${STORED_FILE}`;
+export function storedFindings(directory: string, kinds: readonly Stored<unknown, never>[]) {
+  const path = `${directory}/${STORED_FILE}`;
   const before = textAt(path, STORED_FILE_BYTES);
   const kept = fingerprintsIn(before);
   const prints = kinds.map(kind => ({ kind, now: fingerprintsOf(kind) }));

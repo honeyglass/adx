@@ -1,4 +1,4 @@
-// A tool with a root at a fixed path that lacks a file it names, as a program: the seed folder of
+// A tool with a root at a fixed path that lacks a file it names, as a program: the seed directory of
 // the fixtures holds no pin.png, so its install is broken.
 import { join } from 'node:path';
 import { read, root, tool } from '@honeyglass/adx';

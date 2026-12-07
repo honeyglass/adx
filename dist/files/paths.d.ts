@@ -1,6 +1,6 @@
 import { Issue } from '../core/index.ts';
 import type { Entry, Root } from '../core/index.ts';
-/** `path` is undefined when nothing stands there; it lies in the real folder, its end not followed. */
+/** `path` is undefined when nothing stands there; it lies in the real directory, its end not followed. */
 export type Found = {
     rel: string;
     path: string;
@@ -9,19 +9,19 @@ export type Found = {
     rel: string;
     path: undefined;
 };
-/** `entry` is what the write replaces; `folders` the folders it makes first, from the top down. */
+/** `entry` is what the write replaces; `directories` the directories it makes first, from the top down. */
 export type Target = {
     rel: string;
     path: string;
     entry: 'file' | 'link' | undefined;
-    folders: string[];
+    directories: string[];
 };
 /**
  * @param root - the root of the path
  * @param rel - the path as the caller or the author wrote it
  * @param name - the path as a message names it, such as "The CV cvs/jane.json"
  * @param chosen - whether the caller chose the path, which may then be absolute
- * @returns what stands there, or PATH_OUTSIDE, or NOT_A_FOLDER for a way through what is no folder
+ * @returns what stands there, or PATH_OUTSIDE, or NOT_A_DIRECTORY for a way through what is no directory
  * @throws a refusal of a root that is not there, or of a system error
  */
 export declare function found(root: Root, rel: string, name: string, chosen: boolean): Found | Issue;
@@ -30,14 +30,14 @@ export declare function found(root: Root, rel: string, name: string, chosen: boo
  * @param rel - the path of the file to write
  * @param name - the path as a message names it
  * @param chosen - whether the caller chose the path, which may then be absolute
- * @returns the place of the file, or PATH_OUTSIDE, NOT_A_FOLDER or NOT_A_FILE
+ * @returns the place of the file, or PATH_OUTSIDE, NOT_A_DIRECTORY or NOT_A_FILE
  * @throws a refusal of a root that is not there, or of a system error
  */
 export declare function target(root: Root, rel: string, name: string, chosen: boolean): Target | Issue;
 /**
  * @param root - the root of the path
  * @param rel - a path of the input
- * @param kind - what the field takes: a file to read, a file to write, or a folder
+ * @param kind - what the field takes: a file to read, a file to write, or a directory
  * @param name - the path as a message names it
  * @returns the issue of the path, or undefined when it names what the field takes
  */
@@ -56,10 +56,10 @@ export declare const notFound: (root: Root, name: string) => Issue<never>;
 export declare const noFile: (name: string, entry: Entry) => Issue<never>;
 /**
  * @param name - the path as a message names it
- * @param entry - what stands there instead of a folder
- * @returns NOT_A_FOLDER, its message naming what stands there
+ * @param entry - what stands there instead of a directory
+ * @returns NOT_A_DIRECTORY, its message naming what stands there
  */
-export declare const noFolder: (name: string, entry: Entry) => Issue<never>;
+export declare const noDirectory: (name: string, entry: Entry) => Issue<never>;
 /**
  * @param at - what a function of this file answered
  * @returns the result
@@ -67,7 +67,7 @@ export declare const noFolder: (name: string, entry: Entry) => Issue<never>;
  */
 export declare function openedOrThrown<T>(at: T | Issue): T;
 /**
- * A system error of the disk, such as a folder without the right to read it, is the person's.
+ * A system error of the disk, such as a directory without the right to read it, is the person's.
  *
  * @param work - reads of the disk before anything is written
  * @returns what the work answers
@@ -88,7 +88,7 @@ export declare function checked<T>(work: () => T): T;
 export declare function chosenRel(root: Root, rel: string, write: boolean): string;
 /**
  * A field of several roots: a relative path counts from the first root, as for a field of one,
- * and one whose `..` leads out of it is taken from the real place of its folder, as an absolute
+ * and one whose `..` leads out of it is taken from the real place of its directory, as an absolute
  * path, so `..` steps where the system steps and the path may lead into a later root. An
  * absolute path belongs to the first root its way leads into, by the walk every absolute path
  * takes, with its rules for links. While no call runs, or when the path lies in none, the first
@@ -97,7 +97,7 @@ export declare function chosenRel(root: Root, rel: string, write: boolean): stri
  * @param roots - the roots of the field, in their order
  * @param rel - the path as the caller wrote it
  * @returns the root the path lies in, with the path for it; 'unplaced' for a `..` out of a first
- * root the call has no folder for, whose refusal its use answers; undefined for a path in none
+ * root the call has no directory for, whose refusal its use answers; undefined for a path in none
  */
 export declare function rootIn(roots: readonly [Root, ...Root[]], rel: string): "unplaced" | {
     root: Root<boolean>;
@@ -106,8 +106,8 @@ export declare function rootIn(roots: readonly [Root, ...Root[]], rel: string): 
 /**
  * @param root - the root of the path
  * @param rel - the path relative to the root
- * @returns the path from `/` through the folder of the root, or undefined while no call runs or
- * when the call cannot find the folder
+ * @returns the path from `/` through the directory of the root, or undefined while no call runs or
+ * when the call cannot find the directory
  */
 export declare function absoluteIn(root: Root, rel: string): string | undefined;
 /**

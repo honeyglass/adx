@@ -6,7 +6,7 @@
  * besideVersion: the refusal of the option of a root beside --version alone.
  *
  * The option belongs to the tool alone, so no command takes it, and a field may be named
- * `version`. The version is the same in every folder, so the option of a root beside it changes
+ * `version`. The version is the same in every directory, so the option of a root beside it changes
  * nothing and is refused as on a group (rule 15). With command words or another
  * option beside it, the call is read as any other.
  *

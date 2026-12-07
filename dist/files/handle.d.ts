@@ -3,14 +3,14 @@ import type { Issue } from '../core/index.ts';
 import type { Dir, File, Path, Root, Stored } from '../core/index.ts';
 /**
  * What the field of a handle takes; `plain` is a handle the author made, which no field checks,
- * and `walked` an entry below a folder the caller named, which a walk found.
+ * and `walked` an entry below a directory the caller named, which a walk found.
  */
 export type Kind = 'plain' | 'walked' | 'in' | 'out' | 'dir';
 /**
- * Where the refusals of a file or a folder stand, a place of the input or a root, and the word
+ * Where the refusals of a file or a directory stand, a place of the input or a root, and the word
  * for it in a message. A path field leaves `at` out: the call sets it to the place of the value
  * in the input. `typed` is the path as the caller typed it, where adx walks another form of it,
- * such as a `..` joined to a folder, so every message names it as typed.
+ * such as a `..` joined to a directory, so every message names it as typed.
  */
 export type Named = {
     at?: Place;
@@ -22,10 +22,10 @@ export type Place = Path<string> | Root;
 export declare class Handle implements File {
     #private;
     readonly root: Root;
-    readonly rel: string;
+    readonly path: string;
     readonly kind: Kind;
-    constructor(root: Root, rel: string, kind: Kind, named: Named);
-    /** Whether the caller chose the path, by a field of the input or a folder above it. */
+    constructor(root: Root, path: string, kind: Kind, named: Named);
+    /** Whether the caller chose the path, by a field of the input or a directory above it. */
     get chosen(): boolean;
     /**
      * A write follows no link at its end, whatever field named the file: an inFile follows its
@@ -56,7 +56,7 @@ export declare class Handle implements File {
      */
     placed(error: unknown): unknown;
     /**
-     * Anything stands there, a link, a folder or a special file too, since a write would have to
+     * Anything stands there, a link, a directory or a special file too, since a write would have to
      * replace it; a read of what is no regular file then refuses it.
      */
     get exists(): boolean;
@@ -68,48 +68,48 @@ export declare class Handle implements File {
 export declare class Tree implements Dir {
     #private;
     readonly root: Root;
-    readonly rel: string;
-    constructor(root: Root, rel: string, named: Named);
-    /** The folder as a message names it. */
+    readonly path: string;
+    constructor(root: Root, path: string, named: Named);
+    /** The directory as a message names it. */
     get name(): string;
-    /** The place of the folder in the input of the call. */
+    /** The place of the directory in the input of the call. */
     place(at: Path<string>): void;
     /** @see Handle.within */
     within<T>(work: () => T): T;
     /**
-     * Each entry stands where the folder stands, the field that named the folder, and so does a
-     * refusal met on the way, a system error of a folder below too.
+     * Each entry stands where the directory stands, the field that named the directory, and so does a
+     * refusal met on the way, a system error of a directory below too.
      */
     walk(suffix?: string): AsyncIterable<File>;
 }
 /** A handle for a path that leaves its root keeps the path as written, so its issue names it. */
-export declare const handle: (root: Root, rel: string, kind: Kind, named: Named) => Handle;
-export declare const tree: (root: Root, rel: string, named: Named) => Tree;
+export declare const handle: (root: Root, path: string, kind: Kind, named: Named) => Handle;
+export declare const tree: (root: Root, path: string, named: Named) => Tree;
 /**
- * @param root - the root of the folder
- * @param folder - the folder, relative to the root
+ * @param root - the root of the directory
+ * @param directory - the directory, relative to the root
  * @param suffix - the end of every name listed, such as `.json`
  * @param named - where the refusals of each entry stand, and the word for an entry
- * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
- * name, with its stem; none when the folder is not there
+ * @returns each entry directly in the directory whose name ends in the suffix, whatever it is, by
+ * name, with its stem; none when the directory is not there
  * @throws a bug refusal, DECLARATION, for a place of the list the allow-list refuses, before the
- * folder is read; a refusal at the root, since no field names the folder of a list: NOT_A_FOLDER
- * when anything else stands at the folder's place or on its way, and a system error
+ * directory is read; a refusal at the root, since no field names the directory of a list: NOT_A_DIRECTORY
+ * when anything else stands at the directory's place or on its way, and a system error
  */
-export declare function listed(root: Root, folder: string, suffix: string, named: Named): (Handle & {
+export declare function listed(root: Root, directory: string, suffix: string, named: Named): (Handle & {
     stem: string;
 })[];
 /**
- * @param root - the root of the folder
- * @param rel - the folder, relative to the root
- * @returns the real path of the folder, for a run of a program to link in; adx hands it to no
+ * @param root - the root of the directory
+ * @param rel - the directory, relative to the root
+ * @returns the real path of the directory, for a run of a program to link in; adx hands it to no
  * handler
- * @throws a refusal at the root, as for the folder of a list: FILE_NOT_FOUND for a folder that
- * is not there, NOT_A_FOLDER when anything else stands at its place or on its way, PATH_OUTSIDE
+ * @throws a refusal at the root, as for the directory of a list: FILE_NOT_FOUND for a directory that
+ * is not there, NOT_A_DIRECTORY when anything else stands at its place or on its way, PATH_OUTSIDE
  * for a path that leaves the root, and a system error; for a root at a fixed path each is a bug
  * of the install
  */
-export declare function folderAt(root: Root, rel: string): string;
+export declare function directoryAt(root: Root, rel: string): string;
 /**
  * @param file - the file to read
  * @param limit - the most bytes the file may hold

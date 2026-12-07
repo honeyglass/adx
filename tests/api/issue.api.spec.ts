@@ -27,7 +27,7 @@ const show = read({
     if (place === 'below') return refuse(atField(found, ['profile', ...(found.path ?? [])]));
     if (place === 'made') return refuse(unknownBlock.at(['profile', 'blocks', 'nobody'], 'x'));
     if (place === 'item') return refuse(atField(unknownBlock.issue('taken'), ['label', 0]));
-    return refuse(atField(unknownBlock.at(home, 'the data folder holds no CV'), ['profile']));
+    return refuse(atField(unknownBlock.at(home, 'the data directory holds no CV'), ['profile']));
   },
 });
 
@@ -40,11 +40,11 @@ const blocks = tool({
 });
 
 async function issuesOf(...argv: string[]) {
-  const folder = mkdtempSync(join(tmpdir(), 'adx-blocks-'));
+  const directory = mkdtempSync(join(tmpdir(), 'adx-blocks-'));
   const ran = await run(blocks, ['show', '--profile', 'acme', ...argv], {
-    env: { BLOCKS_HOME: folder },
+    env: { BLOCKS_HOME: directory },
   });
-  rmSync(folder, { recursive: true, force: true });
+  rmSync(directory, { recursive: true, force: true });
   return answerIn(ran.out, z.unknown()).issues ?? [];
 }
 
@@ -68,9 +68,9 @@ test('an issue placed at one item of a field with a source names the call that l
   assert.match(placed?.command ?? '', /^blocks show .*--label$/);
 });
 
-test('an issue at a root placed at a field stands at the field alone, its message without the folder', async () => {
+test('an issue at a root placed at a field stands at the field alone, its message without the directory', async () => {
   const [placed] = await issuesOf('--place', 'root');
-  assert.deepEqual([placed?.path, placed?.message], ['profile', 'the data folder holds no CV']);
+  assert.deepEqual([placed?.path, placed?.message], ['profile', 'the data directory holds no CV']);
 });
 
 test('issueAnswer answers an issue as the answer writes it, its path with dots', () => {

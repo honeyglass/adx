@@ -42,9 +42,9 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
      * names that call.
      */
     schemas?: Schemas;
-    /** Steps `after` a command, for the steps that cross folders. */
+    /** Steps `after` a command, for the steps that cross directories. */
     next?: After<NoInfer<G>>[];
-    /** The command of a `hint` for a code, for the hints that cross folders. */
+    /** The command of a `hint` for a code, for the hints that cross directories. */
     hints?: Hint[];
     /** The first steps of the start answer (the tool called alone). */
     start?: () => Maybe<Step[]>;

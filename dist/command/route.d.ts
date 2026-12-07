@@ -3,8 +3,8 @@ import type { Answered } from './answered.ts';
 import type { Runner } from './runner.ts';
 import type { Table } from './table.ts';
 /**
- * `folders` holds the folder each root option of the call gave, by its root; a refusal holds
- * none when such an option came twice or without a value, since the call then names no folder.
+ * `directories` holds the directory each root option of the call gave, by its root; a refusal holds
+ * none when such an option came twice or without a value, since the call then names no directory.
  */
 export type Routed = {
     found: 'command';
@@ -15,11 +15,11 @@ export type Routed = {
     found: 'group';
     words: string[];
     table: Table;
-    folders: Record<string, string>;
+    directories: Record<string, string>;
 } | {
     found: 'nothing';
     issues: Issue[];
-    folders: Record<string, string> | undefined;
+    directories: Record<string, string> | undefined;
 };
 /**
  * @param root - the command table of the tool
@@ -50,7 +50,7 @@ export declare const commandWords: (tokens: readonly Token[], roots: readonly st
  *
  * @param token - the option of a root, as the call wrote it
  * @param after - the word it took as its value, if any
- * @param place - the call whose answer no folder changes, such as `hello friends`
+ * @param place - the call whose answer no directory changes, such as `hello friends`
  * @returns UNKNOWN_OPTION for the option of a root on that call, which says to leave it out
  */
 export declare function unchangedBy(token: Exclude<Token, {

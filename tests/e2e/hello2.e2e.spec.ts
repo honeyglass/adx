@@ -56,7 +56,7 @@ test('a refusal names the language that has no formal greeting', async t => {
   assert.equal(answerIn(out, z.unknown()).issues?.[0]?.command, 'hello language --code eo');
 });
 
-test('a data folder moved by its variable rides along in the next step', async t => {
+test('a data directory moved by its variable rides along in the next step', async t => {
   const home = await scratch(t);
   const moved = join(home, 'h');
   await mkdir(moved);

@@ -50,7 +50,7 @@ for (const [where, callerOf] of [
     const caller: Caller = await (await callerOf(t))(samples);
     const called = await caller.session(session => session.call({ argv }));
     assert.deepEqual(answerIn(called.out, Written).result, { file: 'copy.txt', bytes: 6 });
-    // a place of the folder of the run stands by its name in it
+    // a place of the directory of the run stands by its name in it
     assert.deepEqual(called.ran, ['converter copy in.txt out.txt --profile=profile']);
     assert.deepEqual(called.sent, []);
   });
@@ -134,8 +134,8 @@ test("the kit's route for a program and a route of a remote's mock never share a
 });
 
 test('an answer for a mock that is not what its head says is no mock', async t => {
-  const folder = mkdtempSync(join(realpathSync(tmpdir()), 'adx-test-'));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const directory = mkdtempSync(join(realpathSync(tmpdir()), 'adx-test-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
   // a server on the machine that is not the kit's, answering in the kit's place
   let answer = '';
   const server = await serve(async () => ({
@@ -148,7 +148,7 @@ test('an answer for a mock that is not what its head says is no mock', async t =
   const called = async (answered: string) => {
     answer = answered;
     const child = spawn(PROGRAM[0] ?? '', [...PROGRAM.slice(1), ...argv], {
-      cwd: folder,
+      cwd: directory,
       env,
       stdio: ['ignore', 'pipe', 'ignore'],
     });

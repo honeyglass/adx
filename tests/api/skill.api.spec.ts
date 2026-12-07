@@ -34,7 +34,7 @@ test('a file with no frontmatter, or no file, fails with a next that names the f
 test('a tool with a skill and no skillFile in its samples fails', () => {
   assert.equal(
     skillFailure('hello', undefined)?.next,
-    "name the repository's SKILL.md in samples.skillFile, relative to the test's working folder",
+    "name the repository's SKILL.md in samples.skillFile, relative to the test's working directory",
   );
 });
 

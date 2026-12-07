@@ -10,21 +10,21 @@ export interface Samples<N extends string = string> {
     /** The variables of the call; none of the process reaches it. */
     env?: Record<string, string>;
     /**
-     * One folder of files per root, by the root's name, copied into the folder of that root. A
+     * One directory of files per root, by the root's name, copied into the directory of that root. A
      * root without one starts empty; a name that is no root of the tool is refused.
      */
     seed?: {
         readonly [K in N]?: string;
     };
     /**
-     * The repository's SKILL.md, relative to the test's working folder. Only the check "agent skill"
+     * The repository's SKILL.md, relative to the test's working directory. Only the check "agent skill"
      * reads it, for a tool that names a `skill`.
      */
     skillFile?: string;
 }
 /** What run() reads of the surroundings of a call. */
 export interface RunOptions<N extends string = string> extends Samples<N> {
-    /** The working directory of the call. Without it, a fresh scratch folder. */
+    /** The working directory of the call. Without it, a fresh scratch directory. */
     cwd?: string;
     /** The text the call reads from stdin, or `null` when nothing is piped in. Default `null`. */
     stdin?: string | null;

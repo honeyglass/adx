@@ -1,6 +1,6 @@
 /**
  * What one call of the program gets from Node: its arguments, whether stdout is a terminal,
- * stdin, the variables, the home folder, the working directory, the disk, the store of a call,
+ * stdin, the variables, the home directory, the working directory, the disk, the store of a call,
  * the network and the programs.
  *
  * args: the arguments after the file, as Node got them.

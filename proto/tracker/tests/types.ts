@@ -54,14 +54,14 @@ const answer = await create.invoke({ project: 'checkout-web', title: 'x' }, { dr
 // @ts-expect-error a refusal carries issues only; needs stands in a step of next
 void answer.needs;
 
-// A step across folders: `after` gets the answer of the real run and the input of the command.
+// A step across directories: `after` gets the answer of the real run and the input of the command.
 after(create, ({ ticket }, { project }) => [tickets.step({ project, state: ticket.state })]);
 // @ts-expect-error tikcet is no field of the answer of create
 after(create, ({ tikcet }) => [tickets.step({ state: tikcet })]);
 // @ts-expect-error whoami takes no project
 after(whoami, (_, { project }) => [tickets.step({ project })]);
 
-// A hint across folders: a code, and a function that answers the step to the command that helps.
+// A hint across directories: a code, and a function that answers the step to the command that helps.
 const noAccount = code('NO_ACCOUNT', 'ask', 'Ask an admin for an account');
 hint(noAccount, () => whoami.step());
 // @ts-expect-error a hint names a command, and a step for the person has none

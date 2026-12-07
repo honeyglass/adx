@@ -26,7 +26,7 @@ export declare const fileNotFound: import("./code.ts").Code;
  * so the kind is that of the caller's path, and the hint names the person for the tool's entry.
  */
 export declare const notAFile: import("./code.ts").Code;
-export declare const notAFolder: import("./code.ts").Code;
+export declare const notADirectory: import("./code.ts").Code;
 /** Its issues say per file whether --replace helps, since a command may not take it. */
 export declare const alreadyExists: import("./code.ts").Code;
 /** Only for a path the caller chose; the same error at a file of the tool is SYSTEM_REFUSED. */

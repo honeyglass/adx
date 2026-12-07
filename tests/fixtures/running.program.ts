@@ -1,6 +1,6 @@
 // A process that runs the stand-in program through the port of adx and does not end by itself:
 // the test interrupts it, or it exits while the run is live, and the test reads what is left.
-// Its arguments: the file the stand-in leaves its folder in, and `exit` to end itself once the
+// Its arguments: the file the stand-in leaves its directory in, and `exit` to end itself once the
 // test has left a file beside that one, named with `.go` at its end.
 import { existsSync } from 'node:fs';
 import process from 'node:process';

@@ -1,6 +1,6 @@
-// The stored data check of conformance needs the folder of the tool's package.json, which adx
-// cannot find yet (packageFolder() answers undefined). Until it can, this test opens the check in
-// dist/ and hands it a folder of its own.
+// The stored data check of conformance needs the directory of the tool's package.json, which adx
+// cannot find yet (packageDirectory() answers undefined). Until it can, this test opens the check in
+// dist/ and hands it a directory of its own.
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,14 +11,14 @@ import { z } from 'zod';
 import { stored } from '@honeyglass/adx';
 import { storedFindings } from '../../dist/test/kept.js';
 
-async function folder(t: TestContext) {
+async function directory(t: TestContext) {
   const made = await mkdtemp(join(tmpdir(), 'adx-kept-'));
   t.after(() => rm(made, { recursive: true, force: true }));
   return made;
 }
 
 test('a stored schema must keep the fingerprint of its number; a description is no field', async t => {
-  const at = await folder(t);
+  const at = await directory(t);
   const V1 = z.object({ name: z.string() });
   assert.deepEqual(storedFindings(at, [stored('friend', 1, V1)]), []);
   const written = JSON.parse(await readFile(join(at, 'adx.stored.json'), 'utf8'));

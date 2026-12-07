@@ -1,4 +1,4 @@
-// Guide, chapter "The data folder" and "Files" in the reference: update, changes, modes.
+// Guide, chapter "The data directory" and "Files" in the reference: update, changes, modes.
 import { z } from 'zod';
 import { effect, envDir, fresh, id, outFile, read, root, tool } from '@honeyglass/adx';
 

@@ -5,8 +5,8 @@
  * Kind: who acts after a refusal.
  * Path, Issue, withCommand, withHint, asBug, atField, stepOf: an issue, its place, command, hint, field
  * and step.
- * atRoot, rootOf, inFolder, kindOfIssue: an issue at a root, its root, its message with the
- * folder of the root, and the kind of an issue.
+ * atRoot, rootOf, inDirectory, kindOfIssue: an issue at a root, its root, its message with the
+ * directory of the root, and the kind of an issue.
  * SchemaPlace, placed, placeOf: where an INVALID_INPUT issue stands in the schema that failed.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * layersOf, baseOf, schemasAlong, failuresOf, unknownKeysIn, keysOf: a Zod schema's layers and
@@ -38,7 +38,7 @@
  * MOCKS_ONLY, MOCK_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
  * kit and a tool it runs as a program agree on.
  * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
- * declared program, the parts of its arguments, and the folders a run links in.
+ * declared program, the parts of its arguments, and the directories a run links in.
  * Programs, RunCall, RunPart, Laid, Play, RunEnded, RunBroken, RunResult: the port to the programs
  * of the system, one run through it, and how it ended.
  * entered, valueOf, refusing, isRefusing, isHeld, Held: the values of the call that runs, and the
@@ -48,9 +48,9 @@
  * Token, Piped, Stdin, Disk, Entry, Surroundings, Around, Ran: what one call gets and leaves.
  * File, Dir, Root, RootSource, Stored, Changes, Written, Files, Writer: roots and files, and the
  * writes of one call.
- * shownAs, pathOf: a file or folder adx made, and its path as adx shows it.
+ * shownAs, pathOf: a file or directory adx made, and its path as adx shows it.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
- * pathOutside, fileNotFound, notAFile, notAFolder, alreadyExists, pathRefused, rootNotFound,
+ * pathOutside, fileNotFound, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound,
  * storedInvalid, newerVersion: the codes of roots and files.
  * STDIN_LIMIT: how many characters of stdin `--json -` takes.
  * LONG_LIST, LARGE_ANSWER, largeness: when an answer is a long list or a large document.
@@ -70,14 +70,14 @@ export { listing, unlisted } from './listed.ts';
 export { exitOf, refusalAnswer } from './answer.ts';
 export type { Code } from './code.ts';
 export { code, codesMade, factsOf } from './code.ts';
-export { ADX_CODES, alreadyExists, declaration, envMissing, fileNotFound, inputTooLarge, invalidInput, invalidJson, missingInput, missingValue, networkFailed, newerVersion, notAFile, notAFolder, notInList, notInListAt, optionBeforeCommand, pathOutside, pathRefused, remoteRefused, repeatedOption, rootNotFound, storedInvalid, systemRefused, unexpectedArgument, unexpectedValue, unknownCommand, unknownError, unknownOption, urlNotAllowed, } from './codes.ts';
+export { ADX_CODES, alreadyExists, declaration, envMissing, fileNotFound, inputTooLarge, invalidInput, invalidJson, missingInput, missingValue, networkFailed, newerVersion, notAFile, notADirectory, notInList, notInListAt, optionBeforeCommand, pathOutside, pathRefused, remoteRefused, repeatedOption, rootNotFound, storedInvalid, systemRefused, unexpectedArgument, unexpectedValue, unknownCommand, unknownError, unknownOption, urlNotAllowed, } from './codes.ts';
 export { isDecimal } from './decimal.ts';
 export { escaped, oneLine } from './escape.ts';
 export { codePointsIn } from './length.ts';
 export type { Listing, Page } from './listing.ts';
 export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './failed.ts';
 export type { Path, SchemaPlace } from './issue.ts';
-export { atField, atRoot, inFolder, Issue, issueAnswer, kindOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withCommand, withHint, asBug, } from './issue.ts';
+export { atField, atRoot, inDirectory, Issue, issueAnswer, kindOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withCommand, withHint, asBug, } from './issue.ts';
 export type { Kind } from './kind.ts';
 export { STDIN_LIMIT } from './limits.ts';
 export { LARGE_ANSWER, largeness, LONG_LIST } from './large.ts';

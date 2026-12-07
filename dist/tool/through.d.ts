@@ -9,7 +9,7 @@ type Call = {
 /**
  * @param shell - what the call reads of the tool
  * @param call - the command, the input as its caller gave it, and what the run is asked for
- * @param around - the variables, folders and disk of the call
+ * @param around - the variables, directories and disk of the call
  * @returns the answer of the call
  * @throws any error that is no refusal of adx, as it came
  */

@@ -11,23 +11,23 @@ import type { Import, Source } from '../utils/source.ts';
 const SRC = fileURLToPath(new URL('../../src', import.meta.url));
 const TYPE_ROOTS = fileURLToPath(new URL('../../node_modules/@types', import.meta.url));
 
-/** The folders that put features together; every other folder of src/ but core/ is a feature. */
+/** The directories that put features together; every other directory of src/ but core/ is a feature. */
 const SHELL = new Set(['tool', 'test']);
 
-/** The adapter: the one folder that may import a module of Node or use a name only Node has. */
+/** The adapter: the one directory that may import a module of Node or use a name only Node has. */
 const ADAPTER = 'node';
 
-// Each import of one folder that reaches a folder outside the allowed ones, itself among them.
-function crossings(imports: Import[], folder: string, allowed: Set<string>) {
+// Each import of one directory that reaches a directory outside the allowed ones, itself among them.
+function crossings(imports: Import[], directory: string, allowed: Set<string>) {
   return imports
-    .filter(i => i.from === folder)
+    .filter(i => i.from === directory)
     .filter(i => i.to !== null && allowed.has(i.to) === false)
     .map(i => `${i.file} imports ${i.spec}`);
 }
 
-// Every folder with code that is neither core/, the shell, nor the root files.
+// Every directory with code that is neither core/, the shell, nor the root files.
 function features(source: Source) {
-  return source.folders
+  return source.directories
     .filter(name => SHELL.has(name) === false)
     .filter(name => name !== 'core' && name !== '');
 }
@@ -44,7 +44,7 @@ function platformImports(imports: Import[]) {
     .map(i => `${i.file} imports ${i.spec}`);
 }
 
-// A package in a temporary folder, made from a map of paths to file contents.
+// A package in a temporary directory, made from a map of paths to file contents.
 function tree(files: Record<string, string>) {
   const root = mkdtempSync(join(tmpdir(), 'adx-layout-'));
   for (const [path, text] of Object.entries(files)) {
@@ -111,7 +111,7 @@ test('names each import and Node name that crosses a boundary', () => {
   const found = sourceOf(src);
   const names = nodeNamesOf(src, ADAPTER);
   rmSync(root, { recursive: true });
-  // a new folder counts as a feature, and a .mts file is read while a .js file is not compiled
+  // a new directory counts as a feature, and a .mts file is read while a .js file is not compiled
   assert.deepEqual(features(found), ['brand-new', 'command', 'node', 'steps']);
   assert.deepEqual(featureCrossings(found), [
     'command/list.mts imports ../steps/step.ts',

@@ -31,7 +31,7 @@ const unnamed = new WeakSet();
  * checks: an outFile of a root that only reads, and a root the tool does not list.
  */
 const fields = new WeakMap();
-/** A walked entry stands at the field of the folder, its message naming it by its path alone. */
+/** A walked entry stands at the field of the directory, its message naming it by its path alone. */
 export function dir(roots, options) {
     const as = wordOf(options?.as);
     const all = listOf(roots);
@@ -53,11 +53,11 @@ const listOf = (roots) => (isList(roots) ? roots : [roots]);
 const isList = (roots) => Array.isArray(roots);
 /**
  * A field of one root takes the path as it is. One of several takes it in the root it lies in:
- * the handler's `rel` is relative to that root, and a step names the path from `/`, so it holds
+ * the handler's `path` is relative to that root, and a step names the path from `/`, so it holds
  * from any working directory. Where adx walks another form than the caller typed, a `..` joined
- * to a folder, the typed one names it, so no message holds a folder the caller did not type. A
+ * to a directory, the typed one names it, so no message holds a directory the caller did not type. A
  * path in none stays with the first root, named as written. A `..` out of a first root with no
- * folder goes there in an absolute form, so its use answers the refusal of that root, as a path
+ * directory goes there in an absolute form, so its use answers the refusal of that root, as a path
  * inside it does.
  */
 function placed(roots, rel, made) {
@@ -70,7 +70,7 @@ function placed(roots, rel, made) {
     if (at === 'unplaced')
         return made(first, `/${rel}`, { typed: rel });
     const value = made(at.root, at.path, at.path === rel ? {} : { typed: rel });
-    const absolute = absoluteIn(at.root, value.rel);
+    const absolute = absoluteIn(at.root, value.path);
     if (absolute !== undefined)
         shownAs(value, absolute);
     return value;

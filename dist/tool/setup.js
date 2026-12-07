@@ -67,7 +67,7 @@ export function setupIssues(shell, network) {
     ];
 }
 // An allow-list: a field of several roots takes only roots of the tool. The path lies in one of
-// them, so each must have a folder; one root of a field is refused where it is used.
+// them, so each must have a directory; one root of a field is refused where it is used.
 function unlistedRootIssues(shell) {
     return [...runnersIn(shell.commands)].flatMap(runner => schemasIn(runner.input).flatMap(({ schema, below }) => {
         const roots = rootsOf(schema);

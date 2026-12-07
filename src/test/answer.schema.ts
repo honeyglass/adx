@@ -51,7 +51,11 @@ export const Overview = z.object({
   commands: z.array(z.object({ command: z.string() })),
   schemas: z.array(z.string()),
   roots: z.array(
-    z.object({ root: z.string(), variable: z.string().optional(), place: z.string().optional() }),
+    z.object({
+      root: z.string(),
+      variable: z.string().optional(),
+      location: z.string().optional(),
+    }),
   ),
   remotes: z.array(z.string()).default([]),
   programs: z.array(z.object({ program: z.string() })).default([]),

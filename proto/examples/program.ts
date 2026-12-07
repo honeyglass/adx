@@ -1,4 +1,4 @@
-// Guide, chapter "Running a program": a program the tool declares, run in a fresh folder.
+// Guide, chapter "Running a program": a program the tool declares, run in a fresh directory.
 import { join } from 'node:path';
 import { z } from 'zod';
 import { code, cwd, effect, inFile, outFile, program, root, runDir, tool } from '@honeyglass/adx';
@@ -31,7 +31,7 @@ export const soffice = program('soffice', {
   codes: { missing: notInstalled, failed: conversionFailed, timeout: tooSlow },
 });
 
-// fontconfig reads each folder from the folder of the run.
+// fontconfig reads each directory from the directory of the run.
 const FONTS = `<?xml version="1.0"?>
 <fontconfig>
   <dir prefix="cwd">fonts</dir>

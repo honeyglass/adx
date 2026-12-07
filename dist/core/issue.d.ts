@@ -7,8 +7,8 @@
  * withCommand, stepOf: the issue with a command, unless it names one of its own, and its step.
  * withHint, asBug: the issue with a hint of its own in place of its code's, and as a bug.
  * atField: the issue at a place of the input, once the field that named it is known.
- * atRoot, rootOf, inFolder: the issue at a root, the root it stands at, and its message ended
- * with the folder of that root.
+ * atRoot, rootOf, inDirectory: the issue at a root, the root it stands at, and its message ended
+ * with the directory of that root.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * SchemaPlace, placed, placeOf: where an INVALID_INPUT issue stands in the schema that failed.
  *
@@ -84,7 +84,7 @@ export declare const asBug: (issue: Issue, hint: string) => Issue<string>;
 /**
  * For an issue of a value that came from a field, such as a file whose path the input named.
  *
- * An issue at a root leaves the root behind, so its message does not end with the folder of a
+ * An issue at a root leaves the root behind, so its message does not end with the directory of a
  * root it no longer stands at.
  *
  * @param issue - an issue at no field, at a root, or at a place it is moved from
@@ -94,9 +94,9 @@ export declare const asBug: (issue: Issue, hint: string) => Issue<string>;
 export declare function atField<const P extends string>(issue: Issue, path: Path<P>): Issue<P>;
 /**
  * A handler gets no path of a root, so the issue holds the root, and the call ends its message
- * with the folder of the root where the answer is written.
+ * with the directory of the root where the answer is written.
  *
- * @param issue - an issue, such as the one of a folder no field names
+ * @param issue - an issue, such as the one of a directory no field names
  * @param root - the root it concerns
  * @returns the issue at the name of the root
  */
@@ -105,10 +105,10 @@ export declare const atRoot: (issue: Issue, root: Root) => Issue;
 export declare const rootOf: (issue: Issue) => Root<boolean> | undefined;
 /**
  * @param issue - an issue at a root
- * @param folder - the folder of the root in the call, as the message shows it
- * @returns the issue with the folder at the end of its message
+ * @param directory - the directory of the root in the call, as the message shows it
+ * @returns the issue with the directory at the end of its message
  */
-export declare const inFolder: (issue: Issue, folder: string) => Issue<string>;
+export declare const inDirectory: (issue: Issue, directory: string) => Issue<string>;
 /**
  * The tool names the command of such an issue, since only it knows its schemas.
  *

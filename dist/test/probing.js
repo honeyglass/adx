@@ -5,9 +5,9 @@
  * Command, Known, Probing: one command as `schema` shows it, the tool as the probes know it, and
  * the record of every call.
  *
- * Every probe call runs in a fresh scratch folder. In the same folder, right after it, runs each
+ * Every probe call runs in a fresh scratch directory. In the same directory, right after it, runs each
  * command its answer names, in a step or in an issue, word for word as an agent would run it, so
- * a named command carries what it needs, such as the data folder. Each named command runs once
+ * a named command carries what it needs, such as the data directory. Each named command runs once
  * per conformance. adx must know it: no issue says the command, an option or a word is unknown.
  * A step that needs nothing more must run as it stands: adx takes its input, and only the tool's
  * own refusal, which depends on the data, may stop it.
@@ -120,7 +120,7 @@ export class Probing {
             ],
         };
     }
-    /** @returns the call in a fresh scratch folder, after each command its answer names ran there */
+    /** @returns the call in a fresh scratch directory, after each command its answer names ran there */
     ask(asked) {
         return this.#caller.session(async (session) => {
             const called = await session.call(asked);
@@ -129,7 +129,7 @@ export class Probing {
             return called;
         });
     }
-    /** @returns a call in a fresh scratch folder that no later check reads, such as one in text */
+    /** @returns a call in a fresh scratch directory that no later check reads, such as one in text */
     alone(asked) {
         return this.#caller.session(session => session.call(asked));
     }
@@ -162,7 +162,7 @@ export class Probing {
             .flatMap(called => answerIn(called.out).answer?.issues ?? [])
             .map(issue => issue.code));
     }
-    /** Which folders a call's `changed` covers. */
+    /** Which directories a call's `changed` covers. */
     get watched() {
         return this.#caller.watched;
     }

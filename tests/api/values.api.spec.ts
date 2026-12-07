@@ -507,7 +507,7 @@ const recipes: Source<{ book: string; menu: string; recipe: string }> = (
   { book, menu },
   { refuse },
 ) => {
-  if (book === 'nobody') return refuse(noBook.at('book', 'The data folder holds no book'));
+  if (book === 'nobody') return refuse(noBook.at('book', 'The data directory holds no book'));
   if (book === 'blank') return refuse(EMPTY);
   if (book === 'thrown') throw refuse(noRecipes.at('recipe', 'The book thrown holds no recipe'));
   if (book === 'held')

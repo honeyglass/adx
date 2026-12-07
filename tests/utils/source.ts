@@ -1,8 +1,8 @@
 /**
  * What the layout test reads of a source tree, through the TypeScript compiler.
  *
- * Import, Source, sourceOf: the folders with code, each import with the folder it stands in and
- * the folder it reaches, and what the compiler could not read.
+ * Import, Source, sourceOf: the directories with code, each import with the directory it stands in and
+ * the directory it reaches, and what the compiler could not read.
  * NodeName, nodeNamesOf: each name outside node/ that only Node declares, such as process.
  *
  * The files are the ones the tree's tsconfig.json compiles, whatever their extension. A package
@@ -10,40 +10,40 @@
  * '@honeyglass/adx/node', reaches dist/, outside the tree. An import() whose path is no literal
  * has no spec, since nothing can tell where it leads.
  *
- * @example const { folders, imports } = sourceOf(join(ROOT, 'src'));
+ * @example const { directories, imports } = sourceOf(join(ROOT, 'src'));
  */
 import { isBuiltin } from 'node:module';
 import { join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
 /**
- * One import of one file. `from` is the top-level folder of the file, '' for a file at the root.
- * `to` is the top-level folder the import reaches, '' for a root file, '..' outside the tree,
+ * One import of one file. `from` is the top-level directory of the file, '' for a file at the root.
+ * `to` is the top-level directory the import reaches, '' for a root file, '..' outside the tree,
  * and null for a library or a module of Node. `spec` is null for an import() of no literal.
  */
 export type Import = { file: string; from: string; spec: string | null; to: string | null };
 
-export type Source = { folders: string[]; imports: Import[]; issues: string[] };
+export type Source = { directories: string[]; imports: Import[]; issues: string[] };
 
 /** A name that only @types/node declares, used in a file outside node/. */
 export type NodeName = { file: string; name: string };
 
 /**
- * @param root - the folder with a tsconfig.json, such as src/
- * @returns the top-level folders with a compiled file, '' for the root, every import, and the
+ * @param root - the directory with a tsconfig.json, such as src/
+ * @returns the top-level directories with a compiled file, '' for the root, every import, and the
  * diagnostics of the tsconfig.json
  */
 export function sourceOf(root: string): Source {
   const config = configOf(root);
   const files = config.fileNames.map(path => fileOf(root, path));
-  const folders = [...new Set(files.map(folderOf))].sort();
+  const directories = [...new Set(files.map(directoryOf))].sort();
   const imports = files.flatMap(file => importsOf(root, file, config.options));
-  return { folders, imports, issues: config.errors.map(messageOf) };
+  return { directories, imports, issues: config.errors.map(messageOf) };
 }
 
 /**
- * @param root - the folder with a tsconfig.json, such as src/
- * @param adapter - the folder that may use Node, such as node
+ * @param root - the directory with a tsconfig.json, such as src/
+ * @param adapter - the directory that may use Node, such as node
  * @returns each file outside the adapter and each name in it whose every declaration is Node's
  */
 export function nodeNamesOf(root: string, adapter: string): NodeName[] {
@@ -51,7 +51,7 @@ export function nodeNamesOf(root: string, adapter: string): NodeName[] {
   const program = ts.createProgram(config.fileNames, config.options);
   const checker = program.getTypeChecker();
   return config.fileNames
-    .filter(path => folderOf(fileOf(root, path)) !== adapter)
+    .filter(path => directoryOf(fileOf(root, path)) !== adapter)
     .flatMap(path => namesOf(program.getSourceFile(path), checker))
     .filter(found => onlyNode(found.symbol))
     .map(found => ({ file: fileOf(root, found.path), name: found.name }))
@@ -71,7 +71,7 @@ const messageOf = (diagnostic: ts.Diagnostic) =>
 // A path from the root with /, as the answers show it.
 const fileOf = (root: string, path: string) => relative(root, path).split(sep).join('/');
 
-const folderOf = (file: string) => (file.includes('/') ? (file.split('/')[0] ?? '') : '');
+const directoryOf = (file: string) => (file.includes('/') ? (file.split('/')[0] ?? '') : '');
 
 const same = (a: NodeName, b: NodeName) => a.file === b.file && a.name === b.name;
 
@@ -83,13 +83,13 @@ function importsOf(root: string, file: string, options: ts.CompilerOptions): Imp
   collect(source, specs);
   return specs.map(spec => ({
     file,
-    from: folderOf(file),
+    from: directoryOf(file),
     spec,
     to: spec === null ? null : targetOf(root, path, spec, options),
   }));
 }
 
-// The first part of the target from the root: a folder, '' for a root file, or '..'.
+// The first part of the target from the root: a directory, '' for a root file, or '..'.
 function targetOf(root: string, path: string, spec: string, options: ts.CompilerOptions) {
   const target = spec.startsWith('.')
     ? resolve(path, '..', spec)

@@ -9,9 +9,9 @@
  * nothing piped in, and stdin past its limit.
  * notInList, notInListAt: a value outside the list of its option, and its issue at a field.
  * invalidInput: an input that fails the schema of its command.
- * pathOutside, fileNotFound, notAFile, notAFolder, alreadyExists: a path out of its root, a
+ * pathOutside, fileNotFound, notAFile, notADirectory, alreadyExists: a path out of its root, a
  * missing file, an entry of the wrong kind, and a file a write would replace without --replace.
- * pathRefused: a path the caller chose that the system refuses, for a right, a folder or a
+ * pathRefused: a path the caller chose that the system refuses, for a right, a directory or a
  * read-only place.
  * urlNotAllowed: an address of a request that adx does not send to.
  * rootNotFound, storedInvalid: a root that is not there, and a file that fails its schema.
@@ -81,7 +81,11 @@ export const notInList = code('NOT_IN_LIST', 'fix', 'Use a value the list answer
 export const notInListAt = (path: Path<string>, value: unknown) =>
   notInList.at(path, `${JSON.stringify(value)} is not in the list of ${path[0]}`);
 
-export const pathOutside = code('PATH_OUTSIDE', 'fix', 'Name a path inside the folder of the root');
+export const pathOutside = code(
+  'PATH_OUTSIDE',
+  'fix',
+  'Name a path inside the directory of the root',
+);
 
 export const fileNotFound = code('FILE_NOT_FOUND', 'fix', 'Name a file that exists');
 
@@ -92,13 +96,13 @@ export const fileNotFound = code('FILE_NOT_FOUND', 'fix', 'Name a file that exis
 export const notAFile = code(
   'NOT_A_FILE',
   'fix',
-  'Name a regular file; a link, a folder or a special file the tool keeps there is for the person to replace',
+  'Name a regular file; a link, a directory or a special file the tool keeps there is for the person to replace',
 );
 
-export const notAFolder = code(
-  'NOT_A_FOLDER',
+export const notADirectory = code(
+  'NOT_A_DIRECTORY',
   'fix',
-  'Name a folder reached through folders only; a link, a file or a special file the tool keeps where a folder must be is for the person to replace',
+  'Name a directory reached through directories only; a link, a file or a special file the tool keeps where a directory must be is for the person to replace',
 );
 
 /** Its issues say per file whether --replace helps, since a command may not take it. */
@@ -124,7 +128,7 @@ export const urlNotAllowed = code(
 export const rootNotFound = code(
   'ROOT_NOT_FOUND',
   'ask',
-  'Ask the person for the folder: the one the message names is not there',
+  'Ask the person for the directory: the one the message names is not there',
 );
 
 export const envMissing = code(
@@ -192,7 +196,7 @@ export const ADX_CODES = [
   pathOutside,
   fileNotFound,
   notAFile,
-  notAFolder,
+  notADirectory,
   alreadyExists,
   pathRefused,
   urlNotAllowed,

@@ -1,7 +1,7 @@
 /**
  * The command that helps with a code, given where the tool is put together.
  *
- * Hint, hint: the command for every issue of one code, for a command its folder does not import.
+ * Hint, hint: the command for every issue of one code, for a command its directory does not import.
  * hintFor: the step of the hint for a code, by the name an issue carries.
  * codeOf: the name of the code a hint stands for, so the tool finds two hints for one code.
  * stepOfHint: the step a hint names, which the start checks before any call.

@@ -161,12 +161,12 @@ const broken = read({
 });
 // A walked entry has no word of its own, so a refusal names it as a file of its kind.
 const each = read({
-  description: 'shows every friend of a folder',
-  input: z.object({ folder: dir(home, { as: 'folder' }) }),
-  example: { folder: 'friends' },
-  run: async ({ folder }) => {
+  description: 'shows every friend of a directory',
+  input: z.object({ directory: dir(home, { as: 'directory' }) }),
+  example: { directory: 'friends' },
+  run: async ({ directory }) => {
     const friends: unknown[] = [];
-    for await (const file of folder.walk('.json')) friends.push(await file.json(LIMIT, Friend));
+    for await (const file of directory.walk('.json')) friends.push(await file.json(LIMIT, Friend));
     return { friends };
   },
 });
@@ -179,7 +179,7 @@ const hello = tool({
   commands: { show, learn, broken, each },
 });
 
-/** A data folder whose friend ada holds the text. */
+/** A data directory whose friend ada holds the text. */
 async function holding(t: TestContext, text: string) {
   const data = await mkdtemp(join(tmpdir(), 'adx-stored-'));
   t.after(() => rm(data, { recursive: true, force: true }));
@@ -216,7 +216,7 @@ test('a stored file adx cannot read is refused with its path, through file.json 
     `The friend friends/ada.json is of format 3, and the tool reads format 2 at most, in ${newer}`,
   );
   assert.equal(
-    await said(['each', '--folder', 'friends']),
+    await said(['each', '--directory', 'friends']),
     'the friend file friends/ada.json is of format 3, and the tool reads format 2 at most',
   );
 });

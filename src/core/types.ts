@@ -5,7 +5,7 @@
  * Piped, Stdin: what is piped in, and its read.
  * Disk, Entry: the port to the file system, and what stands at a path.
  * Scope: the port that keeps the values of a call across its awaits, each under its key.
- * Surroundings, Around: the variables, the home folder, the working directory, the disk, the
+ * Surroundings, Around: the variables, the home directory, the working directory, the disk, the
  * network and the programs of a call, and with them its tokens, whether stdout is a terminal, and stdin.
  * Ran: the exit code and what the call wrote to stdout and stderr; the test kit's run answers it.
  *
@@ -34,7 +34,7 @@ export type Piped = { text: string } | { utf8: false } | null;
 export type Stdin = () => Promise<Piped>;
 
 /** What stands at a path, its last link not followed. */
-export type Entry = 'file' | 'folder' | 'link' | 'other';
+export type Entry = 'file' | 'directory' | 'link' | 'other';
 
 /**
  * Synchronous, since `files.write` answers at once and `exists` is a property. A path is absolute;
@@ -42,28 +42,28 @@ export type Entry = 'file' | 'folder' | 'link' | 'other';
  */
 export interface Disk {
   isAbsolute(path: string): boolean;
-  join(folder: string, rel: string): string;
+  join(directory: string, rel: string): string;
   parent(path: string): string;
   /** Every link followed; undefined when nothing stands there. */
   real(path: string): string | undefined;
-  /** Whether the path is the folder or lies below it. */
-  within(path: string, folder: string): boolean;
-  /** The path below the folder it lies in, with `/` between its parts; `` for the folder. */
-  relative(folder: string, path: string): string;
+  /** Whether the path is the directory or lies below it. */
+  within(path: string, directory: string): boolean;
+  /** The path below the directory it lies in, with `/` between its parts; `` for the directory. */
+  relative(directory: string, path: string): string;
   /** Undefined when nothing stands there. */
   entry(path: string): Entry | undefined;
-  /** The path a link holds, as it holds it: absolute, or relative to the folder of the link. */
+  /** The path a link holds, as it holds it: absolute, or relative to the directory of the link. */
   readLink(path: string): string;
   /** Opens no link; undefined when the file holds more than `limit` bytes. */
   read(path: string, limit: number): Uint8Array | undefined;
-  /** The names in a folder, sorted. */
-  names(folder: string): string[];
+  /** The names in a directory, sorted. */
+  names(directory: string): string[];
   mode(path: string): number;
   /** The size in bytes, a final link followed. */
   size(path: string): number;
-  makeFolder(path: string, mode: number): void;
-  /** Removes an empty folder. */
-  removeFolder(path: string): void;
+  makeDirectory(path: string, mode: number): void;
+  /** Removes an empty directory. */
+  removeDirectory(path: string): void;
   /**
    * A temporary file beside the path, whole and on disk; it answers the temporary path. A system
    * error names the path, never the temporary file.
@@ -91,7 +91,7 @@ export interface Scope {
 
 export type Surroundings = {
   readonly env: Readonly<Record<string, string | undefined>>;
-  /** The folder `~` names. */
+  /** The directory `~` names. */
   readonly home: string;
   readonly cwd: string;
   readonly disk: Disk;
@@ -106,7 +106,7 @@ export type Surroundings = {
   /** The programs a test lets really run; under the kit any other needs a mock. */
   readonly real?: readonly Program[];
   /**
-   * The scratch folder of a test, which no root leaves: a root at an absolute place of its own
+   * The scratch directory of a test, which no root leaves: a root at an absolute place of its own
    * lies in it, and a marker is looked for no higher, nor above a working directory the test
    * names.
    */

@@ -19,14 +19,14 @@ import type { Shell } from './tool.ts';
 
 /**
  * @param shell - what the call reads of the tool
- * @param folders - each root the call moved, which the steps carry
+ * @param directories - each root the call moved, which the steps carry
  */
-export async function started(shell: Shell, folders: readonly Moved[]): Promise<Answered> {
+export async function started(shell: Shell, directories: readonly Moved[]): Promise<Answered> {
   const commands = commandsIn(shell.commands, []);
   const steps = (await shell.start?.()) ?? [everySchema];
   const next = await Promise.all(
     steps.map(step =>
-      stepAnswer(step, { tool: shell.name, input: {}, folders, knowsSchema: knows(shell) }),
+      stepAnswer(step, { tool: shell.name, input: {}, directories, knowsSchema: knows(shell) }),
     ),
   );
   const result = {

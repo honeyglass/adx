@@ -1,4 +1,4 @@
-// Where the notes drafts of an app lie in the data folder, and which exist.
+// Where the notes drafts of an app lie in the data directory, and which exist.
 import { needs } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
 import { home } from '../../core/home.ts';

@@ -7,7 +7,7 @@
  * `adxcheck run` refuses with exit 1, one issue per rule that a probe broke, each with the call
  * that showed it in its message; with every probed rule met it answers the same lines and exits 0.
  * The options are the samples of conformance that a command line can give: `--env NAME=value`,
- * repeatable, `--seed ROOT=folder`, repeatable, one per root, `--skill-file <path>`, and
+ * repeatable, `--seed ROOT=directory`, repeatable, one per root, `--skill-file <path>`, and
  * `--output`. adxcheck answers as a tool of adx does: JSON when piped, text at a terminal or with
  * `--output text`, and called alone or with `--help`, what it takes.
  *
@@ -28,7 +28,7 @@ import {
   fileNotFound,
   invalidInput,
   missingValue,
-  notAFolder,
+  notADirectory,
   NOTHING_CHANGED,
   refusedWith,
   repeatedOption,
@@ -66,7 +66,7 @@ const VALUED = ['env', 'seed', 'skill-file', 'output'];
 /** A variable of --env: a name a shell takes, an equals sign, and any value. */
 const ENV = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s;
 
-/** A seed of --seed: the name of a root, an equals sign, and its folder, which may hold `=`. */
+/** A seed of --seed: the name of a root, an equals sign, and its directory, which may hold `=`. */
 const SEED = /^([^=]+)=(.+)$/s;
 
 /** A control character, which a terminal would act on. */
@@ -166,7 +166,7 @@ function optionsOf(options: readonly string[]) {
     issues.push(...optionIssues(name, value, { env, seed, once }));
   }
   const variables = Object.fromEntries(env);
-  issues.push(...kitVariableIssues(variables), ...[...seed.values()].flatMap(folderIssues));
+  issues.push(...kitVariableIssues(variables), ...[...seed.values()].flatMap(directoryIssues));
   const samples: Samples = {
     env: variables,
     ...(seed.size === 0 ? {} : { seed: Object.fromEntries(seed) }),
@@ -204,20 +204,20 @@ function envIssues(value: string, env: Map<string, string>): Issue[] {
 }
 
 function seedIssues(value: string, seed: Map<string, string>): Issue[] {
-  const [, root, folder] = SEED.exec(value) ?? [];
-  if (root === undefined || folder === undefined)
-    return [invalidInput.at('seed', `--seed takes ROOT=folder, and ${value} is none`)];
+  const [, root, directory] = SEED.exec(value) ?? [];
+  if (root === undefined || directory === undefined)
+    return [invalidInput.at('seed', `--seed takes ROOT=directory, and ${value} is none`)];
   if (seed.has(root)) return [repeatedOption.at('seed', `--seed gives ${root} twice`)];
-  seed.set(root, folder);
+  seed.set(root, directory);
   return [];
 }
 
-// The seed is copied into every probe, so a seed that is no folder would break each of them.
-function folderIssues(seed: string): Issue[] {
+// The seed is copied into every probe, so a seed that is no directory would break each of them.
+function directoryIssues(seed: string): Issue[] {
   const real = disk.real(seed);
   if (real === undefined) return [fileNotFound.at('seed', `the seed ${seed} is not there`)];
-  if (disk.entry(real) === 'folder') return [];
-  return [notAFolder.at('seed', `the seed ${seed} is no folder`)];
+  if (disk.entry(real) === 'directory') return [];
+  return [notADirectory.at('seed', `the seed ${seed} is no directory`)];
 }
 
 // Every check runs; a program the kit cannot read refuses, and closes what it opened.

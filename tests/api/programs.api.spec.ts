@@ -1,4 +1,4 @@
-// One run of a program at the port, in a fresh folder, as node/ gives it. The program is the
+// One run of a program at the port, in a fresh directory, as node/ gives it. The program is the
 // repository's own stand-in script; no test starts a program of the system beyond /bin/sh and the
 // three it names by path.
 import assert from 'node:assert/strict';
@@ -51,9 +51,9 @@ const call = (args: Call['args'], more: Partial<Call> = {}): Call => ({
 const alive = (pid: number) => trySync$(() => process.kill(pid, 0)).error === null;
 
 const scratch = (t: TestContext) => {
-  const folder = mkdtempSync(join(TEMP, 'adx-test-'));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
-  return folder;
+  const directory = mkdtempSync(join(TEMP, 'adx-test-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  return directory;
 };
 
 async function until(holds: () => boolean) {
@@ -63,7 +63,7 @@ async function until(holds: () => boolean) {
   assert.ok(holds(), 'the condition never held');
 }
 
-test('a run writes its files, starts the program in a fresh folder and reads one file back', async () => {
+test('a run writes its files, starts the program in a fresh directory and reads one file back', async () => {
   const ran = await programs.run(
     call([['copy'], ['in.txt'], ['out.txt']], { put: [{ rel: 'in.txt', bytes: text('a CV') }] }),
   );
@@ -75,21 +75,21 @@ test('a run writes its files, starts the program in a fresh folder and reads one
 
 test('the program is found only at an absolute path that is a file to run, never by a name', () => {
   assert.equal(programs.installed(['/no/such/program', STAND_IN]), STAND_IN);
-  // `sh` lies in PATH, the relative path leads to the stand-in from here, and a folder and a
+  // `sh` lies in PATH, the relative path leads to the stand-in from here, and a directory and a
   // file without the right to run are no program
   const fromHere = relative(process.cwd(), STAND_IN);
   assert.equal(programs.installed(['sh', fromHere, TEMP, RUNNING]), undefined);
-  assert.equal(programs.folderOf(STAND_IN), realpathSync(join(STAND_IN, '..')));
+  assert.equal(programs.directoryOf(STAND_IN), realpathSync(join(STAND_IN, '..')));
 });
 
-test('only the variables of the call reach the program, and it runs in the folder of the run', async t => {
+test('only the variables of the call reach the program, and it runs in the directory of the run', async t => {
   const out = scratch(t);
   const [where, vars] = [join(out, 'where'), join(out, 'vars')];
   const ran = await programs.run(call([['where'], [where], [vars]], { env: { ONLY: ['one'] } }));
   assert.ok('exit' in ran);
-  const folder = readFileSync(where, 'utf8').trim();
-  assert.match(folder, new RegExp(`^${TEMP}/adx-run-[A-Za-z0-9]+$`));
-  assert.equal(existsSync(folder), false);
+  const directory = readFileSync(where, 'utf8').trim();
+  assert.match(directory, new RegExp(`^${TEMP}/adx-run-[A-Za-z0-9]+$`));
+  assert.equal(existsSync(directory), false);
   const names = [...readFileSync(vars, 'utf8').matchAll(/^(\w+)=/gm)].map(([, name]) => name);
   // the shell exports its own PWD, bash its SHLVL and _ too, and with them nothing of the
   // process of the test
@@ -99,7 +99,7 @@ test('only the variables of the call reach the program, and it runs in the folde
   );
 });
 
-test('adx writes the folder of the run into an argument, and the result holds it nowhere', async () => {
+test('adx writes the directory of the run into an argument, and the result holds it nowhere', async () => {
   const args = [['echo'], ['file://', { inside: 'profile' }, '|', { inside: '' }], ['out.txt']];
   const ran = await programs.run(call(args, { limit: 10_000 }));
   assert.ok('exit' in ran && ran.taken instanceof Uint8Array);
@@ -115,7 +115,7 @@ test('adx writes the folder of the run into an argument, and the result holds it
   assert.equal(JSON.stringify(blamed).includes('adx-run-'), false);
 });
 
-test('a place that is no place inside the folder of the run is refused, and nothing starts', async t => {
+test('a place that is no place inside the directory of the run is refused, and nothing starts', async t => {
   const out = scratch(t);
   const mark = join(out, 'mark');
   for (const inside of ['../x', 'a/../b', '..', '/etc', 'a//b', 'a/', './a', 'a\0b']) {
@@ -131,7 +131,7 @@ test('a place that is no place inside the folder of the run is refused, and noth
   assert.equal(existsSync(mark), false);
 });
 
-test('nothing is written or read through a folder the call linked in or a link the program left', async t => {
+test('nothing is written or read through a directory the call linked in or a link the program left', async t => {
   const linked = scratch(t);
   const fonts = { rel: 'fonts', link: linked };
   const own = { rel: 'fonts/own.txt', bytes: text('x') };
@@ -139,13 +139,13 @@ test('nothing is written or read through a folder the call linked in or a link t
   assert.deepEqual(put, { below: 'fonts/own.txt', above: 'fonts' });
   const mocked = await programs.run(call([], { put: [fonts], play: { leaves: [own] } }));
   assert.deepEqual(mocked, { below: 'fonts/own.txt', above: 'fonts', mock: true });
-  // nor at the folder itself, which a mock's file would be written through
+  // nor at the directory itself, which a mock's file would be written through
   const at = await programs.run(
     call([], { put: [fonts], play: { leaves: [{ rel: 'fonts', bytes: text('x') }] } }),
   );
   assert.deepEqual(at, { below: 'fonts', above: 'fonts', mock: true });
   assert.deepEqual(readdirSync(linked), []);
-  // an empty folder of put, as a folder beside a mocked program is laid, is a folder too
+  // an empty directory of put, as a directory beside a mocked program is laid, is a directory too
   const empty = await programs.run(
     call([], {
       put: [{ rel: 'own', empty: true }],
@@ -199,14 +199,14 @@ test('no place of put or of a mock lies below another, whatever the order', asyn
   );
   assert.ok('exit' in anew && anew.taken instanceof Uint8Array);
   assert.equal(new TextDecoder().decode(anew.taken), 'new');
-  // and a place outside the folder that a mock names is the mock's
+  // and a place outside the directory that a mock names is the mock's
   const outside = await programs.run(
     call([], { play: { leaves: [{ rel: '../x', bytes: text('x') }] } }),
   );
   assert.deepEqual(outside, { outside: '../x', mock: true });
 });
 
-test('a folder is linked in, not copied', async t => {
+test('a directory is linked in, not copied', async t => {
   const fonts = scratch(t);
   const put = [{ rel: 'fonts', link: fonts }];
   const ran = await programs.run(call([['copy'], ['/etc/hosts'], ['fonts/seen.txt']], { put }));
@@ -234,36 +234,36 @@ test('a program that ends by a signal names it, and one that cannot start says t
   assert.equal(unstarted.unstarted, 'ENOENT');
 });
 
-test('the removal of the folder of a run changes no folder a link in it leads to', async t => {
+test('the removal of the directory of a run changes no directory a link in it leads to', async t => {
   const fonts = scratch(t);
   const below = join(fonts, 'below');
   mkdirSync(below);
   chmodSync(below, 0o500);
   chmodSync(fonts, 0o500);
-  // the program locks its own folder, so adx gives the owner its rights on that tree again
+  // the program locks its own directory, so adx gives the owner its rights on that tree again
   const put = [{ rel: 'fonts', link: fonts }];
   const ran = await programs.run(call([['lock'], ['500'], ['.']], { put }));
   const modes = [fonts, below].map(path => statSync(path).mode & 0o777);
-  // the scratch folder can go again, whatever the checks below say
+  // the scratch directory can go again, whatever the checks below say
   chmodSync(fonts, 0o700);
   chmodSync(below, 0o700);
   assert.ok('exit' in ran && ran.taken instanceof Uint8Array);
   assert.deepEqual(modes, [0o500, 0o500]);
 });
 
-test('a run past its time is stopped with every child in its group, and its folder is removed', async t => {
+test('a run past its time is stopped with every child in its group, and its directory is removed', async t => {
   const mark = join(scratch(t), 'mark');
   const ran = await programs.run(call([['hang'], [mark]], { ms: 300 }));
   assert.ok('exit' in ran);
   assert.deepEqual([ran.exit, ran.signal, ran.late, ran.taken], [null, 'SIGKILL', true, 'none']);
-  const [folder = '', leader, child] = readFileSync(mark, 'utf8').trim().split(' ');
+  const [directory = '', leader, child] = readFileSync(mark, 'utf8').trim().split(' ');
   assert.equal(ran.out, `${leader} ${child}\n`);
   await until(() => alive(Number(leader)) === false && alive(Number(child)) === false);
-  assert.match(folder, /adx-run-/);
-  assert.equal(existsSync(folder), false);
+  assert.match(directory, /adx-run-/);
+  assert.equal(existsSync(directory), false);
 });
 
-test('a run leaves nothing in the temp folder, whichever way it ends', async t => {
+test('a run leaves nothing in the temp directory, whichever way it ends', async t => {
   const temp = scratch(t);
   const { TMPDIR } = process.env;
   process.env.TMPDIR = temp;
@@ -279,13 +279,17 @@ test('a run leaves nothing in the temp folder, whichever way it ends', async t =
     ['a place outside', call([['copy']], { put: [...put, outside] }), false],
     ['a program that does not start', call([], { put, play: { file: '/no/such/program' } }), false],
     ['a mock that leaves a file outside', call([], { put, play: { leaves: [outside] } }), false],
-    // a program decides the modes inside its folder, and adx removes the folder all the same
-    ['a folder its owner cannot write', call([['lock'], ['500'], ['.']], { put }), true],
-    ['a folder below with that mode', call([['lock'], ['500'], ['deep']], { put }), true],
-    ['a folder below nobody enters', call([['lock'], ['000'], ['deep/er']], { put }), true],
-    // an entry adx cannot walk ends alone, and the folders beside it get their rights
-    ['locked folders beside a branch deeper than any path', call([['deep']], { put }), true],
-    ['locked folders beside names past any path, in one folder', call([['beside']], { put }), true],
+    // a program decides the modes inside its directory, and adx removes the directory all the same
+    ['a directory its owner cannot write', call([['lock'], ['500'], ['.']], { put }), true],
+    ['a directory below with that mode', call([['lock'], ['500'], ['deep']], { put }), true],
+    ['a directory below nobody enters', call([['lock'], ['000'], ['deep/er']], { put }), true],
+    // an entry adx cannot walk ends alone, and the directories beside it get their rights
+    ['locked directories beside a branch deeper than any path', call([['deep']], { put }), true],
+    [
+      'locked directories beside names past any path, in one directory',
+      call([['beside']], { put }),
+      true,
+    ],
   ];
   for (const [way, given, left] of ways) {
     const ran = await programs.run(given);
@@ -303,13 +307,13 @@ for (const [way, stays, ended] of [
     `a run of a program ${way} does not wait for a child that left its group`,
     { timeout: 20_000 },
     async t => {
-      const folder = mkdtempSync(join(TEMP, 'adx-test-'));
-      const mark = join(folder, 'mark');
+      const directory = mkdtempSync(join(TEMP, 'adx-test-'));
+      const mark = join(directory, 'mark');
       const child = () => Number(readFileSync(mark, 'utf8'));
       // the child is in no group adx ends, so the test ends it, before the file with its id goes
       t.after(() => {
         trySync$(() => process.kill(child(), 'SIGKILL'));
-        rmSync(folder, { recursive: true, force: true });
+        rmSync(directory, { recursive: true, force: true });
       });
       const began = performance.now();
       const ran = await programs.run(
@@ -330,13 +334,13 @@ test(
     timeout: 20_000,
   },
   async t => {
-    const folder = mkdtempSync(join(TEMP, 'adx-test-'));
-    const mark = join(folder, 'mark');
+    const directory = mkdtempSync(join(TEMP, 'adx-test-'));
+    const mark = join(directory, 'mark');
     const tool = spawn(process.execPath, [LEAVING, mark], { stdio: 'ignore' });
     t.after(() => {
       trySync$(() => process.kill(Number(readFileSync(mark, 'utf8')), 'SIGKILL'));
       tool.kill('SIGKILL');
-      rmSync(folder, { recursive: true, force: true });
+      rmSync(directory, { recursive: true, force: true });
     });
     assert.deepEqual(await once(tool, 'exit'), [0, null]);
     assert.equal(alive(Number(readFileSync(mark, 'utf8'))), true);
@@ -381,19 +385,19 @@ for (const [way, signal, code] of [
   ['SIGHUP', 'SIGHUP', null],
   ['exit', null, 3],
 ] as const) {
-  test(`a run that ${way} ends takes its program and its folder with it`, async t => {
+  test(`a run that ${way} ends takes its program and its directory with it`, async t => {
     const mark = join(scratch(t), 'mark');
     const child = spawn(process.execPath, [RUNNING, mark, way], { stdio: 'ignore' });
     await until(() => existsSync(mark) && readFileSync(mark, 'utf8').endsWith('\n'));
-    const [folder = '', leader, sleeper] = readFileSync(mark, 'utf8').trim().split(' ');
-    assert.equal(existsSync(folder), true);
-    // the folder was seen, so now the process is told to end: by the signal, or by itself
+    const [directory = '', leader, sleeper] = readFileSync(mark, 'utf8').trim().split(' ');
+    assert.equal(existsSync(directory), true);
+    // the directory was seen, so now the process is told to end: by the signal, or by itself
     if (signal === null) writeFileSync(`${mark}.go`, '');
     else child.kill(signal);
     const ended = await once(child, 'exit');
     // the process ends as the signal ends it, with no exit code of adx in its place
     assert.deepEqual(ended, [code, signal]);
-    assert.equal(existsSync(folder), false);
+    assert.equal(existsSync(directory), false);
     await until(() => alive(Number(leader)) === false && alive(Number(sleeper)) === false);
   });
 }
@@ -429,12 +433,12 @@ for (const [listener, when, how, signal] of [
         for (const pid of pids) trySync$(() => process.kill(pid, 'SIGKILL'));
         child.kill('SIGKILL');
       });
-      const folders: string[] = [];
+      const directories: string[] = [];
       for (const end of marks) {
         const file = `${mark}${end}`;
         await until(() => existsSync(file) && readFileSync(file, 'utf8').endsWith('\n'));
-        const [folder = '', leader, sleeper] = readFileSync(file, 'utf8').trim().split(' ');
-        folders.push(folder);
+        const [directory = '', leader, sleeper] = readFileSync(file, 'utf8').trim().split(' ');
+        directories.push(directory);
         pids.push(Number(leader), Number(sleeper));
       }
       child.kill(signal);
@@ -442,7 +446,7 @@ for (const [listener, when, how, signal] of [
       // the tool heard the signal once, and its own cleanup came to its end
       assert.equal(readFileSync(`${mark}.heard`, 'utf8'), 'x');
       assert.equal(existsSync(`${mark}.cleaned`), listener === 'once');
-      for (const folder of folders) assert.equal(existsSync(folder), false);
+      for (const directory of directories) assert.equal(existsSync(directory), false);
       await until(() => pids.every(pid => alive(pid) === false));
     },
   );
@@ -460,14 +464,14 @@ for (const first of [1, 2]) {
     t.after(() => {
       for (const pid of pids) trySync$(() => process.kill(pid, 'SIGKILL'));
     });
-    // the folder a run of the fixture lies in, and whether its program and its child are gone
+    // the directory a run of the fixture lies in, and whether its program and its child are gone
     const leftBy = async (name: string) => {
       const file = `${mark}.${name}`;
       await until(() => existsSync(file) && readFileSync(file, 'utf8').endsWith('\n'));
-      const [folder = '', leader, sleeper] = readFileSync(file, 'utf8').trim().split(' ');
+      const [directory = '', leader, sleeper] = readFileSync(file, 'utf8').trim().split(' ');
       pids.push(Number(leader), Number(sleeper));
       return {
-        folder,
+        directory,
         ended: () => alive(Number(leader)) === false && alive(Number(sleeper)) === false,
       };
     };
@@ -478,14 +482,14 @@ for (const first of [1, 2]) {
     const second = await leftBy('second');
     // the interrupt closed every live run, and the tool heard it once
     for (const run of firsts) {
-      assert.equal(existsSync(run.folder), false);
+      assert.equal(existsSync(run.directory), false);
       await until(run.ended);
     }
     assert.equal(readFileSync(`${mark}.heard`, 'utf8'), 'x');
-    assert.equal(existsSync(second.folder), true);
+    assert.equal(existsSync(second.directory), true);
     child.kill('SIGTERM');
     assert.deepEqual(await once(child, 'exit'), [null, 'SIGTERM']);
-    assert.equal(existsSync(second.folder), false);
+    assert.equal(existsSync(second.directory), false);
     await until(second.ended);
   });
 }

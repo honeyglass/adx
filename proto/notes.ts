@@ -15,7 +15,7 @@ import {
 
 const home = root('home', envDir('NOTES_HOME', '~/notes'), { description: 'holds the notes' });
 
-// The files the person names from the working directory, and anywhere below the home folder,
+// The files the person names from the working directory, and anywhere below the home directory,
 // which notes only reads.
 const here = root('here', cwd, {
   description: 'holds the files the person names from the working directory',
@@ -82,7 +82,7 @@ const addIndexed = effect({
   text: out => `${out.note.file} (${out.note.bytes} bytes)`,
 });
 
-// A file the person names anywhere below the home folder, read from a root that only reads.
+// A file the person names anywhere below the home directory, read from a root that only reads.
 const take = effect({
   description: 'stores a Markdown file the person names as a note',
   input: z.object({
@@ -122,16 +122,16 @@ const show = read({
   input: z.object({ file: inFile(home, { as: 'note' }).describe('the note to show') }),
   example: { file: 'ideas/q3.md' },
   output: z.object({
-    file: z.string().describe('the note, relative to the folder'),
+    file: z.string().describe('the note, relative to the directory'),
     text: multiline().describe('the note itself, Markdown'),
   }),
-  run: async ({ file }) => ({ file: file.rel, text: await file.text(LIMIT) }),
+  run: async ({ file }) => ({ file: file.path, text: await file.text(LIMIT) }),
 });
 
 export const notes = tool({
   name: 'notes',
   version: '0.2.0',
-  description: 'keeps Markdown notes in a folder',
+  description: 'keeps Markdown notes in a directory',
   roots: [home, here, named],
   remotes: [web],
   commands: { add, 'add-indexed': addIndexed, append, clip, show, take },

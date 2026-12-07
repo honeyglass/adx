@@ -2,13 +2,13 @@ import type { Inside, RunDir, RunPart } from '../core/index.ts';
 /**
  * Nothing is checked here: the place is checked where its path is built, at the run.
  *
- * @param rel - the place, relative to the folder of the run; without it, the folder itself
+ * @param path - the place, relative to the directory of the run; without it, the directory itself
  * @returns the value that stands for the place in an argument or in a value of `env`
  */
 export declare function runDir(): RunDir;
-export declare function runDir<const R extends string>(rel: R & Inside<R>): RunDir;
+export declare function runDir<const R extends string>(path: R & Inside<R>): RunDir;
 /**
- * The folder itself is only `runDir()`: an empty text names no place, as the port has it too.
+ * The directory itself is only `runDir()`: an empty text names no place, as the port has it too.
  *
  * @param arg - one argument, or one value of `env`, as the handler gave it
  * @returns its parts; `empty` for a place made from an empty text; undefined when it is neither
@@ -19,8 +19,8 @@ export declare function partsOf(arg: unknown): RunPart[] | 'empty' | undefined;
 /** @returns each text among the parts that is not empty */
 export declare const textsOf: (parts: readonly RunPart[]) => string[];
 /**
- * A place of the folder of a run is named by its name in the folder, as a message names it: the
- * place `profile` as `profile`, the folder itself as `.`.
+ * A place of the directory of a run is named by its name in the directory, as a message names it: the
+ * place `profile` as `profile`, the directory itself as `.`.
  *
  * @returns each argument as one text
  */

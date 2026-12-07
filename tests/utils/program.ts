@@ -2,11 +2,11 @@
  * One call of a proto tool as a real program, for the e2e tests.
  *
  * Call, Ran, program: what a call gets, what it wrote and its exit code, and the call itself.
- * scratch: a fresh folder for one test, removed after it.
- * PROTO: the folder of the proto tools.
+ * scratch: a fresh directory for one test, removed after it.
+ * PROTO: the directory of the proto tools.
  *
  * The program runs with no environment but PATH and HOME, so no variable of the person, such
- * as HELLO_HOME, reaches it, and its data folder of `~` lies in the test's scratch folder.
+ * as HELLO_HOME, reaches it, and its data directory of `~` lies in the test's scratch directory.
  * stdin is a pipe that holds the given text, else nothing, and stdout is a pipe, so every
  * answer is JSON. A call that does not end in time is killed, and its test fails. With `gone`,
  * the reader of stdout leaves before the program writes, as `| true` does.
@@ -31,7 +31,7 @@ const TIMEOUT_MS = 10_000;
 export type Ran = { exit: number | null; out: string; err: string };
 
 export type Call = {
-  /** The home folder of the call, so `~/.hello` lies below it. */
+  /** The home directory of the call, so `~/.hello` lies below it. */
   home: string;
   /** More variables, such as SHIP_URL. */
   env?: Record<string, string>;
@@ -44,7 +44,7 @@ export type Call = {
 /**
  * @param file - the absolute path of the .ts file Node runs
  * @param argv - the arguments after the file
- * @param call - the home folder, which is also the working directory, and more variables
+ * @param call - the home directory, which is also the working directory, and more variables
  * @returns the exit code and what the call wrote to stdout and stderr
  */
 export async function program(file: string, argv: readonly string[], call: Call): Promise<Ran> {
@@ -62,9 +62,9 @@ export async function program(file: string, argv: readonly string[], call: Call)
   return { exit, out, err };
 }
 
-/** A fresh folder that the test `t` removes when it ends. */
+/** A fresh directory that the test `t` removes when it ends. */
 export async function scratch(t: TestContext) {
-  const folder = await mkdtemp(join(tmpdir(), 'adx-e2e-'));
-  t.after(() => rm(folder, { recursive: true, force: true }));
-  return folder;
+  const directory = await mkdtemp(join(tmpdir(), 'adx-e2e-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  return directory;
 }

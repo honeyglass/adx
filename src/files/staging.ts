@@ -9,7 +9,7 @@
  * first rename leaves nothing, and one after it names the files already moved (rule 9). A rename
  * replaces a link at the target; no file is ever written through a link. A root that only reads
  * takes no write: a write or an update of one of its files is the tool's bug, refused before
- * anything is read, so no file and no folder is staged into it.
+ * anything is read, so no file and no directory is staged into it.
  *
  * @example const writer = staging({ replace: spec.replace, replacing: run.replace, retry });
  */
@@ -28,7 +28,7 @@ import {
 import type { File, Files, Issue, Path, Step, Writer, Written } from '../core/index.ts';
 import { changesOf } from './changes.ts';
 import { Handle, readBytes, textOf, Tree } from './handle.ts';
-import { CHANGES_BYTES, FILE_MODE, FOLDER_MODE } from './limits.ts';
+import { CHANGES_BYTES, FILE_MODE, DIRECTORY_MODE } from './limits.ts';
 import { located } from './located.ts';
 import { checked, kindIssue, openedOrThrown, target } from './paths.ts';
 import { isReadOnly } from './roots.ts';
@@ -49,7 +49,7 @@ type Staged = {
   file: Handle;
   rel: string;
   path: string;
-  folders: readonly string[];
+  directories: readonly string[];
   bytes: Uint8Array;
   mode: number;
 };
@@ -93,7 +93,7 @@ class Staging implements Writer {
       // Only a field checks its path here; the author's file and a walked entry come at their use.
       if (kind === 'plain' || kind === 'walked') continue;
       // A refusal the check meets, such as a system error on the way, stands at the field too.
-      const issue = value.within(() => kindIssue(value.root, value.rel, kind, value.name));
+      const issue = value.within(() => kindIssue(value.root, value.path, kind, value.name));
       if (issue !== undefined) issues.push(issue.path === undefined ? atField(issue, path) : issue);
     }
     return issues;
@@ -109,17 +109,17 @@ class Staging implements Writer {
       );
     };
     const { disk } = located();
-    // Only a folder counts as made; at anything else that appeared since the plan, such as a
+    // Only a directory counts as made; at anything else that appeared since the plan, such as a
     // link, the make fails, so no file is moved through it.
     for (const staged of this.#staged) {
-      for (const folder of staged.folders) {
+      for (const directory of staged.directories) {
         const making = trySync$(() => {
-          if (disk.entry(folder) === 'folder') return false;
-          disk.makeFolder(folder, FOLDER_MODE);
+          if (disk.entry(directory) === 'directory') return false;
+          disk.makeDirectory(directory, DIRECTORY_MODE);
           return true;
         });
         if (making.error !== null) throw failed(staged.file, making.error);
-        if (making.data) made.push(folder);
+        if (making.data) made.push(directory);
       }
     }
     for (const staged of this.#staged) {
@@ -145,7 +145,7 @@ class Staging implements Writer {
 
   #write(file: File, data: string | Uint8Array, options: { mode?: number } = {}): Written {
     const at = handleOf(file);
-    const to = this.#once(openedOrThrown(target(at.root, at.rel, at.name, at.chosen)));
+    const to = this.#once(openedOrThrown(target(at.root, at.path, at.name, at.chosen)));
     const { disk } = located();
     const bytes = typeof data === 'string' ? disk.encode(data) : data;
     const written = { file: to.rel, bytes: bytes.length };
@@ -174,11 +174,11 @@ class Staging implements Writer {
     const text = textOf(at, old);
     // A stored kind the change reads knows no file, so a refusal of its text is said of it.
     const changed = trySync$(() => change(text));
-    if (changed.error !== null) throw aboutFile(changed.error, { word: at.word, rel: at.rel });
+    if (changed.error !== null) throw aboutFile(changed.error, { word: at.word, path: at.path });
     const next = changed.data;
     const { disk } = located();
     const bytes = disk.encode(next);
-    const to = this.#once(openedOrThrown(target(at.root, at.rel, at.name, at.chosen)));
+    const to = this.#once(openedOrThrown(target(at.root, at.path, at.name, at.chosen)));
     const written = { file: to.rel, bytes: bytes.length };
     if (sameBytes(old, bytes)) return { ...written, replaces: false, unchanged: true };
     const mode = to.entry === 'file' ? checked(() => disk.mode(to.path)) : FILE_MODE;
@@ -224,37 +224,37 @@ class Staging implements Writer {
 /**
  * The name the disk knows a file by, so two writes that land in one file are found. The path is
  * NFC always, since APFS reads both forms of a name as one; its case is folded only where the
- * file system of the deepest folder that stands folds case, as APFS does and ext4 does not. The
+ * file system of the deepest directory that stands folds case, as APFS does and ext4 does not. The
  * upper case first folds `ß` with `SS` too.
  */
 function identityOf(to: Target) {
   const { disk } = located();
   const path = to.path.normalize('NFC');
-  const standing = disk.parent(to.folders[0] ?? to.path);
+  const standing = disk.parent(to.directories[0] ?? to.path);
   return foldsCase(standing) ? path.toUpperCase().toLowerCase() : path;
 }
 
 /**
- * A property of the folder's file system, asked of the disk: the folder, or the nearest one above
+ * A property of the directory's file system, asked of the disk: the directory, or the nearest one above
  * whose name has a case, is found under its name in the other case as itself. A path with no
  * such name counts as folding, which refuses more, never less.
  */
-function foldsCase(folder: string): boolean {
+function foldsCase(directory: string): boolean {
   const { disk } = located();
-  const parent = disk.parent(folder);
-  if (parent === folder) return true;
-  const name = folder.slice(parent.endsWith('/') ? parent.length : parent.length + 1);
+  const parent = disk.parent(directory);
+  if (parent === directory) return true;
+  const name = directory.slice(parent.endsWith('/') ? parent.length : parent.length + 1);
   const swapped = [...name]
     .map(char => (char === char.toUpperCase() ? char.toLowerCase() : char.toUpperCase()))
     .join('');
   if (swapped === name) return foldsCase(parent);
-  const real = disk.real(folder);
+  const real = disk.real(directory);
   return real !== undefined && disk.real(disk.join(parent, swapped)) === real;
 }
 
 /**
  * Every write and update goes through here first, so no other way stages a file into a root that
- * only reads, nor a folder for one, nor a file through a link outside the root at its end.
+ * only reads, nor a directory for one, nor a file through a link outside the root at its end.
  *
  * @throws a bug refusal, DECLARATION, for a file no root of adx made, and for a file of a root
  * that only reads
@@ -265,7 +265,7 @@ function handleOf(file: File) {
     throw refusedWith([issue], NOTHING_CHANGED);
   }
   if (isReadOnly(file.root)) {
-    const message = `the plan writes ${shown(file.rel)} into the root ${file.root.name}, which only reads`;
+    const message = `the plan writes ${shown(file.path)} into the root ${file.root.name}, which only reads`;
     throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
   }
   const outside = file.writeIssue();
@@ -316,12 +316,12 @@ function removed(temps: readonly string[]) {
   return temps.filter(temp => temp !== '' && trySync$(() => disk.remove(temp)).error !== null);
 }
 
-// The folders the commit made, the deepest first, so "Nothing was changed" holds.
-function unmade(folders: readonly string[]) {
+// The directories the commit made, the deepest first, so "Nothing was changed" holds.
+function unmade(directories: readonly string[]) {
   const { disk } = located();
-  return [...folders]
+  return [...directories]
     .reverse()
-    .filter(folder => trySync$(() => disk.removeFolder(folder)).error !== null);
+    .filter(directory => trySync$(() => disk.removeDirectory(directory)).error !== null);
 }
 
 function leftText(left: readonly string[], tried: number) {

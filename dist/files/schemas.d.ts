@@ -23,7 +23,7 @@ import type { Dir, File, Root } from '../core/index.ts';
  * compiler takes this alias for another type than the same union written in place.
  */
 export type Roots = Root<boolean> | readonly [Root<boolean>, ...Root<boolean>[]];
-/** A walked entry stands at the field of the folder, its message naming it by its path alone. */
+/** A walked entry stands at the field of the directory, its message naming it by its path alone. */
 export declare function dir(roots: Roots, options: {
     as: string;
 }): z.ZodType<Dir, string>;

@@ -9,12 +9,12 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TSC = fileURLToPath(import.meta.resolve('typescript/bin/tsc'));
 
-// Every file below a folder, by its path from the folder, with its text.
-async function filesOf(folder: string) {
-  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
+// Every file below a directory, by its path from the directory, with its text.
+async function filesOf(directory: string) {
+  const entries = await readdir(directory, { recursive: true, withFileTypes: true });
   const files = entries.filter(entry => entry.isFile()).map(e => join(e.parentPath, e.name));
   const texts = await Promise.all(files.map(file => readFile(file, 'utf8')));
-  return Object.fromEntries(files.map((file, i) => [relative(folder, file), texts[i]]));
+  return Object.fromEntries(files.map((file, i) => [relative(directory, file), texts[i]]));
 }
 
 test('dist/ holds the build of src/, which a tool installs from GitHub', async t => {

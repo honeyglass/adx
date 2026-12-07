@@ -1,10 +1,10 @@
 /**
- * A file and a folder of a root, as a handler reads them.
+ * A file and a directory of a root, as a handler reads them.
  *
  * Handle, handle: a file of a root, from root.file(), from a path of the input, or from a walk.
- * Tree, tree: a folder of a root, from a path of the input.
- * listed: the entries of one folder of a root whose names end in a suffix, for root.list().
- * folderAt: where a folder of a root lies, for root.dir().
+ * Tree, tree: a directory of a root, from a path of the input.
+ * listed: the entries of one directory of a root whose names end in a suffix, for root.list().
+ * directoryAt: where a directory of a root lies, for root.dir().
  * readBytes, textOf: the bytes of a file, at most a limit, and their text, for a read and for
  * files.update.
  *
@@ -47,7 +47,7 @@ import {
   cleaned,
   found,
   noFile,
-  noFolder,
+  noDirectory,
   notFound,
   openedOrThrown,
   writeIssue,
@@ -58,15 +58,15 @@ import { systemIssue } from './system.ts';
 
 /**
  * What the field of a handle takes; `plain` is a handle the author made, which no field checks,
- * and `walked` an entry below a folder the caller named, which a walk found.
+ * and `walked` an entry below a directory the caller named, which a walk found.
  */
 export type Kind = 'plain' | 'walked' | 'in' | 'out' | 'dir';
 
 /**
- * Where the refusals of a file or a folder stand, a place of the input or a root, and the word
+ * Where the refusals of a file or a directory stand, a place of the input or a root, and the word
  * for it in a message. A path field leaves `at` out: the call sets it to the place of the value
  * in the input. `typed` is the path as the caller typed it, where adx walks another form of it,
- * such as a `..` joined to a folder, so every message names it as typed.
+ * such as a `..` joined to a directory, so every message names it as typed.
  */
 export type Named = { at?: Place; as?: string; typed?: string };
 
@@ -78,7 +78,7 @@ const isPath = (at: Place): at is Path<string> => Array.isArray(at);
 
 export class Handle implements File {
   readonly root: Root;
-  readonly rel: string;
+  readonly path: string;
   readonly kind: Kind;
   readonly #named: Placed;
   /** The path as the caller wrote it, which a write walks again to follow no link at its end. */
@@ -88,13 +88,13 @@ export class Handle implements File {
   /** The path as messages name it. */
   readonly #shown: string;
 
-  constructor(root: Root, rel: string, kind: Kind, named: Named) {
+  constructor(root: Root, path: string, kind: Kind, named: Named) {
     this.root = root;
-    this.#given = rel;
-    this.rel = cleaned(kind === 'plain' ? rel : chosenRel(root, rel, kind === 'out'));
+    this.#given = path;
+    this.path = cleaned(kind === 'plain' ? path : chosenRel(root, path, kind === 'out'));
     this.kind = kind;
     this.#typed = named.typed;
-    this.#shown = shownOf(this.rel, rel, named.typed);
+    this.#shown = shownOf(this.path, path, named.typed);
     this.#named = new Placed(
       root,
       `the file ${shown(this.#shown)}`,
@@ -102,10 +102,10 @@ export class Handle implements File {
       this.chosen,
       this.#shown,
     );
-    shownAs(this, this.rel);
+    shownAs(this, this.path);
   }
 
-  /** Whether the caller chose the path, by a field of the input or a folder above it. */
+  /** Whether the caller chose the path, by a field of the input or a directory above it. */
   get chosen() {
     return this.kind !== 'plain';
   }
@@ -162,12 +162,12 @@ export class Handle implements File {
   }
 
   /**
-   * Anything stands there, a link, a folder or a special file too, since a write would have to
+   * Anything stands there, a link, a directory or a special file too, since a write would have to
    * replace it; a read of what is no regular file then refuses it.
    */
   get exists() {
     return this.within(
-      () => openedOrThrown(found(this.root, this.rel, this.name, this.chosen)).path !== undefined,
+      () => openedOrThrown(found(this.root, this.path, this.name, this.chosen)).path !== undefined,
     );
   }
 
@@ -193,7 +193,7 @@ export class Handle implements File {
     // A stored kind reads its own text, converting an older format, and knows no file.
     if (isStored(schema)) {
       const read = trySync$(() => schema.parse(text));
-      if (read.error !== null) throw aboutFile(read.error, { word: this.word, rel: this.rel });
+      if (read.error !== null) throw aboutFile(read.error, { word: this.word, path: this.path });
       return read.data;
     }
     const parsed = trySync$((): unknown => JSON.parse(text));
@@ -208,24 +208,24 @@ export class Handle implements File {
 
 export class Tree implements Dir {
   readonly root: Root;
-  readonly rel: string;
+  readonly path: string;
   readonly #shown: string;
   readonly #named: Placed;
 
-  constructor(root: Root, rel: string, named: Named) {
+  constructor(root: Root, path: string, named: Named) {
     this.root = root;
-    this.rel = cleaned(chosenRel(root, rel, false));
-    this.#shown = shownOf(this.rel, rel, named.typed);
-    this.#named = new Placed(root, `the folder ${shown(this.#shown)}`, named, true, this.#shown);
-    shownAs(this, this.rel);
+    this.path = cleaned(chosenRel(root, path, false));
+    this.#shown = shownOf(this.path, path, named.typed);
+    this.#named = new Placed(root, `the directory ${shown(this.#shown)}`, named, true, this.#shown);
+    shownAs(this, this.path);
   }
 
-  /** The folder as a message names it. */
+  /** The directory as a message names it. */
   get name() {
     return this.#named.name(this.#shown);
   }
 
-  /** The place of the folder in the input of the call. */
+  /** The place of the directory in the input of the call. */
   place(at: Path<string>) {
     this.#named.place(at);
   }
@@ -236,12 +236,12 @@ export class Tree implements Dir {
   }
 
   /**
-   * Each entry stands where the folder stands, the field that named the folder, and so does a
-   * refusal met on the way, a system error of a folder below too.
+   * Each entry stands where the directory stands, the field that named the directory, and so does a
+   * refusal met on the way, a system error of a directory below too.
    */
   async *walk(suffix = ''): AsyncIterable<File> {
     const at = this.#named.within(() =>
-      openedOrThrown(found(this.root, this.rel, this.name, true)),
+      openedOrThrown(found(this.root, this.path, this.name, true)),
     );
     if (at.path === undefined) return;
     yield* walked(this.root, at.rel, at.path, suffix, this.#named);
@@ -250,37 +250,37 @@ export class Tree implements Dir {
 
 // A path adx names relative to its root keeps that name; one it could not, which adx walks in
 // another form than the caller typed, is named as typed.
-const shownOf = (rel: string, given: string, typed: string | undefined) =>
-  typed !== undefined && rel === cleaned(given) ? typed : rel;
+const shownOf = (path: string, given: string, typed: string | undefined) =>
+  typed !== undefined && path === cleaned(given) ? typed : path;
 
 /** A handle for a path that leaves its root keeps the path as written, so its issue names it. */
-export const handle = (root: Root, rel: string, kind: Kind, named: Named) =>
-  new Handle(root, rel, kind, named);
+export const handle = (root: Root, path: string, kind: Kind, named: Named) =>
+  new Handle(root, path, kind, named);
 
-export const tree = (root: Root, rel: string, named: Named) => new Tree(root, rel, named);
+export const tree = (root: Root, path: string, named: Named) => new Tree(root, path, named);
 
 /**
- * @param root - the root of the folder
- * @param folder - the folder, relative to the root
+ * @param root - the root of the directory
+ * @param directory - the directory, relative to the root
  * @param suffix - the end of every name listed, such as `.json`
  * @param named - where the refusals of each entry stand, and the word for an entry
- * @returns each entry directly in the folder whose name ends in the suffix, whatever it is, by
- * name, with its stem; none when the folder is not there
+ * @returns each entry directly in the directory whose name ends in the suffix, whatever it is, by
+ * name, with its stem; none when the directory is not there
  * @throws a bug refusal, DECLARATION, for a place of the list the allow-list refuses, before the
- * folder is read; a refusal at the root, since no field names the folder of a list: NOT_A_FOLDER
- * when anything else stands at the folder's place or on its way, and a system error
+ * directory is read; a refusal at the root, since no field names the directory of a list: NOT_A_DIRECTORY
+ * when anything else stands at the directory's place or on its way, and a system error
  */
-export function listed(root: Root, folder: string, suffix: string, named: Named) {
-  const of = `the list ${shown(folder)}`;
+export function listed(root: Root, directory: string, suffix: string, named: Named) {
+  const of = `the list ${shown(directory)}`;
   // The list's own place is checked here, so a list whose entries are never read checks it too.
   new Placed(root, of, named, false, undefined).allowed();
   const list = new Placed(root, of, { at: root }, false, undefined);
   const read = list.within(() => {
-    const at = openedOrThrown(found(root, folder, shown(folder), false));
-    // the folders of a root at a fixed path are the tool's own, so a missing one is refused
+    const at = openedOrThrown(found(root, directory, shown(directory), false));
+    // the directories of a root at a fixed path are the tool's own, so a missing one is refused
     if (at.path === undefined && placeOf(root)?.kind === 'fixed') throw refused(notFound(root, of));
     if (at.path === undefined) return undefined;
-    if (at.entry !== 'folder') throw refused(noFolder(shown(folder), at.entry));
+    if (at.entry !== 'directory') throw refused(noDirectory(shown(directory), at.entry));
     const real = at.path;
     return { rel: at.rel, names: checked(() => located().disk.names(real)) };
   });
@@ -294,21 +294,21 @@ export function listed(root: Root, folder: string, suffix: string, named: Named)
 }
 
 /**
- * @param root - the root of the folder
- * @param rel - the folder, relative to the root
- * @returns the real path of the folder, for a run of a program to link in; adx hands it to no
+ * @param root - the root of the directory
+ * @param rel - the directory, relative to the root
+ * @returns the real path of the directory, for a run of a program to link in; adx hands it to no
  * handler
- * @throws a refusal at the root, as for the folder of a list: FILE_NOT_FOUND for a folder that
- * is not there, NOT_A_FOLDER when anything else stands at its place or on its way, PATH_OUTSIDE
+ * @throws a refusal at the root, as for the directory of a list: FILE_NOT_FOUND for a directory that
+ * is not there, NOT_A_DIRECTORY when anything else stands at its place or on its way, PATH_OUTSIDE
  * for a path that leaves the root, and a system error; for a root at a fixed path each is a bug
  * of the install
  */
-export function folderAt(root: Root, rel: string) {
-  const of = `the folder ${shown(rel)}`;
+export function directoryAt(root: Root, rel: string) {
+  const of = `the directory ${shown(rel)}`;
   return new Placed(root, of, { at: root }, false, undefined).within(() => {
     const at = openedOrThrown(found(root, rel, shown(rel), false));
     if (at.path === undefined) throw refused(notFound(root, of));
-    if (at.entry !== 'folder') throw refused(noFolder(shown(rel), at.entry));
+    if (at.entry !== 'directory') throw refused(noDirectory(shown(rel), at.entry));
     return at.path;
   });
 }
@@ -320,8 +320,8 @@ export function folderAt(root: Root, rel: string) {
  * @throws a refusal FILE_NOT_FOUND, NOT_A_FILE, INPUT_TOO_LARGE, or of a system error
  */
 export function readBytes(file: Handle, limit: number) {
-  const { root, rel, kind, name } = file;
-  const at = openedOrThrown(found(root, rel, name, file.chosen));
+  const { root, kind, name } = file;
+  const at = openedOrThrown(found(root, file.path, name, file.chosen));
   if (at.path === undefined) throw refused(notFound(root, name));
   if (at.entry !== 'file') throw refused(noFile(name, at.entry));
   const { disk } = located();
@@ -353,32 +353,32 @@ export function textOf(file: Handle, bytes: Uint8Array) {
 const tooLarge = (kind: Kind, message: string) =>
   kind === 'in' ? inputTooLarge.issue(message) : storedInvalid.issue(message);
 
-// Each folder in the order of its names, entered; every other entry with the suffix named, a
-// link to a folder too, which is not entered. A refusal of a folder on the way stands where the
-// folder of the walk stands.
+// Each directory in the order of its names, entered; every other entry with the suffix named, a
+// link to a directory too, which is not entered. A refusal of a directory on the way stands where the
+// directory of the walk stands.
 async function* walked(
   root: Root,
   rel: string,
   real: string,
   suffix: string,
-  folder: Placed,
+  directory: Placed,
 ): AsyncIterable<File> {
   const { disk } = located();
-  const names = folder.within(() => checked(() => disk.names(real)));
-  const at = folder.at();
+  const names = directory.within(() => checked(() => disk.names(real)));
+  const at = directory.at();
   for (const name of names) {
     const path = disk.join(real, name);
     // Each entry is looked at when the walk reaches it, so a walk that stops early costs no more.
-    const entry = folder.within(() => checked(() => disk.entry(path)));
-    if (entry === 'folder') yield* walked(root, joined(rel, name), path, suffix, folder);
-    if (entry !== 'folder' && name.endsWith(suffix)) {
+    const entry = directory.within(() => checked(() => disk.entry(path)));
+    if (entry === 'directory') yield* walked(root, joined(rel, name), path, suffix, directory);
+    if (entry !== 'directory' && name.endsWith(suffix)) {
       yield handle(root, joined(rel, name), 'walked', at === undefined ? {} : { at });
     }
   }
 }
 
 /**
- * The place and the word of a file, a folder or a list. The place is set once: by the author for
+ * The place and the word of a file, a directory or a list. The place is set once: by the author for
  * root.file() and root.list(), or by the call for a value of the input.
  */
 class Placed {
@@ -392,7 +392,7 @@ class Placed {
   /**
    * `of` names what is placed for the DECLARATION of a wrong place, such as "the file x.json";
    * `chosen` says whether the caller chose the path, which sorts its system errors: a missing
-   * right or folder there is the caller's to fix by passing another path;
+   * right or directory there is the caller's to fix by passing another path;
    * `written` is the path as the handle names it, which a system error outside the root names.
    */
   constructor(
@@ -418,12 +418,12 @@ class Placed {
     this.#at ??= at;
   }
 
-  named(rel: string) {
-    return this.#as === undefined ? undefined : `The ${this.#as} ${shown(rel)}`;
+  named(path: string) {
+    return this.#as === undefined ? undefined : `The ${this.#as} ${shown(path)}`;
   }
 
-  name(rel: string) {
-    return this.named(rel) ?? shown(rel);
+  name(path: string) {
+    return this.named(path) ?? shown(path);
   }
 
   /** The place is checked before the work, so a wrong one fails whether the work fails or not. */
@@ -491,7 +491,7 @@ class Placed {
 
 const SYSTEM_REFUSED = factsOf(systemRefused).code;
 
-const joined = (rel: string, name: string) => (rel === '.' ? name : `${rel}/${name}`);
+const joined = (path: string, name: string) => (path === '.' ? name : `${path}/${name}`);
 
 const refused = (issue: Issue) => refusedWith([issue], NOTHING_CHANGED);
 

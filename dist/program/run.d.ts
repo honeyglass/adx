@@ -9,16 +9,16 @@ import type { Program } from '../core/index.ts';
  */
 export declare function ran(program: Program, options: unknown): Promise<Uint8Array>;
 /**
- * The folder is relative to the one the program file really lies in, links followed, and may
+ * The directory is relative to the one the program file really lies in, links followed, and may
  * lead up from it, as `../Resources/fonts` does: it is the author's fixed text, like the fixed
  * path of a root. An allow-list: a relative text that is not empty and holds no NUL.
  *
- * @param program - the program the folder lies beside
- * @param rel - the folder, relative to that of the program
- * @param at - the field of the run that links the folder in
- * @returns the real path of the folder
- * @throws `missing` for a program at none of its paths, `failed` for a folder that is not there
+ * @param program - the program the directory lies beside
+ * @param rel - the directory, relative to that of the program
+ * @param at - the field of the run that links the directory in
+ * @returns the real path of the directory
+ * @throws `missing` for a program at none of its paths, `failed` for a directory that is not there
  * or is none, SYSTEM_REFUSED for a system error on the way, each at the field; a bug refusal,
- * DECLARATION, for a text that names no folder beside a program
+ * DECLARATION, for a text that names no directory beside a program
  */
 export declare function besideOf(program: Program, rel: unknown, at: string): string;

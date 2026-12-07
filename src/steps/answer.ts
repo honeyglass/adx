@@ -7,7 +7,7 @@
  * A step to a command carries the fields it gives, the global fields of the call that the
  * command takes, and the fields it carries as far as the command would take the call's values
  * together. The global fields stand first, then the command's own in the order of its schema,
- * then what only --json takes, then each folder the call moved, since a variable set for one
+ * then what only --json takes, then each directory the call moved, since a variable set for one
  * shell call does not reach the next; a listed field comes after them, alone, with no value, so
  * the call lists its values, and the options of adx come last. `needs` names each required field
  * the line leaves open, and each the step names, but never a listed one. A step to `schema` names
@@ -17,7 +17,7 @@
  * runs as a second command; one with a character that does not show goes out written again from
  * its words, as adx writes a line.
  *
- * @example const next = await stepAnswer(greet.step(), { tool: 'hello', input, folders: [] });
+ * @example const next = await stepAnswer(greet.step(), { tool: 'hello', input, directories: [] });
  */
 import {
   declaration,
@@ -37,13 +37,13 @@ export type NextStep = { description: string; command?: string; needs?: string[]
 
 /**
  * `tool` names the tool that answers; `input` is the input of the call as its caller gave it;
- * `folders` holds each root the call moved, by its option, so a named command lands there too;
+ * `directories` holds each root the call moved, by its option, so a named command lands there too;
  * `knowsSchema` says whether the tool's `schema` shows a name.
  */
 export type Context = {
   tool: string;
   input: Readonly<Record<string, unknown>>;
-  folders: readonly { option: string; folder: string }[];
+  directories: readonly { option: string; directory: string }[];
   knowsSchema: (name: string) => boolean;
 };
 
@@ -95,7 +95,7 @@ async function commandAnswer(parts: StepParts, context: Context): Promise<NextSt
   const words = [
     ...target.call,
     ...optionsOf(fields, values),
-    ...context.folders.flatMap(({ option, folder }) => optionWords(option, folder)),
+    ...context.directories.flatMap(({ option, directory }) => optionWords(option, directory)),
     ...(listed?.option === undefined ? [] : [`--${listed.option}`]),
     ...parts.options.flatMap(({ option, value }) =>
       value === undefined ? [`--${option}`] : optionWords(option, value),

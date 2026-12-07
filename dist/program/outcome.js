@@ -8,7 +8,7 @@
  * timeout or the seconds, and the file that is missing, then what the program wrote, the error
  * output before the plain output, struck, cut to its end and quoted by saidPart. Each text part of
  * a value of `env` is struck out. Every refusal stands at the field of the run. A refusal a handler
- * can catch holds no path of the folder of the run: the port names every path relative to it, and a
+ * can catch holds no path of the directory of the run: the port names every path relative to it, and a
  * system error is said anew by its step and code, the original kept apart for the answer of a bug.
  *
  * @example return takenOf(declared, { at, take, secrets }, await port.run(call));
@@ -21,7 +21,7 @@ import { bug } from "./runs.js";
  * @param result - what the port answered
  * @returns the bytes of the file the run left
  * @throws the refusal of the run: `failed` or `timeout` of the codes of the program,
- * SYSTEM_REFUSED for a step the system refused, DECLARATION for a place outside the folder of
+ * SYSTEM_REFUSED for a step the system refused, DECLARATION for a place outside the directory of
  * the run or below another, which names the mock of the test when the place is one of its files
  */
 export function takenOf(declared, asked, result) {
@@ -63,10 +63,10 @@ function broken(declared, at, result) {
         const who = 'mock' in result
             ? `the mock of the program ${name} leaves a file at`
             : `a run of ${name} names`;
-        return bug(`${who} ${quoted(result.outside)}, no place inside the folder of the run: a place is a relative path of names, without . and .., through no folder the run links in`);
+        return bug(`${who} ${quoted(result.outside)}, no place inside the directory of the run: a place is a relative path of names, without . and .., through no directory the run links in`);
     }
     if ('below' in result && result.below === result.above) {
-        return bug(`the mock of the program ${name} leaves a file that lies at the folder ${quoted(result.above)} of put: a mock writes no file where the run has a folder`);
+        return bug(`the mock of the program ${name} leaves a file that lies at the directory ${quoted(result.above)} of put: a mock writes no file where the run has a directory`);
     }
     if ('below' in result) {
         const [below, above] = [quoted(result.below), quoted(result.above)];
@@ -77,7 +77,7 @@ function broken(declared, at, result) {
         return bug(`${who} ${below}${lies} below ${above}: no place of put or of a mock lies below another`);
     }
     if ('unfit' in result) {
-        const message = `${as} cannot run: the temp folder of the system lies at a path with a character adx does not write into an argument; set TMPDIR to a folder whose path holds only letters, digits, ., _, ~, - and /`;
+        const message = `${as} cannot run: the temp directory of the system lies at a path with a character adx does not write into an argument; set TMPDIR to a directory whose path holds only letters, digits, ., _, ~, - and /`;
         return refusedWith([atField(systemRefused.issue(message), [at])], NOTHING_CHANGED);
     }
     if ('unstarted' in result) {

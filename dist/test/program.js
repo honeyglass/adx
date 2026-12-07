@@ -4,10 +4,10 @@
  * programCaller: the caller of a command line, such as ['node', 'bin/tracker.ts'].
  * kitVariableIssues: one issue per variable of the samples that the kit sets itself.
  *
- * Each session is a fresh scratch folder with a home, a temp folder and a working directory. Each
- * root the tool names with a variable lies in the scratch folder too, so the program never reaches
- * the person's data; a root whose name or variable has not its form is refused before a folder is
- * made. The seed of each root is copied into its folder, that of a root without a variable into the
+ * Each session is a fresh scratch directory with a home, a temp directory and a working directory. Each
+ * root the tool names with a variable lies in the scratch directory too, so the program never reaches
+ * the person's data; a root whose name or variable has not its form is refused before a directory is
+ * made. The seed of each root is copied into its directory, that of a root without a variable into the
  * working directory, which it follows; a root without a seed starts empty, and a seed of a root the
  * tool does not have is refused before a probe. Each mock answers on a local port, and the variable
  * of its remote's address points the program there. ADX_MOCKS_ONLY, a fresh token, closes the
@@ -83,7 +83,7 @@ export async function programCaller(t, words, samples) {
         mockedPrograms: mockedPrograms(samples),
         closedBy: token,
         session: work => inSession(run, roots, heardOf, work),
-        watched: 'the kit watches the scratch folder, which holds the home, temp and working folders of the program',
+        watched: 'the kit watches the scratch directory, which holds the home, temp and working directories of the program',
     };
 }
 /** What the kit's own origin answers any request that is none of the kit's route. */
@@ -103,23 +103,23 @@ function variableOf(made) {
     throw refusedWith([urlNotAllowed.issue(message)], NOTHING_CHANGED);
 }
 /**
- * An allow-list: the kit fills the folder of a root with a variable in the scratch, and of a root
- * with a place but no variable, a marker or cwd, in the working directory. `schema` shows no place
- * for a root at a fixed path, a real folder of the tool, which the kit never writes into, and so
+ * An allow-list: the kit fills the directory of a root with a variable in the scratch, and of a root
+ * with a location but no variable, a marker or cwd, in the working directory. `schema` shows no location
+ * for a root at a fixed path, a real directory of the tool, which the kit never writes into, and so
  * for any root without either.
  *
- * @param seed - the folder of each root, by the name of the root
- * @param roots - the roots `schema` names, with their variable and place
+ * @param seed - the directory of each root, by the name of the root
+ * @param roots - the roots `schema` names, with their variable and location
  * @returns one INVALID_INPUT issue at `seed` per seed of a root the kit does not fill
  */
 function fixedSeedIssues(seed, roots) {
     return roots
-        .filter(({ root, variable, place }) => {
-        const filled = variable !== undefined || place !== undefined;
+        .filter(({ root, variable, location }) => {
+        const filled = variable !== undefined || location !== undefined;
         return filled === false && Object.hasOwn(seed, root);
     })
         .map(({ root }) => {
-        const message = `the root ${root} lies in a folder of the tool, which the kit does not fill: seed that folder yourself`;
+        const message = `the root ${root} lies in a directory of the tool, which the kit does not fill: seed that directory yourself`;
         return invalidInput.at(['seed', root], message);
     });
 }
@@ -143,7 +143,7 @@ async function rootsOf(bare, heardOf) {
     return overview?.roots ?? [];
 }
 // A root's name and variable come from the program, which may be no tool of adx, and the name
-// builds a folder of the scratch, so each keeps to its form before the scratch is made.
+// builds a directory of the scratch, so each keeps to its form before the scratch is made.
 async function inSession(run, roots, heardOf, work) {
     const moved = roots.flatMap(({ root, variable }) => variable === undefined ? [] : [{ root, variable }]);
     const [unnamed, ...more] = moved.flatMap(({ root, variable }) => [nameIssue('root', root), nameIssue('variable', variable)].filter(issue => issue !== undefined));
@@ -153,12 +153,12 @@ async function inSession(run, roots, heardOf, work) {
     const placed = moved.map(({ root, variable }) => ({
         root,
         variable,
-        folder: `${made.folder}/roots/${root}`,
+        directory: `${made.directory}/roots/${root}`,
     }));
-    const env = { ...run.env, ...Object.fromEntries(placed.map(p => [p.variable, p.folder])) };
+    const env = { ...run.env, ...Object.fromEntries(placed.map(p => [p.variable, p.directory])) };
     const session = {
         call: async (asked) => {
-            const before = snapshot(made.folder);
+            const before = snapshot(made.directory);
             heardOf.sent.length = 0;
             heardOf.ran.length = 0;
             const ran = await program(run.words, {
@@ -172,7 +172,7 @@ async function inSession(run, roots, heardOf, work) {
             return {
                 ...asked,
                 ...ran,
-                changed: changedIn(before, snapshot(made.folder)),
+                changed: changedIn(before, snapshot(made.directory)),
                 sent: [...heardOf.sent],
                 ran: [...heardOf.ran],
             };
@@ -183,13 +183,13 @@ async function inSession(run, roots, heardOf, work) {
     const seedOf = (root) => run.seed !== undefined && Object.hasOwn(run.seed, root) ? run.seed[root] : undefined;
     const { data, error } = await $try(() => {
         if (placed.length > 0)
-            made.disk.makeFolder(`${made.folder}/roots`, 0o700);
-        for (const { root, folder } of placed) {
+            made.disk.makeDirectory(`${made.directory}/roots`, 0o700);
+        for (const { root, directory } of placed) {
             const seed = seedOf(root);
             if (seed === undefined)
-                made.disk.makeFolder(folder, 0o700);
+                made.disk.makeDirectory(directory, 0o700);
             else
-                seeded(seed, folder);
+                seeded(seed, directory);
         }
         for (const { root } of roots.filter(({ variable }) => variable === undefined)) {
             const seed = seedOf(root);

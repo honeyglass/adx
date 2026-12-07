@@ -19,26 +19,26 @@ import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { trySync$ } from '@honeyglass/utils/ts';
 export const disk = {
     isAbsolute,
-    join: (folder, rel) => join(folder, ...rel.split('/')),
+    join: (directory, rel) => join(directory, ...rel.split('/')),
     parent: dirname,
     real: path => missingAsUndefined(() => realpathSync.native(path)),
-    within(path, folder) {
-        const rel = relative(folder, path);
+    within(path, directory) {
+        const rel = relative(directory, path);
         return (rel === '' ||
             (rel !== '..' && rel.startsWith(`..${sep}`) === false && isAbsolute(rel) === false));
     },
-    relative: (folder, path) => relative(folder, path).split(sep).join('/'),
+    relative: (directory, path) => relative(directory, path).split(sep).join('/'),
     entry: path => {
         const stats = missingAsUndefined(() => lstatSync(path));
         return stats === undefined ? undefined : entryOf(stats);
     },
     readLink: path => readlinkSync(path),
     read,
-    names: folder => readdirSync(folder).sort(),
+    names: directory => readdirSync(directory).sort(),
     mode: path => statSync(path).mode & 0o777,
     size: path => statSync(path).size,
-    makeFolder: (path, mode) => mkdirSync(path, { mode }),
-    removeFolder: rmdirSync,
+    makeDirectory: (path, mode) => mkdirSync(path, { mode }),
+    removeDirectory: rmdirSync,
     stage: (path, bytes, mode) => namedAt(path, () => stage(path, bytes, mode)),
     move: (from, to) => namedAt(to, () => renameSync(from, to)),
     remove: path => rmSync(path, { force: true }),
@@ -50,10 +50,10 @@ function entryOf(stats) {
         return 'link';
     if (stats.isFile())
         return 'file';
-    return stats.isDirectory() ? 'folder' : 'other';
+    return stats.isDirectory() ? 'directory' : 'other';
 }
 // The file is read to one byte past the limit, so a larger one is told without reading it all.
-// The caller checked the path before this open, and another program can swap a folder of it for
+// The caller checked the path before this open, and another program can swap a directory of it for
 // a link between the two; the lock of a root closes that once it is built (TODO #3).
 function read(path, limit) {
     const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);

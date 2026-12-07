@@ -282,8 +282,8 @@ test('a root without description and a path field without as are a DECLARATION e
     input: z.object({
       // @ts-expect-error a path field names its file
       file: inFile(home),
-      // @ts-expect-error a path field names its folder
-      parts: z.array(z.object({ folder: dir(home) })),
+      // @ts-expect-error a path field names its directory
+      parts: z.array(z.object({ directory: dir(home) })),
       // a clone Zod makes of the field keeps the mark
       // @ts-expect-error a path field names its file
       described: inFile(home, {}).describe('the note'),
@@ -291,8 +291,8 @@ test('a root without description and a path field without as are a DECLARATION e
       refined: inFile(home, {}).refine(() => true),
       // @ts-expect-error a path field names its file
       meta: outFile(home, {}).meta({ description: 'the note' }),
-      // @ts-expect-error a path field names its folder
-      optional: dir(home, {}).describe('the folder').optional(),
+      // @ts-expect-error a path field names its directory
+      optional: dir(home, {}).describe('the directory').optional(),
       spaced: inFile(home, { as: '  ' }).describe('the note'),
     }),
     run: () => ({}),
@@ -313,7 +313,7 @@ test('a root without description and a path field without as are a DECLARATION e
         'the root bare has no description',
         'the root blank has no description',
         'unsaid note has a path field at file without as',
-        'unsaid note has a path field at parts.*.folder without as',
+        'unsaid note has a path field at parts.*.directory without as',
         'unsaid note has a path field at described without as',
         'unsaid note has a path field at refined without as',
         'unsaid note has a path field at meta without as',

@@ -1,5 +1,5 @@
 /**
- * The entry of '@honeyglass/adx/node', the adapter to Node: the one folder that imports node:.
+ * The entry of '@honeyglass/adx/node', the adapter to Node: the one directory that imports node:.
  *
  * args, around, output, Output: what one call gets from Node, and what the program leaves there.
  * catchLost: the errors of the program that no call awaited.
@@ -9,8 +9,8 @@
  * captured: what console writes during a call in the process of a test.
  * TestContext: the test of node:test that conformance takes.
  * network: the port a remote reaches its server through.
- * scratch, seeded: the scratch folders of a call of the test kit, and its seed copied in.
- * snapshot, testFolder: what a folder holds, and the top of the test's working directory, so
+ * scratch, seeded: the scratch directories of a call of the test kit, and its seed copied in.
+ * snapshot, testDirectory: what a directory holds, and the top of the test's working directory, so
  * the test kit sees what a call changed.
  * programs: the port a declared program is found and run through.
  * program, serve: a tool run as a program, and a server that answers for a mock of its remote.
@@ -36,7 +36,7 @@ export type { ProgramCall } from './program.ts';
 export { scratch, seeded } from './scratch.ts';
 export { serve } from './serve.ts';
 export { placeSkill, skillAt } from './skills.ts';
-export { snapshot, testFolder } from './snapshot.ts';
+export { snapshot, testDirectory } from './snapshot.ts';
 export type { TestContext } from 'node:test';
 export { tokensOf } from './tokens.ts';
 export { output } from './write.ts';

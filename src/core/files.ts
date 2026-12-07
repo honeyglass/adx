@@ -1,12 +1,12 @@
 /**
  * The types of roots and files, and the ports to them.
  *
- * File, Dir, Root, RootSource: a file, a folder and a root as a handler reads them.
+ * File, Dir, Root, RootSource: a file, a directory and a root as a handler reads them.
  * Stored: a kind of stored data, as File.json takes it; stored/ makes it.
  * Changes, Written, Files: what a write changes, what it answers, and the writes of a plan.
  * Writer: the writes of one call, which the tool hands a command: the check of the paths its
  * input names, the files of its plan, and the commit after it.
- * shownAs, pathOf: a file or folder adx made, by its path as adx shows it, and that path.
+ * shownAs, pathOf: a file or directory adx made, by its path as adx shows it, and that path.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
  *
  * The types stand in core/, since command/ types the plan of an effect with Files, and files/
@@ -32,7 +32,7 @@ export interface Stored<T, Oldest = T> {
 }
 
 export interface File {
-  readonly rel: string;
+  readonly path: string;
   readonly exists: boolean;
   text(limit: number): Promise<string>;
   bytes(limit: number): Promise<Uint8Array>;
@@ -41,26 +41,26 @@ export interface File {
 }
 
 export interface Dir {
-  readonly rel: string;
+  readonly path: string;
   walk(suffix?: string): AsyncIterable<File>;
 }
 
 /**
  * `ReadOnly` says whether adx stages no write into the root: true for a root made with
  * `readOnly: true`, false for any other, and `Root` alone is either. Only `dir` reads it: a run
- * of a program links in a folder of a root that only reads, and no other, so a run cannot change
+ * of a program links in a directory of a root that only reads, and no other, so a run cannot change
  * the tool's data past adx. `out`: each form passes for `Root`, and `Root` passes for neither.
  */
 export interface Root<out ReadOnly extends boolean = boolean> {
   readonly name: string;
-  file(rel: string, options: { at: string | Root; as: string }): File;
+  file(path: string, options: { at: string | Root; as: string }): File;
   list(
-    folder: string,
+    dir: string,
     suffix: string,
     options: { at: string | Root; as: string },
   ): Promise<(File & { stem: string })[]>;
-  /** A folder of the root, for a run of a program to link in; nothing is looked up until then. */
-  dir(rel: string): LinkedDir<ReadOnly>;
+  /** A directory of the root, for a run of a program to link in; nothing is looked up until then. */
+  dir(path: string): LinkedDir<ReadOnly>;
 }
 
 declare const sourceOf: unique symbol;
@@ -95,12 +95,12 @@ export interface Files {
 const paths = new WeakMap<object, string>();
 
 /**
- * Marks a file or folder adx made, so a step writes its path as the next call finds it: cleaned
+ * Marks a file or directory adx made, so a step writes its path as the next call finds it: cleaned
  * and relative to its root, or, for a field of several roots, from `/`.
  */
 export const shownAs = (handle: File | Dir, path: string) => void paths.set(handle, path);
 
-/** @returns the path of a file or folder adx made, or undefined for any other value */
+/** @returns the path of a file or directory adx made, or undefined for any other value */
 export const pathOf = (value: unknown) =>
   typeof value === 'object' && value !== null ? paths.get(value) : undefined;
 

@@ -38,9 +38,9 @@ export declare class Probing {
      * the tool, since no probe can run then
      */
     known(): Promise<Known>;
-    /** @returns the call in a fresh scratch folder, after each command its answer names ran there */
+    /** @returns the call in a fresh scratch directory, after each command its answer names ran there */
     ask(asked: Asked): Promise<Called>;
-    /** @returns a call in a fresh scratch folder that no later check reads, such as one in text */
+    /** @returns a call in a fresh scratch directory that no later check reads, such as one in text */
     alone(asked: Asked): Promise<Called>;
     /**
      * The closed network of the kit refuses a request to a remote without a mock, and its closed
@@ -57,7 +57,7 @@ export declare class Probing {
     get closed(): string[];
     /** @returns each code an answer of a call so far raised */
     raised(): Set<string>;
-    /** Which folders a call's `changed` covers. */
+    /** Which directories a call's `changed` covers. */
     get watched(): string;
     /** @returns the call as an agent would type it, the tool's name first, quoted as adx quotes */
     line(called: Asked): string;

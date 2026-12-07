@@ -9,7 +9,7 @@ export type Called = Asked & {
     exit: number | null;
     out: string;
     err: string;
-    /** Each path of the scratch folder the call made, changed or removed. */
+    /** Each path of the scratch directory the call made, changed or removed. */
     changed: string[];
     /** Each request a mock answered, such as `POST /tickets`. */
     sent: string[];
@@ -37,9 +37,9 @@ export interface Caller {
     readonly mockedPrograms: readonly string[];
     /** The token in ADX_MOCKS_ONLY, which ends a refusal of the closed network and no other. */
     readonly closedBy: string;
-    /** Runs the work in a fresh scratch folder with the seed copied in. */
+    /** Runs the work in a fresh scratch directory with the seed copied in. */
     session<T>(work: (session: Session) => Promise<T>): Promise<T>;
-    /** Which folders a call's `changed` covers, for a finding about what it changed. */
+    /** Which directories a call's `changed` covers, for a finding about what it changed. */
     readonly watched: string;
 }
 /**

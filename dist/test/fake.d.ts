@@ -22,8 +22,8 @@ export declare function mock(remote: Remote<true>, routes: Record<string, string
     readonly remote: Remote;
 };
 /**
- * The files the program leaves, by their place in the folder of the run, or how its run fails.
- * A key that names no place inside the folder does not compile, as a key of `put`.
+ * The files the program leaves, by their place in the directory of the run, or how its run fails.
+ * A key that names no place inside the directory does not compile, as a key of `put`.
  */
 export declare function mock<const L extends Leaves>(program: Program, leaves: (L & InsideKeys<L>) | Exit | 'missing' | 'timeout'): {
     readonly program: Program;

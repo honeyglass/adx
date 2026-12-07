@@ -93,29 +93,29 @@ async function answered(
   const routed = route(shell.commands, tokens, shell.name, roots);
   if (routed.found === 'command') return commandAnswered(shell, routed, around);
   if (routed.found === 'group' && routed.words.length === 0) {
-    return startedIn(shell, around, routed.folders);
+    return startedIn(shell, around, routed.directories);
   }
   if (routed.found === 'group') return listed(routed.table, [shell.name, ...routed.words]);
-  const [first, ...rest] = inFolders(shell, around, routed.issues, routed.folders);
+  const [first, ...rest] = inDirectories(shell, around, routed.issues, routed.directories);
   return refused([first, ...rest]);
 }
 
-// The answer of the tool alone depends on the folder, so a step to it keeps each folder the call
+// The answer of the tool alone depends on the directory, so a step to it keeps each directory the call
 // moved, by option or by variable, as every step does, since a variable does not survive from
-// one shell call to the next. A folder is checked first, as the tool alone and every command
-// check it: one that is not there stands in the answer as ROOT_NOT_FOUND, and when a folder
+// one shell call to the next. A directory is checked first, as the tool alone and every command
+// check it: one that is not there stands in the answer as ROOT_NOT_FOUND, and when a directory
 // failed, or a root option named none, the step names no command, so no call lands in another
-// folder. A group answers the same in every folder and refuses the option, so a step to it names
-// none and its folders are not read.
-function inFolders(
+// directory. A group answers the same in every directory and refuses the option, so a step to it names
+// none and its directories are not read.
+function inDirectories(
   shell: Shell,
   around: Surroundings,
   issues: readonly Issue[],
-  folders: Readonly<Record<string, string>> | undefined,
+  directories: Readonly<Record<string, string>> | undefined,
 ) {
   if (issues.some(issue => namesAlone(issue, shell.name)) === false) return issues;
   // No handler runs here, so no file stands at a field.
-  const roots = folders === undefined ? undefined : new Located(shell, around, folders, []);
+  const roots = directories === undefined ? undefined : new Located(shell, around, directories, []);
   const failed = roots?.issues() ?? [];
   const moved = roots !== undefined && failed.length === 0 ? roots.moved() : undefined;
   return [...issues.map(issue => inMoved(issue, shell.name, moved)), ...failed];
@@ -128,7 +128,7 @@ function inMoved(issue: Issue, tool: string, moved: readonly Moved[] | undefined
   if (step === undefined || namesAlone(issue, tool) === false) return issue;
   if (moved === undefined) return issue.command({ description: step.description });
   if (moved.length === 0) return issue;
-  const words = moved.flatMap(({ option, folder }) => optionWords(option, folder));
+  const words = moved.flatMap(({ option, directory }) => optionWords(option, directory));
   return issue.command({ description: step.description, command: lineOf([tool, ...words]) });
 }
 
@@ -142,14 +142,14 @@ async function commandAnswered(
   return 'answer' in read ? read : through(shell, { runner: routed.runner, ...read }, around);
 }
 
-// The first steps carry a folder the variable or the option moved, as every step does. `start`
+// The first steps carry a directory the variable or the option moved, as every step does. `start`
 // may read a server, as any handler may.
 async function startedIn(
   shell: Shell,
   around: Surroundings,
-  folders: Readonly<Record<string, string>>,
+  directories: Readonly<Record<string, string>>,
 ) {
-  const roots = new Located(shell, around, folders, []);
+  const roots = new Located(shell, around, directories, []);
   const [missing, ...more] = roots.issues();
   if (missing !== undefined) return refused([missing, ...more]);
   const line = new Line(shell, around, []);

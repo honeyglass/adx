@@ -12,7 +12,7 @@ type Asked = {
  * @param result - what the port answered
  * @returns the bytes of the file the run left
  * @throws the refusal of the run: `failed` or `timeout` of the codes of the program,
- * SYSTEM_REFUSED for a step the system refused, DECLARATION for a place outside the folder of
+ * SYSTEM_REFUSED for a step the system refused, DECLARATION for a place outside the directory of
  * the run or below another, which names the mock of the test when the place is one of its files
  */
 export declare function takenOf(declared: Declared, asked: Asked, result: RunResult): Uint8Array;

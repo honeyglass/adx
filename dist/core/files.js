@@ -1,10 +1,10 @@
 const paths = new WeakMap();
 /**
- * Marks a file or folder adx made, so a step writes its path as the next call finds it: cleaned
+ * Marks a file or directory adx made, so a step writes its path as the next call finds it: cleaned
  * and relative to its root, or, for a field of several roots, from `/`.
  */
 export const shownAs = (handle, path) => void paths.set(handle, path);
-/** @returns the path of a file or folder adx made, or undefined for any other value */
+/** @returns the path of a file or directory adx made, or undefined for any other value */
 export const pathOf = (value) => typeof value === 'object' && value !== null ? paths.get(value) : undefined;
 /**
  * A root from envDir has a variable, and only such a root takes an option of its name.

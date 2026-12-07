@@ -41,7 +41,7 @@ const SEED = fileURLToPath(new URL('../fixtures/seed', import.meta.url));
 const CONVERTING = fileURLToPath(new URL('../fixtures/converting.program.ts', import.meta.url));
 const TEMP = realpathSync(tmpdir());
 
-// A folder of the test file, for what a program writes outside its run and for a file that
+// A directory of the test file, for what a program writes outside its run and for a file that
 // starts no program.
 const OUTSIDE = mkdtempSync(join(TEMP, 'adx-test-'));
 after(() => rmSync(OUTSIDE, { recursive: true, force: true }));
@@ -150,7 +150,7 @@ test('a run writes its files, starts the program and answers the file it left, o
 });
 
 test('the program is looked for at its paths, in order, and nowhere else', async () => {
-  // PATH of the call holds the folder of the stand-in, which `absent` does not name
+  // PATH of the call holds the directory of the stand-in, which `absent` does not name
   const env = { PATH: dirname(STAND_IN) };
   const refused = await refusal(() => absent.run(base), { programs: all, env });
   assert.deepEqual(
@@ -165,8 +165,8 @@ test('the program is looked for at its paths, in order, and nowhere else', async
 
 test('only the variables of env reach the program, and a place in a value is its path', async () => {
   const [where, vars] = [join(OUTSIDE, 'where'), join(OUTSIDE, 'vars')];
-  // the program says its folder in a file outside: `take` holds no more than its 100 bytes,
-  // and the path of a temp folder may be longer
+  // the program says its directory in a file outside: `take` holds no more than its 100 bytes,
+  // and the path of a temp directory may be longer
   await answer(() =>
     converter.run({
       ...base,
@@ -175,9 +175,9 @@ test('only the variables of env reach the program, and a place in a value is its
       env: { ONLY: 'one', WORK: [runDir()], FILE: ['x=', runDir('a/b.txt')] },
     }),
   );
-  const folder = readFileSync(where, 'utf8').trim();
-  assert.match(folder, new RegExp(`^${TEMP}/adx-run-[A-Za-z0-9]+$`));
-  assert.equal(existsSync(folder), false);
+  const directory = readFileSync(where, 'utf8').trim();
+  assert.match(directory, new RegExp(`^${TEMP}/adx-run-[A-Za-z0-9]+$`));
+  assert.equal(existsSync(directory), false);
   const given = Object.fromEntries(
     [...readFileSync(vars, 'utf8').matchAll(/^(\w+)=(.*)$/gm)].map(([, name, value]) => [
       name,
@@ -187,7 +187,7 @@ test('only the variables of env reach the program, and a place in a value is its
   // the shell exports its own PWD and no more, bash its SHLVL and _ too; nothing of the process
   // of the test is there
   const { PWD, SHLVL, _, ...own } = given;
-  assert.deepEqual(own, { ONLY: 'one', WORK: folder, FILE: `x=${folder}/a/b.txt` });
+  assert.deepEqual(own, { ONLY: 'one', WORK: directory, FILE: `x=${directory}/a/b.txt` });
 });
 
 test('what runDir answers gives no path, and a refusal a handler catches holds none', async () => {
@@ -240,15 +240,15 @@ test('a program the system does not start is the code failed, its cause without 
   assert.match(readable, /code: 'ENOENT'/);
 });
 
-test('a place that is none inside the folder of the run is a bug, and nothing starts', async () => {
+test('a place that is none inside the directory of the run is a bug, and nothing starts', async () => {
   const mark = join(OUTSIDE, 'mark');
   const hang = { ...base, args: ['hang', mark] };
-  for (const rel of ['../x', '/etc', 'a/../b', 'a//b', 'a/', '.'] as string[]) {
+  for (const path of ['../x', '/etc', 'a/../b', 'a//b', 'a/', '.'] as string[]) {
     const cases = [
-      () => converter.run({ ...hang, args: ['hang', mark, [runDir(rel)]] }),
-      () => converter.run({ ...hang, env: { WORK: [runDir(rel)] } }),
-      () => converter.run({ ...hang, take: rel }),
-      () => converter.run({ ...hang, put: { [rel]: bytes('x') } }),
+      () => converter.run({ ...hang, args: ['hang', mark, [runDir(path)]] }),
+      () => converter.run({ ...hang, env: { WORK: [runDir(path)] } }),
+      () => converter.run({ ...hang, take: path }),
+      () => converter.run({ ...hang, put: { [path]: bytes('x') } }),
     ];
     for (const job of cases) {
       const refused = await refusal(job);
@@ -256,10 +256,10 @@ test('a place that is none inside the folder of the run is a bug, and nothing st
         [refused.kind, refused.code, refused.path],
         ['bug', 'DECLARATION', undefined],
       );
-      assert.ok(refused.message.startsWith(`a run of converter names '${rel}', no place inside`));
+      assert.ok(refused.message.startsWith(`a run of converter names '${path}', no place inside`));
     }
   }
-  // the folder itself is runDir() alone: a place of an empty text is none
+  // the directory itself is runDir() alone: a place of an empty text is none
   const empty = await refusal(() => converter.run({ ...hang, args: [[runDir('' as string)]] }));
   assert.match(empty.message, /^a run of converter names a place of an empty text in argument 1/);
   // no place of put lies below another, and the order of the keys changes nothing
@@ -277,7 +277,7 @@ test('a place that is none inside the folder of the run is a bug, and nothing st
   assert.equal(existsSync(mark), false);
 });
 
-test('a run links in a folder of a root that only reads, and of no other', async () => {
+test('a run links in a directory of a root that only reads, and of no other', async () => {
   const linked = await answer(() =>
     converter.run({
       ...base,
@@ -289,14 +289,14 @@ test('a run links in a folder of a root that only reads, and of no other', async
   const writable = await refusal(() => loosely(converter, { ...base, put: { f: here.dir('x') } }));
   assert.equal(
     writable.message,
-    "a run of converter links in a folder at 'f' of a root that takes writes",
+    "a run of converter links in a directory at 'f' of a root that takes writes",
   );
   const neither = await refusal(() => loosely(converter, { ...base, put: { f: 'a text' } }));
   assert.equal(
     neither.message,
-    "a run of converter puts at 'f' neither bytes nor a folder of dir()",
+    "a run of converter puts at 'f' neither bytes nor a directory of dir()",
   );
-  // a folder the tool ships and lacks is a bug of the install, at its root
+  // a directory the tool ships and lacks is a bug of the install, at its root
   const shipped = await refusal(() => converter.run({ ...base, put: { f: assets.dir('nope') } }));
   assert.deepEqual([shipped.kind, shipped.code, shipped.path], ['bug', 'FILE_NOT_FOUND', 'assets']);
   const lacking = await refusal(() => converter.run({ ...base, put: { f: files.dir('nope') } }));
@@ -304,10 +304,10 @@ test('a run links in a folder of a root that only reads, and of no other', async
   const file = await refusal(() =>
     converter.run({ ...base, put: { f: assets.dir('friends/ada.json') } }),
   );
-  assert.deepEqual([file.code, file.path], ['NOT_A_FOLDER', 'assets']);
+  assert.deepEqual([file.code, file.path], ['NOT_A_DIRECTORY', 'assets']);
 });
 
-test('a folder beside the program is relative to where the program really lies', async () => {
+test('a directory beside the program is relative to where the program really lies', async () => {
   const beside = await answer(() =>
     converter.run({
       ...base,
@@ -320,12 +320,12 @@ test('a folder beside the program is relative to where the program really lies',
     converter.run({ ...base, put: { own: converter.dir('../no') } }),
   );
   assert.deepEqual([none.code, none.path], ['CONVERSION_FAILED', 'out']);
-  assert.equal(none.message, "The converter has no folder '../no' beside its program");
+  assert.equal(none.message, "The converter has no directory '../no' beside its program");
   const fixed = await refusal(() =>
     converter.run({ ...base, put: { own: converter.dir('/etc' as string) } }),
   );
   assert.equal(fixed.message, "converter.dir() names '/etc', no relative path beside the program");
-  // the folder of a program that is not installed is as missing as the program
+  // the directory of a program that is not installed is as missing as the program
   const gone = await refusal(() => converter.run({ ...base, put: { own: absent.dir('share') } }));
   assert.equal(gone.code, 'NO_CONVERTER');
 });
@@ -369,13 +369,13 @@ test('a failed run says how the program ended and what it wrote, the error outpu
 test('a run past its timeout is stopped with every child in its group, and is the code timeout', async () => {
   const mark = join(OUTSIDE, 'late');
   const late = await refusal(() => slow.run({ ...base, args: ['hang', mark] }));
-  const [folder = '', leader, child] = readFileSync(mark, 'utf8').trim().split(' ');
+  const [directory = '', leader, child] = readFileSync(mark, 'utf8').trim().split(' ');
   assert.deepEqual([late.kind, late.code, late.path], ['retry', 'CONVERTER_SLOW', 'out']);
   assert.equal(
     late.message,
     `Slow did not end within 1000 milliseconds and was stopped and said '${leader} ${child}'`,
   );
-  assert.equal(existsSync(folder), false);
+  assert.equal(existsSync(directory), false);
   for (let tries = 0; tries < 300 && (alive(Number(leader)) || alive(Number(child))); tries += 1) {
     await new Promise(resolve => setTimeout(resolve, 10));
   }
@@ -546,11 +546,11 @@ test('a mock plays the program: the files it leaves, and the three ways a run fa
   assert.match((await played(exit(255)))[1] ?? '', /^The converter ended with exit code 255 /);
 });
 
-test('with a mock adx still writes put, and a folder beside the program is an empty one', async t => {
+test('with a mock adx still writes put, and a directory beside the program is an empty one', async t => {
   // a file a broken check wrote into the seed of the repository does not stay for the next run
   t.after(() => rmSync(join(SEED, 'own.txt'), { force: true }));
   const pdf = mock(absent, { 'out.txt': bytes('a PDF') });
-  // the program is installed nowhere, and its mock stands for its folder too
+  // the program is installed nowhere, and its mock stands for its directory too
   const made = await answer(
     () => absent.run({ ...base, put: { own: absent.dir('share'), 'in.txt': bytes('x') } }),
     { mocks: [pdf] },
@@ -562,7 +562,7 @@ test('with a mock adx still writes put, and a folder beside the program is an em
     { mocks: [pdf] },
   );
   assert.match(outside.message, /^a run of absent names '\.\.\/x', no place inside/);
-  // and a mock writes nothing through a folder the run links in
+  // and a mock writes nothing through a directory the run links in
   const through = await refusal(() => converter.run({ ...base, put: { seed: assets.dir('.') } }), {
     mocks: [mock(converter, { 'seed/own.txt': bytes('x') })],
   });
@@ -571,7 +571,7 @@ test('with a mock adx still writes put, and a folder beside the program is an em
     "the mock of the program converter leaves a file where 'seed/own.txt' lies below 'seed': no place of put or of a mock lies below another",
   );
   assert.equal(existsSync(join(SEED, 'own.txt')), false);
-  // a file of a mock at a folder of put says that, for a linked folder and for an empty one
+  // a file of a mock at a directory of put says that, for a linked directory and for an empty one
   for (const [of, put] of [
     [converter, { seed: assets.dir('.') }],
     [absent, { seed: absent.dir('share') }],
@@ -581,7 +581,7 @@ test('with a mock adx still writes put, and a folder beside the program is an em
     });
     assert.match(
       at.message,
-      /^the mock of the program \w+ leaves a file that lies at the folder 'seed' of put: a mock writes no file where the run has a folder$/,
+      /^the mock of the program \w+ leaves a file that lies at the directory 'seed' of put: a mock writes no file where the run has a directory$/,
     );
   }
   // a place of a mock that is none is a mistake of the mock, and the message says so
@@ -591,18 +591,18 @@ test('with a mock adx still writes put, and a folder beside the program is an em
   assert.deepEqual([left.kind, left.code], ['bug', 'DECLARATION']);
   assert.match(
     left.message,
-    /^the mock of the program converter leaves a file at '\.\.\/x', no place inside the folder of the run/,
+    /^the mock of the program converter leaves a file at '\.\.\/x', no place inside the directory of the run/,
   );
 });
 
-test('the tool as a program runs the real program, and refuses a temp folder it cannot write as it is', () => {
-  const folder = join(OUTSIDE, 'work');
+test('the tool as a program runs the real program, and refuses a temp directory it cannot write as it is', () => {
+  const directory = join(OUTSIDE, 'work');
   const odd = join(OUTSIDE, 'a temp');
-  mkdirSync(folder);
+  mkdirSync(directory);
   mkdirSync(odd);
   const call = (TMPDIR: string) =>
     spawnSync(process.execPath, [CONVERTING, 'convert', '--out', 'copy.txt'], {
-      cwd: folder,
+      cwd: directory,
       env: { PATH: process.env.PATH, TMPDIR },
       encoding: 'utf8',
     });
@@ -613,10 +613,10 @@ test('the tool as a program runs the real program, and refuses a temp folder it 
   assert.deepEqual([issue?.code, issue?.path], ['SYSTEM_REFUSED', 'out']);
   assert.match(
     issue?.message ?? '',
-    /^The converter cannot run: the temp folder .* set TMPDIR to a folder/,
+    /^The converter cannot run: the temp directory .* set TMPDIR to a directory/,
   );
-  assert.equal(existsSync(join(folder, 'copy.txt')), false);
+  assert.equal(existsSync(join(directory, 'copy.txt')), false);
   const ran = call(TEMP);
   assert.equal(ran.status, 0, ran.stdout);
-  assert.equal(readFileSync(join(folder, 'copy.txt'), 'utf8'), 'a text');
+  assert.equal(readFileSync(join(directory, 'copy.txt'), 'utf8'), 'a text');
 });

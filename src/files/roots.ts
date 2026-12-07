@@ -1,11 +1,11 @@
 /**
- * Roots: the folders a tool may use, and where each one lies.
+ * Roots: the directories a tool may use, and where each one lies.
  *
- * envDir, marker, cwd: a folder the person can move, the nearest folder up that holds a file, and
+ * envDir, marker, cwd: a directory the person can move, the nearest directory up that holds a file, and
  * the working directory.
  * Place, placeOf: where a root lies, as the call reads it.
  * root: a root under its name, with what it holds.
- * descriptionOf, shownPlace: what a root holds, and where it lies by default, as `schema` shows them.
+ * descriptionOf, shownLocation: what a root holds, and where it lies by default, as `schema` shows them.
  * isReadOnly, readOnlyIssue: whether a root only reads, and the issue of a `readOnly` that is no
  * boolean.
  * rootOptions: each root of a tool by its name, with the variable that moves it, if any.
@@ -15,7 +15,7 @@
  * shippedIssue: a refusal of a file of a root at a fixed path, as a bug of the install.
  *
  * Nothing is checked when a root is made: a tool makes its roots when its files load, and the
- * call finds each folder. A root answers files at once and reads them only when they are used.
+ * call finds each directory. A root answers files at once and reads them only when they are used.
  *
  * @example const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
  * @example const files = root('files', envDir('NOTES_FILES', '~'), { description, readOnly: true });
@@ -34,11 +34,11 @@ import {
 } from '../core/index.ts';
 import type { Issue } from '../core/index.ts';
 import type { File, LinkedDir, Root, RootOption, RootSource } from '../core/index.ts';
-import { folderAt, handle, listed } from './handle.ts';
+import { directoryAt, handle, listed } from './handle.ts';
 import { wordOf } from './words.ts';
 
 /**
- * `location` is the folder as the author writes it, absolute or with `~`; `path` the fixed folder
+ * `location` is the directory as the author writes it, absolute or with `~`; `path` the fixed directory
  * of a root that only reads, such as one a package ships.
  */
 export type Place =
@@ -50,7 +50,7 @@ export type Place =
 const places = new WeakMap<object, Place>();
 
 /**
- * A folder the person can move with a variable. Without a location, the folder is `~/.<tool name>`,
+ * A directory the person can move with a variable. Without a location, the directory is `~/.<tool name>`,
  * such as `~/.hello`; a second argument sets a location of its own.
  */
 export function envDir(variable: string, location?: string): RootSource {
@@ -80,9 +80,9 @@ const WRITES: readonly unknown[] = [undefined, false];
  * A root from `envDir` also takes an option named after the root, such as `--home`, which wins
  * over the variable. The option cannot be switched off. `description` and `readOnly` are kept as they
  * came: the start checks refuse a root without `description`, and a `readOnly` that is no boolean. A
- * fixed path is a folder no call moves, so it takes no option, and only a root that only reads
+ * fixed path is a directory no call moves, so it takes no option, and only a root that only reads
  * takes one: the start checks refuse it otherwise. The type of the root says whether it only
- * reads, so a run of a program takes a folder of no other root and cannot change one the tool
+ * reads, so a run of a program takes a directory of no other root and cannot change one the tool
  * writes.
  */
 export function root<N extends string, const R extends boolean = false>(
@@ -100,7 +100,7 @@ export function root<N extends string>(
   from: RootSource | string,
   options: { description: string; readOnly?: boolean },
 ): Root & { readonly name: N } {
-  const made = new Folder(name);
+  const made = new Directory(name);
   // A source no function of adx made has no place; the call refuses it when the root is used.
   const place: Place | undefined =
     typeof from === 'string' ? { kind: 'fixed', path: from } : places.get(from);
@@ -128,7 +128,7 @@ export function readOnlyIssue(root: Root): Issue | undefined {
 /**
  * An allow-list: a fixed path is taken only when it is absolute, POSIX's pathname that begins
  * with a slash and holds no NUL, and only for a root whose `readOnly` is `true`, since adx writes
- * into no folder of a package.
+ * into no directory of a package.
  *
  * @returns the DECLARATION of a root at a fixed path that is not absolute or may be written
  */
@@ -173,20 +173,20 @@ export function locationIssue(root: Root): Issue | undefined {
 export const descriptionOf = (root: Root) => wordOf(texts.get(root));
 
 /**
- * `schema` answers the same in every folder, so it shows the place no variable or option moved;
- * a marker and cwd have no fixed folder, so they are said in words. A fixed path is where the
+ * `schema` answers the same in every directory, so it shows the location no variable or option moved;
+ * a marker and cwd have no fixed directory, so they are said in words. A fixed path is where the
  * tool is installed, which the answer leaves out.
  *
  * @param root - a root of the tool
- * @param tool - the name of the tool, for the default folder `~/.<tool>`
+ * @param tool - the name of the tool, for the default directory `~/.<tool>`
  * @returns where the root lies by default, or undefined for a fixed path and a root adx did not
  * make
  */
-export function shownPlace(root: Root, tool: string) {
+export function shownLocation(root: Root, tool: string) {
   const place = placeOf(root);
   if (place?.kind === 'env') return place.location ?? `~/.${tool}`;
   if (place?.kind === 'marker') {
-    return `the nearest folder from the working directory up that holds ${place.file}`;
+    return `the nearest directory from the working directory up that holds ${place.file}`;
   }
   return place?.kind === 'cwd' ? 'the working directory' : undefined;
 }
@@ -212,11 +212,11 @@ const SYSTEM_REFUSED = factsOf(systemRefused).code;
 
 /**
  * A property: the files of a root at a fixed path are the tool's own, so a refusal of one no
- * field chose, or of the folder itself, says the install is broken, which no call can fix. A
+ * field chose, or of the directory itself, says the install is broken, which no call can fix. A
  * system error stays SYSTEM_REFUSED of kind ask, since the person settles it, and an issue that
  * is a bug already keeps its hint.
  *
- * @param root - the root of the file or folder
+ * @param root - the root of the file or directory
  * @param issue - the issue of the refusal
  * @returns the issue of kind bug for a root at a fixed path, else as it came
  */
@@ -248,7 +248,8 @@ function named(of: string, root: Root, options: { at: unknown; as: unknown } | u
   const at = options?.at;
   const as = wordOf(options?.as);
   const field = wordOf(at);
-  const place = field === undefined ? (at instanceof Folder ? at : undefined) : ([field] as const);
+  const place =
+    field === undefined ? (at instanceof Directory ? at : undefined) : ([field] as const);
   if (place !== undefined && as !== undefined) return { at: place, as };
   const lacks = [place === undefined ? 'at' : [], as === undefined ? 'as' : []]
     .flat()
@@ -257,7 +258,7 @@ function named(of: string, root: Root, options: { at: unknown; as: unknown } | u
   throw refusedWith([issue], UNKNOWN_STATE);
 }
 
-class Folder<N extends string = string> implements Root {
+class Directory<N extends string = string> implements Root {
   readonly name: N;
 
   constructor(name: N) {
@@ -265,28 +266,28 @@ class Folder<N extends string = string> implements Root {
   }
 
   /** @throws a bug refusal, DECLARATION, for a file without its place or its word */
-  file(rel: string, options: { at: string | Root; as: string }): File {
-    return handle(this, rel, 'plain', named(`the file ${shown(rel)}`, this, options));
+  file(path: string, options: { at: string | Root; as: string }): File {
+    return handle(this, path, 'plain', named(`the file ${shown(path)}`, this, options));
   }
 
   /** @throws a bug refusal, DECLARATION, for a list without its place or its word */
   async list(
-    folder: string,
+    dir: string,
     suffix: string,
     options: { at: string | Root; as: string },
   ): Promise<(File & { stem: string })[]> {
-    return listed(this, folder, suffix, named(`the list ${shown(folder)}`, this, options));
+    return listed(this, dir, suffix, named(`the list ${shown(dir)}`, this, options));
   }
 
   /**
-   * A run links the folder in only when the root only reads, which the run asks, so a program
+   * A run links the directory in only when the root only reads, which the run asks, so a program
    * cannot change the tool's data through it.
    */
-  dir(rel: string): LinkedDir {
+  dir(path: string): LinkedDir {
     return linkedDir({
       readOnly: () => isReadOnly(this),
       ofProgram: false,
-      folder: () => folderAt(this, rel),
+      directory: () => directoryAt(this, path),
     });
   }
 }

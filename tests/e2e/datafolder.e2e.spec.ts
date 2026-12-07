@@ -1,4 +1,4 @@
-// proto/examples/datafolder.ts as a program, with the answers of the guide's "The data folder".
+// proto/examples/datafolder.ts as a program, with the answers of the guide's "The data directory".
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -35,7 +35,7 @@ test('an export builds its file again without --replace', async t => {
   assert.equal(answerIn(schema.out, z.object({ replace: z.string() })).result?.replace, 'always');
 });
 
-test('a data folder that is empty or missing is refused', async t => {
+test('a data directory that is empty or missing is refused', async t => {
   const home = await scratch(t);
   const env = { HELLO_HOME: '' };
   const empty = await program(DATAFOLDER, ['friends', 'add', '--name'], { home, env });

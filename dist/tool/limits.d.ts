@@ -7,7 +7,7 @@
  */
 /**
  * Lowercase letters, digits and hyphens, from a letter or digit on, at most 64 characters: the
- * form Claude Code gives skill names. An allow-list, since the name becomes a folder under
+ * form Claude Code gives skill names. An allow-list, since the name becomes a directory under
  * `~/.claude/skills/`, so no `/`, `.` or other sign reaches the path.
  */
 export declare const SKILL_NAME: RegExp;

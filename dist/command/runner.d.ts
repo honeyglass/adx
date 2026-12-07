@@ -5,7 +5,7 @@ import type { Obj, Shared, Spec } from './types.ts';
 export type Kind = 'read' | 'list' | 'effect';
 /**
  * `fields` holds the names --fields gave, if any; `lists` the field whose option came alone;
- * `page` the cursor --page gave; `replace` whether the call said --replace; `folders` the folder
+ * `page` the cursor --page gave; `replace` whether the call said --replace; `directories` the directory
  * each root option gave, by the name of its root.
  */
 export type Run = {
@@ -14,7 +14,7 @@ export type Run = {
     lists: string | undefined;
     page: string | undefined;
     replace: boolean;
-    folders: Readonly<Record<string, string>>;
+    directories: Readonly<Record<string, string>>;
 };
 /** The samples of an invoke in a test: its variables, the seed of each root, its mocks. */
 export type Scene = {

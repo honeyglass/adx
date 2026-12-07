@@ -1,20 +1,20 @@
 /**
  * One call of a tool as a real program, for the test kit's conformance with a command line.
  *
- * program: starts the command line with the arguments of the call as a process in the folders of
+ * program: starts the command line with the arguments of the call as a process in the directories of
  * a scratch, and answers its exit code and what it wrote.
  *
  * The program sees no variable of the person: only PATH, so `node` is found, its home and temp
- * folders in the scratch, which no variable of the test replaces, and the variables the test
+ * directories in the scratch, which no variable of the test replaces, and the variables the test
  * names. A word is a path only with a slash in it: the program, which is else looked up in PATH,
- * so a file named `node` is never run for `node`, and a file of the folder the test runs in,
+ * so a file named `node` is never run for `node`, and a file of the directory the test runs in,
  * such as bin/tracker.ts, made absolute, since the program runs in the working directory of the
  * scratch. Any other word, such as the value of an option, stays as it is. stdin holds the given text, else it
  * ends at once. The program leads a process group of its own, which ends with it or after
  * PROGRAM_MS (started.ts), and a killed call answers no exit code. The kit reads all the program
  * writes, since its answer is what the kit checks.
  *
- * @example const ran = await program(['node', 'bin/tracker.ts'], { argv: ['schema'], ...folders });
+ * @example const ran = await program(['node', 'bin/tracker.ts'], { argv: ['schema'], ...directories });
  */
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -35,7 +35,7 @@ export type ProgramCall = {
 
 /**
  * @param words - the command line that starts the tool, such as ['node', 'bin/tracker.ts']
- * @param call - the arguments, the folders, the variables and stdin of the call
+ * @param call - the arguments, the directories, the variables and stdin of the call
  * @returns the exit code, or null for a program that was killed, and what it wrote
  * @throws a refusal FILE_NOT_FOUND at `command` when the command line starts no program
  */
@@ -43,7 +43,7 @@ export async function program(words: readonly string[], call: ProgramCall) {
   const [first = '', ...rest] = words;
   const file = first.includes('/') ? resolve(first) : first;
   const args = rest.map(word => (word.includes('/') && existsSync(word) ? resolve(word) : word));
-  // The kit's own folders win over a variable of the call.
+  // The kit's own directories win over a variable of the call.
   const env = { ...call.env, PATH: process.env.PATH ?? '', HOME: call.home, TMPDIR: call.tmp };
   const { data, error } = await $try(() =>
     started(file, [...args, ...call.argv], {

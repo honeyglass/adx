@@ -6,14 +6,14 @@
  * `schema` knows a name.
  *
  * `schema` alone names every command with its input, the schemas, the options adx gives each kind
- * of command, the roots with what each holds, its default place, its variable and option, the remotes by name and their variables,
+ * of command, the roots with what each holds, its default location, its variable and option, the remotes by name and their variables,
  * never their values, the programs with the words, the paths and the limits of each, the stored kinds with the format number each is written in, what each kind
  * asks the caller, adx's own codes followed by every other code made in the process, and the
  * limits a call meets. `schema <command>` shows the
  * input as JSON Schema with what --help shows, and of a list its item, key, outline and page
  * size; `schema <name>` shows the schema of that name. Each prints the JSON Schema of the same Zod
  * schema adx checks with, so the two never differ. `schema` comes before the command table, and
- * takes no option: it answers the same in every folder, so the option of a root changes nothing
+ * takes no option: it answers the same in every directory, so the option of a root changes nothing
  * here and is refused as such.
  *
  * @example if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
@@ -46,7 +46,7 @@ import {
   descriptionOf,
   NAME_BYTES,
   rootOptions,
-  shownPlace,
+  shownLocation,
 } from '../files/index.ts';
 import type { Kind, Step, Token } from '../core/index.ts';
 import {
@@ -115,7 +115,7 @@ const LIMITS = [
     limit: 'name',
     most: NAME_BYTES,
     unit: 'bytes',
-    description: 'one name of a file or folder in a path',
+    description: 'one name of a file or directory in a path',
   },
   {
     limit: 'server answer',
@@ -213,7 +213,7 @@ function overviewOf(shell: Shell) {
     return {
       root: root.name,
       description: descriptionOf(root),
-      place: shownPlace(root, shell.name),
+      location: shownLocation(root, shell.name),
       ...(variable === undefined ? {} : { variable, option: `--${root.name}` }),
     };
   });
@@ -264,7 +264,7 @@ function commandSchemaOf(runner: Runner) {
 
 const answer = (result: unknown): Answered => ({ answer: { ok: true, result } });
 
-// `schema` answers the same in every folder, so the option of a root changes nothing here.
+// `schema` answers the same in every directory, so the option of a root changes nothing here.
 function optionIssues(tokens: readonly Token[], every: Step, roots: readonly string[]) {
   const values = rootValues(tokens, roots);
   return tokens.flatMap((token, index) => {

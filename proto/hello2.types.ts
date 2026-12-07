@@ -141,7 +141,7 @@ kept.list('notes', '.md');
 inFile(kept);
 // @ts-expect-error a path field names its file
 outFile(kept, {});
-// @ts-expect-error a path field names its folder
+// @ts-expect-error a path field names its directory
 dir(kept);
 effect({
   description: 'x',
