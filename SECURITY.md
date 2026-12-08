@@ -43,16 +43,19 @@ check below from them.
 - **Dependabot moves the pins forward weekly.** A pin nobody updates rots, and a rotten
   pin is an action that no longer gets its fixes.
 - **Dependabot's minor and patch updates merge without the person, and nothing else does.**
-  The job in `dependabot-auto-merge.yml` is the one that gets a secret: the key of the GitHub
-  App honeyglass-dependabot-auto-merge, a Dependabot secret that only a workflow Dependabot
-  starts can read. It merges a pull request only when Dependabot wrote its one verified commit,
+  `dependabot-auto-merge.yml` runs two jobs, and only the second gets a secret: the key of the
+  GitHub App honeyglass-dependabot-auto-merge, a Dependabot secret that only a workflow
+  Dependabot starts can read. The job `check` runs the check's npm code with the job's read-only
+  token and no secret. It lets a pull request through only when Dependabot opened it and pushed
+  its one verified commit, the commit changes nothing but `package.json` and `pnpm-lock.yaml`,
   every update moves a minor or patch version, and every check the default branch requires
-  passed, the supply check among them. The ruleset `main: only the person` lets the app change
-  the default branch through a pull request only; a major version waits for the person.
-  The key stays safe this way: the job checks out nothing and runs no code of the pull request,
-  it reads with its own read-only token, and the app's token it makes last can write only this
-  repository's contents and pull requests, after the checks passed, and is revoked when the job
-  ends.
+  passed, the supply check among them. A major version and an update of a GitHub Action wait for
+  the person. The job `merge` runs on a machine of its own, where no npm code ran, and merges
+  with `gh` alone the head commit `check` judged. The ruleset `main: only the person` lets the
+  app change the default branch through a pull request only.
+  The key stays safe this way: neither job checks out or runs code of the pull request, and the
+  app's token `merge` makes can write only this repository's contents and pull requests, after
+  the checks passed, and is revoked when the job ends.
 - **The package manager is pinned by hash.** `packageManager` in `package.json` names
   pnpm with the sha512 of its tarball, and Corepack, which ships with Node, refuses a
   download whose hash differs. No action installs pnpm: the one that would reads the
