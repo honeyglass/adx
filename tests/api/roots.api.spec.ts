@@ -1258,6 +1258,51 @@ test('an issue at a root stands at its name, its message ending with the directo
   );
 });
 
+test('a root at an absolute fixed path is named without its .., and a relative one keeps its form', async t => {
+  const top = await directory(t);
+  await mkdir(join(top, 'core'));
+  await mkdir(join(top, 'assets'));
+  // written as from import.meta.dirname, since join() would take the .. out
+  const assets = root('assets', `${top}/core/../assets`, { description: 'x', readOnly: true });
+  const gone = root('gone', `${top}/core/../gone`, { description: 'x', readOnly: true });
+  const shipped = (from: Root<true>) =>
+    read({
+      description: 'reads a file the tool ships',
+      run: async () => ({ text: await from.file('a.md', { at: from, label: 'file' }).text(100) }),
+    });
+  const kit = tool({
+    name: 'kit',
+    version: '0',
+    description: 'x',
+    roots: [assets, gone],
+    commands: { missing: shipped(assets), lost: shipped(gone) },
+  });
+  const message = async (command: string) =>
+    answerIn((await run(kit, [command])).stdout, z.unknown()).issues?.[0]?.message;
+  assert.equal(
+    await message('missing'),
+    `The file a.md is not in the root assets, in ${top}/assets`,
+  );
+  // a second case: the root whose directory is not there
+  assert.equal(
+    await message('lost'),
+    `the root gone lies at ${top}/gone, and no directory is there`,
+  );
+  // invoke runs no start check, so a relative path reaches the call: it names no directory, and
+  // never the working directory that join() would make of it
+  for (const written of ['', 'missing/..']) {
+    const loose = root('loose', written, { description: 'x', readOnly: true });
+    const lost = shipped(loose);
+    tool({ name: 'kit', version: '0', description: 'x', roots: [loose], commands: { lost } });
+    const invoked = await lost.invoke({});
+    assert.deepEqual(
+      invoked.issues?.map(i => [i.code, i.path]),
+      [['ROOT_NOT_FOUND', 'loose']],
+      written,
+    );
+  }
+});
+
 test('root.file() and root.list() without at or label are a DECLARATION error at the call', async t => {
   const lone = read({
     description: 'x',

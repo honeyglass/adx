@@ -42,6 +42,7 @@ export type Entry = 'file' | 'directory' | 'link' | 'other';
  */
 export interface Disk {
   isAbsolute(path: string): boolean;
+  /** Normalized: no part of an absolute path is `.` or `..`. */
   join(directory: string, rel: string): string;
   parent(path: string): string;
   /** Every link followed; undefined when nothing stands there. */
