@@ -1,7 +1,7 @@
 /**
  * What adx reads of a command's Zod schemas: its fields as options, and its input checked.
  *
- * inputOf: the schema of a command with the global fields it takes.
+ * inputOf: the schema of a command with the global fields it takes, first.
  * sharedWithGlobal: the fields of a command the global input would replace.
  * fieldsOf, FieldOf: each field, the option it becomes and the type of its value.
  * parsedBy: the input checked against the schema, or one INVALID_INPUT issue per problem, placed in
@@ -20,18 +20,23 @@ import { z } from 'zod';
 import { baseOf, brokenLinesIn, failuresOf, invalidInput, layersOf, notInListAt, placed, unknownKeysIn, } from "../core/index.js";
 const EMPTY = z.object({});
 /**
+ * The global fields stand first, as in a step line, so adx checks their values first, and a
+ * source of an own field gets them checked. The own input keeps its checks and the way it takes
+ * other keys. A field of both stays the global one, which the tool refuses at startup.
+ *
  * @param spec - the spec of the command
  * @param global - the global input of the tool the command was made for, if any
- * @returns its own input, with each global field it takes, optional where it says so
+ * @returns each global field it takes, optional where it says so, then its own input
  */
 export function inputOf(spec, global) {
     const own = spec.input ?? EMPTY;
     if (global === undefined || spec.global === false)
         return own;
-    const shape = Object.entries(global.shape).map(([field, schema]) => {
+    const taken = Object.entries(global.shape).map(([field, schema]) => {
         return [field, isOptionalIn(spec.global, field) ? z.optional(schema) : schema];
     });
-    return own.extend(Object.fromEntries(shape));
+    const rest = Object.entries(own.shape).filter(([field]) => Object.hasOwn(global.shape, field) === false);
+    return own.clone({ ...own.def, shape: Object.fromEntries([...taken, ...rest]) });
 }
 /** @returns each field of the command's own input that the global input it takes also has */
 export function sharedWithGlobal(spec, global) {

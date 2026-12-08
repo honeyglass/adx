@@ -179,9 +179,10 @@ apply: async ({ project, title, body, label }, { act }) => {
 
 - `const project = global({ input, example, values })`, und im Tool `global: project`: Jeder Befehl nimmt die Felder, etwa `--project`. `values` nimmt jede Quelle außer `keyOf` und `detailOf`, die dort nicht kompilieren.
 - `project.read`, `project.list`, `project.effect`: die drei Arten, mit den globalen Feldern in jedem Handler typisiert. Ein Tool ohne globale Eingabe nimmt die drei direkt aus adx.
-- `global: false` an einem Befehl: Er nimmt kein globales Feld (etwa `whoami`).
+- `global: false` an einem Befehl: Er nimmt kein globales Feld (etwa `whoami`). Ein eigenes Feld darf den Namen eines globalen Feldes haben; adx trägt seinen Wert nur über `.carry`, das ihn an diesem Feld prüft, in ein globales Feld.
 - `global: { project: 'optional' }`: Das Feld darf fehlen. `run` sieht `string | undefined`.
-- `schema` zeigt pro Befehl, ob er die Option nimmt. adx trägt den Wert nur in Schritte zu Befehlen, die sie haben.
+- `schema` zeigt pro Befehl, ob er die Option nimmt. adx trägt den Wert nur aus einem Aufruf eines Befehls, der sie nimmt, in Schritte zu Befehlen, die sie nehmen.
+- `--help` und `schema` nennen die globalen Felder zuerst, und adx prüft sie zuerst, also bekommt eine Quelle eines eigenen Feldes ihre geprüften Werte.
 
 ```ts
 // read, list and effect, with the project typed into every handler
@@ -632,8 +633,8 @@ Was adx jedem Tool noch gibt:
 Was ein genannter Befehl mitträgt:
 
 - die Felder, die du dem Schritt gegeben hast;
-- bei einem abgeleiteten Befehl die Felder des Aufrufs mit demselben Namen;
-- die globalen Felder und das Datenverzeichnis, wenn es nicht der Standard ist.
+- bei einem abgeleiteten Befehl die Felder des Aufrufs mit demselben Namen, ein globales nur, wenn der Aufruf es auch nimmt;
+- die globalen Felder, die der Aufruf und das Ziel beide nehmen, und das Datenverzeichnis, wenn es nicht der Standard ist.
 
 Exit-Codes und Aktionen:
 

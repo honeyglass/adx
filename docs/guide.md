@@ -986,6 +986,7 @@ export const tracker = tool({
 ```
 
 - `global: project` gives every command the option `--project`. A command made without the global input does not compile in this table.
+- `--help` and `schema` list the global fields before a command's own, and adx checks their values first, so a source of an own field gets their checked values.
 - A key of `commands` is one word of the call, and a table inside the table is a group: `tracker ticket list`, `tracker ticket show`, `tracker whoami`. No command and no group at the top of the command table may be named `schema`: adx's own `schema` would hide it. A nested one, such as `tool profile schema`, stays allowed. That is a `DECLARATION` error at startup.
 - A directory and a word are independent. `stats.ts` lies in `tickets/`, and its call is `tracker stats`.
 - `next` and `after` are shown at the end of this section, under "A step across directories".
@@ -1164,13 +1165,13 @@ $ tracker whoami --project checkout-web | jq -r '.issues[0].code'
 UNKNOWN_OPTION
 ```
 
-Reading `project` in that `run` does not compile. A command can also make a global field optional, as `stats` does, which counts the tickets of one project or of all. `run` then sees `string | undefined`:
+Reading `project` in that `run` does not compile. Such a command may have a field of its own named `project`: its step and `invoke` take that field, and adx carries its value into a global field only through `.carry`, which checks it against that field. A command can also make a global field optional, as `stats` does, which counts the tickets of one project or of all. `run` then sees `string | undefined`:
 
 ```ts
 global: { project: 'optional' },
 ```
 
-`tracker schema <command>` shows whether a command takes the option, and adx carries the value only into steps to commands that have it.
+`tracker schema <command>` shows whether a command takes the option, and adx carries the value only from a call of a command that takes it into steps to commands that take it.
 
 **A step across directories.** A good step after `whoami` is the list of tickets. But `whoami` lies in `user/`, the list lies in `tickets/`, and by the rule of this layout one feature does not import another. So the step stands where the features meet: at the tool, with `after`.
 
@@ -2076,8 +2077,8 @@ adx uses no CLI framework. It reads the arguments with Node's `util.parseArgs` i
 Every command in a step or in an issue is complete, so an agent can run it word for word:
 
 - A step you write carries the fields you gave it. As the command of an issue, it also carries the fields it takes from the refused call with `.carry`. With `.lists` it names the option of one field without a value.
-- A command adx derives carries the fields of the call that the named command has under the same name. Derived commands are the list of a field's values, the following page and the detail command of a list.
-- Every named command carries the global fields the target takes, and the data directory when it is not the default one.
+- A command adx derives carries the fields of the call that the named command has under the same name, a global field of it only when the call takes that global field too. Derived commands are the list of a field's values, the following page and the detail command of a list.
+- Every named command carries the global fields that the call and the target both take, and the data directory when it is not the default one.
 - Every value is quoted for the shell. A character shows as itself only when it is a letter, a combining mark, a number, a mark of punctuation, a symbol or the plain space, by its Unicode category, and no character Unicode marks as one to ignore, such as the Hangul fillers, which show as nothing. So a decomposed ü, the vowel signs of Devanagari and `½` stand as they are: `--file 'Jürgen.png'` (u and U+0308, as macOS writes it). A value with any other character, such as a line break, ESC, a zero-width space or U+202E, which turns the rest of a line around, stands in `$'...'` with that character's bytes: `--name $'bidi\342\200\256evil'`. The same holds for the data directory. bash, zsh and ksh read `$'...'`; not every shell does, dash among them.
 
 **The answer**

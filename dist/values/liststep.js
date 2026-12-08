@@ -7,12 +7,12 @@
  *
  * A key of a list is listed by the list command; any other source by the field's own option
  * given without a value (rule 13), so a field of --input, which has no option, gets no step. The
- * step carries the fields of the call that its command has under the same name, but never the
- * listed field itself.
+ * step takes the fields of the call that its command has under the same name, as values from the
+ * call, but never the listed field itself.
  *
  * @example issue.command(listStep(command, 'lang', known.given));
  */
-import { commandStep, raisedBy } from "../core/index.js";
+import { commandStep, partsOfStep, raisedBy } from "../core/index.js";
 import { refOf } from "./ref.js";
 /**
  * @param command - the command whose field it is
@@ -26,11 +26,13 @@ export function listStep(command, field, given) {
         return undefined;
     const call = Object.fromEntries(Object.entries(given).filter(([key]) => key !== field));
     const ref = refOf(source);
-    if (ref !== undefined)
-        return ref.list.step(call);
+    // The list is a command of its own, which values/ reaches only through a step to it.
+    const list = ref === undefined ? undefined : partsOfStep(ref.list.step())?.target;
+    if (list !== undefined)
+        return commandStep(list, {}, { fromCall: call });
     if (command.fields().find(one => one.field === field)?.option === undefined)
         return undefined;
-    return commandStep(command, call).lists(field);
+    return commandStep(command, {}, { fromCall: call }).lists(field);
 }
 /**
  * The list of a field helps an issue at the field itself, and at one item of a field that holds

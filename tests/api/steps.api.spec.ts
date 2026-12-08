@@ -255,8 +255,11 @@ test('carry takes a field of the refused call only when the target accepts its v
   assert.equal(invoked.issues?.[0]?.command, 'hello show --cv jane --block');
 });
 
-test('a step carries the global fields of the call into a command that takes them', async () => {
-  const project = global({ input: z.object({ project: z.string() }), example: { project: 'web' } });
+test('a step carries the global fields a call takes into a command that takes them', async () => {
+  const project = global({
+    input: z.object({ project: z.string().max(8) }),
+    example: { project: 'web' },
+  });
   const noTeam = code('NO_TEAM', 'fix', 'Pick a team the project has');
   const ticket = project.read({
     description: 'shows a ticket',
@@ -275,12 +278,21 @@ test('a step carries the global fields of the call into a command that takes the
     run: ({ team }, { refuse }) => (team === 'none' ? refuse(noTeam.at('team')) : { team }),
     next: () => [ticket.step({ id: 7 }), whoami.step()],
   });
+  // its own project never passed the checks of the global one, so it reaches a global field only
+  // through .carry, as far as the field takes it
+  const rename = project.read({
+    description: 'renames a project',
+    global: false,
+    input: z.object({ project: z.string() }),
+    run: ({ project }, { refuse }) => (project === 'none' ? refuse(noTeam.at('project')) : {}),
+    next: () => [ticket.step(), labels.step().carry('project')],
+  });
   const tracker = tool({
     name: 'tracker',
     version: '1.0.0',
     description: 'files tickets',
     global: project,
-    commands: { labels, whoami, ticket },
+    commands: { labels, whoami, rename, ticket },
     hints: [hint(noTeam, () => ticket.step())],
   });
   const listed = await answerOf(tracker, 'labels', '--team', 'core', '--project', 'web shop');
@@ -294,6 +306,25 @@ test('a step carries the global fields of the call into a command that takes the
   ]);
   const refused = await answerOf(tracker, 'labels', '--team', 'none', '--project', 'web');
   assert.equal(refused.issues?.[0]?.command, 'tracker ticket --project web');
+  const renamed = await answerOf(tracker, 'rename', '--project', 'web');
+  assert.deepEqual(
+    renamed.next?.map(step => [step.command, step.requires]),
+    [
+      ['tracker ticket', ['project', 'id']],
+      ['tracker labels --project web', undefined],
+    ],
+  );
+  // longer than the global field takes: the carried value stays out
+  const archived = await answerOf(tracker, 'rename', '--project', 'old-archive');
+  assert.deepEqual(
+    archived.next?.map(step => [step.command, step.requires]),
+    [
+      ['tracker ticket', ['project', 'id']],
+      ['tracker labels', ['project']],
+    ],
+  );
+  const unnamed = await answerOf(tracker, 'rename', '--project', 'none');
+  assert.equal(unnamed.issues?.[0]?.command, 'tracker ticket');
 });
 
 // A command stands in one tool only, so each tool below lists commands of its own.

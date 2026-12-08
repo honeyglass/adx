@@ -26,7 +26,13 @@ export async function started(shell: Shell, directories: readonly Moved[]): Prom
   const steps = (await shell.start?.()) ?? [everySchema];
   const next = await Promise.all(
     steps.map(step =>
-      stepAnswer(step, { tool: shell.name, input: {}, directories, knowsSchema: knows(shell) }),
+      stepAnswer(step, {
+        tool: shell.name,
+        input: {},
+        global: [],
+        directories,
+        knowsSchema: knows(shell),
+      }),
     ),
   );
   const result = {

@@ -7,10 +7,10 @@
  * firstPage: the step for a cursor that was refused.
  *
  * A page step is the same call with the fields --fields named, so each page is cut alike; the
- * following one adds the cursor the answer named. The command for one item carries the fields of
- * the call it has under the same name, and needs the field that takes the key. A page whose
- * items do not show the key, as when --fields left it out, names no such command, since the
- * caller has no key to give it.
+ * following one adds the cursor the answer named. The command for one item takes the fields of
+ * the call it has under the same name, as values from the call, and needs the field that takes
+ * the key. A page whose items do not show the key, as when --fields left it out, names no such
+ * command, since the caller has no key to give it.
  *
  * @example const steps = listSteps(answer.result, { target, given, fields, key }, detail);
  */
@@ -53,19 +53,39 @@ export function listSteps(listing: unknown, call: Call, detail: Detail | undefin
 
 /** @returns the step to the first page: the same call without a cursor */
 export const firstPage = (call: Call) =>
-  commandStep(call.target, call.given, fieldsOf(call), 'the first page');
+  commandStep(
+    call.target,
+    {},
+    {
+      fromCall: call.given,
+      options: fieldsOf(call),
+      description: 'the first page',
+    },
+  );
 
 function pageStep(call: Call, cursor: string) {
   const options = [...fieldsOf(call), { option: 'page', value: cursor }];
-  return commandStep(call.target, call.given, options, 'the following page');
+  return commandStep(
+    call.target,
+    {},
+    {
+      fromCall: call.given,
+      options,
+      description: 'the following page',
+    },
+  );
 }
 
 const fieldsOf = (call: Call): StepOption[] =>
   call.fields === undefined ? [] : [{ option: 'fields', value: call.fields.join(',') }];
 
 function detailStep(detail: Detail, given: Readonly<Record<string, unknown>>) {
-  const carried = Object.fromEntries(Object.entries(given).filter(([key]) => key !== detail.field));
-  return commandStep<Record<string, unknown>, never>(detail.target, carried).requires(detail.field);
+  const fromCall = Object.fromEntries(
+    Object.entries(given).filter(([key]) => key !== detail.field),
+  );
+  return commandStep<Record<string, unknown>, never>(detail.target, {}, { fromCall }).requires(
+    detail.field,
+  );
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

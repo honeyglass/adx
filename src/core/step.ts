@@ -69,11 +69,16 @@ export interface Target {
 /** An option of adx, without its dashes, such as `replace`, or `page` with its cursor. */
 export type StepOption = { option: string; value?: string };
 
-/** `options` are options of adx the call gives, such as `replace`, written after the fields. */
+/**
+ * `given` holds the values the step gives; `fromCall` the values a step adx derives takes from the
+ * call, which the answer lets into a global field only when the call takes it too; `options` are
+ * options of adx the call gives, such as `replace`, written after the fields.
+ */
 export type StepParts = {
   description: string;
   target: Target;
   given: Readonly<Record<string, unknown>>;
+  fromCall: Readonly<Record<string, unknown>>;
   required: readonly string[];
   carried: readonly string[];
   listed: string | undefined;
@@ -109,26 +114,25 @@ class Planned<I, L extends string, N extends string> implements CommandStep<I, L
 /**
  * @param target - the command the step names
  * @param given - the fields the step gives, as a caller writes them
- * @param options - the options of adx the step gives, such as replace
- * @param description - what the step does, when it is not what the command does, as a following page
+ * @param parts - the options of adx the step gives, such as replace; what it does, when it is
+ * not what the command does, as a following page; and the values it takes from the call
  * @returns the step, which requires, carries and lists nothing yet
  */
 export function commandStep<I, L extends string>(
   target: Target,
   given: Readonly<Record<string, unknown>>,
-  options: readonly StepOption[] = [],
-  description = target.description,
+  parts: Partial<Pick<StepParts, 'options' | 'description' | 'fromCall'>> = {},
 ): CommandStep<I, L> {
-  const parts = {
-    description,
+  return new Planned({
+    description: parts.description ?? target.description,
     target,
     given,
+    fromCall: parts.fromCall ?? {},
     required: [],
     carried: [],
     listed: undefined,
-    options,
-  };
-  return new Planned(parts);
+    options: parts.options ?? [],
+  });
 }
 
 /** @returns the parts of a step to a command, or undefined for any other step */

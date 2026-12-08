@@ -1,7 +1,7 @@
 /**
  * What adx reads of a command's Zod schemas: its fields as options, and its input checked.
  *
- * inputOf: the schema of a command with the global fields it takes.
+ * inputOf: the schema of a command with the global fields it takes, first.
  * sharedWithGlobal: the fields of a command the global input would replace.
  * fieldsOf, FieldOf: each field, the option it becomes and the type of its value.
  * parsedBy: the input checked against the schema, or one INVALID_INPUT issue per problem, placed in
@@ -29,9 +29,13 @@ export type FieldOf = {
     default?: unknown;
 };
 /**
+ * The global fields stand first, as in a step line, so adx checks their values first, and a
+ * source of an own field gets them checked. The own input keeps its checks and the way it takes
+ * other keys. A field of both stays the global one, which the tool refuses at startup.
+ *
  * @param spec - the spec of the command
  * @param global - the global input of the tool the command was made for, if any
- * @returns its own input, with each global field it takes, optional where it says so
+ * @returns each global field it takes, optional where it says so, then its own input
  */
 export declare function inputOf(spec: Spec, global: Obj | undefined): Obj;
 /** @returns each field of the command's own input that the global input it takes also has */

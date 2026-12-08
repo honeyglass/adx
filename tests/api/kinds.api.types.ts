@@ -1,9 +1,8 @@
 /**
  * What must and must not compile with the built read, list, effect, global and tool.
  *
- * The typecheck reads this file, and nothing runs it. proto/global.ts and proto/hello2.types.ts
- * hold the same cases, but they import values a later part of adx builds, so they cannot yet
- * compile against dist/.
+ * The typecheck reads this file, and nothing runs it. proto/global.types.ts and proto/hello2.types.ts
+ * hold the same cases.
  *
  * @example pnpm run typecheck
  */
@@ -46,6 +45,21 @@ project.read({
 });
 // @ts-expect-error invoke takes no project for a command with global: false
 void whoami.invoke({ project: 'checkout-web' }, {});
+// @ts-expect-error a step takes no project for a command with global: false
+whoami.step({ project: 'checkout-web' });
+// A field of its own may have the name of a global field: its step and invoke take that field.
+const renumber = project.read({
+  description: 'x',
+  global: false,
+  input: z.object({ project: z.number() }),
+  run: ({ project }) => ({ next: project + 1 }),
+});
+renumber.step({ project: 7 });
+void renumber.invoke({ project: 7 });
+// @ts-expect-error the own project is a number, not the global string
+renumber.step({ project: 'checkout-web' });
+// @ts-expect-error invoke takes the own project, a number, not the global string
+void renumber.invoke({ project: 'checkout-web' });
 
 // `{ project: 'optional' }`: run sees string | undefined.
 const projects = project.read({

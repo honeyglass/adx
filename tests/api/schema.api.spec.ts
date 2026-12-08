@@ -240,7 +240,7 @@ test('schema of a command names the global fields it takes', async () => {
     input: z.object({ required: z.array(z.string()) }),
   });
   const show = Global.parse((await answerOf(tracker, 'schema', 'show')).result);
-  assert.deepEqual([show.global, show.input.required], [['project'], ['id', 'project']]);
+  assert.deepEqual([show.global, show.input.required], [['project'], ['project', 'id']]);
   const Whoami = z.object({ global: z.array(z.string()), input: z.unknown() });
   const whoami = Whoami.parse((await answerOf(tracker, 'schema', 'whoami')).result);
   assert.deepEqual(whoami.global, []);

@@ -22,9 +22,13 @@ type Plain<T> = string extends keyof T ? unknown : T;
 export type In<S extends Obj> = Plain<z.output<S>>;
 export type Given<S extends Obj> = Plain<z.input<S>>;
 export type Use<T, U> = [U] extends [false] ? {} : Omit<T, keyof U> & Partial<Pick<T, keyof U & keyof T>>;
-/** What a caller passes: a command with `global: false` refuses the global fields, so passing one does not compile. */
-export type UseGiven<T, U> = [U] extends [false] ? {
-    [K in keyof T]?: never;
+/**
+ * What a caller passes of the global fields `T` beside the command's own fields `I`: a command
+ * with `global: false` refuses each global field it has no own field of that name for, so passing
+ * one does not compile.
+ */
+export type UseGiven<T, U, I> = [U] extends [false] ? {
+    [K in Exclude<keyof T, keyof I>]?: never;
 } : Use<T, U>;
 export interface InvokeOptions {
     env?: Record<string, string>;
@@ -47,8 +51,8 @@ export interface Command<I extends Obj, O, G extends Obj = Empty, U = {}, R = O,
     readonly name: string;
     readonly [realRun]?: R;
     /** A field the step gives a value is not one it can list, so `.lists` of it does not compile. */
-    step<K extends keyof (Given<I> & UseGiven<Given<G>, U>) = never>(input?: Pick<Partial<Given<I> & UseGiven<Given<G>, U>>, K>): CommandStep<Given<I> & UseGiven<Given<G>, U>, Exclude<L, K>>;
-    invoke(input: Given<I> & UseGiven<Given<G>, U>, options?: InvokeOptions): Promise<Answer<O>>;
+    step<K extends keyof (Given<I> & UseGiven<Given<G>, U, Given<I>>) = never>(input?: Pick<Partial<Given<I> & UseGiven<Given<G>, U, Given<I>>>, K>): CommandStep<Given<I> & UseGiven<Given<G>, U, Given<I>>, Exclude<L, K>>;
+    invoke(input: Given<I> & UseGiven<Given<G>, U, Given<I>>, options?: InvokeOptions): Promise<Answer<O>>;
 }
 export interface ListCommand<I extends Obj, T extends Obj, G extends Obj = Empty, U = {}, L extends string = never> extends Command<I, Listing<In<T>>, G, U, Listing<In<T>>, L> {
     readonly item: T;

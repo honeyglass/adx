@@ -182,12 +182,32 @@ const schedule = project.effect({
   plan: ({ id, milestone }) => ({ id, milestone }),
 });
 
+// A source that reads a global field without requires(), so it sees what is checked before it.
+const boards: Source<{ project: string }> = ({ project }) =>
+  project === undefined ? [] : [{ value: `${project}-board` }];
+
+const plan = project.read({
+  description: 'shows a board',
+  input: z.object({ board: z.string() }),
+  values: { board: boards },
+  run: ({ board }) => ({ board }),
+});
+
+// Its own project never passed the checks of the global one, so the list of tickets lacks it.
+const archive = project.read({
+  description: 'picks a ticket of an archived project',
+  global: false,
+  input: z.object({ project: z.string(), id: z.string() }),
+  values: { id: keyOf(tickets) },
+  run: ({ id }) => ({ id }),
+});
+
 const tracker = tool({
   name: 'tracker',
   version: '1.0.0',
   description: 'files tickets',
   global: project,
-  commands: { tickets, show, schedule },
+  commands: { tickets, show, schedule, plan, archive },
 });
 
 const boom = code('BOOM', 'fix', 'Try another value');
@@ -434,6 +454,9 @@ test('a key of a list names the list without a value, is not checked against it,
   ]);
   assert.deepEqual(await issuesOf(tracker, 'schedule', '--project', 'web', '--id'), [
     ['MISSING_VALUE', 'id', 'tracker tickets --project web'],
+  ]);
+  assert.deepEqual(await issuesOf(tracker, 'archive', '--project', 'old', '--id'), [
+    ['MISSING_VALUE', 'id', 'tracker tickets'],
   ]);
 });
 
@@ -729,6 +752,14 @@ test('a value goes to the source of another field only once it stands in its own
     ['NOT_IN_LIST', 'project', 'tracker schedule --project'],
   ]);
   assert.deepEqual(teamsAsked, []);
+});
+
+test('the global fields are checked first, so the source of an own field gets their values', async () => {
+  const shown = await answerOf(tracker, 'plan', '--board', 'web-board', '--project', 'web');
+  assert.deepEqual([shown.exitCode, shown.result], [0, { board: 'web-board' }]);
+  assert.deepEqual(await issuesOf(tracker, 'plan', '--board', 'shop-board', '--project', 'web'), [
+    ['NOT_IN_LIST', 'board', 'tracker plan --project web --board'],
+  ]);
 });
 
 test('a source that answers neither a list nor requires() is a DECLARATION bug', async () => {

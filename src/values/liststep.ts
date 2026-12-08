@@ -7,12 +7,12 @@
  *
  * A key of a list is listed by the list command; any other source by the field's own option
  * given without a value (rule 13), so a field of --input, which has no option, gets no step. The
- * step carries the fields of the call that its command has under the same name, but never the
- * listed field itself.
+ * step takes the fields of the call that its command has under the same name, as values from the
+ * call, but never the listed field itself.
  *
  * @example issue.command(listStep(command, 'lang', known.given));
  */
-import { commandStep, raisedBy } from '../core/index.ts';
+import { commandStep, partsOfStep, raisedBy } from '../core/index.ts';
 import type { Issue, Known, Sourced, Step } from '../core/index.ts';
 import { refOf } from './ref.ts';
 
@@ -27,9 +27,11 @@ export function listStep(command: Sourced, field: string, given: Known['given'])
   if (source === undefined) return undefined;
   const call = Object.fromEntries(Object.entries(given).filter(([key]) => key !== field));
   const ref = refOf(source);
-  if (ref !== undefined) return ref.list.step(call);
+  // The list is a command of its own, which values/ reaches only through a step to it.
+  const list = ref === undefined ? undefined : partsOfStep(ref.list.step())?.target;
+  if (list !== undefined) return commandStep(list, {}, { fromCall: call });
   if (command.fields().find(one => one.field === field)?.option === undefined) return undefined;
-  return commandStep<Record<string, unknown>, string>(command, call).lists(field);
+  return commandStep<Record<string, unknown>, string>(command, {}, { fromCall: call }).lists(field);
 }
 
 /**

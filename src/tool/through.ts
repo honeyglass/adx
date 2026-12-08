@@ -89,13 +89,25 @@ async function answeredIn(shell: Shell, call: Call, roots: Located, line: Line) 
   const context = {
     tool: shell.name,
     input,
+    global: call.runner
+      .fields()
+      .filter(field => field.global)
+      .map(({ field }) => field),
     directories: roots.moved(),
     knowsSchema: knows(shell),
   };
   const staged = staging({
     replace: call.runner.spec.replace,
     replacing: call.run.replace,
-    retry: () => commandStep(call.runner, input, [{ option: 'replace' }, { option: 'dry-run' }]),
+    retry: () =>
+      commandStep(
+        call.runner,
+        {},
+        {
+          fromCall: input,
+          options: [{ option: 'replace' }, { option: 'dry-run' }],
+        },
+      ),
   });
   const writer = call.runner.spec.apply === undefined ? staged : readied(staged, line);
   const { data, error } = await $try(() => succeeded(shell, call, context, writer));
@@ -148,7 +160,16 @@ async function succeeded(shell: Shell, call: Call, context: Context, writer: Wri
   const replacing = call.run.replace && call.runner.spec.replace === undefined;
   const steps =
     answered.answer.applied === false
-      ? [commandStep(call.runner, context.input, replacing ? [{ option: 'replace' }] : [])]
+      ? [
+          commandStep(
+            call.runner,
+            {},
+            {
+              fromCall: context.input,
+              options: replacing ? [{ option: 'replace' }] : [],
+            },
+          ),
+        ]
       : [
           ...derived(shell, call, context, answered.answer.result),
           ...stepsAfter(shell, call.runner, answered.ran),

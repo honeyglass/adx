@@ -179,9 +179,10 @@ apply: async ({ project, title, body, label }, { act }) => {
 
 - `const project = global({ input, example, values })`, and `global: project` in the tool: every command takes the fields, such as `--project`. `values` takes every source but `keyOf` and `detailOf`, which do not compile there.
 - `project.read`, `project.list`, `project.effect`: the three kinds, with the global fields typed into every handler. A tool without global input takes the three straight from adx.
-- `global: false` on a command: it takes no global field (such as `whoami`).
+- `global: false` on a command: it takes no global field (such as `whoami`). A field of its own may have a global field's name; adx carries its value into a global field only through `.carry`, which checks it against that field.
 - `global: { project: 'optional' }`: the field may be missing. `run` sees `string | undefined`.
-- `schema` shows for each command whether it takes the option. adx carries the value only into steps to commands that have it.
+- `schema` shows for each command whether it takes the option. adx carries the value only from a call of a command that takes it into steps to commands that take it.
+- `--help` and `schema` list the global fields first, and adx checks them first, so a source of an own field gets their checked values.
 
 ```ts
 // read, list and effect, with the project typed into every handler
@@ -632,8 +633,8 @@ What else adx gives every tool:
 What a named command carries:
 
 - the fields you gave the step;
-- for a derived command, the fields of the call with the same name;
-- the global fields, and the data directory when it is not the default one.
+- for a derived command, the fields of the call with the same name, a global one only when the call takes it too;
+- the global fields that the call and the target both take, and the data directory when it is not the default one.
 
 Exit codes and actions:
 

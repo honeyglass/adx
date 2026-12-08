@@ -986,6 +986,7 @@ export const tracker = tool({
 ```
 
 - `global: project` gibt jedem Befehl die Option `--project`. Ein Befehl, der ohne die globale Eingabe gemacht ist, kompiliert in dieser Tabelle nicht.
+- `--help` und `schema` nennen die globalen Felder vor den eigenen eines Befehls, und adx prüft ihre Werte zuerst, also bekommt eine Quelle eines eigenen Feldes ihre geprüften Werte.
 - Ein Schlüssel von `commands` ist ein Wort des Aufrufs, und eine Tabelle in der Tabelle ist eine Gruppe: `tracker ticket list`, `tracker ticket show`, `tracker whoami`. Kein Befehl und keine Gruppe oben in der Befehlstabelle darf `schema` heißen: Das eigene `schema` von adx würde sie verdecken. Ein verschachtelter, etwa `tool profile schema`, bleibt erlaubt. Das ist ein `DECLARATION`-Fehler beim Start.
 - Ein Verzeichnis und ein Wort sind unabhängig. `stats.ts` liegt in `tickets/`, und sein Aufruf ist `tracker stats`.
 - `next` und `after` zeigt das Ende dieses Abschnitts, unter "Ein Schritt über Verzeichnisse hinweg".
@@ -1164,13 +1165,13 @@ $ tracker whoami --project checkout-web | jq -r '.issues[0].code'
 UNKNOWN_OPTION
 ```
 
-`project` in diesem `run` zu lesen, kompiliert nicht. Ein Befehl kann ein globales Feld auch optional machen, wie `stats`, das die Tickets eines Projekts oder aller zählt. `run` sieht dann `string | undefined`:
+`project` in diesem `run` zu lesen, kompiliert nicht. Ein solcher Befehl darf ein eigenes Feld namens `project` haben: Sein Schritt und `invoke` nehmen dieses Feld, und adx trägt seinen Wert nur über `.carry`, das ihn an diesem Feld prüft, in ein globales Feld. Ein Befehl kann ein globales Feld auch optional machen, wie `stats`, das die Tickets eines Projekts oder aller zählt. `run` sieht dann `string | undefined`:
 
 ```ts
 global: { project: 'optional' },
 ```
 
-`tracker schema <command>` zeigt, ob ein Befehl die Option nimmt, und adx trägt den Wert nur in Schritte zu Befehlen, die sie haben.
+`tracker schema <command>` zeigt, ob ein Befehl die Option nimmt, und adx trägt den Wert nur aus einem Aufruf eines Befehls, der sie nimmt, in Schritte zu Befehlen, die sie nehmen.
 
 **Ein Schritt über Verzeichnisse hinweg.** Ein guter Schritt nach `whoami` ist die Liste der Tickets. Aber `whoami` liegt in `user/`, die Liste liegt in `tickets/`, und nach der Regel dieses Aufbaus importiert ein Feature kein anderes. Darum steht der Schritt dort, wo die Features zusammenkommen: am Tool, mit `after`.
 
@@ -2076,8 +2077,8 @@ adx nutzt kein CLI-Framework. Es liest die Argumente mit `util.parseArgs` von No
 Jeder Befehl in einem Schritt oder in einem Problem ist vollständig. So kann ein Agent ihn Wort für Wort ausführen:
 
 - Ein Schritt, den du schreibst, trägt die Felder, die du ihm gegeben hast. Als Befehl eines Problems trägt er auch die Felder, die er mit `.carry` aus dem abgelehnten Aufruf nimmt. Mit `.lists` nennt er die Option eines Feldes ohne Wert.
-- Ein Befehl, den adx ableitet, trägt die Felder des Aufrufs, die der genannte Befehl unter demselben Namen hat. Abgeleitete Befehle sind die Liste der Werte eines Feldes, die folgende Seite und der Detailbefehl einer Liste.
-- Jeder genannte Befehl trägt die globalen Felder, die das Ziel nimmt, und das Datenverzeichnis, wenn es nicht das Standardverzeichnis ist.
+- Ein Befehl, den adx ableitet, trägt die Felder des Aufrufs, die der genannte Befehl unter demselben Namen hat, ein globales Feld davon nur, wenn der Aufruf dieses globale Feld auch nimmt. Abgeleitete Befehle sind die Liste der Werte eines Feldes, die folgende Seite und der Detailbefehl einer Liste.
+- Jeder genannte Befehl trägt die globalen Felder, die der Aufruf und das Ziel beide nehmen, und das Datenverzeichnis, wenn es nicht das Standardverzeichnis ist.
 - Jeder Wert steht für die Shell in Anführungszeichen. Ein Zeichen zeigt sich nur dann als es selbst, wenn es ein Buchstabe, ein kombinierendes Zeichen, eine Zahl, ein Satzzeichen, ein Symbol oder das einfache Leerzeichen ist, nach seiner Unicode-Kategorie, und kein Zeichen, das Unicode als zu übergehen markiert, etwa die Hangul-Füllzeichen, die sich als nichts zeigen. So stehen ein zerlegtes ü, die Vokalzeichen der Devanagari und `½`, wie sie sind: `--file 'Jürgen.png'` (u und U+0308, wie macOS es schreibt). Ein Wert mit einem anderen Zeichen, etwa einem Zeilenumbruch, ESC, einem Leerzeichen ohne Breite oder U+202E, das den Rest einer Zeile umdreht, steht in `$'...'` mit den Bytes dieses Zeichens: `--name $'bidi\342\200\256evil'`. Dasselbe gilt für das Datenverzeichnis. bash, zsh und ksh lesen `$'...'`; nicht jede Shell tut das, dash etwa nicht.
 
 **Die Antwort**

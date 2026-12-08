@@ -18,9 +18,9 @@ export declare class CommandValue<I extends Obj, O, G extends Obj = Empty, U = {
     /** The words that call the command, such as `ticket list`. The tool that lists it sets them. */
     get name(): string;
     /** A field the step gives a value is not one it can list, so `.lists` of it does not compile. */
-    step<K extends keyof (Given<I> & UseGiven<Given<G>, U>) = never>(input?: Pick<Partial<Given<I> & UseGiven<Given<G>, U>>, K>): CommandStep<Given<I> & UseGiven<Given<G>, U>, Exclude<L, K>>;
+    step<K extends keyof (Given<I> & UseGiven<Given<G>, U, Given<I>>) = never>(input?: Pick<Partial<Given<I> & UseGiven<Given<G>, U, Given<I>>>, K>): CommandStep<Given<I> & UseGiven<Given<G>, U, Given<I>>, Exclude<L, K>>;
     /** Answers as the tool prints it: a refusal and a bug resolve as an answer, never reject. */
-    invoke(input: Given<I> & UseGiven<Given<G>, U>, options?: InvokeOptions): Promise<Answer<O>>;
+    invoke(input: Given<I> & UseGiven<Given<G>, U, Given<I>>, options?: InvokeOptions): Promise<Answer<O>>;
 }
 /** Any command, whatever it takes and answers. */
 export type AnyCommand = Command<any, any, any, any, any>;

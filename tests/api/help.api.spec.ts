@@ -40,6 +40,13 @@ test('--help answers the fields, the options of adx and the example, and runs no
     description: 'remembers a friend',
     fields: [
       {
+        field: 'project',
+        option: '--project',
+        type: 'string',
+        description: 'the project key',
+        required: true,
+      },
+      {
         field: 'name',
         option: '--name',
         type: 'string',
@@ -55,13 +62,6 @@ test('--help answers the fields, the options of adx and the example, and runs no
       },
       { field: 'tags', option: '--tags', type: 'string', repeats: true },
       { field: 'people', type: 'json' },
-      {
-        field: 'project',
-        option: '--project',
-        type: 'string',
-        description: 'the project key',
-        required: true,
-      },
     ],
     options: [
       { option: '--input', type: 'json', description: 'the whole input as one JSON object' },
@@ -96,11 +96,11 @@ test('--help at a terminal is text for people', async () => {
     [
       'tracker friends add: remembers a friend',
       '',
+      '  --project <string>  the project key; required',
       "  --name <string>     the friend's short name; required",
       '  --lang <string>     the language code; default "en"',
       '  --tags <string>     repeats',
       '  people              only in --input',
-      '  --project <string>  the project key; required',
       '  --input <json>      the whole input as one JSON object',
       '  --output <string>   the form of the output, text or json, in place of the one stdout picks',
       '  --help              shows what the command takes',

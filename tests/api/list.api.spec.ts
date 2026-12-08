@@ -380,7 +380,7 @@ test('schema of a list shows its item, listing and options; help names the curso
   assert.deepEqual([sized.listing.fields, sized.listing.pageSize], [['id'], 50]);
 });
 
-test('a global field rides along in the following page and the detail command', async () => {
+test('a global field rides along in the following page and the detail command, an own one of its name only in the page', async () => {
   const project = global({ input: z.object({ project: z.string() }), example: { project: 'web' } });
   const all = project.list({
     description: 'lists the tickets',
@@ -403,17 +403,42 @@ test('a global field rides along in the following page and the detail command', 
     values: { id: detailOf(all) },
     run: ({ id }) => ({ id }),
   });
+  // its own project never passed the checks of the global one, so the detail command lacks it
+  const archived = project.list({
+    description: 'lists the archived tickets of a project',
+    global: false,
+    input: z.object({ project: z.string() }),
+    item: z.object({ id: z.string() }),
+    key: 'id',
+    fields: [],
+    pageSize: 1,
+    run: (_, { page }) => paged([{ id: 'a' }, { id: 'b' }], page),
+  });
+  const restore = project.effect({
+    description: 'restores one ticket',
+    input: z.object({ id: z.string() }),
+    values: { id: detailOf(archived) },
+    plan: ({ id }) => ({ id }),
+  });
   const tracker = tool({
     name: 'tracker',
     version: '0.1.0',
     description: 'x',
     global: project,
-    commands: { ticket: { list: all, show } },
+    commands: { ticket: { list: all, show, archived, restore } },
   });
   const { stdout } = await run(tracker, ['ticket', 'list', '--project', 'web']);
   assert.deepEqual(
     answerIn(stdout, z.unknown()).next?.map(step => step.command),
     ['tracker ticket list --project web --page 1', 'tracker ticket show --project web'],
+  );
+  const old = await run(tracker, ['ticket', 'archived', '--project', 'old']);
+  assert.deepEqual(
+    answerIn(old.stdout, z.unknown()).next?.map(step => [step.command, step.requires]),
+    [
+      ['tracker ticket archived --project old --page 1', undefined],
+      ['tracker ticket restore', ['project', 'id']],
+    ],
   );
 });
 

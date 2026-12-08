@@ -4,20 +4,21 @@
  * NextStep, Context, stepAnswer: the step in the answer, the call that answers it, and the step
  * written out for that call.
  *
- * A step to a command carries the fields it gives, the global fields of the call that the
- * command takes, and the fields it carries as far as the command would take the call's values
- * together. The global fields stand first, then the command's own in the order of its schema,
- * then what only --input takes, then each directory the call moved, since a variable set for one
- * shell call does not reach the next; a listed field comes after them, alone, with no value, so
- * the call lists its values, and the options of adx come last. `requires` names each required
- * field the line leaves open, and each the step names, but never a listed one. A step to `schema`
- * names a schema or a command the tool's `schema` knows; a step made in a function, such as in
- * `next`, is checked here, where the answer writes it out. A command written by hand goes out
- * only when the test kit's reader reads it as one plain call of the tool, so a value pasted into
- * it never runs as a second command; one with a character that does not show goes out written
- * again from its words, as adx writes a line.
+ * A step to a command carries the fields it gives, the global fields that the call and the command
+ * both take, and the fields it carries as far as the command would take the call's values
+ * together. A field the call has as its own passed no check of the global field of that name, so
+ * it reaches a global field of the command only as a carried one. The global fields stand first,
+ * then the command's own in the order of its schema, then what only --input takes, then each
+ * directory the call moved, since a variable set for one shell call does not reach the next; a
+ * listed field comes after them, alone, with no value, so the call lists its values, and the
+ * options of adx come last. `requires` names each required field the line leaves open, and each
+ * the step names, but never a listed one. A step to `schema` names a schema or a command the
+ * tool's `schema` knows; a step made in a function, such as in `next`, is checked here, where the
+ * answer writes it out. A command written by hand goes out only when the test kit's reader reads
+ * it as one plain call of the tool, so a value pasted into it never runs as a second command; one
+ * with a character that does not show goes out written again from its words, as adx writes a line.
  *
- * @example const next = await stepAnswer(greet.step(), { tool: 'hello', input, directories: [] });
+ * @example await stepAnswer(greet.step(), { tool: 'hello', input, global: [], directories: [], knowsSchema });
  */
 import {
   declaration,
@@ -37,12 +38,14 @@ export type NextStep = { description: string; command?: string; requires?: strin
 
 /**
  * `tool` names the tool that answers; `input` is the input of the call as its caller gave it;
- * `directories` holds each root the call moved, by its option, so a named command lands there too;
- * `knowsSchema` says whether the tool's `schema` shows a name.
+ * `global` names the global fields its command takes, as `schema` shows them; `directories` holds
+ * each root the call moved, by its option, so a named command lands there too; `knowsSchema` says
+ * whether the tool's `schema` shows a name.
  */
 export type Context = {
   tool: string;
   input: Readonly<Record<string, unknown>>;
+  global: readonly string[];
   directories: readonly { option: string; directory: string }[];
   knowsSchema: (name: string) => boolean;
 };
@@ -112,19 +115,25 @@ async function commandAnswer(parts: StepParts, context: Context): Promise<NextSt
   };
 }
 
-// The step's own value wins. A global field comes from the call. The carried ones come only as
-// far as the command would take them together in a real call, beside the step's own and global
-// values and with the field it lists; the others stay out. A listed field stands alone, so the
-// call lists its values: it takes no value.
+// The step's own value wins. A value a derived step takes from the call, and a global field of
+// the call, reach a global field only when the call takes it too: a field the call has as its own
+// passed no check of the global field of that name. The carried ones come only as far as the
+// command would take them together in a real call, beside the step's own and global values and
+// with the field it lists; the others stay out. A listed field stands alone, so the call lists
+// its values: it takes no value.
 async function valuesOf(parts: StepParts, fields: readonly TargetField[], context: Context) {
   const values = new Map<string, unknown>();
   const carried: Record<string, unknown> = {};
   for (const { field, global } of fields) {
     if (field === parts.listed) continue;
     const own = valueIn(parts.given, field);
+    const derived = valueIn(parts.fromCall, field);
     const called = valueIn(context.input, field);
+    const shared = global && context.global.includes(field);
+    const allowed = derived !== undefined && (global === false || shared);
     if (own !== undefined) values.set(field, own);
-    else if (called !== undefined && global) values.set(field, called);
+    else if (allowed) values.set(field, derived);
+    else if (called !== undefined && shared) values.set(field, called);
     else if (called !== undefined && parts.carried.includes(field)) carried[field] = called;
   }
   if (Object.keys(carried).length === 0) return values;

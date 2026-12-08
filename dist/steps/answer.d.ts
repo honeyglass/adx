@@ -6,12 +6,14 @@ export type NextStep = {
 };
 /**
  * `tool` names the tool that answers; `input` is the input of the call as its caller gave it;
- * `directories` holds each root the call moved, by its option, so a named command lands there too;
- * `knowsSchema` says whether the tool's `schema` shows a name.
+ * `global` names the global fields its command takes, as `schema` shows them; `directories` holds
+ * each root the call moved, by its option, so a named command lands there too; `knowsSchema` says
+ * whether the tool's `schema` shows a name.
  */
 export type Context = {
     tool: string;
     input: Readonly<Record<string, unknown>>;
+    global: readonly string[];
     directories: readonly {
         option: string;
         directory: string;
