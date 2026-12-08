@@ -18,7 +18,7 @@ export { aboutFile, aboutText, NOTHING_CHANGED, Refused, refuse, refusedWith, UN
 export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, schemasIn, unknownKeysIn, unknownKindsIn, } from "./schema.js";
 export { builtFor, realRun } from "./command.js";
 export { existingBrand, refBrand, requirementBrand } from "./source.js";
-export { KIT_TOKEN, kitMark, noMockLead } from "./remote.js";
+export { KIT_TOKEN, kitMark, noMockLead, publicAddressOf } from "./remote.js";
 export { KIT_ORIGIN, kitOrigins, MOCK_ORIGINS, MOCKS_ONLY, noProgramLead, PROGRAM_ROUTE, } from "./kit.js";
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from "./program.js";
 export { status } from "./status.js";

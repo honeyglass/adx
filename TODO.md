@@ -20,8 +20,6 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #9 Decide where the fingerprint file adx.stored.json lies (decision 37); it covers the fingerprint of a tool's stored formats and the case that adx itself changes its own format; until then the conformance probe "stored data" stays a todo and packageDirectory() in src/test/package.ts answers undefined (added 2026-11-24)
       'src/test/package.ts', 'src/test/conformance.ts'
 
-- [ ] #27 With adx and oriko done: let adx own the refusals of a file the person names, so no tool needs codes of its own for them. A field takes a path or an address, and adx reads it, so `FILE_NOT_FOUND`, `NOT_A_FILE`, `INPUT_TOO_LARGE` and `PATH_REFUSED` stand at the field, enforced by the runtime. oriko's `SOURCE_*` codes (W46, `SOURCE_REFUSED` included) then fall away; the person asks, from the oriko migration (added 2026-11-29)
-
 ## Programs and remotes
 
 - [ ] #5 Prove the remote side of adx (`remote`, `act.send`, `look`, retries) with a second tool that talks to a JSON server; oriko proves only the file side, as it has no server (added 2026-11-22)

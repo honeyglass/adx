@@ -82,19 +82,6 @@ const addIndexed = effect({
   text: result => `${result.note.file} (${result.note.bytes} bytes)`,
 });
 
-// A file the person names anywhere below the home directory, read from a root that only reads.
-const take = effect({
-  description: 'stores a Markdown file the person names as a note',
-  input: z.object({
-    from: inFile([here, named], { label: 'file' }).describe(
-      'the file to take, such as ~/Downloads/q3.md',
-    ),
-    file: outFile(home, { label: 'note' }).describe('where the note goes'),
-  }),
-  example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
-  plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
-});
-
 // The open web: any page the person names, read only, never sent to.
 const web = remote('web', {
   label: 'the web',
@@ -102,6 +89,20 @@ const web = remote('web', {
   redirects: 3,
   timeout: 20_000,
   bytes: LIMIT,
+});
+
+// A file the person names anywhere below the home directory, read from a root that only reads,
+// or a page at an https URL, read through the web.
+const take = effect({
+  description: 'stores a Markdown file or a page the person names as a note',
+  input: z.object({
+    from: inFile([here, named], { label: 'file', remote: web }).describe(
+      'the file to take, such as ~/Downloads/q3.md, or a page, such as https://jobs.example.com/1',
+    ),
+    file: outFile(home, { label: 'note' }).describe('where the note goes'),
+  }),
+  example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
+  plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
 });
 
 // A page the person names, stored as a note.

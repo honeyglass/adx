@@ -45,6 +45,10 @@ export class Handle {
         this.#named = new Placed(root, `the file ${shown(this.#shown)}`, named, this.chosen, this.#shown);
         shownAs(this, this.path);
     }
+    /** A field that walks another form names it, else the path stands as written. */
+    get typed() {
+        return this.#typed ?? this.#given;
+    }
     /** Whether the caller chose the path, by a field of the input or a directory above it. */
     get chosen() {
         return this.kind !== 'plain';

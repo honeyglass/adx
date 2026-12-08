@@ -770,7 +770,7 @@ $ hello schema friends export | jq -c '.result.replace'
 
 ### Eine Datei lesen
 
-`home.file(...)` antwortet mit einem `File`. Es hat `path`, `exists`, `text(limit)`, `bytes(limit)` und `json(limit, schema)`. Jedes Lesen nimmt eine Grenze und hört dort auf, und `json` prüft den Inhalt gegen das Schema:
+`home.file(...)` antwortet mit einem `File`. Es hat `path`, `typed`, `exists`, `text(limit)`, `bytes(limit)` und `json(limit, schema)`. `typed` ist der Pfad, wie der Aufrufer ihn getippt hat, für ein Pfadfeld, so kann eine Antwort ihn so nennen; wie dein Code ihn geschrieben hat, für `home.file(...)`; und relativ zum Root, wie `path`, für einen Eintrag, den eine Liste oder ein Durchlauf fand. adx erweitert kein `~`: Das macht eine Shell, also kommt `--from ~/q3.md` als absoluter Pfad an, und `--from '~/q3.md'` nennt ein Verzeichnis `~`. Jedes Lesen nimmt eine Grenze und hört dort auf, und `json` prüft den Inhalt gegen das Schema:
 
 ```ts
 run: ({ name }) => friendFile(name).json(LIMIT, Friend),
@@ -1402,10 +1402,10 @@ const named = root('files', envDir('NOTES_FILES', '~'), {
 
 ```ts
 const take = effect({
-  description: 'stores a Markdown file the person names as a note',
+  description: 'stores a Markdown file or a page the person names as a note',
   input: z.object({
-    from: inFile([here, named], { label: 'file' }).describe(
-      'the file to take, such as ~/Downloads/q3.md',
+    from: inFile([here, named], { label: 'file', remote: web }).describe(
+      'the file to take, such as ~/Downloads/q3.md, or a page, such as https://jobs.example.com/1',
     ),
     file: outFile(home, { label: 'note' }).describe('where the note goes'),
   }),
@@ -1424,6 +1424,15 @@ $ notes take --from /etc/hosts --file ideas/hosts.md | jq -c '.issues[0] | {code
 ```
 
 adx merkt in einen Root, der nur liest, auf keinem Weg ein Schreiben vor: Ein `files.write` oder `files.update` einer seiner Dateien ist ein `DECLARATION`-Fehler des Tools, und ein `outFile` von ihm ist ein `DECLARATION`-Fehler beim Start. Ein Pfad, den der Aufrufer gewählt hat und den das System verweigert, wegen eines fehlenden Rechts, eines fehlenden Verzeichnisses oder eines Orts, der nur gelesen werden kann, ist `PATH_REFUSED`, Aktion `fix`: Ein anderer Pfad kann helfen. Seine Meldung nennt den Pfad relativ zu seinem Root, etwa "open of Downloads/q3.md failed with EACCES".
+
+**Eine Datei oder eine Adresse.** `remote: web` lässt `from` auch eine Seite nehmen, über den öffentlichen Remote `web` aus [Das offene Web lesen](#eine-remote-api-einbinden). Ein Wert, der mit einem URL-Schema (scheme) und `//` beginnt, etwa `https://`, ist eine Adresse; jeder andere Wert ist eine Datei unter den Roots, wie ohne `remote`, auch ein Name mit einem Doppelpunkt wie `a:b.md`. Der Handler bekommt ein `File` oder ein `RemoteFile` und liest beide gleich, mit `text(limit)` und `bytes(limit)`. Ein `RemoteFile` hat `url`, die URL, wie adx sie liest, ohne ihr Fragment, und `typed`, wie der Aufrufer sie getippt hat, und kein `path` und kein `exists`: Ob an einer URL etwas steht, kostet eine Anfrage. `'path' in from` erkennt ein `File`.
+
+Bevor der Handler läuft, prüft adx jede Adresse an ihrem Text, neben den Pfaden der Dateien: Eine verweigerte Datei und eine verweigerte Adresse eines Aufrufs stehen in einer Antwort, jede an ihrer Stelle, etwa `notes.1` für den zweiten Wert einer Liste. Ein Lesen sendet über `web`, mit seinen Grenzen und Weiterleitungen, jede Verweigerung an derselben Stelle, und jedes Lesen sendet erneut. Eine Antwort über der Grenze des Lesens ist `INPUT_TOO_LARGE`, wie bei einer Datei; über `bytes` des Remotes `SERVER_REFUSED`. Nur ein öffentlicher Remote kompiliert als `remote`, auch in einem Objekt in einer Variablen; einer, der nicht öffentlich ist, dort übergeben, wo die Typen nicht hinsehen, oder einer, den das Tool nicht auflistet, ist beim Start ein `DECLARATION`-Fehler. Ein Schritt nennt eine Adresse, wie der Aufrufer sie getippt hat. Nur die Eingabe des Aufrufs setzt eine entfernte Datei an ihr Feld: Eine, die dein Handler selbst parst, wird nicht gelesen, ein `DECLARATION`-Fehler. Keine Meldung wiederholt einen Benutzer oder ein Passwort einer URL.
+
+```console
+$ notes take --from http://jobs.example.com/1 --file jobs/1.md | jq -c '.issues[0] | {code, path}'
+{"code":"URL_NOT_ALLOWED","path":"from"}
+```
 
 **Ein Verzeichnis, das das Tool mitbringt.** Ein Root kann an einem festen absoluten Pfad liegen, etwa die Vorlagen, die ein Paket neben seinem Code mitbringt:
 

@@ -1,3 +1,7 @@
+import { urlNotAllowed } from "./codes.js";
+import { atField } from "./issue.js";
+import { quoted } from "./quote.js";
+import { NOTHING_CHANGED, refusedWith } from "./refused.js";
 /** @returns the start of the message of a request to the remote that no mock answers */
 export const noMockLead = (name) => `the remote ${name} has no mock in this test`;
 /** @returns the end of that message, with the token the kit closed the network with */
@@ -7,3 +11,46 @@ export const kitMark = (token) => ` [kit ${token}]`;
  * program cannot tell the kit from a caller posing as it, so no secret leaves.
  */
 export const KIT_TOKEN = 'adx-kit-token';
+/**
+ * The URL of one hop of a public remote, checked by its text: the address the host writes
+ * cannot change, while a name is checked where the request connects.
+ *
+ * The URL a redirect led on to is the server's text, so its message names the first request
+ * as its fixed part and quotes the URL after it.
+ *
+ * @param address - the whole URL a field of the call named, or one a redirect led to
+ * @param network - the parser of the call, and its definition of a public address
+ * @param place - the field that named the URL, with the parts below it, where the refusal
+ * stands, and the first request of a redirect, such as `GET https://jobs.example.com/1 of the web`
+ * @returns the URL as the parser writes it, without its fragment, which is never sent
+ * @throws a refusal URL_NOT_ALLOWED at the field for a URL a public remote does not read
+ */
+export function publicAddressOf(address, network, place) {
+    const parsed = address.isWellFormed() ? network.parse(address) : undefined;
+    const problem = parsed === undefined ? 'is no URL' : publicProblem(parsed, network);
+    if (parsed !== undefined && problem === undefined)
+        return withoutFragment(parsed);
+    const said = parsed === undefined ? undefined : withoutUser(parsed);
+    const message = place.from === undefined
+        ? `${said ?? 'the value'} ${problem}`
+        : `${place.from}: the URL a redirect led on to ${problem}${said === undefined ? '' : `: ${quoted(said)}`}`;
+    throw refusedWith([atField(urlNotAllowed.issue(message), place.at)], NOTHING_CHANGED);
+}
+const withoutFragment = (address) => address.href.slice(0, address.href.length - address.hash.length);
+// A message repeats no user or password: an answer may land in a log. A text that is no URL has
+// no parts to tell them by, so it is not repeated at all.
+const withoutUser = (address) => address.username === '' && address.password === ''
+    ? withoutFragment(address)
+    : `${address.protocol}//***@${address.host}${address.pathname}${address.search}`;
+// An allow-list of one of each: https, its own port, no user, and a public address.
+function publicProblem(address, network) {
+    if (address.protocol !== 'https:')
+        return 'is no https URL';
+    if (address.host !== address.hostname)
+        return 'names a port other than 443';
+    if (address.username !== '' || address.password !== '')
+        return 'holds a user or a password';
+    if (network.isPublic(address.hostname) === false)
+        return 'is no public address';
+    return undefined;
+}

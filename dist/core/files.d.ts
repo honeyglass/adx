@@ -2,6 +2,7 @@
  * The types of roots and files, and the ports to them.
  *
  * File, Dir, Root, RootSource: a file, a directory and a root as a handler reads them.
+ * RemoteFile: the bytes at an https URL a field named, read through a public remote.
  * Stored: a kind of stored data, as File.json takes it; stored/ makes it.
  * Changes, Written, FileWriter: what a write changes, what it answers, and the writes of a plan.
  * Writer: the writes of one call, which the tool hands a command: the check of the paths its
@@ -27,11 +28,28 @@ export interface Stored<T, Oldest = T> {
 }
 export interface File {
     readonly path: string;
+    /**
+     * The path as the caller typed it, for a path field; as the author wrote it, for root.file();
+     * relative to the root, as for `path`, for an entry a list or a walk found.
+     */
+    readonly typed: string;
     readonly exists: boolean;
     text(limit: number): Promise<string>;
     bytes(limit: number): Promise<Uint8Array>;
     json<T>(limit: number, schema: Stored<T, any>): Promise<T>;
     json<S extends z.ZodType>(limit: number, schema: S): Promise<z.output<S>>;
+}
+/**
+ * Whether anything stands at a URL takes a request, so a remote file has no `exists`; adx reads
+ * it at the first read, and each read sends again.
+ */
+export interface RemoteFile {
+    /** The URL as the WHATWG parser writes it, without its fragment, which is never sent. */
+    readonly url: string;
+    /** The URL as the caller typed it. */
+    readonly typed: string;
+    text(limit: number): Promise<string>;
+    bytes(limit: number): Promise<Uint8Array>;
 }
 export interface Dir {
     readonly path: string;
@@ -108,7 +126,10 @@ export declare const movable: (roots: readonly RootOption[]) => {
     variable: string;
 }[];
 export interface Writer {
-    /** One issue per path of the input that leaves its root or names the wrong kind of entry. */
+    /**
+     * One issue per path of the input that leaves its root or names the wrong kind of entry, and
+     * per address of a remote file that its remote does not read.
+     */
     paths(input: unknown): Promise<Issue[]>;
     readonly files: FileWriter;
     /** How many writes the plan staged with files.write; with none, the call refuses --replace. */

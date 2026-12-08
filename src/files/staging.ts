@@ -31,6 +31,7 @@ import { Handle, readBytes, textOf, Tree } from './handle.ts';
 import { CHANGES_BYTES, FILE_MODE, DIRECTORY_MODE } from './limits.ts';
 import { located } from './located.ts';
 import { checked, kindIssue, openedOrThrown, target } from './paths.ts';
+import { RemoteHandle } from './remotefile.ts';
 import { isReadOnly } from './roots.ts';
 import type { Target } from './paths.ts';
 
@@ -89,6 +90,11 @@ class Staging implements Writer {
     const issues: Issue[] = [];
     for (const [value, path] of handlesIn(input, [])) {
       value.place(path);
+      if (value instanceof RemoteHandle) {
+        const refused = value.issue();
+        if (refused !== undefined) issues.push(refused);
+        continue;
+      }
       const kind = value instanceof Tree ? 'dir' : value.kind;
       // Only a field checks its path here; the author's file and a walked entry come at their use.
       if (kind === 'plain' || kind === 'walked') continue;
@@ -277,9 +283,10 @@ function handleOf(file: File) {
 function* handlesIn(
   value: unknown,
   path: (string | number)[],
-): Generator<[Handle | Tree, Path<string>]> {
+): Generator<[Handle | Tree | RemoteHandle, Path<string>]> {
   const [field, ...below] = path;
-  if ((value instanceof Handle || value instanceof Tree) && typeof field === 'string') {
+  const handled = value instanceof Handle || value instanceof Tree || value instanceof RemoteHandle;
+  if (handled && typeof field === 'string') {
     yield [value, [field, ...below]];
     return;
   }

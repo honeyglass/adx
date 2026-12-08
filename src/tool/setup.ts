@@ -15,14 +15,15 @@
  * adx, per root without a `description`, per place of an input or of `schemas` whose kind of schema
  * the walks for unknown keys and line breaks cannot look into, per path field of an input without
  * its `label`, and per root whose `readOnly` is no boolean and per file to write into a root
- * that only reads.
+ * that only reads, and per file field whose remote the tool does not list or is not public.
  *
  * The function of a hint gets nothing, so its step is checked here, before any call. Every other
  * step is made in a function that a call runs, such as `next`, so the answer checks it when it
  * writes the step out.
  *
  * A remote the tool does not list shows only at its first request: a remote is a value of the
- * author's files, and nothing tells which of them a command reads before it runs.
+ * author's files, and nothing tells which of them a command reads before it runs. The remote of
+ * an inFile is the exception: the field names it.
  *
  * @example const [wrong, ...more] = setupIssues(shell, around.network);
  */
@@ -54,12 +55,13 @@ import {
   locationIssue,
   markerIssue,
   readOnlyIssue,
+  remoteOf,
   rootOptions,
   rootsOf,
   writtenRoot,
 } from '../files/index.ts';
 import { setupIssuesOf as programIssuesOf } from '../program/index.ts';
-import { setupIssuesOf, variablesOf } from '../remote/index.ts';
+import { nameOf, serverOf, setupIssuesOf, variablesOf } from '../remote/index.ts';
 import { codeOf, schemaNameOf, stepOfHint } from '../steps/index.ts';
 import type { Hint } from '../steps/index.ts';
 import { kindIssues } from '../stored/index.ts';
@@ -96,7 +98,27 @@ export function setupIssues(shell: Shell, network: Network): Issue[] {
     ...unnamedPathIssues(shell),
     ...readOnlyIssues(shell),
     ...unlistedRootIssues(shell),
+    ...remoteFieldIssues(shell),
   ];
+}
+
+// An allow-list: an inFile that takes an address reads it only through a public remote of the
+// tool. A server remote passed where the types do not look, such as from an untyped tool, has a
+// get of a path, never of a URL.
+function remoteFieldIssues(shell: Shell) {
+  return [...runnersIn(shell.commands)].flatMap(runner =>
+    schemasIn(runner.input).flatMap(({ schema, below }) => {
+      const remote = remoteOf(schema);
+      if (remote === undefined) return [];
+      const field = `${shell.name} ${runner.name} has a file field at ${below.join('.') || 'its top'} that reads the remote ${nameOf(remote) ?? 'that no remote() made'}`;
+      return [
+        ...(shell.remotes.includes(remote)
+          ? []
+          : [`${field}, which is not in the remotes of ${shell.name}`]),
+        ...(serverOf(remote)?.public === true ? [] : [`${field}, which is not public`]),
+      ].map(message => declaration.issue(message));
+    }),
+  );
 }
 
 // An allow-list: a field of several roots takes only roots of the tool. The path lies in one of

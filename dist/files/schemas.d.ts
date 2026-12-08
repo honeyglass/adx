@@ -1,10 +1,11 @@
 /**
  * The field schemas adx gives: paths inside a root, a safe name, and text with line breaks.
  *
- * dir, inFile, outFile: a path the caller writes, which a handler gets as a Dir or a File.
+ * dir, inFile, outFile: a path the caller writes, which a handler gets as a Dir or a File; an
+ * inFile with `remote` takes an address too, which a handler gets as a RemoteFile.
  * Roots: the root of a field, or its roots in their order.
- * isUnnamed, writtenRoot, rootsOf: a path field made without its label, the root of a file to
- * write, and the roots of any path field.
+ * isUnnamed, writtenRoot, rootsOf, remoteOf: a path field made without its label, the root of a
+ * file to write, the roots of any path field, and the remote of an inFile.
  * id: a name of letters, digits, `-` and `_`, safe in a path and in a URL.
  * multiline: a string that may hold line breaks and tabs, and no other control character.
  *
@@ -16,7 +17,7 @@
  * @example const NoteIn = z.object({ file: outFile(home, { label: 'note' }), text: multiline() });
  */
 import { z } from 'zod';
-import type { Dir, File, Root } from '../core/index.ts';
+import type { Dir, File, RemoteFile, Remote, Root } from '../core/index.ts';
 /**
  * The root of a field, or its roots in their order: a relative path counts from the first one.
  * `Root` stands with its argument written out: with the argument left to its default, the
@@ -27,9 +28,19 @@ export type Roots = Root<boolean> | readonly [Root<boolean>, ...Root<boolean>[]]
 export declare function dir(roots: Roots, options: {
     label: string;
 }): z.ZodType<Dir, string>;
+/**
+ * With `remote`, a value with a scheme and `//` is an address the remote reads, and any other
+ * value a file under the roots, as without it. Which address it may be, the call checks before
+ * the handler, and each read again where it sends.
+ */
 export declare function inFile(roots: Roots, options: {
     label: string;
+    remote?: undefined;
 }): z.ZodType<File, string>;
+export declare function inFile(roots: Roots, options: {
+    label: string;
+    remote: Remote<true>;
+}): z.ZodType<File | RemoteFile, string>;
 export declare function outFile(root: Root, options: {
     label: string;
 }): z.ZodType<File, string>;
@@ -39,6 +50,8 @@ export declare const isUnnamed: (schema: object) => boolean;
 export declare const writtenRoot: (schema: object) => Root<boolean> | undefined;
 /** @returns the roots of a path field, for the transform of one, else none */
 export declare const rootsOf: (schema: object) => readonly Root<boolean>[];
+/** @returns the remote of an inFile that takes an address, for the transform of one, else undefined */
+export declare const remoteOf: (schema: object) => Remote<true> | undefined;
 export declare function id(): z.ZodString;
 /** A string that may hold line breaks; a plain z.string() takes one line. */
 export declare function multiline(): z.ZodString;

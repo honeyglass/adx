@@ -25,6 +25,8 @@ export declare class Handle implements File {
     readonly path: string;
     readonly kind: Kind;
     constructor(root: Root, path: string, kind: Kind, named: Named);
+    /** A field that walks another form names it, else the path stands as written. */
+    get typed(): string;
     /** Whether the caller chose the path, by a field of the input or a directory above it. */
     get chosen(): boolean;
     /**

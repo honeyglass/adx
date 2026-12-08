@@ -12,6 +12,7 @@
  * After, Hint: the steps after a command, and the command that helps with a code, at the tool.
  * PossibleValue, Source, Requirement, Existing, ListRef: where the values of a field come from.
  * File, Dir, Root, RootSource: a file, a directory and a root, as a handler reads them.
+ * RemoteFile: a file at an https URL a field named, as a handler reads it.
  * Stored: a kind of data the tool keeps, with its version.
  * FileWriter, Written, Changes: the writes of a plan, what each answers, and what a replace
  * changes.
@@ -23,7 +24,7 @@
  *
  * @example import type { Answer } from '@honeyglass/adx';
  */
-export type { Act, Action, Answer, Auth, Changes, Code, CommandStep, Dir, Existing, File, FileWriter, Listing, ListRef, Mock, Page, PossibleValue, Program, Remote, Request, Requirement, Root, RootSource, Source, Step, Stored, Written, } from './core/index.ts';
+export type { Act, Action, Answer, Auth, Changes, Code, CommandStep, Dir, Existing, File, FileWriter, Listing, ListRef, Mock, Page, PossibleValue, Program, Remote, RemoteFile, Request, Requirement, Root, RootSource, Source, Step, Stored, Written, } from './core/index.ts';
 export type { After, Command, Commands, EffectSpec, Entry, Field, Global, GlobalUse, InvokeOptions, Kinds, ListCommand, ListSpec, ReadSpec, Values, } from './command/index.ts';
 export type { Hint } from './steps/index.ts';
 export type { Tool, ToolSpec } from './tool/index.ts';

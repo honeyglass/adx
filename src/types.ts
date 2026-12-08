@@ -12,6 +12,7 @@
  * After, Hint: the steps after a command, and the command that helps with a code, at the tool.
  * PossibleValue, Source, Requirement, Existing, ListRef: where the values of a field come from.
  * File, Dir, Root, RootSource: a file, a directory and a root, as a handler reads them.
+ * RemoteFile: a file at an https URL a field named, as a handler reads it.
  * Stored: a kind of data the tool keeps, with its version.
  * FileWriter, Written, Changes: the writes of a plan, what each answers, and what a replace
  * changes.
@@ -42,6 +43,7 @@ export type {
   PossibleValue,
   Program,
   Remote,
+  RemoteFile,
   Request,
   Requirement,
   Root,

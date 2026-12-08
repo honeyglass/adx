@@ -311,7 +311,7 @@ export class Runner implements Sourced {
   shown(given: Readonly<Record<string, unknown>>): Record<string, unknown> {
     const { data } = knownOf(this.input, given);
     return Object.fromEntries(
-      Object.entries(given).map(([field, value]) => [field, shownPath(data[field]) ?? value]),
+      Object.entries(given).map(([field, value]) => [field, shownPath(data[field], value)]),
     );
   }
 
@@ -762,11 +762,13 @@ function besideOptions(read: Read, listed: string) {
   );
 }
 
-// A path field holds a file or a directory, a repeated one a list of them.
-function shownPath(value: unknown) {
-  if (Array.isArray(value) === false) return shownPathOf(value);
-  const paths = value.map(shownPathOf);
-  return paths.length > 0 && paths.every(path => path !== undefined) ? paths : undefined;
+// A path field holds a file or a directory, a repeated one a list of them; each entry adx shows
+// no path of, such as an address, stays as given.
+function shownPath(value: unknown, given: unknown) {
+  if (Array.isArray(value) && Array.isArray(given)) {
+    return value.map((entry, i) => shownPathOf(entry) ?? given[i]);
+  }
+  return shownPathOf(value) ?? given;
 }
 
 /** The send of a command no tool lists, which has no remote to send through. */

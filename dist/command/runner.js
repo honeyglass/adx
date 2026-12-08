@@ -189,7 +189,7 @@ export class Runner {
      */
     shown(given) {
         const { data } = knownOf(this.input, given);
-        return Object.fromEntries(Object.entries(given).map(([field, value]) => [field, shownPath(data[field]) ?? value]));
+        return Object.fromEntries(Object.entries(given).map(([field, value]) => [field, shownPath(data[field], value)]));
     }
     /**
      * @param tokens - the tokens of the call after the command words
@@ -607,12 +607,13 @@ const besideListed = (read) => read.listed === undefined ? [] : besideOptions(re
 function besideOptions(read, listed) {
     return RUN_OPTIONS.filter(name => name !== listed && Object.hasOwn(read.adx, name)).map(name => unknownOption.at(name, `--${name} is no option of a call that lists the values of --${listed}`));
 }
-// A path field holds a file or a directory, a repeated one a list of them.
-function shownPath(value) {
-    if (Array.isArray(value) === false)
-        return shownPathOf(value);
-    const paths = value.map(shownPathOf);
-    return paths.length > 0 && paths.every(path => path !== undefined) ? paths : undefined;
+// A path field holds a file or a directory, a repeated one a list of them; each entry adx shows
+// no path of, such as an address, stays as given.
+function shownPath(value, given) {
+    if (Array.isArray(value) && Array.isArray(given)) {
+        return value.map((entry, i) => shownPathOf(entry) ?? given[i]);
+    }
+    return shownPathOf(value) ?? given;
 }
 /** The send of a command no tool lists, which has no remote to send through. */
 const UNPLACED = {

@@ -60,24 +60,6 @@ export declare function tokenOf(server: Server, env: Env): string | undefined;
  */
 export declare function setupIssuesOf(remote: Remote, network: Network): Issue[];
 /**
- * The URL of one hop of a public remote, checked by its text: the address the host writes
- * cannot change, while a name is checked where the request connects.
- *
- * The URL a redirect led on to is the server's text, so its message names the first request
- * as its fixed part and quotes the URL after it.
- *
- * @param address - the whole URL a field of the call named, or one a redirect led to
- * @param network - the parser of the call, and its definition of a public address
- * @param place - the field that named the URL, where the refusal stands, and the first
- * request of a redirect, such as `GET https://jobs.example.com/1 of the web`
- * @returns the URL as the parser writes it, without its fragment, which is never sent
- * @throws a refusal URL_NOT_ALLOWED at the field for a URL a public remote does not read
- */
-export declare function publicAddressOf(address: string, network: Network, place: {
-    at: string;
-    from: string | undefined;
-}): string;
-/**
  * The check of a call before it writes a file, so a send that cannot leave refuses first.
  *
  * @throws as addressOf and tokenOf do for the URL and the token of the server

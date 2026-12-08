@@ -22,8 +22,8 @@
  */
 import { UNSAFE_RUN } from '@honeyglass/utils/ts';
 import { defer, of, timer } from 'rxjs';
-import { declaration, entered, KIT_TOKEN, kitOrigins, kitMark, MOCKS_ONLY, nameIssue, noMockLead, refusedWith, UNKNOWN_STATE, valueOf, } from "../core/index.js";
-import { addressOf, publicAddressOf, ready, serverOf, tokenOf } from "./address.js";
+import { declaration, entered, KIT_TOKEN, kitOrigins, kitMark, MOCKS_ONLY, nameIssue, noMockLead, publicAddressOf, refusedWith, UNKNOWN_STATE, valueOf, } from "../core/index.js";
+import { addressOf, ready, serverOf, tokenOf } from "./address.js";
 import { mockResponse } from "./mock.js";
 /** Each outcome with the words a state names it by, in the order the state lists them. */
 const OUTCOMES = [
@@ -99,7 +99,7 @@ export class Line {
     hop(remote, address, timeout, at, first) {
         const server = this.#formed(remote, true);
         const from = first === undefined ? undefined : `GET ${first} of ${server.label}`;
-        const url = publicAddressOf(address, this.#around.network, { at, from });
+        const url = publicAddressOf(address, this.#around.network, { at: [at], from });
         this.#kept(remote, server, url);
         const outgoing = {
             url,

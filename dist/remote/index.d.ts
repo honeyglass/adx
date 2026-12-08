@@ -6,6 +6,8 @@
  * Line: the remotes of one call, which the tool runs each call on.
  * nameOf, variablesOf, setupIssuesOf: the name and the variables of a remote, which `schema`
  * names, and what of it the start checks.
+ * serverOf: what a remote is, as adx reads it from what the tool gave, such as whether it is
+ * public.
  * mock, routed, reply, Json, Reply: a mock server of a test, the same for a remote of either
  * form, and a response with a status.
  * heard, mockResponse, urlVariableOf: a mock the test kit hears, what a mock responds, and the
@@ -16,7 +18,7 @@
  *
  * @example const api = remote('ship', { label: 'the ship', url: envUrl('SHIP_URL', fallback), auth });
  */
-export { bearer, envUrl, nameOf, setupIssuesOf, urlVariableOf, variablesOf } from './address.ts';
+export { bearer, envUrl, nameOf, serverOf, setupIssuesOf, urlVariableOf, variablesOf, } from './address.ts';
 export { act } from './exchange.ts';
 export { heard, mock, mockResponse, reply, routed } from './mock.ts';
 export type { Json, Reply } from './mock.ts';

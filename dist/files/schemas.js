@@ -1,10 +1,11 @@
 /**
  * The field schemas adx gives: paths inside a root, a safe name, and text with line breaks.
  *
- * dir, inFile, outFile: a path the caller writes, which a handler gets as a Dir or a File.
+ * dir, inFile, outFile: a path the caller writes, which a handler gets as a Dir or a File; an
+ * inFile with `remote` takes an address too, which a handler gets as a RemoteFile.
  * Roots: the root of a field, or its roots in their order.
- * isUnnamed, writtenRoot, rootsOf: a path field made without its label, the root of a file to
- * write, and the roots of any path field.
+ * isUnnamed, writtenRoot, rootsOf, remoteOf: a path field made without its label, the root of a
+ * file to write, the roots of any path field, and the remote of an inFile.
  * id: a name of letters, digits, `-` and `_`, safe in a path and in a URL.
  * multiline: a string that may hold line breaks and tabs, and no other control character.
  *
@@ -19,6 +20,7 @@ import { z } from 'zod';
 import { ID, MULTILINE, shownAs } from "../core/index.js";
 import { handle, tree } from "./handle.js";
 import { absoluteIn, rootIn } from "./paths.js";
+import { RemoteHandle } from "./remotefile.js";
 import { wordOf } from "./words.js";
 /**
  * The transform of each path schema made without its label, which the start checks refuse. A
@@ -27,10 +29,16 @@ import { wordOf } from "./words.js";
  */
 const unnamed = new WeakSet();
 /**
- * The transform of each path field, by its roots and whether it is a file to write, for the start
- * checks: an outFile of a root that only reads, and a root the tool does not list.
+ * The transform of each path field, by its roots, whether it is a file to write, and the remote
+ * of an inFile that takes an address, for the start checks: an outFile of a root that only reads,
+ * and a root or a remote the tool does not list.
  */
 const fields = new WeakMap();
+/**
+ * A scheme, by RFC 3986, section 3.1, with the `//` of an authority after its colon: a value of
+ * that form is an address, so a file whose name holds a colon, such as `a:b.txt`, stays a file.
+ */
+const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 /** A walked entry stands at the field of the directory, its message naming it by its path alone. */
 export function dir(roots, options) {
     const label = wordOf(options?.label);
@@ -42,8 +50,16 @@ export function dir(roots, options) {
 }
 export function inFile(roots, options) {
     const label = wordOf(options?.label);
+    const remote = options?.remote;
     const all = listOf(roots);
-    return path(label, rel => placed(all, rel, (root, given, named) => handle(root, given, 'in', { label, ...named })), { roots: all, writes: false });
+    const file = (rel) => placed(all, rel, (root, given, named) => handle(root, given, 'in', { label, ...named }));
+    if (remote === undefined)
+        return path(label, file, { roots: all, writes: false });
+    return path(label, rel => (SCHEME.test(rel) ? new RemoteHandle(remote, rel, label) : file(rel)), {
+        roots: all,
+        writes: false,
+        remote,
+    });
 }
 export function outFile(root, options) {
     const label = wordOf(options?.label);
@@ -84,6 +100,8 @@ export const writtenRoot = (schema) => {
 };
 /** @returns the roots of a path field, for the transform of one, else none */
 export const rootsOf = (schema) => fields.get(schema)?.roots ?? [];
+/** @returns the remote of an inFile that takes an address, for the transform of one, else undefined */
+export const remoteOf = (schema) => fields.get(schema)?.remote;
 function path(label, made, field) {
     const transform = z.transform(made);
     if (label === undefined)

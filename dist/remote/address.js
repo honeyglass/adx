@@ -4,8 +4,8 @@
  * envUrl, bearer: the URL from a variable with a fallback and the hosts it may name, and the
  * token from a variable.
  * Server, Given, made, serverOf: what a remote is, as adx reads it from what the tool gave.
- * addressOf, publicAddressOf, tokenOf, ready: the URL of one request to a server or to the
- * open web, the token of its server, and both checked before a call writes a file.
+ * addressOf, tokenOf, ready: the URL of one request to a server, the token of its server, and
+ * both checked before a call writes a file.
  * setupIssuesOf: what the tool declared of a remote that no call can fix, checked at every start.
  * variablesOf: the variables a remote reads, which `schema` names, never their values.
  * urlVariableOf: the variable that moves the URL of a remote, so the test kit points a
@@ -22,15 +22,14 @@
  * anyone on the way reads plain http. An agent can set a variable per call, and the token goes
  * with every request, so the URL from a variable names the host of the fallback or one the
  * tool lists, an allow-list by the host as the parser writes it, port and all. Under the test
- * kit, its own check stands in its place: a request reaches only a mock the kit started. A public
- * remote reads only https on port 443, with no user, at an address that is public: an address the
- * host writes is checked here, by its text, and a name where node/network.ts connects, so no
- * answer of a resolver gets past it. Each limit of a remote is a positive whole number up to
- * adx's own, which holds when it is left out.
+ * kit, its own check stands in its place: a request reaches only a mock the kit started. The URL
+ * of a public remote is checked in core/remote.ts, since a field of the call checks it before
+ * the handler too. Each limit of a remote is a positive whole number up to adx's own, which
+ * holds when it is left out.
  *
  * @example const { url, rel } = addressOf(server, env, network, ['tickets', id], {});
  */
-import { atField, declaration, envMissing, NOTHING_CHANGED, quoted, refusedWith, urlNotAllowed, } from "../core/index.js";
+import { declaration, envMissing, NOTHING_CHANGED, refusedWith, urlNotAllowed, } from "../core/index.js";
 import { REDIRECTS, RESPONSE_BYTES, TIMEOUT_MS } from "./limits.js";
 /** The schemes adx sends to: an allow-list, which only the person widens. */
 const SCHEMES = new Set(['http:', 'https:']);
@@ -211,43 +210,6 @@ const isLimit = (value, highest) => Number.isSafeInteger(value) && typeof value 
 // A limit the start refuses never reaches a call, so here it only stands in for adx's own.
 const limitOf = (value, highest) => (isLimit(value, highest) ? value : highest);
 const isAuth = (value) => typeof value === 'object' && value !== null;
-/**
- * The URL of one hop of a public remote, checked by its text: the address the host writes
- * cannot change, while a name is checked where the request connects.
- *
- * The URL a redirect led on to is the server's text, so its message names the first request
- * as its fixed part and quotes the URL after it.
- *
- * @param address - the whole URL a field of the call named, or one a redirect led to
- * @param network - the parser of the call, and its definition of a public address
- * @param place - the field that named the URL, where the refusal stands, and the first
- * request of a redirect, such as `GET https://jobs.example.com/1 of the web`
- * @returns the URL as the parser writes it, without its fragment, which is never sent
- * @throws a refusal URL_NOT_ALLOWED at the field for a URL a public remote does not read
- */
-export function publicAddressOf(address, network, place) {
-    const parsed = address.isWellFormed() ? network.parse(address) : undefined;
-    const url = parsed?.href.slice(0, parsed.href.length - parsed.hash.length);
-    const problem = parsed === undefined ? 'is no URL' : publicProblem(parsed, network);
-    if (problem === undefined && url !== undefined)
-        return url;
-    const message = place.from === undefined
-        ? `${url ?? JSON.stringify(address)} ${problem}`
-        : `${place.from}: the URL a redirect led on to ${problem}: ${quoted(url ?? address)}`;
-    throw refused(atField(urlNotAllowed.issue(message), [place.at]));
-}
-// An allow-list of one of each: https, its own port, no user, and a public address.
-function publicProblem(address, network) {
-    if (address.protocol !== 'https:')
-        return 'is no https URL';
-    if (address.host !== address.hostname)
-        return 'names a port other than 443';
-    if (address.username !== '' || address.password !== '')
-        return 'holds a user or a password';
-    if (network.isPublic(address.hostname) === false)
-        return 'is no public address';
-    return undefined;
-}
 /**
  * The check of a call before it writes a file, so a send that cannot leave refuses first.
  *

@@ -1,4 +1,4 @@
-import type { Disk, Issue, Root, Scope, Surroundings } from '../core/index.ts';
+import type { Disk, Issue, Network, Root, Scope, Surroundings } from '../core/index.ts';
 export type Moved = {
     option: string;
     directory: string;
@@ -26,6 +26,8 @@ export declare function located(): Located;
 export declare class Located {
     #private;
     readonly disk: Disk;
+    /** The parser of the call, which checks an address a field names as its requests would. */
+    readonly network: Network;
     readonly scope: Scope;
     /** The top fields of the command that runs, where a file may stand beside its own root. */
     readonly fields: readonly string[];

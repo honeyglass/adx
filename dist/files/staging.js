@@ -20,6 +20,7 @@ import { Handle, readBytes, textOf, Tree } from "./handle.js";
 import { CHANGES_BYTES, FILE_MODE, DIRECTORY_MODE } from "./limits.js";
 import { located } from "./located.js";
 import { checked, kindIssue, openedOrThrown, target } from "./paths.js";
+import { RemoteHandle } from "./remotefile.js";
 import { isReadOnly } from "./roots.js";
 /** @param call - what the command and the call say about replacing */
 export const staging = (call) => new Staging(call);
@@ -50,6 +51,12 @@ class Staging {
         const issues = [];
         for (const [value, path] of handlesIn(input, [])) {
             value.place(path);
+            if (value instanceof RemoteHandle) {
+                const refused = value.issue();
+                if (refused !== undefined)
+                    issues.push(refused);
+                continue;
+            }
             const kind = value instanceof Tree ? 'dir' : value.kind;
             // Only a field checks its path here; the author's file and a walked entry come at their use.
             if (kind === 'plain' || kind === 'walked')
@@ -236,7 +243,8 @@ function handleOf(file) {
 // Each handle the input holds, at any depth, with its place: the field first.
 function* handlesIn(value, path) {
     const [field, ...below] = path;
-    if ((value instanceof Handle || value instanceof Tree) && typeof field === 'string') {
+    const handled = value instanceof Handle || value instanceof Tree || value instanceof RemoteHandle;
+    if (handled && typeof field === 'string') {
         yield [value, [field, ...below]];
         return;
     }

@@ -9,7 +9,8 @@
  * isReadOnly, readOnlyIssue: a root that only reads, and a `readOnly` that is no boolean.
  * dir, inFile, outFile, id, multiline: the field schemas adx gives; isUnnamed, a path field
  * made without its label; writtenRoot, the root an outFile writes into; rootsOf, the roots of
- * any path field; Roots, the root or roots a field takes.
+ * any path field; remoteOf, the remote of an inFile that takes an address; Roots, the root or
+ * roots a field takes.
  * Located, Moved, within, seedDirectories: the roots of one call, the call a handler reads in, and
  * the directories the test kit seeds.
  * staging, Replace: the writes of one call, which the tool hands its command.
@@ -22,7 +23,7 @@ export { Located, seedDirectories, within } from './located.ts';
 export type { Moved } from './located.ts';
 export { cwd, descriptionOf, envDir, fixedIssue, followsCwd, isReadOnly, locationIssue, marker, markerIssue, readOnlyIssue, root, rootOptions, shownLocation, } from './roots.ts';
 export { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES } from './limits.ts';
-export { dir, id, inFile, isUnnamed, multiline, outFile, rootsOf, writtenRoot } from './schemas.ts';
+export { dir, id, inFile, isUnnamed, multiline, outFile, remoteOf, rootsOf, writtenRoot, } from './schemas.ts';
 export type { Roots } from './schemas.ts';
 export { staging } from './staging.ts';
 export type { Replace } from './staging.ts';

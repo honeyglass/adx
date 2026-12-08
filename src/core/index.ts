@@ -34,7 +34,8 @@
  * issueOf: the issue of an error nobody mapped, as the guide's table sorts it.
  * PathError, pathErrorOf: a system error on a path, and the first one along a chain.
  * Remote, Request, Auth, Act, Mock, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
- * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit.
+ * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit;
+ * publicAddressOf, the URL a public remote reads, checked by its text.
  * MOCKS_ONLY, MOCK_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
  * kit and a tool it runs as a program agree on.
  * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
@@ -46,8 +47,8 @@
  * listing, unlisted: the stored kinds of the call that runs, and the refusal of one it lacks.
  * urlNotAllowed, envMissing, serverRefused, networkFailed: the codes of remotes.
  * Token, Piped, Stdin, Disk, Entry, Surroundings, Around, Ran: what one call gets and leaves.
- * File, Dir, Root, RootSource, Stored, Changes, Written, FileWriter, Writer: roots and files, and
- * the writes of one call.
+ * File, RemoteFile, Dir, Root, RootSource, Stored, Changes, Written, FileWriter, Writer: roots and
+ * files, a file at a URL, and the writes of one call.
  * shownAs, shownPathOf: a file or directory adx made, and its path as adx shows it.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
  * pathOutside, fileNotFound, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound,
@@ -199,7 +200,7 @@ export type {
   Request,
   Unreached,
 } from './remote.ts';
-export { KIT_TOKEN, kitMark, noMockLead } from './remote.ts';
+export { KIT_TOKEN, kitMark, noMockLead, publicAddressOf } from './remote.ts';
 export {
   KIT_ORIGIN,
   kitOrigins,
@@ -256,6 +257,7 @@ export type {
   Dir,
   File,
   FileWriter,
+  RemoteFile,
   Root,
   RootOption,
   RootSource,

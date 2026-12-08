@@ -32,7 +32,7 @@ import {
   UNKNOWN_STATE,
   valueOf,
 } from '../core/index.ts';
-import type { Disk, Issue, PathError, Root, Scope, Surroundings } from '../core/index.ts';
+import type { Disk, Issue, Network, PathError, Root, Scope, Surroundings } from '../core/index.ts';
 import { followsCwd, placeOf, shippedIssue } from './roots.ts';
 import type { Place } from './roots.ts';
 
@@ -71,6 +71,8 @@ export function located(): Located {
 
 export class Located {
   readonly disk: Disk;
+  /** The parser of the call, which checks an address a field names as its requests would. */
+  readonly network: Network;
   readonly scope: Scope;
   /** The top fields of the command that runs, where a file may stand beside its own root. */
   readonly fields: readonly string[];
@@ -86,6 +88,7 @@ export class Located {
     fields: readonly string[],
   ) {
     this.disk = around.disk;
+    this.network = around.network;
     this.scope = around.scope;
     this.fields = fields;
     this.#tool = tool;

@@ -770,7 +770,7 @@ $ hello schema friends export | jq -c '.result.replace'
 
 ### Reading a file
 
-`home.file(...)` answers a `File`. It has `path`, `exists`, `text(limit)`, `bytes(limit)` and `json(limit, schema)`. Every read takes a limit and stops there, and `json` checks the content against the schema:
+`home.file(...)` answers a `File`. It has `path`, `typed`, `exists`, `text(limit)`, `bytes(limit)` and `json(limit, schema)`. `typed` is the path as the caller typed it for a path field, so an answer can name it that way; as your code wrote it for `home.file(...)`; and relative to the root, as `path`, for an entry a list or a walk found. adx expands no `~`: a shell does, so `--from ~/q3.md` arrives as an absolute path, and `--from '~/q3.md'` names a directory `~`. Every read takes a limit and stops there, and `json` checks the content against the schema:
 
 ```ts
 run: ({ name }) => friendFile(name).json(LIMIT, Friend),
@@ -1402,10 +1402,10 @@ const named = root('files', envDir('NOTES_FILES', '~'), {
 
 ```ts
 const take = effect({
-  description: 'stores a Markdown file the person names as a note',
+  description: 'stores a Markdown file or a page the person names as a note',
   input: z.object({
-    from: inFile([here, named], { label: 'file' }).describe(
-      'the file to take, such as ~/Downloads/q3.md',
+    from: inFile([here, named], { label: 'file', remote: web }).describe(
+      'the file to take, such as ~/Downloads/q3.md, or a page, such as https://jobs.example.com/1',
     ),
     file: outFile(home, { label: 'note' }).describe('where the note goes'),
   }),
@@ -1424,6 +1424,15 @@ $ notes take --from /etc/hosts --file ideas/hosts.md | jq -c '.issues[0] | {code
 ```
 
 adx stages no write into a root that only reads, by any way: a `files.write` or `files.update` of one of its files is a `DECLARATION` bug of the tool, and an `outFile` of it is a `DECLARATION` error at startup. A path the caller chose that the system refuses, for a missing right, a missing directory or a read-only place, is `PATH_REFUSED`, action `fix`: another path can help. Its message names the path relative to its root, such as "open of Downloads/q3.md failed with EACCES".
+
+**A file or an address.** `remote: web` lets `from` take a page too, through the public remote `web` of [Reading the open web](#wrapping-a-remote-api). A value that starts with a scheme and `//`, such as `https://`, is an address; any other value is a file under the roots, as without `remote`, a name with a colon such as `a:b.md` too. The handler gets a `File` or a `RemoteFile`, and reads both alike, with `text(limit)` and `bytes(limit)`. A `RemoteFile` has `url`, the URL as adx reads it, without its fragment, and `typed`, as the caller typed it, and no `path` or `exists`: whether anything stands at a URL takes a request. `'path' in from` tells a `File`.
+
+Before the handler runs, adx checks each address by its text, beside the paths of the files: a refused file and a refused address of one call stand in one answer, each at its place, such as `notes.1` for the second value of a list. A read sends through `web`, with its limits and redirects, every refusal at the same place, and each read sends again. A response past the limit of the read is `INPUT_TOO_LARGE`, as for a file; past the `bytes` of the remote, `SERVER_REFUSED`. Only a public remote compiles as `remote`, an object in a variable too; one that is not public, given where the types do not look, or one the tool does not list, is a `DECLARATION` error at startup. A step names an address as the caller typed it. Only the input of the call places a remote file at its field: one your handler parses itself is not read, a `DECLARATION` error. No message repeats a user or a password of a URL.
+
+```console
+$ notes take --from http://jobs.example.com/1 --file jobs/1.md | jq -c '.issues[0] | {code, path}'
+{"code":"URL_NOT_ALLOWED","path":"from"}
+```
 
 **A directory the tool ships.** A root can lie at a fixed absolute path, such as the templates a package ships beside its code:
 

@@ -37,6 +37,8 @@ export function located() {
 }
 export class Located {
     disk;
+    /** The parser of the call, which checks an address a field names as its requests would. */
+    network;
     scope;
     /** The top fields of the command that runs, where a file may stand beside its own root. */
     fields;
@@ -46,6 +48,7 @@ export class Located {
     #given;
     constructor(tool, around, given, fields) {
         this.disk = around.disk;
+        this.network = around.network;
         this.scope = around.scope;
         this.fields = fields;
         this.#tool = tool;

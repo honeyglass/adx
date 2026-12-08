@@ -34,7 +34,8 @@
  * issueOf: the issue of an error nobody mapped, as the guide's table sorts it.
  * PathError, pathErrorOf: a system error on a path, and the first one along a chain.
  * Remote, Request, Auth, Act, Mock, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
- * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit.
+ * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit;
+ * publicAddressOf, the URL a public remote reads, checked by its text.
  * MOCKS_ONLY, MOCK_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
  * kit and a tool it runs as a program agree on.
  * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
@@ -46,8 +47,8 @@
  * listing, unlisted: the stored kinds of the call that runs, and the refusal of one it lacks.
  * urlNotAllowed, envMissing, serverRefused, networkFailed: the codes of remotes.
  * Token, Piped, Stdin, Disk, Entry, Surroundings, Around, Ran: what one call gets and leaves.
- * File, Dir, Root, RootSource, Stored, Changes, Written, FileWriter, Writer: roots and files, and
- * the writes of one call.
+ * File, RemoteFile, Dir, Root, RootSource, Stored, Changes, Written, FileWriter, Writer: roots and
+ * files, a file at a URL, and the writes of one call.
  * shownAs, shownPathOf: a file or directory adx made, and its path as adx shows it.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
  * pathOutside, fileNotFound, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound,
@@ -93,7 +94,7 @@ export type { AnyList, Command, Empty, Given, In, InvokeOptions, ListCommand, Ob
 export type { Declared, Existing, Known, Listed, ListRef, PossibleValue, Requirement, Source, Sourced, Sources, } from './source.ts';
 export { existingBrand, refBrand, requirementBrand } from './source.ts';
 export type { Act, Address, Auth, Incoming, Mock, Network, NotPublic, Outgoing, ProgramMock, Remote, RemoteMock, Request, Unreached, } from './remote.ts';
-export { KIT_TOKEN, kitMark, noMockLead } from './remote.ts';
+export { KIT_TOKEN, kitMark, noMockLead, publicAddressOf } from './remote.ts';
 export { KIT_ORIGIN, kitOrigins, MOCK_ORIGINS, MOCKS_ONLY, noProgramLead, PROGRAM_ROUTE, } from './kit.ts';
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from './program.ts';
 export type { Arg, Beside, Inside, InsideKeys, Laid, Link, LinkedDir, Play, Program, Programs, RunDir, RunBroken, RunCall, RunEnded, RunPart, RunResult, } from './program.ts';
@@ -103,5 +104,5 @@ export type { PathError } from './unmapped.ts';
 export type { CommandStep, OptionType, Step, StepOption, StepParts, Target, TargetField, } from './step.ts';
 export { commandStep, partsOfStep } from './step.ts';
 export type { Around, Disk, Entry, Piped, Ran, Scope, Stdin, Surroundings, Token, } from './types.ts';
-export type { Changes, Dir, File, FileWriter, Root, RootOption, RootSource, Stored, Writer, Written, } from './files.ts';
+export type { Changes, Dir, File, FileWriter, RemoteFile, Root, RootOption, RootSource, Stored, Writer, Written, } from './files.ts';
 export { movable, shownAs, shownPathOf } from './files.ts';

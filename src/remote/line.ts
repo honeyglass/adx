@@ -32,6 +32,7 @@ import {
   MOCKS_ONLY,
   nameIssue,
   noMockLead,
+  publicAddressOf,
   refusedWith,
   UNKNOWN_STATE,
   valueOf,
@@ -45,7 +46,7 @@ import type {
   Surroundings,
   Unreached,
 } from '../core/index.ts';
-import { addressOf, publicAddressOf, ready, serverOf, tokenOf } from './address.ts';
+import { addressOf, ready, serverOf, tokenOf } from './address.ts';
 import type { Server } from './address.ts';
 import { mockResponse } from './mock.ts';
 
@@ -159,7 +160,7 @@ export class Line {
   ): Target {
     const server = this.#formed(remote, true);
     const from = first === undefined ? undefined : `GET ${first} of ${server.label}`;
-    const url = publicAddressOf(address, this.#around.network, { at, from });
+    const url = publicAddressOf(address, this.#around.network, { at: [at], from });
     this.#kept(remote, server, url);
     const outgoing = {
       url,
