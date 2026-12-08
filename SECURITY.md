@@ -36,11 +36,23 @@ check below from them.
 - **`actions/checkout` runs with `persist-credentials: false`.** Otherwise the job's
   token stays in `.git/config`, and every later step, including anything a dependency
   runs, can read it and use it.
-- **No secrets.** No job gets a secret; the exceptions stand in this repository's README.
+- **No secrets.** No job gets a secret but the merge app's key below; any other exception stands
+  in this repository's README.
   CI needs no Claude token, since it makes no model call: `CLAUDE_CODE_OAUTH_TOKEN` and
   `ANTHROPIC_API_KEY` stay out of GitHub, as each is valid for a year or more.
 - **Dependabot moves the pins forward weekly.** A pin nobody updates rots, and a rotten
   pin is an action that no longer gets its fixes.
+- **Dependabot's minor and patch updates merge without the person, and nothing else does.**
+  The job in `dependabot-auto-merge.yml` is the one that gets a secret: the key of the GitHub
+  App honeyglass-dependabot-auto-merge, a Dependabot secret that only a workflow Dependabot
+  starts can read. It merges a pull request only when Dependabot wrote its one verified commit,
+  every update moves a minor or patch version, and every check the default branch requires
+  passed, the supply check among them. The ruleset `main: only the person` lets the app change
+  the default branch through a pull request only; a major version waits for the person.
+  The key stays safe this way: the job checks out nothing and runs no code of the pull request,
+  it reads with its own read-only token, and the app's token it makes last can write only this
+  repository's contents and pull requests, after the checks passed, and is revoked when the job
+  ends.
 - **The package manager is pinned by hash.** `packageManager` in `package.json` names
   pnpm with the sha512 of its tarball, and Corepack, which ships with Node, refuses a
   download whose hash differs. No action installs pnpm: the one that would reads the
