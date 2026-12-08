@@ -3,10 +3,11 @@ name: dependabot-auto-merge
 on:
   pull_request:
 
-# Read only: the check reads the pull request; the merge app's token does the merge.
+# Read only: the check reads the pull request and its check runs; the merge app's token merges.
 permissions:
   contents: read
   pull-requests: read
+  checks: read
 
 jobs:
   merge:
@@ -15,7 +16,7 @@ jobs:
     steps:
       # Pinned to a pushed commit of honeyglass/actions whose CI was green, as ci.yml pins the
       # supply check. The action allows only minor and patch updates; see its README.
-      - uses: honeyglass/actions/dependabot-auto-merge@fcc908e44432854a3e9705d9423f1057aafba2b6
+      - uses: honeyglass/actions/dependabot-auto-merge@0295e8a8bc84982709405660855b3c3905cd1275
         with:
           client-id: ${{ secrets.DEPENDABOT_AUTO_MERGE_CLIENT_ID }}
           private-key: ${{ secrets.DEPENDABOT_AUTO_MERGE_PRIVATE_KEY }}
