@@ -7,13 +7,14 @@
  * noisy, unlisted, unbounded, unwritten, broken, leaky, sending, loose, listless, commandless,
  * templated, unstarted, unprintable, unexampled, misgiven, unquoted: a tool that breaks one rule
  * each.
+ * polling: a tool whose dry run changes the time of `.git`, which keeps the rules.
  * fixed: a remote with a fixed URL, whose mock no program can reach.
  * skilled: a tool that names its skill, which keeps the rules when its test names a skill file.
  * taking: a tool whose field takes a path from the working directory and one under the home
  * directory, which keeps the rules with a seed of its working directory.
  * shipped: a tool with a root at a fixed path, which keeps the rules.
  */
-import { writeFileSync } from 'node:fs';
+import { statSync, utimesSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { RefusalError } from '@honeyglass/utils/ts';
 import { z } from 'zod';
@@ -155,6 +156,26 @@ export const leaky = tool({
       replace: false,
       plan: () => {
         writeFileSync('leak.txt', 'x');
+        return { saved: true };
+      },
+    }),
+  },
+});
+
+// A plan that moves the time of `.git` in the working directory a second on, as an editor's git
+// status does while a test runs: the kit leaves `.git` out, so the dry run changes nothing.
+export const polling = tool({
+  name: 'hello',
+  version: '0.1.0',
+  description: 'x',
+  commands: {
+    save: effect({
+      description: 'saves a note',
+      example: {},
+      replace: false,
+      plan: () => {
+        const at = statSync('.git').mtimeMs / 1000 + 1;
+        utimesSync('.git', at, at);
         return { saved: true };
       },
     }),

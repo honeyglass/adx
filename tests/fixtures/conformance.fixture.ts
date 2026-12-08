@@ -25,6 +25,12 @@ test('broken', t => conformance(t, tools.broken));
 test('leaky', t => conformance(t, tools.leaky));
 test('leaky as a program', t => conformance(t, program('leaky')));
 test('sending as a program', t => conformance(t, program('sending'), mocks));
+// a `.git` at the top of the working directory, whose time a git status changes
+test('polling', t => {
+  mkdirSync('.git');
+  t.after(() => rmSync('.git', { recursive: true }));
+  return conformance(t, tools.polling);
+});
 test('loose', t => conformance(t, tools.loose));
 test('listless', t => conformance(t, tools.listless));
 test('commandless', t => conformance(t, tools.commandless));

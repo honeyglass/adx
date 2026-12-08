@@ -35,7 +35,7 @@ const REFUSING = {};
  */
 export const refusing = (work) => calls === undefined ? work() : calls.run(REFUSING, true, work);
 export const isRefusing = () => valueOf(REFUSING) === true;
-/** A request that the block held back; the source that asked for it cannot tell its answer. */
+/** A request that the block held back; the source that asked for it cannot tell its response. */
 export class Held extends RefusalError {
     constructor() {
         super({

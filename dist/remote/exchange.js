@@ -8,7 +8,7 @@
  * named, after its redirects, tried again as a read is, with every refusal at that field.
  *
  * While adx answers a refusal no request goes out: a read or a send then throws Held, and the
- * source that asked for it cannot tell its answer. A request that got no whole response is
+ * source that asked for it cannot tell its response. A request that got no whole response is
  * NETWORK_FAILED, whatever the network raised, with that error whole as its cause. A status
  * outside 2xx keeps the response of the server as its cause, so status() reads it, and the guide's
  * table of unmapped errors, in unmapped.ts, picks the code; a response of 2xx that adx cannot read
@@ -44,12 +44,12 @@ export function request(method, parts) {
 /**
  * @param remote - the remote that reads
  * @param path - the parts of the path
- * @param response - the schema of the response
+ * @param schema - the schema of the response
  * @param options - the query, and a value for each status that is no failure here
  * @returns the checked response, or the value of a status `on` names
  * @throws a refusal of the request, action by the guide's table, after the last try
  */
-export async function read(remote, path, response, options) {
+export async function read(remote, path, schema, options) {
     const line = lineReady();
     const target = line.target(remote, 'GET', path, { query: options.query });
     const { on } = options;
@@ -62,7 +62,7 @@ export async function read(remote, path, response, options) {
     if (on !== undefined && isKey(on, status))
         return valueAt(on, status);
     if (isOk(incoming.status))
-        return checked(line, incoming, response, target, ms);
+        return checked(line, incoming, schema, target, ms);
     throw refused(statusIssue(line, incoming, target, ms), incoming);
 }
 /**
@@ -99,11 +99,11 @@ export const act = { send };
  *
  * @param label - how the state of a refusal names the request
  * @param made - the request, from post, put, patch or delete
- * @param response - the schema of the response
+ * @param schema - the schema of the response
  * @returns the checked response
  * @throws a refusal of the request, action by the guide's table
  */
-async function send(label, made, response) {
+async function send(label, made, schema) {
     const line = lineReady();
     const parts = requests.get(made);
     if (parts === undefined) {
@@ -123,18 +123,18 @@ async function send(label, made, response) {
         throw refused(statusIssue(line, incoming, target, ms), incoming);
     }
     sent.outcome = 'responded';
-    return checked(line, incoming, response, target, ms);
+    return checked(line, incoming, schema, target, ms);
 }
 /**
  * @param remote - the public remote that reads
  * @param url - the whole URL a field of the call named
- * @param response - whether the call reads the bytes, or the text, which must be UTF-8
+ * @param responseType - whether the call reads the bytes, or the text, which must be UTF-8
  * @param at - that field, where every refusal of the read stands
  * @returns the bytes or the text of the last response, after its redirects
  * @throws a refusal of the read at the field, action by the guide's table, after the last try
  */
-export async function fetched(remote, url, response, options) {
-    const asked = askedOf(url, response, options);
+export async function fetched(remote, url, responseType, options) {
+    const asked = askedOf(url, responseType, options);
     const line = lineReady();
     const { at } = asked;
     line.standsAt(at);
@@ -158,7 +158,7 @@ export async function fetched(remote, url, response, options) {
     }
     if ('encoding' in body)
         throw refused(place(encodingIssue(target.what, after, body.encoding)));
-    if (asked.response === 'bytes')
+    if (asked.responseType === 'bytes')
         return line.bytes(body);
     const text = line.text(body);
     if (text === undefined) {
@@ -192,19 +192,19 @@ function hopsFrom(reading, address, started, first) {
     }));
 }
 /** The two forms a public read answers in: an allow-list, which only the person widens. */
-const RESPONSES = new Set(['bytes', 'text']);
+const RESPONSE_TYPES = new Set(['bytes', 'text']);
 // A tool without types can give anything; what no call can fix is the tool's bug. `at` counts
 // only as the options' own key, not one a prototype lends them.
-function askedOf(url, response, options) {
+function askedOf(url, responseType, options) {
     const own = typeof options === 'object' && options !== null && Object.hasOwn(options, 'at');
     const at = own ? Reflect.get(options, 'at') : '';
-    const read = { url, response, at };
+    const read = { url, responseType, at };
     if (isAsked(read))
         return read;
-    const message = `a get of a public remote takes a URL, 'bytes' or 'text', and { at } with a field, and got ${kindOf(url)}, ${shown(response)} and ${shown(at)}`;
+    const message = `a get of a public remote takes a URL, 'bytes' or 'text', and { at } with a field, and got ${kindOf(url)}, ${shown(responseType)} and ${shown(at)}`;
     throw refused(declaration.issue(message));
 }
-// The URL is the caller's, so only its kind shows; the response and the field are the tool's.
+// The URL is the caller's, so only its kind shows; the response type and the field are the tool's.
 const shown = (value) => typeof value === 'string' ? JSON.stringify(value) : kindOf(value);
 // The kind of a value as a sentence names it: typeof calls null and an array an object.
 const kindOf = (value) => {
@@ -215,8 +215,8 @@ const kindOf = (value) => {
     return typeof value === 'object' ? 'an object' : `a ${typeof value}`;
 };
 const isAsked = (read) => typeof read.url === 'string' &&
-    typeof read.response === 'string' &&
-    RESPONSES.has(read.response) &&
+    typeof read.responseType === 'string' &&
+    RESPONSE_TYPES.has(read.responseType) &&
     typeof read.at === 'string' &&
     read.at !== '';
 // The URL a redirect leads to, against the one it came from; a location that is no URL
@@ -237,7 +237,7 @@ function lineReady() {
 // A 2xx adx cannot read is a failed request too: its message ends as that of a refused status.
 // A problem of the schema names keys of the server, so each stands quoted whole, after the
 // seconds: nothing of the server stands outside quotes, where it could pass for a fixed part.
-function checked(line, { body }, response, target, ms) {
+function checked(line, { body }, schema, target, ms) {
     const { what } = target;
     const after = secondsPart(ms);
     if ('tooLarge' in body)
@@ -253,7 +253,7 @@ function checked(line, { body }, response, target, ms) {
     if (json.error !== null) {
         throw refused(serverRefused.issue(`${what} responded with no JSON${after}${said}`), json.error);
     }
-    const parsed = response.safeParse(json.data);
+    const parsed = schema.safeParse(json.data);
     if (parsed.success)
         return parsed.data;
     const problems = parsed.error.issues

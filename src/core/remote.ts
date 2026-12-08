@@ -5,15 +5,15 @@
  * something, its token.
  * Act, Mock, RemoteMock, ProgramMock: the send of `apply`, a mock of a test, and its two forms.
  * Network, Address, Outgoing, Incoming, Unreached, NotPublic: the port a remote reaches a server
- * through, a URL as it reads one, a request as it leaves the program, the answer of the
- * server, a request that got no whole answer, and one to a name with no public address.
+ * through, a URL as it reads one, a request as it leaves the program, the response of the
+ * server, a request that got no whole response, and one to a name with no public address.
  * noMockLead, kitMark: how the refusal of a request the test kit's closed network stops begins,
  * and how it ends, with the kit's token, so the kit tells it from a refusal a program prints.
  * KIT_TOKEN: the token a request carries under the kit, whatever the variable holds.
  *
  * The types stand in core/, since command/ types `apply` with Act and invoke with Mock, and
  * remote/ makes the values. An Incoming has a status and headers, so status() and the guide's
- * table of unmapped errors read it as an HTTP answer when a refusal keeps it as its cause.
+ * table of unmapped errors read it as an HTTP response when a refusal keeps it as its cause.
  *
  * @example const ticket = await act.send('the new ticket', api.post(path, data), Ticket);
  */
@@ -32,13 +32,13 @@ export interface Request {
 
 type PathGet = <S extends z.ZodType, const O extends On = {}>(
   path: Path,
-  response: S,
+  schema: S,
   options?: { query?: Query; on?: O },
 ) => Promise<z.output<S> | O[keyof O]>;
 
 interface UrlGet {
-  (url: string, response: 'bytes', options: { at: string }): Promise<Uint8Array>;
-  (url: string, response: 'text', options: { at: string }): Promise<string>;
+  (url: string, responseType: 'bytes', options: { at: string }): Promise<Uint8Array>;
+  (url: string, responseType: 'text', options: { at: string }): Promise<string>;
 }
 
 /**
@@ -65,7 +65,7 @@ export interface Remote<out Public extends boolean = boolean> {
 export interface Auth {}
 
 export interface Act {
-  send<S extends z.ZodType>(label: string, request: Request, response: S): Promise<z.output<S>>;
+  send<S extends z.ZodType>(label: string, request: Request, schema: S): Promise<z.output<S>>;
 }
 
 export type RemoteMock = { readonly remote: Remote };
@@ -91,7 +91,7 @@ export type Address = {
 };
 
 /**
- * `limit` is the most bytes of answer the request reads; `timeout` is in milliseconds. A request
+ * `limit` is the most bytes of response the request reads; `timeout` is in milliseconds. A request
  * that is `public` connects only to a public address: its host, or one its name resolves to.
  */
 export type Outgoing = {
@@ -115,7 +115,7 @@ export type Incoming = {
     { bytes: Uint8Array } | { text: string } | { tooLarge: true } | { encoding: string };
 };
 
-/** Any error the network raised before a whole answer came, kept whole as it was raised. */
+/** Any error the network raised before a whole response came, kept whole as it was raised. */
 export type Unreached = { readonly unreached: unknown };
 
 /** A public request to a host none of whose addresses is public: nothing was sent. */
@@ -131,7 +131,9 @@ export interface Network {
   decode(bytes: Uint8Array): string | undefined;
   /** The UTF-8 bytes of a text. */
   encode(text: string): Uint8Array;
-  /** Cold: each subscription sends once, and an unsubscribe before the answer aborts the request. */
+  /**
+   * Cold: each subscription sends once, and an unsubscribe before the response aborts the request.
+   */
   send(request: Outgoing): Observable<Incoming | Unreached | NotPublic>;
 }
 

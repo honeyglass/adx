@@ -10,8 +10,8 @@
  * TestContext: the test of node:test that conformance takes.
  * network: the port a remote reaches its server through.
  * scratch, seeded: the scratch directories of a call of the test kit, and its seed copied in.
- * snapshot, testDirectory: what a directory holds, and the top of the test's working directory, so
- * the test kit sees what a call changed.
+ * snapshot, testDirectory: what a directory holds, and the top of the test's working directory
+ * but `.git`, so the test kit sees what a call changed.
  * programs: the port a declared program is found and run through.
  * program, serve: a tool run as a program, and a server that answers for a mock of its remote.
  * byteLength: the size of a text in bytes, as stdout carries it.

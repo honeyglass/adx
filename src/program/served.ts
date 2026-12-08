@@ -8,7 +8,7 @@
  * which it names first in ADX_MOCK_ORIGINS and which answers nothing else, so the route never
  * meets a route of a remote's mock. The tool asks the first origin of ADX_MOCK_ORIGINS that has
  * the kit's form, KIT_ORIGIN, the allow-list every request under the kit passes. The tool posts
- * the arguments of the run, which is how the kit hears each run. The answer is one line of JSON,
+ * the arguments of the run, which is how the kit hears each run. The response is one line of JSON,
  * the head, then the bytes of each file the mock leaves, in the order and of the lengths the
  * head names; the head is text from outside the process, so it is read by a schema. A name
  * without a mock answers 404.
@@ -25,7 +25,7 @@ import { playOf } from './mock.ts';
 import { lineOf } from './line.ts';
 import { EXIT_MAX, MOCK_BYTES, MOCK_MS } from './limits.ts';
 
-/** The head of an answer: what the mock plays, the files by their place and their length. */
+/** The head of a response: what the mock plays, the files by their place and their length. */
 const Head = z.union([
   z.strictObject({ leaves: z.array(z.tuple([z.string(), z.number().int().nonnegative()])) }),
   z.strictObject({ exit: z.number().int().min(0).max(EXIT_MAX), said: z.string() }),
@@ -104,7 +104,7 @@ function headOf(play: Play | 'missing'): Head {
  * @param name - the name of the program
  * @param args - the arguments of the run, each place by its name, which the kit records
  * @returns what the mock plays; `missing`; `none` when the kit serves no origin or has no mock
- * of that name; or a text that says why the answer of the kit could not be read
+ * of that name; or a text that says why the response of the kit could not be read
  */
 export async function servedPlay(
   around: Surroundings,
@@ -132,7 +132,7 @@ export async function servedPlay(
   return readPlay(answer.body.bytes, around) ?? { unread: 'the test kit answered no mock' };
 }
 
-// The head up to the first line feed, then each file in the length the head names; an answer
+// The head up to the first line feed, then each file in the length the head names; a response
 // whose bytes do not add up is none.
 function readPlay(bytes: Uint8Array, around: Surroundings): Play | 'missing' | undefined {
   const end = bytes.indexOf(LINE_END);

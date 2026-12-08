@@ -875,7 +875,7 @@ export const Ticket = z.object({
 });
 ```
 
-**The list**, in `tickets/list.ts`. The server pages, and the handler passes its cursor through. `project` stands in the input beside the command's own fields. Only this command reads the schema of a listing, so it stands in this file:
+**The list**, in `tickets/list.ts`. The server pages, and the handler passes its cursor through. `project` stands in the input beside the command's own fields. Only this command reads the schema of a page, so it stands in this file:
 
 ```ts
 const TicketListing = z.object({

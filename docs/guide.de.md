@@ -875,7 +875,7 @@ export const Ticket = z.object({
 });
 ```
 
-**Die Liste**, in `tickets/list.ts`. Der Server blättert, und der Handler reicht dessen Cursor durch. `project` steht in der Eingabe neben den eigenen Feldern des Befehls. Das Schema eines Listings liest nur dieser Befehl, darum steht es in dieser Datei:
+**Die Liste**, in `tickets/list.ts`. Der Server blättert, und der Handler reicht dessen Cursor durch. `project` steht in der Eingabe neben den eigenen Feldern des Befehls. Das Schema einer Seite liest nur dieser Befehl, darum steht es in dieser Datei:
 
 ```ts
 const TicketListing = z.object({

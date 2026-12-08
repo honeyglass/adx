@@ -2,16 +2,16 @@
  * The errors of a cause chain, read by property, so any library's error is read the same way.
  *
  * firstIn: the first answer a function gives for an error of the chain.
- * HttpAnswer, isHttpAnswer: the answer of a server, such as a fetch Response, kept as a cause.
+ * HttpResponse, isHttpResponse: a server's response, such as a fetch Response, kept as a cause.
  *
- * An HTTP answer has a status and headers. The headers tell it from an error of a child process,
+ * An HTTP response has a status and headers. The headers tell it from an error of a child process,
  * whose `status` is an exit code.
  *
- * @example const code = firstIn(error, link => (isHttpAnswer(link) ? link.status : undefined));
+ * @example const code = firstIn(error, link => (isHttpResponse(link) ? link.status : undefined));
  */
 import { CHAIN_LIMIT } from './limits.ts';
 
-export type HttpAnswer = { status: number; headers: object };
+export type HttpResponse = { status: number; headers: object };
 
 /**
  * @param error - any thrown value
@@ -30,7 +30,7 @@ function pickIn<T>(link: unknown, pick: (link: object) => T | undefined, depth: 
   return pickIn('cause' in link ? link.cause : undefined, pick, depth + 1);
 }
 
-export const isHttpAnswer = (link: object): link is HttpAnswer =>
+export const isHttpResponse = (link: object): link is HttpResponse =>
   'status' in link && isStatus(link.status) && 'headers' in link && isObject(link.headers);
 
 const isStatus = (value: unknown) =>

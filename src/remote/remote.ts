@@ -44,10 +44,10 @@ export function remote(name: string, spec: AtServer | Open): Remote<false> | Rem
 class Server implements Remote<false> {
   get<S extends z.ZodType, const O extends On = {}>(
     path: Path,
-    response: S,
+    schema: S,
     options: { query?: Query; on?: O } = {},
   ): Promise<z.output<S> | O[keyof O]> {
-    return read(this, path, response, options);
+    return read(this, path, schema, options);
   }
 
   post(path: Path, body: unknown): Request {
@@ -74,9 +74,9 @@ class Web implements Remote<true> {
   declare readonly patch: unknown;
   declare readonly delete: unknown;
 
-  get(url: string, response: 'bytes', options: { at: string }): Promise<Uint8Array>;
-  get(url: string, response: 'text', options: { at: string }): Promise<string>;
-  get(url: string, response: 'bytes' | 'text', options: { at: string }) {
-    return fetched(this, url, response, options);
+  get(url: string, responseType: 'bytes', options: { at: string }): Promise<Uint8Array>;
+  get(url: string, responseType: 'text', options: { at: string }): Promise<string>;
+  get(url: string, responseType: 'bytes' | 'text', options: { at: string }) {
+    return fetched(this, url, responseType, options);
   }
 }

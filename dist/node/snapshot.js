@@ -2,8 +2,8 @@
  * What a directory holds, so the test kit sees whether a call changed anything in its scratch directory.
  *
  * snapshot: every entry below a directory, by its path, with what tells it apart from another.
- * testDirectory: the entries at the top of the working directory of the test's process, each by
- * its kind, size and time of change, which costs one read of the directory.
+ * testDirectory: the entries at the top of the working directory of the test's process but `.git`,
+ * each by its kind, size and time of change, which costs one read of the directory.
  *
  * A file stands as its mode and the digest of its bytes, a link as its target, and a directory as
  * its mode, so a write, a new mode, a new link and a new directory all show. A link is never followed.
@@ -28,10 +28,15 @@ function entryOf(path) {
         return `directory ${mode}`;
     return `file ${mode} ${createHash('sha256').update(readFileSync(path)).digest('hex')}`;
 }
-/** @returns each entry at the top of the working directory of the process */
+/** @returns each entry at the top of the working directory of the process, but `.git` */
 export function testDirectory() {
     const directory = process.cwd();
-    const names = readdirSync(directory).sort();
+    const names = readdirSync(directory)
+        // A definition, from git's gitrepository-layout(5): `.git` at the top of a working tree is
+        // git's own directory, or the file that points at it. A `git status`, such as an editor runs
+        // while a test runs, can rewrite the index and so changes the time of `.git`.
+        .filter(name => name !== '.git')
+        .sort();
     return new Map(names.map(name => {
         const stats = lstatSync(join(directory, name));
         return [name, `${stats.isDirectory() ? 'directory' : 'file'} ${stats.size} ${stats.mtimeMs}`];

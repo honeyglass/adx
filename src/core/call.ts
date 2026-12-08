@@ -44,7 +44,7 @@ export const refusing = <T>(work: () => Promise<T>) =>
 
 export const isRefusing = () => valueOf(REFUSING) === true;
 
-/** A request that the block held back; the source that asked for it cannot tell its answer. */
+/** A request that the block held back; the source that asked for it cannot tell its response. */
 export class Held extends RefusalError {
   constructor() {
     super({

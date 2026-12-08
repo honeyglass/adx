@@ -14,8 +14,8 @@
  * Each session is a fresh scratch directory with the seed copied in, and each call in it goes
  * through the same call as main(), so what a probe sees is what the program answers. A session
  * notes what each call changed in its scratch directory and at the top of the test's working
- * directory, where a handler that writes around adx lands, which requests reached the mocks of
- * remotes, and which runs the mocks of programs answered.
+ * directory but `.git`, where a handler that writes around adx lands, which requests reached the
+ * mocks of remotes, and which runs the mocks of programs answered.
  * What a handler writes with console stands before the answer, as in the program.
  *
  * @example const caller = toolCaller(tracker, samples);
@@ -52,7 +52,7 @@ export function toolCaller(tool, samples) {
         mockedPrograms: mockedPrograms(samples),
         closedBy,
         session: work => inScratch(shell, scene, around => work(sessionIn(shell, around, heardOf))),
-        watched: 'in the process the kit watches the scratch directory and the top of the working directory of the test, not the temp directory; conformance with the command line watches every directory the program gets',
+        watched: 'in the process the kit watches the scratch directory and the top of the working directory of the test but .git, not the temp directory; conformance with the command line watches every directory the program gets',
     };
 }
 // The requests and the runs of one call are those the mocks heard while it ran: calls of a

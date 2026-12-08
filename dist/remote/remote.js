@@ -7,8 +7,8 @@ export function remote(name, spec) {
     return server;
 }
 class Server {
-    get(path, response, options = {}) {
-        return read(this, path, response, options);
+    get(path, schema, options = {}) {
+        return read(this, path, schema, options);
     }
     post(path, body) {
         return request('POST', { remote: this, path, body });
@@ -25,7 +25,7 @@ class Server {
 }
 // The four sends are `unknown` on its type, so no call of one compiles, and none exists to run.
 class Web {
-    get(url, response, options) {
-        return fetched(this, url, response, options);
+    get(url, responseType, options) {
+        return fetched(this, url, responseType, options);
     }
 }

@@ -2,12 +2,12 @@
  * The errors of a cause chain, read by property, so any library's error is read the same way.
  *
  * firstIn: the first answer a function gives for an error of the chain.
- * HttpAnswer, isHttpAnswer: the answer of a server, such as a fetch Response, kept as a cause.
+ * HttpResponse, isHttpResponse: a server's response, such as a fetch Response, kept as a cause.
  *
- * An HTTP answer has a status and headers. The headers tell it from an error of a child process,
+ * An HTTP response has a status and headers. The headers tell it from an error of a child process,
  * whose `status` is an exit code.
  *
- * @example const code = firstIn(error, link => (isHttpAnswer(link) ? link.status : undefined));
+ * @example const code = firstIn(error, link => (isHttpResponse(link) ? link.status : undefined));
  */
 import { CHAIN_LIMIT } from "./limits.js";
 /**
@@ -28,6 +28,6 @@ function pickIn(link, pick, depth) {
         return picked;
     return pickIn('cause' in link ? link.cause : undefined, pick, depth + 1);
 }
-export const isHttpAnswer = (link) => 'status' in link && isStatus(link.status) && 'headers' in link && isObject(link.headers);
+export const isHttpResponse = (link) => 'status' in link && isStatus(link.status) && 'headers' in link && isObject(link.headers);
 const isStatus = (value) => typeof value === 'number' && Number.isInteger(value) && value >= 100 && value <= 599;
 const isObject = (value) => typeof value === 'object' && value !== null;

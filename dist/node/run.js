@@ -123,7 +123,7 @@ async function ranIn(directory, call) {
     // Before anything is written or started: every place of the call is one inside the directory,
     // and no place of `inputs` lies below another, whatever the order they come in.
     const places = call.inputs.map(entry => entry.path);
-    const outside = [call.output, ...places].find(rel => placeIn(directory, rel, false) === undefined);
+    const outside = [call.output, ...places].find(path => placeIn(directory, path, false) === undefined);
     if (outside !== undefined)
         return { outside };
     const shared = nested(places);
@@ -172,13 +172,13 @@ async function playedIn(directory, given, call) {
         // `inputs` anew, as a program does, and nothing below one, nor at or below a directory of
         // `inputs`.
         const left = play.leaves.map(entry => entry.path);
-        const outside = left.find(rel => placeIn(directory, rel, false) === undefined);
+        const outside = left.find(path => placeIn(directory, path, false) === undefined);
         if (outside !== undefined)
             return { outside, mock: true };
         const directories = call.inputs
             .filter(entry => 'bytes' in entry === false)
             .map(entry => entry.path);
-        const taken = left.find(rel => directories.includes(rel));
+        const taken = left.find(path => directories.includes(path));
         if (taken !== undefined)
             return { below: taken, above: taken, mock: true };
         const shared = nested([...new Set([...call.inputs.map(entry => entry.path), ...left])]);
@@ -216,32 +216,32 @@ function laid(directory, entry, flag) {
         return brokenBy(done.error, `laying ${path} into the directory of the run`);
     return done.data ? undefined : { outside: path };
 }
-function outputFrom(directory, rel, limit) {
-    const path = placeIn(directory, rel, false);
-    if (path === undefined)
-        return { outside: rel };
+function outputFrom(directory, path, limit) {
+    const absolute = placeIn(directory, path, false);
+    if (absolute === undefined)
+        return { outside: path };
     const read = trySync$(() => {
-        if (wayIn(directory, rel, false) === false)
+        if (wayIn(directory, path, false) === false)
             return 'none';
-        if (lstatSync(path, { throwIfNoEntry: false })?.isFile() !== true)
+        if (lstatSync(absolute, { throwIfNoEntry: false })?.isFile() !== true)
             return 'none';
-        return disk.read(path, limit) ?? 'large';
+        return disk.read(absolute, limit) ?? 'large';
     });
     if (read.error !== null)
-        return brokenBy(read.error, `reading ${rel} in the directory of the run`);
+        return brokenBy(read.error, `reading ${path} in the directory of the run`);
     return read.data;
 }
 /**
- * An allow-list: `rel` split at `/`, and each part is a name: not empty, not `.`, not `..`, and
+ * An allow-list: `path` split at `/`, and each part is a name: not empty, not `.`, not `..`, and
  * with no NUL, which ends every path. So the place is relative and has no way up. `` is the
  * directory itself, for an argument only.
  *
- * @returns the path of the place, or undefined for a text that names none inside the directory
+ * @returns the absolute path, or undefined for a text that names none inside the directory
  */
-function placeIn(directory, rel, orDirectory) {
-    if (rel === '')
+function placeIn(directory, path, orDirectory) {
+    if (path === '')
         return orDirectory ? directory : undefined;
-    const parts = rel.split('/');
+    const parts = path.split('/');
     const names = parts.every(part => part !== '' && part !== '.' && part !== '..' && part.includes('\0') === false);
     return names ? join(directory, ...parts) : undefined;
 }
@@ -266,9 +266,9 @@ function nested(places) {
  *
  * @returns whether the way to the place leads through directories of the run alone
  */
-function wayIn(directory, rel, make) {
+function wayIn(directory, path, make) {
     let at = directory;
-    for (const part of rel.split('/').slice(0, -1)) {
+    for (const part of path.split('/').slice(0, -1)) {
         at = join(at, part);
         const stats = lstatSync(at, { throwIfNoEntry: false });
         if (stats === undefined && make)

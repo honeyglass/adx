@@ -185,7 +185,7 @@ a group of commands. `next` is the list from `cli/next.ts` and `hints` the list 
 
 - Server. `core/server.ts` is `remote('ship', ...)` with the URL from `SHIP_URL` (default
   `https://ship.example.com/api`) and a bearer token from `SHIP_TOKEN`. Commands read with
-  `api.get(path, response)`, which checks the response against the schema, and build sends with
+  `api.get(path, schema)`, which checks the response against the schema, and build sends with
   `api.post` and `api.put`.
 - Data directory. `core/home.ts` is `root('home', envDir('SHIP_HOME'))`: `~/.ship`, moved by
   `SHIP_HOME` or `--home`. Only `releases/notes/` uses it.

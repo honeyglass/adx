@@ -170,7 +170,7 @@ apply: async ({ project, title, body, label }, { act }) => {
 },
 ```
 
-- `act.send(label, request, response)`: sends. `act` exists only in `apply`, and `apply` never runs on a dry run.
+- `act.send(label, request, schema)`: sends. `act` exists only in `apply`, and `apply` never runs on a dry run.
 - `apply` returns only what the real run adds. The answer is `{ ...planned, ...applied }`.
 - The dry run answers what `plan` returns. Both runs have the same fields, and the real one adds those of `apply`.
 - Every effect has `--dry-run`. It cannot be switched off.
@@ -365,7 +365,7 @@ const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, old => ({
 - Every request sends `user-agent: <name>/<version>` of the tool. A response in an encoding other than none, `identity`, gzip, deflate or br is `SERVER_REFUSED`.
 - `remote('web', { label: 'the web', public: true, redirects: 5 })`: the open web, in place of `url`. `web.get(url, 'bytes' | 'text', { at: 'posting' })` reads the whole URL the field named, a top field of the command, else `DECLARATION`: https on port 443 at a public address, checked again at each of at most `redirects` redirects, else `URL_NOT_ALLOWED` at the field. No `auth`, no `post`: neither compiles, nor anything on `Remote` alone. A message quotes a URL a redirect led on to.
 - `envUrl('TRACKER_URL', fallback, ['staging.tracker.example.com'])`: the variable may name only the host of the fallback or a listed one, else `URL_NOT_ALLOWED`. No proxy of the environment is used. Under the test kit a mock receives the token `adx-kit-token`, never the one of the variable.
-- `api.get(path, response, { query, on })`: reads. Every response passes its schema.
+- `api.get(path, schema, { query, on })`: reads. Every response passes its schema.
 - `on: { 404: undefined }`: on this status `get` answers the value, here `undefined`. Any other status works too, such as a 409.
 - `api.post(path, body)`: builds a request (also `put`, `patch`, `delete`). Only `act.send` sends it.
 - A path is an array of parts: `['projects', project, 'tickets']`.

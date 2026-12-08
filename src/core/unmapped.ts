@@ -4,12 +4,12 @@
  * issueOf: the issue of the first error along the chain that adx knows, else INTERNAL_ERROR.
  * PathError, pathErrorOf: a system error on a path, and the first one along the chain.
  *
- * Each error is known by its properties, not by its class: an HTTP answer by its status and
+ * Each error is known by its properties, not by its class: an HTTP response by its status and
  * headers, a system error on a path by its syscall, path and code, a network error by its code.
  *
  * @example const issue = issueOf(new TypeError('fetch failed', { cause }));
  */
-import { firstIn, isHttpAnswer } from './cause.ts';
+import { firstIn, isHttpResponse } from './cause.ts';
 import {
   accessRefused,
   internalError,
@@ -59,7 +59,7 @@ export function issueOf(error: unknown, about?: string, after = ''): Issue<never
 }
 
 function knownIssue(link: object, said: (text: string) => string) {
-  if (isHttpAnswer(link)) return statusIssue(link.status, said);
+  if (isHttpResponse(link)) return statusIssue(link.status, said);
   if (isPathError(link)) {
     return systemRefused.issue(said(`${link.syscall} of ${link.path} failed with ${link.code}`));
   }

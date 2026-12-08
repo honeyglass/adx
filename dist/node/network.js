@@ -10,17 +10,17 @@
  * call, so each request goes through an agent of adx that knows no proxy, and checks every
  * certificate whatever the environment says. It asks for gzip, deflate and br, and reads
  * them decoded, as fetch did: a name in any case, x-gzip as gzip, deflate with or without the
- * zlib header, and an encoded answer with no body as empty. Any other encoding is answered at the
- * headers, its body unread: those bytes would not be the answer. A request names the tool in
+ * zlib header, and an encoded response with no body as empty. Any other encoding is answered at the
+ * headers, its body unread: those bytes would not be the response. A request names the tool in
  * `user-agent`, which the request brings. A send is
- * cold: each subscription sends once, and an unsubscribe before the whole answer came aborts the
- * request. The timeout covers the answer too and aborts it the same
+ * cold: each subscription sends once, and an unsubscribe before the whole response came aborts the
+ * request. The timeout covers the response too and aborts it the same
  * way, and the body is read up to the limit of the request and no further, counted as it comes
  * off the network and once decoded, so a server that sends without end, or bytes that decode to
- * nothing, costs no more than the limit. Every error raised before a whole answer came,
+ * nothing, costs no more than the limit. Every error raised before a whole response came,
  * whatever its name, such as no connection, a timeout, a server that speaks no HTTP or a broken
  * body, is answered as unreached, with the error whole: the request may have reached the server,
- * and no answer came back. A public request connects only to a public address: a host that is
+ * and no response came back. A public request connects only to a public address: a host that is
  * an address is checked before the connect, a name through publicLookup; a host with none is
  * answered as not public, and nothing is sent.
  *
@@ -42,7 +42,7 @@ const HTTPS = new HttpsAgent({ rejectUnauthorized: true });
 /** No encoding: the body as it came; `identity` names none (RFC 9110 section 8.4.1). */
 const AS_IT_CAME = new Set(['', 'identity']);
 /**
- * An answer that holds no content, whatever its encoding says: a definition, RFC 9110 sections
+ * A response that holds no content, whatever its encoding says: a definition, RFC 9110 sections
  * 15.3.5 (204) and 15.4.5 (304), and a length of 0 (8.6).
  */
 const holdsNothing = (response) => response.statusCode === 204 ||
@@ -107,7 +107,7 @@ function send(request, resolve) {
             answered = response;
             void answerTo(subscriber, response, request.limit);
         });
-        // Before the answer came the request fails, unreached; after, its body ends past the limit.
+        // Before the response came the request fails, unreached; after, its body ends past the limit.
         sent.on('socket', socket => {
             const start = socket.bytesRead;
             socket.on('data', () => {
@@ -116,7 +116,7 @@ function send(request, resolve) {
                 }
             });
         });
-        // after the answer came, the end past the limit reaches the subscriber through the body
+        // after the response came, the end past the limit reaches the subscriber through the body
         sent.on('error', error => {
             if (error instanceof PastLimit && answered !== undefined)
                 return;
@@ -140,12 +140,12 @@ async function answerOf(response, limit) {
     return { status: response.statusCode ?? 0, headers, body: await bodyOf(response, limit) };
 }
 // Two counts hold the limit. Every byte the socket reads counts from the start of the request,
-// since the parser takes any number of them and gives few: the head, a run of 1xx answers, the
+// since the parser takes any number of them and gives few: the head, a run of 1xx responses, the
 // chunk framing with its extensions, the trailers, and a body a decoder takes and gives none.
 // Its bound is `bytes` plus the head Node bounds itself (http.maxHeaderSize), so a small limit
-// still fits a head. The decoded bytes count against `bytes` alone, since a small answer can
+// still fits a head. The decoded bytes count against `bytes` alone, since a small response can
 // unpack without end. An encoding outside the allow-list, a list of several too, is answered
-// before any byte of the body is read, unless the answer can hold none.
+// before any byte of the body is read, unless the response can hold none.
 async function bodyOf(response, limit) {
     // Node strips the spaces and tabs RFC 9110 allows around a value; no other sign is taken off
     const written = `${response.headers['content-encoding'] ?? ''}`;
@@ -169,11 +169,11 @@ async function bodyOf(response, limit) {
 /** The error of the count of the socket, which ends the request, so nothing more is read. */
 class PastLimit extends Error {
     constructor() {
-        super('the answer is past the limit of the request');
+        super('the response is past the limit of the request');
         this.name = 'PastLimit';
     }
 }
-// No decoder runs on a body with no bytes, such as a 204 or the answer to a HEAD: it would read
+// No decoder runs on a body with no bytes, such as a 204 or the response to a HEAD: it would read
 // them as a cut stream. Two bytes are enough to tell zlib from raw deflate.
 const decodedBy = (decoderOf) => async function* (source) {
     const chunks = source[Symbol.asyncIterator]();

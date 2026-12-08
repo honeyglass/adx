@@ -4,10 +4,10 @@
  *
  * serve: starts the server on a free port, and answers its URL and the way to close it.
  *
- * Each request is answered by the function the test kit gives, from its method and its path as
- * the request encodes it; the query is no part of the route, as for a mock. The body is handed
- * on as text, for the kit's own route that answers a mocked program, and read up to BODY_BYTES: a
- * longer one is cut there, so the kit's route reads no JSON in it and refuses it.
+ * The responder the test kit gives makes the response to each request from its method and its
+ * path as the request encodes it; the query is no part of the route, as for a mock. The body is
+ * handed on as text, for the kit's own route that answers a mocked program, and read up to
+ * BODY_BYTES: a longer one is cut there, so the kit's route reads no JSON in it and refuses it.
  *
  * @example const server = await serve((method, path) => mockResponse(made, method, path));
  */
@@ -16,8 +16,8 @@ import { createServer } from 'node:http';
 import { $try } from '@honeyglass/utils/ts';
 import { BODY_BYTES } from "./limits.js";
 /** @returns the URL of the server, such as http://127.0.0.1:53211, and its close */
-export async function serve(answer) {
-    const server = createServer((request, response) => void respond(answer, request, response));
+export async function serve(responder) {
+    const server = createServer((request, response) => void respond(responder, request, response));
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const address = server.address();
@@ -29,9 +29,9 @@ export async function serve(answer) {
     return { url: `http://127.0.0.1:${port}`, close };
 }
 // Started with void, so it answers every error it did not expect itself, as a 500 for the call.
-async function respond(answer, request, response) {
+async function respond(responder, request, response) {
     const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
-    const { data, error } = await $try(async () => answer(request.method ?? 'GET', path, await bodyIn(request)));
+    const { data, error } = await $try(async () => responder(request.method ?? 'GET', path, await bodyIn(request)));
     if (error !== null) {
         response.writeHead(500, { 'content-type': 'text/plain' });
         response.end(`the mock broke: ${error.message}`);

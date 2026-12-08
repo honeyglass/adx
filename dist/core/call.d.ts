@@ -30,7 +30,7 @@ export declare const valueOf: (key: object) => unknown;
  */
 export declare const refusing: <T>(work: () => Promise<T>) => Promise<T>;
 export declare const isRefusing: () => boolean;
-/** A request that the block held back; the source that asked for it cannot tell its answer. */
+/** A request that the block held back; the source that asked for it cannot tell its response. */
 export declare class Held extends RefusalError {
     constructor();
 }

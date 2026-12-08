@@ -13,7 +13,7 @@ export declare function servedBy(mocks: readonly ProgramMock[], hear: (run: stri
  * @param name - the name of the program
  * @param args - the arguments of the run, each place by its name, which the kit records
  * @returns what the mock plays; `missing`; `none` when the kit serves no origin or has no mock
- * of that name; or a text that says why the answer of the kit could not be read
+ * of that name; or a text that says why the response of the kit could not be read
  */
 export declare function servedPlay(around: Surroundings, name: string, args: readonly string[]): Promise<Play | 'missing' | 'none' | {
     unread: string;

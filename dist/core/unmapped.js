@@ -4,12 +4,12 @@
  * issueOf: the issue of the first error along the chain that adx knows, else INTERNAL_ERROR.
  * PathError, pathErrorOf: a system error on a path, and the first one along the chain.
  *
- * Each error is known by its properties, not by its class: an HTTP answer by its status and
+ * Each error is known by its properties, not by its class: an HTTP response by its status and
  * headers, a system error on a path by its syscall, path and code, a network error by its code.
  *
  * @example const issue = issueOf(new TypeError('fetch failed', { cause }));
  */
-import { firstIn, isHttpAnswer } from "./cause.js";
+import { firstIn, isHttpResponse } from "./cause.js";
 import { accessRefused, internalError, networkFailed, serverBusy, serverRefused, systemRefused, } from "./codes.js";
 /** The statuses a later call may pass: a definition, the guide's row of action retry. */
 const BUSY_STATUSES = new Set([408, 429, 502, 503, 504]);
@@ -46,7 +46,7 @@ export function issueOf(error, about, after = '') {
     return known ?? internalError.issue(said('the tool broke on an error it did not expect'));
 }
 function knownIssue(link, said) {
-    if (isHttpAnswer(link))
+    if (isHttpResponse(link))
         return statusIssue(link.status, said);
     if (isPathError(link)) {
         return systemRefused.issue(said(`${link.syscall} of ${link.path} failed with ${link.code}`));
