@@ -1,9 +1,8 @@
 /**
  * What must and must not compile with the built requires, existing, keyOf, detailOf and Source.
  *
- * The typecheck reads this file, and nothing runs it. proto/requires.ts and proto/hello2.types.ts
- * hold the same cases, but they import values a later part of adx builds, so they cannot yet
- * compile against dist/.
+ * The typecheck reads this file, and nothing runs it. proto/requires.types.ts and proto/hello2.types.ts
+ * hold the same cases.
  *
  * @example pnpm run typecheck
  */

@@ -55,39 +55,5 @@ export const tracker = tool({
   commands: { ticket: { schedule } },
 });
 
-// A typo in requires of a named source does not compile, and the error stands at the source.
-const typo: Source<Fields> = async ({ project }) =>
-  // @ts-expect-error tema is no field the source reads
-  project === undefined ? requires('project', 'tema') : toValues([]);
-
-// A source written in `values` gets its fields from the command, and a typo stands at its line.
-effect({
-  description: 'x',
-  input,
-  example: { team: 'web', milestone: 'm1', sprint: 's1' },
-  values: {
-    team: () => toValues(['web']),
-    // @ts-expect-error tema is no field of this command
-    milestone: ({ project }) =>
-      project === undefined ? requires('project', 'tema') : toValues([]),
-  },
-  plan: () => ({}),
-});
-
-// A source that reads a field the command does not have does not compile where it is used.
-const other: Source<{ region: string }> = ({ region }) =>
-  region === undefined ? requires('region') : toValues([]);
-effect({
-  description: 'x',
-  input,
-  example: { team: 'web', milestone: 'm1', sprint: 's1' },
-  // @ts-expect-error region is no field of this command
-  values: { team: () => toValues(['web']), milestone: other },
-  plan: () => ({}),
-});
-
-// requires without a field does not compile.
-// @ts-expect-error requires takes at least one field
-requires();
-
-export { typo };
+export { input, project, toValues };
+export type { Fields };

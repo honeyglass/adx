@@ -80,7 +80,7 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 ## Tests and CI
 
-- [ ] #10 Move every type test of adx to tstyche and TypeScript 6, as utils and lean-code do (typescript npm:@typescript/typescript6@6.0.2, tstyche 7.2.5, only tstyche, no own type helpers): the four tests/api/*.api.types.ts, the proto *.types.ts files and proto/tracker tests/types.ts become .tst.ts, with no check lost; CLAUDE.md:30 and the docs follow; still open whether the checks inside proto/global.ts, requires.ts and lintkit.ts move out too (added 2026-11-25)
+- [ ] #10 Move every type test of adx to tstyche and TypeScript 6, as utils and lean-code do (typescript npm:@typescript/typescript6@6.0.2, tstyche 7.2.5, only tstyche, no own type helpers): the four tests/api/*.api.types.ts, the proto *.types.ts files and proto/tracker tests/types.ts become .tst.ts, with no check lost; CLAUDE.md:30 and the docs follow (added 2026-11-25)
       'tests/api/', 'proto/', 'CLAUDE.md', 'package.json'
 
 - [ ] #11 Make proto/lintkit.ts and the add-indexed command of proto/notes.ts runnable (their helpers are only declared), and run the guide's answers for them as e2e tests (added 2026-11-25)

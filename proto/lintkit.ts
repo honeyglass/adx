@@ -80,20 +80,6 @@ export const lintkit = tool({
   commands: { check: findings, finding },
 });
 
-// A typo in a list's check does not compile.
-list({
-  description: 'x',
-  input: z.object({
-    dir: dir(gomod, { label: 'directory' }),
-    rule: z.array(z.enum(RULES)).default([]),
-  }),
-  example: { dir: '.' },
-  item: Finding,
-  key: 'id',
-  fields: ['rule'],
-  // @ts-expect-error rul is no field of the input
-  check: ({ rule }) => (rule.length === 0 ? [noRule.at('rul')] : []),
-  run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
-});
-
 if (import.meta.main) await lintkit.main();
+
+export { findAll, Finding, gomod, noRule };
