@@ -16,7 +16,7 @@ jobs:
     steps:
       # Pinned to a pushed commit of honeyglass/actions whose CI was green, as ci.yml pins the
       # supply check. The action allows only minor and patch updates; see its README.
-      - uses: honeyglass/actions/dependabot-auto-merge@0295e8a8bc84982709405660855b3c3905cd1275
+      - uses: honeyglass/actions/dependabot-auto-merge@c45d427cbdc2c567139f109ecae06e24f71949f8
         with:
           client-id: ${{ secrets.DEPENDABOT_AUTO_MERGE_CLIENT_ID }}
           private-key: ${{ secrets.DEPENDABOT_AUTO_MERGE_PRIVATE_KEY }}
