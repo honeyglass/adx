@@ -1,8 +1,8 @@
 # How the naming list was made
 
-This file records how `design/naming.md` was made on 2026-12-07, and what a review of that run
+This file records how the naming list of adx's rename was made on 2026-12-07, and what a review of that run
 found, so the same work can be repeated for a project that already exists, and so a skill can be
-written from it. Keep this file until that skill exists; it is not deleted with `naming.md`.
+written from it. Keep this file until that skill exists.
 
 The sections "The steps" to "The briefs" say what to do. The section "What this run did
 differently" says where the run on adx fell short of them.
