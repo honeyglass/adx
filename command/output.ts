@@ -10,7 +10,7 @@
  * saying so. Given without a value as the whole call, `tool --output`, it lists its values (rule
  * 13); without a value beside anything else, it is refused and names that call.
  *
- * @example const read = formOf(around.tokens, shell.name);
+ * @example const read = formOf(around.tokens, spec.name);
  */
 import { missingValue, notInListAt } from '#core';
 import type { Issue, Token } from '#core';

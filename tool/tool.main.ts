@@ -16,19 +16,19 @@ import { trySync$ } from '@honeyglass/utils/ts';
 import type { Around } from '#core';
 import type { Output } from '#node';
 import { call, lostAnswer } from './call.ts';
-import type { Shell } from './tool.ts';
+import type { ResolvedSpec } from './tool.ts';
 
-/** @param shell - what the call reads of the tool */
-export async function main(shell: Shell) {
+/** @param spec - what the call reads of the tool */
+export async function main(spec: ResolvedSpec) {
   const node = await import('#node');
   const around = node.around();
   const out = node.output();
-  node.catchLost(error => lost(out, shell, around, error));
-  out.answer(await call(shell, around));
+  node.catchLost(error => lost(out, spec, around, error));
+  out.answer(await call(spec, around));
 }
 
 // A callback the runtime calls, so it catches once: an answer that breaks still ends with exit 2.
-function lost(out: Output, shell: Shell, around: Around, error: unknown) {
-  const { error: broke } = trySync$(() => out.bug(lostAnswer(shell, around, error)));
+function lost(out: Output, spec: ResolvedSpec, around: Around, error: unknown) {
+  const { error: broke } = trySync$(() => out.bug(lostAnswer(spec, around, error)));
   if (broke !== null) out.stop();
 }

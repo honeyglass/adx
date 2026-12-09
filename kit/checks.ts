@@ -15,7 +15,7 @@
  * @example for (const check of await checksOf(t, hello, samples)) await check.outcome();
  */
 import { specOf } from '#tool';
-import type { Shell, Tool } from '#tool';
+import type { ResolvedSpec, Tool } from '#tool';
 import { toolCaller } from './caller.ts';
 import type { Cleanup } from './caller.ts';
 import { storedFindings } from './checks.kept.ts';
@@ -48,14 +48,14 @@ export async function checksOf(
     'main' in target ? await toolCaller(target, samples) : await programCaller(t, target, samples);
   const probing = new Probing(caller);
   const known = await probing.known();
-  const shell = 'main' in target ? specOf(target) : undefined;
+  const spec = 'main' in target ? specOf(target) : undefined;
   return [
     ...PROBES.map(probe => ({
       name: probe.name,
       outcome: () => probed(probe, probing, known),
     })),
-    { name: 'agent skill', outcome: () => skillOutcome(shell, known, samples) },
-    { name: 'stored data', outcome: () => storedOutcome(shell) },
+    { name: 'agent skill', outcome: () => skillOutcome(spec, known, samples) },
+    { name: 'stored data', outcome: () => storedOutcome(spec) },
   ];
 }
 
@@ -103,24 +103,24 @@ const ownSince = (probing: Probing, before: number) =>
 
 // A program names its skill in its start answer, a tool in its spec.
 async function skillOutcome(
-  shell: Shell | undefined,
+  spec: ResolvedSpec | undefined,
   known: Known,
   samples: Samples,
 ): Promise<Outcome> {
-  const skill = shell === undefined ? known.skill : shell.skill;
+  const skill = spec === undefined ? known.skill : spec.skill;
   if (skill === undefined) return { subject: false };
   const failure = await skillFailure(skill, samples.skillFile);
   return failure === undefined ? { subject: true } : { subject: true, failed: failure };
 }
 
-async function storedOutcome(shell: Shell | undefined): Promise<Outcome> {
-  if (shell === undefined)
+async function storedOutcome(spec: ResolvedSpec | undefined): Promise<Outcome> {
+  if (spec === undefined)
     return { todo: 'only conformance with the tool reads the stored schemas' };
-  if (shell.stored.length === 0) return { subject: false };
+  if (spec.stored.length === 0) return { subject: false };
   const directory = packageDirectory();
   if (directory === undefined)
     return { subject: true, todo: 'the directory of package.json is not known yet' };
-  const findings = await storedFindings(directory, shell.stored);
+  const findings = await storedFindings(directory, spec.stored);
   return findings.length === 0
     ? { subject: true }
     : { subject: true, failed: { ...STORED_FAILURE, findings } };

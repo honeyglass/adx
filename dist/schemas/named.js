@@ -7,7 +7,7 @@
  * in the call of check(); a copy, such as one `.describe()` makes, is another value. Of two schemas
  * on the path, the inner one counts.
  *
- * @example const name = schemaNameAt(shell.schemas, place);
+ * @example const name = schemaNameAt(spec.schemas, place);
  */
 import { schemasAlong } from '#core';
 /**

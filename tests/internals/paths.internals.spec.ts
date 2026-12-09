@@ -19,10 +19,10 @@ const kit = tool({ name: 'later', version: '0', description: 'x', roots: [later]
 test('an absolute path into a root that is not there yet is taken, and one beside it is not', async t => {
   const made = scratch(undefined);
   t.after(() => made.remove());
-  const shell = specOf(kit);
-  assert.ok(shell !== undefined);
+  const spec = specOf(kit);
+  assert.ok(spec !== undefined);
   const around = { ...made, env: {}, confined: made.directory };
-  const call = new Located(shell, around, {}, []);
+  const call = new Located(spec, around, {}, []);
   // the directory of the root by default, `~/.later`, which no call made yet
   const directory = join(made.home, '.later');
   const [inside, beside] = await within(call, async () => [

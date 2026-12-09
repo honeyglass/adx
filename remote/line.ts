@@ -19,7 +19,7 @@
  * this check stands in for the hosts a URL from a variable may name. Any caller can set
  * ADX_MOCKS_ONLY, so under it a request carries KIT_TOKEN, never the token of the variable.
  *
- * @example return new Line(shell, around, fields).run(() => answeredIn(shell, call));
+ * @example return new Line(spec, around, fields).run(() => answeredIn(spec, call));
  */
 import { UNSAFE_RUN } from '@honeyglass/utils/ts';
 import {

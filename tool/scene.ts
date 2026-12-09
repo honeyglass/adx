@@ -11,17 +11,17 @@
  * The scratch directories are removed on every path, also when the work fails. Node enters through
  * an import when a test runs, as main() imports it, so code that only builds a tool loads none.
  *
- * @example const ran = await inScratch(shell, { seed: { home: 'seed' } }, around => call(shell, around));
+ * @example const ran = await inScratch(spec, { seed: { home: 'seed' } }, around => call(spec, around));
  */
 import { $try } from '@honeyglass/utils/ts';
 import type { Scene } from '#command';
 import { actionOfIssue, invalidInput, NOTHING_CHANGED, Refused } from '#core';
 import type { Disk, Issue, Program, Root, Surroundings } from '#core';
 import { seedDirectories } from '#files';
-import type { Shell } from './tool.ts';
+import type { ResolvedSpec } from './tool.ts';
 
 /**
- * @param shell - what the call reads of the tool
+ * @param spec - what the call reads of the tool
  * @param scene - the variables, the seed, the working directory and the programs the test names
  * @param work - the call in these surroundings
  * @returns what the work answers; its error is thrown again once the directories are removed
@@ -29,14 +29,14 @@ import type { Shell } from './tool.ts';
  * directory is made, and for one whose directory lies outside the scratch directory, before a seed is copied
  */
 export async function inScratch<T>(
-  shell: Shell,
+  spec: ResolvedSpec,
   scene: Scene & { cwd?: string; programs?: readonly Program[] },
   work: (around: Surroundings) => Promise<T>,
 ): Promise<T> {
   const seed = scene.seed ?? {};
   const [wrong, ...more] = seedIssues(
     seed,
-    shell.roots.map(root => root.name),
+    spec.roots.map(root => root.name),
   );
   if (wrong !== undefined) throw seedRefused([wrong, ...more]);
   const node = await import('#node');
@@ -56,7 +56,7 @@ export async function inScratch<T>(
     seeded: Object.keys(seed),
   };
   const { data, error } = await $try(async () => {
-    const directories = seedDirectories(shell, around, Object.keys(seed));
+    const directories = seedDirectories(spec, around, Object.keys(seed));
     const [outside, ...beside] = unfilledIssues(directories, made.directory, disk);
     if (outside !== undefined) throw seedRefused([outside, ...beside]);
     const scratch = realPlace(disk, made.directory);

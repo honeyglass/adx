@@ -14,7 +14,7 @@
  * token, which reads its mocks from the origins the kit serves. A program with no mock is refused
  * with the kit's mark, so the kit tells the refusal from one a program prints itself.
  *
- * @example return new Runs(shell, around, fields).run(work);
+ * @example return new Runs(spec, around, fields).run(work);
  */
 import { declaration, entered, kitMark, MOCKS_ONLY_VARIABLE, noProgramLead, refusedWith, UNKNOWN_STATE, valueOf, } from '#core';
 import { declaredOf, setupIssuesOf } from "./declared.js";

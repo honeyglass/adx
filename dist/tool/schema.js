@@ -17,7 +17,7 @@
  * takes no option: it answers the same in every directory, so the option of a root changes nothing
  * here and is refused as such.
  *
- * @example if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
+ * @example if (namesSchema(spec, tokens)) return schemaAnswer(spec, tokens);
  */
 import { commandWords, invalidJson, missingInput, optionBeforeCommand, refused, repeatedOption, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, } from '#command';
 import { accessRefused, codesMade, declaration, exitCodeOf, factsOf, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, movable, networkFailed, notInList, serverBusy, serverRefused, storedInvalid, systemRefused, urlNotAllowed, } from '#core';
@@ -65,25 +65,25 @@ export const ADX_CODES = [
  *
  * @returns whether the first word of the call is `schema`
  */
-export const namesSchema = (shell, tokens) => commandWords(tokens, movable(rootOptions(shell.roots)).map(({ name }) => name))[0] === SCHEMA_COMMAND;
+export const namesSchema = (spec, tokens) => commandWords(tokens, movable(rootOptions(spec.roots)).map(({ name }) => name))[0] === SCHEMA_COMMAND;
 /**
- * @param shell - what the call reads of the tool
+ * @param spec - what the call reads of the tool
  * @param tokens - every token of the call
  * @returns the answer of `schema`, or the refusal of an option or of a name it does not know
  */
-export function schemaAnswer(shell, tokens) {
+export function schemaAnswer(spec, tokens) {
     const every = {
         description: 'shows every command and its input',
-        command: `${shell.name} schema`,
+        command: `${spec.name} schema`,
     };
-    const roots = movable(rootOptions(shell.roots)).map(({ name }) => name);
+    const roots = movable(rootOptions(spec.roots)).map(({ name }) => name);
     const [option, ...more] = optionIssues(tokens, every, roots);
     if (option !== undefined)
         return refused([option, ...more]);
     const name = commandWords(tokens, roots).slice(1).join(' ');
     if (name === '')
-        return answer(overviewOf(shell));
-    const target = schemaTargetOf(shell, name);
+        return answer(overviewOf(spec));
+    const target = schemaTargetOf(spec, name);
     if (target === undefined)
         return refused([unknownName(name, every)]);
     if (target.schema !== undefined)
@@ -94,22 +94,22 @@ export function schemaAnswer(shell, tokens) {
  * Where a schema and a group share a word, the word names the schema, since a group has no schema
  * of its own and each of its commands has more words.
  *
- * @param shell - what the call reads of the tool
+ * @param spec - what the call reads of the tool
  * @param name - a schema, or a command by its words, such as `profile set`
  * @returns the schema or the command, or undefined for a name `schema` does not know
  */
-export function schemaTargetOf(shell, name) {
-    const schema = Object.hasOwn(shell.schemas, name) ? shell.schemas[name] : undefined;
+export function schemaTargetOf(spec, name) {
+    const schema = Object.hasOwn(spec.schemas, name) ? spec.schemas[name] : undefined;
     if (schema !== undefined)
         return { schema };
-    const runner = [...runnersIn(shell.commands)].find(listed => listed.name === name);
+    const runner = [...runnersIn(spec.commands)].find(listed => listed.name === name);
     return runner === undefined ? undefined : { runner };
 }
 /** @returns whether `schema` of the tool shows the name, for a step to it */
-export const knows = (shell) => (name) => schemaTargetOf(shell, name) !== undefined;
-function overviewOf(shell) {
-    const commands = [...runnersIn(shell.commands)].map(runner => ({
-        command: `${shell.name} ${runner.name}`,
+export const knows = (spec) => (name) => schemaTargetOf(spec, name) !== undefined;
+function overviewOf(spec) {
+    const commands = [...runnersIn(spec.commands)].map(runner => ({
+        command: `${spec.name} ${runner.name}`,
         description: runner.description,
         input: jsonSchemaOf(runner.input, 'input'),
     }));
@@ -117,24 +117,24 @@ function overviewOf(shell) {
         action,
         { exitCode: exitCodeOf({ ok: false, action }), description },
     ]));
-    const roots = shell.roots.map(root => {
+    const roots = spec.roots.map(root => {
         const [{ variable } = {}] = rootOptions([root]);
         return {
             root: root.name,
             description: descriptionOf(root),
-            location: shownLocation(root, shell.name),
+            location: shownLocation(root, spec.name),
             ...(variable === undefined ? {} : { variable, option: `--${root.name}` }),
         };
     });
-    const remotes = shell.remotes.flatMap(remote => nameOf(remote) ?? []);
-    const variables = shell.remotes.flatMap(variablesOf);
-    const programs = shell.programs.flatMap(program => {
+    const remotes = spec.remotes.flatMap(remote => nameOf(remote) ?? []);
+    const variables = spec.remotes.flatMap(variablesOf);
+    const programs = spec.programs.flatMap(program => {
         const declared = declaredOf(program);
         return declared === undefined ? [] : [shownOf(declared)];
     });
-    const stored = shell.stored.map(({ name, version }) => ({ name, version }));
+    const stored = spec.stored.map(({ name, version }) => ({ name, version }));
     const codes = codesOf();
-    const schemas = Object.keys(shell.schemas);
+    const schemas = Object.keys(spec.schemas);
     return {
         commands,
         schemas,

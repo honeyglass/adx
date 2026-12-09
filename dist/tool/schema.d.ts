@@ -1,6 +1,6 @@
 import type { Answered, Runner } from '#command';
 import type { Token } from '#core';
-import type { Shell } from './tool.ts';
+import type { ResolvedSpec } from './tool.ts';
 /** In the order of the guide's list of adx's codes: those of action fix, then ask, retry, bug. */
 export declare const ADX_CODES: import("#core").Code[];
 /**
@@ -8,22 +8,22 @@ export declare const ADX_CODES: import("#core").Code[];
  *
  * @returns whether the first word of the call is `schema`
  */
-export declare const namesSchema: (shell: Shell, tokens: readonly Token[]) => boolean;
+export declare const namesSchema: (spec: ResolvedSpec, tokens: readonly Token[]) => boolean;
 /**
- * @param shell - what the call reads of the tool
+ * @param spec - what the call reads of the tool
  * @param tokens - every token of the call
  * @returns the answer of `schema`, or the refusal of an option or of a name it does not know
  */
-export declare function schemaAnswer(shell: Shell, tokens: readonly Token[]): Answered;
+export declare function schemaAnswer(spec: ResolvedSpec, tokens: readonly Token[]): Answered;
 /**
  * Where a schema and a group share a word, the word names the schema, since a group has no schema
  * of its own and each of its commands has more words.
  *
- * @param shell - what the call reads of the tool
+ * @param spec - what the call reads of the tool
  * @param name - a schema, or a command by its words, such as `profile set`
  * @returns the schema or the command, or undefined for a name `schema` does not know
  */
-export declare function schemaTargetOf(shell: Shell, name: string): {
+export declare function schemaTargetOf(spec: ResolvedSpec, name: string): {
     schema: import("zod").ZodType<unknown, unknown, import("zod/v4/core").$ZodTypeInternals<unknown, unknown>>;
     runner?: undefined;
 } | {
@@ -31,4 +31,4 @@ export declare function schemaTargetOf(shell: Shell, name: string): {
     schema?: undefined;
 } | undefined;
 /** @returns whether `schema` of the tool shows the name, for a step to it */
-export declare const knows: (shell: Shell) => (name: string) => boolean;
+export declare const knows: (spec: ResolvedSpec) => (name: string) => boolean;

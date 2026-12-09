@@ -8,7 +8,7 @@
  * they leave the process as they found it. The process has one pair of listeners, however often
  * main() runs, and they hand each error to the latest main().
  *
- * @example catchLost(error => lost(out, shell, around, error));
+ * @example catchLost(error => lost(out, spec, around, error));
  */
 import process from 'node:process';
 

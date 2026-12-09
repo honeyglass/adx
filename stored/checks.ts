@@ -8,7 +8,7 @@
  * `version` in a format would share its key with the version, so a file could not tell
  * the two apart.
  *
- * @example const issues = shell.stored.flatMap(kindIssues);
+ * @example const issues = spec.stored.flatMap(kindIssues);
  */
 import { declaration, keysOf } from '#core';
 import type { Stored } from '#core';

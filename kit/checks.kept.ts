@@ -7,7 +7,7 @@
  * The kit writes a fingerprint the file does not hold yet, such as on its first run or for a new format,
  * and compares every other one.
  *
- * @example const findings = await storedFindings(directory, shell.stored);
+ * @example const findings = await storedFindings(directory, spec.stored);
  */
 import type { Stored } from '#core';
 import { bareSchemaOf } from '#schemas';

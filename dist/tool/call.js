@@ -9,7 +9,7 @@
  * The one $try of adx around a whole call stands here, since main() and run() share it. Below it,
  * nothing catches a bug, so a programming error reaches it and is answered as INTERNAL_ERROR.
  *
- * @example const ran = await call(shell, { tokens: tokensOf(['greet']), tty: false, stdin });
+ * @example const ran = await call(spec, { tokens: tokensOf(['greet']), tty: false, stdin });
  */
 import { $try } from '@honeyglass/utils/ts';
 import { formOf, listed, refused, route } from '#command';
@@ -25,14 +25,14 @@ import { textOf } from "./text.js";
 import { through } from "./through.js";
 import { besideVersion, namesVersion, versionAnswer } from "./call.version.js";
 /**
- * @param shell - what the call reads of the tool
+ * @param spec - what the call reads of the tool
  * @param around - the tokens of the arguments, and whether stdout is a terminal
  * @returns the exit code, the answer for stdout, and for a bug the error for stderr; it never rejects
  */
-export async function call(shell, around) {
-    const read = formOf(around.tokens, shell.name);
+export async function call(spec, around) {
+    const read = formOf(around.tokens, spec.name);
     const tty = ttyOf(read, around);
-    const answering = async () => written(await answered(shell, around, read), tty);
+    const answering = async () => written(await answered(spec, around, read), tty);
     const { data, error } = await $try(answering);
     if (error === null)
         return data;
@@ -43,22 +43,22 @@ export async function call(shell, around) {
  * Such an error, a timer that throws or a promise nobody awaits, is a bug whatever it holds, so
  * it never keeps the kind of a RefusalError.
  *
- * @param shell - what the call reads of the tool
+ * @param spec - what the call reads of the tool
  * @param around - the tokens of the arguments, and whether stdout is a terminal
  * @param error - what the process caught
  * @returns INTERNAL_ERROR with action bug, in the form the call answers in, and the error for stderr
  */
-export function lostAnswer(shell, around, error) {
+export function lostAnswer(spec, around, error) {
     const issue = internalError.issue('the tool broke on an error that no call awaited');
     const { answer, err } = answerOfRefused(refusedWith([issue], UNKNOWN_STATE, error));
-    return { ...written({ answer }, ttyOf(formOf(around.tokens, shell.name), around)), stderr: err };
+    return { ...written({ answer }, ttyOf(formOf(around.tokens, spec.name), around)), stderr: err };
 }
 // The form --output forces, else text at a terminal.
 const ttyOf = (read, around) => 'form' in read && read.form !== undefined ? read.form === 'text' : around.tty;
 // The setup first, so a mistake in it shows on every call, then --output, then the words, then
 // the command.
-async function answered(shell, around, read) {
-    const [wrong, ...more] = setupIssues(shell, around.network);
+async function answered(spec, around, read) {
+    const [wrong, ...more] = setupIssues(spec, around.network);
     if (wrong !== undefined)
         return refused([wrong, ...more]);
     if ('answered' in read)
@@ -67,22 +67,22 @@ async function answered(shell, around, read) {
         return refused(read.issues);
     const { tokens } = read;
     if (namesVersion(tokens))
-        return versionAnswer(shell);
-    const roots = movable(rootOptions(shell.roots)).map(({ name }) => name);
-    const [beside, ...besides] = besideVersion(shell.name, tokens, roots);
+        return versionAnswer(spec);
+    const roots = movable(rootOptions(spec.roots)).map(({ name }) => name);
+    const [beside, ...besides] = besideVersion(spec.name, tokens, roots);
     if (beside !== undefined)
         return refused([beside, ...besides]);
-    if (namesSchema(shell, tokens))
-        return schemaAnswer(shell, tokens);
-    const routed = route(shell.commands, tokens, shell.name, roots);
+    if (namesSchema(spec, tokens))
+        return schemaAnswer(spec, tokens);
+    const routed = route(spec.commands, tokens, spec.name, roots);
     if (routed.found === 'command')
-        return commandAnswered(shell, routed, around);
+        return commandAnswered(spec, routed, around);
     if (routed.found === 'group' && routed.words.length === 0) {
-        return startedIn(shell, around, routed.directories);
+        return startedIn(spec, around, routed.directories);
     }
     if (routed.found === 'group')
-        return listed(routed.table, [shell.name, ...routed.words]);
-    const [first, ...rest] = inDirectories(shell, around, routed.issues, routed.directories);
+        return listed(routed.table, [spec.name, ...routed.words]);
+    const [first, ...rest] = inDirectories(spec, around, routed.issues, routed.directories);
     return refused([first, ...rest]);
 }
 // The answer of the tool alone depends on the directory, so a step to it keeps each directory the call
@@ -92,14 +92,14 @@ async function answered(shell, around, read) {
 // failed, or a root option named none, the step names no command, so no call lands in another
 // directory. A group answers the same in every directory and refuses the option, so a step to it names
 // none and its directories are not read.
-function inDirectories(shell, around, issues, directories) {
-    if (issues.some(issue => namesAlone(issue, shell.name)) === false)
+function inDirectories(spec, around, issues, directories) {
+    if (issues.some(issue => namesAlone(issue, spec.name)) === false)
         return issues;
     // No handler runs here, so no file stands at a field.
-    const roots = directories === undefined ? undefined : new Located(shell, around, directories, []);
+    const roots = directories === undefined ? undefined : new Located(spec, around, directories, []);
     const failed = roots?.issues() ?? [];
     const moved = roots !== undefined && failed.length === 0 ? roots.moved() : undefined;
-    return [...issues.map(issue => inMoved(issue, shell.name, moved)), ...failed];
+    return [...issues.map(issue => inMoved(issue, spec.name, moved)), ...failed];
 }
 const namesAlone = (issue, tool) => stepOf(issue)?.command === tool;
 function inMoved(issue, tool, moved) {
@@ -114,21 +114,21 @@ function inMoved(issue, tool, moved) {
     return issue.command({ description: step.description, command: lineOf([tool, ...words]) });
 }
 // Help, --fields alone and a mistake in the arguments end the call before its handler.
-async function commandAnswered(shell, routed, around) {
+async function commandAnswered(spec, routed, around) {
     const read = await routed.runner.read(routed.rest, routed.before, around.stdin);
-    return 'answer' in read ? read : through(shell, { runner: routed.runner, ...read }, around);
+    return 'answer' in read ? read : through(spec, { runner: routed.runner, ...read }, around);
 }
 // The first steps carry a directory the variable or the option moved, as every step does. `start`
 // may read a server, as any handler may.
-async function startedIn(shell, around, directories) {
-    const roots = new Located(shell, around, directories, []);
+async function startedIn(spec, around, directories) {
+    const roots = new Located(spec, around, directories, []);
     const [missing, ...more] = roots.issues();
     if (missing !== undefined)
         return refused([missing, ...more]);
-    const line = new Line(shell, around, []);
-    const runs = new Runs(shell, around, []);
-    const work = () => line.run(() => runs.run(() => started(shell, roots.moved())));
-    return within(roots, () => listing(around.scope, shell, work));
+    const line = new Line(spec, around, []);
+    const runs = new Runs(spec, around, []);
+    const work = () => line.run(() => runs.run(() => started(spec, roots.moved())));
+    return within(roots, () => listing(around.scope, spec, work));
 }
 // Text at a terminal, else one JSON document, so a program that reads the answer parses it.
 function written({ answer, text, err }, tty) {

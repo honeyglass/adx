@@ -18,7 +18,7 @@
  * open timer would keep the program alive, so the first one ends it with exit 2 once both
  * streams are written, and every later one writes nothing.
  *
- * @example const out = output(); out.answer(await call(shell, around()));
+ * @example const out = output(); out.answer(await call(spec, around()));
  */
 import process from 'node:process';
 export class Output {

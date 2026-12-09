@@ -31,8 +31,8 @@ import { call, inScratch, specOf } from '#tool';
  * @throws a fix RefusalError for a tool that tool() did not make
  */
 export async function toolCaller(tool, samples) {
-    const shell = specOf(tool);
-    if (shell === undefined) {
+    const spec = specOf(tool);
+    if (spec === undefined) {
         throw new RefusalError({
             kind: 'fix',
             step: 'conformance',
@@ -51,13 +51,13 @@ export async function toolCaller(tool, samples) {
         mocked: mockedBy(samples),
         mockedPrograms: mockedPrograms(samples),
         closedBy,
-        session: work => inScratch(shell, scene, around => work(sessionIn(shell, around, heardOf))),
+        session: work => inScratch(spec, scene, around => work(sessionIn(spec, around, heardOf))),
         watched: 'in the process the kit watches the scratch directory and the top of the working directory of the test but .git, not the temp directory; conformance with the command line watches every directory the program gets',
     };
 }
 // The requests and the runs of one call are those the mocks heard while it ran: calls of a
 // session run one after another.
-function sessionIn(shell, around, heardOf) {
+function sessionIn(spec, around, heardOf) {
     const directory = around.confined ?? around.cwd;
     return {
         call: async (asked) => {
@@ -69,7 +69,7 @@ function sessionIn(shell, around, heardOf) {
             const piped = asked.stdin ?? null;
             const stdin = async () => (piped === null ? null : { text: piped });
             const tokens = node.tokensOf(asked.argv);
-            const ran = await node.captured(() => call(shell, { ...around, tokens, tty: false, stdin }));
+            const ran = await node.captured(() => call(spec, { ...around, tokens, tty: false, stdin }));
             return {
                 ...asked,
                 exitCode: ran.data.exitCode,

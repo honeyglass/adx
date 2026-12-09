@@ -27,7 +27,7 @@
  * failed() throw or return, of any kind. Any other error is thrown again as it came, on the line
  * after the $try: a bug flies on to the one catch of the call, in main() or in invoke.
  *
- * @example const answered = await through(shell, { runner, input, run }, around);
+ * @example const answered = await through(spec, { runner, input, run }, around);
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
 import { followsOf, refused, runnerOf } from '#command';
@@ -43,38 +43,38 @@ import { detailsOf } from "./detail.js";
 import { inScratch } from "./scene.js";
 import { knows } from "./schema.js";
 /**
- * @param shell - what the call reads of the tool
+ * @param spec - what the call reads of the tool
  * @param call - the command, the input as its caller gave it, and what the run is asked for
  * @param around - the variables, directories and disk of the call
  * @returns the answer of the call
  * @throws any error that is no refusal of adx, as it came
  */
-export async function through(shell, call, around) {
+export async function through(spec, call, around) {
     const fields = call.runner.fieldNames();
-    const roots = new Located(shell, around, call.run.directories, fields);
+    const roots = new Located(spec, around, call.run.directories, fields);
     const [missing, ...more] = roots.issues();
     if (missing !== undefined)
         return refused([missing, ...more]);
-    const line = new Line(shell, around, fields);
-    const runs = new Runs(shell, around, fields);
-    const work = () => line.run(() => runs.run(() => answeredIn(shell, call, roots, line)));
-    return within(roots, () => listing(around.scope, shell, work));
+    const line = new Line(spec, around, fields);
+    const runs = new Runs(spec, around, fields);
+    const work = () => line.run(() => runs.run(() => answeredIn(spec, call, roots, line)));
+    return within(roots, () => listing(around.scope, spec, work));
 }
 /** @param call - the command, its input, its run, and the samples of the test that invokes it */
-export function invoked(shell, call) {
-    return inScratch(shell, call.scene, around => through(shell, call, around));
+export function invoked(spec, call) {
+    return inScratch(spec, call.scene, around => through(spec, call, around));
 }
-async function answeredIn(shell, call, roots, line) {
+async function answeredIn(spec, call, roots, line) {
     const input = call.runner.shown(isRecord(call.input) ? call.input : {});
     const context = {
-        tool: shell.name,
+        tool: spec.name,
         input,
         global: call.runner
             .fields()
             .filter(field => field.global)
             .map(({ field }) => field),
         directories: roots.moved(),
-        knowsSchema: knows(shell),
+        knowsSchema: knows(spec),
     };
     const staged = staging({
         replace: call.runner.spec.replace,
@@ -85,7 +85,7 @@ async function answeredIn(shell, call, roots, line) {
         }),
     });
     const writer = call.runner.spec.apply === undefined ? staged : readied(staged, line);
-    const { data, error } = await $try(() => succeeded(shell, call, context, writer));
+    const { data, error } = await $try(() => succeeded(spec, call, context, writer));
     if (error === null)
         return data;
     if (error instanceof Refused === false)
@@ -94,7 +94,7 @@ async function answeredIn(shell, call, roots, line) {
     const verify = line.sent() ? verifyOf(error) : undefined;
     const placed = roots.placed(refused.issues);
     const own = verify === undefined ? placed : placed.map(i => withCommand(i, verify));
-    const issues = await refusing(() => helped(shell, call, own, context));
+    const issues = await refusing(() => helped(spec, call, own, context));
     return answerOfRefused(refused, issues);
 }
 // The writes of the plan, which check the remotes before the commit writes the first file.
@@ -129,7 +129,7 @@ function leftBy(refused, left) {
     return refusedOf(refused, [...keep, ...left].join(' '));
 }
 // A dry run names the same call for real, with the --replace it was given.
-async function succeeded(shell, call, context, writer) {
+async function succeeded(spec, call, context, writer) {
     const answered = await call.runner.answered(call.input, call.run, writer);
     if (answered.ran === undefined)
         return answered;
@@ -142,8 +142,8 @@ async function succeeded(shell, call, context, writer) {
             }),
         ]
         : [
-            ...derived(shell, call, context, answered.answer.result),
-            ...stepsAfter(shell, call.runner, answered.ran),
+            ...derived(spec, call, context, answered.answer.result),
+            ...stepsAfter(spec, call.runner, answered.ran),
         ];
     const next = await Promise.all(steps.map(step => stepAnswer(step, context)));
     if (next.length === 0)
@@ -151,10 +151,10 @@ async function succeeded(shell, call, context, writer) {
     return { ...answered, answer: { ...answered.answer, next } };
 }
 // The steps of a page read the page as the call answers it, so a key it cut names no detail.
-function derived(shell, call, context, page) {
+function derived(spec, call, context, page) {
     if (call.runner.kind !== 'list')
         return [];
-    const [detail] = detailsOf(shell, call.runner);
+    const [detail] = detailsOf(spec, call.runner);
     return listSteps(page, listCall(call, context), detail);
 }
 // A page step carries the call as a step carries it, with the fields --fields named.
@@ -164,9 +164,9 @@ const listCall = (call, context) => ({
     fields: call.run.fields,
     key: call.runner.spec.key,
 });
-function stepsAfter(shell, runner, ran) {
+function stepsAfter(spec, runner, ran) {
     const own = runner.spec.next?.(ran.result, ran.input) ?? [];
-    const afters = shell.next.flatMap(after => {
+    const afters = spec.next.flatMap(after => {
         const follows = followsOf(after);
         if (follows === undefined)
             return [];
@@ -180,13 +180,13 @@ function stepsAfter(shell, runner, ran) {
 // issue stands at. A list has no field `page`: adx gives it the option. The list of a field's
 // values helps only an issue at the field or at one item of it, never at a deeper part such as
 // cv.pages, since the list says what the field or each item may be.
-function helped(shell, call, issues, context) {
+function helped(spec, call, issues, context) {
     const { runner } = call;
     return Promise.all(issues.map(async (issue) => {
         const cursor = runner.kind === 'list' && issue.path?.length === 1 && issue.path[0] === 'page';
         const step = stepOf(issue) ??
-            schemaStepOf(shell, runner, issue) ??
-            hintFor(shell.hints, issue.code) ??
+            schemaStepOf(spec, runner, issue) ??
+            hintFor(spec.hints, issue.code) ??
             (cursor ? firstPage(listCall(call, context)) : undefined) ??
             sources.listStep(runner, issue, context.input);
         if (step === undefined)
@@ -196,11 +196,11 @@ function helped(shell, call, issues, context) {
     }));
 }
 // An INVALID_INPUT issue inside a schema of the tool shows that schema, else the command that ran.
-function schemaStepOf(shell, runner, issue) {
+function schemaStepOf(spec, runner, issue) {
     const place = placeOf(issue);
     if (place === undefined)
         return undefined;
-    const name = schemaNameAt(shell.schemas, place);
+    const name = schemaNameAt(spec.schemas, place);
     return name === undefined ? runner.schemaStep() : schema.step(name);
 }
 const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;

@@ -25,7 +25,7 @@
  * author's files, and nothing tells which of them a command reads before it runs. The remote of
  * an inFile is the exception: the field names it.
  *
- * @example const [wrong, ...more] = setupIssues(shell, around.network);
+ * @example const [wrong, ...more] = setupIssues(spec, around.network);
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn } from '#command';
 import {
@@ -61,51 +61,51 @@ import { refOf } from '#values';
 import { detailsOf } from './detail.ts';
 import { SCHEMA_COMMAND, SKILL_NAME, VERSION_OPTION } from './limits.ts';
 import { ADX_CODES, knows } from './schema.ts';
-import type { Shell } from './tool.ts';
+import type { ResolvedSpec } from './tool.ts';
 
 /**
- * @param shell - what the call reads of the tool
+ * @param spec - what the call reads of the tool
  * @param network - the parser of the call, which reads each URL as its requests would
  */
-export function setupIssues(shell: Shell, network: Network): Issue[] {
+export function setupIssues(spec: ResolvedSpec, network: Network): Issue[] {
   return [
-    ...declarationIssues(shell.commands),
-    ...afterIssues(shell),
-    ...refIssues(shell),
-    ...hintIssues(shell),
-    ...shell.hints.flatMap(made => hintStepIssues(shell, made)),
-    ...schemaIssues(shell),
-    ...schemaNameIssues(shell),
-    ...listIssues(shell),
-    ...verifyIssues(shell),
-    ...idIssues(shell),
-    ...shell.remotes.flatMap(one => remote.setupIssuesOf(one, network)),
-    ...shell.programs.flatMap(program.setupIssuesOf),
-    ...shell.stored.flatMap(kindIssues),
-    ...skillIssues(shell),
+    ...declarationIssues(spec.commands),
+    ...afterIssues(spec),
+    ...refIssues(spec),
+    ...hintIssues(spec),
+    ...spec.hints.flatMap(made => hintStepIssues(spec, made)),
+    ...schemaIssues(spec),
+    ...schemaNameIssues(spec),
+    ...listIssues(spec),
+    ...verifyIssues(spec),
+    ...idIssues(spec),
+    ...spec.remotes.flatMap(one => remote.setupIssuesOf(one, network)),
+    ...spec.programs.flatMap(program.setupIssuesOf),
+    ...spec.stored.flatMap(kindIssues),
+    ...skillIssues(spec),
     ...codeIssues(),
-    ...nameIssues(shell),
-    ...schemaKindIssues(shell),
-    ...unnamedPathIssues(shell),
-    ...readOnlyIssues(shell),
-    ...unlistedRootIssues(shell),
-    ...remoteFieldIssues(shell),
+    ...nameIssues(spec),
+    ...schemaKindIssues(spec),
+    ...unnamedPathIssues(spec),
+    ...readOnlyIssues(spec),
+    ...unlistedRootIssues(spec),
+    ...remoteFieldIssues(spec),
   ];
 }
 
 // An allow-list: an inFile that takes an address reads it only through a public remote of the
 // tool. A server remote passed where the types do not look, such as from an untyped tool, has a
 // get of a path, never of a URL.
-function remoteFieldIssues(shell: Shell) {
-  return [...runnersIn(shell.commands)].flatMap(runner =>
+function remoteFieldIssues(spec: ResolvedSpec) {
+  return [...runnersIn(spec.commands)].flatMap(runner =>
     schemasIn(runner.input).flatMap(({ schema, below }) => {
       const fieldRemote = remoteOf(schema);
       if (fieldRemote === undefined) return [];
-      const field = `${shell.name} ${runner.name} has a file field at ${below.join('.') || 'its top'} that reads the remote ${remote.nameOf(fieldRemote) ?? 'that no remote() made'}`;
+      const field = `${spec.name} ${runner.name} has a file field at ${below.join('.') || 'its top'} that reads the remote ${remote.nameOf(fieldRemote) ?? 'that no remote() made'}`;
       return [
-        ...(shell.remotes.includes(fieldRemote)
+        ...(spec.remotes.includes(fieldRemote)
           ? []
-          : [`${field}, which is not in the remotes of ${shell.name}`]),
+          : [`${field}, which is not in the remotes of ${spec.name}`]),
         ...(remote.serverOf(fieldRemote)?.public === true ? [] : [`${field}, which is not public`]),
       ].map(message => declaration.issue(message));
     }),
@@ -114,17 +114,17 @@ function remoteFieldIssues(shell: Shell) {
 
 // An allow-list: a field of several roots takes only roots of the tool. The path lies in one of
 // them, so each must have a directory; one root of a field is refused where it is used.
-function unlistedRootIssues(shell: Shell) {
-  return [...runnersIn(shell.commands)].flatMap(runner =>
+function unlistedRootIssues(spec: ResolvedSpec) {
+  return [...runnersIn(spec.commands)].flatMap(runner =>
     schemasIn(runner.input).flatMap(({ schema, below }) => {
       const roots = rootsOf(schema);
       if (roots.length < 2) return [];
       const at = below.join('.') || 'its top';
       return roots
-        .filter(root => shell.roots.includes(root) === false)
+        .filter(root => spec.roots.includes(root) === false)
         .map(root =>
           declaration.issue(
-            `${shell.name} ${runner.name} has a path field at ${at} in the root ${root.name}, which is not in the roots of ${shell.name}`,
+            `${spec.name} ${runner.name} has a path field at ${at} in the root ${root.name}, which is not in the roots of ${spec.name}`,
           ),
         );
     }),
@@ -133,20 +133,20 @@ function unlistedRootIssues(shell: Shell) {
 
 // A root that only reads takes no write, so a field that names a file to write there could
 // never pass; the plan refuses such a write too, for a file the handler names.
-function readOnlyIssues(shell: Shell) {
-  const fields = [...runnersIn(shell.commands)].flatMap(runner =>
+function readOnlyIssues(spec: ResolvedSpec) {
+  const fields = [...runnersIn(spec.commands)].flatMap(runner =>
     schemasIn(runner.input).flatMap(({ schema, below }) => {
       const root = writtenRoot(schema);
       if (root === undefined || isReadOnly(root) === false) return [];
       const at = below.join('.') || 'its top';
       return [
         declaration.issue(
-          `${shell.name} ${runner.name} has a file to write at ${at} in the root ${root.name}, which only reads`,
+          `${spec.name} ${runner.name} has a file to write at ${at} in the root ${root.name}, which only reads`,
         ),
       ];
     }),
   );
-  const roots = shell.roots.flatMap(root => [
+  const roots = spec.roots.flatMap(root => [
     readOnlyIssue(root),
     fixedIssue(root),
     markerIssue(root),
@@ -156,13 +156,13 @@ function readOnlyIssues(shell: Shell) {
 }
 
 // adx names a file by its label in every issue of it, so a path field must have one.
-function unnamedPathIssues(shell: Shell) {
-  return [...runnersIn(shell.commands)].flatMap(runner =>
+function unnamedPathIssues(spec: ResolvedSpec) {
+  return [...runnersIn(spec.commands)].flatMap(runner =>
     schemasIn(runner.input)
       .filter(({ schema }) => isUnnamed(schema))
       .map(({ below }) =>
         declaration.issue(
-          `${shell.name} ${runner.name} has a path field at ${below.join('.') || 'its top'} without label`,
+          `${spec.name} ${runner.name} has a path field at ${below.join('.') || 'its top'} without label`,
         ),
       ),
   );
@@ -170,13 +170,13 @@ function unnamedPathIssues(shell: Shell) {
 
 // The input of each command and each schema is walked for unknown keys and line breaks, so a kind
 // the walk cannot look into is refused here, before any value reaches it.
-function schemaKindIssues(shell: Shell) {
+function schemaKindIssues(spec: ResolvedSpec) {
   const schemas = [
-    ...[...runnersIn(shell.commands)].map(runner => ({
-      about: `${shell.name} ${runner.name}`,
+    ...[...runnersIn(spec.commands)].map(runner => ({
+      about: `${spec.name} ${runner.name}`,
       schema: runner.input,
     })),
-    ...Object.entries(shell.schemas).map(([name, schema]) => ({
+    ...Object.entries(spec.schemas).map(([name, schema]) => ({
       about: `the schema ${name}`,
       schema,
     })),
@@ -194,23 +194,23 @@ function schemaKindIssues(shell: Shell) {
 const TAKEN = new Set([...ADX_OPTIONS, VERSION_OPTION]);
 
 // The names end up in paths, command lines and answers, so each keeps to its form.
-function nameIssues(shell: Shell) {
+function nameIssues(spec: ResolvedSpec) {
   const variables = [
-    ...rootOptions(shell.roots).flatMap(({ variable }) => variable ?? []),
-    ...shell.remotes.flatMap(remote.variablesOf).map(({ variable }) => variable),
+    ...rootOptions(spec.roots).flatMap(({ variable }) => variable ?? []),
+    ...spec.remotes.flatMap(remote.variablesOf).map(({ variable }) => variable),
   ];
-  const taken = shell.roots
+  const taken = spec.roots
     .filter(root => TAKEN.has(root.name))
     .map(root => declaration.issue(`the root ${root.name} has the name of an option of adx`));
   // `schema` says what each root holds, as it says what each command does.
-  const unsaid = shell.roots
+  const unsaid = spec.roots
     .filter(root => descriptionOf(root) === undefined)
     .map(root => declaration.issue(`the root ${root.name} has no description`));
   return [
-    nameIssue('tool', shell.name),
-    nameIssue('version', shell.version),
-    ...shell.roots.map(root => nameIssue('root', root.name)),
-    ...shell.stored.map(kind => nameIssue('kind', kind.name)),
+    nameIssue('tool', spec.name),
+    nameIssue('version', spec.version),
+    ...spec.roots.map(root => nameIssue('root', root.name)),
+    ...spec.stored.map(kind => nameIssue('kind', kind.name)),
     ...variables.map(variable => nameIssue('variable', variable)),
     ...taken,
     ...unsaid,
@@ -246,15 +246,15 @@ function codeIssues() {
 }
 
 // The test kit finds the skill by its name under ~/.claude/skills/, so the name is part of a path.
-function skillIssues({ skill }: Shell) {
+function skillIssues({ skill }: ResolvedSpec) {
   if (skill === undefined || SKILL_NAME.test(skill)) return [];
   const message = `the skill ${JSON.stringify(skill)} is no name of lowercase letters, digits and -, of at most 64 characters`;
   return [declaration.issue(message)];
 }
 
 // An id names something that exists, so its option lists the values it takes (rule 13).
-function idIssues(shell: Shell) {
-  return [...runnersIn(shell.commands)].flatMap(runner =>
+function idIssues(spec: ResolvedSpec) {
+  return [...runnersIn(spec.commands)].flatMap(runner =>
     runner
       .fields()
       .filter(
@@ -262,7 +262,7 @@ function idIssues(shell: Shell) {
       )
       .map(({ field }) =>
         declaration.issue(
-          `${shell.name} ${runner.name} has the id field ${field}, and no source in values lists its values`,
+          `${spec.name} ${runner.name} has the id field ${field}, and no source in values lists its values`,
         ),
       ),
   );
@@ -270,32 +270,32 @@ function idIssues(shell: Shell) {
 
 // A step from step(), or of any other value, names no command, and the issues of the code
 // need one.
-function hintStepIssues(shell: Shell, made: Hint) {
+function hintStepIssues(spec: ResolvedSpec, made: Hint) {
   const step = stepOfHint(made);
   if (step === undefined) return [];
   const about = `the hint for ${codeOf(made)}`;
   const target = partsOfStep(step)?.target;
   const name = schemaNameOf(step);
   if (target !== undefined) {
-    const listed = [...runnersIn(shell.commands)].some(runner => runner === target);
+    const listed = [...runnersIn(spec.commands)].some(runner => runner === target);
     if (listed) return [];
-    const message = `${about} names the command that ${target.description}, and ${shell.name} does not list it`;
+    const message = `${about} names the command that ${target.description}, and ${spec.name} does not list it`;
     return [declaration.issue(message)];
   }
   if (name === undefined) return [declaration.issue(`${about} names no command`)];
-  if (name === '' || knows(shell)(name)) return [];
+  if (name === '' || knows(spec)(name)) return [];
   return [
-    declaration.issue(`${about} names ${shell.name} schema ${name}, and schema knows no ${name}`),
+    declaration.issue(`${about} names ${spec.name} schema ${name}, and schema knows no ${name}`),
   ];
 }
 
 // After a failed send only the verify can show what the call left.
-function verifyIssues(shell: Shell) {
-  return [...runnersIn(shell.commands)]
+function verifyIssues(spec: ResolvedSpec) {
+  return [...runnersIn(spec.commands)]
     .filter(runner => runner.spec.apply !== undefined && runner.spec.verify === undefined)
     .map(runner =>
       declaration.issue(
-        `${shell.name} ${runner.name} has apply and no verify, the call that shows what it left`,
+        `${spec.name} ${runner.name} has apply and no verify, the call that shows what it left`,
       ),
     );
 }
@@ -303,13 +303,13 @@ function verifyIssues(shell: Shell) {
 // A page of no whole number of items never ends. An outline that hides a field needs the one
 // command that shows an item in full, and two such commands leave the step after a page to the
 // order of the table.
-function listIssues(shell: Shell) {
-  const lists = [...runnersIn(shell.commands)].filter(runner => runner.kind === 'list');
+function listIssues(spec: ResolvedSpec) {
+  const lists = [...runnersIn(spec.commands)].filter(runner => runner.kind === 'list');
   return lists.flatMap(list => {
-    const name = `${shell.name} ${list.name}`;
+    const name = `${spec.name} ${list.name}`;
     const size = list.pageSize();
     const sized = Number.isSafeInteger(size) && size > 0;
-    const details = detailsOf(shell, list).map(({ target }) => `${shell.name} ${target.name}`);
+    const details = detailsOf(spec, list).map(({ target }) => `${spec.name} ${target.name}`);
     const hidden = list.hidden().join(', ');
     return [
       ...(sized ? [] : [`${name} has the page size ${size}, and a page holds 1 item or more`]),
@@ -322,38 +322,38 @@ function listIssues(shell: Shell) {
 }
 
 // adx's own schema takes the first word of a call, so a command or a group of that word never runs.
-function schemaIssues(shell: Shell) {
-  if (Object.hasOwn(shell.commands, SCHEMA_COMMAND) === false) return [];
-  const message = `${shell.name} lists a command or a group ${SCHEMA_COMMAND}, and adx's own ${shell.name} ${SCHEMA_COMMAND} hides it: rename it`;
+function schemaIssues(spec: ResolvedSpec) {
+  if (Object.hasOwn(spec.commands, SCHEMA_COMMAND) === false) return [];
+  const message = `${spec.name} lists a command or a group ${SCHEMA_COMMAND}, and adx's own ${spec.name} ${SCHEMA_COMMAND} hides it: rename it`;
   return [declaration.issue(message)];
 }
 
 // `schema <word>` names a schema or a command; a group may share its word, and the schema wins.
-function schemaNameIssues(shell: Shell) {
-  return Object.keys(shell.schemas).flatMap(name => {
+function schemaNameIssues(spec: ResolvedSpec) {
+  return Object.keys(spec.schemas).flatMap(name => {
     if (isWord(name) === false) {
       const message = `the schema ${JSON.stringify(name)} is no word of letters, digits and -`;
       return [declaration.issue(message)];
     }
-    const entry = Object.hasOwn(shell.commands, name) ? shell.commands[name] : undefined;
+    const entry = Object.hasOwn(spec.commands, name) ? spec.commands[name] : undefined;
     if (entry === undefined || runnerOf(entry) === undefined) return [];
     return [
-      declaration.issue(`the schema ${name} has the word of the command ${shell.name} ${name}`),
+      declaration.issue(`the schema ${name} has the word of the command ${spec.name} ${name}`),
     ];
   });
 }
 
 // Two hints for one code would leave the command of its issues to their order.
-function hintIssues(shell: Shell) {
-  const codes = shell.hints.map(codeOf);
+function hintIssues(spec: ResolvedSpec) {
+  const codes = spec.hints.map(codeOf);
   return codes
     .filter((code, i) => codes.indexOf(code) < i)
-    .map(code => declaration.issue(`${shell.name} has a second hint for the code ${code}`));
+    .map(code => declaration.issue(`${spec.name} has a second hint for the code ${code}`));
 }
 
 // A key of a list no tool lists names no call that lists the keys.
-function refIssues(shell: Shell) {
-  const listed = runnersIn(shell.commands);
+function refIssues(spec: ResolvedSpec) {
+  const listed = runnersIn(spec.commands);
   return [...listed].flatMap(runner =>
     runner.fields().flatMap(({ field }) => {
       const source = runner.sourceOf(field);
@@ -362,22 +362,22 @@ function refIssues(shell: Shell) {
       const list = runnerOf(ref.list);
       if (list !== undefined && listed.has(list)) return [];
       const description = list === undefined ? 'is no command' : list.description;
-      const message = `${shell.name} ${runner.name} takes a key of the list that ${description}, and ${shell.name} does not list it`;
+      const message = `${spec.name} ${runner.name} takes a key of the list that ${description}, and ${spec.name} does not list it`;
       return [declaration.issue(message)];
     }),
   );
 }
 
 // A command no tool lists has no words yet, so the issue names what it does.
-function afterIssues(shell: Shell) {
-  const listed = runnersIn(shell.commands);
-  return shell.next
+function afterIssues(spec: ResolvedSpec) {
+  const listed = runnersIn(spec.commands);
+  return spec.next
     .flatMap(after => followsOf(after)?.commands ?? [])
     .map(command => runnerOf(command))
     .filter(runner => runner === undefined || listed.has(runner) === false)
     .map(runner => {
       const description = runner === undefined ? 'is no command' : runner.description;
-      const message = `an after names a command that ${description}, and ${shell.name} does not list it`;
+      const message = `an after names a command that ${description}, and ${spec.name} does not list it`;
       return declaration.issue(message);
     });
 }

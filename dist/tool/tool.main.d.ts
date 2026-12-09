@@ -1,3 +1,3 @@
-import type { Shell } from './tool.ts';
-/** @param shell - what the call reads of the tool */
-export declare function main(shell: Shell): Promise<void>;
+import type { ResolvedSpec } from './tool.ts';
+/** @param spec - what the call reads of the tool */
+export declare function main(spec: ResolvedSpec): Promise<void>;

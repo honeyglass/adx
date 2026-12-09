@@ -7,7 +7,7 @@
  * around: the tokens of the arguments after the file, the terminal check that picks text or
  * JSON, the read of stdin, which only `--input -` starts, and the surroundings files read.
  *
- * @example const ran = await call(shell, around());
+ * @example const ran = await call(spec, around());
  */
 import { homedir } from 'node:os';
 import { argv, cwd, env, stdout } from 'node:process';

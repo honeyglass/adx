@@ -26,7 +26,7 @@ import type { Surroundings } from '#core';
 import * as program from '#program';
 import * as remote from '#remote';
 import { call, inScratch, specOf } from '#tool';
-import type { Shell, Tool } from '#tool';
+import type { ResolvedSpec, Tool } from '#tool';
 import type { Samples } from './run.ts';
 
 /** `command` names the command the probe calls, by its words, for the checks of its kind. */
@@ -80,8 +80,8 @@ export interface Caller {
  * @throws a fix RefusalError for a tool that tool() did not make
  */
 export async function toolCaller(tool: Tool, samples: Samples): Promise<Caller> {
-  const shell = specOf(tool);
-  if (shell === undefined) {
+  const spec = specOf(tool);
+  if (spec === undefined) {
     throw new RefusalError({
       kind: 'fix',
       step: 'conformance',
@@ -102,7 +102,7 @@ export async function toolCaller(tool: Tool, samples: Samples): Promise<Caller> 
     mocked: mockedBy(samples),
     mockedPrograms: mockedPrograms(samples),
     closedBy,
-    session: work => inScratch(shell, scene, around => work(sessionIn(shell, around, heardOf))),
+    session: work => inScratch(spec, scene, around => work(sessionIn(spec, around, heardOf))),
     watched:
       'in the process the kit watches the scratch directory and the top of the working directory of the test but .git, not the temp directory; conformance with the command line watches every directory the program gets',
   };
@@ -113,7 +113,7 @@ export type Heard = { sent: string[]; ran: string[] };
 
 // The requests and the runs of one call are those the mocks heard while it ran: calls of a
 // session run one after another.
-function sessionIn(shell: Shell, around: Surroundings, heardOf: Heard): Session {
+function sessionIn(spec: ResolvedSpec, around: Surroundings, heardOf: Heard): Session {
   const directory = around.confined ?? around.cwd;
   return {
     call: async asked => {
@@ -125,7 +125,7 @@ function sessionIn(shell: Shell, around: Surroundings, heardOf: Heard): Session 
       const piped = asked.stdin ?? null;
       const stdin = async () => (piped === null ? null : { text: piped });
       const tokens = node.tokensOf(asked.argv);
-      const ran = await node.captured(() => call(shell, { ...around, tokens, tty: false, stdin }));
+      const ran = await node.captured(() => call(spec, { ...around, tokens, tty: false, stdin }));
       return {
         ...asked,
         exitCode: ran.data.exitCode,

@@ -8,7 +8,7 @@
  * GAP, COLUMN_GAP, CONTROL: the spaces between the columns of the terminal form, and the control
  * characters it escapes.
  *
- * @example if (SKILL_NAME.test(shell.skill) === false) return [declaration.issue(message)];
+ * @example if (SKILL_NAME.test(spec.skill) === false) return [declaration.issue(message)];
  */
 import { LARGE_OUTPUT, LONG_LIST, PAGE_SIZE } from '#command';
 import { STDIN_LIMIT } from '#core';

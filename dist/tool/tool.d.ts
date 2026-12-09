@@ -50,7 +50,7 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
     start?: () => Maybe<Step[]>;
 }
 /** What one call reads of a tool. */
-export type Shell = {
+export type ResolvedSpec = {
     readonly name: string;
     readonly version: string;
     readonly description: string;
@@ -66,5 +66,5 @@ export type Shell = {
     readonly start: (() => Maybe<readonly Step[]>) | undefined;
 };
 export declare function tool<G extends Obj = Empty, N extends string = never>(spec: ToolSpec<G, N>): Tool<N>;
-export declare const specOf: (made: object) => Shell | undefined;
+export declare const specOf: (made: object) => ResolvedSpec | undefined;
 export {};

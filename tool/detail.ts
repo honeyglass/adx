@@ -7,21 +7,21 @@
  * The answer of a list names the one it finds, and the setup refuses a second one, so the step
  * after a page never depends on the order of the table.
  *
- * @example const [detail] = detailsOf(shell, runner);
+ * @example const [detail] = detailsOf(spec, runner);
  */
 import { runnerOf, runnersIn } from '#command';
 import type { Runner } from '#command';
 import type { Detail } from '#list';
 import { refOf } from '#values';
-import type { Shell } from './tool.ts';
+import type { ResolvedSpec } from './tool.ts';
 
 /**
- * @param shell - what the call reads of the tool
+ * @param spec - what the call reads of the tool
  * @param list - the list command
  * @returns each command of the tool with a field whose source is detailOf(list)
  */
-export function detailsOf(shell: Shell, list: Runner): (Detail & { target: Runner })[] {
-  return [...runnersIn(shell.commands)].flatMap(runner =>
+export function detailsOf(spec: ResolvedSpec, list: Runner): (Detail & { target: Runner })[] {
+  return [...runnersIn(spec.commands)].flatMap(runner =>
     runner.fields().flatMap(({ field }) => {
       const source = runner.sourceOf(field);
       const ref = source === undefined ? undefined : refOf(source);

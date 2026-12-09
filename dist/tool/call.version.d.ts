@@ -1,10 +1,10 @@
 import type { Answered } from '#command';
 import type { Issue, Token } from '#core';
-import type { Shell } from './tool.ts';
+import type { ResolvedSpec } from './tool.ts';
 /** @returns whether the call is --version alone, without a value */
 export declare function namesVersion(tokens: readonly Token[]): boolean;
 /** @returns the version as the result, which a person at a terminal reads alone on its line */
-export declare const versionAnswer: (shell: Shell) => Answered;
+export declare const versionAnswer: (spec: ResolvedSpec) => Answered;
 /**
  * @param tool - the name of the tool
  * @param tokens - every token of the call

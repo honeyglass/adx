@@ -9,7 +9,7 @@
  * nothing and is refused as on a group (rule 15). With command words or another
  * option beside it, the call is read as any other.
  *
- * @example if (namesVersion(tokens)) return versionAnswer(shell);
+ * @example if (namesVersion(tokens)) return versionAnswer(spec);
  */
 import { rootValues, unchangedBy } from '#command';
 import { VERSION_OPTION } from "./limits.js";
@@ -22,8 +22,8 @@ export function namesVersion(tokens) {
         token.inlineValue !== true);
 }
 /** @returns the version as the result, which a person at a terminal reads alone on its line */
-export const versionAnswer = (shell) => ({
-    answer: { ok: true, result: shell.version },
+export const versionAnswer = (spec) => ({
+    answer: { ok: true, result: spec.version },
 });
 /**
  * @param tool - the name of the tool
