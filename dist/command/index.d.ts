@@ -20,6 +20,8 @@
  * escaped, oneLine: text escaped for a terminal.
  * LONG_LIST, LARGE_OUTPUT, largeness: when an answer is a long list or a large document.
  * After, after, followsOf: the steps after a command, given at the tool.
+ * unknownCommand, optionBeforeCommand, unknownOption, unexpectedArgument, unexpectedValue,
+ * repeatedOption, invalidJson, missingInput: the codes command/ raises, which `schema` lists.
  *
  * @example import { declarationIssues, route } from '#command';
  */
@@ -34,9 +36,10 @@ export type { Form } from './output.ts';
 export type { Global } from './global.ts';
 export { effect, list, read } from './kinds.ts';
 export { commandsIn, commandWords, listed, rootValues, route, unchangedBy } from './route.ts';
-export { PAGE_SIZE } from './limits.ts';
+export { LARGE_OUTPUT, LONG_LIST, PAGE_SIZE } from './limits.ts';
 export { escaped, oneLine } from './escape.ts';
-export { LARGE_OUTPUT, largeness, LONG_LIST } from './large.ts';
+export { largeness } from './large.ts';
+export { invalidJson, missingInput, optionBeforeCommand, repeatedOption, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, } from './issues.ts';
 export { ADX_OPTIONS, SHARED_OPTIONS } from './runner.ts';
 export type { Ready, Run, Runner, Scene } from './runner.ts';
 export { declarationIssues, isWord, placeAll, runnersIn } from './table.ts';

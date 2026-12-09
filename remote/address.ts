@@ -29,9 +29,10 @@
  *
  * @example const { url, rel } = addressOf(server, env, network, ['tickets', id], {});
  */
-import { declaration, envMissing, NOTHING_CHANGED, refusedWith, urlNotAllowed } from '#core';
+import { declaration, NOTHING_CHANGED, refusedWith, urlNotAllowed } from '#core';
 import type { Address, Auth, Issue, Network, Remote } from '#core';
-import { REDIRECTS, RESPONSE_BYTES, TIMEOUT_MS } from './limits.ts';
+import { HIGHEST, LIMIT_KEYS, LOOPBACK_HOSTS, SCHEMES, TOKEN_CHARACTERS } from './limits.ts';
+import { envMissing } from './issues.ts';
 
 type Env = Readonly<Record<string, string | undefined>>;
 type Query = Readonly<Record<string, string | number | undefined>>;
@@ -53,21 +54,6 @@ export type Server = {
   redirects: number;
   given: Given;
 };
-
-/** The schemes adx sends to: an allow-list, which only the person widens. */
-const SCHEMES = new Set(['http:', 'https:']);
-
-/**
- * The hosts of the machine itself, as the WHATWG parser writes them: an allow-list by exact
- * host, so `127.0.0.1.example.com` is none, and only the person widens it.
- */
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-
-/** Visible ASCII, what a header value may hold (RFC 9110, field-vchar without obs-text). */
-const TOKEN = /^[\x21-\x7e]+$/;
-
-/** adx's highest value of each limit, which a tool may only lower. */
-const HIGHEST = { timeout: TIMEOUT_MS, bytes: RESPONSE_BYTES, redirects: REDIRECTS };
 
 const envUrls = new Map<string, { variable: string; fallback: string; hosts: readonly string[] }>();
 const tokens = new WeakMap<Auth, string>();
@@ -179,7 +165,7 @@ export function tokenOf(server: Server, env: Env) {
   const token = env[variable];
   if (token === undefined || token === '')
     throw refused(envMissing.issue(`${variable} is not set`));
-  if (TOKEN.test(token) === false) {
+  if (TOKEN_CHARACTERS.test(token) === false) {
     throw refused(envMissing.issue(`${variable} holds characters a token cannot hold`));
   }
   return token;
@@ -242,7 +228,7 @@ function openIssues(server: Server) {
 
 // The checked keys only: redirects of a remote that is not public is refused on its own.
 function limitIssues(server: Server) {
-  const keys = server.public ? LIMITS : LIMITS.filter(key => key !== 'redirects');
+  const keys = server.public ? LIMIT_KEYS : LIMIT_KEYS.filter(key => key !== 'redirects');
   return keys.flatMap(key => {
     const value = server.given[key];
     if (value === undefined || isLimit(value, HIGHEST[key])) return [];
@@ -251,8 +237,6 @@ function limitIssues(server: Server) {
     return [declaration.issue(message)];
   });
 }
-
-const LIMITS = ['timeout', 'bytes', 'redirects'] as const;
 
 const isLimit = (value: unknown, highest: number): value is number =>
   Number.isSafeInteger(value) && typeof value === 'number' && value >= 1 && value <= highest;

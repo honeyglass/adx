@@ -24,11 +24,7 @@ import { trySync$ } from '@honeyglass/utils/ts';
 import { defer, last, lastValueFrom, map, mergeMap, of, repeat, takeWhile, TimeoutError, } from 'rxjs';
 import { atField, declaration, factsOf, Held, isRefusing, issueOf, networkFailed, NOTHING_CHANGED, quoted, refusedWith, serverRefused, saidPart, secondsPart, UNKNOWN_STATE, urlNotAllowed, } from '#core';
 import { lineNow } from "./line.js";
-import { PAUSE_MS, RETRIES } from "./limits.js";
-/** The statuses a read is tried again on; the guide's busy row holds more, but only these wait. */
-const AGAIN = new Set([429, 503]);
-/** The statuses that lead on to the URL of their `location` (RFC 9110, section 15.4). */
-const LEADS_ON = new Set([301, 302, 303, 307, 308]);
+import { RETRY_STATUSES, REDIRECT_STATUSES, PAUSE_MS, RESPONSE_TYPES, RETRIES } from "./limits.js";
 const NETWORK_FAILED = factsOf(networkFailed).code;
 const requests = new WeakMap();
 /**
@@ -91,7 +87,7 @@ function isBusy(incoming, on) {
         return false;
     if (on !== undefined && isKey(on, incoming.status))
         return false;
-    return AGAIN.has(incoming.status);
+    return RETRY_STATUSES.has(incoming.status);
 }
 export const act = { send };
 /**
@@ -191,8 +187,6 @@ function hopsFrom(reading, address, started, first) {
         return hopsFrom(reading, next, started, { url, count: count + 1 });
     }));
 }
-/** The two forms a public read answers in: an allow-list, which only the person widens. */
-const RESPONSE_TYPES = new Set(['bytes', 'text']);
 // A tool without types can give anything; what no call can fix is the tool's bug. `at` counts
 // only as the options' own key, not one a prototype lends them.
 function askedOf(url, responseType, options) {
@@ -223,7 +217,7 @@ const isAsked = (read) => typeof read.url === 'string' &&
 // goes on as it came, so the check of the next hop refuses it.
 function leadsTo(line, incoming, from) {
     const location = incoming.headers.location;
-    if (LEADS_ON.has(incoming.status) === false || location === undefined)
+    if (REDIRECT_STATUSES.has(incoming.status) === false || location === undefined)
         return undefined;
     return line.leadsTo(location, from) ?? location;
 }

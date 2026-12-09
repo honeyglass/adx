@@ -29,18 +29,16 @@ import {
   fileNotFound,
   invalidInput,
   Issue,
-  notAFile,
-  notADirectory,
   NOTHING_CHANGED,
-  pathOutside,
   Refused,
   refusedOf,
   refusedWith,
   systemRefused,
 } from '#core';
 import type { Entry, Root } from '#core';
-import { NAME_BYTES } from './limits.ts';
+import { ENTRY_WORDS, NAME_BYTES, SYMLOOP_MAX } from './limits.ts';
 import { located, running } from './located.ts';
+import { notADirectory, notAFile, pathOutside } from './issues.ts';
 
 /** `path` is undefined when nothing stands there; it lies in the real directory, its end not followed. */
 export type Found = { rel: string; path: string; entry: Entry } | { rel: string; path: undefined };
@@ -157,7 +155,7 @@ export const notFound = (root: Root, name: string) =>
  * @returns NOT_A_FILE, its message naming what stands there
  */
 export const noFile = (name: string, entry: Entry) =>
-  notAFile.issue(`${name} is ${ENTRIES[entry]}, not a regular file`);
+  notAFile.issue(`${name} is ${ENTRY_WORDS[entry]}, not a regular file`);
 
 /**
  * @param name - the path as a message names it
@@ -165,15 +163,7 @@ export const noFile = (name: string, entry: Entry) =>
  * @returns NOT_A_DIRECTORY, its message naming what stands there
  */
 export const noDirectory = (name: string, entry: Entry) =>
-  notADirectory.issue(`${name} is ${ENTRIES[entry]}, not a directory`);
-
-/** What an entry is called in a message; `other` is a pipe, a socket or a device. */
-const ENTRIES: Record<Entry, string> = {
-  file: 'a file',
-  directory: 'a directory',
-  link: 'a link',
-  other: 'a special file',
-};
+  notADirectory.issue(`${name} is ${ENTRY_WORDS[entry]}, not a directory`);
 
 /**
  * @param at - what a function of this file answered
@@ -332,13 +322,6 @@ function partsIn(root: Root, rel: string, chosen: boolean, write: boolean) {
   return wayIn(rel, base, write);
 }
 
-/**
- * The most links the walk into a root follows: SYMLOOP_MAX of POSIX, `<limits.h>`, a definition.
- * Systems set it themselves, 32 on macOS and 40 on Linux; the walk takes the smaller, so it never
- * takes a way that one of them refuses.
- */
-const SYMLOOP_MAX = 32;
-
 /** A way that follows more links than SYMLOOP_MAX, as the system says ELOOP. */
 const LOOPED = Symbol('looped');
 
@@ -443,7 +426,7 @@ function wayOf(root: Root, name: string, realRoot: string, parts: readonly strin
   const top = disk.entry(realRoot) ?? 'other';
   if (top !== 'directory') {
     const issue = notADirectory.issue(
-      `the directory of the root ${root.name} is ${ENTRIES[top]}, not a directory`,
+      `the directory of the root ${root.name} is ${ENTRY_WORDS[top]}, not a directory`,
     );
     return atRoot(issue, root);
   }
@@ -460,7 +443,7 @@ function wayOf(root: Root, name: string, realRoot: string, parts: readonly strin
 
 const through = (name: string, way: readonly string[], entry: Entry) =>
   notADirectory.issue(
-    `${name} goes through ${shown(way.join('/'))}, which is ${ENTRIES[entry]}, not a directory`,
+    `${name} goes through ${shown(way.join('/'))}, which is ${ENTRY_WORDS[entry]}, not a directory`,
   );
 
 // The directories of the path below a directory, each one deeper, from the top down.

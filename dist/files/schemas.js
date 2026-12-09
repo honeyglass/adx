@@ -22,6 +22,7 @@ import { handle, tree } from "./handle.js";
 import { absoluteIn, rootIn } from "./paths.js";
 import { RemoteHandle } from "./remotefile.js";
 import { wordOf } from "./words.js";
+import { SCHEME } from "./limits.js";
 /**
  * The transform of each path schema made without its label, which the start checks refuse. A
  * clone Zod makes of a schema, by `.describe()`, `.refine()` or `.meta()`, keeps the same
@@ -34,11 +35,6 @@ const unnamed = new WeakSet();
  * and a root or a remote the tool does not list.
  */
 const fields = new WeakMap();
-/**
- * A scheme, by RFC 3986, section 3.1, with the `//` of an authority after its colon: a value of
- * that form is an address, so a file whose name holds a colon, such as `a:b.txt`, stays a file.
- */
-const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 /** A walked entry stands at the field of the directory, its message naming it by its path alone. */
 export function dir(roots, options) {
     const label = wordOf(options?.label);

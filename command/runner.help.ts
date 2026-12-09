@@ -14,6 +14,7 @@ import type { OptionType } from '#core';
 import type { Answered } from './answered.ts';
 import { optionName } from './argv.ts';
 import type { FieldOf } from './input.ts';
+import { GAP } from './limits.ts';
 
 /** `valueName` stands for the value in the help text only, in place of the type. */
 export type AdxOption = {
@@ -31,9 +32,6 @@ export type Help = {
   options: readonly AdxOption[];
   example: unknown;
 };
-
-/** Two spaces between the longest option and its text. */
-const GAP = 2;
 
 export function helpOf(help: Help): Answered {
   return { answer: { ok: true, result: helpFacts(help) }, text: () => textOf(help) };

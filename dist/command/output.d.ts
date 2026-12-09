@@ -1,13 +1,7 @@
 import type { Issue, Token } from '#core';
 import type { Answered } from './answered.ts';
-declare const FORMS: readonly [{
-    readonly value: "text";
-    readonly description: "text for a person";
-}, {
-    readonly value: "json";
-    readonly description: "one JSON document for a program";
-}];
-export type Form = (typeof FORMS)[number]['value'];
+import { OUTPUT_FORMS } from './limits.ts';
+export type Form = (typeof OUTPUT_FORMS)[number]['value'];
 /**
  * @param tokens - every token of the call
  * @param tool - the name of the tool, the first word of the call that lists the forms
@@ -22,4 +16,3 @@ export declare function formOf(tokens: readonly Token[], tool: string): {
 } | {
     issues: [Issue, ...Issue[]];
 };
-export {};

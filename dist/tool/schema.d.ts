@@ -1,8 +1,8 @@
 import type { Answered, Runner } from '#command';
 import type { Token } from '#core';
 import type { Shell } from './tool.ts';
-/** The word of adx's own command. */
-export declare const SCHEMA = "schema";
+/** In the order of the guide's list of adx's codes: those of action fix, then ask, retry, bug. */
+export declare const ADX_CODES: import("#core").Code[];
 /**
  * The words are read as `route` reads them, so the value of a root option is no word.
  *

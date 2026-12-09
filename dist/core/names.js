@@ -11,49 +11,11 @@
  *
  * @example const issue = nameIssue('root', root.name);
  */
-import { declaration } from "./codes.js";
-/** Each form, what its name is called, and the words that say the form. */
-const FORMS = {
-    tool: {
-        form: /^[a-z0-9][a-z0-9-]{0,63}$/,
-        called: 'the tool name',
-        says: 'name of lowercase letters, digits and -, of at most 64 characters',
-    },
-    root: {
-        form: /^[A-Za-z0-9][A-Za-z0-9-]*$/,
-        called: 'the root',
-        says: 'name of letters, digits and -, not first',
-    },
-    kind: {
-        form: /^[A-Za-z0-9][A-Za-z0-9-]*$/,
-        called: 'the stored kind',
-        says: 'name of letters, digits and -, not first',
-    },
-    program: {
-        form: /^[A-Za-z0-9][A-Za-z0-9-]*$/,
-        called: 'the program',
-        says: 'name of letters, digits and -, not first',
-    },
-    code: {
-        form: /^[A-Z][A-Z0-9_]*$/,
-        called: 'the code',
-        says: 'name of capital letters, digits and _, from a letter on',
-    },
-    // A token of RFC 9110 section 5.6.2, the form 10.1.5 gives `user-agent`, where it ends up.
-    version: {
-        form: /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/,
-        called: 'the version',
-        says: "token of RFC 9110: letters, digits and !#$%&'*+-.^_`|~",
-    },
-    variable: {
-        form: /^[A-Za-z_][A-Za-z0-9_]*$/,
-        called: 'the variable',
-        says: 'name of letters, digits and _, not a digit first',
-    },
-};
+import { declaration } from "./issues.js";
+import { NAME_FORMS } from "./limits.js";
 /** @returns a DECLARATION issue for a name without the form of its kind, else undefined */
 export function nameIssue(kind, name) {
-    const { form, called, says } = FORMS[kind];
+    const { form, called, says } = NAME_FORMS[kind];
     if (form.test(name))
         return undefined;
     return declaration.issue(`${called} ${JSON.stringify(name)} is no ${says}`);

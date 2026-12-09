@@ -4,8 +4,10 @@
  * stored: a kind, which writes its number and reads an older format converted.
  * kindIssues: the DECLARATION issues of a listed kind's formats, for the start checks.
  * formatsOf: the number and the schema of each format of a kind, for the test kit's fingerprints.
+ * newerVersion: the code of a stored file of a newer version, which `schema` lists.
  *
  * @example import { kindIssues, stored } from '#stored';
  */
 export { kindIssues } from './checks.ts';
 export { formatsOf, stored } from './stored.ts';
+export { newerVersion } from './issues.ts';

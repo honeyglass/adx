@@ -54,17 +54,11 @@ import {
 import type { Act, Incoming, Issue, NotPublic, Remote, Request, Unreached } from '#core';
 import { lineNow } from './line.ts';
 import type { Line, Target } from './line.ts';
-import { PAUSE_MS, RETRIES } from './limits.ts';
+import { RETRY_STATUSES, REDIRECT_STATUSES, PAUSE_MS, RESPONSE_TYPES, RETRIES } from './limits.ts';
 
 type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
 type On = { readonly [status: number]: unknown };
-
-/** The statuses a read is tried again on; the guide's busy row holds more, but only these wait. */
-const AGAIN = new Set([429, 503]);
-
-/** The statuses that lead on to the URL of their `location` (RFC 9110, section 15.4). */
-const LEADS_ON = new Set([301, 302, 303, 307, 308]);
 
 type Received = Incoming | Unreached | NotPublic;
 
@@ -148,7 +142,7 @@ function isBusy(incoming: Received, on: On | undefined) {
   if ('unreached' in incoming) return true;
   if ('notPublic' in incoming) return false;
   if (on !== undefined && isKey(on, incoming.status)) return false;
-  return AGAIN.has(incoming.status);
+  return RETRY_STATUSES.has(incoming.status);
 }
 
 export const act: Act = { send };
@@ -274,9 +268,6 @@ function hopsFrom(
   );
 }
 
-/** The two forms a public read answers in: an allow-list, which only the person widens. */
-const RESPONSE_TYPES = new Set(['bytes', 'text']);
-
 // A tool without types can give anything; what no call can fix is the tool's bug. `at` counts
 // only as the options' own key, not one a prototype lends them.
 function askedOf(url: unknown, responseType: unknown, options: unknown) {
@@ -314,7 +305,7 @@ const isAsked = (read: {
 // goes on as it came, so the check of the next hop refuses it.
 function leadsTo(line: Line, incoming: Incoming, from: string) {
   const location = incoming.headers.location;
-  if (LEADS_ON.has(incoming.status) === false || location === undefined) return undefined;
+  if (REDIRECT_STATUSES.has(incoming.status) === false || location === undefined) return undefined;
   return line.leadsTo(location, from) ?? location;
 }
 

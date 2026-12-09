@@ -16,12 +16,8 @@
  */
 import { declaration } from '#core';
 import { runnerOf } from "./command.js";
-/**
- * A key is one word a shell passes as it is, and that util.parseArgs reads as a positional:
- * letters, digits and `-`, not first.
- */
-const WORD = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
-export const isWord = (key) => WORD.test(key);
+import { ONE_WORD } from "./limits.js";
+export const isWord = (key) => ONE_WORD.test(key);
 /** A value of the table that is an object of objects, which a group is; a command is one too. */
 export const isTable = (value) => Object.values(value).every(entry => typeof entry === 'object' && entry !== null);
 /**

@@ -21,8 +21,8 @@
  * Command, ListCommand, AnyList, builtFor, realRun, Obj, Empty, In, Given, Use, UseGiven,
  * InvokeOptions: a command as a value, as every feature names it, and what it takes.
  * Code, code, factsOf: a code a tool declares and raises, and its name, action and hint.
- * unknownCommand, unknownOption, invalidInput, declaration, ...: codes adx raises itself, and
- * ADX_CODES, all of them.
+ * invalidInput, declaration, systemRefused, ...: the shared codes, those core/ raises or two or
+ * more of the features and the adapter.
  * Refused, refusedWith, NOTHING_CHANGED, UNKNOWN_STATE: the refusal of adx, and what it left.
  * placedAnew: a refusal with its issues placed anew, its kind kept.
  * withVerify, verifyOf: the verify of `apply`, kept beside a refusal out of it.
@@ -38,8 +38,8 @@
  * Remote, Request, Auth, Act, Mock, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
  * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit;
  * publicAddressOf, the URL a public remote reads, checked by its text.
- * MOCKS_ONLY, MOCK_ORIGINS, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead: what the test
- * kit and a tool it runs as a program agree on.
+ * MOCKS_ONLY_VARIABLE, MOCK_ORIGINS_VARIABLE, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead:
+ * what the test kit and a tool it runs as a program agree on.
  * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
  * declared program, the parts of its arguments, and the directories a run links in.
  * Programs, RunCall, RunPart, Laid, Play, RunEnded, RunBroken, RunResult: the port to the programs
@@ -47,14 +47,13 @@
  * entered, valueOf, refusing, isRefusing, isHeld, Held: the values of the call that runs, and the
  * block of every remote while a refusal is answered.
  * listing, unlisted: the stored kinds of the call that runs, and the refusal of one it lacks.
- * urlNotAllowed, envMissing, serverRefused, networkFailed: the codes of remotes.
+ * urlNotAllowed, serverRefused, networkFailed, serverBusy, accessRefused: the codes of remotes.
  * Token, Piped, Stdin, Disk, Entry, Surroundings, Around, Ran: what one call gets and leaves.
  * File, RemoteFile, Dir, Root, RootSource, Stored, Changes, Written, FileWriter, Writer: roots and
  * files, a file at a URL, and the writes of one call.
  * shownAs, shownPathOf: a file or directory adx made, and its path as adx shows it.
  * RootOption, movable: a root of the tool by its name, and the roots a call can move.
- * pathOutside, fileNotFound, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound,
- * storedInvalid, newerVersion: the codes of roots and files.
+ * fileNotFound, storedInvalid: the codes of files.
  * STDIN_LIMIT: how many characters of stdin `--input -` takes.
  * nameIssue: the issue of a name a tool gives that has not the form of its kind.
  * wordsOf, BARE: the words of one plain call of a command line, read as a shell reads them, and
@@ -72,7 +71,7 @@ export { listing, unlisted } from './call.listed.ts';
 export { exitCodeOf, refusalAnswer } from './answer.ts';
 export type { Code } from './code.ts';
 export { code, codesMade, factsOf } from './code.ts';
-export { ADX_CODES, alreadyExists, declaration, envMissing, fileNotFound, inputTooLarge, internalError, invalidInput, invalidJson, missingInput, missingValue, networkFailed, newerVersion, notADirectory, notAFile, notInList, notInListAt, optionBeforeCommand, pathOutside, pathRefused, repeatedOption, rootNotFound, serverRefused, storedInvalid, systemRefused, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, urlNotAllowed, } from './codes.ts';
+export { accessRefused, declaration, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, networkFailed, notInList, notInListAt, serverBusy, serverRefused, storedInvalid, systemRefused, urlNotAllowed, } from './issues.ts';
 export { isDecimal } from './words.decimal.ts';
 export { codePointsIn } from './length.ts';
 export type { Listing, Page } from './command.listing.ts';
@@ -80,12 +79,12 @@ export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './r
 export type { Path, SchemaPlace } from './issue.ts';
 export { atField, atRoot, inDirectory, Issue, issueAnswer, actionOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withCommand, withHint, asBug, } from './issue.ts';
 export type { Action } from './answer.action.ts';
-export { STDIN_LIMIT } from './limits.ts';
+export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, STDIN_LIMIT, UNKNOWN_STATE, } from './limits.ts';
 export { nameIssue } from './names.ts';
-export { BARE, wordsOf } from './words.ts';
+export { wordsOf } from './words.ts';
 export { quoted, shows } from './words.quote.ts';
 export { saidPart, secondsPart } from './refused.said.ts';
-export { aboutFile, aboutText, NOTHING_CHANGED, placedAnew, Refused, refuse, refusedWith, UNKNOWN_STATE, verifyOf, withVerify, } from './refused.ts';
+export { aboutFile, aboutText, placedAnew, Refused, refuse, refusedWith, verifyOf, withVerify, } from './refused.ts';
 export type { Failure } from './schema.ts';
 export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, schemasIn, unknownKeysIn, unknownKindsIn, } from './schema.ts';
 export { builtFor, realRun } from './command.ts';
@@ -93,8 +92,8 @@ export type { AnyList, Command, Empty, Given, In, InvokeOptions, ListCommand, Ob
 export type { Declared, Existing, Known, Listed, ListRef, PossibleValue, Requirement, Source, Sourced, Sources, } from './command.source.ts';
 export { existingBrand, refBrand, requirementBrand } from './command.source.ts';
 export type { Act, Address, Auth, Incoming, Mock, Network, NotPublic, Outgoing, ProgramMock, Remote, RemoteMock, Request, Unreached, } from './remote.ts';
-export { KIT_TOKEN, kitMark, noMockLead, publicAddressOf } from './remote.ts';
-export { KIT_ORIGIN, kitOrigins, MOCK_ORIGINS, MOCKS_ONLY, noProgramLead, PROGRAM_ROUTE, } from './remote.kit.ts';
+export { kitMark, noMockLead, publicAddressOf } from './remote.ts';
+export { kitOrigins, noProgramLead } from './remote.kit.ts';
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from './program.ts';
 export type { Arg, Beside, Inside, InsideKeys, Laid, Link, LinkedDir, Play, Program, Programs, RunDir, RunBroken, RunCall, RunEnded, RunPart, RunResult, } from './program.ts';
 export { firstIn, isHttpResponse } from './refused.cause.ts';

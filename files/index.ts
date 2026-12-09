@@ -16,6 +16,8 @@
  * staging, Replace: the writes of one call, which the tool hands its command.
  * CHANGES_LIMIT, CHANGES_BYTES, NAME_BYTES: the entries of each list of changes, the largest old
  * file a replace reads for them, and the longest name in a path, which `schema` names.
+ * pathOutside, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound: the codes files/
+ * raises, which `schema` lists.
  *
  * @example import { root, envDir, staging } from '#files';
  */
@@ -37,6 +39,14 @@ export {
   shownLocation,
 } from './roots.ts';
 export { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES } from './limits.ts';
+export {
+  alreadyExists,
+  notADirectory,
+  notAFile,
+  pathOutside,
+  pathRefused,
+  rootNotFound,
+} from './issues.ts';
 export {
   dir,
   id,

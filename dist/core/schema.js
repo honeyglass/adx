@@ -28,8 +28,9 @@
  * @example const failures = [...unknownKeysIn(schema, value), ...parsed.error.issues.flatMap(failuresOf)];
  */
 import { z } from 'zod';
-import { declaration } from "./codes.js";
-import { refusedWith, UNKNOWN_STATE } from "./refused.js";
+import { declaration } from "./issues.js";
+import { refusedWith } from "./refused.js";
+import { KNOWN_SCHEMA_KINDS, LAYOUT_CHARACTERS, NOT_ONE_LINE, UNKNOWN_STATE } from "./limits.js";
 /** @returns the schema and every schema it wraps, the outermost first */
 export function layersOf(schema) {
     const inner = innerOf(schema);
@@ -125,12 +126,8 @@ function entriesOf(schema, value) {
     const keyed = schema instanceof z.ZodObject || schema instanceof z.ZodRecord;
     return keyed && isRecord(value) ? Object.entries(value) : [];
 }
-/** A control character, or a line or paragraph separator: none shows on one line. */
-const NOT_ONE_LINE = /[\p{Cc}\p{Zl}\p{Zp}]/u;
-/** The line breaks and the tab that text of many lines holds. */
-const LAYOUT = /[\n\r\t]/g;
 /** The check multiline() carries: it lets line breaks and tabs through, and no other control. */
-export const MULTILINE = z.refine((text) => /\p{Cc}/u.test(text.replace(LAYOUT, '')) === false, { error: 'the text holds a control character other than a line break or a tab' });
+export const MULTILINE = z.refine((text) => /\p{Cc}/u.test(text.replace(LAYOUT_CHARACTERS, '')) === false, { error: 'the text holds a control character other than a line break or a tab' });
 /** The check id() carries: an allow-list, since a character not named, such as `.` or `/`, can lead out of a directory. */
 export const ID = z.regex(/^[A-Za-z0-9_-]+$/, {
     error: 'an id holds letters, digits, - and _ only',
@@ -188,43 +185,13 @@ export function brokenLinesIn(schema, value, below = []) {
     });
 }
 /**
- * The kinds of schema the walks know: each one they look into, and each that holds no key Zod
- * would drop and no plain string. An allow-list, so a kind they cannot look into, such as a map,
- * a set or a custom check, is refused, never let through unchecked.
- */
-const KNOWN = new Set([
-    'object',
-    'array',
-    'tuple',
-    'record',
-    'union',
-    'intersection',
-    'string',
-    'number',
-    'bigint',
-    'boolean',
-    'date',
-    'enum',
-    'literal',
-    'template_literal',
-    'null',
-    'undefined',
-    'void',
-    'never',
-    'nan',
-    'symbol',
-    'file',
-    'any',
-    'unknown',
-]);
-/**
  * @returns the innermost layer the value passes
  * @throws a bug refusal, DECLARATION, for a kind of schema the walks do not know
  */
 function baseAt(schema, value, below) {
     const base = layersAt(schema, value).at(-1) ?? { schema, value };
     const kind = base.schema._zod.def.type;
-    if (KNOWN.has(kind))
+    if (KNOWN_SCHEMA_KINDS.has(kind))
         return base;
     const at = below.length === 0 ? 'the value' : below.join('.');
     const message = `the schema at ${at} is a ${kind}, which adx cannot check for unknown keys and line breaks`;
@@ -245,7 +212,7 @@ export function unknownKindsIn(schema, below = [], seen = new Set()) {
     if (inner !== undefined)
         return unknownKindsIn(inner, below, seen);
     const kind = schema._zod.def.type;
-    if (KNOWN.has(kind) === false)
+    if (KNOWN_SCHEMA_KINDS.has(kind) === false)
         return [{ below, kind }];
     return partsOf(schema).flatMap(([part, child]) => unknownKindsIn(child, part === undefined ? below : [...below, part], seen));
 }

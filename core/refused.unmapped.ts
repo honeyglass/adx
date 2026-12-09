@@ -17,34 +17,9 @@ import {
   serverBusy,
   serverRefused,
   systemRefused,
-} from './codes.ts';
+} from './issues.ts';
 import type { Issue } from './issue.ts';
-
-/** The statuses a later call may pass: a definition, the guide's row of action retry. */
-const BUSY_STATUSES = new Set([408, 429, 502, 503, 504]);
-
-/** The statuses that refuse access: a definition, the guide's row of ACCESS_REFUSED. */
-const ACCESS_STATUSES = new Set([401, 403]);
-
-/**
- * The codes of no connection and of a timeout: a definition, from Node's common system errors
- * and dns codes (nodejs.org/api/errors.html, nodejs.org/api/dns.html), and the connect and
- * timeout errors of undici, which fetch keeps as its cause.
- */
-const NETWORK_CODES = new Set([
-  'ECONNABORTED',
-  'ECONNREFUSED',
-  'ECONNRESET',
-  'EAI_AGAIN',
-  'EHOSTUNREACH',
-  'ENETUNREACH',
-  'ENOTFOUND',
-  'ETIMEDOUT',
-  'UND_ERR_BODY_TIMEOUT',
-  'UND_ERR_CONNECT_TIMEOUT',
-  'UND_ERR_HEADERS_TIMEOUT',
-  'UND_ERR_SOCKET',
-]);
+import { ACCESS_STATUSES, BUSY_STATUSES, NETWORK_CODES } from './limits.ts';
 
 /**
  * @param error - any thrown value that is no refusal

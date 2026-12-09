@@ -18,7 +18,6 @@
  *
  * @example const routed = route(spec.commands, tokens, spec.name, ['home']);
  */
-import { optionBeforeCommand, unknownCommand, unknownOption } from '#core';
 import type { Issue, Token } from '#core';
 import type { Answered } from './answered.ts';
 import { argumentsOf } from './argv.ts';
@@ -27,6 +26,8 @@ import { runnerOf } from './command.ts';
 import type { Runner } from './runner.ts';
 import { isTable } from './table.ts';
 import type { Table } from './table.ts';
+import { GAP } from './limits.ts';
+import { optionBeforeCommand, unknownCommand, unknownOption } from './issues.ts';
 
 /**
  * `directories` holds the directory each root option of the call gave, by its root; a refusal holds
@@ -36,9 +37,6 @@ export type Routed =
   | { found: 'command'; runner: Runner; rest: readonly Token[]; before: Issue[] }
   | { found: 'group'; words: string[]; table: Table; directories: Record<string, string> }
   | { found: 'nothing'; issues: Issue[]; directories: Record<string, string> | undefined };
-
-/** Two spaces between the longest command and what it does. */
-const GAP = 2;
 
 /**
  * @param root - the command table of the tool

@@ -11,9 +11,7 @@
 import type { PossibleValue } from '#core';
 import type { Answered } from './answered.ts';
 import { oneLine } from './escape.ts';
-
-/** Two spaces after the longer of the two labels, so both values start in one column. */
-const GAP = 2;
+import { GAP } from './limits.ts';
 
 /**
  * @param option - the option without its dashes, such as home-town

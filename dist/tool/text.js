@@ -12,12 +12,7 @@
  * @example process.stdout.write(textOf(answer));
  */
 import { escaped, oneLine } from '#command';
-/** Two spaces between the longest field name and its value. */
-const GAP = 2;
-/** Three spaces between the longest command and what it does, as the guide's start answer shows. */
-const COLUMN_GAP = 3;
-/** A control character, C0, DEL and C1, by its Unicode category Cc, but the line break and tab. */
-const CONTROL = /(?![\n\t])\p{Cc}/gu;
+import { COLUMN_GAP, CONTROL, GAP } from "./limits.js";
 /**
  * @param answer - the answer of the call
  * @param shown - the command's own text of its result, if it has one

@@ -29,19 +29,9 @@
  *
  * @example const { url, rel } = addressOf(server, env, network, ['tickets', id], {});
  */
-import { declaration, envMissing, NOTHING_CHANGED, refusedWith, urlNotAllowed } from '#core';
-import { REDIRECTS, RESPONSE_BYTES, TIMEOUT_MS } from "./limits.js";
-/** The schemes adx sends to: an allow-list, which only the person widens. */
-const SCHEMES = new Set(['http:', 'https:']);
-/**
- * The hosts of the machine itself, as the WHATWG parser writes them: an allow-list by exact
- * host, so `127.0.0.1.example.com` is none, and only the person widens it.
- */
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-/** Visible ASCII, what a header value may hold (RFC 9110, field-vchar without obs-text). */
-const TOKEN = /^[\x21-\x7e]+$/;
-/** adx's highest value of each limit, which a tool may only lower. */
-const HIGHEST = { timeout: TIMEOUT_MS, bytes: RESPONSE_BYTES, redirects: REDIRECTS };
+import { declaration, NOTHING_CHANGED, refusedWith, urlNotAllowed } from '#core';
+import { HIGHEST, LIMIT_KEYS, LOOPBACK_HOSTS, SCHEMES, TOKEN_CHARACTERS } from "./limits.js";
+import { envMissing } from "./issues.js";
 const envUrls = new Map();
 const tokens = new WeakMap();
 const servers = new WeakMap();
@@ -135,7 +125,7 @@ export function tokenOf(server, env) {
     const token = env[variable];
     if (token === undefined || token === '')
         throw refused(envMissing.issue(`${variable} is not set`));
-    if (TOKEN.test(token) === false) {
+    if (TOKEN_CHARACTERS.test(token) === false) {
         throw refused(envMissing.issue(`${variable} holds characters a token cannot hold`));
     }
     return token;
@@ -195,7 +185,7 @@ function openIssues(server) {
 }
 // The checked keys only: redirects of a remote that is not public is refused on its own.
 function limitIssues(server) {
-    const keys = server.public ? LIMITS : LIMITS.filter(key => key !== 'redirects');
+    const keys = server.public ? LIMIT_KEYS : LIMIT_KEYS.filter(key => key !== 'redirects');
     return keys.flatMap(key => {
         const value = server.given[key];
         if (value === undefined || isLimit(value, HIGHEST[key]))
@@ -205,7 +195,6 @@ function limitIssues(server) {
         return [declaration.issue(message)];
     });
 }
-const LIMITS = ['timeout', 'bytes', 'redirects'];
 const isLimit = (value, highest) => Number.isSafeInteger(value) && typeof value === 'number' && value >= 1 && value <= highest;
 // A limit the start refuses never reaches a call, so here it only stands in for adx's own.
 const limitOf = (value, highest) => (isLimit(value, highest) ? value : highest);

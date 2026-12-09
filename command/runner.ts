@@ -34,7 +34,6 @@ import {
   refusedWith,
   shownPathOf,
   UNKNOWN_STATE,
-  unknownOption,
   withCommand,
   withVerify,
 } from '#core';
@@ -74,9 +73,10 @@ import {
 import type { FieldOf } from './input.ts';
 import { jsonInput } from './runner.json.ts';
 import { largeness } from './large.ts';
-import { PAGE_SIZE } from './limits.ts';
+import { PAGE_SIZE, RUN_OPTIONS } from './limits.ts';
 import { listedAnswer } from './listed.ts';
 import type { Obj, Shared, Spec } from './types.ts';
+import { unknownOption } from './issues.ts';
 
 export type Kind = 'read' | 'list' | 'effect';
 
@@ -748,9 +748,6 @@ export class Runner implements Sourced {
     return place === undefined ? this.name : `${place.tool} ${place.words}`;
   }
 }
-
-/** The options of a run, which a call that lists values does not take. */
-const RUN_OPTIONS = ['dry-run', 'replace', 'fields', 'page'];
 
 // A call that lists values runs nothing else, so an option of a run beside it is refused.
 const besideListed = (read: Read) =>

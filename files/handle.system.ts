@@ -13,17 +13,11 @@
  * @example const issue = systemIssue(pathErrorOf(error), home, true, '/Users/ada/notes/a.md');
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, pathRefused, systemRefused } from '#core';
+import { atRoot, systemRefused } from '#core';
 import type { Issue, PathError, Root } from '#core';
 import { located } from './located.ts';
-
-/**
- * The errors of a path the caller can change by passing another one: a missing right (EACCES,
- * EPERM), a missing directory (ENOENT, ENOTDIR) and a read-only file system (EROFS). A definition,
- * from the error numbers of POSIX, IEEE Std 1003.1-2024, <errno.h>. Every other error, such as a
- * full disk, is for the person.
- */
-const CHOSEN_ERRORS = new Set(['EACCES', 'EPERM', 'ENOENT', 'ENOTDIR', 'EROFS']);
+import { CHOSEN_ERRORS } from './limits.ts';
+import { pathRefused } from './issues.ts';
 
 /**
  * @param error - the system error, with the path it met

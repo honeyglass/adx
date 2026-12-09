@@ -16,6 +16,7 @@
  * RESPONSE_BYTES, TIMEOUT_MS, REDIRECTS, RETRIES, PAUSE_MS: the largest response of a server,
  * how long one try of a request may take, the redirects a public remote follows, and how often
  * and after which pause a read is tried again, for `schema`.
+ * envMissing: the code of a variable the tool reads that is not set, which `schema` lists.
  *
  * @example const api = remote('ship', { label: 'the ship', url: envUrl('SHIP_URL', fallback), auth });
  */
@@ -24,6 +25,7 @@ export { act } from './exchange.ts';
 export { heard, mock, mockResponse, reply, routed } from './mock.ts';
 export type { Json, Reply } from './mock.ts';
 export { PAUSE_MS, REDIRECTS, RESPONSE_BYTES, RETRIES, TIMEOUT_MS } from './limits.ts';
+export { envMissing } from './issues.ts';
 export { Line } from './line.ts';
 export { remote } from './remote.ts';
 export { status } from './status.ts';

@@ -11,8 +11,9 @@
  * @example const refusal = unlisted(Friend, 'reads'); if (refusal !== undefined) throw refusal;
  */
 import { entered, valueOf } from "./call.js";
-import { declaration } from "./codes.js";
-import { NOTHING_CHANGED, refusedWith } from "./refused.js";
+import { declaration } from "./issues.js";
+import { refusedWith } from "./refused.js";
+import { NOTHING_CHANGED } from "./limits.js";
 /** The kinds one call's tool lists, which every read of a stored text in that call checks. */
 class Listed {
     tool;

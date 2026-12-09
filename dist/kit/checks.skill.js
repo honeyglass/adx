@@ -15,9 +15,7 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { SKILL_NAME } from '#tool';
-import { FRONTMATTER_BYTES } from "./limits.js";
-/** The frontmatter of a skill: its first line, then `name` and `description`, then its end. */
-const FRONTMATTER = /^---\r?\n(?:.*\r?\n)*?---\r?\n/;
+import { FRONTMATTER, FRONTMATTER_BYTES } from "./limits.js";
 /**
  * @param skill - the name the tool gives its skill
  * @param file - samples.skillFile, relative to the working directory of the test

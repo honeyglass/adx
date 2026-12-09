@@ -1,8 +1,6 @@
 import type { Answered } from '#command';
 import type { Issue, Token } from '#core';
 import type { Shell } from './tool.ts';
-/** The name of the option, which no root may take either. */
-export declare const VERSION = "version";
 /** @returns whether the call is --version alone, without a value */
 export declare function namesVersion(tokens: readonly Token[]): boolean;
 /** @returns the version as the result, which a person at a terminal reads alone on its line */

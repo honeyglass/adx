@@ -19,16 +19,11 @@ import type { Issue } from '#core';
 import { runnerOf } from './command.ts';
 import type { Act, RootOption, Sources } from '#core';
 import type { Runner, Through } from './runner.ts';
+import { ONE_WORD } from './limits.ts';
 
 export type Table = { readonly [word: string]: object };
 
-/**
- * A key is one word a shell passes as it is, and that util.parseArgs reads as a positional:
- * letters, digits and `-`, not first.
- */
-const WORD = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
-
-export const isWord = (key: string) => WORD.test(key);
+export const isWord = (key: string) => ONE_WORD.test(key);
 
 /** A value of the table that is an object of objects, which a group is; a command is one too. */
 export const isTable = (value: object): value is Table =>

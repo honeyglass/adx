@@ -12,8 +12,9 @@
  * @example const issues = new Located(spec, surroundings, { home: '/tmp/h' }, ['name']).issues();
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { actionOfIssue, atRoot, declaration, entered, factsOf, inDirectory, invalidInput, nameIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedWith, rootNotFound, saidAnew, rootOf, systemRefused, UNKNOWN_STATE, valueOf, } from '#core';
+import { actionOfIssue, atRoot, declaration, entered, factsOf, inDirectory, invalidInput, nameIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedWith, saidAnew, rootOf, systemRefused, UNKNOWN_STATE, valueOf, } from '#core';
 import { followsCwd, placeOf, shippedIssue } from "./roots.js";
+import { rootNotFound } from "./issues.js";
 /**
  * @param call - the roots of the call
  * @param work - the call, which reads and writes files through its roots

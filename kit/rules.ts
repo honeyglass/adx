@@ -2,6 +2,7 @@
  * The Agent DX rules as the report of the test kit shows them: one line per rule, in the order of
  * the README, each made from the checks of conformance that cover it.
  *
+ * Rule: one rule with the checks of conformance that cover it.
  * Outcome, RuleLine, ruleLines: what one check found, one line of the report, and all lines.
  *
  * Rule 7 needs to see which layer refused a call, 8 a judgement of the words of a hint, 9 a write
@@ -13,6 +14,7 @@
  *
  * @example const lines = ruleLines(new Map([['raw JSON input', {}]]));
  */
+import { RULES } from './limits.ts';
 
 /** What one check of conformance found: a failure, a todo, or neither, which meets its rule. */
 export type Outcome = {
@@ -39,35 +41,7 @@ export type RuleLine = {
   call?: readonly string[];
 };
 
-type Rule = { rule: string; checks: readonly string[]; unprobed?: string };
-
-/** The 16 rules of the README, each with the checks of conformance that cover it. */
-const RULES: readonly Rule[] = [
-  { rule: 'Raw JSON input', checks: ['raw JSON input'] },
-  { rule: 'Schema at run time', checks: ['schema at run time'] },
-  { rule: 'JSON when piped', checks: ['JSON when piped'] },
-  { rule: 'Input hardening', checks: ['input hardening'] },
-  { rule: 'Dry runs', checks: ['dry runs', '--replace'] },
-  { rule: 'Agent skill', checks: ['agent skill'] },
-  { rule: 'Checks in layers', checks: [], unprobed: 'no probe tells which layer refused a call' },
-  {
-    rule: 'Errors with a hint',
-    checks: [],
-    unprobed: 'no probe judges whether a hint says what to change',
-  },
-  { rule: 'All or nothing', checks: [], unprobed: 'no probe makes a write fail halfway' },
-  { rule: 'Exit codes 0, 1, 2', checks: ['exit codes'] },
-  {
-    rule: 'Plan before the file',
-    checks: [],
-    unprobed: 'no probe compares a plan with the file it writes',
-  },
-  { rule: 'Hints that run', checks: ['values outside a list', 'hints that run'] },
-  { rule: 'Options that list', checks: ['options that list'] },
-  { rule: 'Next steps', checks: ['start answer'] },
-  { rule: 'Nothing passes silently', checks: ['nothing passes silently'] },
-  { rule: 'Context discipline', checks: ['large outputs'] },
-];
+export type Rule = { rule: string; checks: readonly string[]; unprobed?: string };
 
 /**
  * @param outcomes - the outcome of each check of conformance, by its name

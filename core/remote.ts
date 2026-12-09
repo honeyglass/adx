@@ -9,7 +9,6 @@
  * server, a request that got no whole response, and one to a name with no public address.
  * noMockLead, kitMark: how the refusal of a request the test kit's closed network stops begins,
  * and how it ends, with the kit's token, so the kit tells it from a refusal a program prints.
- * KIT_TOKEN: the token a request carries under the kit, whatever the variable holds.
  * publicAddressOf: the URL a public remote reads, checked by its text.
  *
  * The types stand in core/, since command/ types `apply` with Act and invoke with Mock, and
@@ -24,11 +23,12 @@
  */
 import type { Observable } from 'rxjs';
 import type { z } from 'zod';
-import { urlNotAllowed } from './codes.ts';
+import { urlNotAllowed } from './issues.ts';
 import { atField } from './issue.ts';
 import type { Program } from './program.ts';
 import { quoted } from './words.quote.ts';
-import { NOTHING_CHANGED, refusedWith } from './refused.ts';
+import { refusedWith } from './refused.ts';
+import { NOTHING_CHANGED } from './limits.ts';
 
 type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
@@ -151,12 +151,6 @@ export const noMockLead = (name: string) => `the remote ${name} has no mock in t
 
 /** @returns the end of that message, with the token the kit closed the network with */
 export const kitMark = (token: string) => ` [kit ${token}]`;
-
-/**
- * The token every request carries under ADX_MOCKS_ONLY, in place of the one of its variable: a
- * program cannot tell the kit from a caller posing as it, so no secret leaves.
- */
-export const KIT_TOKEN = 'adx-kit-token';
 
 /**
  * The URL of one hop of a public remote, checked by its text: the address the host writes

@@ -14,7 +14,7 @@
  * @example const writer = staging({ replace: spec.replace, replacing: run.replace, retry });
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, alreadyExists, atField, declaration, issueAnswer, NOTHING_CHANGED, Refused, refusedOf, refusedWith, withHint, } from '#core';
+import { aboutFile, atField, declaration, issueAnswer, NOTHING_CHANGED, Refused, refusedOf, refusedWith, withHint, } from '#core';
 import { changesOf } from "./staging.changes.js";
 import { Handle, readBytes, textOf, Tree } from "./handle.js";
 import { CHANGES_BYTES, FILE_MODE, DIRECTORY_MODE } from "./limits.js";
@@ -22,6 +22,7 @@ import { located } from "./located.js";
 import { checked, kindIssue, openedOrThrown, target } from "./paths.js";
 import { RemoteHandle } from "./remotefile.js";
 import { isReadOnly } from "./roots.js";
+import { alreadyExists } from "./issues.js";
 /** @param call - what the command and the call say about replacing */
 export const staging = (call) => new Staging(call);
 class Staging {

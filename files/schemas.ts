@@ -24,6 +24,7 @@ import type { Named } from './handle.ts';
 import { absoluteIn, rootIn } from './paths.ts';
 import { RemoteHandle } from './remotefile.ts';
 import { wordOf } from './words.ts';
+import { SCHEME } from './limits.ts';
 
 /**
  * The root of a field, or its roots in their order: a relative path counts from the first one.
@@ -48,12 +49,6 @@ const fields = new WeakMap<
   object,
   { roots: readonly Root[]; writes: boolean; remote?: Remote<true> }
 >();
-
-/**
- * A scheme, by RFC 3986, section 3.1, with the `//` of an authority after its colon: a value of
- * that form is an address, so a file whose name holds a colon, such as `a:b.txt`, stays a file.
- */
-const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
 /** A walked entry stands at the field of the directory, its message naming it by its path alone. */
 export function dir(roots: Roots, options: { label: string }): z.ZodType<Dir, string> {

@@ -19,7 +19,8 @@ import { refusalAnswer } from "./answer.js";
 import { firstIn } from "./refused.cause.js";
 import { Issue } from "./issue.js";
 import { actionOf } from "./answer.action.js";
-import { Refused, refusedWith, UNKNOWN_STATE } from "./refused.js";
+import { Refused, refusedWith } from "./refused.js";
+import { UNKNOWN_STATE } from "./limits.js";
 import { issueOf } from "./refused.unmapped.js";
 /**
  * @param state - what the failed call left, as whole sentences on one line

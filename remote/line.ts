@@ -2,6 +2,7 @@
  * The remotes of one call: its variables, its network or its mocks, and the requests it sent.
  *
  * Line, lineNow: the remotes of a call, and those of the call that runs now.
+ * Sent: one request a call sent, by its label and its outcome.
  *
  * A handler reads through a remote it imported, with no call at hand, so a call keeps its line
  * among its values. The line lets a request out only to a remote its tool lists, through the
@@ -29,7 +30,7 @@ import {
   KIT_TOKEN,
   kitOrigins,
   kitMark,
-  MOCKS_ONLY,
+  MOCKS_ONLY_VARIABLE,
   nameIssue,
   noMockLead,
   publicAddressOf,
@@ -49,6 +50,7 @@ import type {
 import { addressOf, ready, serverOf, tokenOf } from './address.ts';
 import type { Server } from './address.ts';
 import { mockResponse } from './mock.ts';
+import { OUTCOMES } from './limits.ts';
 
 type Query = Readonly<Record<string, string | number | undefined>>;
 
@@ -66,14 +68,7 @@ export type Target = {
   led: string | undefined;
 };
 
-type Sent = { label: string; outcome: 'responded' | 'refused' | 'pending' };
-
-/** Each outcome with the words a state names it by, in the order the state lists them. */
-const OUTCOMES: readonly [Sent['outcome'], string][] = [
-  ['responded', 'Responded'],
-  ['refused', 'Refused'],
-  ['pending', 'Sent without a response, may have taken effect'],
-];
+export type Sent = { label: string; outcome: 'responded' | 'refused' | 'pending' };
 
 type Named = { name: string; version: string; remotes: readonly Remote[] };
 
@@ -115,7 +110,8 @@ export class Line {
     this.#kept(remote, server, url);
     // the variable must hold a token, as in a real call, and under the kit none of it leaves
     const given = tokenOf(server, env);
-    const token = given === undefined || (env[MOCKS_ONLY] ?? '') === '' ? given : KIT_TOKEN;
+    const token =
+      given === undefined || (env[MOCKS_ONLY_VARIABLE] ?? '') === '' ? given : KIT_TOKEN;
     const headers = {
       'user-agent': agentOf(this.#tool),
       accept: 'application/json',
@@ -287,7 +283,7 @@ export class Line {
     const { env, network } = this.#around;
     const origin = network.parse(url)?.origin ?? url;
     if (this.#leaves(remote, origin) === false) return;
-    const token = env[MOCKS_ONLY] ?? '';
+    const token = env[MOCKS_ONLY_VARIABLE] ?? '';
     const mark = token === '' ? '' : kitMark(token);
     throw bug(
       `${noMockLead(server.name)}, and the test kit sends only to its mocks, not to ${origin}: add a mock of ${server.name} to the samples${mark}`,
@@ -306,7 +302,7 @@ export class Line {
   }
 
   #underKit() {
-    return this.#around.mocks !== undefined || (this.#around.env[MOCKS_ONLY] ?? '') !== '';
+    return this.#around.mocks !== undefined || (this.#around.env[MOCKS_ONLY_VARIABLE] ?? '') !== '';
   }
 
   #mockOf(remote: Remote) {

@@ -16,11 +16,8 @@
  *
  * @example const message = `${what}: the server responded 500${secondsPart(ms)}${saidPart(text, [token])}`;
  */
-import { SAID_CHARACTERS, SAID_LINES } from './limits.ts';
+import { SAID_CHARACTERS, SAID_LINES, STRUCK } from './limits.ts';
 import { quoted } from './words.quote.ts';
-
-/** What a secret is struck out with. */
-const STRUCK = '***';
 
 /** @returns ` after 0.4 seconds`, to one decimal */
 export const secondsPart = (ms: number) => ` after ${(ms / 1000).toFixed(1)} seconds`;

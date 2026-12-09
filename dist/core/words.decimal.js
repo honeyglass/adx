@@ -8,5 +8,5 @@
  *
  * @example const value = isDecimal(text) ? Number(text) : text;
  */
-const DECIMAL = /^[+-]?\d+(\.\d+)?$/;
+import { DECIMAL } from "./limits.js";
 export const isDecimal = (text) => DECIMAL.test(text);

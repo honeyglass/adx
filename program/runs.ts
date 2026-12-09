@@ -20,7 +20,7 @@ import {
   declaration,
   entered,
   kitMark,
-  MOCKS_ONLY,
+  MOCKS_ONLY_VARIABLE,
   noProgramLead,
   refusedWith,
   UNKNOWN_STATE,
@@ -88,7 +88,7 @@ export class Runs {
    */
   wayOf(program: Program, name: string): Way {
     const { mocks, real, env } = this.around;
-    if (mocks === undefined) return (env[MOCKS_ONLY] ?? '') === '' ? 'real' : 'served';
+    if (mocks === undefined) return (env[MOCKS_ONLY_VARIABLE] ?? '') === '' ? 'real' : 'served';
     const mock = mocks.find(
       (made): made is ProgramMock => 'program' in made && made.program === program,
     );
@@ -99,7 +99,7 @@ export class Runs {
 
   /** @returns the refusal of a program the kit keeps closed, since no mock stands for it */
   closed(name: string) {
-    const token = this.around.env[MOCKS_ONLY] ?? '';
+    const token = this.around.env[MOCKS_ONLY_VARIABLE] ?? '';
     const mark = token === '' ? '' : kitMark(token);
     return bug(
       `${noProgramLead(name)}, and the test kit runs only its mocks: add a mock of ${name} to the samples${mark}`,

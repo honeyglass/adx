@@ -5,6 +5,7 @@
  * MOCK_MS, MOCK_BYTES: how long the test kit may take to answer for the mock of a program, and
  * the most it answers.
  * EXIT_MAX: the largest exit code a mock ends with.
+ * LINE_END: the byte that ends the head of what the kit answers for the mock of a program.
  *
  * @example const result = await port.run({ ...call, keep: OUTPUT_BYTES });
  */
@@ -22,3 +23,5 @@ export declare const MOCK_BYTES = 67108864;
  * exit code is a whole number from 0 to 255.
  */
 export declare const EXIT_MAX = 255;
+/** The byte that ends the head: a line feed, which JSON.stringify never writes. */
+export declare const LINE_END = 10;

@@ -22,6 +22,7 @@ import { countOf, PROBES, quotedNames } from "./checks.probes.js";
 import { Probing } from "./probing.js";
 import { programCaller } from "./program.js";
 import { skillFailure } from "./checks.skill.js";
+import { STORED_FAILURE } from "./limits.js";
 /**
  * @param t - what closes the servers of the mocks when the check ends, such as the test
  * @param target - the tool tool() made, or the command line that starts it
@@ -98,9 +99,5 @@ async function storedOutcome(shell) {
     const findings = await storedFindings(directory, shell.stored);
     return findings.length === 0
         ? { subject: true }
-        : { subject: true, failed: { ...STORED, findings } };
+        : { subject: true, failed: { ...STORED_FAILURE, findings } };
 }
-const STORED = {
-    reason: 'a stored schema no longer matches its fingerprint in adx.stored.json',
-    next: 'raise the version of a kind whose schema changed',
-};

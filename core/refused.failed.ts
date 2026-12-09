@@ -19,7 +19,8 @@ import { refusalAnswer } from './answer.ts';
 import { firstIn } from './refused.cause.ts';
 import { Issue } from './issue.ts';
 import { actionOf } from './answer.action.ts';
-import { Refused, refusedWith, UNKNOWN_STATE } from './refused.ts';
+import { Refused, refusedWith } from './refused.ts';
+import { UNKNOWN_STATE } from './limits.ts';
 import { issueOf } from './refused.unmapped.ts';
 
 /**

@@ -28,6 +28,7 @@ import { programCaller } from './program.ts';
 import type { Outcome } from './rules.ts';
 import type { Samples } from './run.ts';
 import { skillFailure } from './checks.skill.ts';
+import { STORED_FAILURE } from './limits.ts';
 
 export type Check = { name: string; outcome: () => Promise<Outcome> };
 
@@ -122,10 +123,5 @@ async function storedOutcome(shell: Shell | undefined): Promise<Outcome> {
   const findings = await storedFindings(directory, shell.stored);
   return findings.length === 0
     ? { subject: true }
-    : { subject: true, failed: { ...STORED, findings } };
+    : { subject: true, failed: { ...STORED_FAILURE, findings } };
 }
-
-const STORED = {
-  reason: 'a stored schema no longer matches its fingerprint in adx.stored.json',
-  next: 'raise the version of a kind whose schema changed',
-};

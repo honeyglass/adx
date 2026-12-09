@@ -13,6 +13,7 @@
  * @example return entered(call.scope, Located, call, work);
  */
 import { RefusalError } from '@honeyglass/utils/ts';
+import { REFUSING_KEY } from "./limits.js";
 /** The store of the calls, which every call hands in; one per process. */
 let calls;
 /**
@@ -28,13 +29,12 @@ export function entered(scope, key, value, work) {
 }
 /** @returns the value under the key in the call that runs, or undefined */
 export const valueOf = (key) => calls?.get(key);
-const REFUSING = {};
 /**
  * @param work - the part of a call that answers a refusal
  * @returns what the work answers, while every remote of the call is blocked
  */
-export const refusing = (work) => calls === undefined ? work() : calls.run(REFUSING, true, work);
-export const isRefusing = () => valueOf(REFUSING) === true;
+export const refusing = (work) => calls === undefined ? work() : calls.run(REFUSING_KEY, true, work);
+export const isRefusing = () => valueOf(REFUSING_KEY) === true;
 /** A request that the block held back; the source that asked for it cannot tell its response. */
 export class Held extends RefusalError {
     constructor() {

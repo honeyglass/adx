@@ -12,15 +12,9 @@
  * @example const { input, issues } = await jsonInput({ name: 'Ada' }, '{"lang":"de"}', stdin);
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { codePointsIn, inputTooLarge, invalidInput, invalidJson, missingInput, repeatedOption, STDIN_LIMIT, } from '#core';
-/** The value of --input that reads the object from stdin. */
-const FROM_STDIN = '-';
-/**
- * The one key JSON.parse keeps that an object cannot hold as a plain field. A definition, from
- * ECMAScript (the `__proto__` accessor of Object.prototype, Annex B): no property of the input
- * closes it, since Zod builds its output as plain objects, where the key sets the prototype.
- */
-const PROTO = '__proto__';
+import { codePointsIn, inputTooLarge, invalidInput, STDIN_LIMIT } from '#core';
+import { FROM_STDIN, PROTO } from "./limits.js";
+import { invalidJson, missingInput, repeatedOption } from "./issues.js";
 /**
  * @param given - the fields the options of the call gave
  * @param value - the value of --input

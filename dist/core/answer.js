@@ -13,7 +13,7 @@
 import { readRefusal } from '@honeyglass/utils/ts';
 import { issueAnswer } from "./issue.js";
 import { actionOf } from "./answer.action.js";
-import { UNKNOWN_STATE } from "./refused.js";
+import { UNKNOWN_STATE } from "./limits.js";
 export function exitCodeOf(answer) {
     if (answer.ok)
         return 0;

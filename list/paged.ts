@@ -12,9 +12,7 @@
  */
 import { NOTHING_CHANGED, notInList, refusedWith } from '#core';
 import type { Listing, Page } from '#core';
-
-/** An allow-list: the offsets paged names, a decimal number without a sign or a leading zero. */
-const OFFSET = /^[1-9][0-9]*$/;
+import { OFFSET } from './limits.ts';
 
 /**
  * @param all - every item of the list

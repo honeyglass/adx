@@ -1,13 +1,8 @@
-/** The parts of an issue made with no parts, such as `new Issue()`: the maker has a bug. */
-const UNRAISED = {
-    action: 'bug',
-    message: 'an issue was made without a code',
-    hint: 'Raise an issue with code().at() or code().issue()',
-};
+import { UNRAISED_PARTS } from "./limits.js";
 const partsByIssue = new WeakMap();
 export class Issue {
     code;
-    constructor(code = 'INTERNAL_ERROR', path, parts = UNRAISED) {
+    constructor(code = 'INTERNAL_ERROR', path, parts = UNRAISED_PARTS) {
         this.code = code;
         if (path !== undefined)
             this.path = path;
@@ -116,4 +111,4 @@ export const stepOf = (issue) => partsOf(issue).step;
 /** The action of the code that raised the issue. */
 export const actionOfIssue = (issue) => partsOf(issue).action;
 // An object of the shape of an Issue that no constructor made has no parts.
-const partsOf = (issue) => partsByIssue.get(issue) ?? UNRAISED;
+const partsOf = (issue) => partsByIssue.get(issue) ?? UNRAISED_PARTS;

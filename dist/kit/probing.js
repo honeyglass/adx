@@ -14,33 +14,13 @@
  *
  * @example const known = await probing.known();
  */
-import { ADX_CODES, factsOf, invalidInput, kitMark, noMockLead, noProgramLead, NOTHING_CHANGED, quoted, refusedWith, wordsOf, } from '#core';
+import { factsOf, invalidInput, kitMark, noMockLead, noProgramLead, NOTHING_CHANGED, quoted, refusedWith, wordsOf, } from '#core';
 import { lineOf } from '#steps';
+import { ADX_CODES } from '#tool';
 import { answerIn, Facts, keysIn, Overview, resultOf, Started } from "./answer.schema.js";
+import { UNFIT_INPUT_CODES, UNKNOWN_CALL_CODES } from "./limits.js";
 /** adx's own codes, so the codes `schema` lists beside them are the tool's. */
 const ADX_NAMES = new Set(ADX_CODES.map(made => factsOf(made).code));
-/**
- * The codes of an issue that says a call leaves a field open or gives it a value it does not
- * take: a step without requires must give every field it needs a fitting value. A definition,
- * from adx's own codes in the guide's "What every tool gets". A refusal of the tool's own, such
- * as an item the mock does not know, depends on the data and does not count.
- */
-const UNFIT_INPUT = new Set(['INVALID_INPUT', 'MISSING_VALUE', 'NOT_IN_LIST']);
-/**
- * The codes of an issue that says adx does not know a call: the command, an option, a word, a
- * value of a boolean, an option given twice, or --input. A definition, from adx's own codes in the
- * guide's "What every tool gets".
- */
-const UNKNOWN_CALL = new Set([
-    'UNKNOWN_COMMAND',
-    'OPTION_BEFORE_COMMAND',
-    'UNKNOWN_OPTION',
-    'UNEXPECTED_ARGUMENT',
-    'UNEXPECTED_VALUE',
-    'REPEATED_OPTION',
-    'INVALID_JSON',
-    'MISSING_INPUT',
-]);
 export class Probing {
     calls = [];
     /** The calls of the commands answers named, a part of `calls` that belongs to no probe. */
@@ -199,10 +179,10 @@ export class Probing {
         this.calls.push(named);
         this.namedCalls.push(named);
         const { answer } = answerIn(named.stdout);
-        const unknown = (answer?.issues ?? []).filter(issue => UNKNOWN_CALL.has(issue.code));
+        const unknown = (answer?.issues ?? []).filter(issue => UNKNOWN_CALL_CODES.has(issue.code));
         if (unknown.length > 0)
             return [`${said}, and adx does not know it: ${messagesOf(unknown)}`];
-        const unfit = (answer?.issues ?? []).filter(issue => UNFIT_INPUT.has(issue.code));
+        const unfit = (answer?.issues ?? []).filter(issue => UNFIT_INPUT_CODES.has(issue.code));
         if (runs && unfit.length > 0)
             return [`${said}, which does not run as it stands: ${messagesOf(unfit)}`];
         const given = givenIn(argv, this.#commands);

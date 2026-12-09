@@ -36,6 +36,7 @@ import type { Issue } from '#core';
 import type { File, LinkedDir, Root, RootOption, RootSource } from '#core';
 import { directoryAt, handle, listed } from './handle.ts';
 import { wordOf } from './words.ts';
+import { SHIPPED_HINT, WRITABLE } from './limits.ts';
 
 /**
  * `location` is the directory as the author writes it, absolute or with `~`; `path` the fixed directory
@@ -72,9 +73,6 @@ function made(place: Place): RootSource {
 const roots = new WeakMap<object, Place>();
 const texts = new WeakMap<object, unknown>();
 const reads = new WeakMap<object, unknown>();
-
-/** The values of `readOnly` that let a root take a write. */
-const WRITES: readonly unknown[] = [undefined, false];
 
 /**
  * A root from `envDir` also takes an option named after the root, such as `--home`, which wins
@@ -116,7 +114,7 @@ export function root<N extends string>(
  *
  * @returns whether adx stages no write into the root
  */
-export const isReadOnly = (root: Root) => WRITES.includes(reads.get(root)) === false;
+export const isReadOnly = (root: Root) => WRITABLE.includes(reads.get(root)) === false;
 
 /** @returns the DECLARATION of a root whose `readOnly` is neither absent nor a boolean */
 export function readOnlyIssue(root: Root): Issue | undefined {
@@ -225,9 +223,6 @@ export function shippedIssue(root: Root, issue: Issue) {
   if (kept || actionOfIssue(issue) === 'bug') return issue;
   return asBug(issue, SHIPPED_HINT);
 }
-
-const SHIPPED_HINT =
-  'Stop and tell the person: the files the tool ships are missing or wrong, so its install is broken';
 
 /** @returns whether the root lies where the working directory is: a marker and cwd */
 export const followsCwd = (root: Root) => {

@@ -26,14 +26,14 @@
 import { $try } from '@honeyglass/utils/ts';
 import {
   invalidInput,
-  MOCK_ORIGINS,
-  MOCKS_ONLY,
+  MOCK_ORIGINS_VARIABLE,
+  MOCKS_ONLY_VARIABLE,
   nameIssue,
   NOTHING_CHANGED,
   refusedWith,
   urlNotAllowed,
 } from '#core';
-import type { Incoming, Issue, RemoteMock } from '#core';
+import type { Issue, RemoteMock } from '#core';
 import { servedBy } from '#program';
 import { heard, mockResponse, urlVariableOf } from '#remote';
 import { seedIssues } from '#tool';
@@ -41,6 +41,7 @@ import { answerIn, Overview, resultOf } from './answer.schema.ts';
 import { changedIn, mockedBy, mockedPrograms } from './caller.ts';
 import type { Asked, Caller, Cleanup, Heard, Session } from './caller.ts';
 import type { Samples } from './run.ts';
+import { KIT_VARIABLES, NO_ROUTE } from './limits.ts';
 
 type Program = {
   words: readonly string[];
@@ -91,7 +92,11 @@ export async function programCaller(
   const token = node.nonce();
   // a mock's server answers at the root of its origin, so its url is its origin
   const served = origins.join(',');
-  const kit = { ...Object.fromEntries(addresses), [MOCKS_ONLY]: token, [MOCK_ORIGINS]: served };
+  const kit = {
+    ...Object.fromEntries(addresses),
+    [MOCKS_ONLY_VARIABLE]: token,
+    [MOCK_ORIGINS_VARIABLE]: served,
+  };
   const env = { ...samples.env, ...kit };
   const bare: Program = { words, env };
   const roots = await rootsOf(bare, heardOf);
@@ -115,13 +120,6 @@ export async function programCaller(
       'the kit watches the scratch directory, which holds the home, temp and working directories of the program',
   };
 }
-
-/** What the kit's own origin answers any request that is none of the kit's route. */
-const NO_ROUTE: Incoming = {
-  status: 404,
-  headers: { 'content-type': 'text/plain; charset=utf-8' },
-  body: { text: 'this origin serves the mocks of programs only\n' },
-};
 
 // The URL of the remote is the one value of its mock the program reads, from its variable.
 // A public remote reads every URL from a field, so it has none either. Every mock is
@@ -158,9 +156,6 @@ function fixedSeedIssues(
       return invalidInput.at(['seed', root], message);
     });
 }
-
-/** The variables the kit always sets: a definition, from node/program.ts and this file. */
-const KIT_VARIABLES = ['PATH', 'HOME', 'TMPDIR', MOCKS_ONLY, MOCK_ORIGINS];
 
 /**
  * @param env - the variables of the samples

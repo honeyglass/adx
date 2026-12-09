@@ -25,6 +25,7 @@ import { shown } from '@honeyglass/utils/ts';
 import { actionOfIssue, asBug, declaration, factsOf, linkedDir, refusedWith, systemRefused, UNKNOWN_STATE, } from '#core';
 import { directoryAt, handle, listed } from "./handle.js";
 import { wordOf } from "./words.js";
+import { SHIPPED_HINT, WRITABLE } from "./limits.js";
 const places = new WeakMap();
 /**
  * A directory the person can move with a variable. Without a location, the directory is `~/.<tool name>`,
@@ -45,8 +46,6 @@ function made(place) {
 const roots = new WeakMap();
 const texts = new WeakMap();
 const reads = new WeakMap();
-/** The values of `readOnly` that let a root take a write. */
-const WRITES = [undefined, false];
 export function root(name, from, options) {
     const made = new Directory(name);
     // A source no function of adx made has no place; the call refuses it when the root is used.
@@ -63,7 +62,7 @@ export function root(name, from, options) {
  *
  * @returns whether adx stages no write into the root
  */
-export const isReadOnly = (root) => WRITES.includes(reads.get(root)) === false;
+export const isReadOnly = (root) => WRITABLE.includes(reads.get(root)) === false;
 /** @returns the DECLARATION of a root whose `readOnly` is neither absent nor a boolean */
 export function readOnlyIssue(root) {
     const value = reads.get(root);
@@ -164,7 +163,6 @@ export function shippedIssue(root, issue) {
         return issue;
     return asBug(issue, SHIPPED_HINT);
 }
-const SHIPPED_HINT = 'Stop and tell the person: the files the tool ships are missing or wrong, so its install is broken';
 /** @returns whether the root lies where the working directory is: a marker and cwd */
 export const followsCwd = (root) => {
     const kind = placeOf(root)?.kind;

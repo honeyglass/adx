@@ -46,7 +46,7 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 ## Design reviews
 
-- [ ] #8 Security review of adx once the build and the oriko migration are done: every check is an allow-list or a property (~/.claude/rules/security.md), close open flanks; decide whether network fetches (adx remotes, and oriko's `read --posting`) run in a sandbox, and whether lean-code's SandboxManager ('sandbox-manager/') and SyntaxManager ('syntax-manager/') can serve as dependencies there; both are not finished yet; the sandbox also covers the program that adxcheck and conformance start, since the test kit closes the network only for requests through adx remotes, not for a program that calls fetch itself (decision 86); and the checked program gets the kit's token in ADX_FAKES_ONLY, so it can print a lookalike refusal that turns a failure into "not probed" (kit/probing.ts:181-191); and under the kit every address of the form http://127.0.0.1:<port> counts as a fake, so an agent that fakes the kit's variables can send the token to any port on 127.0.0.1 (remote/limits.ts KIT_ORIGIN) (added 2026-11-24)
+- [ ] #8 Security review of adx once the build and the oriko migration are done: every check is an allow-list or a property (~/.claude/rules/security.md), close open flanks; decide whether network fetches (adx remotes, and oriko's `read --posting`) run in a sandbox, and whether lean-code's SandboxManager ('sandbox-manager/') and SyntaxManager ('syntax-manager/') can serve as dependencies there; both are not finished yet; the sandbox also covers the program that adxcheck and conformance start, since the test kit closes the network only for requests through adx remotes, not for a program that calls fetch itself (decision 86); and the checked program gets the kit's token in ADX_FAKES_ONLY, so it can print a lookalike refusal that turns a failure into "not probed" (kit/probing.ts:158-168); and under the kit every address of the form http://127.0.0.1:<port> counts as a fake, so an agent that fakes the kit's variables can send the token to any port on 127.0.0.1 (core/limits.ts KIT_ORIGIN) (added 2026-11-24)
       Plan: '~/src/github.com/honeyglass/lean-code/plannings/plans/security-managers/plan.md'
       '~/.claude/rules/security.md'
 
@@ -84,7 +84,7 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #11 Make proto/lintkit.ts and the add-indexed command of proto/notes.ts runnable (their helpers are only declared), and run the guide's answers for them as e2e tests (added 2026-11-25)
       'proto/lintkit.ts', 'proto/notes.ts', 'docs/guide.md'
 
-- [ ] #12 Test the guide's Windows statements (docs/guide.md:636, 1831, 1949; node/disk.ts:139) on a Windows runner; the backslash refusal in files/paths.ts was dropped, so Windows paths are not guarded until then (added 2026-11-25)
+- [ ] #12 Test the guide's Windows statements (docs/guide.md:636, 1831, 1949; node/disk.ts:163) on a Windows runner; the backslash refusal in files/paths.ts was dropped, so Windows paths are not guarded until then (added 2026-11-25)
       'node/disk.ts', '.github/workflows/ci.yml'
 
 - [ ] #15 Add the missing tests from the final audit: `unchanged: true` in a dry run (docs/guide.md:482), `.at(field)` without a message repeats the hint (docs/guide.md:327), a foreign RefusalError gives its reason as the message and its next as the hint (docs/guide.md:1880), and `({ nmae })` in `run` as a `@ts-expect-error` (docs/guide.md:160); not needed for the oriko migration (added 2026-11-25)

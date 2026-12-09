@@ -22,7 +22,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, UNKNOWN_STATE, unknownOption, withCommand, withVerify, } from '#core';
+import { declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, UNKNOWN_STATE, withCommand, withVerify, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
@@ -31,8 +31,9 @@ import { helpFacts, helpOf } from "./runner.help.js";
 import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, parsedBy, sharedWithGlobal, } from "./input.js";
 import { jsonInput } from "./runner.json.js";
 import { largeness } from "./large.js";
-import { PAGE_SIZE } from "./limits.js";
+import { PAGE_SIZE, RUN_OPTIONS } from "./limits.js";
 import { listedAnswer } from "./listed.js";
+import { unknownOption } from "./issues.js";
 /**
  * Each option adx gives some command, in words for `schema`, and in a check for the command; a
  * root option comes on top, by the tool's roots. A field takes the name of none that is
@@ -602,8 +603,6 @@ export class Runner {
         return place === undefined ? this.name : `${place.tool} ${place.words}`;
     }
 }
-/** The options of a run, which a call that lists values does not take. */
-const RUN_OPTIONS = ['dry-run', 'replace', 'fields', 'page'];
 // A call that lists values runs nothing else, so an option of a run beside it is refused.
 const besideListed = (read) => read.listed === undefined ? [] : besideOptions(read, read.listed);
 function besideOptions(read, listed) {

@@ -13,19 +13,11 @@
  */
 import { escaped, oneLine } from '#command';
 import type { Answer } from '#core';
+import { COLUMN_GAP, CONTROL, GAP } from './limits.ts';
 
 type AnswerIssue = NonNullable<Answer<unknown>['issues']>[number];
 
 type NextStep = NonNullable<Answer<unknown>['next']>[number];
-
-/** Two spaces between the longest field name and its value. */
-const GAP = 2;
-
-/** Three spaces between the longest command and what it does, as the guide's start answer shows. */
-const COLUMN_GAP = 3;
-
-/** A control character, C0, DEL and C1, by its Unicode category Cc, but the line break and tab. */
-const CONTROL = /(?![\n\t])\p{Cc}/gu;
 
 /**
  * @param answer - the answer of the call

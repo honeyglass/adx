@@ -14,7 +14,7 @@ import { readRefusal } from '@honeyglass/utils/ts';
 import { issueAnswer } from './issue.ts';
 import { actionOf } from './answer.action.ts';
 import type { Action } from './answer.action.ts';
-import { UNKNOWN_STATE } from './refused.ts';
+import { UNKNOWN_STATE } from './limits.ts';
 import type { Refused } from './refused.ts';
 
 export interface Answer<O> {

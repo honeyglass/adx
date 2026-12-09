@@ -22,7 +22,7 @@ import { kitOrigins, PROGRAM_ROUTE } from '#core';
 import { declaredOf } from "./declared.js";
 import { playOf } from "./mock.js";
 import { lineOf } from "./line.js";
-import { EXIT_MAX, MOCK_BYTES, MOCK_MS } from "./limits.js";
+import { EXIT_MAX, LINE_END, MOCK_BYTES, MOCK_MS } from "./limits.js";
 /** The head of a response: what the mock plays, the files by their place and their length. */
 const Head = z.union([
     z.strictObject({ leaves: z.array(z.tuple([z.string(), z.number().int().nonnegative()])) }),
@@ -30,8 +30,6 @@ const Head = z.union([
     z.strictObject({ missing: z.literal(true) }),
     z.strictObject({ late: z.literal(true) }),
 ]);
-/** The byte that ends the head: a line feed, which JSON.stringify never writes. */
-const LINE_END = 10;
 /** What a tool posts to the route: the arguments of the run, each place by its name. */
 const Asked = z.strictObject({ args: z.array(z.string()) });
 /**

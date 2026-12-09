@@ -24,9 +24,10 @@
  * @example const at = openedOrThrown(found(home, 'friends/ada.json', 'The friend friends/ada.json'));
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, fileNotFound, invalidInput, Issue, notAFile, notADirectory, NOTHING_CHANGED, pathOutside, Refused, refusedOf, refusedWith, systemRefused, } from '#core';
-import { NAME_BYTES } from "./limits.js";
+import { atRoot, fileNotFound, invalidInput, Issue, NOTHING_CHANGED, Refused, refusedOf, refusedWith, systemRefused, } from '#core';
+import { ENTRY_WORDS, NAME_BYTES, SYMLOOP_MAX } from "./limits.js";
 import { located, running } from "./located.js";
+import { notADirectory, notAFile, pathOutside } from "./issues.js";
 /**
  * @param root - the root of the path
  * @param rel - the path as the caller or the author wrote it
@@ -141,20 +142,13 @@ export const notFound = (root, name) => fileNotFound.issue(`${name} is not in th
  * @param entry - what stands there instead of a regular file
  * @returns NOT_A_FILE, its message naming what stands there
  */
-export const noFile = (name, entry) => notAFile.issue(`${name} is ${ENTRIES[entry]}, not a regular file`);
+export const noFile = (name, entry) => notAFile.issue(`${name} is ${ENTRY_WORDS[entry]}, not a regular file`);
 /**
  * @param name - the path as a message names it
  * @param entry - what stands there instead of a directory
  * @returns NOT_A_DIRECTORY, its message naming what stands there
  */
-export const noDirectory = (name, entry) => notADirectory.issue(`${name} is ${ENTRIES[entry]}, not a directory`);
-/** What an entry is called in a message; `other` is a pipe, a socket or a device. */
-const ENTRIES = {
-    file: 'a file',
-    directory: 'a directory',
-    link: 'a link',
-    other: 'a special file',
-};
+export const noDirectory = (name, entry) => notADirectory.issue(`${name} is ${ENTRY_WORDS[entry]}, not a directory`);
 /**
  * @param at - what a function of this file answered
  * @returns the result
@@ -318,12 +312,6 @@ function partsIn(root, rel, chosen, write) {
     }
     return wayIn(rel, base, write);
 }
-/**
- * The most links the walk into a root follows: SYMLOOP_MAX of POSIX, `<limits.h>`, a definition.
- * Systems set it themselves, 32 on macOS and 40 on Linux; the walk takes the smaller, so it never
- * takes a way that one of them refuses.
- */
-const SYMLOOP_MAX = 32;
 /** A way that follows more links than SYMLOOP_MAX, as the system says ELOOP. */
 const LOOPED = Symbol('looped');
 const looped = (name) => systemRefused.issue(`${name} leads through more than ${SYMLOOP_MAX} links`);
@@ -426,7 +414,7 @@ function wayOf(root, name, realRoot, parts) {
     const { disk } = located();
     const top = disk.entry(realRoot) ?? 'other';
     if (top !== 'directory') {
-        const issue = notADirectory.issue(`the directory of the root ${root.name} is ${ENTRIES[top]}, not a directory`);
+        const issue = notADirectory.issue(`the directory of the root ${root.name} is ${ENTRY_WORDS[top]}, not a directory`);
         return atRoot(issue, root);
     }
     let base = realRoot;
@@ -441,7 +429,7 @@ function wayOf(root, name, realRoot, parts) {
     }
     return { base, depth: parts.length - 1 };
 }
-const through = (name, way, entry) => notADirectory.issue(`${name} goes through ${shown(way.join('/'))}, which is ${ENTRIES[entry]}, not a directory`);
+const through = (name, way, entry) => notADirectory.issue(`${name} goes through ${shown(way.join('/'))}, which is ${ENTRY_WORDS[entry]}, not a directory`);
 // The directories of the path below a directory, each one deeper, from the top down.
 function below(directory, parts) {
     const { disk } = located();

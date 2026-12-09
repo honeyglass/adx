@@ -1,18 +1,3 @@
-/**
- * The Agent DX rules as the report of the test kit shows them: one line per rule, in the order of
- * the README, each made from the checks of conformance that cover it.
- *
- * Outcome, RuleLine, ruleLines: what one check found, one line of the report, and all lines.
- *
- * Rule 7 needs to see which layer refused a call, 8 a judgement of the words of a hint, 9 a write
- * that fails halfway, and 11 a plan held against the file it writes. No probe does any of them, so
- * their lines say "not probed". So does a rule whose every check found nothing to call, such as the
- * dry runs of a tool without an effect: it met nothing, so it is not "met". The skill is the
- * author's (rule 6), so a tool without one has "none named", and one that passes the check is
- * "named", never "met".
- *
- * @example const lines = ruleLines(new Map([['raw JSON input', {}]]));
- */
 /** What one check of conformance found: a failure, a todo, or neither, which meets its rule. */
 export type Outcome = {
     /** `call` holds the words of the call that showed the first finding, when one showed it. */
@@ -40,6 +25,11 @@ export type RuleLine = {
     finding?: string;
     next?: string;
     call?: readonly string[];
+};
+export type Rule = {
+    rule: string;
+    checks: readonly string[];
+    unprobed?: string;
 };
 /**
  * @param outcomes - the outcome of each check of conformance, by its name

@@ -21,6 +21,7 @@ import type { Answer } from './answer.ts';
 import type { Root } from './files.ts';
 import type { Action } from './answer.action.ts';
 import type { Step } from './step.ts';
+import { UNRAISED_PARTS } from './limits.ts';
 
 export type Path<P extends string> = readonly [P, ...(string | number)[]];
 
@@ -48,13 +49,6 @@ export type Parts = {
   root?: Root;
 };
 
-/** The parts of an issue made with no parts, such as `new Issue()`: the maker has a bug. */
-const UNRAISED: Parts = {
-  action: 'bug',
-  message: 'an issue was made without a code',
-  hint: 'Raise an issue with code().at() or code().issue()',
-};
-
 const partsByIssue = new WeakMap<Issue, Parts>();
 
 export class Issue<P extends string = string> {
@@ -62,7 +56,7 @@ export class Issue<P extends string = string> {
   /** Absent, not undefined, on an issue at no field, so the answer has no path. */
   declare readonly path?: Path<P>;
 
-  constructor(code = 'INTERNAL_ERROR', path?: Path<P>, parts = UNRAISED) {
+  constructor(code = 'INTERNAL_ERROR', path?: Path<P>, parts = UNRAISED_PARTS) {
     this.code = code;
     if (path !== undefined) this.path = path;
     partsByIssue.set(this, parts);
@@ -193,4 +187,4 @@ export const stepOf = (issue: Issue) => partsOf(issue).step;
 export const actionOfIssue = (issue: Issue) => partsOf(issue).action;
 
 // An object of the shape of an Issue that no constructor made has no parts.
-const partsOf = (issue: Issue) => partsByIssue.get(issue) ?? UNRAISED;
+const partsOf = (issue: Issue) => partsByIssue.get(issue) ?? UNRAISED_PARTS;

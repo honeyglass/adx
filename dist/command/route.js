@@ -1,29 +1,8 @@
-/**
- * The command words of a call, walked through the command table of its tool.
- *
- * Routed, route: the command the words name with the tokens after them, a group they end at,
- * or the word the table does not hold.
- * listed: the answer of a group called alone: every command below it.
- * commandsIn: every command below a table, with its words and what it does.
- * unchangedBy: the refusal of a root's option on a call whose answer no directory changes.
- * rootValues, commandWords: the one reading of the words before a command, which `schema` shares.
- *
- * Command words come first, options after. An option before the command words is refused, and
- * reading goes on, so the answer also names the mistakes after it. The option of a root takes
- * the word after it as its value, as on a command, so a directory is never read as a command word.
- * The tool called alone takes the options of its roots, since its first steps read the directories.
- * A group called alone answers the same in every directory, so such an option changes nothing there
- * and is refused as unknown (rule 15). A refusal holds the directories the options of the call named,
- * read as the tool alone reads them, so the tool can carry them into a step to the tool alone.
- *
- * @example const routed = route(spec.commands, tokens, spec.name, ['home']);
- */
-import { optionBeforeCommand, unknownCommand, unknownOption } from '#core';
 import { argumentsOf } from "./argv.js";
 import { runnerOf } from "./command.js";
 import { isTable } from "./table.js";
-/** Two spaces between the longest command and what it does. */
-const GAP = 2;
+import { GAP } from "./limits.js";
+import { optionBeforeCommand, unknownCommand, unknownOption } from "./issues.js";
 /**
  * @param root - the command table of the tool
  * @param tokens - every token of the call

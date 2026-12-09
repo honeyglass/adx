@@ -32,6 +32,7 @@ import { $try, trySync$ } from '@honeyglass/utils/ts';
 import { disk } from "./disk.js";
 import { watched } from "./run.held.js";
 import { started } from "./run.started.js";
+import { OWNER_MODE, UNESCAPED_PATH } from "./limits.js";
 export const programs = {
     installed: paths => paths.find(runs),
     directoryOf: file => dirname(realpathSync.native(file)),
@@ -52,7 +53,7 @@ async function run(call) {
     const temp = trySync$(() => realpathSync.native(tmpdir()));
     if (temp.error !== null)
         return brokenBy(temp.error, 'finding the temp directory of the system');
-    if (UNESCAPED.test(temp.data) === false)
+    if (UNESCAPED_PATH.test(temp.data) === false)
         return { unfit: true };
     const made = trySync$(() => mkdtempSync(join(temp.data, 'adx-run-')));
     if (made.error !== null)
@@ -78,8 +79,6 @@ function cleared(directory) {
     owned(directory);
     rmSync(directory, { recursive: true, force: true });
 }
-/** What the owner needs on a directory to empty it: to list it, to write it and to search it. */
-const OWNER = 0o700;
 /**
  * Gives the owner those rights on the directory and on each directory below it. A property: only what
  * `lstat` calls a directory is entered and changed, so no link is followed out of the tree, and a
@@ -92,19 +91,12 @@ function owned(path) {
         const stats = lstatSync(path);
         if (stats.isDirectory() === false)
             return;
-        if ((stats.mode & OWNER) !== OWNER)
-            chmodSync(path, (stats.mode & 0o7777) | OWNER);
+        if ((stats.mode & OWNER_MODE) !== OWNER_MODE)
+            chmodSync(path, (stats.mode & 0o7777) | OWNER_MODE);
         for (const name of readdirSync(path))
             owned(join(path, name));
     });
 }
-/**
- * A property of the directory adx makes: its path holds only the unreserved characters of RFC 3986
- * section 2.3 and `/`, so it reads the same as a plain path, inside a URL and inside an XML text,
- * and an author who cannot read it has nothing to escape. The name adx adds, `adx-run-` and the
- * letters and digits of mkdtemp, keeps to it.
- */
-const UNESCAPED = /^[A-Za-z0-9._~/-]+$/;
 async function ranIn(directory, call) {
     const args = [];
     for (const parts of call.args) {

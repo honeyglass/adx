@@ -2,6 +2,7 @@
  * adx's own command `schema`: what every command takes, the schemas, actions, codes and limits.
  *
  * namesSchema, schemaAnswer: whether a call names `schema`, and its answer.
+ * ADX_CODES: every code adx raises itself, in the order `schema` lists them.
  * schemaTargetOf, knows: the schema or the command a name after `schema` shows, and whether
  * `schema` knows a name.
  *
@@ -20,134 +21,92 @@
  */
 import {
   commandWords,
-  LARGE_OUTPUT,
-  LONG_LIST,
-  PAGE_SIZE,
+  invalidJson,
+  missingInput,
+  optionBeforeCommand,
   refused,
+  repeatedOption,
   rootValues,
   runnersIn,
   SHARED_OPTIONS,
   unchangedBy,
+  unexpectedArgument,
+  unexpectedValue,
+  unknownCommand,
+  unknownOption,
 } from '#command';
 import type { Answered, Runner } from '#command';
 import {
-  ADX_CODES,
+  accessRefused,
   codesMade,
+  declaration,
   exitCodeOf,
   factsOf,
+  fileNotFound,
+  inputTooLarge,
+  internalError,
+  invalidInput,
+  missingValue,
   movable,
-  STDIN_LIMIT,
-  unknownCommand,
-  unknownOption,
+  networkFailed,
+  notInList,
+  serverBusy,
+  serverRefused,
+  storedInvalid,
+  systemRefused,
+  urlNotAllowed,
 } from '#core';
 import {
-  CHANGES_BYTES,
-  CHANGES_LIMIT,
+  alreadyExists,
   descriptionOf,
-  NAME_BYTES,
+  notADirectory,
+  notAFile,
+  pathOutside,
+  pathRefused,
+  rootNotFound,
   rootOptions,
   shownLocation,
 } from '#files';
-import type { Action, Step, Token } from '#core';
-import {
-  nameOf,
-  PAUSE_MS,
-  REDIRECTS,
-  RESPONSE_BYTES,
-  RETRIES,
-  TIMEOUT_MS,
-  variablesOf,
-} from '#remote';
+import type { Step, Token } from '#core';
+import { envMissing, nameOf, variablesOf } from '#remote';
 import { declaredOf, shownOf } from '#program';
 import { jsonSchemaOf } from '#schemas';
+import { newerVersion } from '#stored';
 import type { Shell } from './tool.ts';
+import { ACTIONS, LIMITS, SCHEMA_COMMAND } from './limits.ts';
 
-/** The word of adx's own command. */
-export const SCHEMA = 'schema';
-
-/** What each action asks the caller to do, in the order of the guide's table of actions. */
-const ACTIONS: readonly (readonly [Action, string])[] = [
-  ['fix', 'the caller fixes the input: change the call and run it again'],
-  ['ask', 'only the person can solve it: stop and ask'],
-  ['retry', 'a later call may succeed: call again later'],
-  ['bug', 'the tool broke: stop and tell the person'],
-];
-
-/** Each limit a call meets, from the one constant that sets it. */
-const LIMITS = [
-  {
-    limit: 'stdin',
-    most: STDIN_LIMIT,
-    unit: 'characters',
-    description: 'the input --input - reads from stdin; more is INPUT_TOO_LARGE',
-  },
-  {
-    limit: 'page',
-    most: PAGE_SIZE,
-    unit: 'items',
-    description: 'one page of a list that names no page size of its own',
-  },
-  {
-    limit: 'array',
-    most: LONG_LIST,
-    unit: 'entries',
-    description:
-      'one array in the answer of a read without an output schema; more is a DECLARATION bug',
-  },
-  {
-    limit: 'output',
-    most: LARGE_OUTPUT,
-    unit: 'bytes',
-    description: 'the output of a read without an output schema; more is a DECLARATION bug',
-  },
-  {
-    limit: 'changes',
-    most: CHANGES_LIMIT,
-    unit: 'entries',
-    description: 'each list of changes a replace answers; more counts the rest',
-  },
-  {
-    limit: 'changes file',
-    most: CHANGES_BYTES,
-    unit: 'bytes',
-    description: 'the old file a replace reads for its changes; a larger one changes as a whole',
-  },
-  {
-    limit: 'name',
-    most: NAME_BYTES,
-    unit: 'bytes',
-    description: 'one name of a file or directory in a path',
-  },
-  {
-    limit: 'server response',
-    most: RESPONSE_BYTES,
-    unit: 'bytes',
-    description: 'the response adx reads from a server',
-  },
-  {
-    limit: 'server timeout',
-    most: TIMEOUT_MS,
-    unit: 'milliseconds',
-    description: 'one try of a request to a server and its response',
-  },
-  {
-    limit: 'server redirects',
-    most: REDIRECTS,
-    unit: 'redirects',
-    description: 'the redirects a public remote follows in one try',
-  },
-  {
-    limit: 'server retries',
-    most: RETRIES,
-    unit: 'tries',
-    description: 'the tries of a read again, after a network error, a 429 or a 503',
-  },
-  {
-    limit: 'server pause',
-    most: PAUSE_MS,
-    unit: 'milliseconds',
-    description: 'the pause before the first try again; each further pause is twice the one before',
-  },
+/** In the order of the guide's list of adx's codes: those of action fix, then ask, retry, bug. */
+export const ADX_CODES = [
+  unknownCommand,
+  optionBeforeCommand,
+  unknownOption,
+  unexpectedArgument,
+  unexpectedValue,
+  repeatedOption,
+  missingValue,
+  missingInput,
+  invalidJson,
+  inputTooLarge,
+  invalidInput,
+  notInList,
+  pathOutside,
+  fileNotFound,
+  notAFile,
+  notADirectory,
+  alreadyExists,
+  pathRefused,
+  urlNotAllowed,
+  rootNotFound,
+  envMissing,
+  systemRefused,
+  accessRefused,
+  serverRefused,
+  newerVersion,
+  storedInvalid,
+  networkFailed,
+  serverBusy,
+  declaration,
+  internalError,
 ];
 
 /**
@@ -159,7 +118,7 @@ export const namesSchema = (shell: Shell, tokens: readonly Token[]) =>
   commandWords(
     tokens,
     movable(rootOptions(shell.roots)).map(({ name }) => name),
-  )[0] === SCHEMA;
+  )[0] === SCHEMA_COMMAND;
 
 /**
  * @param shell - what the call reads of the tool

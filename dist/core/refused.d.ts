@@ -5,8 +5,6 @@
  * refusedWith, refuse: the refusal of adx's own issues, such as an unknown command, and the one
  * refuse of every handler and source.
  * placedAnew: a refusal with its issues placed anew, its kind kept.
- * NOTHING_CHANGED, UNKNOWN_STATE: a call refused before it changed anything, and one whose
- * changes nobody knows.
  * withVerify, verifyOf: the step that shows what `apply` left, kept beside a refusal out of it.
  * aboutText, aboutFile: a refusal of a stored text, and the same refusal said of its file.
  *
@@ -16,9 +14,6 @@ import { RefusalError } from '@honeyglass/utils/ts';
 import type { Refusal } from '@honeyglass/utils/ts';
 import type { Issue } from './issue.ts';
 import type { Step } from './step.ts';
-export declare const NOTHING_CHANGED = "Nothing was changed.";
-/** What an error left when nobody said: adx cannot know what the call changed before it. */
-export declare const UNKNOWN_STATE = "The call stopped at an error; what it changed before is not known.";
 export declare class Refused<P extends string = string> extends RefusalError {
     readonly issues: readonly Issue<P>[];
     constructor(r: Refusal, issues?: readonly Issue<P>[]);

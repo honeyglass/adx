@@ -20,6 +20,7 @@
  * @example const ran = await adxcheck(['report', '--', 'node', 'bin/tracker.ts'], false);
  */
 import { $try } from '@honeyglass/utils/ts';
+import { repeatedOption, unexpectedArgument, unknownCommand, unknownOption } from '#command';
 import {
   answerOfError,
   answerOfRefused,
@@ -27,21 +28,27 @@ import {
   fileNotFound,
   invalidInput,
   missingValue,
-  notADirectory,
   NOTHING_CHANGED,
   refusedWith,
-  repeatedOption,
-  unexpectedArgument,
-  unknownCommand,
-  unknownOption,
   withHint,
 } from '#core';
 import type { Answer, Code, Issue, Ran } from '#core';
+import { notADirectory } from '#files';
 import { lineOf } from '#steps';
 import { textOf } from '#tool';
 import type { Cleanup } from './caller.ts';
 import { checksOf } from './checks.ts';
-import { REPORT_GAP, REPORT_NAME, REPORT_STATUS } from './limits.ts';
+import {
+  CONTROL,
+  ENV_PAIR,
+  ADXCHECK_FIRST_STEP,
+  REPORT_GAP,
+  REPORT_NAME,
+  REPORT_STATUS,
+  SEED_PAIR,
+  ADXCHECK_STARTED,
+  VALUED_OPTIONS,
+} from './limits.ts';
 import { kitVariableIssues } from './program.ts';
 import { ruleLines } from './rules.ts';
 import type { Outcome, RuleLine } from './rules.ts';
@@ -55,34 +62,6 @@ type Asked = { mode: Mode; samples: Samples; words: string[]; form: Form };
 
 type Read = Asked | { started: true } | { issues: Issue[]; form: Form };
 
-/** The options of adxcheck that take a value; a definition, from the guide's adxcheck section. */
-const VALUED = ['env', 'seed', 'skill-file', 'output'];
-
-/** A variable of --env: a name a shell takes, an equals sign, and any value. */
-const ENV = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s;
-
-/** A seed of --seed: the name of a root, an equals sign, and its directory, which may hold `=`. */
-const SEED = /^([^=]+)=(.+)$/s;
-
-/** A control character, which a terminal would act on. */
-const CONTROL = /\p{Cc}/gu;
-
-const STARTED = {
-  name: 'adxcheck',
-  description: 'checks a tool built on adx against the Agent DX rules, as a program',
-  skill: null,
-  commands: [
-    { command: 'adxcheck report', description: 'answers one line per rule, and exits 0' },
-    { command: 'adxcheck run', description: 'refuses with one issue per rule that is not met' },
-  ],
-};
-
-const FIRST_STEP = {
-  description: 'reports on a tool, its command line after --, such as -- node bin/tool.ts',
-  command: 'adxcheck report',
-  requires: ['command'],
-};
-
 /**
  * @param args - the arguments after the program
  * @param tty - whether stdout is a terminal, so the answer is text
@@ -90,7 +69,8 @@ const FIRST_STEP = {
  */
 export async function adxcheck(args: readonly string[], tty: boolean): Promise<Ran> {
   const asked = await askedOf(args);
-  if ('started' in asked) return written({ ok: true, result: STARTED, next: [FIRST_STEP] }, tty);
+  if ('started' in asked)
+    return written({ ok: true, result: ADXCHECK_STARTED, next: [ADXCHECK_FIRST_STEP] }, tty);
   if ('issues' in asked) return refusal(asked.issues, formOf(asked.form, tty));
   const text = formOf(asked.form, tty);
   const { data, error } = await $try(() => linesOf(asked));
@@ -181,7 +161,7 @@ function optionIssues(
   value: string | undefined,
   into: { env: Map<string, string>; seed: Map<string, string>; once: Record<string, string> },
 ): Issue[] {
-  if (VALUED.includes(name) === false)
+  if (VALUED_OPTIONS.includes(name) === false)
     return [unknownOption.at(name, `adxcheck has no option --${name}`)];
   if (value === undefined) return [missingValue.at(name, `--${name} needs a value`)];
   if (name === 'env') return envIssues(value, into.env);
@@ -194,7 +174,7 @@ function optionIssues(
 }
 
 function envIssues(value: string, env: Map<string, string>): Issue[] {
-  const [, variable, text] = ENV.exec(value) ?? [];
+  const [, variable, text] = ENV_PAIR.exec(value) ?? [];
   if (variable === undefined || text === undefined)
     return [invalidInput.at('env', `--env takes NAME=value, and ${value} is none`)];
   if (env.has(variable)) return [repeatedOption.at('env', `--env gives ${variable} twice`)];
@@ -203,7 +183,7 @@ function envIssues(value: string, env: Map<string, string>): Issue[] {
 }
 
 function seedIssues(value: string, seed: Map<string, string>): Issue[] {
-  const [, root, directory] = SEED.exec(value) ?? [];
+  const [, root, directory] = SEED_PAIR.exec(value) ?? [];
   if (root === undefined || directory === undefined)
     return [invalidInput.at('seed', `--seed takes ROOT=directory, and ${value} is none`)];
   if (seed.has(root)) return [repeatedOption.at('seed', `--seed gives ${root} twice`)];

@@ -25,7 +25,6 @@ import {
   pathErrorOf,
   Refused,
   refusedWith,
-  rootNotFound,
   saidAnew,
   rootOf,
   systemRefused,
@@ -35,6 +34,7 @@ import {
 import type { Disk, Issue, Network, PathError, Root, Scope, Surroundings } from '#core';
 import { followsCwd, placeOf, shippedIssue } from './roots.ts';
 import type { Place } from './roots.ts';
+import { rootNotFound } from './issues.ts';
 
 export type Moved = { option: string; directory: string };
 

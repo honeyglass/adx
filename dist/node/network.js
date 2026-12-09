@@ -33,14 +33,13 @@ import { createBrotliDecompress, createGunzip, createInflate, createInflateRaw }
 import { $try, trySync$ } from '@honeyglass/utils/ts';
 import { catchError, Observable, of, timeout } from 'rxjs';
 import { isPublic, NoPublicAddress, publicLookup, resolveAll } from "./network.public.js";
+import { IDENTITY_ENCODINGS, ACCEPT_ENCODING } from "./limits.js";
 /**
  * Agents made with no proxy, unlike Node's global ones, which read the environment for one, and
  * one that checks every certificate, which NODE_TLS_REJECT_UNAUTHORIZED cannot switch off.
  */
 const HTTP = new HttpAgent();
 const HTTPS = new HttpsAgent({ rejectUnauthorized: true });
-/** No encoding: the body as it came; `identity` names none (RFC 9110 section 8.4.1). */
-const AS_IT_CAME = new Set(['', 'identity']);
 /**
  * A response that holds no content, whatever its encoding says: a definition, RFC 9110 sections
  * 15.3.5 (204) and 15.4.5 (304), and a length of 0 (8.6).
@@ -48,8 +47,6 @@ const AS_IT_CAME = new Set(['', 'identity']);
 const holdsNothing = (response) => response.statusCode === 204 ||
     response.statusCode === 304 ||
     response.headers['content-length'] === '0';
-/** The encodings adx asks for, as fetch did. */
-const ASKED = 'gzip, deflate, br';
 /**
  * Each encoding adx reads back, with its decoder, chosen by the first bytes of the body. A
  * definition, RFC 9110 section 8.4.1: a name is matched without case, and x-gzip is gzip
@@ -95,7 +92,7 @@ function send(request, resolve) {
             method: request.method,
             headers: {
                 ...request.headers,
-                'accept-encoding': ASKED,
+                'accept-encoding': ACCEPT_ENCODING,
                 ...length,
             },
             agent: https ? HTTPS : HTTP,
@@ -152,7 +149,7 @@ async function bodyOf(response, limit) {
     const name = written.toLowerCase();
     const decoder = DECODERS.get(name);
     // nothing reads the body, and the teardown of the request destroys it
-    if (decoder === undefined && AS_IT_CAME.has(name) === false) {
+    if (decoder === undefined && IDENTITY_ENCODINGS.has(name) === false) {
         return holdsNothing(response) ? { bytes: new Uint8Array() } : { encoding: written };
     }
     // pipeline destroys every stream with an error of one, so the loop below throws it, PastLimit too

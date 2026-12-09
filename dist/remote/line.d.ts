@@ -14,7 +14,7 @@ export type Target = {
     secrets: readonly string[];
     led: string | undefined;
 };
-type Sent = {
+export type Sent = {
     label: string;
     outcome: 'responded' | 'refused' | 'pending';
 };

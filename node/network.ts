@@ -37,6 +37,7 @@ import type { Subscriber } from 'rxjs';
 import type { Incoming, Network, NotPublic, Outgoing, Unreached } from '#core';
 import { isPublic, NoPublicAddress, publicLookup, resolveAll } from './network.public.ts';
 import type { Resolve } from './network.public.ts';
+import { IDENTITY_ENCODINGS, ACCEPT_ENCODING } from './limits.ts';
 
 /**
  * Agents made with no proxy, unlike Node's global ones, which read the environment for one, and
@@ -44,9 +45,6 @@ import type { Resolve } from './network.public.ts';
  */
 const HTTP = new HttpAgent();
 const HTTPS = new HttpsAgent({ rejectUnauthorized: true });
-
-/** No encoding: the body as it came; `identity` names none (RFC 9110 section 8.4.1). */
-const AS_IT_CAME = new Set(['', 'identity']);
 
 /**
  * A response that holds no content, whatever its encoding says: a definition, RFC 9110 sections
@@ -56,9 +54,6 @@ const holdsNothing = (response: IncomingMessage) =>
   response.statusCode === 204 ||
   response.statusCode === 304 ||
   response.headers['content-length'] === '0';
-
-/** The encodings adx asks for, as fetch did. */
-const ASKED = 'gzip, deflate, br';
 
 /**
  * Each encoding adx reads back, with its decoder, chosen by the first bytes of the body. A
@@ -109,7 +104,7 @@ function send(request: Outgoing, resolve: Resolve): Observable<Incoming | Unreac
       method: request.method,
       headers: {
         ...request.headers,
-        'accept-encoding': ASKED,
+        'accept-encoding': ACCEPT_ENCODING,
         ...length,
       },
       agent: https ? HTTPS : HTTP,
@@ -180,7 +175,7 @@ async function bodyOf(response: IncomingMessage, limit: number): Promise<Incomin
   const name = written.toLowerCase();
   const decoder = DECODERS.get(name);
   // nothing reads the body, and the teardown of the request destroys it
-  if (decoder === undefined && AS_IT_CAME.has(name) === false) {
+  if (decoder === undefined && IDENTITY_ENCODINGS.has(name) === false) {
     return holdsNothing(response) ? { bytes: new Uint8Array() } : { encoding: written };
   }
   // pipeline destroys every stream with an error of one, so the loop below throws it, PastLimit too

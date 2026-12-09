@@ -23,8 +23,7 @@
  *
  * @example quoted('bidi\u202eevil'); // $'bidi\342\200\256evil'
  */
-/** The characters that show: letters, marks, numbers, punctuation, symbols and the plain space. */
-const SHOWING = /^[[\p{L}\p{M}\p{N}\p{P}\p{S} ]--\p{Default_Ignorable_Code_Point}]*$/v;
+import { SHOWING } from "./limits.js";
 /** @returns whether every character of the text shows as itself */
 export const shows = (text) => SHOWING.test(text);
 /** @returns the text as one shell word in quotes, `'...'` or `$'...'` */

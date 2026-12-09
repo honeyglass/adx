@@ -23,7 +23,7 @@ import type { Incoming, Play, ProgramMock, Surroundings } from '#core';
 import { declaredOf } from './declared.ts';
 import { playOf } from './mock.ts';
 import { lineOf } from './line.ts';
-import { EXIT_MAX, MOCK_BYTES, MOCK_MS } from './limits.ts';
+import { EXIT_MAX, LINE_END, MOCK_BYTES, MOCK_MS } from './limits.ts';
 
 /** The head of a response: what the mock plays, the files by their place and their length. */
 const Head = z.union([
@@ -34,9 +34,6 @@ const Head = z.union([
 ]);
 
 type Head = z.output<typeof Head>;
-
-/** The byte that ends the head: a line feed, which JSON.stringify never writes. */
-const LINE_END = 10;
 
 /** What a tool posts to the route: the arguments of the run, each place by its name. */
 const Asked = z.strictObject({ args: z.array(z.string()) });

@@ -2,7 +2,6 @@
  * A command a tool names, split into the words a shell would pass the program, by `unbash`.
  *
  * wordsOf: the words of one plain call, or undefined for a line that is no plain call.
- * BARE: the form of a word a shell reads as text outside quotes, which steps/line.ts writes bare.
  *
  * This is the one file that imports `unbash`, so a swap touches this file only: the test kit
  * reads a command a tool names with it, and the answer checks a step written by hand. A plain
@@ -20,26 +19,13 @@
  */
 import { parse } from 'unbash';
 import { quoted } from "./words.quote.js";
-/** The controls of ASCII but the tab, which parts words, and the line feed, which parts lines. */
-const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
-/** An odd run of backslashes at the end: the last one escapes nothing. */
-const TRAILING_BACKSLASH = /(?<!\\)(?:\\\\)*\\$/;
-/** What may stand before and after the one command. */
-const BLANK = /^[ \t]*$/;
-/**
- * The signs a POSIX shell, bash and zsh read as text outside quotes, anywhere in a word, and `=`
- * not first, which zsh expands to a program's path: an allow-list, so a sign not named, such as
- * `~`, `#`, `^`, `!` or a backslash, is quoted when adx writes it and refused when it reads it.
- */
-export const BARE = /^[A-Za-z0-9_@%+:,./-][A-Za-z0-9_@%+=:,./-]*$/;
-/** What a quoted part or sign reads as in a word, for BARE: text, whatever signs it holds. */
-const QUOTED = 'q';
+import { BARE, LINE_BLANK, WORD_CONTROL, QUOTED_PLACEHOLDER, TRAILING_BACKSLASH, } from "./limits.js";
 /** @returns the words of the line, or undefined when the line is no plain call */
 export function wordsOf(line) {
     const words = commandWords(line);
     if (words === undefined || TRAILING_BACKSLASH.test(line))
         return undefined;
-    if (CONTROL.test(outsideQuotes(line, words)))
+    if (WORD_CONTROL.test(outsideQuotes(line, words)))
         return undefined;
     return words.map(word => word.value);
 }
@@ -51,7 +37,7 @@ function commandWords(line) {
     if ((script.errors ?? []).length > 0 || statement.background === true)
         return undefined;
     // unbash drops a comment and a blank line, so only the text around the command shows them
-    if (BLANK.test(line.slice(0, statement.pos) + line.slice(statement.end)) === false) {
+    if (LINE_BLANK.test(line.slice(0, statement.pos) + line.slice(statement.end)) === false) {
         return undefined;
     }
     const { command } = statement;
@@ -71,11 +57,13 @@ function isText(word) {
         return quoted(word.value) === word.text;
     const read = parts.length === 0
         ? escapedAsQuoted(word.text)
-        : parts.map(part => (part.type === 'Literal' ? escapedAsQuoted(part.text) : QUOTED)).join('');
+        : parts
+            .map(part => (part.type === 'Literal' ? escapedAsQuoted(part.text) : QUOTED_PLACEHOLDER))
+            .join('');
     return parts.every(isTextPart) && BARE.test(read);
 }
 // A backslash quotes the sign after it, as single and double quotes do (POSIX 2.2.1).
-const escapedAsQuoted = (text) => text.replace(/\\[\s\S]/g, QUOTED);
+const escapedAsQuoted = (text) => text.replace(/\\[\s\S]/g, QUOTED_PLACEHOLDER);
 function isTextPart(part) {
     if (part.type === 'Literal' || part.type === 'SingleQuoted')
         return true;

@@ -1,16 +1,12 @@
-import { urlNotAllowed } from "./codes.js";
+import { urlNotAllowed } from "./issues.js";
 import { atField } from "./issue.js";
 import { quoted } from "./words.quote.js";
-import { NOTHING_CHANGED, refusedWith } from "./refused.js";
+import { refusedWith } from "./refused.js";
+import { NOTHING_CHANGED } from "./limits.js";
 /** @returns the start of the message of a request to the remote that no mock answers */
 export const noMockLead = (name) => `the remote ${name} has no mock in this test`;
 /** @returns the end of that message, with the token the kit closed the network with */
 export const kitMark = (token) => ` [kit ${token}]`;
-/**
- * The token every request carries under ADX_MOCKS_ONLY, in place of the one of its variable: a
- * program cannot tell the kit from a caller posing as it, so no secret leaves.
- */
-export const KIT_TOKEN = 'adx-kit-token';
 /**
  * The URL of one hop of a public remote, checked by its text: the address the host writes
  * cannot change, while a name is checked where the request connects.

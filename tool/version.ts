@@ -1,8 +1,7 @@
 /**
  * --version: the tool called with it alone answers its version.
  *
- * VERSION, namesVersion, versionAnswer: the option, whether a call is `tool --version`, and its
- * answer.
+ * namesVersion, versionAnswer: whether a call is `tool --version`, and its answer.
  * besideVersion: the refusal of the option of a root beside --version alone.
  *
  * The option belongs to the tool alone, so no command takes it, and a field may be named
@@ -16,9 +15,7 @@ import { rootValues, unchangedBy } from '#command';
 import type { Answered } from '#command';
 import type { Issue, Step, Token } from '#core';
 import type { Shell } from './tool.ts';
-
-/** The name of the option, which no root may take either. */
-export const VERSION = 'version';
+import { VERSION_OPTION } from './limits.ts';
 
 /** @returns whether the call is --version alone, without a value */
 export function namesVersion(tokens: readonly Token[]) {
@@ -26,7 +23,7 @@ export function namesVersion(tokens: readonly Token[]) {
   return (
     more.length === 0 &&
     token?.kind === 'option' &&
-    token.name === VERSION &&
+    token.name === VERSION_OPTION &&
     token.inlineValue !== true
   );
 }

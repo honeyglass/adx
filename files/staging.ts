@@ -16,7 +16,6 @@
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import {
   aboutFile,
-  alreadyExists,
   atField,
   declaration,
   issueAnswer,
@@ -35,6 +34,7 @@ import { checked, kindIssue, openedOrThrown, target } from './paths.ts';
 import { RemoteHandle } from './remotefile.ts';
 import { isReadOnly } from './roots.ts';
 import type { Target } from './paths.ts';
+import { alreadyExists } from './issues.ts';
 
 /**
  * `replace` is what the command declares; `replacing` whether the call said --replace; `retry`

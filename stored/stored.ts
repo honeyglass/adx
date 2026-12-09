@@ -19,13 +19,13 @@ import type { z } from 'zod';
 import {
   aboutText,
   declaration,
-  newerVersion,
   NOTHING_CHANGED,
   refusedWith,
   storedInvalid,
   unlisted,
 } from '#core';
 import type { Issue, Stored } from '#core';
+import { newerVersion } from './issues.ts';
 
 /** One format: its number, its schema, and the read of its fields up to the current format. */
 type Format<T> = {

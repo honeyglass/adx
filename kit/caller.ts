@@ -21,7 +21,7 @@
  * @example const caller = await toolCaller(tracker, samples);
  */
 import { RefusalError } from '@honeyglass/utils/ts';
-import { MOCKS_ONLY } from '#core';
+import { MOCKS_ONLY_VARIABLE } from '#core';
 import type { Surroundings } from '#core';
 import * as program from '#program';
 import * as remote from '#remote';
@@ -97,7 +97,7 @@ export async function toolCaller(tool: Tool, samples: Samples): Promise<Caller> 
   );
   const node = await import('#node');
   const closedBy = node.nonce();
-  const scene = { ...samples, env: { ...samples.env, [MOCKS_ONLY]: closedBy }, mocks };
+  const scene = { ...samples, env: { ...samples.env, [MOCKS_ONLY_VARIABLE]: closedBy }, mocks };
   return {
     mocked: mockedBy(samples),
     mockedPrograms: mockedPrograms(samples),

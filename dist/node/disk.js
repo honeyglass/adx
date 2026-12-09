@@ -17,6 +17,7 @@ import process from 'node:process';
 import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, readlinkSync, readSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, writeSync, } from 'node:fs';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { trySync$ } from '@honeyglass/utils/ts';
+import { CHUNK_BYTES, MISSING_ERRORS } from "./limits.js";
 export const disk = {
     isAbsolute,
     join: (directory, rel) => join(directory, ...rel.split('/')),
@@ -70,7 +71,7 @@ function readUpTo(fd, limit) {
     const chunks = [];
     let length = 0;
     while (length <= limit) {
-        const chunk = new Uint8Array(Math.min(CHUNK, limit + 1 - length));
+        const chunk = new Uint8Array(Math.min(CHUNK_BYTES, limit + 1 - length));
         const got = readSync(fd, chunk, 0, chunk.length, null);
         if (got === 0)
             return joined(chunks, length);
@@ -134,15 +135,11 @@ function fchmod(fd, mode) {
     if (process.platform !== 'win32')
         fchmodSync(fd, mode);
 }
-/** Sixty-four KiB, the most one read takes, so a large limit allocates no more than the file. */
-const CHUNK = 65_536;
-/** The codes of a path that is not there: a definition, from Node's common system errors. */
-const MISSING = new Set(['ENOENT', 'ENOTDIR']);
 function missingAsUndefined(work) {
     const { data, error } = trySync$(work);
     if (error === null)
         return data;
-    if ('code' in error && typeof error.code === 'string' && MISSING.has(error.code))
+    if ('code' in error && typeof error.code === 'string' && MISSING_ERRORS.has(error.code))
         return undefined;
     throw error;
 }

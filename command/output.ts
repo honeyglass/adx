@@ -12,19 +12,14 @@
  *
  * @example const read = formOf(around.tokens, shell.name);
  */
-import { missingValue, notInListAt, repeatedOption } from '#core';
+import { missingValue, notInListAt } from '#core';
 import type { Issue, Token } from '#core';
 import type { Answered } from './answered.ts';
 import { listedAnswer } from './listed.ts';
+import { OUTPUT_FORMS, OUTPUT_OPTION } from './limits.ts';
+import { repeatedOption } from './issues.ts';
 
-const FORMS = [
-  { value: 'text', description: 'text for a person' },
-  { value: 'json', description: 'one JSON document for a program' },
-] as const;
-
-export type Form = (typeof FORMS)[number]['value'];
-
-const OPTION = 'output';
+export type Form = (typeof OUTPUT_FORMS)[number]['value'];
 
 /**
  * @param tokens - every token of the call
@@ -45,11 +40,11 @@ export function formOf(
   const [issue, ...issues] = [
     ...(value === undefined || isForm(value) ? [] : [outside(value, tool)]),
     ...(value === undefined && rest.length > 0 ? [alone(tool)] : []),
-    ...more.map(() => repeatedOption.at(OPTION, `--${OPTION} came twice`)),
+    ...more.map(() => repeatedOption.at(OUTPUT_OPTION, `--${OUTPUT_OPTION} came twice`)),
   ];
   if (issue !== undefined) return { issues: [issue, ...issues] };
   if (value !== undefined && isForm(value)) return { tokens: rest, form: value };
-  return { answered: listedAnswer(OPTION, { values: FORMS }) };
+  return { answered: listedAnswer(OUTPUT_OPTION, { values: OUTPUT_FORMS }) };
 }
 
 // An --output without `=` takes the next word as its value; with none it came alone.
@@ -64,11 +59,11 @@ function taken(tokens: readonly Token[]) {
       continue;
     }
     if (waiting) values.push(undefined);
-    waiting = token.kind === 'option' && token.name === OPTION && token.inlineValue !== true;
-    if (token.kind === 'option' && token.name === OPTION && waiting === false) {
+    waiting = token.kind === 'option' && token.name === OUTPUT_OPTION && token.inlineValue !== true;
+    if (token.kind === 'option' && token.name === OUTPUT_OPTION && waiting === false) {
       values.push(token.value ?? '');
     }
-    if (token.kind !== 'option' || token.name !== OPTION) rest.push(token);
+    if (token.kind !== 'option' || token.name !== OUTPUT_OPTION) rest.push(token);
   }
   if (waiting) values.push(undefined);
   return { rest, values };
@@ -76,16 +71,19 @@ function taken(tokens: readonly Token[]) {
 
 const listing = (tool: string) => ({
   description: 'lists the forms of the answer',
-  command: `${tool} --${OPTION}`,
+  command: `${tool} --${OUTPUT_OPTION}`,
 });
 
 const outside = (value: string, tool: string) =>
-  notInListAt([OPTION], value).command(listing(tool));
+  notInListAt([OUTPUT_OPTION], value).command(listing(tool));
 
 // A call that lists the forms asks nothing else, as an option of a field that lists its values.
 const alone = (tool: string) =>
   missingValue
-    .at(OPTION, `--${OPTION} came without a value, and the call asks more than its forms`)
+    .at(
+      OUTPUT_OPTION,
+      `--${OUTPUT_OPTION} came without a value, and the call asks more than its forms`,
+    )
     .command(listing(tool));
 
-const isForm = (value: string): value is Form => FORMS.some(form => form.value === value);
+const isForm = (value: string): value is Form => OUTPUT_FORMS.some(form => form.value === value);

@@ -29,7 +29,6 @@
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn } from '#command';
 import {
-  ADX_CODES,
   codesMade,
   declaration,
   factsOf,
@@ -60,10 +59,9 @@ import type { Hint } from '#steps';
 import { kindIssues } from '#stored';
 import { refOf } from '#values';
 import { detailsOf } from './detail.ts';
-import { SKILL_NAME } from './limits.ts';
-import { knows, SCHEMA } from './schema.ts';
+import { SCHEMA_COMMAND, SKILL_NAME, VERSION_OPTION } from './limits.ts';
+import { ADX_CODES, knows } from './schema.ts';
 import type { Shell } from './tool.ts';
-import { VERSION } from './version.ts';
 
 /**
  * @param shell - what the call reads of the tool
@@ -193,7 +191,7 @@ function schemaKindIssues(shell: Shell) {
 }
 
 /** The options a root option would hide: those adx gives a command, and the tool's own. */
-const TAKEN = new Set([...ADX_OPTIONS, VERSION]);
+const TAKEN = new Set([...ADX_OPTIONS, VERSION_OPTION]);
 
 // The names end up in paths, command lines and answers, so each keeps to its form.
 function nameIssues(shell: Shell) {
@@ -325,8 +323,8 @@ function listIssues(shell: Shell) {
 
 // adx's own schema takes the first word of a call, so a command or a group of that word never runs.
 function schemaIssues(shell: Shell) {
-  if (Object.hasOwn(shell.commands, SCHEMA) === false) return [];
-  const message = `${shell.name} lists a command or a group ${SCHEMA}, and adx's own ${shell.name} ${SCHEMA} hides it: rename it`;
+  if (Object.hasOwn(shell.commands, SCHEMA_COMMAND) === false) return [];
+  const message = `${shell.name} lists a command or a group ${SCHEMA_COMMAND}, and adx's own ${shell.name} ${SCHEMA_COMMAND} hides it: rename it`;
   return [declaration.issue(message)];
 }
 

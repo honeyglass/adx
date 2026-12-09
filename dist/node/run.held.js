@@ -21,13 +21,9 @@
  */
 import process from 'node:process';
 import { trySync$ } from '@honeyglass/utils/ts';
+import { INTERRUPTS, SIGNAL_EXIT_CODES } from "./limits.js";
 /** The one table of the process, since a signal comes to the process. */
 const held = new Set();
-/** Exit codes of a program a signal ended, as a shell reports them: 128 and the signal. */
-const SIGNALS = [
-    ['SIGINT', 130],
-    ['SIGTERM', 143],
-];
 /** @param close - what closes the thing; it runs once, by release or by a signal */
 export function hold(close) {
     held.add(close);
@@ -36,11 +32,6 @@ export function hold(close) {
             close();
     };
 }
-/**
- * An allow-list: the signals adx closes a live run on. Any other signal that ends the process,
- * such as SIGQUIT, leaves what is held, as a hard kill does.
- */
-const INTERRUPTS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 /**
  * The watched things held now, each by its release: the one source for whether a run is live.
  * The listeners stand while it holds one.
@@ -120,7 +111,7 @@ function closeHeld() {
     }
 }
 export function endOnSignals() {
-    for (const [signal, code] of SIGNALS)
+    for (const [signal, code] of SIGNAL_EXIT_CODES)
         process.once(signal, () => ended(code));
 }
 // A callback the runtime calls: everything held is closed, then the end.

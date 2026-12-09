@@ -15,12 +15,9 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { SKILL_NAME } from '#tool';
-import { FRONTMATTER_BYTES } from './limits.ts';
+import { FRONTMATTER, FRONTMATTER_BYTES } from './limits.ts';
 
 export type Failure = { reason: string; next: string; findings: string[] };
-
-/** The frontmatter of a skill: its first line, then `name` and `description`, then its end. */
-const FRONTMATTER = /^---\r?\n(?:.*\r?\n)*?---\r?\n/;
 
 /**
  * @param skill - the name the tool gives its skill

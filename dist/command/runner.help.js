@@ -1,6 +1,5 @@
 import { optionName } from "./argv.js";
-/** Two spaces between the longest option and its text. */
-const GAP = 2;
+import { GAP } from "./limits.js";
 export function helpOf(help) {
     return { answer: { ok: true, result: helpFacts(help) }, text: () => textOf(help) };
 }
