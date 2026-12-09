@@ -5,27 +5,14 @@
  * command that helps each issue, all within the roots of the call.
  * invoked: the same for invoke, in scratch directories with the seed and the variables of a test.
  *
- * A success gets the steps a list derives, the following page and the command for one item,
- * then the command's own `next`, then each `after` of the tool for it, in their order; a dry run
- * gets one step instead, the same call for real. An issue keeps the command it names;
- * an INVALID_INPUT issue gets the schema it lies in, or that of the command; any other gets the
- * step of the tool's hint for its code, else, at a field with a source or one item of it, the
- * call that lists the field's values, and at the cursor of a list, the first page. Each step is
- * written out with the input of the call, each path as adx shows it, so it carries the call's
- * global fields, the directories it moved and the fields it carries. A directory the call moved must
- * be there before anything runs: a missing one is refused, never replaced by another.
- *
- * The call runs on a line of the tool's remotes, and among the programs the tool declares. While it answers a refusal, every remote is
- * blocked, so a source a carried field asks sends no request. A real run of an
- * effect with `apply` checks the URL and token of each remote before it writes a file, so
- * one that cannot send refuses with nothing written. After a file was written or a request sent,
- * the state of a refusal adds what the call left, to the state its refusal says: each file
- * written, and each request responded, refused or sent without a response. Only after a send,
- * which may have taken effect, does an issue name the verify of the command.
- *
- * The $try here answers a refusal of adx only, which the schema, a list, `check`, a handler and
- * failed() throw or return, of any kind. Any other error is thrown again as it came, on the line
- * after the $try: a bug flies on to the one catch of the call, in main() or in invoke.
+ * The call runs on a line of the tool's remotes, and among the programs the tool declares. While
+ * it answers a refusal, every remote is blocked, so a source a carried field asks sends no
+ * request. A real run of an effect with `apply` checks the URL and token of each remote before
+ * it writes a file, so one that cannot send refuses with nothing written. After a file was
+ * written or a request sent, the state of a refusal adds what the call left, to the state its
+ * refusal says: each file written, and each request responded, refused or sent without a
+ * response. Only after a send, which may have taken effect, does an issue name the verify of
+ * the command.
  *
  * @example const answered = await through(spec, { runner, input, run }, around);
  */
@@ -43,6 +30,20 @@ import { detailsOf } from "./detail.js";
 import { inScratch } from "./scene.js";
 import { knows } from "./schema.js";
 /**
+ * The answer of one call: the steps after a success, or a command for each issue of a refusal.
+ *
+ * A directory the call moved must be there before anything runs: a missing one is refused,
+ * never replaced by another.
+ *
+ * A success gets the steps a list derives, the following page and the command for one item,
+ * then the command's own `next`, then each `after` of the tool for it, in their order; a dry run
+ * gets one step instead, the same call for real. An issue keeps the command it names;
+ * an INVALID_INPUT issue gets the schema it lies in, or that of the command; any other gets the
+ * step of the tool's hint for its code, else, at a field with a source or one item of it, the
+ * call that lists the field's values, and at the cursor of a list, the first page. Each step is
+ * written out with the input of the call, each path as adx shows it, so it carries the call's
+ * global fields, the directories it moved and the fields it carries.
+ *
  * @param spec - what the call reads of the tool
  * @param call - the command, the input as its caller gave it, and what the run is asked for
  * @param around - the variables, directories and disk of the call
@@ -64,6 +65,9 @@ export async function through(spec, call, around) {
 export function invoked(spec, call) {
     return inScratch(spec, call.scene, around => through(spec, call, around));
 }
+// The $try here answers a refusal of adx only, which the schema, a list, `check`, a handler and
+// failed() throw or return, of any kind. Any other error is thrown again as it came, on the line
+// after the $try: a bug flies on to the one catch of the call, in main() or in invoke.
 async function answeredIn(spec, call, roots, line) {
     const input = call.runner.shown(isRecord(call.input) ? call.input : {});
     const context = {

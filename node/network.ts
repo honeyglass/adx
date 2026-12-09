@@ -5,23 +5,15 @@
  * resolver of a test in place of the system's, so a test reaches the lookup of a public request.
  *
  * A request follows no redirect: a 3xx is answered as it came, so no request goes to a URL
- * adx did not build. Nor does it go through a proxy the environment names: fetch and Node's own
- * agents take one from HTTP_PROXY once NODE_USE_ENV_PROXY is set, which an agent can set per
- * call, so each request goes through an agent of adx that knows no proxy, and checks every
- * certificate whatever the environment says. It asks for gzip, deflate and br, and reads
- * them decoded, as fetch did: a name in any case, x-gzip as gzip, deflate with or without the
- * zlib header, and an encoded response with no body as empty. Any other encoding is answered at the
- * headers, its body unread: those bytes would not be the response. A request names the tool in
- * `user-agent`, which the request brings. An abort of the signal before the whole response came
- * ends the request, and so does the timeout, which covers the response too. The body is read up to
- * the limit of the request and no further, counted as it comes
- * off the network and once decoded, so a server that sends without end, or bytes that decode to
- * nothing, costs no more than the limit. Every error raised before a whole response came,
- * whatever its name, such as no connection, a timeout, a server that speaks no HTTP or a broken
- * body, is answered as unreached, with the error whole: the request may have reached the server,
- * and no response came back. A public request connects only to a public address: a host that is
- * an address is checked before the connect, a name through publicLookup; a host with none is
- * answered as not public, and nothing is sent.
+ * adx did not build. Nor does it go through a proxy the environment names, and it checks every
+ * certificate whatever the environment says. It reads gzip, deflate and br decoded, as fetch
+ * did; any other encoding is answered at the headers, its body unread: those bytes would not be
+ * the response. An abort or the timeout, which covers the response too, ends the request. The
+ * body is read up to the limit and no further, counted off the network and once decoded. Every
+ * error before a whole response came, whatever its name, is answered as unreached, with the
+ * error whole: the request may have reached the server. A public request connects only to a
+ * public address, a host checked before the connect, a name through publicLookup; a host with
+ * none is answered as not public, and nothing is sent.
  *
  * @example const answer = await network.send({ url, method: 'GET', headers, timeout, limit }, signal);
  */
@@ -40,6 +32,9 @@ import { IDENTITY_ENCODINGS, ACCEPT_ENCODING } from './limits.ts';
 /**
  * Agents made with no proxy, unlike Node's global ones, which read the environment for one, and
  * one that checks every certificate, which NODE_TLS_REJECT_UNAUTHORIZED cannot switch off.
+ *
+ * fetch and Node's own agents take a proxy from HTTP_PROXY once NODE_USE_ENV_PROXY is set, which
+ * an agent can set per call.
  */
 const HTTP = new HttpAgent();
 const HTTPS = new HttpsAgent({ rejectUnauthorized: true });
@@ -87,8 +82,9 @@ export const network = networkWith(resolveAll);
 
 // The timeout ends the request as an abort of the caller's signal does, and the answer ends it
 // too: the end clears the timer and destroys the request, so nothing it opened stays open. Every
-// error becomes unreached, a url that is no well-formed URL too; a name with no public address
-// answers not public.
+// error becomes unreached, such as no connection, a timeout, a server that speaks no HTTP or a
+// broken body, a url that is no well-formed URL too; a name with no public address answers not
+// public.
 async function send(
   request: Outgoing,
   signal: AbortSignal,
@@ -110,7 +106,8 @@ async function send(
 // Node looks up no host that is an address, so a public request checks such a host here, before
 // any connect, and its lookup checks a name. An abort is an answer, not an error, so its reason
 // stays whole, whatever it is; it answers before it destroys the request, so an error the destroy
-// raises comes too late to count.
+// raises comes too late to count. A request names the tool in `user-agent`, which the request
+// brings.
 async function exchange(
   request: Outgoing,
   resolve: Resolve,

@@ -4,8 +4,7 @@
  * inputOf: the schema of a command with the global fields it takes, first.
  * sharedWithGlobal: the fields of a command the global input would replace.
  * fieldsOf, FieldOf: each field, the option it becomes and the type of its value.
- * parsedBy: the input checked against the schema, or one INVALID_INPUT issue per problem, placed in
- * the schema, and one NOT_IN_LIST issue per value an enum field does not list.
+ * parsedBy: the input checked against the schema, or its INVALID_INPUT and NOT_IN_LIST issues.
  * knownOf: the fields a call gave, checked, for a source that gets the input as far as known.
  * enumValuesOf: the values of an enum field, which lists them as a source does.
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
@@ -94,6 +93,9 @@ function typeOf(base) {
 /**
  * A key the schema does not name is refused at any depth, never dropped, and so is a line break
  * in a plain string.
+ *
+ * One INVALID_INPUT issue stands per problem, placed in the schema, and one NOT_IN_LIST issue per
+ * value an enum field does not list.
  *
  * @param schema - the input schema of the command
  * @param value - the input of the call

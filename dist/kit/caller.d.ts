@@ -44,6 +44,13 @@ export interface Caller {
     readonly watched: string;
 }
 /**
+ * The caller of a tool that tool() made, whose sessions note what each call left.
+ *
+ * A session notes what each call changed in its scratch directory and at the top of the test's
+ * working directory but `.git`, where a handler that writes around adx lands, which requests
+ * reached the mocks of remotes, and which runs the mocks of programs answered. What a handler
+ * writes with console stands before the answer, as in the program.
+ *
  * @param tool - the value tool() returned
  * @param samples - the variables, the seed and the mocks of every call
  * @throws a fix RefusalError for a tool that tool() did not make

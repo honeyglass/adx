@@ -10,6 +10,17 @@ export declare const ADX_CODES: import("#core").Code[];
  */
 export declare const namesSchema: (spec: ResolvedSpec, tokens: readonly Token[]) => boolean;
 /**
+ * The answer of `schema`, of `schema <command>` and of `schema <name>`.
+ *
+ * `schema` alone names every command with its input, the schemas, the options adx gives each kind
+ * of command, the roots with what each holds, its default location, its variable and option, the
+ * remotes by name and their variables, never their values, the programs with the words, the paths
+ * and the limits of each, the stored kinds with the version each is written in, what each action
+ * asks the caller, adx's own codes followed by every other code made in the process, and the
+ * limits a call meets. `schema <command>` shows the input as JSON Schema with what --help shows,
+ * and of a list its item and its listing: its key, the fields of its outline and its page size;
+ * `schema <name>` shows the schema of that name.
+ *
  * @param spec - what the call reads of the tool
  * @param tokens - every token of the call
  * @returns the answer of `schema`, or the refusal of an option or of a name it does not know

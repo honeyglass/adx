@@ -1,13 +1,10 @@
 /**
  * Remotes: the servers a tool talks to, the requests of `apply`, and the mocks of a test.
  *
- * remote, envUrl, bearer: a server, its URL from a variable, and its token from one.
- * act: the send of `apply`, which the tool hands every command.
- * Line: the remotes of one call, which the tool runs each call on.
- * nameOf, variablesOf, setupIssuesOf: the name and the variables of a remote, which `schema`
- * names, and what of it the start checks.
- * serverOf: what a remote is, as adx reads it from what the tool gave, such as whether it is
- * public.
+ * remote, envUrl, bearer, act, Line: a server, its URL and its token from variables, the send of
+ * `apply`, which the tool hands every command, and the remotes of one call.
+ * nameOf, variablesOf, setupIssuesOf, serverOf: the name and the variables of a remote, which
+ * `schema` names, what of it the start checks, and what it is, such as whether it is public.
  * status: the HTTP status of a failed send.
  * mock, routed, reply, Json, Reply: a mock server of a test, the same for a remote of either
  * form, and a response with a status.

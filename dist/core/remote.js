@@ -12,11 +12,18 @@ import { NOTHING_CHANGED } from "./limits.js";
 export const timeoutError = () => new DOMException('the request ran past its timeout', 'TimeoutError');
 /** @returns the start of the message of a request to the remote that no mock answers */
 export const noMockLead = (name) => `the remote ${name} has no mock in this test`;
-/** @returns the end of that message, with the token the kit closed the network with */
+/**
+ * @returns the end of that message, with the token the kit closed the network with, so the kit
+ * tells it from a refusal a program prints
+ */
 export const kitMark = (token) => ` [kit ${token}]`;
 /**
  * The URL of one hop of a public remote, checked by its text: the address the host writes
  * cannot change, while a name is checked where the request connects.
+ *
+ * A public remote reads only https on port 443, with no user, at an address that is public: an
+ * address the host writes is checked by its text, and a name where node/network.ts connects, so
+ * no answer of a resolver gets past it.
  *
  * The URL a redirect led on to is the server's text, so its message names the first request
  * as its fixed part and quotes the URL after it.

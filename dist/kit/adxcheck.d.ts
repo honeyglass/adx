@@ -1,5 +1,15 @@
 import type { Ran } from '#core';
 /**
+ * One call of adxcheck, in one of its two modes, report and run.
+ *
+ * `adxcheck report [options] -- <command line>` answers one line per Agent DX rule and exits 0.
+ * `adxcheck run` refuses with exit 1, one issue per rule that is not met, each with the call
+ * that showed it in its message; with every probed rule met it answers the same lines and exits 0.
+ * The options are the samples of conformance that a command line can give: `--env NAME=value`,
+ * repeatable, `--seed ROOT=directory`, repeatable, one per root, `--skill-file <path>`, and
+ * `--output`. adxcheck answers as a tool of adx does: JSON when piped, text at a terminal or with
+ * `--output text`, and called alone or with `--help`, what it takes.
+ *
  * @param args - the arguments after the program
  * @param tty - whether stdout is a terminal, so the answer is text
  * @returns the exit code and what adxcheck writes to stdout and stderr; it never rejects

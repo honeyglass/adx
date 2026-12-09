@@ -3,19 +3,15 @@
  *
  * envDir, marker, cwd, root, rootOptions, descriptionOf, shownLocation: where a root lies, the root, each
  * root by its name, with the variable that moves it, what a root holds, and its default location.
- * followsCwd: a root that lies where the working directory is.
- * fixedIssue: the DECLARATION of a fixed path that is not absolute or may be written.
- * markerIssue, locationIssue: the DECLARATION of a marker or a location that holds a NUL.
- * isReadOnly, readOnlyIssue: a root that only reads, and a `readOnly` that is no boolean.
- * dir, inFile, outFile, id, multiline: the field schemas adx gives; isUnnamed, a path field
- * made without its label; writtenRoot, the root an outFile writes into; rootsOf, the roots of
- * any path field; remoteOf, the remote of an inFile that takes an address; Roots, the root or
- * roots a field takes.
+ * followsCwd, isReadOnly, readOnlyIssue, fixedIssue, markerIssue, locationIssue: a root that lies
+ * where the working directory is, one that only reads, and the DECLARATION of one declared wrong.
+ * dir, inFile, outFile, id, multiline, Roots: the field schemas adx gives, and a field's roots.
+ * isUnnamed, writtenRoot, rootsOf, remoteOf: a path field without its label, the root an outFile
+ * writes into, the roots of any path field, and the remote of an inFile that takes an address.
  * Located, Moved, within, seedDirectories: the roots of one call, the call a handler reads in, and
  * the directories the test kit seeds.
  * staging, Replace: the writes of one call, which the tool hands its command.
- * CHANGES_LIMIT, CHANGES_BYTES, NAME_BYTES: the entries of each list of changes, the largest old
- * file a replace reads for them, and the longest name in a path, which `schema` names.
+ * CHANGES_LIMIT, CHANGES_BYTES, NAME_BYTES: the limits of the changes and of a name in a path.
  * pathOutside, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound: the codes files/
  * raises, which `schema` lists.
  *

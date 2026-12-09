@@ -2,22 +2,17 @@
  * The remotes of one call: its variables, its network or its mocks, and the requests it sent.
  *
  * Line, lineNow: the remotes of a call, and those of the call that runs now.
- * Sent: one request a call sent, by its label and its outcome.
+ * Target, Sent: a request ready to leave, and one a call sent, by its label and its outcome.
  *
- * A handler reads through a remote it imported, with no call at hand, so a call keeps its line
- * among its values. The line lets a request out only to a remote its tool lists, through the
- * mock a test gave for that remote, else through the network. It counts each send by its label
- * and outcome, so a refusal after a send says what the call left (the guide: responded, refused,
- * or sent without a response). Before a call writes a file, ready() checks the URL and the
- * token of every remote, since adx cannot know which one `apply` sends through.
+ * The line lets a request out only to a remote its tool lists, through the mock a test gave for
+ * that remote, else through the network. Before a call writes a file, ready() checks the URL and
+ * the token of every remote.
  *
  * Under the test kit, a request reaches only a mock the kit started, so a test never sends to a
  * real server with a token of its samples; the machine itself is no exception, since a tunnel to
- * production lies there too. The kit is a call with mocks, as run(), invoke() and conformance
- * make it, where a mock responds in the process, or a program whose ADX_MOCKS_ONLY holds the kit's
- * token, which reaches only the origins ADX_MOCK_ORIGINS names. Under the kit
- * this check stands in for the hosts a URL from a variable may name. Any caller can set
- * ADX_MOCKS_ONLY, so under it a request carries KIT_TOKEN, never the token of the variable.
+ * production lies there too. ADX_MOCKS_ONLY holds the kit's token in a program the kit runs, and
+ * closes its network to the kit's mocks. Any caller can set it, so under it a request carries
+ * KIT_TOKEN, never the token of the variable.
  *
  * @example return new Line(spec, around, fields).run(() => answeredIn(spec, call));
  */
@@ -72,6 +67,13 @@ export type Sent = { label: string; outcome: 'responded' | 'refused' | 'pending'
 
 type Named = { name: string; version: string; remotes: readonly Remote[] };
 
+/**
+ * The remotes of one call, kept among its values, and the requests it sent.
+ *
+ * A handler reads through a remote it imported, with no call at hand, so a call keeps its line
+ * among its values. The line counts each send by its label and outcome, so a refusal after a
+ * send says what the call left (the guide: responded, refused, or sent without a response).
+ */
 export class Line {
   readonly #tool: Named;
   readonly #around: Surroundings;
@@ -241,7 +243,12 @@ export class Line {
     return sent;
   }
 
-  /** @throws as the first request to a remote of the tool would, before any is made */
+  /**
+   * The URL and the token of every remote, checked before a call writes a file, since adx cannot
+   * know which one `apply` sends through.
+   *
+   * @throws as the first request to a remote of the tool would, before any is made
+   */
   ready() {
     for (const remote of this.#tool.remotes) {
       const server = serverOf(remote);
@@ -296,7 +303,8 @@ export class Line {
   // The one check of the kit's network: in the process only a mock responds, and a program the
   // kit runs reaches only the origins of the mocks the kit serves; outside the kit, anything.
   // Any program can name the kit's variables, so an origin counts only in the form the kit
-  // serves its mocks at, on the machine itself.
+  // serves its mocks at, on the machine itself. Under the kit this check stands in for the hosts
+  // a URL from a variable may name.
   #leaves(remote: Remote, origin: string) {
     const { mocks, env } = this.#around;
     if (mocks !== undefined) return this.#mockOf(remote) === undefined;
@@ -304,6 +312,9 @@ export class Line {
     return kitOrigins(env).includes(origin) === false;
   }
 
+  // The kit is a call with mocks, as run(), invoke() and conformance make it, where a mock
+  // responds in the process, or a program whose ADX_MOCKS_ONLY holds the kit's token, which
+  // reaches only the origins ADX_MOCK_ORIGINS names.
   #underKit() {
     return this.#around.mocks !== undefined || (this.#around.env[MOCKS_ONLY_VARIABLE] ?? '') !== '';
   }

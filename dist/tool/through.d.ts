@@ -7,6 +7,20 @@ type Call = {
     run: Run;
 };
 /**
+ * The answer of one call: the steps after a success, or a command for each issue of a refusal.
+ *
+ * A directory the call moved must be there before anything runs: a missing one is refused,
+ * never replaced by another.
+ *
+ * A success gets the steps a list derives, the following page and the command for one item,
+ * then the command's own `next`, then each `after` of the tool for it, in their order; a dry run
+ * gets one step instead, the same call for real. An issue keeps the command it names;
+ * an INVALID_INPUT issue gets the schema it lies in, or that of the command; any other gets the
+ * step of the tool's hint for its code, else, at a field with a source or one item of it, the
+ * call that lists the field's values, and at the cursor of a list, the first page. Each step is
+ * written out with the input of the call, each path as adx shows it, so it carries the call's
+ * global fields, the directories it moved and the fields it carries.
+ *
  * @param spec - what the call reads of the tool
  * @param call - the command, the input as its caller gave it, and what the run is asked for
  * @param around - the variables, directories and disk of the call

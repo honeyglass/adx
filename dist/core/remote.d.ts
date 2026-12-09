@@ -8,17 +8,12 @@
  * through, a URL as it reads one, a request as it leaves the program, the response of the
  * server, a request that got no whole response, and one to a name with no public address.
  * timeoutError: the error of a request past its time, which node/ and remote/ both raise.
- * noMockLead, kitMark: how the refusal of a request the test kit's closed network stops begins,
- * and how it ends, with the kit's token, so the kit tells it from a refusal a program prints.
+ * noMockLead, kitMark: how the refusal of a request the kit's closed network stops begins and ends.
  * publicAddressOf: the URL a public remote reads, checked by its text.
  *
  * The types stand in core/, since command/ types `apply` with Act and invoke with Mock, and
- * remote/ makes the values. An Incoming has a status and headers, so status() and the guide's
- * table of unmapped errors read it as an HTTP response when a refusal keeps it as its cause.
- * publicAddressOf stands here, since remote/ checks each hop with it and files/ the address a
- * field names, before the handler. A public remote reads only https on port 443, with no user,
- * at an address that is public: an address the host writes is checked by its text, and a name
- * where node/network.ts connects, so no answer of a resolver gets past it.
+ * remote/ makes the values. publicAddressOf stands here, since remote/ checks each hop with it
+ * and files/ the address a field names, before the handler.
  *
  * @example const ticket = await act.send('the new ticket', api.post(path, data), Ticket);
  */
@@ -105,6 +100,9 @@ export type Outgoing = {
 /**
  * The body: its bytes as the network read them, a text a mock gave, past the limit, or unread,
  * in an encoding adx does not read, named as the server wrote it.
+ *
+ * An Incoming has a status and headers, so status() and the guide's table of unmapped errors read
+ * it as an HTTP response when a refusal keeps it as its cause.
  */
 export type Incoming = {
     readonly status: number;
@@ -153,11 +151,18 @@ export interface Network {
 export declare const timeoutError: () => DOMException;
 /** @returns the start of the message of a request to the remote that no mock answers */
 export declare const noMockLead: (name: string) => string;
-/** @returns the end of that message, with the token the kit closed the network with */
+/**
+ * @returns the end of that message, with the token the kit closed the network with, so the kit
+ * tells it from a refusal a program prints
+ */
 export declare const kitMark: (token: string) => string;
 /**
  * The URL of one hop of a public remote, checked by its text: the address the host writes
  * cannot change, while a name is checked where the request connects.
+ *
+ * A public remote reads only https on port 443, with no user, at an address that is public: an
+ * address the host writes is checked by its text, and a name where node/network.ts connects, so
+ * no answer of a resolver gets past it.
  *
  * The URL a redirect led on to is the server's text, so its message names the first request
  * as its fixed part and quotes the URL after it.

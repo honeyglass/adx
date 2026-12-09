@@ -1,25 +1,19 @@
 /**
  * Where a path of a root leads, checked where the file is opened: the security boundary of files.
  *
- * Found, found: what a read finds at a path, every part below the root taken as it stands.
- * Target, target: where a write puts a file, and the directories it makes first.
- * kindIssue: the issue of a path of the input that names the wrong kind of entry.
- * notFound, noFile, noDirectory: the issue of a file that is not there, and of an entry that is not
- * the kind a use takes, saying what it is.
- * cleaned, chosenRel: a path as adx shows it, relative to its root, an absolute one too.
- * writeIssue: the refusal of a write whose path, as written, ends in a link outside its root.
- * rootIn, absoluteIn: the root of a field of several roots that a path lies in, and a path of a
- * root from `/`, as a step names one.
- * openedOrThrown: a result, or its issue thrown as a refusal.
- * readOrThrown: a read of the disk, its system error answered as a refusal.
+ * Found, found, Target, target: what a read finds at a path, and where a write puts a file, with
+ * the directories it makes first.
+ * kindIssue, notFound, noFile, noDirectory, writeIssue: a path of the wrong kind of entry, a file
+ * that is not there, and a write whose path, as written, ends in a link outside its root.
+ * cleaned, chosenRel, rootIn, absoluteIn: a path as adx shows it, relative to its root, the root
+ * of a field of several roots it lies in, and a path of a root from `/`, as a step names one.
+ * openedOrThrown, readOrThrown: a result or its issue, a read or its system error, as a refusal.
  *
- * A path may open only what lies below the real directory of its root. The directory of the root is
- * found by its real place; below it no part is followed: each is taken as it stands, so a directory
- * on the way must be a directory and a link anywhere is what stands there, for a read and for a write
- * alike. `..` above the root is refused by its form, and no link can lead a path out of the root.
- * An absolute path is refused by its form too, but for a path the caller chose: its way is
- * followed, link by link, until it enters the real directory of its root, and goes on from there as
- * the path below it. A root that is not there yet holds nothing.
+ * A path may open only what lies below the real directory of its root. Below it no part is
+ * followed, for a read and for a write alike: a link anywhere is what stands there, so no link
+ * can lead a path out of the root. `..` above the root and an absolute path are refused by their
+ * form, but an absolute path the caller chose is followed, link by link, until it enters the real
+ * directory of its root (wayIn). A root that is not there yet holds nothing.
  *
  * @example const at = openedOrThrown(found(home, 'friends/ada.json', 'The friend friends/ada.json'));
  */

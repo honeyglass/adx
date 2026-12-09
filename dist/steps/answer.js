@@ -4,6 +4,18 @@
  * NextStep, Context, stepAnswer: the step in the answer, the call that answers it, and the step
  * written out for that call.
  *
+ * A command written by hand goes out only when the test kit's reader reads it as one plain call of
+ * the tool, so a value pasted into it never runs as a second command; one with a character that
+ * does not show goes out written again from its words, as adx writes a line.
+ *
+ * @example await stepAnswer(greet.step(), { tool: 'hello', input, global: [], directories: [], knowsSchema });
+ */
+import { declaration, isDecimal, partsOfStep, quoted, refusedWith, shows, UNKNOWN_STATE, wordsOf as plainCallOf, } from '#core';
+import { lineOf, optionWords } from "./line.js";
+import { schemaNameOf } from "./schema.js";
+/**
+ * The step written out for the call that answers it.
+ *
  * A step to a command carries the fields it gives, the global fields that the call and the command
  * both take, and the fields it carries as far as the command would take the call's values
  * together. A field the call has as its own passed no check of the global field of that name, so
@@ -12,18 +24,11 @@
  * directory the call moved, since a variable set for one shell call does not reach the next; a
  * listed field comes after them, alone, with no value, so the call lists its values, and the
  * options of adx come last. `requires` names each required field the line leaves open, and each
- * the step names, but never a listed one. A step to `schema` names a schema or a command the
- * tool's `schema` knows; a step made in a function, such as in `next`, is checked here, where the
- * answer writes it out. A command written by hand goes out only when the test kit's reader reads
- * it as one plain call of the tool, so a value pasted into it never runs as a second command; one
- * with a character that does not show goes out written again from its words, as adx writes a line.
+ * the step names, but never a listed one.
  *
- * @example await stepAnswer(greet.step(), { tool: 'hello', input, global: [], directories: [], knowsSchema });
- */
-import { declaration, isDecimal, partsOfStep, quoted, refusedWith, shows, UNKNOWN_STATE, wordsOf as plainCallOf, } from '#core';
-import { lineOf, optionWords } from "./line.js";
-import { schemaNameOf } from "./schema.js";
-/**
+ * A step to `schema` names a schema or a command the tool's `schema` knows; a step made in a
+ * function, such as in `next`, is checked here, where the answer writes it out.
+ *
  * @param step - a step a command, a hint or the tool named
  * @param context - the call that answers it
  * @returns the step as the answer writes it; a step from step() has no command

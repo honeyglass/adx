@@ -116,6 +116,15 @@ export declare class Runner implements Sourced {
      */
     through(input: unknown, run: Run, scene: Scene): Promise<Answered>;
     /**
+     * The answer of the handler, once the schema, the paths, the lists and `check` passed.
+     *
+     * A list answers its outline, the key first, or the fields --fields names, of each item of its
+     * page (rule 16). What `next`, `after` and the text of a list read is the whole page.
+     *
+     * The sources come from the tool that lists the command, so a command no tool lists checks no
+     * value against a list. An INVALID_INPUT issue placed in the input gets its command from the
+     * tool, which knows the schemas it may lie in.
+     *
      * @param value - the input of the call, from its options and --input, or from invoke
      * @param run - whether it is a dry run, the fields the answer keeps, and a field to list
      * @param writer - the writes of the call, which a tool gives; none for a command no tool lists

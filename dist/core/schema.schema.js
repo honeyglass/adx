@@ -1,29 +1,19 @@
 /**
  * What adx reads of a Zod schema in more than one feature: its layers, its parts, and its failures.
  *
- * layersOf, baseOf: a schema and each schema it wraps, and the innermost one, which checks the value.
- * schemasAlong: every schema a path passes inside a schema, for the schema an INVALID_INPUT issue
- * lies in.
- * Failure, failuresOf: one issue of a parse as the places and messages of INVALID_INPUT issues.
- * unknownKeysIn: each key of a value that an object of the schema does not name.
+ * layersOf, baseOf, schemasIn, schemasAlong, keysOf: a schema's layers and the innermost one, the
+ * schemas it holds, those a path passes inside it, and the keys an object of it names.
+ * Failure, failuresOf, unknownKeysIn: one issue of a parse, and each key an object of the schema
+ * drops, as the places and messages of INVALID_INPUT issues.
+ * MULTILINE, brokenLinesIn, ID, isId: the marks of multiline() and id(), each plain string of a
+ * value that holds a line break or another control character, and whether a field is an id().
  * unknownKindsIn: each place of a schema whose kind the walks cannot look into.
- * schemasIn: every schema a schema holds, a layer and a side of a pipe too, with its place.
- * keysOf: the keys an object of the schema names, such as those of a stored format.
- * MULTILINE, brokenLinesIn: the mark of a string that may hold line breaks, and each plain string
- * of a value that holds a line break or another control character.
- * ID, isId: the check of id(), and whether a field's schema is one, for the start checks.
  *
  * The input check of a command and check() of a handler both answer INVALID_INPUT, so both say it
- * alike. Zod drops a key an object does not name; adx refuses it, at any depth (rule 15). An object
- * that declares its other keys, loose or with a catchall, and a record keep them. A union takes the
- * first option that passes the value, a discriminated union the one its key names, a lazy schema
- * the one it makes, an intersection both sides, and a preprocess the schema after it, with the
- * value it makes. A kind of schema the walk cannot look into, such as a map or a custom check,
- * is a DECLARATION error, never let through: at startup for the schemas a tool declares, by
- * unknownKindsIn, and where a value reaches it, as the last line. A plain `z.string()` takes one
- * visible line, so adx refuses a line break or another control character in it, at any depth;
- * `multiline()` carries the mark that lets line breaks and tabs through. Of core/, only this file
- * calls Zod; command.schema.ts names its types for the rest of adx.
+ * alike. Zod drops a key an object does not name; adx refuses it, at any depth (rule 15). A kind
+ * of schema the walks cannot look into, such as a map or a custom check, is a DECLARATION error,
+ * never let through: at startup by unknownKindsIn, and where a value reaches it, as the last
+ * line. Of core/, only this file calls Zod; command.schema.ts names its types for the rest of adx.
  *
  * @example const failures = [...unknownKeysIn(schema, value), ...parsed.error.issues.flatMap(failuresOf)];
  */
@@ -57,6 +47,8 @@ function innerOf(schema) {
     return undefined;
 }
 /**
+ * Every schema a path passes inside a schema, for the schema an INVALID_INPUT issue lies in.
+ *
  * @param root - the schema the path starts in, which is not among the answer
  * @param value - the value it checked
  * @param below - the keys and indexes inside it
@@ -93,6 +85,11 @@ export function failuresOf(issue) {
 /**
  * A strict object is left out: Zod refuses its unknown keys itself.
  *
+ * An object that declares its other keys, loose or with a catchall, and a record keep them. A
+ * union takes the first option that passes the value, a discriminated union the one its key
+ * names, a lazy schema the one it makes, an intersection both sides, and a preprocess the schema
+ * after it, with the value it makes.
+ *
  * @param schema - the schema of the value
  * @param value - the value as the caller gave it
  * @param below - the place of the value inside the one the walk began at
@@ -113,7 +110,11 @@ export function unknownKeysIn(schema, value, below = []) {
         return base.schema instanceof z.ZodObject ? [unknownKey(at)] : [];
     });
 }
-/** @returns the keys the object the schema checks names; none for a schema of no object */
+/**
+ * The keys an object of the schema names, such as those of a stored format.
+ *
+ * @returns the keys the object the schema checks names; none for a schema of no object
+ */
 export function keysOf(schema) {
     const base = baseOf(schema);
     return base instanceof z.ZodObject ? Object.keys(base.shape) : [];
@@ -133,6 +134,8 @@ export const ID = z.regex(/^[A-Za-z0-9_-]+$/, {
     error: 'an id holds letters, digits, - and _ only',
 });
 /**
+ * Whether a field's schema is an id(), for the start checks.
+ *
  * The check stays in the schema through .describe(), .optional() and further checks, and the walk
  * goes through every wrapper, the element of a list, each option of a union and a lazy schema,
  * so it marks the field however the author wrote it. A lazy schema that names itself ends.
@@ -155,6 +158,13 @@ export function isId(schema, seen = new Set()) {
     return false;
 }
 /**
+ * Each plain string of a value that holds a line break or another control character.
+ *
+ * A plain `z.string()` takes one visible line, so adx refuses a line break or another control
+ * character in it, at any depth; `multiline()` carries the mark that lets line breaks and tabs
+ * through. The walk takes a union, a lazy schema, an intersection and a preprocess as
+ * unknownKeysIn does.
+ *
  * @param schema - the schema of the value
  * @param value - the value as the caller gave it
  * @param below - the place of the value inside the one the walk began at

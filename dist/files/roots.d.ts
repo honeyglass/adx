@@ -32,6 +32,9 @@ export declare const cwd: RootSource;
  * takes one: the start checks refuse it otherwise. The type of the root says whether it only
  * reads, so a run of a program takes a directory of no other root and cannot change one the tool
  * writes.
+ *
+ * @example const files = root('files', envDir('NOTES_FILES', '~'), { description, readOnly: true });
+ * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { description, readOnly: true });
  */
 export declare function root<N extends string, const R extends boolean = false>(name: N, from: RootSource, options: {
     description: string;

@@ -23,6 +23,13 @@ type Named = {
     version: string;
     remotes: readonly Remote[];
 };
+/**
+ * The remotes of one call, kept among its values, and the requests it sent.
+ *
+ * A handler reads through a remote it imported, with no call at hand, so a call keeps its line
+ * among its values. The line counts each send by its label and outcome, so a refusal after a
+ * send says what the call left (the guide: responded, refused, or sent without a response).
+ */
 export declare class Line {
     #private;
     constructor(tool: Named, around: Surroundings, fields: readonly string[]);
@@ -92,7 +99,12 @@ export declare class Line {
     pause(remote: Remote, ms: number): import("rxjs").Observable<number>;
     /** @returns the send, which counts as without a response until its response comes */
     sending(label: string): Sent;
-    /** @throws as the first request to a remote of the tool would, before any is made */
+    /**
+     * The URL and the token of every remote, checked before a call writes a file, since adx cannot
+     * know which one `apply` sends through.
+     *
+     * @throws as the first request to a remote of the tool would, before any is made
+     */
     ready(): void;
     /** @returns whether the call sent a request, which may have taken effect */
     sent(): boolean;

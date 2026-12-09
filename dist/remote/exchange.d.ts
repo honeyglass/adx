@@ -29,6 +29,11 @@ export declare function read<S extends Schema, O extends On>(remote: Remote, pat
 }): Promise<Checked<S> | O[keyof O]>;
 export declare const act: Act;
 /**
+ * What `get` of a public remote answers, after the redirects the remote follows itself.
+ *
+ * A public remote follows a redirect itself, since the network follows none: each hop's URL
+ * passes the checks of the first, and all hops of one try share its timeout.
+ *
  * @param remote - the public remote that reads
  * @param url - the whole URL a field of the call named
  * @param responseType - whether the call reads the bytes, or the text, which must be UTF-8

@@ -7,15 +7,10 @@
  * watched: holds a thing as hold does, and while it is held a signal that would end the process
  * closes everything held first.
  *
- * Only adxcheck calls endOnSignals: a test runner owns the signals of its own process. watched is
- * for the run of a declared program, in a tool and in a test alike: it listens only while such a
- * run is live, for SIGINT, SIGTERM and SIGHUP, closes what is held and takes its listeners away.
- * Its listener stays before every listener of the process, whenever the process adds one. A process
- * with no listener of its own for the signal gets the same signal again, so it ends as it would
- * have without adx; one with a listener hears the signal once and goes on, and its next run is
- * watched like the first. An exit of the process while a run is live, such as that of a bug no call
- * awaited, closes everything held too. Nothing closes on SIGKILL, which no process sees, nor on a
- * signal outside the three, nor once the process takes the listener of adx away itself.
+ * Only adxcheck calls endOnSignals: a test runner owns the signals of its own process. watched
+ * is for the run of a declared program, in a tool and in a test alike. Nothing closes on SIGKILL,
+ * which no process sees, nor on a signal outside SIGINT, SIGTERM and SIGHUP, nor once the process
+ * takes the listener of adx away itself.
  *
  * @example const release = hold(() => rmSync(directory, { recursive: true, force: true }));
  */
@@ -38,6 +33,15 @@ export function hold(close) {
  */
 const live = new Set();
 /**
+ * A thing held while the run of a declared program is live, closed on a signal or an exit.
+ *
+ * It listens only while such a run is live, for SIGINT, SIGTERM and SIGHUP, closes what is held
+ * and takes its listeners away. Its listener stays before every listener of the process, whenever
+ * the process adds one. A process with no listener of its own for the signal gets the same signal
+ * again, so it ends as it would have without adx; one with a listener hears the signal once and
+ * goes on, and its next run is watched like the first. An exit of the process while a run is
+ * live, such as that of a bug no call awaited, closes everything held too.
+ *
  * @param close - what closes the thing, such as the removal of the directory of a run
  * @returns the function that closes it once and forgets it
  */

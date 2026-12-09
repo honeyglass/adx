@@ -4,19 +4,11 @@
  * programCaller: the caller of a command line, such as ['node', 'bin/tracker.ts'].
  * kitVariableIssues: one issue per variable of the samples that the kit sets itself.
  *
- * Each session is a fresh scratch directory with a home, a temp directory and a working directory. Each
- * root the tool names with a variable lies in the scratch directory too, so the program never reaches
- * the person's data; a root whose name or variable has not its form is refused before a directory is
- * made. The seed of each root is copied into its directory, that of a root without a variable into the
- * working directory, which it follows; a root without a seed starts empty, and a seed of a root the
- * tool does not have is refused before a probe. Each mock answers on a local port, and the variable
- * of its remote's URL points the program there. ADX_MOCKS_ONLY, a fresh token, closes the
- * program's network to the origins ADX_MOCK_ORIGINS names, those of the mocks, so a remote without
- * a mock reaches no server, not even one on the machine itself. The mock of a program reaches the
- * tool with no variable of its own: the first origin of ADX_MOCK_ORIGINS is the kit's own, a server
- * that answers the kit's route for the mocks of programs and nothing else, so that route never
- * shares a server with the routes of a remote's mock. The roots come from `tool schema`, which the
- * caller reads once in a bare session.
+ * Each session is a fresh scratch directory with a home, a temp directory and a working
+ * directory, and each root the tool names with a variable lies in it too, so the program never
+ * reaches the person's data. ADX_MOCKS_ONLY, a fresh token, closes the program's network to the
+ * origins ADX_MOCK_ORIGINS names, those of the mocks, so a remote without a mock reaches no
+ * server, not even one on the machine itself.
  *
  * The kit sets PATH, HOME, TMPDIR, the two variables above, the variable of each root and the
  * URL of each mock; a variable of the samples cannot replace them, and naming one is refused.
@@ -52,6 +44,20 @@ type Program = {
 type Placed = { root: string; variable?: string | undefined; location?: string | undefined };
 
 /**
+ * The caller of a command line, each session in a fresh scratch directory of its own.
+ *
+ * A root whose name or variable has not its form is refused before a directory is made. The seed
+ * of each root is copied into its directory, that of a root without a variable into the working
+ * directory, which it follows; a root without a seed starts empty, and a seed of a root the tool
+ * does not have is refused before a probe. The roots come from `tool schema`, which the caller
+ * reads once in a bare session.
+ *
+ * Each mock answers on a local port, and the variable of its remote's URL points the program
+ * there. The mock of a program reaches the tool with no variable of its own: the first origin of
+ * ADX_MOCK_ORIGINS is the kit's own, a server that answers the kit's route for the mocks of
+ * programs and nothing else, so that route never shares a server with the routes of a remote's
+ * mock.
+ *
  * @param t - what closes the servers of the mocks when the check ends
  * @param words - the command line that starts the tool
  * @param samples - the variables, the seed and the mocks of every call

@@ -15,6 +15,12 @@ export type Asked = {
     kind: 'none';
 };
 /**
+ * The one place where adx runs a source.
+ *
+ * An answer that is neither a list of possible values nor requires(), and a requires() of a
+ * field the source got, are bugs of the tool: adx refuses them as DECLARATION, never lets the
+ * call through.
+ *
  * @param field - the field whose source it is, for the message of a bug
  * @param source - the source of the field, if it has one
  * @param input - the input of the call as far as it passed the schema and its lists

@@ -149,7 +149,7 @@ export function listed(table, words) {
 /**
  * @param table - the table of a group, or of the tool
  * @param words - the words before the table's own
- * @returns each command below it, in the order of the table
+ * @returns each command below it, with its words and what it does, in the order of the table
  */
 export function commandsIn(table, words) {
     return Object.entries(table).flatMap(([word, entry]) => {

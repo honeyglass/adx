@@ -1,22 +1,16 @@
 /**
  * A read and a send of a remote, and the check of every response against its schema.
  *
+ * request, act: a request, and the send of `apply`, which alone sends it, never tried again,
+ * counted on the line of the call.
  * read: what `get` answers: tried again on a network error, a 429 or a 503, with a status of
  * `on` answered by its value; the tries run on RxJS, through exchange.rxjs.ts.
- * act: the send of `apply`, never tried again, counted on the line of the call.
  * fetched: what `get` of a public remote answers: the bytes or the text at a URL a field
  * named, after its redirects, tried again as a read is, with every refusal at that field.
  *
  * While adx answers a refusal no request goes out: a read or a send then throws Held, and the
- * source that asked for it cannot tell its response. A request that got no whole response is
- * NETWORK_FAILED, whatever the network raised, with that error whole as its cause. A status
- * outside 2xx keeps the response of the server as its cause, so status() reads it, and the guide's
- * table of unmapped errors, in refused.unmapped.ts, picks the code; a response of 2xx that adx
- * cannot read keeps no status, so status() reads no success for a failure. The message of a
- * failed request, a status outside 2xx or a 2xx adx cannot read, ends with the seconds of its
- * last try and with the text the server responded, quoted, its token struck out. A public remote
- * follows a redirect itself, since the network follows none: each hop's URL passes the checks of
- * the first, and all hops of one try share its timeout.
+ * source that asked for it cannot tell its response. The message of a failed request quotes the
+ * text the server responded, its token struck out.
  *
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */
@@ -117,6 +111,11 @@ async function send(label, made, schema) {
     return checked(line, incoming, schema, target, ms);
 }
 /**
+ * What `get` of a public remote answers, after the redirects the remote follows itself.
+ *
+ * A public remote follows a redirect itself, since the network follows none: each hop's URL
+ * passes the checks of the first, and all hops of one try share its timeout.
+ *
  * @param remote - the public remote that reads
  * @param url - the whole URL a field of the call named
  * @param responseType - whether the call reads the bytes, or the text, which must be UTF-8
@@ -223,7 +222,8 @@ function lineReady() {
     return line;
 }
 // An empty body is no value, as for a 204; the server's other fields are dropped, as Zod does.
-// A 2xx adx cannot read is a failed request too: its message ends as that of a refused status.
+// A 2xx adx cannot read is a failed request too: its message ends as that of a refused status,
+// and it keeps no status, so status() reads no success for a failure.
 // A problem of the schema names keys of the server, so each stands quoted whole, after the
 // seconds: nothing of the server stands outside quotes, where it could pass for a fixed part.
 function checked(line, { body }, schema, target, ms) {
@@ -254,15 +254,19 @@ function checked(line, { body }, schema, target, ms) {
 }
 // The same request gets the same encoding, so it is not tried again; its name is the server's.
 const encodingIssue = (what, after, encoding) => serverRefused.issue(`${what} responded in an encoding adx does not read${after}: ${quoted(encoding)}`);
-// The status and the seconds first, then what the server said, which a body past the limit, in
-// an encoding adx does not read or of no UTF-8 does not give.
+// The guide's table of unmapped errors, in refused.unmapped.ts, picks the code from the response;
+// each caller keeps the response as the cause of its refusal, so status() reads it. The status and
+// the seconds of the last try first, then what the server said, quoted, its token struck out,
+// which a body past the limit, in an encoding adx does not read or of no UTF-8 does not give.
 function statusIssue(line, incoming, target, ms) {
     const { body } = incoming;
     const text = 'tooLarge' in body || 'encoding' in body ? undefined : line.text(body);
     const said = text === undefined ? '' : saidPart(text, target.secrets);
     return issueOf(incoming, target.what, `${afterPart(target, ms)}${said}`);
 }
-// A known cause names itself, such as ECONNREFUSED; any other still got no whole response.
+// A request that got no whole response is NETWORK_FAILED, whatever the network raised; each caller
+// keeps that error whole as the cause of its refusal. A known cause names itself, such as
+// ECONNREFUSED; any other still got no whole response.
 function unreachedIssue({ unreached: error }, target, ms) {
     const known = issueOf(error, target.what, afterPart(target, ms));
     return known.code === NETWORK_FAILED

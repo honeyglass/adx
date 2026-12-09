@@ -1,69 +1,19 @@
 /**
  * What every feature of adx shares: the answer, its actions and exit codes, issues and refusals.
  *
- * Answer, exitCodeOf, refusalAnswer: the answer and the exit code it ends with.
- * Action: who acts after a refusal.
- * Path, Issue, withCommand, withHint, asBug, atField, stepOf: an issue, its place, command, hint, field
- * and step.
- * atRoot, rootOf, inDirectory, actionOfIssue: an issue at a root, its root, its message with the
- * directory of the root, and the action of an issue.
- * SchemaPlace, placed, placeOf: where an INVALID_INPUT issue stands in the schema that failed.
- * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
- * layersOf, baseOf, schemasAlong, failuresOf, unknownKeysIn, keysOf: a Zod schema's layers and
- * parts, the failures of a parse, the keys an object would drop, and those it names; the kinds
- * of schema these walks cannot look into; schemasIn, every schema a schema holds.
- * MULTILINE, brokenLinesIn: the mark of multiline(), and each plain string that is no one line.
- * ID, isId: the check of id(), and whether a field is one.
- * codePointsIn: the length of a text in characters.
- * Page, Listing: one page a list asks for, and what its handler answers.
- * Step, CommandStep, commandStep, Target, StepOption, partsOfStep: a next move, and one to a
- * command.
- * Command, ListCommand, AnyList, builtFor, realRun, Obj, Empty, In, Given, Use, UseGiven,
- * InvokeOptions: a command as a value, as every feature names it, and what it takes.
- * Schema, Checked: any schema an author gives, and the value it answers once it checked one.
- * Code, code, factsOf: a code a tool declares and raises, and its name, action and hint.
- * invalidInput, declaration, systemRefused, ...: the shared codes, those core/ raises or two or
- * more of the features and the adapter.
- * Refused, refusedWith, NOTHING_CHANGED, UNKNOWN_STATE: the refusal of adx, and what it left.
- * placedAnew: a refusal with its issues placed anew, its kind kept.
- * withVerify, verifyOf: the verify of `apply`, kept beside a refusal out of it.
- * aboutText, aboutFile: a refusal of a stored text, and the same refusal said of its file.
- * failed, refusedOf, answerOfError, answerOfRefused, saidAnew: any error as a refusal of adx, as an
- * answer.
- * isDecimal: the one form of a number.
- * PossibleValue, Source, Sources, ...: where the values of a field come from, and the port to them.
- * firstIn, isHttpResponse: the first answer a function gives for an error of a cause chain, and
- * whether an error of it is a server's response.
- * issueOf: the issue of an error nobody mapped, as the guide's table sorts it.
- * PathError, pathErrorOf: a system error on a path, and the first one along a chain.
- * Remote, Request, Auth, Act, Mock, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
- * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit;
- * publicAddressOf, the URL a public remote reads, checked by its text; timeoutError, the error of a
- * request past its time.
- * MOCKS_ONLY_VARIABLE, MOCK_ORIGINS_VARIABLE, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead:
- * what the test kit and a tool it runs as a program agree on.
- * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
- * declared program, the parts of its arguments, and the directories a run links in.
- * Programs, RunCall, RunPart, Laid, Play, RunEnded, RunBroken, RunResult: the port to the programs
- * of the system, one run through it, and how it ended.
- * entered, valueOf, refusing, isRefusing, isHeld, Held: the values of the call that runs, and the
- * block of every remote while a refusal is answered.
- * listing, unlisted: the stored kinds of the call that runs, and the refusal of one it lacks.
- * urlNotAllowed, serverRefused, networkFailed, serverBusy, accessRefused: the codes of remotes.
- * Token, Piped, Stdin, Disk, Entry, Surroundings, Around, Ran: what one call gets and leaves.
- * File, RemoteFile, Dir, Root, RootSource, Stored, Changes, Written, FileWriter, Writer: roots and
- * files, a file at a URL, and the writes of one call.
- * shownAs, shownPathOf: a file or directory adx made, and its path as adx shows it.
- * RootOption, movable: a root of the tool by its name, and the roots a call can move.
- * fileNotFound, storedInvalid: the codes of files.
- * STDIN_LIMIT: how many characters of stdin `--input -` takes.
- * nameIssue: the issue of a name a tool gives that has not the form of its kind.
- * wordsOf, BARE: the words of one plain call of a command line, read as a shell reads them, and
- * the form of a word that stays bare.
- * shows, quoted: whether a text shows only characters that show, and a text in quotes for the
- * shell that does.
- * saidPart, secondsPart: what the other side of a failed run or request said, quoted, and how long
- * it took, as the end of its message.
+ * Answer, Action, exitCodeOf, refusalAnswer: the answer, who acts after a refusal, its exit code.
+ * Issue, atField, actionOfIssue, ...: an issue, its place, root, action, command, hint and step.
+ * Code, code, factsOf, invalidInput, ...: a code a tool declares and raises, and the shared codes.
+ * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
+ * layersOf, failuresOf, unknownKeysIn, MULTILINE, ID, ...: what adx reads of a Zod schema.
+ * Command, Schema, Listing, Source, ...: a command as a value, what it takes, its list and sources.
+ * Step, CommandStep, commandStep, Target, partsOfStep, ...: a next move, and one to a command.
+ * Remote, Network, Mock, publicAddressOf, KIT_TOKEN, ...: remotes, the network, and the test kit.
+ * Program, Programs, RunCall, RunResult, ...: a declared program, and the port that runs it.
+ * entered, listing, refusing, Surroundings, Ran, ...: the call that runs, what it gets and leaves.
+ * STDIN_LIMIT, codePointsIn: the most characters `--input -` reads from stdin, and their count.
+ * File, Root, Writer, shownAs, movable, ...: roots and files, and the writes of one call.
+ * wordsOf, BARE, quoted, isDecimal, nameIssue, ...: the words, numbers and names of a command line.
  *
  * @example import { code, Refused } from '#core';
  */

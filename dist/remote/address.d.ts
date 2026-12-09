@@ -5,7 +5,11 @@ type Query = Readonly<Record<string, string | number | undefined>>;
 export type Given = {
     [K in 'label' | 'url' | 'auth' | 'public' | 'redirects' | 'timeout' | 'bytes']?: unknown;
 };
-/** `url` is '' for a public remote; a limit left out holds adx's own. */
+/**
+ * `url` is '' for a public remote; a limit left out holds adx's own.
+ *
+ * Each limit of a remote is a positive whole number up to adx's own.
+ */
 export type Server = {
     name: string;
     label: string;
@@ -17,6 +21,15 @@ export type Server = {
     redirects: number;
     given: Given;
 };
+/**
+ * The URL from a variable, as a text that stands for the variable until a call reads it.
+ *
+ * Nothing is read when a remote is made: its file loads before any call, and each call has its
+ * own variables. An agent can set a variable per call, and the token goes with every request, so
+ * the URL from a variable names the host of the fallback or one the tool lists, an allow-list by
+ * the host as the parser writes it, port and all. Under the test kit, its own check stands in its
+ * place: a request reaches only a mock the kit started.
+ */
 export declare function envUrl(variable: string, fallback: string, hosts?: readonly string[]): string;
 export declare function bearer(variable: string): Auth;
 /** Keeps what a remote is beside it, so the remote has the members its declaration names. */
@@ -32,6 +45,12 @@ export declare const nameOf: (remote: Remote) => string | undefined;
 /** @returns the variable of envUrl() the remote reads its URL from, or undefined */
 export declare function urlVariableOf(remote: Remote): string | undefined;
 /**
+ * The URL of one request, which goes out only when the parser reads it back as adx built it.
+ *
+ * The parser is the WHATWG one, which fetch reads with, so each value stays one part of the path
+ * or the query, and none leaves the URL of the server. A value that is no well-formed text, such
+ * as a lone surrogate, has no encoding, so it is refused there too.
+ *
  * @param server - the remote that sends
  * @param env - the variables of the call
  * @param network - the parser of the call, the one its requests go through
@@ -47,6 +66,8 @@ export declare function addressOf(server: Server, env: Env, network: Network, pa
     rel: string;
 };
 /**
+ * The token of a server, a header, so it holds visible ASCII only.
+ *
  * @returns the token of the server, or undefined for a remote without one
  * @throws a refusal ENV_MISSING for a variable that is not set or holds no token
  */

@@ -1,23 +1,19 @@
 /**
  * The door of '@honeyglass/adx/node', the adapter to Node: the one directory that imports node:.
  *
- * args, around, output, Output: what one call gets from Node, and what the program leaves there.
- * catchLost: the errors of the program that no call awaited.
- * disk: the file system, for adxcheck's check of its seed.
+ * args, around, tokensOf, output, Output, catchLost: what one call of the program gets from Node,
+ * its arguments as tokens by util.parseArgs, what it leaves there, and the errors no call awaited.
+ * disk, network, programs: the ports through which files/, remote/ and program/ reach the system;
+ * disk serves adxcheck's check of its seed too.
  * endOnSignals, nonce: what adxcheck closes on a signal, and a token no program can guess.
- * tokensOf: the arguments of a call as tokens, read by util.parseArgs.
- * captured: what console writes during a call in the process of a test.
- * TestContext: the test of node:test that conformance takes.
- * network: the port a remote reaches its server through.
- * scratch, seeded: the scratch directories of a call of the test kit, and its seed copied in.
- * snapshot, testDirectory: what a directory holds, and the top of the test's working directory
- * but `.git`, so the test kit sees what a call changed.
- * programs: the port a declared program is found and run through.
- * program, serve: a tool run as a program, and a server that answers for a mock of its remote.
- * byteLength: the size of a text in bytes, as stdout carries it.
- * skillAt, placeSkill: a skill by its name under a home, and a SKILL.md copied there.
- * textAt, keep, digestOf: the start of a file's text, a text written whole, and the digest of a
- * text, with which the test kit reads a skill and keeps the fingerprints of the stored kinds.
+ * captured, TestContext: what console writes in a call of a test, and the test conformance takes.
+ * scratch, seeded, snapshot, testDirectory: the test kit's scratch directories and seed, and what a
+ * directory or the top of the test's working directory holds, so the kit sees what a call changed.
+ * program, ProgramCall, serve: a tool run as a program by the test kit, the call it takes, and a
+ * server that answers for a mock of its remote.
+ * byteLength: the size of a text in bytes, as stdout carries it, for the kit's checks of an answer.
+ * skillAt, placeSkill, textAt, keep, digestOf: a skill and its SKILL.md under a home, and the
+ * texts and digests with which the test kit reads a skill and keeps the stored kinds' fingerprints.
  *
  * @example const node = await import('#node');
  */

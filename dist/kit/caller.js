@@ -5,18 +5,13 @@
  * that calls share, and what makes such directories.
  * Context, Cleanup: what conformance uses of the test it runs in, and the part of it a check
  * that runs outside a test, such as adxcheck, gives too.
- * toolCaller: the caller of a tool that tool() made.
- * changedIn: each path two snapshots of a directory hold differently.
- * mockedBy, mockedPrograms: the remotes and the programs the mocks of the samples stand for, by
- * name.
- * Heard: what the mocks heard while a call ran.
+ * toolCaller, changedIn: the caller of a tool that tool() made, and each path two snapshots of a
+ * directory hold differently.
+ * mockedBy, mockedPrograms, Heard: the remotes and the programs the mocks of the samples stand
+ * for, by name, and what the mocks heard while a call ran.
  *
  * Each session is a fresh scratch directory with the seed copied in, and each call in it goes
- * through the same call as main(), so what a probe sees is what the program answers. A session
- * notes what each call changed in its scratch directory and at the top of the test's working
- * directory but `.git`, where a handler that writes around adx lands, which requests reached the
- * mocks of remotes, and which runs the mocks of programs answered.
- * What a handler writes with console stands before the answer, as in the program.
+ * through the same call as main(), so what a probe sees is what the program answers.
  *
  * @example const caller = await toolCaller(tracker, samples);
  */
@@ -26,6 +21,13 @@ import * as program from '#program';
 import * as remote from '#remote';
 import { call, inScratch, specOf } from '#tool';
 /**
+ * The caller of a tool that tool() made, whose sessions note what each call left.
+ *
+ * A session notes what each call changed in its scratch directory and at the top of the test's
+ * working directory but `.git`, where a handler that writes around adx lands, which requests
+ * reached the mocks of remotes, and which runs the mocks of programs answered. What a handler
+ * writes with console stands before the answer, as in the program.
+ *
  * @param tool - the value tool() returned
  * @param samples - the variables, the seed and the mocks of every call
  * @throws a fix RefusalError for a tool that tool() did not make

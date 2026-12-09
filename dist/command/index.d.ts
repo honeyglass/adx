@@ -1,27 +1,19 @@
 /**
  * The commands of a tool: the three kinds, the global input, the table and one call of a command.
  *
- * read, list, effect, global: the kinds of command, and the input every command shares.
- * Global, Commands: the global input as a value, and the table a tool lists its commands in.
- * Field, GlobalUse: the public types of fields and of the global input.
- * Entry, Command, ListCommand, Kinds, ReadSpec, ListSpec, EffectSpec, Values: the public types of
- * a command, of the three kinds and of what each takes.
- * placeAll, declarationIssues, runnersIn, isWord: the words of each command, the setup checked at
- * every call, the commands a table lists, and a key that is one word.
+ * read, list, effect, global, Global, Commands: the kinds of command, the global input, the table.
+ * Field, GlobalUse, Entry, Command, Kinds, ReadSpec, ...: the public types of fields and commands.
+ * placeAll, declarationIssues, runnersIn, isWord: the words, checks, commands and keys of a table.
  * route, listed, commandsIn, unchangedBy, rootValues, commandWords: the command the words of a call
- * name, a group called alone, the refusal of a root's option where no directory changes the answer,
- * and the one reading of the words before a command.
- * Answered, refused: what a command answers, with its terminal form.
- * Form, formOf: --output, the form of the answer every call can force.
+ * name, a group called alone, the refusal of a root's option on a call whose answer no directory
+ * changes, and the one reading of the words before a command.
+ * Answered, refused, Form, formOf: what a command answers, with its terminal form, and --output.
  * Runner, runnerOf, Ready, Run: what runs a command, the call ready for its handler, and its run.
- * ADX_OPTIONS, SHARED_OPTIONS: every option adx gives some command, which no root may be named
- * like, and the same with what each does and the commands it goes to, for `schema`.
- * PAGE_SIZE: the size of the page a list gets when it names none.
+ * ADX_OPTIONS, SHARED_OPTIONS: the options adx gives, by name and as `schema` lists them.
+ * PAGE_SIZE, LONG_LIST, LARGE_OUTPUT, largeness: the page size, and a long list or a large answer.
  * escaped, oneLine: text escaped for a terminal.
- * LONG_LIST, LARGE_OUTPUT, largeness: when an answer is a long list or a large document.
  * After, after, followsOf: the steps after a command, given at the tool.
- * unknownCommand, optionBeforeCommand, unknownOption, unexpectedArgument, unexpectedValue,
- * repeatedOption, invalidJson, missingInput: the codes command/ raises, which `schema` lists.
+ * unknownCommand, optionBeforeCommand, ...: the codes command/ raises, which `schema` lists.
  *
  * @example import { declarationIssues, route } from '#command';
  */

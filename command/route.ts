@@ -3,8 +3,7 @@
  *
  * Routed, route: the command the words name with the tokens after them, a group they end at,
  * or the word the table does not hold.
- * listed: the answer of a group called alone: every command below it.
- * commandsIn: every command below a table, with its words and what it does.
+ * listed, commandsIn: the answer of a group called alone, and every command below a table.
  * unchangedBy: the refusal of a root's option on a call whose answer no directory changes.
  * rootValues, commandWords: the one reading of the words before a command, which `schema` shares.
  *
@@ -238,7 +237,7 @@ export function listed(table: Table, words: readonly string[]): Answered {
 /**
  * @param table - the table of a group, or of the tool
  * @param words - the words before the table's own
- * @returns each command below it, in the order of the table
+ * @returns each command below it, with its words and what it does, in the order of the table
  */
 export function commandsIn(
   table: Table,

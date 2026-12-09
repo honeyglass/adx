@@ -3,23 +3,17 @@
  *
  * envDir, marker, cwd: a directory the person can move, the nearest directory up that holds a file, and
  * the working directory.
- * Place, placeOf: where a root lies, as the call reads it.
- * root: a root under its name, with what it holds.
- * descriptionOf, shownLocation: what a root holds, and where it lies by default, as `schema` shows them.
- * isReadOnly, readOnlyIssue: whether a root only reads, and the issue of a `readOnly` that is no
- * boolean.
- * rootOptions: each root of a tool by its name, with the variable that moves it, if any.
- * followsCwd: whether a root lies where the working directory is.
- * fixedIssue: the issue of a root at a fixed path that is not absolute, or that may be written.
- * markerIssue, locationIssue: the issue of a root whose marker or location holds a NUL.
- * shippedIssue: a refusal of a file of a root at a fixed path, as a bug of the install.
+ * root, Place, placeOf, followsCwd: a root under its name, with what it holds, where it lies as the
+ * call reads it, and whether it lies where the working directory is.
+ * descriptionOf, shownLocation, rootOptions: what a root holds and where it lies by default, as
+ * `schema` shows them, and each root by its name, with the variable that moves it, if any.
+ * isReadOnly, readOnlyIssue, fixedIssue, markerIssue, locationIssue, shippedIssue: whether a root
+ * only reads, the DECLARATION of a root declared wrong, and a refusal of a shipped file as a bug.
  *
  * Nothing is checked when a root is made: a tool makes its roots when its files load, and the
  * call finds each directory. A root answers files at once and reads them only when they are used.
  *
  * @example const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
- * @example const files = root('files', envDir('NOTES_FILES', '~'), { description, readOnly: true });
- * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { description, readOnly: true });
  */
 import { shown } from '@honeyglass/utils/ts';
 import {
@@ -82,6 +76,9 @@ const reads = new WeakMap<object, unknown>();
  * takes one: the start checks refuse it otherwise. The type of the root says whether it only
  * reads, so a run of a program takes a directory of no other root and cannot change one the tool
  * writes.
+ *
+ * @example const files = root('files', envDir('NOTES_FILES', '~'), { description, readOnly: true });
+ * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { description, readOnly: true });
  */
 export function root<N extends string, const R extends boolean = false>(
   name: N,

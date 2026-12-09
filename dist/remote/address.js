@@ -1,31 +1,19 @@
 /**
  * Where a request of a remote goes, and the token it carries: the one place a request is let out.
  *
- * envUrl, bearer: the URL from a variable with a fallback and the hosts it may name, and the
- * token from a variable.
+ * envUrl, bearer: the URL and the token from a variable, the URL with its fallback and hosts.
  * Server, Given, made, serverOf: what a remote is, as adx reads it from what the tool gave.
  * addressOf, tokenOf, ready: the URL of one request to a server, the token of its server, and
  * both checked before a call writes a file.
  * setupIssuesOf: what the tool declared of a remote that no call can fix, checked at every start.
- * variablesOf: the variables a remote reads, which `schema` names, never their values.
- * urlVariableOf: the variable that moves the URL of a remote, so the test kit points a
- * program at its mock.
+ * nameOf, variablesOf, urlVariableOf: a remote's name and variables, which `schema` names, never
+ * their values, and the one that moves its URL, so the test kit points a program at its mock.
  *
- * Nothing is read when a remote is made: its file loads before any call, and each call has its
- * own variables. So envUrl answers a text that stands for the variable, and the call reads it.
- * A URL is let out only when its scheme is http or https and it holds no user, query or
- * fragment. A request goes out only when the WHATWG parser, the one fetch reads with, reads its
- * URL back as adx built it, so each value stays one part of the path or the query, and none
- * leaves the URL of the server. A value that is no well-formed text, such as a lone
- * surrogate, has no encoding, so it is refused there too. A token is a header, so it holds
- * visible ASCII only, and it goes over https, or over plain http only to the machine itself:
- * anyone on the way reads plain http. An agent can set a variable per call, and the token goes
- * with every request, so the URL from a variable names the host of the fallback or one the
- * tool lists, an allow-list by the host as the parser writes it, port and all. Under the test
- * kit, its own check stands in its place: a request reaches only a mock the kit started. The URL
- * of a public remote is checked in core/remote.ts, since a field of the call checks it before
- * the handler too. Each limit of a remote is a positive whole number up to adx's own, which
- * holds when it is left out.
+ * A URL is let out only when its scheme is http or https and it holds no user, query or fragment,
+ * and only when the WHATWG parser reads it back as adx built it, so no value leaves the URL of the
+ * server. A token goes over https, or over plain http only to the machine itself: anyone on the
+ * way reads plain http. The URL from a variable names a host the tool allows, and under the test
+ * kit, a mock the kit started. The URL of a public remote is checked in core/remote.ts.
  *
  * @example const { url, rel } = addressOf(server, env, network, ['tickets', id], {});
  */
@@ -35,6 +23,15 @@ import { envMissing } from "./issues.js";
 const envUrls = new Map();
 const tokens = new WeakMap();
 const servers = new WeakMap();
+/**
+ * The URL from a variable, as a text that stands for the variable until a call reads it.
+ *
+ * Nothing is read when a remote is made: its file loads before any call, and each call has its
+ * own variables. An agent can set a variable per call, and the token goes with every request, so
+ * the URL from a variable names the host of the fallback or one the tool lists, an allow-list by
+ * the host as the parser writes it, port and all. Under the test kit, its own check stands in its
+ * place: a request reaches only a mock the kit started.
+ */
 export function envUrl(variable, fallback, hosts = []) {
     const text = `$${variable}, else ${[fallback, ...hosts].join(', ')}`;
     envUrls.set(text, { variable, fallback, hosts });
@@ -84,6 +81,12 @@ export function urlVariableOf(remote) {
     return server === undefined ? undefined : envUrls.get(server.url)?.variable;
 }
 /**
+ * The URL of one request, which goes out only when the parser reads it back as adx built it.
+ *
+ * The parser is the WHATWG one, which fetch reads with, so each value stays one part of the path
+ * or the query, and none leaves the URL of the server. A value that is no well-formed text, such
+ * as a lone surrogate, has no encoding, so it is refused there too.
+ *
  * @param server - the remote that sends
  * @param env - the variables of the call
  * @param network - the parser of the call, the one its requests go through
@@ -113,6 +116,8 @@ export function addressOf(server, env, network, path, query, kit) {
     return { url, rel: rel === '' ? '/' : rel };
 }
 /**
+ * The token of a server, a header, so it holds visible ASCII only.
+ *
  * @returns the token of the server, or undefined for a remote without one
  * @throws a refusal ENV_MISSING for a variable that is not set or holds no token
  */

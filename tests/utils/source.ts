@@ -13,9 +13,7 @@
  * build compiles beside them, such as a file that an included file imports from a directory
  * `include` does not name. Every specifier is resolved as the compiler resolves it, so a
  * self-reference, such as '@honeyglass/adx/node', reaches dist/ and not the code, and the file it
- * reaches is taken where it really is, past every link. A module is loaded by an import, an export,
- * import() and Node's require, whatever name it has; a load whose path is no literal has no spec,
- * since nothing can tell where it leads.
+ * reaches is taken where it really is, past every link.
  *
  * @example const { directories, imports } = sourceOf(ROOT);
  */
@@ -32,6 +30,9 @@ import { z } from 'zod';
  * a root file, and null for no file or a library's, which really lies outside the tree or below
  * node_modules/; a relative spec that reaches no file keeps the directory its path names. `spec` is
  * null for an import() of no literal.
+ *
+ * A module is loaded by an import, an export, import() and Node's require, whatever name it has; a
+ * load whose path is no literal has no spec, since nothing can tell where it leads.
  */
 export type Import = {
   file: string;

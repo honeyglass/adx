@@ -2,22 +2,18 @@
  * What runs one command: its options, its layers of checks, and its handler.
  *
  * Kind, Run, Ready: the three kinds, what a run is asked for, and a call ready for its handler.
- * Place, Through: where a tool lists a command, and how that tool answers a call of it.
+ * Place, Through, Scene: where a tool lists a command, how that tool answers a call of it, and the
+ * samples of an invoke in a test.
  * SHARED_OPTIONS: the options adx gives some command, and to which, for `schema`.
  * Runner: read, a call from its tokens; answered, its handler run, or the values of an option
  * given alone; through, for invoke; what a step and the sources read of the command; what
  * `schema` shows of it; and the input as a step carries it.
  *
- * A list answers its outline, the key first, or the fields --fields names, of each item of its
- * page (rule 16). What `next`, `after` and the text of a list read is the whole page.
- *
  * adx checks in layers: the arguments, then the schema, then each path of a file against the
  * disk, then each value against its list, then `check`, then the handler. Each layer collects
  * all its issues, and a later layer runs only when the earlier ones passed. From the schema on, a
  * refusal is thrown, as one the handler throws, so the tool answers them alike, with the commands
- * that help. The sources come from the tool that lists the command, so a command no tool lists
- * checks no value against a list. An INVALID_INPUT issue placed in the input gets its command from
- * the tool, which knows the schemas it may lie in.
+ * that help.
  *
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
@@ -241,6 +237,15 @@ export class Runner {
             : place.through({ runner: this, input, run, scene });
     }
     /**
+     * The answer of the handler, once the schema, the paths, the lists and `check` passed.
+     *
+     * A list answers its outline, the key first, or the fields --fields names, of each item of its
+     * page (rule 16). What `next`, `after` and the text of a list read is the whole page.
+     *
+     * The sources come from the tool that lists the command, so a command no tool lists checks no
+     * value against a list. An INVALID_INPUT issue placed in the input gets its command from the
+     * tool, which knows the schemas it may lie in.
+     *
      * @param value - the input of the call, from its options and --input, or from invoke
      * @param run - whether it is a dry run, the fields the answer keeps, and a field to list
      * @param writer - the writes of the call, which a tool gives; none for a command no tool lists
