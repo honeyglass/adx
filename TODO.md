@@ -1,13 +1,22 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 45 -->
+<!-- last item number: 53 -->
 
 ## Next
 
 ## Core build
 
+- [x] #47 Rename the internal type `Shell` (tool/tool.ts), what one call reads of a tool, to `ResolvedSpec`, as Vite names a config with its defaults filled in `ResolvedConfig`; the layout uses the word shell for cli/, tool/ and kit/; the local names follow (the person, 2026-12-09) (added 2026-12-09, done 2026-12-10)
+      'tool/tool.ts', 'tool/call.setup.ts', 'tool/call.ts', 'kit/'
+
+- [x] #48 Split core/words.ts into core/words.unbash.ts, which brings `unbash` in, translates its parse into adx's own words and decides nothing, and core/words.ts, which decides on those words what a plain call is; today the one file that imports `unbash` also decides, against layout.md "Boundaries" (the person, 2026-12-09) (added 2026-12-09, done 2026-12-10)
+      'core/words.ts'
+
 ## Files and storage
+
+- [x] #52 Let `root` take a file URL for a fixed directory, such as `root('assets', new URL('../assets', import.meta.url), { … })`, and turn it into a path in node/; the guide, the cheat sheet and files/roots.ts teach `join(import.meta.dirname, '../assets')` today, which a tool that follows layout.md may not write outside its adapter, and oriko turns the URL into a path by hand (core/home.ts:38); a path as text stays allowed (the person, 2026-12-10) (added 2026-12-10, done 2026-12-10)
+      'files/roots.ts', 'docs/guide.md', 'docs/guide.de.md', 'docs/cheatsheet.md', 'docs/cheatsheet.de.md', 'proto/examples/assets.ts'
 
 - [ ] #2 Delete a stored file through adx with `files.remove`, with its check in plan, a dry run and all or none with the other files; until then the guide names the gap under Known limits (added 2026-11-21)
 
@@ -38,6 +47,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #39 Give a program's `timeout` an upper bound: above 2^31-1 ms `setTimeout` overflows and fires at once; the bound was the same before the rename (added 2026-12-07)
       'node/run.started.ts', 'program/declared.ts'
+
+- [x] #49 Give the network port the form of fetch, `send(request, signal)` answering a promise, so RxJS enters adx at remote/ only, where the retries are built; today the port answers an Observable, and RxJS enters core/, node/ and remote/, against layout.md "Boundaries" (a library enters at one place); the change reaches line 1252 and the uses of `of` in tests/api/remote.api.spec.ts, which holds the person's uncommitted work (the person, 2026-12-09) (added 2026-12-09, done 2026-12-10)
+      'core/remote.ts', 'core/remote.rxjs.ts', 'node/network.ts', 'node/network.rxjs.ts', 'program/served.ts', 'remote/line.ts', 'tests/api/network.api.spec.ts', 'tests/api/remote.api.spec.ts'
 
 ## Commands and input
 
@@ -76,8 +88,8 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #36 When the naming rule of #19 is written on its one page: it must hold every line under "Candidates for the naming rule" in `design/naming-method.md`, and first of all how a type is named, which the person calls very important (2026-12-07): a type for one thing stands in the singular (`Command`); a type with methods takes the Go form, the method name plus "-er" (`Files` with `write` and `update` becomes `FileWriter`; Effective Go, "Interface names"); a type that holds several data entries stays in the plural (`Commands`, `Values`, `Changes`, `Schemas`). Check the written rule against that section, and the skill against the section "What the decision round showed", before `design/naming-method.md` is deleted (added 2026-12-07)
       'design/naming-method.md'
 
-- [ ] #45 Learn from the long session of the layout move (adx A1 to A9 and the oriko re-pin, 2026-12-05 to 2026-12-09, 19 compactions): read its raw transcript with the transcripts of its subagents, list what went wrong or needed the person's word, such as gaps of the layout rule that only the checks found, checks that listed forms instead of checking a property, commit messages that stated false facts, and a `git stash` that took the person's waiting tests, and turn each finding into a change of '~/.claude/rules/ecmascript/layout.md' or of another rule, so the next layout move runs with fewer stops; the same findings feed the layout skill that #37 names and the skill and `llms.txt` of #4; every rule change waits for the person (the person, 2026-12-09) (added 2026-12-09)
-      '~/.claude/notes/honeyglass-layout/transcript/8e7af5a7-6929-4a36-9daa-fc44c81aa7fe.jsonl', '~/.claude/notes/honeyglass-layout/transcript/8e7af5a7-6929-4a36-9daa-fc44c81aa7fe/subagents/', '~/.claude/notes/honeyglass-layout/night-log.md', '~/.claude/rules/ecmascript/layout.md'
+- [ ] #45 Learn from the long session of the layout move (adx A1 to A9 and the oriko re-pin, 2026-12-05 to 2026-12-09, 19 compactions): read its raw transcript with the transcripts of its subagents, list what went wrong or needed the person's word, such as gaps of the layout rule that only the checks found, checks that listed forms instead of checking a property, commit messages that stated false facts, a `git stash` that took the person's waiting tests, and agent commands the CC Safety Net hook could not check, which wait for the person (written down for this work only, on the person's word of 2026-12-09, in '~/.claude/notes/honeyglass-layout/commands-brief.md': literal absolute paths, no variable for a path or a command, no `eval`, no loop over commands, script text in a file instead of a heredoc; decide then whether it becomes a rule), and turn each finding into a change of '~/.claude/rules/ecmascript/layout.md' or of another rule, so the next layout move runs with fewer stops; the same findings feed the layout skill that #37 names and the skill and `llms.txt` of #4; every rule change waits for the person (the person, 2026-12-09) (added 2026-12-09)
+      '~/.claude/notes/honeyglass-layout/transcript/8e7af5a7-6929-4a36-9daa-fc44c81aa7fe.jsonl', '~/.claude/notes/honeyglass-layout/transcript/8e7af5a7-6929-4a36-9daa-fc44c81aa7fe/subagents/', '~/.claude/notes/honeyglass-layout/night-log.md', '~/.claude/notes/honeyglass-layout/commands-brief.md', '~/.claude/rules/ecmascript/layout.md'
 
 ## Tests and CI
 
@@ -98,6 +110,12 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #32 Add the tests decision 99 of the remotes still lacks: the timeout of a hop (the seconds left of the try), every token sign of the version, and an empty `at` (added 2026-12-01)
       'https://github.com/honeyglass/adx/blob/aac7352/design/decisions.md', 'tests/api/'
+
+- [x] #50 Let the layout test refuse four more breaches of layout.md (the person, 2026-12-09): `typeof` of a library value as an alias in a `*.schema.ts` or `*.rxjs.ts`, such as `export type Zod = typeof z`; a fixed value made by `new Map`, `String.raw`, `void 0`, `Number.MAX_SAFE_INTEGER`, `globalThis.undefined` or an `enum` outside limits.ts, by adding them to PURE; a `code(...)` outside the issues.ts of its folder; and a global only Node's types declare, such as `Buffer`, `process` or `import.meta.dirname`, outside node/, while the globals of the WinterTC Minimum Common Web Platform API stay open to every folder; layout.md gets the matching lines: a folder keeps its errors in one issues.ts and its constants in one limits.ts, a folder with none has neither, and only the adapter uses a global of the platform (added 2026-12-09, done 2026-12-10)
+      'tests/api/layout.api.spec.ts', '~/.claude/rules/ecmascript/layout.md'
+
+- [ ] #53 Let the layout test check the part a library enters through, in adx and oriko: LIBRARY_PARTS names only zod (`*.schema.ts`) and rxjs (`*.rxjs.ts`), so unbash or jszip may enter through a file of any name (core/words.unbash.ts renamed to core/words.reader.ts passes), a `*.rxjs.ts` may stand in any folder though RxJS enters only remote/ since #49, and "translates and decides nothing" has no check; this needs a line in layout.md and a list of each library with its part kind and folder that only the person adds to, since oriko names its parts by format (images.png.ts), not by library (the review of #48 and #49, 2026-12-09) (added 2026-12-10)
+      'tests/api/layout.api.spec.ts', '~/.claude/rules/ecmascript/layout.md'
 
 ## Install and packaging
 
@@ -127,6 +145,12 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #44 Delete design/ once its last two files have served: design/naming-method.md when #36 is done and the naming skill it feeds exists (its header keeps it until then), design/code-mode/examples.md when the study of #18 is done; the lines that name design/ in CLAUDE.md:12 and CONTRIBUTING.md:27 go with it (added 2026-12-09)
       after:#18,#36
       'design/naming-method.md', 'design/code-mode/examples.md', 'CLAUDE.md', 'CONTRIBUTING.md'
+
+- [ ] #46 Show the features of adx in README.md: the primitives it offers, such as the three kinds of command (`read`, `list`, `effect`), the directories of a tool (`root`), kept data (`stored`), a server (`remote`), a program (`program`) and the test kit, each with what a tool can do with it; today the README shows one whole tool and the 16 rules, but no list of what adx offers; related: #4, the README for npm (the person, 2026-12-09) (added 2026-12-09)
+      'README.md'
+
+- [x] #51 Bring every file header of adx under 20 lines, as '~/.claude/rules/progressive-comments.md' asks: 29 files have 20 or more today, core/index.ts 70; exports that serve together share one line; comments only (the person, 2026-12-09) (added 2026-12-09, done 2026-12-10)
+      'core/index.ts'
 
 ## Research
 
