@@ -1,5 +1,5 @@
 /**
- * The entry of '@honeyglass/adx/test', the test kit.
+ * The door of '@honeyglass/adx/test', the test kit.
  *
  * RunOptions, Ran, run: one whole call of a tool in the process of the test, and what
  * it left.

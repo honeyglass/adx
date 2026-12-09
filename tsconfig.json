@@ -15,8 +15,6 @@
   },
   "include": [
     "index.ts",
-    "api.ts",
-    "types.ts",
     "bin",
     "cli",
     "command",

@@ -1,8 +1,30 @@
 /**
- * The barrel of '@honeyglass/adx': it re-exports the public values and types, and builds nothing.
+ * The door of '@honeyglass/adx': every public value and type, exported from its folder.
  *
- * Everything public stands in ./api.ts and ./types.ts.
+ * tool, Tool, ToolSpec, Commands, Entry, Command, ListCommand: the tool, and its commands.
+ * read, list, effect, global, Kinds, Global: the kinds of command, and the global input.
+ * ReadSpec, ListSpec, EffectSpec, GlobalUse, Field, Values: what the three kinds take.
+ * step, schema, after, hint, Step, CommandStep, After, Hint: the steps after a command.
+ * code, Code, Issue, issueAnswer, atField, check: codes, and the issues a tool raises.
+ * InvokeOptions, Answer, Action, Refused, failed: what invoke takes and answers, a refusal.
+ * requires, existing, Requirement, Existing, PossibleValue, Source: where values come from.
+ * paged, Page, Listing, keyOf, detailOf, ListRef: a list's page, and a field for its key.
+ * root, envDir, marker, cwd, Root, RootSource, Dir: the directories a tool may use.
+ * dir, inFile, outFile, id, multiline, File, RemoteFile: field schemas, and their values.
+ * stored, Stored, FileWriter, Written, Changes: kept data, and the writes of a plan.
+ * remote, envUrl, bearer, status, Remote, Request, Auth, Act: a server and a send's status.
+ * program, runDir, Program, Mock: a program, a place in its run, a mock of it or a remote.
  *
- * @example import { read, tool } from '@honeyglass/adx';
+ * @example import { code, read, tool } from '@honeyglass/adx';
  */
-export * from "./api.js";
+export { after, effect, global, list, read } from '#command';
+export { atField, code, failed, Issue, issueAnswer, Refused } from '#core';
+export { cwd, dir, envDir, id, inFile, marker, multiline, outFile, root } from '#files';
+export { paged } from '#list';
+export { program, runDir } from '#program';
+export { bearer, envUrl, remote, status } from '#remote';
+export { check } from '#schemas';
+export { hint, schema, step } from '#steps';
+export { stored } from '#stored';
+export { tool } from '#tool';
+export { detailOf, existing, keyOf, requires } from '#values';

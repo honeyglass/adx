@@ -1,5 +1,5 @@
 /**
- * The entry of '@honeyglass/adx/node', the adapter to Node: the one directory that imports node:.
+ * The door of '@honeyglass/adx/node', the adapter to Node: the one directory that imports node:.
  *
  * args, around, output, Output: what one call gets from Node, and what the program leaves there.
  * catchLost: the errors of the program that no call awaited.
