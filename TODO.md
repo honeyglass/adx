@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 43 -->
+<!-- last item number: 44 -->
 
 ## Next
 
@@ -11,9 +11,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #2 Delete a stored file through adx with `files.remove`, with its check in plan, a dry run and all or none with the other files; until then the guide names the gap under Known limits (added 2026-11-21)
 
-- [ ] #3 Coordinate two calls that write the same file at the same moment, as design/concurrency.md recommends; tracked as honeyglass/skills #12; also: a path is checked in the plan but not again when the commit writes, so a folder swapped for a link between plan and commit writes outside the root (files/staging.ts:97-129) (added 2026-11-21)
-      Plan: 'design/concurrency.md'
-      'design/adx-write/'
+- [ ] #3 Coordinate two calls that write the same file at the same moment, as the removed design/concurrency.md recommends; tracked as honeyglass/skills #12; also: a path is checked in the plan but not again when the commit writes, so a folder swapped for a link between plan and commit writes outside the root (files/staging.ts:97-129) (added 2026-11-21)
+      Plan: 'https://github.com/honeyglass/adx/blob/62c6d64/design/concurrency.md'
+      'https://github.com/honeyglass/adx/tree/62c6d64/design/adx-write'
 
 - [ ] #6 Decide how adx reads a file the person names and an https address the person names, which `oriko read --posting` needs and adx cannot do today; oriko migrates `read` last and keeps its own code for it until then (added 2026-11-22)
 
@@ -120,6 +120,10 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #43 Let the rule lines of README.md (:157, :159, :161) follow the new text of honeyglass/skills `adx/cli/references/rules.md` once skills TODO #13 is merged (theme 7.4 of the rename, 2026-12-07) (added 2026-12-08)
       after:skills#13
       'README.md'
+
+- [ ] #44 Delete design/ once its last two files have served: design/naming-method.md when #36 is done and the naming skill it feeds exists (its header keeps it until then), design/code-mode/examples.md when the study of #18 is done; the lines that name design/ in CLAUDE.md:12 and CONTRIBUTING.md:27 go with it (added 2026-12-09)
+      after:#18,#36
+      'design/naming-method.md', 'design/code-mode/examples.md', 'CLAUDE.md', 'CONTRIBUTING.md'
 
 ## Research
 
