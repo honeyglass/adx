@@ -29,15 +29,15 @@ adx is in development and not on npm yet. The repository holds:
   the guide stands in one of its files and compiles there.
 
 Inside the toolkit, [core/](core/) holds what two features share, [node/](node/) is the one
-directory that imports Node, [tool/](tool/) and [kit/](kit/) put the features together behind
-`@honeyglass/adx` and `@honeyglass/adx/test`, and [cli/](cli/) is the program adxcheck. Each
-directory has an `index.ts`, its door: code outside the directory imports it as `#<directory>`,
-which the "imports" line of [package.json](package.json) resolves, and the files inside import
-each other by relative path. A file holds one job; a part of a job is named `<job>.<kind>.ts`, so
-the files of a job sort side by side. A directory keeps its errors in `issues.ts`, its constants
-in `limits.ts`, and says in its README.md what it does. The layout test,
-[tests/api/layout.api.spec.ts](tests/api/layout.api.spec.ts), checks the imports, the jobs and
-parts, the constants and where each library enters.
+directory that imports Node or uses a name only Node's types declare, [tool/](tool/) and [kit/](kit/)
+put the features together behind `@honeyglass/adx` and `@honeyglass/adx/test`, and [cli/](cli/)
+is the program adxcheck. Each directory has an `index.ts`, its door: code outside the directory
+imports it as `#<directory>`, which the "imports" line of [package.json](package.json) resolves,
+and the files inside import each other by relative path. A file holds one job; a part of a job is
+named `<job>.<kind>.ts`, so the files of a job sort side by side. A directory keeps its errors in
+`issues.ts`, its constants in `limits.ts`, and says in its README.md what it does. The layout
+test, [tests/api/layout.api.spec.ts](tests/api/layout.api.spec.ts), checks the imports, the jobs
+and parts, the constants, the error codes, where each library enters and where Node is used.
 
 A change to the API changes the toolkit with its tests first, then both guides, the cheat sheet
 and the examples in [proto/](proto/), so they never disagree. The reason of a change stands in

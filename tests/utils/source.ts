@@ -3,10 +3,10 @@
  *
  * Import, Source, sourceOf: the directories with code, each import with the directory it stands in,
  * the file and the directory it reaches, and what the compiler could not read.
- * Project, programOf: the compiler's program of the code, with the package of each library file
- * of it, for a check that asks its type checker.
+ * Project, programOf: the compiler's program of the code, with the package of each library file.
  * importsIn: every import of other files, such as the tests, resolved as the code's are.
- * NodeName, nodeNamesOf: each name outside node/ that only Node declares, such as process.
+ * NodeName, nodeNamesOf: each name outside node/ that only Node declares and no list opens.
+ * referenced: the symbol a name stands for, a name taken out of an object for its property.
  * Decision, decisionsOf: each top-level statement of a directory that does more than import or call.
  *
  * The files are the ones the tree's tsconfig.json names, whatever their extension, and each one the
@@ -111,15 +111,20 @@ export function programOf(root: string): Project {
 /**
  * @param root - the directory with a tsconfig.json, such as the repository root
  * @param adapter - the directory that may use Node, such as node
- * @returns each file outside the adapter and each name in it whose every declaration is Node's
+ * @param common - the globals every directory may use, though only Node declares them there, such
+ * as URL; a dotted name opens one member of a global, such as navigator.userAgent
+ * @returns each file outside the adapter and each name in it whose every declaration is Node's,
+ * but a global the list names and a member TypeScript's web lib declares on it
  */
-export function nodeNamesOf(root: string, adapter: string): NodeName[] {
+export function nodeNamesOf(root: string, adapter: string, common: readonly string[]): NodeName[] {
   const { program, files, libraries } = programOf(root);
   const checker = program.getTypeChecker();
+  const open = openOf(checker, common);
   return files
     .filter(path => directoryOf(fileOf(root, path)) !== adapter)
     .flatMap(path => namesOf(program.getSourceFile(path), checker))
     .filter(found => onlyNode(found.symbol, libraries))
+    .filter(found => opened(checker, open, found.symbol) === false)
     .map(found => ({ file: fileOf(root, found.path), name: found.name }))
     .filter((found, i, all) => all.findIndex(other => same(other, found)) === i);
 }
@@ -352,9 +357,16 @@ function nameOf(node: ts.Node) {
   return member ? node.text : undefined;
 }
 
-// The symbol a name stands for; a name taken out of an object, as in const { env } = process,
-// stands for the object's property, not for the new binding.
-function referenced(checker: ts.TypeChecker, node: ts.Node, name: string) {
+/**
+ * The symbol a name stands for; a name taken out of an object, as in const { env } = process,
+ * stands for the object's property, not for the new binding.
+ *
+ * @param checker - the type checker of the program that holds the name
+ * @param node - the name, an identifier or the string of x['name']
+ * @param name - its text
+ * @returns the symbol, undefined where the checker resolves none
+ */
+export function referenced(checker: ts.TypeChecker, node: ts.Node, name: string) {
   const element = node.parent;
   const taken = ts.isBindingElement(element) && element.name === node;
   if (taken && element.propertyName === undefined && ts.isObjectBindingPattern(element.parent)) {
@@ -409,4 +421,109 @@ function onlyNode(symbol: ts.Symbol | undefined, libraries: Map<string, string>)
   const files = (symbol?.declarations ?? []).map(d => d.getSourceFile().fileName);
   if (files.length === 0) return false;
   return files.every(file => libraries.get(file) === '@types/node');
+}
+
+/**
+ * What a list of globals opens: each global it names, and on the types of each, and of
+ * import.meta, the `members` TypeScript's web lib declares there, or the one a dotted name gives.
+ */
+type Open = { globals: Set<ts.Symbol>; types: { type: ts.Type; members: Set<string> }[] };
+
+/** What a global name may stand for: a value, a type or a namespace. */
+const MEANING = ts.SymbolFlags.Value | ts.SymbolFlags.Type | ts.SymbolFlags.Namespace;
+
+/**
+ * A definition: TypeScript's own web lib for a runtime without a window, with the language it builds
+ * on, whose members of each global are the web platform's. lib.dom.d.ts declares no WinterTC global
+ * that lib.webworker.d.ts lacks; both lack URLPattern.
+ */
+const WEB_LIB = [
+  'lib.es2024.d.ts',
+  'lib.webworker.d.ts',
+  'lib.webworker.iterable.d.ts',
+  'lib.webworker.asynciterable.d.ts',
+];
+
+/** The type of import.meta, which every module has; the web lib declares its url and resolve. */
+const IMPORT_META = 'ImportMeta';
+
+// Each name of the list as the checker resolves it among the globals, with the members it opens;
+// a name the program does not declare, such as WebAssembly without the DOM lib, opens nothing.
+// The type of import.meta opens the members the web lib gives it too, though it is no global.
+function openOf(checker: ts.TypeChecker, common: readonly string[]): Open {
+  const web = webChecker();
+  const entries = common.flatMap(entry => {
+    const [name = '', member] = entry.split('.');
+    return openingOf(checker, web, name, member) ?? [];
+  });
+  const meta = openingOf(checker, web, IMPORT_META, undefined);
+  const opening = meta === undefined ? entries : [...entries, meta];
+  return {
+    globals: new Set(entries.map(({ symbol }) => symbol)),
+    types: opening.flatMap(({ symbol, members }) =>
+      typesOf(checker, symbol).map(type => ({ type, members })),
+    ),
+  };
+}
+
+// A global of the program and the members it opens, all or the one `member` names: those the web
+// lib declares on it, or, for a global of the list the web lib lacks, such as URLPattern, those its
+// own types have, as no web reference exists to narrow them.
+function openingOf(
+  checker: ts.TypeChecker,
+  web: ts.TypeChecker,
+  name: string,
+  member: string | undefined,
+) {
+  const symbol = checker.resolveName(name, undefined, MEANING, false);
+  if (symbol === undefined) return undefined;
+  const declared = web.resolveName(name, undefined, MEANING, false);
+  const names =
+    declared === undefined ? memberNamesOf(checker, symbol) : memberNamesOf(web, declared);
+  const members = new Set(names.filter(each => member === undefined || each === member));
+  return { symbol, members };
+}
+
+// The checker of TypeScript's web lib alone; its files declare no default lib beside them.
+function webChecker() {
+  const directory = dirname(ts.getDefaultLibFilePath({}));
+  const files = WEB_LIB.map(name => join(directory, name));
+  return ts.createProgram(files, { noEmit: true, types: [] }).getTypeChecker();
+}
+
+// The names of the members a checker's types of a global have.
+function memberNamesOf(checker: ts.TypeChecker, symbol: ts.Symbol) {
+  return typesOf(checker, symbol).flatMap(type => type.getProperties().map(each => each.name));
+}
+
+// The types whose members a global opens: the type it declares, the type of its value, and what
+// its constructor makes, as new URL() makes the URL of node:url.
+function typesOf(checker: ts.TypeChecker, symbol: ts.Symbol): ts.Type[] {
+  const named = (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface)) !== 0;
+  const declared = named ? [checker.getDeclaredTypeOfSymbol(symbol)] : [];
+  const value =
+    (symbol.flags & ts.SymbolFlags.Value) !== 0 ? [checker.getTypeOfSymbol(symbol)] : [];
+  const made = value.flatMap(type => type.getConstructSignatures().map(s => s.getReturnType()));
+  return [...declared, ...value, ...made];
+}
+
+// Whether the list opens a name: a global only when the list names it, even when it is read as a
+// member, as in globalThis.process; any other name when a type the list opens has it as a member,
+// declared there, and the web lib declares it on that global too, such as pathname of URL, but
+// never one Node adds, such as eventLoopUtilization of performance.
+function opened(checker: ts.TypeChecker, open: Open, symbol: ts.Symbol | undefined) {
+  if (symbol === undefined) return false;
+  const global = checker.resolveName(symbol.name, undefined, MEANING, false) === symbol;
+  if (global) return open.globals.has(symbol);
+  return open.types.some(
+    ({ type, members }) =>
+      members.has(symbol.name) && declares(type.getProperty(symbol.name), symbol),
+  );
+}
+
+// Whether a member of a type is the symbol, by its declarations, as a member of a generic type is
+// another symbol for each of its type arguments.
+function declares(member: ts.Symbol | undefined, symbol: ts.Symbol) {
+  const declarations = member?.declarations ?? [];
+  return (symbol.declarations ?? []).every(declaration => declarations.includes(declaration));
 }

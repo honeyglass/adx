@@ -25,9 +25,9 @@ examples, and the code with its tests.
 ## Layout
 
 - The code lies at the root, one directory per feature. core/ holds what two features share; node/
-  is the adapter, the only directory that imports a module of Node; tool/ and kit/ put the
-  features together behind "exports" (`.` and `./test`); cli/ is the program that bin/adxcheck.ts
-  calls.
+  is the adapter, the only directory that imports a module of Node or uses a name only Node's
+  types declare; tool/ and kit/ put the features together behind "exports" (`.` and `./test`);
+  cli/ is the program that bin/adxcheck.ts calls.
 - Each directory's `index.ts` is its door. Code outside the directory imports it as
   `#<directory>`, through the "imports" line of package.json; files inside it import each other by
   relative path. The root's `index.ts` is the door of `@honeyglass/adx`.
@@ -37,8 +37,8 @@ examples, and the code with its tests.
 - A library enters a directory through one file: Zod through `*.schema.ts`, RxJS through
   `*.rxjs.ts`; `@honeyglass/utils/ts` enters anywhere.
 - `tests/api/layout.api.spec.ts` fails on a break of the imports, the jobs and parts, the
-  constants, the libraries or the place of Node, and on a test other than an internals test that
-  reaches the code past a door.
+  constants, the error codes, the libraries or the place of Node, and on a test other than an
+  internals test that reaches the code past a door.
 
 ## Changing the API
 

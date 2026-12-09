@@ -15,7 +15,14 @@ import { basename, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { decisionsOf, importsIn, nodeNamesOf, programOf, sourceOf } from '../utils/source.ts';
+import {
+  decisionsOf,
+  importsIn,
+  nodeNamesOf,
+  programOf,
+  referenced,
+  sourceOf,
+} from '../utils/source.ts';
 import type { Project, Import, Source } from '../utils/source.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -39,6 +46,93 @@ const BIN = 'bin';
 const ADAPTER = 'node';
 
 /**
+ * The globals of WinterTC's Minimum Common Web API, open to every directory though only Node's
+ * types declare them where TypeScript's lib has no DOM: a definition, the index of section 5 of
+ * https://min-common-api.proposal.wintertc.org/ (Draft, 31 July 2026, read 2026-12-09), each name
+ * written without globalThis. and (). A dotted name opens one member. Only the person adds to it.
+ */
+const COMMON_GLOBALS = [
+  'AbortController',
+  'AbortSignal',
+  'Event',
+  'EventTarget',
+  'CustomEvent',
+  'ErrorEvent',
+  'MessageChannel',
+  'MessageEvent',
+  'MessagePort',
+  'PromiseRejectionEvent',
+  'DOMException',
+  'Headers',
+  'Request',
+  'Response',
+  'FormData',
+  'Blob',
+  'File',
+  'CompressionStream',
+  'DecompressionStream',
+  'ByteLengthQueuingStrategy',
+  'CountQueuingStrategy',
+  'ReadableByteStreamController',
+  'ReadableStream',
+  'ReadableStreamBYOBReader',
+  'ReadableStreamBYOBRequest',
+  'ReadableStreamDefaultController',
+  'ReadableStreamDefaultReader',
+  'TransformStream',
+  'TransformStreamDefaultController',
+  'WritableStream',
+  'WritableStreamDefaultController',
+  'WritableStreamDefaultWriter',
+  'TextDecoder',
+  'TextDecoderStream',
+  'TextEncoder',
+  'TextEncoderStream',
+  'URL',
+  'URLSearchParams',
+  'URLPattern',
+  'Crypto',
+  'CryptoKey',
+  'SubtleCrypto',
+  'Performance',
+  'WebAssembly.Global',
+  'WebAssembly.Instance',
+  'WebAssembly.Memory',
+  'WebAssembly.Module',
+  'WebAssembly.Table',
+  'WebAssembly.Tag',
+  'WebAssembly.Exception',
+  'WebAssembly.CompileError',
+  'WebAssembly.LinkError',
+  'WebAssembly.RuntimeError',
+  'globalThis',
+  'atob',
+  'btoa',
+  'clearTimeout',
+  'clearInterval',
+  'navigator.userAgent',
+  'onerror',
+  'onunhandledrejection',
+  'onrejectionhandled',
+  'queueMicrotask',
+  'reportError',
+  'self',
+  'setTimeout',
+  'setInterval',
+  'structuredClone',
+  'fetch',
+  'console',
+  'crypto',
+  'performance',
+  'WebAssembly.compile',
+  'WebAssembly.compileStreaming',
+  'WebAssembly.instantiate',
+  'WebAssembly.instantiateStreaming',
+  'WebAssembly.JSTag',
+  'WebAssembly.validate',
+];
+
+/**
  * The other files Node runs as modules besides .ts, as Node's docs on modules and on type
  * stripping name them. adx writes .ts only, and the reader compiles only .ts.
  */
@@ -58,6 +152,9 @@ const JOBS = 15;
 
 /** The files the rule names in every directory: they count as no job, and none is a part. */
 const FIXED = new Set(['index', 'issues', 'limits']);
+
+/** The function that declares an error code: the export `name` of `file`. */
+const CODE = { file: 'core/code.ts', name: 'code' };
 
 /** The literals of ECMAScript, the smallest parts a constant is made of. */
 const LITERALS = new Set([
@@ -127,15 +224,19 @@ const MATH = [
 ];
 
 /**
- * The built-ins of the language that make a constant of constants: each gives the same value for
- * the same arguments and changes nothing. Any other built-in makes none, such as Date.now or
- * Math.random. Only the person adds to this list.
+ * The built-ins of the language that make a constant of constants, called, as the tag of a template
+ * or read: each gives the same value for the same arguments and changes nothing. Any other
+ * built-in makes none, such as Date.now or Math.random. Only the person adds to this list.
  */
 const PURE = new Set([
   'new Date',
+  'new Map',
   'new Set',
   'Date.UTC',
+  'Number.MAX_SAFE_INTEGER',
   'Object.freeze',
+  'String.raw',
+  'globalThis.undefined',
   ...MATH.map(member => `Math.${member}`),
 ]);
 
@@ -162,8 +263,8 @@ const MUTATING = new Set([
 
 /**
  * The libraries that enter only through a part of one kind: zod through <job>.schema.ts files,
- * rxjs through <job>.rxjs.ts files. Such a part may also export a type alias of a type of its
- * library, the one way that type leaves it. Only the person adds to this list.
+ * rxjs through <job>.rxjs.ts files. Such a part may also name a type of its library in a type alias
+ * or an interface it exports, the one way that type leaves it. Only the person adds to this list.
  */
 const LIBRARY_PARTS = new Map([
   ['zod', 'schema'],
@@ -393,6 +494,94 @@ function strayConstants(program: ts.Program, files: string[], root: string) {
     .flatMap(({ path, file }) => constantsOf(context, path).map(name => `${file} ${name}`));
 }
 
+// Each use of the function CODE names but a call that runs once, as the issues.ts of a directory
+// with code loads, by its call or the expression it stands in. Such a call declares the directory's
+// error codes; any other declares one outside it, and any other use, such as const make = code or
+// a function that calls code(), lets any file declare one.
+function strayCodes(code: Project, root: string) {
+  const declaring = exportOf(code, join(root, CODE.file), CODE.name);
+  if (declaring === undefined) return [];
+  return code.files.flatMap(path => {
+    const file = fileOf(root, path);
+    return nodesOf(code.program.getSourceFile(path))
+      .filter(node => usesValue(code, node, declaring))
+      .map(node => ({ node, call: callOf(node) }))
+      .filter(({ call }) => call === undefined || inIssues(file) === false || enclosed(call))
+      .map(({ node, call }) => `${file} ${(call ?? referenceOf(node)).getText()}`);
+  });
+}
+
+// The symbol a module exports under a name, past its aliases; undefined where the module or the
+// name is missing.
+function exportOf(code: Project, path: string, name: string) {
+  const checker = code.program.getTypeChecker();
+  const source = code.program.getSourceFile(path);
+  const module = source === undefined ? undefined : checker.getSymbolAtLocation(source);
+  const exported = module === undefined ? [] : checker.getExportsOfModule(module);
+  const symbol = exported.find(found => found.name === name);
+  return symbol === undefined ? undefined : aliasedOf(code.program, symbol);
+}
+
+// Whether a node uses the value of a symbol: a name, or the string of x['name'], that the checker
+// resolves to it past every alias, so an import under another name counts too, and so does a name
+// taken out of an object, as in const { code } = core. A name in an import or an export only
+// passes it on, one in a type runs nothing, and the name of its declaration, as code in
+// export function code(), uses nothing.
+function usesValue(code: Project, node: ts.Node, symbol: ts.Symbol) {
+  const name =
+    ts.isIdentifier(node) ||
+    (ts.isStringLiteral(node) && ts.isElementAccessExpression(node.parent));
+  if (name === false || passedOn(node) || typed(node, node.getSourceFile())) return false;
+  const checker = code.program.getTypeChecker();
+  const found = ts.isShorthandPropertyAssignment(node.parent)
+    ? valueSymbolOf(checker, node)
+    : referenced(checker, node, node.text);
+  const target = found === undefined ? undefined : aliasedOf(code.program, found);
+  const declared = (target?.declarations ?? []).some(d => ts.getNameOfDeclaration(d) === node);
+  return target === symbol && declared === false;
+}
+
+// Whether a name stands in an import or an export.
+function passedOn(node: ts.Node) {
+  const exported = ts.isExportAssignment(node.parent) && node.parent.expression === node;
+  const declaration = ts.findAncestor(
+    node,
+    found =>
+      ts.isImportDeclaration(found) ||
+      ts.isImportEqualsDeclaration(found) ||
+      ts.isExportDeclaration(found),
+  );
+  return exported || declaration !== undefined;
+}
+
+// The expression a name stands for: the name, or the member it names, as core.code or
+// core['code'].
+function referenceOf(node: ts.Node): ts.Node {
+  const parent = node.parent;
+  const member =
+    (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+    (ts.isElementAccessExpression(parent) && parent.argumentExpression === node);
+  return member ? parent : node;
+}
+
+// The call whose callee a name is, as in code('X') or core.code('X'); undefined for any other use.
+function callOf(node: ts.Node) {
+  const reference = referenceOf(node);
+  const call = reference.parent;
+  return ts.isCallExpression(call) && call.expression === reference ? call : undefined;
+}
+
+// Whether a function or a class encloses a call, which then runs each time it is called or made.
+const enclosed = (call: ts.Node) =>
+  ts.findAncestor(call.parent, node => ts.isFunctionLike(node) || ts.isClassLike(node)) !==
+  undefined;
+
+// Whether a file is the issues.ts of a directory with code, which the root and bin/ are not.
+function inIssues(file: string) {
+  const directory = directoryOf(file);
+  return ['', BIN].includes(directory) === false && file === `${directory}/issues.ts`;
+}
+
 /** The program, and the declaration of each binding the program changes after it. */
 type Context = { program: ts.Program; changed: Set<ts.Node> };
 
@@ -405,23 +594,36 @@ function constantsOf(context: Context, path: string) {
     .map(binding => (ts.isExportAssignment(binding) ? 'default' : binding.name.getText(source)));
 }
 
-// The module-level bindings of one statement: each declaration of a const, let or var, and the
-// value of export default.
-function bindingsOf(statement: ts.Statement): (ts.VariableDeclaration | ts.ExportAssignment)[] {
+// The module-level bindings of one statement: each declaration of a const, let or var, the value
+// of export default, and an enum.
+function bindingsOf(
+  statement: ts.Statement,
+): (ts.VariableDeclaration | ts.ExportAssignment | ts.EnumDeclaration)[] {
   if (ts.isVariableStatement(statement)) return [...statement.declarationList.declarations];
   if (ts.isExportAssignment(statement) && statement.isExportEquals !== true) return [statement];
+  if (ts.isEnumDeclaration(statement)) return [statement];
   return [];
 }
 
 // A binding at the top of a file of the code whose value is a constant, whatever its keyword: made
-// only of literals, other constants and the pure built-ins, and never changed after it. A value a
-// function of adx, a library or Node makes is none. `seen` holds the bindings on the way here, so
-// a cycle ends as no constant.
+// only of literals, other constants and the pure built-ins, and never changed after it; an enum
+// whose every member is one, and a member of such an enum by its own value. A value a function of
+// adx, a library or Node makes is none. `seen` holds the bindings on the way here, so a cycle ends
+// as no constant.
 function moduleConstant(context: Context, node: ts.Node, seen: Set<ts.Node>): boolean {
   if (seen.has(node) || own(context.program, node) === false) return false;
   if (declarationsIn(node).some(declaration => context.changed.has(declaration))) return false;
   const next = new Set(seen).add(node);
   if (ts.isExportAssignment(node)) return madeOfConstants(context, node.expression, next);
+  if (ts.isEnumDeclaration(node)) {
+    const members = node.members.every(member => moduleConstant(context, member, next));
+    return ts.isSourceFile(node.parent) && members;
+  }
+  if (ts.isEnumMember(node)) {
+    const value = node.initializer;
+    const fixed = value === undefined || madeOfConstants(context, value, next);
+    return ts.isSourceFile(node.parent.parent) && fixed;
+  }
   if (ts.isVariableDeclaration(node) === false || node.initializer === undefined) return false;
   const list = node.parent;
   const topLevel = ts.isVariableStatement(list.parent) && ts.isSourceFile(list.parent.parent);
@@ -544,8 +746,10 @@ function madeOfConstants(context: Context, node: ts.Node, seen: Set<ts.Node>): b
   if (LITERALS.has(node.kind) || readOnlyGlobal(context.program, node)) return true;
   if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return made(node.expression);
   if (ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node)) return made(node.expression);
-  if (ts.isTypeAssertionExpression(node) || ts.isTypeOfExpression(node)) {
-    return made(node.expression);
+  if (ts.isTypeAssertionExpression(node)) return made(node.expression);
+  if (ts.isTypeOfExpression(node) || ts.isVoidExpression(node)) return made(node.expression);
+  if (ts.isTaggedTemplateExpression(node)) {
+    return PURE.has(builtInOf(context.program, node.tag) ?? '') && made(node.template);
   }
   if (ts.isSpreadElement(node) || ts.isSpreadAssignment(node)) return made(node.expression);
   if (ts.isPrefixUnaryExpression(node)) return made(node.operand);
@@ -597,14 +801,17 @@ function pureCall(
   return name !== undefined && PURE.has(key ?? '') && given;
 }
 
-// x.y is a constant when x is one, when x names a module and its export y is one, or when x.y
-// is a pure built-in itself; never by what the member y is declared as.
+// x.y is a constant when x is one, when x names a module and its export y is one, when y is a
+// member of an enum that is one by its own value, as Size.S within Size, or when x.y is a pure
+// built-in itself; never by what a member of any other object is declared as.
 function memberConstant(context: Context, node: ts.PropertyAccessExpression, seen: Set<ts.Node>) {
   const { program } = context;
   if (madeOfConstants(context, node.expression, seen)) return true;
   if (PURE.has(builtInOf(program, node) ?? '')) return true;
   const member = program.getTypeChecker().getSymbolAtLocation(node.name);
-  return moduleOf(program, node.expression) && declaredConstant(context, member, seen);
+  const enumMember = ((member?.flags ?? 0) & ts.SymbolFlags.EnumMember) !== 0;
+  const declared = moduleOf(program, node.expression) || enumMember;
+  return declared && declaredConstant(context, member, seen);
 }
 
 // The dotted name of a global of the language, such as Date or Math.max; undefined for any other
@@ -616,9 +823,12 @@ function builtInOf(program: ts.Program, node: ts.Expression): string | undefined
   return object === undefined ? undefined : `${object}.${node.name.text}`;
 }
 
-// A name TypeScript's own lib declares, and nothing but declaration files beside it.
+// A name TypeScript's own lib declares, and nothing but declaration files beside it, or one the
+// checker declares itself, such as globalThis.
 function global(program: ts.Program, node: ts.Identifier) {
-  const declarations = program.getTypeChecker().getSymbolAtLocation(node)?.declarations ?? [];
+  const symbol = program.getTypeChecker().getSymbolAtLocation(node);
+  const declarations = symbol?.declarations ?? [];
+  if (symbol !== undefined && declarations.length === 0) return true;
   const lib = declarations.some(d => program.isSourceFileDefaultLibrary(d.getSourceFile()));
   return lib && declarations.every(d => d.getSourceFile().isDeclarationFile);
 }
@@ -688,8 +898,8 @@ function partFor(library: string, file: string) {
 }
 
 // Each library a file passes on by an export, types included, so its API would enter the files
-// that import that one; a part of a library's kind may pass on a type alias of its type, and a
-// class declaration may extend a class that BASE_CLASSES lists.
+// that import that one; a part of a library's kind may pass on its library's types in a type alias
+// or an interface, and a class declaration may extend a class that BASE_CLASSES lists.
 function libraryExports(code: Project, root: string) {
   const checker = code.program.getTypeChecker();
   return code.files.flatMap(path => {
@@ -735,22 +945,86 @@ function libraryIn(code: Project, declarations: ts.Node[]) {
   return library === '@types/node' ? undefined : library;
 }
 
-// The library an own declaration passes on: as the type an alias is, as a type an interface
-// extends, or as a value anywhere in any other declaration. A type alias that a part declares of
-// its library's type passes none: adx names that type as its own from there on.
+// The library an own declaration passes on: anywhere in the types of an alias or an interface, as
+// a type an interface extends, or in any other declaration as a value anywhere, as typeof a value
+// anywhere, such as in the type of a variable or a signature, and as what a namespace exports. A
+// declaration of the platform passes none: the checks of Node decide on Node's.
 function ownLibrary(code: Project, declaration: ts.Node, seen: Set<ts.Node>) {
-  if (translated(code, declaration)) return undefined;
-  if (ts.isTypeAliasDeclaration(declaration)) return libraryType(code, declaration.type, seen);
-  if (ts.isInterfaceDeclaration(declaration)) return libraryExtended(code, declaration, seen);
-  return libraryInValue(code, valueOf(declaration), seen);
+  if (platformFile(code, declaration.getSourceFile())) return undefined;
+  if (ts.isTypeAliasDeclaration(declaration)) return libraryInType(code, declaration, seen);
+  if (ts.isInterfaceDeclaration(declaration)) {
+    return libraryExtended(code, declaration, seen) ?? libraryInType(code, declaration, seen);
+  }
+  return (
+    libraryInValue(code, valueOf(declaration), seen) ??
+    libraryQueried(code, wholeOf(declaration), seen) ??
+    libraryInNamespace(code, declaration, seen)
+  );
 }
 
-// A type alias of a zod type in a *.schema.ts file, or of an rxjs type in a *.rxjs.ts file.
-function translated(code: Project, declaration: ts.Node) {
-  if (ts.isTypeAliasDeclaration(declaration) === false) return false;
-  const library = libraryType(code, declaration.type, new Set([declaration]));
-  const file = declaration.getSourceFile().fileName;
-  return library !== undefined && LIBRARY_PARTS.has(library) && partFor(library, file);
+// The library typeof passes on anywhere in a declaration: a library value's type, which no part
+// names as its own; a library type named in a signature stays the declaration's, as in
+// isSchema(value: unknown, as: z.ZodType).
+function libraryQueried(code: Project, node: ts.Node, seen: Set<ts.Node>) {
+  const file = node.getSourceFile().fileName;
+  return nodesOf(node)
+    .filter(found => typeReferenceOf(found)?.type === false)
+    .map(found => libraryNamed(code, found, file, seen))
+    .find(library => library !== undefined);
+}
+
+// The whole declaration a name stands in: the variable or parameter a destructured name comes
+// from, with its type, and any other declaration itself.
+function wholeOf(declaration: ts.Node): ts.Node {
+  return ts.isBindingElement(declaration)
+    ? ts.walkUpBindingElementsAndPatterns(declaration)
+    : declaration;
+}
+
+// The library what a namespace exports passes on, each export read as a name of its own.
+function libraryInNamespace(code: Project, declaration: ts.Node, seen: Set<ts.Node>) {
+  if (ts.isModuleDeclaration(declaration) === false) return undefined;
+  const checker = code.program.getTypeChecker();
+  const namespace = checker.getSymbolAtLocation(declaration.name);
+  const exported = namespace === undefined ? [] : checker.getExportsOfModule(namespace);
+  return exported
+    .map(symbol => libraryOfName(code, symbol, seen))
+    .find(library => library !== undefined);
+}
+
+// The library a type passes on, read at every depth with its type arguments and members: typeof a
+// library value, a library type named anywhere, or what an own name it names passes on. In a part
+// of a library, that library's types are the part's own, as z.ZodType or z.output<typeof Answer>
+// in a *.schema.ts file, but typeof a value of it never is, as typeof z.
+function libraryInType(code: Project, node: ts.Node, seen: Set<ts.Node>) {
+  const file = node.getSourceFile().fileName;
+  return nodesOf(node)
+    .map(found => libraryNamed(code, found, file, seen))
+    .find(library => library !== undefined);
+}
+
+// The library one type node of a file names, by the name it refers to; undefined for a node that
+// refers to none.
+function libraryNamed(code: Project, node: ts.Node, file: string, seen: Set<ts.Node>) {
+  const reference = typeReferenceOf(node);
+  if (reference === undefined) return undefined;
+  const symbol = code.program.getTypeChecker().getSymbolAtLocation(reference.name);
+  const target = symbol === undefined ? undefined : followed(code, symbol);
+  const library = libraryIn(code, target?.declarations ?? []);
+  if (library === undefined) return libraryOfName(code, symbol, seen);
+  const translated = reference.type && LIBRARY_PARTS.has(library) && partFor(library, file);
+  return translated ? undefined : library;
+}
+
+// The name a type node refers to, and whether it names a type rather than a value: a type
+// reference, typeof, and import('…') with or without typeof.
+function typeReferenceOf(node: ts.Node) {
+  if (ts.isTypeReferenceNode(node)) return { name: lastOf(node.typeName), type: true };
+  if (ts.isTypeQueryNode(node)) return { name: lastOf(node.exprName), type: false };
+  if (ts.isImportTypeNode(node) === false) return undefined;
+  const module = ts.isLiteralTypeNode(node.argument) ? node.argument.literal : node.argument;
+  const name = node.qualifier === undefined ? module : lastOf(node.qualifier);
+  return { name, type: node.isTypeOf === false };
 }
 
 // The part of an own declaration that holds its value: the initializer of a const, let or var,
@@ -897,11 +1171,12 @@ function membersOf(code: Project, type: ts.Type) {
 // Whether a symbol is the platform's: TypeScript's lib or Node's types declare it.
 function platform(code: Project, symbol: ts.Symbol | undefined) {
   const files = (symbol?.declarations ?? []).map(declaration => declaration.getSourceFile());
-  const declared = (file: ts.SourceFile) =>
-    code.program.isSourceFileDefaultLibrary(file) ||
-    code.libraries.get(file.fileName) === '@types/node';
-  return files.length > 0 && files.every(declared);
+  return files.length > 0 && files.every(file => platformFile(code, file));
 }
+
+const platformFile = (code: Project, file: ts.SourceFile) =>
+  code.program.isSourceFileDefaultLibrary(file) ||
+  code.libraries.get(file.fileName) === '@types/node';
 
 // Whether a name is what a class declaration extends, as RefusalError in
 // class Refused extends RefusalError {}.
@@ -919,19 +1194,6 @@ function baseClass(code: Project, symbol: ts.Symbol | undefined) {
   if (target === undefined) return false;
   const library = libraryIn(code, target.declarations ?? []);
   return BASE_CLASSES.some(base => base.library === library && base.name === target.name);
-}
-
-// The library a type alias is exactly: a library type named without type arguments, or typeof a
-// library value. A library generic applied to an own type, such as z.output<typeof X>, is own.
-function libraryType(code: Project, node: ts.TypeNode, seen: Set<ts.Node>) {
-  const checker = code.program.getTypeChecker();
-  if (ts.isParenthesizedTypeNode(node)) return libraryType(code, node.type, seen);
-  const named = ts.isTypeReferenceNode(node) && node.typeArguments === undefined;
-  if (named) return libraryOfName(code, checker.getSymbolAtLocation(lastOf(node.typeName)), seen);
-  if (ts.isTypeQueryNode(node)) {
-    return libraryOfName(code, checker.getSymbolAtLocation(lastOf(node.exprName)), seen);
-  }
-  return undefined;
 }
 
 // The library whose type an interface extends.
@@ -1010,7 +1272,13 @@ const BROKEN = {
   }),
   'dist/node/index.d.ts': 'export {};\n',
   'tsconfig.json': JSON.stringify({
-    compilerOptions: { module: 'nodenext', noEmit: true, types: ['node'], typeRoots: [TYPE_ROOTS] },
+    compilerOptions: {
+      module: 'nodenext',
+      noEmit: true,
+      lib: ['es2024'],
+      types: ['node'],
+      typeRoots: [TYPE_ROOTS],
+    },
     include: ['index.ts', 'brand-new', 'command', 'core', 'node', 'steps', 'tool'],
   }),
   'index.ts': [
@@ -1037,6 +1305,24 @@ const BROKEN = {
   ].join('\n'),
   'core/hidden.ts': "const p = globalThis['process'];\np['getBuiltinModule']('node:fs');\n",
   'core/taken.ts': 'const { process } = globalThis;\n',
+  'core/web.ts': [
+    "const path = new URL('x').pathname;",
+    'const signal: AbortSignal = AbortSignal.timeout(1);',
+    "signal.addEventListener('abort', () => {});",
+    "const digest = crypto.subtle.digest('SHA-256', new Uint8Array());",
+    'console.log(signal.aborted, navigator.userAgent, navigator.platform, globalThis.URL);',
+    'const timer = setTimeout(() => {}, 1).unref();',
+    'const bytes = Buffer.from(path);',
+    'const here = [__dirname, import.meta.dirname, import.meta.filename, import.meta.main];',
+    "const near = [new URL('x', import.meta.url), import.meta.resolve('./x.ts')];",
+    "new URLPattern({ pathname: '/x' }).test('x');",
+    'const timing = [performance.now(), performance.nodeTiming, performance.eventLoopUtilization()];',
+    'const logger = console.Console;',
+    "new MessageChannel().port1.on('message', () => {});",
+    'const later = setTimeout.__promisify__;',
+    '',
+  ].join('\n'),
+  'core/typed.ts': 'export type Bytes = Buffer;\nexport type Wait = NodeJS.Timeout;\n',
   'command/read.ts': "import { Step } from '../steps/step.ts';\nimport '../core/answer.ts';\n",
   'command/list.mts': "import { Step } from '../steps/step.ts';\n",
   'command/notes.js': "import '../steps/step.ts';\n",
@@ -1298,9 +1584,19 @@ const BROKEN_CONSTANTS = {
     'const WRITES = [undefined, false];',
     'const ENDLESS = -Infinity;',
     'const UNSET = NaN;',
+    "const TABLE = new Map([['a', 1]]);",
+    'const PATTERN = String.raw`cv-${NAME}`;',
+    'const NONE = void 0;',
+    'const BIGGEST = Number.MAX_SAFE_INTEGER;',
+    'const ABSENT = globalThis.undefined;',
+    'enum Mode { Fast, Slow }',
+    'enum Size { S = 1, M = S * 2, L = Size.M * 2 }',
+    'const LARGE = Size.L;',
     'const NOW = Date.now();',
     'const TODAY = new Date();',
     'const EMPTY = new Set();',
+    'const CALLED = void load();',
+    'enum Moment { Now = Date.now() }',
     'const RANDOM = Math.random();',
     'const PICK = Math.random;',
     'const ID = crypto.randomUUID();',
@@ -1341,6 +1637,55 @@ const BROKEN_CONSTANTS = {
     '',
   ].join('\n'),
   'bin/tool.ts': 'const ROLE = 1;\n',
+};
+
+// A package whose files use the function that declares an error code in each way the rule refuses,
+// beside its calls in the issues.ts of a directory, a function of the same name, and a type.
+const BROKEN_CODES = {
+  ...config(['bin', 'core', 'list', 'issues.ts']),
+  'core/code.ts': 'export function code(name: string) {\n  return name;\n}\n',
+  'core/index.ts': "export { code } from './code.ts';\n",
+  'core/issues.ts': "import { code } from './code.ts';\nexport const BUSY = code('BUSY');\n",
+  'list/issues.ts': [
+    "import * as core from '#core';",
+    "import { code } from '#core';",
+    "export const GONE = code('GONE');",
+    "export const HELD = core.code('HELD');",
+    'export const make = code;',
+    'export const wrap = (label: string) => code(label);',
+    'export function raised(name: string) {',
+    '  return code(name);',
+    '}',
+    'export class Made {',
+    "  kind = code('MADE_TOO');",
+    '}',
+    '',
+  ].join('\n'),
+  'list/taken.ts':
+    "import * as core from '#core';\nconst { code } = core;\nexport const A = code('A');\n",
+  'list/awaited.ts': "const { code } = await import('#core');\nexport const B = code('B');\n",
+  'list/param.ts': [
+    "import type * as core from '#core';",
+    'export function make({ code }: typeof core) {',
+    "  return code('D');",
+    '}',
+    '',
+  ].join('\n'),
+  'list/short.ts': "import { code } from '#core';\nexport const all = { code };\n",
+  'list/paged.ts': "import { code } from '#core';\nexport const LATE = code('LATE');\n",
+  'list/renamed.ts':
+    "import { code as raise } from '#core';\nexport const OTHER = raise('OTHER');\n",
+  'list/space.ts': "import * as core from '#core';\nexport const SPACE = core['code']('SPACE');\n",
+  'list/held.ts':
+    "import { code } from '#core';\nconst make = code;\nexport const MADE = make('MADE');\n",
+  'list/passed.ts': "export { code as raise } from '#core';\n",
+  'list/called.ts': "import { raise } from './passed.ts';\nexport const VIA = raise('VIA');\n",
+  'list/own.ts':
+    "function code(name: string) {\n  return name;\n}\nexport const MINE = code('MINE');\n",
+  'list/typed.ts': "import type { code } from '#core';\nexport type Make = typeof code;\n",
+  'list/deep/issues.ts': "import { code } from '#core';\nexport const DEEP = code('DEEP');\n",
+  'bin/tool.ts': "import { code } from '#core';\ncode('BIN');\n",
+  'issues.ts': "import { code } from '#core';\nexport const ROOT = code('ROOT');\n",
 };
 
 // The declarations of the libraries the trees below import, made of the names they use.
@@ -1397,6 +1742,9 @@ const BROKEN_EXPORTS = {
   'core/schema.ts': "import type { z } from 'zod';\nexport type Schema = z.ZodType;\n",
   'core/wrong.rxjs.ts': "import type { z } from 'zod';\nexport type Schema = z.ZodType;\n",
   'core/typed.schema.ts': "export type { ZodType } from 'zod';\n",
+  'core/zod.schema.ts': "import type { z } from 'zod';\nexport type Zod = typeof z;\n",
+  'core/of.rxjs.ts':
+    "import type * as rxjs from 'rxjs';\ntype Of = typeof rxjs.of;\nexport type Once = Of;\n",
   'core/shape.schema.ts':
     "import type { z } from 'zod';\nexport interface Shape extends z.ZodType {}\n",
   'core/values.rxjs.ts': "import { of } from 'rxjs';\nexport const once = of;\n",
@@ -1545,6 +1893,47 @@ const BROKEN_EXPORTS = {
     'export const Size = z.string();',
     '',
   ].join('\n'),
+  'list/many.schema.ts': "import type { z } from 'zod';\nexport type Many = Array<typeof z>;\n",
+  'list/many.ts': "import type { z } from 'zod';\nexport type Many = Array<typeof z>;\n",
+  'list/out.schema.ts': "import type { z } from 'zod';\nexport type Out = z.output<typeof z>;\n",
+  'list/out.ts': "import type { z } from 'zod';\nexport type Out = z.output<typeof z>;\n",
+  'list/held.schema.ts':
+    "import type * as unbash from 'unbash';\nexport type Held = { s: typeof unbash.Script };\n",
+  'list/held.ts':
+    "import type * as unbash from 'unbash';\nexport type Held = { s: typeof unbash.Script };\n",
+  'list/field.ts': "import type { z } from 'zod';\nexport interface Field {\n  s: typeof z;\n}\n",
+  'list/imported.ts': "export type Kept = import('unbash').Options;\n",
+  'list/module.schema.ts': "export type Whole = typeof import('zod');\n",
+  'list/space.schema.ts':
+    "import type { z } from 'zod';\nexport namespace Inner {\n  export type X = typeof z;\n}\n",
+  'list/inner.ts':
+    "import type * as unbash from 'unbash';\nexport namespace Inner {\n  export type O = unbash.Options;\n}\n",
+  'list/value.schema.ts':
+    "import type { z } from 'zod';\nexport const value: typeof z | undefined = undefined;\n",
+  'list/value.ts':
+    "import type * as unbash from 'unbash';\nexport const value: typeof unbash.Script | undefined = undefined;\n",
+  'list/signed.schema.ts': [
+    "import type { z } from 'zod';",
+    'export function lib(): typeof z | undefined {',
+    '  return undefined;',
+    '}',
+    '',
+  ].join('\n'),
+  'list/kept.schema.ts':
+    "import type { z } from 'zod';\nexport class Kept {\n  s: typeof z | undefined;\n}\n",
+  'list/taken.schema.ts': [
+    "import type { z } from 'zod';",
+    'export const { a }: { a: typeof z | undefined } = { a: undefined };',
+    '',
+  ].join('\n'),
+  'list/table.schema.ts': [
+    "import type { z } from 'zod';",
+    'export type Table = { [name: string]: z.ZodType };',
+    'export interface Field {',
+    '  schema: z.ZodType;',
+    '}',
+    '',
+  ].join('\n'),
 };
 
 const source = sourceOf(ROOT);
@@ -1568,8 +1957,8 @@ test('only node/ imports a module of Node', () => {
   assert.deepEqual(platformImports(source.imports), []);
 });
 
-test('only node/ uses a name that only Node has', () => {
-  assert.deepEqual(nodeNamesOf(ROOT, ADAPTER), []);
+test('only node/ uses a name that only Node has, but a common global and its members', () => {
+  assert.deepEqual(nodeNamesOf(ROOT, ADAPTER, COMMON_GLOBALS), []);
 });
 
 test('each import is a node: module, a library by its bare name, a path into its own directory, or #<directory>', () => {
@@ -1592,12 +1981,17 @@ test('every module-level constant stands in limits.ts or issues.ts', () => {
   assert.deepEqual(strayConstants(code.program, code.files, ROOT), []);
 });
 
+test('only the issues.ts of a directory calls code(), and no file uses it otherwise', () => {
+  assert.notEqual(exportOf(code, join(ROOT, CODE.file), CODE.name), undefined);
+  assert.deepEqual(strayCodes(code, ROOT), []);
+});
+
 test('a library enters a directory through one file, zod through *.schema.ts and rxjs through *.rxjs.ts', () => {
   assert.deepEqual(sharedLibraries(source.imports), []);
   assert.deepEqual(librariesOutsideParts(source.imports), []);
 });
 
-test('no file passes a library on by an export, but a type alias in a part of its library', () => {
+test('no file passes a library on by an export, but a part passes on types of its library', () => {
   assert.deepEqual(libraryExports(code, ROOT), []);
 });
 
@@ -1624,7 +2018,7 @@ test('the repository holds no module file but .ts outside dist/ and node_modules
 test('names each import and Node name that crosses a boundary', () => {
   const root = tree(BROKEN);
   const found = sourceOf(root);
-  const names = nodeNamesOf(root, ADAPTER);
+  const names = nodeNamesOf(root, ADAPTER, COMMON_GLOBALS);
   rmSync(root, { recursive: true });
   // a new directory counts as a feature, and a .mts file is read while a .js file is not compiled;
   // unnamed/ is read too: include does not name it, but index.ts imports it, so the build compiles it
@@ -1655,8 +2049,13 @@ test('names each import and Node name that crosses a boundary', () => {
     found.imports.filter(i => i.spec === null).map(i => i.file),
     ['node/load.ts', 'node/load.ts', 'steps/step.ts'],
   );
-  // a name counts in each form that reaches it: a member, a string in x['name'], and a name taken
-  // out of an object
+  // a name counts in each form that reaches it: a member, a string in x['name'], a name taken out
+  // of an object, and a name in a type. A common global passes, read through globalThis too, and so
+  // does a member of its types that TypeScript's web lib declares on it, as pathname of what
+  // new URL() makes or now of performance, and of import.meta, as url; a member Node adds, as
+  // nodeTiming of performance or dirname of import.meta, one a dotted name of the list leaves out,
+  // as navigator.platform, and a member of what a common global answers, as unref of a timer, do
+  // not. URLPattern, which the web lib lacks, opens the members Node's types give it
   assert.deepEqual(
     names.map(n => `${n.file} uses ${n.name}`),
     [
@@ -1671,6 +2070,22 @@ test('names each import and Node name that crosses a boundary', () => {
       'core/load.ts uses process',
       'core/load.ts uses getBuiltinModule',
       'core/taken.ts uses process',
+      'core/typed.ts uses Buffer',
+      'core/typed.ts uses NodeJS',
+      'core/typed.ts uses Timeout',
+      'core/web.ts uses platform',
+      'core/web.ts uses unref',
+      'core/web.ts uses Buffer',
+      'core/web.ts uses from',
+      'core/web.ts uses __dirname',
+      'core/web.ts uses dirname',
+      'core/web.ts uses filename',
+      'core/web.ts uses main',
+      'core/web.ts uses nodeTiming',
+      'core/web.ts uses eventLoopUtilization',
+      'core/web.ts uses Console',
+      'core/web.ts uses on',
+      'core/web.ts uses __promisify__',
       'unnamed/b.ts uses process',
       'unnamed/b.ts uses argv',
     ],
@@ -1688,7 +2103,7 @@ test('names each import and Node name that crosses a boundary', () => {
     }),
     'core/argv.ts': 'export const argv = process.argv;\n',
   });
-  const linkedNames = nodeNamesOf(linked, ADAPTER);
+  const linkedNames = nodeNamesOf(linked, ADAPTER, COMMON_GLOBALS);
   rmSync(linked, { recursive: true });
   rmSync(types, { recursive: true });
   assert.deepEqual(
@@ -1757,7 +2172,8 @@ test('names each constant outside limits.ts and issues.ts by its value, whatever
   const { program, files } = programOf(root);
   const found = strayConstants(program, files, root);
   rmSync(root, { recursive: true });
-  // undefined, NaN and Infinity make constants, a binding that takes the name Infinity does not
+  // undefined, NaN and Infinity make constants, a binding that takes the name Infinity does not;
+  // an enum is one when each member is, a member standing for its own value within its enum
   assert.deepEqual(found, [
     'list/paged.ts NAME',
     'list/paged.ts GAP',
@@ -1778,8 +2194,45 @@ test('names each constant outside limits.ts and issues.ts by its value, whatever
     'list/paged.ts WRITES',
     'list/paged.ts ENDLESS',
     'list/paged.ts UNSET',
+    'list/paged.ts TABLE',
+    'list/paged.ts PATTERN',
+    'list/paged.ts NONE',
+    'list/paged.ts BIGGEST',
+    'list/paged.ts ABSENT',
+    'list/paged.ts Mode',
+    'list/paged.ts Size',
+    'list/paged.ts LARGE',
     'list/paged.ts KEPT',
     'list/paged.ts default',
+  ]);
+});
+
+test('names each call of code() outside the issues.ts of a directory, and each other use of it', () => {
+  const root = tree(BROKEN_CODES);
+  const found = strayCodes(programOf(root), root);
+  rmSync(root, { recursive: true });
+  // the checker resolves each name, past an import under another name and a re-export, and a name
+  // taken out of an object stands for its property; a call in a function or a class of issues.ts
+  // runs whenever another file calls it; the root and bin/ are no directory with code, and
+  // list/deep/issues.ts is no issues.ts of list/; a function of the same name, a type, an import
+  // and an export pass
+  assert.deepEqual(found, [
+    "bin/tool.ts code('BIN')",
+    "issues.ts code('ROOT')",
+    'list/awaited.ts code',
+    "list/called.ts raise('VIA')",
+    "list/deep/issues.ts code('DEEP')",
+    'list/held.ts code',
+    'list/issues.ts code',
+    'list/issues.ts code(label)',
+    'list/issues.ts code(name)',
+    "list/issues.ts code('MADE_TOO')",
+    "list/paged.ts code('LATE')",
+    'list/param.ts code',
+    "list/renamed.ts raise('OTHER')",
+    'list/short.ts code',
+    "list/space.ts core['code']('SPACE')",
+    'list/taken.ts code',
   ]);
 });
 
@@ -1799,7 +2252,7 @@ test('names a library two files of a directory import, and zod or rxjs outside i
   ]);
 });
 
-test('names each file that passes a library on by an export, but a type alias in a part of its library', () => {
+test('names each file that passes a library on by an export, but a part that passes on types of its library', () => {
   const root = tree(BROKEN_EXPORTS);
   // utils moves out of the tree and is linked back, as pnpm link does: its files then lie below
   // no node_modules/
@@ -1811,7 +2264,11 @@ test('names each file that passes a library on by an export, but a type alias in
   rmSync(outside, { recursive: true });
   // a class declaration that extends RefusalError of @honeyglass/utils passes; a class expression
   // or an interface that extends it, a class that extends another class of it or one of the same
-  // name elsewhere do not.
+  // name elsewhere do not. A type is read at every depth, its type arguments and members and
+  // import('…') included: a part passes on a type of its library anywhere, as list/table.schema.ts
+  // does, never typeof a library value, nor an own name for one. typeof a library value is read in
+  // any declaration, in the type of a variable, a signature or a class member too, and a namespace
+  // passes on what it exports
   // A value passes a library on in any declaration: a function's body, a class's member, a
   // namespace, what a class extends; a value beside a type alias of the same name stays a value.
   // A declaration file of the tree is read as its own. An operand of instanceof or typeof, a
@@ -1822,6 +2279,7 @@ test('names each file that passes a library on by an export, but a type alias in
   assert.deepEqual(found, [
     'core/held.ts exports @honeyglass/utils',
     'core/lookalike.ts exports unbash',
+    'core/of.rxjs.ts exports rxjs',
     'core/other.ts exports @honeyglass/utils',
     'core/passed.ts exports @honeyglass/utils',
     'core/refusal.ts exports @honeyglass/utils',
@@ -1830,6 +2288,7 @@ test('names each file that passes a library on by an export, but a type alias in
     'core/typed.schema.ts exports zod',
     'core/values.rxjs.ts exports rxjs',
     'core/wrong.rxjs.ts exports zod',
+    'core/zod.schema.ts exports zod',
     'list/base.ts exports unbash',
     'list/both.schema.ts exports zod',
     'list/boxed.ts exports zod',
@@ -1838,17 +2297,28 @@ test('names each file that passes a library on by an export, but a type alias in
     'list/destructured.schema.ts exports zod',
     'list/either.schema.ts exports zod',
     'list/expression.ts exports unbash',
+    'list/field.ts exports zod',
     'list/form.ts exports zod',
     'list/frozen.ts exports zod',
+    'list/held.schema.ts exports unbash',
+    'list/held.ts exports unbash',
     'list/images.ts exports @honeyglass/utils',
+    'list/imported.ts exports unbash',
+    'list/inner.ts exports unbash',
+    'list/kept.schema.ts exports zod',
     'list/kind.ts exports unbash',
     'list/lazy.schema.ts exports zod',
     'list/listed.schema.ts exports zod',
     'list/loose.ts exports zod',
+    'list/many.schema.ts exports zod',
+    'list/many.ts exports zod',
     'list/member.schema.ts exports zod',
+    'list/module.schema.ts exports zod',
     'list/name.schema.ts exports zod',
     'list/namespace.ts exports unbash',
     'list/options.ts exports unbash',
+    'list/out.schema.ts exports zod',
+    'list/out.ts exports zod',
     'list/photo.schema.ts exports zod',
     'list/promised.ts exports zod',
     'list/render.types.ts exports unbash',
@@ -1858,10 +2328,15 @@ test('names each file that passes a library on by an export, but a type alias in
     'list/script.ts exports unbash',
     'list/shaped.ts exports unbash',
     'list/shapes.d.ts exports unbash',
+    'list/signed.schema.ts exports zod',
     'list/size.schema.ts exports zod',
+    'list/space.schema.ts exports zod',
     'list/space.ts exports unbash',
     'list/static.ts exports zod',
     'list/sure.schema.ts exports zod',
+    'list/taken.schema.ts exports zod',
+    'list/value.schema.ts exports zod',
+    'list/value.ts exports unbash',
     'list/words.ts exports unbash',
     'list/wrap.ts exports unbash',
     'list/wrapped.schema.ts exports zod',

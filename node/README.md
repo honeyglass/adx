@@ -1,7 +1,7 @@
 # node/
 
-The adapter to Node: the one directory that imports a module of Node, and the door of
-`@honeyglass/adx/node`.
+The adapter to Node: the one directory that imports a module of Node or uses a name only Node's
+types declare, and the door of `@honeyglass/adx/node`.
 
 What one call gets from Node passes through here: its arguments, stdin, and whether stdout is a
 terminal. So does what it leaves: its answer on stdout, a bug on stderr, and its exit code. Here
