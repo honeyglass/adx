@@ -57,7 +57,7 @@ export {
   remoteOf,
   rootsOf,
   writtenRoot,
-} from './schemas.ts';
-export type { Roots } from './schemas.ts';
+} from './fields.schema.ts';
+export type { Roots } from './fields.schema.ts';
 export { staging } from './staging.ts';
 export type { Replace } from './staging.ts';

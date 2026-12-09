@@ -22,9 +22,9 @@
  * @example return new Line(shell, around, fields).run(() => answeredIn(shell, call));
  */
 import { UNSAFE_RUN } from '@honeyglass/utils/ts';
-import { defer, of, timer } from 'rxjs';
 import { declaration, entered, KIT_TOKEN, kitOrigins, kitMark, MOCKS_ONLY_VARIABLE, nameIssue, noMockLead, publicAddressOf, refusedWith, UNKNOWN_STATE, valueOf, } from '#core';
 import { addressOf, ready, serverOf, tokenOf } from "./address.js";
+import { defer, once, timer } from "./exchange.rxjs.js";
 import { mockResponse } from "./mock.js";
 import { OUTCOMES } from "./limits.js";
 export class Line {
@@ -161,7 +161,7 @@ export class Line {
     }
     /** A mock responds at once and starts no timer, so a test of a busy server waits for nothing. */
     pause(remote, ms) {
-        return this.#mockOf(remote) === undefined ? timer(ms) : of(0);
+        return this.#mockOf(remote) === undefined ? timer(ms) : once(0);
     }
     /** @returns the send, which counts as without a response until its response comes */
     sending(label) {

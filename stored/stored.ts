@@ -15,7 +15,6 @@
  * @example const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, toV2);
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import type { z } from 'zod';
 import {
   aboutText,
   declaration,
@@ -24,13 +23,13 @@ import {
   storedInvalid,
   unlisted,
 } from '#core';
-import type { Issue, Stored } from '#core';
+import type { Checked, Issue, Schema, Stored } from '#core';
 import { newerVersion } from './issues.ts';
 
 /** One format: its number, its schema, and the read of its fields up to the current format. */
 type Format<T> = {
   readonly version: number;
-  readonly schema: z.ZodType;
+  readonly schema: Schema;
   read(fields: unknown): { data: T } | { failure: string };
 };
 
@@ -47,8 +46,8 @@ class Kind<T, Oldest> implements Stored<T, Oldest> {
     this.#up = up;
   }
 
-  migrate<S extends z.ZodType>(version: number, schema: S, up: (old: z.output<S>) => Oldest) {
-    const toCurrent = (old: z.output<S>) => this.#up(up(old));
+  migrate<S extends Schema>(version: number, schema: S, up: (old: Checked<S>) => Oldest) {
+    const toCurrent = (old: Checked<S>) => this.#up(up(old));
     return new Kind(this.name, [...this.formats, formatOf(version, schema, toCurrent)], toCurrent);
   }
 
@@ -90,19 +89,19 @@ class Kind<T, Oldest> implements Stored<T, Oldest> {
 
   // The steps up are the tool's code, so an item they answer is checked like a stored one.
   #current(value: T, from: number) {
-    const checked = this.formats[0].read(value);
-    if ('data' in checked) return checked.data;
-    const message = `the step up from version ${from} of the stored kind ${this.name} answers no ${this.name} of version ${this.version}: ${checked.failure}`;
+    const read = this.formats[0].read(value);
+    if ('data' in read) return read.data;
+    const message = `the step up from version ${from} of the stored kind ${this.name} answers no ${this.name} of version ${this.version}: ${read.failure}`;
     throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
   }
 }
 
-export function stored<S extends z.ZodType>(
+export function stored<S extends Schema>(
   name: string,
   version: number,
   schema: S,
-): Stored<z.output<S>> {
-  const same = (value: z.output<S>) => value;
+): Stored<Checked<S>> {
+  const same = (value: Checked<S>) => value;
   return new Kind(name, [formatOf(version, schema, same)], same);
 }
 
@@ -114,18 +113,18 @@ export const isVersion = (version: unknown): version is number =>
   typeof version === 'number' && Number.isSafeInteger(version) && version >= 1;
 
 // The step up runs on fields that passed the schema of their format only.
-function formatOf<S extends z.ZodType, T>(
+function formatOf<S extends Schema, T>(
   version: number,
   schema: S,
-  toCurrent: (old: z.output<S>) => T,
+  toCurrent: (old: Checked<S>) => T,
 ): Format<T> {
   return {
     version,
     schema,
     read: fields => {
-      const checked = schema.safeParse(fields);
-      if (checked.success) return { data: toCurrent(checked.data) };
-      const [first] = checked.error.issues;
+      const result = schema.safeParse(fields);
+      if (result.success) return { data: toCurrent(result.data) };
+      const [first] = result.error.issues;
       return { failure: `at ${shown(first?.path.join('.') ?? '')}: ${first?.message}` };
     },
   };

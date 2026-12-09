@@ -32,11 +32,10 @@ import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
 import { Duplex, pipeline, Readable, Transform } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate, createInflateRaw } from 'node:zlib';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
-import { catchError, Observable, of, timeout } from 'rxjs';
-import type { Subscriber } from 'rxjs';
-import type { Incoming, Network, NotPublic, Outgoing, Unreached } from '#core';
+import type { Incoming, Network, NotPublic, Observable, Outgoing, Unreached } from '#core';
 import { isPublic, NoPublicAddress, publicLookup, resolveAll } from './network.public.ts';
 import type { Resolve } from './network.public.ts';
+import { caughtAs, observable, timeout } from './network.rxjs.ts';
 import { IDENTITY_ENCODINGS, ACCEPT_ENCODING } from './limits.ts';
 
 /**
@@ -91,11 +90,10 @@ export const network = networkWith(resolveAll);
 // unreached, a url that is no well-formed URL too. Node looks up no host that is an address, so a
 // public request checks such a host here, before any connect, and its lookup checks a name.
 function send(request: Outgoing, resolve: Resolve): Observable<Incoming | Unreached | NotPublic> {
-  const answer = new Observable<Incoming | NotPublic>(subscriber => {
+  const answer = observable<Incoming | NotPublic>((respond, fail) => {
     const url = new URL(request.url);
     if (request.public && isPublic(url.hostname) === false) {
-      subscriber.next({ notPublic: url.hostname });
-      return subscriber.complete();
+      return respond({ notPublic: url.hostname });
     }
     const https = url.protocol === 'https:';
     const length =
@@ -114,7 +112,7 @@ function send(request: Outgoing, resolve: Resolve): Observable<Incoming | Unreac
     let answered: IncomingMessage | undefined;
     const sent = call(url, options, response => {
       answered = response;
-      void answerTo(subscriber, response, request.limit);
+      void answerTo(respond, fail, response, request.limit);
     });
     // Before the response came the request fails, unreached; after, its body ends past the limit.
     sent.on('socket', socket => {
@@ -125,32 +123,29 @@ function send(request: Outgoing, resolve: Resolve): Observable<Incoming | Unreac
         }
       });
     });
-    // after the response came, the end past the limit reaches the subscriber through the body
+    // after the response came, the end past the limit reaches `fail` through the body
     sent.on('error', error => {
       if (error instanceof PastLimit && answered !== undefined) return;
-      subscriber.error(error);
+      fail(error);
     });
     sent.end(request.body);
     return () => sent.destroy();
   });
-  return answer.pipe(
-    timeout({ first: request.timeout }),
-    catchError((error: unknown) =>
-      of(error instanceof NoPublicAddress ? { notPublic: error.host } : { unreached: error }),
-    ),
+  return caughtAs(timeout(answer, request.timeout), error =>
+    error instanceof NoPublicAddress ? { notPublic: error.host } : { unreached: error },
   );
 }
 
-// Started with void, so every error of the body goes to the subscriber, whole.
+// Started with void, so every error of the body goes to `fail`, whole.
 async function answerTo(
-  subscriber: Subscriber<Incoming | NotPublic>,
+  respond: (response: Incoming) => void,
+  fail: (error: unknown) => void,
   response: IncomingMessage,
   limit: number,
 ) {
   const { data, error } = await $try(() => answerOf(response, limit));
-  if (error !== null) return subscriber.error(error);
-  subscriber.next(data);
-  subscriber.complete();
+  if (error !== null) return fail(error);
+  respond(data);
 }
 
 async function answerOf(response: IncomingMessage, limit: number): Promise<Incoming> {

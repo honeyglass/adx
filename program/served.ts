@@ -15,28 +15,14 @@
  *
  * @example const play = await servedPlay(around, 'soffice', ['--headless']);
  */
-import { lastValueFrom } from 'rxjs';
-import { z } from 'zod';
 import { trySync$ } from '@honeyglass/utils/ts';
-import { kitOrigins, PROGRAM_ROUTE } from '#core';
+import { kitOrigins, lastValueFrom, PROGRAM_ROUTE } from '#core';
 import type { Incoming, Play, ProgramMock, Surroundings } from '#core';
 import { declaredOf } from './declared.ts';
 import { playOf } from './mock.ts';
 import { lineOf } from './line.ts';
-import { EXIT_MAX, LINE_END, MOCK_BYTES, MOCK_MS } from './limits.ts';
-
-/** The head of a response: what the mock plays, the files by their place and their length. */
-const Head = z.union([
-  z.strictObject({ leaves: z.array(z.tuple([z.string(), z.number().int().nonnegative()])) }),
-  z.strictObject({ exit: z.number().int().min(0).max(EXIT_MAX), said: z.string() }),
-  z.strictObject({ missing: z.literal(true) }),
-  z.strictObject({ late: z.literal(true) }),
-]);
-
-type Head = z.output<typeof Head>;
-
-/** What a tool posts to the route: the arguments of the run, each place by its name. */
-const Asked = z.strictObject({ args: z.array(z.string()) });
+import { Asked, Head } from './served.schema.ts';
+import { LINE_END, MOCK_BYTES, MOCK_MS } from './limits.ts';
 
 /**
  * @param mocks - the mocks of programs the kit serves

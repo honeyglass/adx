@@ -15,12 +15,11 @@
  *
  * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
-import type { z } from 'zod';
-import type { Act, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Source, Step, Use } from '#core';
+import type { Act, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Schema, Source, Step, Use } from '#core';
 import type { Entry } from './command.ts';
 export type { Empty, Given, In, InvokeOptions, Obj, UseGiven } from '#core';
 export type Maybe<T> = T | Promise<T>;
-export type Field<S extends Obj> = string extends keyof z.output<S> ? never : keyof z.output<S> & string;
+export type Field<S extends Obj> = string extends keyof Checked<S> ? never : keyof Checked<S> & string;
 /**
  * How one command uses the tool's global fields: all of them as declared (the default),
  * none (`false`, such as `whoami`), or some made optional (`{ project: 'optional' }`).
@@ -39,10 +38,10 @@ export type Either<O, A> = [A] extends [void] ? O : O & Partial<A>;
 /** The options of adx that every command takes. A field of that name would be the same option. */
 export type Always = 'input' | 'output' | 'help' | 'dryRun' | 'replace';
 /** An input compiles only when no field has the name of an option adx gives the command. */
-export type Free<S extends Obj, Taken extends string> = [
-    Extract<keyof z.output<S>, Taken>
-] extends [never] ? unknown : {
-    readonly 'adx gives the command an option of this name': Extract<keyof z.output<S>, Taken>;
+export type Free<S extends Obj, Taken extends string> = [Extract<keyof Checked<S>, Taken>] extends [
+    never
+] ? unknown : {
+    readonly 'adx gives the command an option of this name': Extract<keyof Checked<S>, Taken>;
 };
 export type Values<S extends Obj, G extends Obj = Empty, K extends Field<S> = Field<S>> = {
     [F in K]?: Source<In<S> & In<G>> | Existing<In<S> & In<G>> | ListRef;
@@ -68,7 +67,7 @@ interface Common<I extends Obj, G extends Obj, U, R, Taken extends string, L ext
     check?: (input: All<I, G, U>) => Issue<Fields<I, G, U>>[];
     next?: (result: R, input: All<I, G, U>) => Step[];
 }
-export interface ReadSpec<I extends Obj, G extends Obj, O, U = {}, S extends z.ZodType = z.ZodType, L extends Field<I> = never> extends Common<I, G, U, O, Always | (z.ZodType extends S ? never : 'fields'), L> {
+export interface ReadSpec<I extends Obj, G extends Obj, O, U = {}, S extends Schema = Schema, L extends Field<I> = never> extends Common<I, G, U, O, Always | (Schema extends S ? never : 'fields'), L> {
     /**
      * The schema of the answer. With it the command takes `--fields`, and `schema` shows the answer.
      * A read that answers a long list or a large document needs it.
@@ -131,7 +130,7 @@ export interface Spec {
     readonly example?: unknown;
     readonly global?: unknown;
     readonly values?: SourceTable;
-    readonly output?: z.ZodType;
+    readonly output?: Schema;
     readonly item?: Obj;
     readonly key?: string;
     readonly fields?: readonly string[];

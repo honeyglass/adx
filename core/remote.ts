@@ -21,11 +21,11 @@
  *
  * @example const ticket = await act.send('the new ticket', api.post(path, data), Ticket);
  */
-import type { Observable } from 'rxjs';
-import type { z } from 'zod';
+import type { Checked, Schema } from './command.schema.ts';
 import { urlNotAllowed } from './issues.ts';
 import { atField } from './issue.ts';
 import type { Program } from './program.ts';
+import type { Observable } from './remote.rxjs.ts';
 import { quoted } from './words.quote.ts';
 import { refusedWith } from './refused.ts';
 import { NOTHING_CHANGED } from './limits.ts';
@@ -39,11 +39,11 @@ export interface Request {
   readonly method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 }
 
-type PathGet = <S extends z.ZodType, const O extends On = {}>(
+type PathGet = <S extends Schema, const O extends On = {}>(
   path: Path,
   schema: S,
   options?: { query?: Query; on?: O },
-) => Promise<z.output<S> | O[keyof O]>;
+) => Promise<Checked<S> | O[keyof O]>;
 
 interface UrlGet {
   (url: string, responseType: 'bytes', options: { at: string }): Promise<Uint8Array>;
@@ -74,7 +74,7 @@ export interface Remote<out Public extends boolean = boolean> {
 export interface Auth {}
 
 export interface Act {
-  send<S extends z.ZodType>(label: string, request: Request, schema: S): Promise<z.output<S>>;
+  send<S extends Schema>(label: string, request: Request, schema: S): Promise<Checked<S>>;
 }
 
 export type RemoteMock = { readonly remote: Remote };

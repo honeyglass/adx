@@ -22,8 +22,6 @@
  * @example return new Line(shell, around, fields).run(() => answeredIn(shell, call));
  */
 import { UNSAFE_RUN } from '@honeyglass/utils/ts';
-import { defer, of, timer } from 'rxjs';
-import type { Observable } from 'rxjs';
 import {
   declaration,
   entered,
@@ -41,6 +39,7 @@ import {
 import type {
   Incoming,
   NotPublic,
+  Observable,
   Outgoing,
   Remote,
   RemoteMock,
@@ -48,6 +47,7 @@ import type {
   Unreached,
 } from '#core';
 import { addressOf, ready, serverOf, tokenOf } from './address.ts';
+import { defer, once, timer } from './exchange.rxjs.ts';
 import type { Server } from './address.ts';
 import { mockResponse } from './mock.ts';
 import { OUTCOMES } from './limits.ts';
@@ -228,7 +228,7 @@ export class Line {
 
   /** A mock responds at once and starts no timer, so a test of a busy server waits for nothing. */
   pause(remote: Remote, ms: number) {
-    return this.#mockOf(remote) === undefined ? timer(ms) : of(0);
+    return this.#mockOf(remote) === undefined ? timer(ms) : once(0);
   }
 
   /** @returns the send, which counts as without a response until its response comes */

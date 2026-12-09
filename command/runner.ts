@@ -69,8 +69,8 @@ import {
   knownOf,
   parsedBy,
   sharedWithGlobal,
-} from './input.ts';
-import type { FieldOf } from './input.ts';
+} from './runner.schema.ts';
+import type { FieldOf } from './runner.schema.ts';
 import { jsonInput } from './runner.json.ts';
 import { largeness } from './large.ts';
 import { PAGE_SIZE, RUN_OPTIONS } from './limits.ts';

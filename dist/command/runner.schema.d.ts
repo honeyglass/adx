@@ -11,8 +11,10 @@
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
  * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
  *
- * This is the one file of command/ that calls Zod, so a change of Zod touches one file. It
- * translates what Zod says and decides nothing.
+ * Of command/, only this file imports Zod; types.ts and kinds.ts name a schema by core's names.
+ * It decides what Zod leaves open: which option a field becomes, by an allow-list of types, that
+ * the global fields come first, that an unknown key or a line break stands before Zod's own
+ * issues, and that a value an enum does not list is NOT_IN_LIST.
  *
  * @example const parsed = parsedBy(inputOf(spec, global), { name: 'Ada' });
  */

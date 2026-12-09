@@ -12,7 +12,7 @@
  * that lead on to another URL, and the forms a public read answers in.
  * OUTCOMES: each outcome of a request with the words a state names it by.
  *
- * @example repeat({ count: RETRIES + 1, delay: count => line.pause(remote, PAUSE_MS * 2 ** (count - 1)) });
+ * @example const pause = (count: number) => line.pause(remote, PAUSE_MS * 2 ** (count - 1));
  */
 import type { Sent } from './line.ts';
 /** Three: a read is tried again up to three times, on a network error, a 429 or a 503. */

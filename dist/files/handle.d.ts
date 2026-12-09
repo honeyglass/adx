@@ -1,6 +1,5 @@
-import type { z } from 'zod';
 import type { Issue } from '#core';
-import type { Dir, File, Path, Root, Stored } from '#core';
+import type { Checked, Dir, File, Path, Root, Schema, Stored } from '#core';
 /**
  * What the field of a handle takes; `plain` is a handle the author made, which no field checks,
  * and `walked` an entry below a directory the caller named, which a walk found.
@@ -65,7 +64,7 @@ export declare class Handle implements File {
     bytes(limit: number): Promise<Uint8Array<ArrayBufferLike>>;
     text(limit: number): Promise<string>;
     json<T>(limit: number, schema: Stored<T, any>): Promise<T>;
-    json<S extends z.ZodType>(limit: number, schema: S): Promise<z.output<S>>;
+    json<S extends Schema>(limit: number, schema: S): Promise<Checked<S>>;
 }
 export declare class Tree implements Dir {
     #private;

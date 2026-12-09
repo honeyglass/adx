@@ -12,7 +12,7 @@
  */
 import type { OptionType } from '#core';
 import type { Answered } from './answered.ts';
-import type { FieldOf } from './input.ts';
+import type { FieldOf } from './runner.schema.ts';
 /** `valueName` stands for the value in the help text only, in place of the type. */
 export type AdxOption = {
     option: string;

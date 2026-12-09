@@ -1,5 +1,4 @@
-import type { Observable } from 'rxjs';
-import type { Incoming, NotPublic, Outgoing, Remote, Surroundings, Unreached } from '#core';
+import type { Incoming, NotPublic, Observable, Outgoing, Remote, Surroundings, Unreached } from '#core';
 type Query = Readonly<Record<string, string | number | undefined>>;
 /**
  * A request ready to leave: what the network sends, the path a mock matches, the tokens a
@@ -88,7 +87,7 @@ export declare class Line {
      */
     exchange(target: Target): Observable<Incoming | Unreached | NotPublic>;
     /** A mock responds at once and starts no timer, so a test of a busy server waits for nothing. */
-    pause(remote: Remote, ms: number): Observable<number>;
+    pause(remote: Remote, ms: number): import("rxjs").Observable<number>;
     /** @returns the send, which counts as without a response until its response comes */
     sending(label: string): Sent;
     /** @throws as the first request to a remote of the tool would, before any is made */

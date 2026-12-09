@@ -20,6 +20,7 @@
  * command.
  * Command, ListCommand, AnyList, builtFor, realRun, Obj, Empty, In, Given, Use, UseGiven,
  * InvokeOptions: a command as a value, as every feature names it, and what it takes.
+ * Schema, Checked: any schema an author gives, and the value it answers once it checked one.
  * Code, code, factsOf: a code a tool declares and raises, and its name, action and hint.
  * invalidInput, declaration, systemRefused, ...: the shared codes, those core/ raises or two or
  * more of the features and the adapter.
@@ -38,6 +39,8 @@
  * Remote, Request, Auth, Act, Mock, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
  * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit;
  * publicAddressOf, the URL a public remote reads, checked by its text.
+ * Observable, lastValueFrom: the cold request the port answers, RxJS's type, and its last value
+ * awaited, so no feature imports RxJS for them.
  * MOCKS_ONLY_VARIABLE, MOCK_ORIGINS_VARIABLE, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead:
  * what the test kit and a tool it runs as a program agree on.
  * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
@@ -136,7 +139,7 @@ export {
   verifyOf,
   withVerify,
 } from './refused.ts';
-export type { Failure } from './schema.ts';
+export type { Failure } from './schema.schema.ts';
 export {
   baseOf,
   brokenLinesIn,
@@ -150,20 +153,10 @@ export {
   schemasIn,
   unknownKeysIn,
   unknownKindsIn,
-} from './schema.ts';
+} from './schema.schema.ts';
 export { builtFor, realRun } from './command.ts';
-export type {
-  AnyList,
-  Command,
-  Empty,
-  Given,
-  In,
-  InvokeOptions,
-  ListCommand,
-  Obj,
-  Use,
-  UseGiven,
-} from './command.ts';
+export type { AnyList, Command, InvokeOptions, ListCommand, Use, UseGiven } from './command.ts';
+export type { Checked, Empty, Given, In, Obj, Schema } from './command.schema.ts';
 export type {
   Declared,
   Existing,
@@ -193,6 +186,8 @@ export type {
   Unreached,
 } from './remote.ts';
 export { kitMark, noMockLead, publicAddressOf } from './remote.ts';
+export { lastValueFrom } from './remote.rxjs.ts';
+export type { Observable } from './remote.rxjs.ts';
 export { kitOrigins, noProgramLead } from './remote.kit.ts';
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from './program.ts';
 export type {

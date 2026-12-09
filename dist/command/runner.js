@@ -28,7 +28,7 @@ import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
 import { itemsOf, namesOf, picked, pickedItems } from "./runner.fields.js";
 import { helpFacts, helpOf } from "./runner.help.js";
-import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, parsedBy, sharedWithGlobal, } from "./input.js";
+import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, parsedBy, sharedWithGlobal, } from "./runner.schema.js";
 import { jsonInput } from "./runner.json.js";
 import { largeness } from "./large.js";
 import { PAGE_SIZE, RUN_OPTIONS } from "./limits.js";

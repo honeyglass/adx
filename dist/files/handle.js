@@ -127,10 +127,10 @@ export class Handle {
         const parsed = trySync$(() => JSON.parse(text));
         if (parsed.error !== null)
             throw invalid(`${this.name} holds no JSON`, parsed.error);
-        const checked = schema.safeParse(parsed.data);
-        if (checked.success)
-            return checked.data;
-        const [first] = checked.error.issues;
+        const result = schema.safeParse(parsed.data);
+        if (result.success)
+            return result.data;
+        const [first] = result.error.issues;
         const at = first?.path.join('.') ?? '';
         throw invalid(`${this.name} fails its schema at ${shown(at)}: ${first?.message}`);
     }

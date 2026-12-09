@@ -2,7 +2,7 @@
  * A read and a send of a remote, and the check of every response against its schema.
  *
  * read: what `get` answers: tried again on a network error, a 429 or a 503, with a status of
- * `on` answered by its value; the tries run on RxJS.
+ * `on` answered by its value; the tries run on RxJS, through exchange.rxjs.ts.
  * act: the send of `apply`, never tried again, counted on the line of the call.
  * fetched: what `get` of a public remote answers: the bytes or the text at a URL a field
  * named, after its redirects, tried again as a read is, with every refusal at that field.
@@ -22,25 +22,13 @@
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import {
-  defer,
-  last,
-  lastValueFrom,
-  map,
-  mergeMap,
-  of,
-  repeat,
-  takeWhile,
-  TimeoutError,
-} from 'rxjs';
-import type { Observable } from 'rxjs';
-import type { z } from 'zod';
-import {
   atField,
   declaration,
   factsOf,
   Held,
   isRefusing,
   issueOf,
+  lastValueFrom,
   networkFailed,
   NOTHING_CHANGED,
   quoted,
@@ -51,7 +39,19 @@ import {
   UNKNOWN_STATE,
   urlNotAllowed,
 } from '#core';
-import type { Act, Incoming, Issue, NotPublic, Remote, Request, Unreached } from '#core';
+import type {
+  Act,
+  Checked,
+  Incoming,
+  Issue,
+  NotPublic,
+  Observable,
+  Remote,
+  Request,
+  Schema,
+  Unreached,
+} from '#core';
+import { defer, mergeMap, once, timed, timeoutError, tries } from './exchange.rxjs.ts';
 import { lineNow } from './line.ts';
 import type { Line, Target } from './line.ts';
 import { RETRY_STATUSES, REDIRECT_STATUSES, PAUSE_MS, RESPONSE_TYPES, RETRIES } from './limits.ts';
@@ -87,12 +87,12 @@ export function request(method: Request['method'], parts: Parts): Request {
  * @returns the checked response, or the value of a status `on` names
  * @throws a refusal of the request, action by the guide's table, after the last try
  */
-export async function read<S extends z.ZodType, O extends On>(
+export async function read<S extends Schema, O extends On>(
   remote: Remote,
   path: Path,
   schema: S,
   options: { query?: Query; on?: O },
-): Promise<z.output<S> | O[keyof O]> {
+): Promise<Checked<S> | O[keyof O]> {
   const line = lineReady();
   const target = line.target(remote, 'GET', path, { query: options.query });
   const { on } = options;
@@ -113,30 +113,24 @@ export async function read<S extends z.ZodType, O extends On>(
  * `on` names is a response, even 429 or 503.
  */
 function tried(line: Line, target: Target, on: On | undefined) {
-  return again(line, target.remote, timed(line, target), on);
-}
-
-/** Each subscription of `once` is one try; a try that is not busy, or the last one, answers. */
-function again<T extends { response: Received }>(
-  line: Line,
-  remote: Remote,
-  once: Observable<T>,
-  on: On | undefined,
-) {
-  const pause = (count: number) => line.pause(remote, PAUSE_MS * 2 ** (count - 1));
-  return once.pipe(
-    repeat({ count: RETRIES + 1, delay: pause }),
-    takeWhile(({ response }) => isBusy(response, on), true),
-    last(),
+  return again(
+    line,
+    target.remote,
+    timed(() => line.exchange(target)),
+    on,
   );
 }
 
-/** Each subscription is one try: its response, or none, and the milliseconds from its start. */
-const timed = (line: Line, target: Target) =>
-  defer(() => {
-    const started = Date.now();
-    return line.exchange(target).pipe(map(response => ({ response, ms: Date.now() - started })));
-  });
+/** Each subscription of `oneTry` is one try; a try that is not busy, or the last one, answers. */
+function again<T extends { response: Received }>(
+  line: Line,
+  remote: Remote,
+  oneTry: Observable<T>,
+  on: On | undefined,
+) {
+  const pause = (count: number) => line.pause(remote, PAUSE_MS * 2 ** (count - 1));
+  return tries(oneTry, { count: RETRIES + 1, pause, busy: ({ response }) => isBusy(response, on) });
+}
 
 function isBusy(incoming: Received, on: On | undefined) {
   if ('unreached' in incoming) return true;
@@ -156,7 +150,7 @@ export const act: Act = { send };
  * @returns the checked response
  * @throws a refusal of the request, action by the guide's table
  */
-async function send<S extends z.ZodType>(label: string, made: Request, schema: S) {
+async function send<S extends Schema>(label: string, made: Request, schema: S) {
   const line = lineReady();
   const parts = requests.get(made);
   if (parts === undefined) {
@@ -166,7 +160,7 @@ async function send<S extends z.ZodType>(label: string, made: Request, schema: S
   const body = parts.body === undefined ? {} : { body: JSON.stringify(parts.body) };
   const target = line.target(parts.remote, made.method, parts.path, body);
   const sent = line.sending(label);
-  const { response: incoming, ms } = await lastValueFrom(timed(line, target));
+  const { response: incoming, ms } = await lastValueFrom(timed(() => line.exchange(target)));
   if ('unreached' in incoming)
     throw refused(unreachedIssue(incoming, target, ms), incoming.unreached);
   if ('notPublic' in incoming) throw refused(notPublicIssue(incoming, target, ms));
@@ -197,12 +191,12 @@ export async function fetched(
   const { at } = asked;
   line.standsAt(at);
   const reading = { line, remote, at, ...line.limits(remote) };
-  const once = defer(() => hopsFrom(reading, asked.url, Date.now(), undefined));
+  const oneTry = defer(() => hopsFrom(reading, asked.url, Date.now(), undefined));
   const {
     response: incoming,
     target,
     ms,
-  } = await lastValueFrom(again(line, remote, once, undefined));
+  } = await lastValueFrom(again(line, remote, oneTry, undefined));
   const place = (issue: Issue) => atField(issue, [at]);
   if ('unreached' in incoming) {
     throw refused(place(unreachedIssue(incoming, target, ms)), incoming.unreached);
@@ -250,22 +244,20 @@ function hopsFrom(
   const target = line.hop(remote, address, left, at, first?.url);
   if (left <= 0) {
     const spent = { ...target, led: undefined };
-    return of({ response: { unreached: new TimeoutError() }, target: spent, ms: timeout });
+    return once({ response: { unreached: timeoutError() }, target: spent, ms: timeout });
   }
   const count = first?.count ?? 0;
-  return line.exchange(target).pipe(
-    mergeMap(response => {
-      const ms = Date.now() - started;
-      const next = 'status' in response ? leadsTo(line, response, target.outgoing.url) : undefined;
-      if (next === undefined) return of({ response, target, ms });
-      if (count === redirects) {
-        const message = `${target.what} led on more than ${redirects} times${afterPart(target, ms)}`;
-        throw refused(atField(serverRefused.issue(message), [at]));
-      }
-      const url = first?.url ?? target.outgoing.url;
-      return hopsFrom(reading, next, started, { url, count: count + 1 });
-    }),
-  );
+  return mergeMap(line.exchange(target), response => {
+    const ms = Date.now() - started;
+    const next = 'status' in response ? leadsTo(line, response, target.outgoing.url) : undefined;
+    if (next === undefined) return once({ response, target, ms });
+    if (count === redirects) {
+      const message = `${target.what} led on more than ${redirects} times${afterPart(target, ms)}`;
+      throw refused(atField(serverRefused.issue(message), [at]));
+    }
+    const url = first?.url ?? target.outgoing.url;
+    return hopsFrom(reading, next, started, { url, count: count + 1 });
+  });
 }
 
 // A tool without types can give anything; what no call can fix is the tool's bug. `at` counts
@@ -319,13 +311,13 @@ function lineReady(): Line {
 // A 2xx adx cannot read is a failed request too: its message ends as that of a refused status.
 // A problem of the schema names keys of the server, so each stands quoted whole, after the
 // seconds: nothing of the server stands outside quotes, where it could pass for a fixed part.
-function checked<S extends z.ZodType>(
+function checked<S extends Schema>(
   line: Line,
   { body }: Incoming,
   schema: S,
   target: Target,
   ms: number,
-): z.output<S> {
+): Checked<S> {
   const { what } = target;
   const after = secondsPart(ms);
   if ('tooLarge' in body)

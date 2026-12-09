@@ -17,7 +17,6 @@
  * @example const text = await home.file('notes.txt', { at: home, label: 'notes' }).text(4096);
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import type { z } from 'zod';
 import {
   aboutFile,
   actionOfIssue,
@@ -41,7 +40,7 @@ import {
   unlisted,
 } from '#core';
 import type { Issue } from '#core';
-import type { Dir, File, Path, Root, Stored } from '#core';
+import type { Checked, Dir, File, Path, Root, Schema, Stored } from '#core';
 import {
   checked,
   chosenRel,
@@ -186,12 +185,12 @@ export class Handle implements File {
   }
 
   json<T>(limit: number, schema: Stored<T, any>): Promise<T>;
-  json<S extends z.ZodType>(limit: number, schema: S): Promise<z.output<S>>;
-  async json(limit: number, schema: z.ZodType | Stored<unknown>) {
+  json<S extends Schema>(limit: number, schema: S): Promise<Checked<S>>;
+  async json(limit: number, schema: Schema | Stored<unknown>) {
     return this.within(() => this.#parsed(limit, schema));
   }
 
-  #parsed(limit: number, schema: z.ZodType | Stored<unknown>) {
+  #parsed(limit: number, schema: Schema | Stored<unknown>) {
     // A kind the tool does not list is its bug, whatever the file holds, or whether it is there.
     const refusal = isStored(schema) ? unlisted(schema, 'reads') : undefined;
     if (refusal !== undefined) throw refusal;
@@ -204,9 +203,9 @@ export class Handle implements File {
     }
     const parsed = trySync$((): unknown => JSON.parse(text));
     if (parsed.error !== null) throw invalid(`${this.name} holds no JSON`, parsed.error);
-    const checked = schema.safeParse(parsed.data);
-    if (checked.success) return checked.data;
-    const [first] = checked.error.issues;
+    const result = schema.safeParse(parsed.data);
+    if (result.success) return result.data;
+    const [first] = result.error.issues;
     const at = first?.path.join('.') ?? '';
     throw invalid(`${this.name} fails its schema at ${shown(at)}: ${first?.message}`);
   }
@@ -498,7 +497,7 @@ const joined = (path: string, name: string) => (path === '.' ? name : `${path}/$
 const refused = (issue: Issue) => refusedWith([issue], NOTHING_CHANGED);
 
 // A Zod schema checks a value; a stored kind has no safeParse and reads the text itself.
-const isStored = (schema: z.ZodType | Stored<unknown>): schema is Stored<unknown> =>
+const isStored = (schema: Schema | Stored<unknown>): schema is Stored<unknown> =>
   'safeParse' in schema === false;
 
 const invalid = (message: string, cause?: unknown) =>

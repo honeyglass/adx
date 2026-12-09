@@ -1,5 +1,4 @@
-import type { z } from 'zod';
-import type { Act, Remote, Request } from '#core';
+import type { Act, Checked, Remote, Request, Schema } from '#core';
 type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
 type On = {
@@ -24,10 +23,10 @@ export declare function request(method: Request['method'], parts: Parts): Reques
  * @returns the checked response, or the value of a status `on` names
  * @throws a refusal of the request, action by the guide's table, after the last try
  */
-export declare function read<S extends z.ZodType, O extends On>(remote: Remote, path: Path, schema: S, options: {
+export declare function read<S extends Schema, O extends On>(remote: Remote, path: Path, schema: S, options: {
     query?: Query;
     on?: O;
-}): Promise<z.output<S> | O[keyof O]>;
+}): Promise<Checked<S> | O[keyof O]>;
 export declare const act: Act;
 /**
  * @param remote - the public remote that reads

@@ -15,9 +15,8 @@
  *
  * @example const said = check(ABOUT[friend.kind], about, ['about']);
  */
-import type { z } from 'zod';
 import { brokenLinesIn, failuresOf, invalidInput, placed, unknownKeysIn } from '#core';
-import type { Issue, Path } from '#core';
+import type { Checked, Issue, Path, Schema } from '#core';
 
 /**
  * @param schema - the schema the part must pass
@@ -27,12 +26,12 @@ import type { Issue, Path } from '#core';
  * @returns the checked value with `issues: null`, or `data: null` with at least one issue
  * @throws a bug refusal, DECLARATION, for a schema of a kind the check cannot look into
  */
-export function check<S extends z.ZodType, const P extends string>(
+export function check<S extends Schema, const P extends string>(
   schema: S,
   value: unknown,
   path: Path<P>,
-  options?: { as: z.ZodType },
-): { data: z.output<S>; issues: null } | { data: null; issues: [Issue<P>, ...Issue<P>[]] } {
+  options?: { as: Schema },
+): { data: Checked<S>; issues: null } | { data: null; issues: [Issue<P>, ...Issue<P>[]] } {
   const parsed = schema.safeParse(value);
   const failures = [
     ...unknownKeysIn(schema, value),

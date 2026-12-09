@@ -11,8 +11,7 @@
  *
  * @example export const api = remote('tracker', { label: 'the tracker', url: envUrl('TRACKER_URL', fallback), auth });
  */
-import type { z } from 'zod';
-import type { Auth, Remote, Request } from '#core';
+import type { Auth, Checked, Remote, Request, Schema } from '#core';
 import { made } from './address.ts';
 import type { Given } from './address.ts';
 import { fetched, read, request } from './exchange.ts';
@@ -42,11 +41,11 @@ export function remote(name: string, spec: AtServer | Open): Remote<false> | Rem
 }
 
 class Server implements Remote<false> {
-  get<S extends z.ZodType, const O extends On = {}>(
+  get<S extends Schema, const O extends On = {}>(
     path: Path,
     schema: S,
     options: { query?: Query; on?: O } = {},
-  ): Promise<z.output<S> | O[keyof O]> {
+  ): Promise<Checked<S> | O[keyof O]> {
     return read(this, path, schema, options);
   }
 

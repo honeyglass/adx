@@ -1,26 +1,20 @@
 /**
  * A command as a value, so every feature can name one.
  *
- * Obj, Empty, In, Given, Use, UseGiven: a Zod object, the empty one, what a handler gets and a
- * caller writes of it, and how one command takes the global fields.
+ * Use, UseGiven: how one command takes the global fields.
  * InvokeOptions: what invoke takes beside the input.
  * Command, ListCommand, AnyList: a command and a list as values, and any list, as keyOf takes it.
  * builtFor, realRun: their brands, real symbols, so command/ names them as keys of its class.
  *
  * @example export const keyOf = (list: AnyList) => made(list, 'key');
  */
-import type { z } from 'zod';
 import type { Answer } from './answer.ts';
+import type { Empty, Given, In, Obj } from './command.schema.ts';
 import type { Listing } from './command.listing.ts';
 import type { Mock } from './remote.ts';
 import type { CommandStep } from './step.ts';
 export declare const builtFor: unique symbol;
 export declare const realRun: unique symbol;
-export type Obj = z.ZodObject;
-export type Empty = z.ZodObject<{}>;
-type Plain<T> = string extends keyof T ? unknown : T;
-export type In<S extends Obj> = Plain<z.output<S>>;
-export type Given<S extends Obj> = Plain<z.input<S>>;
 export type Use<T, U> = [U] extends [false] ? {} : Omit<T, keyof U> & Partial<Pick<T, keyof U & keyof T>>;
 /**
  * What a caller passes of the global fields `T` beside the command's own fields `I`: a command
@@ -59,4 +53,3 @@ export interface ListCommand<I extends Obj, T extends Obj, G extends Obj = Empty
 }
 /** Any list, whatever it takes and lists, as keyOf takes it. */
 export type AnyList = ListCommand<any, any, any, any>;
-export {};

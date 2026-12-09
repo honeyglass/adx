@@ -16,18 +16,18 @@
  *
  * @example const written: Written = files.write(file, text);
  */
-import type { z } from 'zod';
+import type { Checked, Schema } from './command.schema.ts';
 import type { Issue } from './issue.ts';
 import type { LinkedDir } from './program.ts';
 
 export interface Stored<T, Oldest = T> {
   readonly name: string;
   readonly version: number;
-  migrate<S extends z.ZodType>(
+  migrate<S extends Schema>(
     version: number,
     schema: S,
-    up: (old: z.output<S>) => Oldest,
-  ): Stored<T, z.output<S>>;
+    up: (old: Checked<S>) => Oldest,
+  ): Stored<T, Checked<S>>;
   stringify(value: T): string;
   parse(text: string): T;
 }
@@ -43,7 +43,7 @@ export interface File {
   text(limit: number): Promise<string>;
   bytes(limit: number): Promise<Uint8Array>;
   json<T>(limit: number, schema: Stored<T, any>): Promise<T>;
-  json<S extends z.ZodType>(limit: number, schema: S): Promise<z.output<S>>;
+  json<S extends Schema>(limit: number, schema: S): Promise<Checked<S>>;
 }
 
 /**

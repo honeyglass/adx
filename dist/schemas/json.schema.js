@@ -6,8 +6,9 @@
  * bareSchemaOf: the same as an answer holds it, without descriptions and other metadata, so it
  * changes only with the fields, for the fingerprint of a stored format.
  *
- * This is the one file of schemas/ that calls Zod. A type JSON Schema cannot say, such as a date,
- * prints as `{}`, any value, so `schema` answers for every schema a tool declares.
+ * Of schemas/, only this file imports Zod; check.ts checks a part with the author's schema, which
+ * it names by core's names. A type JSON Schema cannot say, such as a date, prints as `{}`, any
+ * value, so `schema` answers for every schema a tool declares.
  *
  * @example const shown = jsonSchemaOf(Person, 'input');
  */

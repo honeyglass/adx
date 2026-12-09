@@ -13,7 +13,7 @@
 import type { OptionType } from '#core';
 import type { Answered } from './answered.ts';
 import { optionName } from './argv.ts';
-import type { FieldOf } from './input.ts';
+import type { FieldOf } from './runner.schema.ts';
 import { GAP } from './limits.ts';
 
 /** `valueName` stands for the value in the help text only, in place of the type. */

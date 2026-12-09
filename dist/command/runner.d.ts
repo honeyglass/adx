@@ -174,7 +174,7 @@ export declare class Runner implements Sourced {
         }[];
     };
     /** @returns the schema of the answer, which only a read declares, with `output` */
-    output(): import("zod").ZodType<unknown, unknown, import("zod/v4/core").$ZodTypeInternals<unknown, unknown>> | undefined;
+    output(): import("#core").Schema | undefined;
     /** @returns the schema of one item, which only a list declares */
     item(): Obj | undefined;
     /** @returns the fields of an item that the outline of a list leaves out */

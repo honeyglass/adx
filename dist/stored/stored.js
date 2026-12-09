@@ -62,10 +62,10 @@ class Kind {
     }
     // The steps up are the tool's code, so an item they answer is checked like a stored one.
     #current(value, from) {
-        const checked = this.formats[0].read(value);
-        if ('data' in checked)
-            return checked.data;
-        const message = `the step up from version ${from} of the stored kind ${this.name} answers no ${this.name} of version ${this.version}: ${checked.failure}`;
+        const read = this.formats[0].read(value);
+        if ('data' in read)
+            return read.data;
+        const message = `the step up from version ${from} of the stored kind ${this.name} answers no ${this.name} of version ${this.version}: ${read.failure}`;
         throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
     }
 }
@@ -82,10 +82,10 @@ function formatOf(version, schema, toCurrent) {
         version,
         schema,
         read: fields => {
-            const checked = schema.safeParse(fields);
-            if (checked.success)
-                return { data: toCurrent(checked.data) };
-            const [first] = checked.error.issues;
+            const result = schema.safeParse(fields);
+            if (result.success)
+                return { data: toCurrent(result.data) };
+            const [first] = result.error.issues;
             return { failure: `at ${shown(first?.path.join('.') ?? '')}: ${first?.message}` };
         },
     };

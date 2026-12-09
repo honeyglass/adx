@@ -9,10 +9,11 @@
  * id: a name of letters, digits, `-` and `_`, safe in a path and in a URL.
  * multiline: a string that may hold line breaks and tabs, and no other control character.
  *
- * This is the one file of files/ that calls Zod. A path schema checks nothing itself: it only
- * makes the handle, and the call checks its path against the disk before plan or run, so the
- * check stands where the file is. The handle names an absolute path inside its root relative to
- * the root, so one path is named one way.
+ * Of files/, only this file imports Zod; handle.ts checks a file's JSON with the author's schema,
+ * which it names by core's names. A path schema checks nothing itself: it only makes the handle,
+ * and the call checks its path against the disk before plan or run, so the check stands where
+ * the file is. The handle names an absolute path inside its root relative to the root, so one
+ * path is named one way.
  *
  * @example const NoteIn = z.object({ file: outFile(home, { label: 'note' }), text: multiline() });
  */

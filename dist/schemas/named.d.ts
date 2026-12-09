@@ -1,5 +1,5 @@
 import type { SchemaPlace } from '#core';
-import type { Schemas } from './schema.ts';
+import type { Schemas } from './json.schema.ts';
 /**
  * @param schemas - the schemas of the tool
  * @param place - where the issue stands in the schema that failed

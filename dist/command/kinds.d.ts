@@ -9,14 +9,14 @@
  *
  * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
-import type { z } from 'zod';
+import type { Checked, Schema } from '#core';
 import { CommandValue, ListValue } from './command.ts';
 import type { Command, ListCommand } from './command.ts';
 import type { EffectSpec, Either, Empty, Field, GlobalUse, ListSpec, Merged, Obj, ReadSpec, Shared } from './types.ts';
 /** The three kinds of command: read, list and effect. */
 export interface Kinds<G extends Obj> {
     /** With `output`, `run` must answer what the schema declares. */
-    read<I extends Obj = Empty, S extends z.ZodType = z.ZodType, O extends z.output<S> = z.output<S>, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ReadSpec<I, G, O, U, S, L>): Command<I, O, G, U, O, L>;
+    read<I extends Obj = Empty, S extends Schema = Schema, O extends Checked<S> = Checked<S>, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ReadSpec<I, G, O, U, S, L>): Command<I, O, G, U, O, L>;
     list<I extends Obj = Empty, T extends Obj = Empty, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ListSpec<I, G, T, U, L>): ListCommand<I, T, G, U, L>;
     effect<I extends Obj = Empty, O = unknown, A extends object | void = void, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: EffectSpec<I, G, O, A, U, L>): Command<I, Either<O, A>, G, U, Merged<O, A>, L>;
 }
@@ -26,7 +26,7 @@ export interface Kinds<G extends Obj> {
 export declare class Makers<G extends Obj> implements Kinds<G> {
     #private;
     constructor(global: Shared | undefined);
-    readonly read: <I extends Obj = Empty, S extends z.ZodType = z.ZodType, O extends z.output<S> = z.output<S>, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ReadSpec<I, G, O, U, S, L>) => CommandValue<I, O, G, U, O, L>;
+    readonly read: <I extends Obj = Empty, S extends Schema = Schema, O extends Checked<S> = Checked<S>, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ReadSpec<I, G, O, U, S, L>) => CommandValue<I, O, G, U, O, L>;
     readonly list: <I extends Obj = Empty, T extends Obj = Empty, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ListSpec<I, G, T, U, L>) => ListValue<I, T, G, U, L>;
     readonly effect: <I extends Obj = Empty, O = unknown, A extends object | void = void, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: EffectSpec<I, G, O, A, U, L>) => CommandValue<I, Either<O, A>, G, U, Merged<O, A>, L>;
 }

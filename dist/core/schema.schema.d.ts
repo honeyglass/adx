@@ -22,8 +22,8 @@
  * is a DECLARATION error, never let through: at startup for the schemas a tool declares, by
  * unknownKindsIn, and where a value reaches it, as the last line. A plain `z.string()` takes one
  * visible line, so adx refuses a line break or another control character in it, at any depth;
- * `multiline()` carries the mark that lets line breaks and tabs through. This is the one file of
- * core/ that calls Zod.
+ * `multiline()` carries the mark that lets line breaks and tabs through. Of core/, only this file
+ * calls Zod; command.schema.ts names its types for the rest of adx.
  *
  * @example const failures = [...unknownKeysIn(schema, value), ...parsed.error.issues.flatMap(failuresOf)];
  */

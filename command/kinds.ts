@@ -9,7 +9,7 @@
  *
  * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
-import type { z } from 'zod';
+import type { Checked, Schema } from '#core';
 import { CommandValue, ListValue } from './command.ts';
 import type { Command, ListCommand } from './command.ts';
 import type {
@@ -30,8 +30,8 @@ export interface Kinds<G extends Obj> {
   /** With `output`, `run` must answer what the schema declares. */
   read<
     I extends Obj = Empty,
-    S extends z.ZodType = z.ZodType,
-    O extends z.output<S> = z.output<S>,
+    S extends Schema = Schema,
+    O extends Checked<S> = Checked<S>,
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
@@ -68,8 +68,8 @@ export class Makers<G extends Obj> implements Kinds<G> {
 
   readonly read = <
     I extends Obj = Empty,
-    S extends z.ZodType = z.ZodType,
-    O extends z.output<S> = z.output<S>,
+    S extends Schema = Schema,
+    O extends Checked<S> = Checked<S>,
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
