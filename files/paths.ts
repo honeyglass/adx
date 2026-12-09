@@ -11,7 +11,7 @@
  * rootIn, absoluteIn: the root of a field of several roots that a path lies in, and a path of a
  * root from `/`, as a step names one.
  * openedOrThrown: a result, or its issue thrown as a refusal.
- * checked: a read of the disk, its system error answered as a refusal.
+ * readOrThrown: a read of the disk, its system error answered as a refusal.
  *
  * A path may open only what lies below the real directory of its root. The directory of the root is
  * found by its real place; below it no part is followed: each is taken as it stands, so a directory
@@ -60,7 +60,7 @@ export type Target = {
  * @throws a refusal of a root that is not there, or of a system error
  */
 export function found(root: Root, rel: string, name: string, chosen: boolean): Found | Issue {
-  return checked(() => {
+  return readOrThrown(() => {
     const parts = partsIn(root, rel, chosen, false);
     if (parts === LOOPED) return looped(name);
     if (parts === undefined) return outside(root, name);
@@ -92,7 +92,7 @@ export function found(root: Root, rel: string, name: string, chosen: boolean): F
  * @throws a refusal of a root that is not there, or of a system error
  */
 export function target(root: Root, rel: string, name: string, chosen: boolean): Target | Issue {
-  return checked(() => {
+  return readOrThrown(() => {
     const parts = partsIn(root, rel, chosen, true);
     if (parts === LOOPED) return looped(name);
     if (parts === undefined) return outside(root, name);
@@ -182,7 +182,7 @@ export function openedOrThrown<T>(at: T | Issue): T {
  * @returns what the work answers
  * @throws its refusal as it came, and any other error as a refusal that changed nothing
  */
-export function checked<T>(work: () => T): T {
+export function readOrThrown<T>(work: () => T): T {
   const { data, error } = trySync$(work);
   if (error === null) return data;
   if (error instanceof Refused) throw error;
@@ -288,7 +288,7 @@ export function absoluteIn(root: Root, rel: string) {
  * @throws a refusal of a system error on the way
  */
 export function writeIssue(root: Root, rel: string, name: string) {
-  return checked(() => {
+  return readOrThrown(() => {
     if (located().disk.isAbsolute(rel) === false) return undefined;
     const parts = partsIn(root, rel, true, true);
     if (parts === LOOPED) return looped(name);

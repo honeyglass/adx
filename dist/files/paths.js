@@ -11,7 +11,7 @@
  * rootIn, absoluteIn: the root of a field of several roots that a path lies in, and a path of a
  * root from `/`, as a step names one.
  * openedOrThrown: a result, or its issue thrown as a refusal.
- * checked: a read of the disk, its system error answered as a refusal.
+ * readOrThrown: a read of the disk, its system error answered as a refusal.
  *
  * A path may open only what lies below the real directory of its root. The directory of the root is
  * found by its real place; below it no part is followed: each is taken as it stands, so a directory
@@ -37,7 +37,7 @@ import { notADirectory, notAFile, pathOutside } from "./issues.js";
  * @throws a refusal of a root that is not there, or of a system error
  */
 export function found(root, rel, name, chosen) {
-    return checked(() => {
+    return readOrThrown(() => {
         const parts = partsIn(root, rel, chosen, false);
         if (parts === LOOPED)
             return looped(name);
@@ -74,7 +74,7 @@ export function found(root, rel, name, chosen) {
  * @throws a refusal of a root that is not there, or of a system error
  */
 export function target(root, rel, name, chosen) {
-    return checked(() => {
+    return readOrThrown(() => {
         const parts = partsIn(root, rel, chosen, true);
         if (parts === LOOPED)
             return looped(name);
@@ -166,7 +166,7 @@ export function openedOrThrown(at) {
  * @returns what the work answers
  * @throws its refusal as it came, and any other error as a refusal that changed nothing
  */
-export function checked(work) {
+export function readOrThrown(work) {
     const { data, error } = trySync$(work);
     if (error === null)
         return data;
@@ -278,7 +278,7 @@ export function absoluteIn(root, rel) {
  * @throws a refusal of a system error on the way
  */
 export function writeIssue(root, rel, name) {
-    return checked(() => {
+    return readOrThrown(() => {
         if (located().disk.isAbsolute(rel) === false)
             return undefined;
         const parts = partsIn(root, rel, true, true);

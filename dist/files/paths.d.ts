@@ -73,7 +73,7 @@ export declare function openedOrThrown<T>(at: T | Issue): T;
  * @returns what the work answers
  * @throws its refusal as it came, and any other error as a refusal that changed nothing
  */
-export declare function checked<T>(work: () => T): T;
+export declare function readOrThrown<T>(work: () => T): T;
 /**
  * An absolute path the caller chose, as adx names it: relative to its root, as every other path
  * of the root. Only naming: the path is checked where it is opened, and this relative form leads

@@ -30,7 +30,7 @@ import { changesOf } from './staging.changes.ts';
 import { Handle, readBytes, textOf, Tree } from './handle.ts';
 import { CHANGES_BYTES, FILE_MODE, DIRECTORY_MODE } from './limits.ts';
 import { located } from './located.ts';
-import { checked, kindIssue, openedOrThrown, target } from './paths.ts';
+import { kindIssue, openedOrThrown, readOrThrown, target } from './paths.ts';
 import { RemoteHandle } from './remotefile.ts';
 import { isReadOnly } from './roots.ts';
 import type { Target } from './paths.ts';
@@ -147,7 +147,7 @@ class Staging implements Writer {
     const bytes = typeof data === 'string' ? disk.encode(data) : data;
     const written = { file: to.rel, bytes: bytes.length };
     this.writes += 1;
-    if (to.entry === 'file' && checked(() => sameAsFile(to.path, bytes))) {
+    if (to.entry === 'file' && readOrThrown(() => sameAsFile(to.path, bytes))) {
       return { ...written, replaces: false, unchanged: true };
     }
     if (to.entry === undefined) {
@@ -156,10 +156,10 @@ class Staging implements Writer {
     }
     if (this.#mayReplace() === false) throw this.#taken(at.name, to.rel, to.entry);
     const mode =
-      options.mode ?? (to.entry === 'file' ? checked(() => disk.mode(to.path)) : FILE_MODE);
+      options.mode ?? (to.entry === 'file' ? readOrThrown(() => disk.mode(to.path)) : FILE_MODE);
     this.#staged.push({ ...to, file: at, bytes, mode });
     // A link holds no text adx reads, so it changes as a whole.
-    const before = to.entry === 'file' ? checked(() => changedText(to.path)) : undefined;
+    const before = to.entry === 'file' ? readOrThrown(() => changedText(to.path)) : undefined;
     const changes = changesOf(before, disk.decode(bytes), to.rel);
     return { ...written, replaces: true, changes };
   }
@@ -178,7 +178,7 @@ class Staging implements Writer {
     const to = this.#once(openedOrThrown(target(at.root, at.path, at.name, at.chosen)));
     const written = { file: to.rel, bytes: bytes.length };
     if (sameBytes(old, bytes)) return { ...written, replaces: false, unchanged: true };
-    const mode = to.entry === 'file' ? checked(() => disk.mode(to.path)) : FILE_MODE;
+    const mode = to.entry === 'file' ? readOrThrown(() => disk.mode(to.path)) : FILE_MODE;
     this.#staged.push({ ...to, file: at, bytes, mode });
     return { ...written, replaces: true, changes: changesOf(text, next, to.rel) };
   }

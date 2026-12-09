@@ -18,7 +18,7 @@
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import { aboutFile, actionOfIssue, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
-import { checked, chosenRel, cleaned, found, noFile, noDirectory, notFound, openedOrThrown, writeIssue, } from "./paths.js";
+import { chosenRel, cleaned, found, noFile, noDirectory, notFound, openedOrThrown, readOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
 import { placeOf, shippedIssue } from "./roots.js";
 import { systemIssue } from "./handle.system.js";
@@ -202,7 +202,7 @@ export function listed(root, directory, suffix, named) {
         if (at.entry !== 'directory')
             throw refused(noDirectory(shown(directory), at.entry));
         const real = at.path;
-        return { rel: at.rel, names: checked(() => located().disk.names(real)) };
+        return { rel: at.rel, names: readOrThrown(() => located().disk.names(real)) };
     });
     if (read === undefined)
         return [];
@@ -279,12 +279,12 @@ const tooLarge = (kind, message) => kind === 'in' ? inputTooLarge.issue(message)
 // directory of the walk stands.
 async function* walked(root, rel, real, suffix, directory) {
     const { disk } = located();
-    const names = directory.within(() => checked(() => disk.names(real)));
+    const names = directory.within(() => readOrThrown(() => disk.names(real)));
     const at = directory.at();
     for (const name of names) {
         const path = disk.join(real, name);
         // Each entry is looked at when the walk reaches it, so a walk that stops early costs no more.
-        const entry = directory.within(() => checked(() => disk.entry(path)));
+        const entry = directory.within(() => readOrThrown(() => disk.entry(path)));
         if (entry === 'directory')
             yield* walked(root, joined(rel, name), path, suffix, directory);
         if (entry !== 'directory' && name.endsWith(suffix)) {

@@ -42,7 +42,6 @@ import {
 import type { Issue } from '#core';
 import type { Checked, Dir, File, Path, Root, Schema, Stored } from '#core';
 import {
-  checked,
   chosenRel,
   cleaned,
   found,
@@ -50,6 +49,7 @@ import {
   noDirectory,
   notFound,
   openedOrThrown,
+  readOrThrown,
   writeIssue,
 } from './paths.ts';
 import { located } from './located.ts';
@@ -287,7 +287,7 @@ export function listed(root: Root, directory: string, suffix: string, named: Nam
     if (at.path === undefined) return undefined;
     if (at.entry !== 'directory') throw refused(noDirectory(shown(directory), at.entry));
     const real = at.path;
-    return { rel: at.rel, names: checked(() => located().disk.names(real)) };
+    return { rel: at.rel, names: readOrThrown(() => located().disk.names(real)) };
   });
   if (read === undefined) return [];
   return read.names
@@ -369,12 +369,12 @@ async function* walked(
   directory: Placed,
 ): AsyncIterable<File> {
   const { disk } = located();
-  const names = directory.within(() => checked(() => disk.names(real)));
+  const names = directory.within(() => readOrThrown(() => disk.names(real)));
   const at = directory.at();
   for (const name of names) {
     const path = disk.join(real, name);
     // Each entry is looked at when the walk reaches it, so a walk that stops early costs no more.
-    const entry = directory.within(() => checked(() => disk.entry(path)));
+    const entry = directory.within(() => readOrThrown(() => disk.entry(path)));
     if (entry === 'directory') yield* walked(root, joined(rel, name), path, suffix, directory);
     if (entry !== 'directory' && name.endsWith(suffix)) {
       yield handle(root, joined(rel, name), 'walked', at === undefined ? {} : { at });
