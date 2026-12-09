@@ -29,7 +29,7 @@ import {
   tool,
 } from '@honeyglass/adx';
 import { mock, reply, run } from '@honeyglass/adx/test';
-import { saidPart } from '../../dist/core/said.js';
+import { saidPart } from '../../dist/core/refused.said.js';
 import { scratch, tokensOf } from '../../dist/node/index.js';
 import { fetched } from '../../dist/remote/exchange.js';
 import { heard, mockResponse } from '../../dist/remote/index.js';
