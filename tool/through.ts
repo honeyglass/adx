@@ -30,8 +30,8 @@
  * @example const answered = await through(shell, { runner, input, run }, around);
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
-import { followsOf, refused, runnerOf } from '../command/index.ts';
-import type { Answered, Run, Runner, Scene } from '../command/index.ts';
+import { followsOf, refused, runnerOf } from '#command';
+import type { Answered, Run, Runner, Scene } from '#command';
 import {
   answerOfRefused,
   commandStep,
@@ -44,16 +44,16 @@ import {
   stepOf,
   verifyOf,
   withCommand,
-} from '../core/index.ts';
-import type { Issue, Step, Surroundings, Writer } from '../core/index.ts';
-import { Located, staging, within } from '../files/index.ts';
-import { firstPage, listSteps } from '../list/index.ts';
-import { Runs } from '../program/index.ts';
-import { Line } from '../remote/index.ts';
-import { schemaNameAt } from '../schemas/index.ts';
-import { hintFor, schema, stepAnswer } from '../steps/index.ts';
-import type { Context } from '../steps/index.ts';
-import { sources } from '../values/index.ts';
+} from '#core';
+import type { Issue, Step, Surroundings, Writer } from '#core';
+import { Located, staging, within } from '#files';
+import { firstPage, listSteps } from '#list';
+import { Runs } from '#program';
+import { Line } from '#remote';
+import { schemaNameAt } from '#schemas';
+import { hintFor, schema, stepAnswer } from '#steps';
+import type { Context } from '#steps';
+import { sources } from '#values';
 import { detailsOf } from './detail.ts';
 import { inScratch } from './scene.ts';
 import { knows } from './schema.ts';

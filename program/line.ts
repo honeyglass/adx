@@ -5,7 +5,7 @@
  *
  * @example const run = lineOf(['soffice', '--headless', 'cv.docx']);
  */
-import { BARE, quoted } from '../core/index.ts';
+import { BARE, quoted } from '#core';
 
 /** @returns one command line, as a step writes one: a word outside BARE stands in quotes */
 export const lineOf = (words: readonly string[]) =>

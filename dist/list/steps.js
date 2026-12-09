@@ -14,7 +14,7 @@
  *
  * @example const steps = listSteps(answer.result, { target, given, fields, key }, detail);
  */
-import { commandStep } from "../core/index.js";
+import { commandStep } from '#core';
 /**
  * @param listing - the page as the call answers it, cut to its outline or to --fields
  * @param call - the list call that answered

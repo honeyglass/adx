@@ -12,8 +12,8 @@
  * @example const { exitCode, stdout } = await run(hello, ['greet', '--name', 'Ada'], { tty: true });
  */
 import { RefusalError } from '@honeyglass/utils/ts';
-import { captured, tokensOf } from "../node/index.js";
-import { call, inScratch, specOf } from "../tool/index.js";
+import { captured, tokensOf } from '#node';
+import { call, inScratch, specOf } from '#tool';
 /**
  * @param tool - the value tool() returned
  * @param argv - the arguments after the program

@@ -1,4 +1,4 @@
-import type { Program } from '../core/index.ts';
+import type { Program } from '#core';
 /**
  * @param program - the program a handler runs
  * @param options - `at`, `args`, `inputs`, `output` and `env`, as the handler gave them

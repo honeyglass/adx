@@ -1,5 +1,5 @@
-import type { Runner } from '../command/index.ts';
-import type { Detail } from '../list/index.ts';
+import type { Runner } from '#command';
+import type { Detail } from '#list';
 import type { Shell } from './tool.ts';
 /**
  * @param shell - what the call reads of the tool

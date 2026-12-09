@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { envDir, root, tool } from '../../index.ts';
-import { Issue, issueAnswer } from '../../core/index.ts';
+import { Issue, issueAnswer } from '#core';
 import { Located, within } from '../../files/located.ts';
 import { target } from '../../files/paths.ts';
 import { systemIssue } from '../../files/system.ts';
 import { scratch } from '../../node/scratch.ts';
-import { specOf } from '../../tool/index.ts';
+import { specOf } from '#tool';
 
 const later = root('later', envDir('LATER_HOME'), { description: 'holds nothing yet' });
 const kit = tool({ name: 'later', version: '0', description: 'x', roots: [later], commands: {} });

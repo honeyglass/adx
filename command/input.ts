@@ -26,9 +26,9 @@ import {
   notInListAt,
   placed,
   unknownKeysIn,
-} from '../core/index.ts';
-import type { Failure, Issue, OptionType, Path } from '../core/index.ts';
-import type { PossibleValue } from '../core/index.ts';
+} from '#core';
+import type { Failure, Issue, OptionType, Path } from '#core';
+import type { PossibleValue } from '#core';
 import type { Obj, Spec } from './types.ts';
 
 export type FieldOf = {

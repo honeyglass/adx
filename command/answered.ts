@@ -9,8 +9,8 @@
  *
  * @example if (issues.length > 0) return refused(issues);
  */
-import { NOTHING_CHANGED, refusalAnswer, refusedWith } from '../core/index.ts';
-import type { Answer, Issue } from '../core/index.ts';
+import { NOTHING_CHANGED, refusalAnswer, refusedWith } from '#core';
+import type { Answer, Issue } from '#core';
 
 /**
  * `ran` is set on a success of a command: its whole result, and the input its handler got.

@@ -9,10 +9,10 @@
  *
  * @example const findings = storedFindings(directory, shell.stored);
  */
-import type { Stored } from '../core/index.ts';
-import { digestOf, keep, textAt } from '../node/index.ts';
-import { bareSchemaOf } from '../schemas/index.ts';
-import { formatsOf } from '../stored/index.ts';
+import type { Stored } from '#core';
+import { digestOf, keep, textAt } from '#node';
+import { bareSchemaOf } from '#schemas';
+import { formatsOf } from '#stored';
 import { fingerprintsIn } from './answer.schema.ts';
 import { STORED_FILE, STORED_FILE_BYTES } from './limits.ts';
 

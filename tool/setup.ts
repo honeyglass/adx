@@ -27,14 +27,7 @@
  *
  * @example const [wrong, ...more] = setupIssues(shell, around.network);
  */
-import {
-  ADX_OPTIONS,
-  declarationIssues,
-  followsOf,
-  isWord,
-  runnerOf,
-  runnersIn,
-} from '../command/index.ts';
+import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn } from '#command';
 import {
   ADX_CODES,
   codesMade,
@@ -45,8 +38,8 @@ import {
   partsOfStep,
   schemasIn,
   unknownKindsIn,
-} from '../core/index.ts';
-import type { Issue, Network } from '../core/index.ts';
+} from '#core';
+import type { Issue, Network } from '#core';
 import {
   descriptionOf,
   fixedIssue,
@@ -59,13 +52,13 @@ import {
   rootOptions,
   rootsOf,
   writtenRoot,
-} from '../files/index.ts';
-import { setupIssuesOf as programIssuesOf } from '../program/index.ts';
-import { nameOf, serverOf, setupIssuesOf, variablesOf } from '../remote/index.ts';
-import { codeOf, schemaNameOf, stepOfHint } from '../steps/index.ts';
-import type { Hint } from '../steps/index.ts';
-import { kindIssues } from '../stored/index.ts';
-import { refOf } from '../values/index.ts';
+} from '#files';
+import * as program from '#program';
+import * as remote from '#remote';
+import { codeOf, schemaNameOf, stepOfHint } from '#steps';
+import type { Hint } from '#steps';
+import { kindIssues } from '#stored';
+import { refOf } from '#values';
 import { detailsOf } from './detail.ts';
 import { SKILL_NAME } from './limits.ts';
 import { knows, SCHEMA } from './schema.ts';
@@ -88,8 +81,8 @@ export function setupIssues(shell: Shell, network: Network): Issue[] {
     ...listIssues(shell),
     ...verifyIssues(shell),
     ...idIssues(shell),
-    ...shell.remotes.flatMap(remote => setupIssuesOf(remote, network)),
-    ...shell.programs.flatMap(programIssuesOf),
+    ...shell.remotes.flatMap(one => remote.setupIssuesOf(one, network)),
+    ...shell.programs.flatMap(program.setupIssuesOf),
     ...shell.stored.flatMap(kindIssues),
     ...skillIssues(shell),
     ...codeIssues(),
@@ -108,14 +101,14 @@ export function setupIssues(shell: Shell, network: Network): Issue[] {
 function remoteFieldIssues(shell: Shell) {
   return [...runnersIn(shell.commands)].flatMap(runner =>
     schemasIn(runner.input).flatMap(({ schema, below }) => {
-      const remote = remoteOf(schema);
-      if (remote === undefined) return [];
-      const field = `${shell.name} ${runner.name} has a file field at ${below.join('.') || 'its top'} that reads the remote ${nameOf(remote) ?? 'that no remote() made'}`;
+      const fieldRemote = remoteOf(schema);
+      if (fieldRemote === undefined) return [];
+      const field = `${shell.name} ${runner.name} has a file field at ${below.join('.') || 'its top'} that reads the remote ${remote.nameOf(fieldRemote) ?? 'that no remote() made'}`;
       return [
-        ...(shell.remotes.includes(remote)
+        ...(shell.remotes.includes(fieldRemote)
           ? []
           : [`${field}, which is not in the remotes of ${shell.name}`]),
-        ...(serverOf(remote)?.public === true ? [] : [`${field}, which is not public`]),
+        ...(remote.serverOf(fieldRemote)?.public === true ? [] : [`${field}, which is not public`]),
       ].map(message => declaration.issue(message));
     }),
   );
@@ -206,7 +199,7 @@ const TAKEN = new Set([...ADX_OPTIONS, VERSION]);
 function nameIssues(shell: Shell) {
   const variables = [
     ...rootOptions(shell.roots).flatMap(({ variable }) => variable ?? []),
-    ...shell.remotes.flatMap(remote => variablesOf(remote).map(({ variable }) => variable)),
+    ...shell.remotes.flatMap(remote.variablesOf).map(({ variable }) => variable),
   ];
   const taken = shell.roots
     .filter(root => TAKEN.has(root.name))

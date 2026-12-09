@@ -18,12 +18,12 @@
  *
  * @example if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
  */
-import { commandWords, PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, } from "../command/index.js";
-import { ADX_CODES, codesMade, exitCodeOf, factsOf, LARGE_OUTPUT, LONG_LIST, movable, STDIN_LIMIT, unknownCommand, unknownOption, } from "../core/index.js";
-import { CHANGES_BYTES, CHANGES_LIMIT, descriptionOf, NAME_BYTES, rootOptions, shownLocation, } from "../files/index.js";
-import { nameOf, PAUSE_MS, REDIRECTS, RESPONSE_BYTES, RETRIES, TIMEOUT_MS, variablesOf, } from "../remote/index.js";
-import { declaredOf, shownOf } from "../program/index.js";
-import { jsonSchemaOf } from "../schemas/index.js";
+import { commandWords, PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, } from '#command';
+import { ADX_CODES, codesMade, exitCodeOf, factsOf, LARGE_OUTPUT, LONG_LIST, movable, STDIN_LIMIT, unknownCommand, unknownOption, } from '#core';
+import { CHANGES_BYTES, CHANGES_LIMIT, descriptionOf, NAME_BYTES, rootOptions, shownLocation, } from '#files';
+import { nameOf, PAUSE_MS, REDIRECTS, RESPONSE_BYTES, RETRIES, TIMEOUT_MS, variablesOf, } from '#remote';
+import { declaredOf, shownOf } from '#program';
+import { jsonSchemaOf } from '#schemas';
 /** The word of adx's own command. */
 export const SCHEMA = 'schema';
 /** What each action asks the caller to do, in the order of the guide's table of actions. */

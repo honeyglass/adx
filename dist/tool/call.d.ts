@@ -1,4 +1,4 @@
-import type { Around, Ran } from '../core/index.ts';
+import type { Around, Ran } from '#core';
 import type { Shell } from './tool.ts';
 /**
  * @param shell - what the call reads of the tool

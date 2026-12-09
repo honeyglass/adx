@@ -1,4 +1,4 @@
-import { brokenLinesIn, failuresOf, invalidInput, placed, unknownKeysIn } from "../core/index.js";
+import { brokenLinesIn, failuresOf, invalidInput, placed, unknownKeysIn } from '#core';
 /**
  * @param schema - the schema the part must pass
  * @param value - the part

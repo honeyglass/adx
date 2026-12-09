@@ -19,14 +19,14 @@
  *
  * @example import { code, read, tool } from '@honeyglass/adx';
  */
-export { after, effect, global, list, read } from './command/index.ts';
-export { atField, code, failed, Issue, issueAnswer, Refused, status } from './core/index.ts';
-export { cwd, dir, envDir, id, inFile, marker, multiline, outFile, root } from './files/index.ts';
-export { paged } from './list/index.ts';
-export { program, runDir } from './program/index.ts';
-export { bearer, envUrl, remote } from './remote/index.ts';
-export { check } from './schemas/index.ts';
-export { hint, schema, step } from './steps/index.ts';
-export { stored } from './stored/index.ts';
-export { tool } from './tool/index.ts';
-export { detailOf, existing, keyOf, requires } from './values/index.ts';
+export { after, effect, global, list, read } from '#command';
+export { atField, code, failed, Issue, issueAnswer, Refused, status } from '#core';
+export { cwd, dir, envDir, id, inFile, marker, multiline, outFile, root } from '#files';
+export { paged } from '#list';
+export { program, runDir } from '#program';
+export { bearer, envUrl, remote } from '#remote';
+export { check } from '#schemas';
+export { hint, schema, step } from '#steps';
+export { stored } from '#stored';
+export { tool } from '#tool';
+export { detailOf, existing, keyOf, requires } from '#values';

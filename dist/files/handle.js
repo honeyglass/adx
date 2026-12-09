@@ -17,7 +17,7 @@
  * @example const text = await home.file('notes.txt', { at: home, label: 'notes' }).text(4096);
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, actionOfIssue, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from "../core/index.js";
+import { aboutFile, actionOfIssue, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
 import { checked, chosenRel, cleaned, found, noFile, noDirectory, notFound, openedOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
 import { placeOf, shippedIssue } from "./roots.js";

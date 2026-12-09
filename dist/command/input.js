@@ -17,7 +17,7 @@
  * @example const parsed = parsedBy(inputOf(spec, global), { name: 'Ada' });
  */
 import { z } from 'zod';
-import { baseOf, brokenLinesIn, failuresOf, invalidInput, layersOf, notInListAt, placed, unknownKeysIn, } from "../core/index.js";
+import { baseOf, brokenLinesIn, failuresOf, invalidInput, layersOf, notInListAt, placed, unknownKeysIn, } from '#core';
 const EMPTY = z.object({});
 /**
  * The global fields stand first, as in a step line, so adx checks their values first, and a

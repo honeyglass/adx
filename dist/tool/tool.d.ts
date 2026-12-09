@@ -1,7 +1,7 @@
-import type { After, Commands, Empty, Global, Obj, Table } from '../command/index.ts';
-import type { Program, Remote, Root, Step, Stored } from '../core/index.ts';
-import type { Schemas } from '../schemas/index.ts';
-import type { Hint } from '../steps/index.ts';
+import type { After, Commands, Empty, Global, Obj, Table } from '#command';
+import type { Program, Remote, Root, Step, Stored } from '#core';
+import type { Schemas } from '#schemas';
+import type { Hint } from '#steps';
 /** A brand on the type level only, which no value has. */
 declare const rootsOf: unique symbol;
 /** `N` names the tool's roots, so the seed of the test kit takes only those. */

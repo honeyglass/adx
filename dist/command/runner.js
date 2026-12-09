@@ -22,7 +22,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { declaration, issueAnswer, largeness, NOTHING_CHANGED, movable, notInList, oneLine, placeOf, Refused, refuse, refusedWith, shownPathOf, UNKNOWN_STATE, unknownOption, withCommand, withVerify, } from "../core/index.js";
+import { declaration, issueAnswer, largeness, NOTHING_CHANGED, movable, notInList, oneLine, placeOf, Refused, refuse, refusedWith, shownPathOf, UNKNOWN_STATE, unknownOption, withCommand, withVerify, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { itemsOf, namesOf, picked, pickedItems } from "./fields.js";

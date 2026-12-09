@@ -1,5 +1,5 @@
-import type { Mock, Program, Ran } from '../core/index.ts';
-import type { Tool } from '../tool/index.ts';
+import type { Mock, Program, Ran } from '#core';
+import type { Tool } from '#tool';
 /** What only the test knows of a tool's surroundings, for run() and for conformance. */
 export interface Samples<N extends string = string> {
     /** The mocks that answer in place of the servers of their remotes, and of the programs. */

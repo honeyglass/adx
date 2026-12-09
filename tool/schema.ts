@@ -26,8 +26,8 @@ import {
   runnersIn,
   SHARED_OPTIONS,
   unchangedBy,
-} from '../command/index.ts';
-import type { Answered, Runner } from '../command/index.ts';
+} from '#command';
+import type { Answered, Runner } from '#command';
 import {
   ADX_CODES,
   codesMade,
@@ -39,7 +39,7 @@ import {
   STDIN_LIMIT,
   unknownCommand,
   unknownOption,
-} from '../core/index.ts';
+} from '#core';
 import {
   CHANGES_BYTES,
   CHANGES_LIMIT,
@@ -47,8 +47,8 @@ import {
   NAME_BYTES,
   rootOptions,
   shownLocation,
-} from '../files/index.ts';
-import type { Action, Step, Token } from '../core/index.ts';
+} from '#files';
+import type { Action, Step, Token } from '#core';
 import {
   nameOf,
   PAUSE_MS,
@@ -57,9 +57,9 @@ import {
   RETRIES,
   TIMEOUT_MS,
   variablesOf,
-} from '../remote/index.ts';
-import { declaredOf, shownOf } from '../program/index.ts';
-import { jsonSchemaOf } from '../schemas/index.ts';
+} from '#remote';
+import { declaredOf, shownOf } from '#program';
+import { jsonSchemaOf } from '#schemas';
 import type { Shell } from './tool.ts';
 
 /** The word of adx's own command. */

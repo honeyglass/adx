@@ -1,4 +1,4 @@
-import type { Requirement } from '../core/index.ts';
+import type { Requirement } from '#core';
 /**
  * Returned by a source that cannot answer before other fields are known.
  * Name every field that is surely missing at this point; adx refuses with one issue per field.

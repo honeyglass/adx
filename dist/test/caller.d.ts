@@ -1,4 +1,4 @@
-import type { Tool } from '../tool/index.ts';
+import type { Tool } from '#tool';
 import type { Samples } from './run.ts';
 /** `command` names the command the probe calls, by its words, for the checks of its kind. */
 export type Asked = {

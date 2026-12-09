@@ -8,7 +8,7 @@
  *
  * @example placeAll(spec.commands, { name, through, sources });
  */
-import type { Sources } from '../core/index.ts';
+import type { Sources } from '#core';
 export { existing } from './existing.ts';
 export { requires } from './requires.ts';
 export { detailOf, keyOf, refOf } from './ref.ts';

@@ -1,5 +1,5 @@
 import type { Observable } from 'rxjs';
-import type { Incoming, NotPublic, Outgoing, Remote, Surroundings, Unreached } from '../core/index.ts';
+import type { Incoming, NotPublic, Outgoing, Remote, Surroundings, Unreached } from '#core';
 type Query = Readonly<Record<string, string | number | undefined>>;
 /**
  * A request ready to leave: what the network sends, the path a mock matches, the tokens a

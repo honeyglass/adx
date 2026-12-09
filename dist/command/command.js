@@ -14,7 +14,7 @@
  * @example const answer = await greet.invoke({ name: 'Ada' });
  */
 import { $try } from '@honeyglass/utils/ts';
-import { answerOfError, builtFor, commandStep, realRun } from "../core/index.js";
+import { answerOfError, builtFor, commandStep, realRun } from '#core';
 import { Runner } from "./runner.js";
 const runners = new WeakMap();
 /** @returns the runner of a command, or undefined for a group or any other value */

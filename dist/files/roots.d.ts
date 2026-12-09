@@ -1,5 +1,5 @@
-import type { Issue } from '../core/index.ts';
-import type { Root, RootOption, RootSource } from '../core/index.ts';
+import type { Issue } from '#core';
+import type { Root, RootOption, RootSource } from '#core';
 /**
  * `location` is the directory as the author writes it, absolute or with `~`; `path` the fixed directory
  * of a root that only reads, such as one a package ships.

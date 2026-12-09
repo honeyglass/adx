@@ -16,7 +16,7 @@
  * @example const said = check(ABOUT[friend.kind], about, ['about']);
  */
 import type { z } from 'zod';
-import type { Issue, Path } from '../core/index.ts';
+import type { Issue, Path } from '#core';
 /**
  * @param schema - the schema the part must pass
  * @param value - the part

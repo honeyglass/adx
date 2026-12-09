@@ -16,8 +16,8 @@
  *
  * @example const issues = await outside(command, { given, checked: input });
  */
-import { notInListAt } from '../core/index.ts';
-import type { Issue, Known, Path, PossibleValue, Sourced } from '../core/index.ts';
+import { notInListAt } from '#core';
+import type { Issue, Known, Path, PossibleValue, Sourced } from '#core';
 import { asked } from './ask.ts';
 import { listStepAt } from './liststep.ts';
 import { missingIssues } from './missing.ts';

@@ -8,7 +8,7 @@
  *
  * @example placeAll(spec.commands, { name, through, sources });
  */
-import type { Sources } from '../core/index.ts';
+import type { Sources } from '#core';
 import { accepts } from './accepts.ts';
 import { listed } from './listed.ts';
 import { listStepAt } from './liststep.ts';

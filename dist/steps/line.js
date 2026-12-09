@@ -13,7 +13,7 @@
  *
  * @example lineOf(['hello', 'greet', '--name', "Ada O'Hara"]); // hello greet --name 'Ada O'\''Hara'
  */
-import { BARE, quoted } from "../core/index.js";
+import { BARE, quoted } from '#core';
 /** @returns the words as one line, each bare or in quotes */
 export const lineOf = (words) => words.map(word => (BARE.test(word) ? word : quoted(word))).join(' ');
 /**

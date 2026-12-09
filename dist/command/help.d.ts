@@ -10,7 +10,7 @@
  *
  * @example return helpOf({ command: 'hello greet', description, fields, options, example });
  */
-import type { OptionType } from '../core/index.ts';
+import type { OptionType } from '#core';
 import type { Answered } from './answered.ts';
 import type { FieldOf } from './input.ts';
 /** `valueName` stands for the value in the help text only, in place of the type. */

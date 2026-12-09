@@ -1,4 +1,4 @@
-import type { Step, Target } from '../core/index.ts';
+import type { Step, Target } from '#core';
 /**
  * `given` is the input as a step carries it; `fields` the names --fields gave, if any; `key` the
  * field that names an item.
@@ -23,4 +23,4 @@ export type Detail = {
  */
 export declare function listSteps(listing: unknown, call: Call, detail: Detail | undefined): Step[];
 /** @returns the step to the first page: the same call without a cursor */
-export declare const firstPage: (call: Call) => import("../core/step.ts").CommandStep<unknown, string, never>;
+export declare const firstPage: (call: Call) => import("#core").CommandStep<unknown, string, never>;

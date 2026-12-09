@@ -24,11 +24,11 @@
  * @example const caller = await programCaller(t, ['node', 'bin/tracker.ts'], samples);
  */
 import { $try } from '@honeyglass/utils/ts';
-import { invalidInput, MOCK_ORIGINS, MOCKS_ONLY, nameIssue, NOTHING_CHANGED, refusedWith, urlNotAllowed, } from "../core/index.js";
-import { network, nonce, program, scratch, seeded, serve, snapshot } from "../node/index.js";
-import { servedBy } from "../program/index.js";
-import { heard, mockResponse, urlVariableOf } from "../remote/index.js";
-import { seedIssues } from "../tool/index.js";
+import { invalidInput, MOCK_ORIGINS, MOCKS_ONLY, nameIssue, NOTHING_CHANGED, refusedWith, urlNotAllowed, } from '#core';
+import { network, nonce, program, scratch, seeded, serve, snapshot } from '#node';
+import { servedBy } from '#program';
+import { heard, mockResponse, urlVariableOf } from '#remote';
+import { seedIssues } from '#tool';
 import { answerIn, Overview, resultOf } from "./answer.schema.js";
 import { changedIn, mockedBy, mockedPrograms } from "./caller.js";
 /**

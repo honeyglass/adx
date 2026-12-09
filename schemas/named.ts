@@ -9,8 +9,8 @@
  *
  * @example const name = schemaNameAt(shell.schemas, place);
  */
-import { schemasAlong } from '../core/index.ts';
-import type { SchemaPlace } from '../core/index.ts';
+import { schemasAlong } from '#core';
+import type { SchemaPlace } from '#core';
 import type { Schemas } from './schema.ts';
 
 /**

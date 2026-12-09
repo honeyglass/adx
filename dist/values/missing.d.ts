@@ -1,4 +1,4 @@
-import type { Issue, Known, Sourced } from '../core/index.ts';
+import type { Issue, Known, Sourced } from '#core';
 /**
  * @param command - the command of the call
  * @param needed - each field a list needs first, with the field whose list needs it

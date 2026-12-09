@@ -11,7 +11,7 @@
  *
  * @example process.stdout.write(textOf(answer));
  */
-import { escaped, oneLine } from "../core/index.js";
+import { escaped, oneLine } from '#core';
 /** Two spaces between the longest field name and its value. */
 const GAP = 2;
 /** Three spaces between the longest command and what it does, as the guide's start answer shows. */

@@ -1,4 +1,4 @@
-import type { Issue, Path, Remote, RemoteFile } from '../core/index.ts';
+import type { Issue, Path, Remote, RemoteFile } from '#core';
 export declare class RemoteHandle implements RemoteFile {
     #private;
     readonly typed: string;

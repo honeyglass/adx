@@ -1,4 +1,4 @@
-import type { Issue, Token } from '../core/index.ts';
+import type { Issue, Token } from '#core';
 import type { Answered } from './answered.ts';
 import type { Runner } from './runner.ts';
 import type { Table } from './table.ts';

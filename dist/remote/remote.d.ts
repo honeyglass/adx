@@ -1,4 +1,4 @@
-import type { Auth, Remote } from '../core/index.ts';
+import type { Auth, Remote } from '#core';
 type Limits = {
     timeout?: number;
     bytes?: number;

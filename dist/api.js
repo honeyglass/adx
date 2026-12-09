@@ -19,14 +19,14 @@
  *
  * @example import { code, read, tool } from '@honeyglass/adx';
  */
-export { after, effect, global, list, read } from "./command/index.js";
-export { atField, code, failed, Issue, issueAnswer, Refused, status } from "./core/index.js";
-export { cwd, dir, envDir, id, inFile, marker, multiline, outFile, root } from "./files/index.js";
-export { paged } from "./list/index.js";
-export { program, runDir } from "./program/index.js";
-export { bearer, envUrl, remote } from "./remote/index.js";
-export { check } from "./schemas/index.js";
-export { hint, schema, step } from "./steps/index.js";
-export { stored } from "./stored/index.js";
-export { tool } from "./tool/index.js";
-export { detailOf, existing, keyOf, requires } from "./values/index.js";
+export { after, effect, global, list, read } from '#command';
+export { atField, code, failed, Issue, issueAnswer, Refused, status } from '#core';
+export { cwd, dir, envDir, id, inFile, marker, multiline, outFile, root } from '#files';
+export { paged } from '#list';
+export { program, runDir } from '#program';
+export { bearer, envUrl, remote } from '#remote';
+export { check } from '#schemas';
+export { hint, schema, step } from '#steps';
+export { stored } from '#stored';
+export { tool } from '#tool';
+export { detailOf, existing, keyOf, requires } from '#values';

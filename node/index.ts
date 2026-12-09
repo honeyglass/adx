@@ -19,7 +19,7 @@
  * textAt, keep, digestOf: the start of a file's text, a text written whole, and the digest of a
  * text, with which the test kit reads a skill and keeps the fingerprints of the stored kinds.
  *
- * @example const node = await import('../node/index.ts');
+ * @example const node = await import('#node');
  */
 export { args, around } from './around.ts';
 export { captured } from './capture.ts';

@@ -1,4 +1,4 @@
-import type { Issue, PathError, Root } from '../core/index.ts';
+import type { Issue, PathError, Root } from '#core';
 /**
  * @param error - the system error, with the path it met
  * @param root - the root of the file or directory in use

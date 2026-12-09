@@ -27,14 +27,14 @@
  *
  * @example const [wrong, ...more] = setupIssues(shell, around.network);
  */
-import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn, } from "../command/index.js";
-import { ADX_CODES, codesMade, declaration, factsOf, isId, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from "../core/index.js";
-import { descriptionOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, remoteOf, rootOptions, rootsOf, writtenRoot, } from "../files/index.js";
-import { setupIssuesOf as programIssuesOf } from "../program/index.js";
-import { nameOf, serverOf, setupIssuesOf, variablesOf } from "../remote/index.js";
-import { codeOf, schemaNameOf, stepOfHint } from "../steps/index.js";
-import { kindIssues } from "../stored/index.js";
-import { refOf } from "../values/index.js";
+import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn } from '#command';
+import { ADX_CODES, codesMade, declaration, factsOf, isId, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from '#core';
+import { descriptionOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, remoteOf, rootOptions, rootsOf, writtenRoot, } from '#files';
+import * as program from '#program';
+import * as remote from '#remote';
+import { codeOf, schemaNameOf, stepOfHint } from '#steps';
+import { kindIssues } from '#stored';
+import { refOf } from '#values';
 import { detailsOf } from "./detail.js";
 import { SKILL_NAME } from "./limits.js";
 import { knows, SCHEMA } from "./schema.js";
@@ -55,8 +55,8 @@ export function setupIssues(shell, network) {
         ...listIssues(shell),
         ...verifyIssues(shell),
         ...idIssues(shell),
-        ...shell.remotes.flatMap(remote => setupIssuesOf(remote, network)),
-        ...shell.programs.flatMap(programIssuesOf),
+        ...shell.remotes.flatMap(one => remote.setupIssuesOf(one, network)),
+        ...shell.programs.flatMap(program.setupIssuesOf),
         ...shell.stored.flatMap(kindIssues),
         ...skillIssues(shell),
         ...codeIssues(),
@@ -73,15 +73,15 @@ export function setupIssues(shell, network) {
 // get of a path, never of a URL.
 function remoteFieldIssues(shell) {
     return [...runnersIn(shell.commands)].flatMap(runner => schemasIn(runner.input).flatMap(({ schema, below }) => {
-        const remote = remoteOf(schema);
-        if (remote === undefined)
+        const fieldRemote = remoteOf(schema);
+        if (fieldRemote === undefined)
             return [];
-        const field = `${shell.name} ${runner.name} has a file field at ${below.join('.') || 'its top'} that reads the remote ${nameOf(remote) ?? 'that no remote() made'}`;
+        const field = `${shell.name} ${runner.name} has a file field at ${below.join('.') || 'its top'} that reads the remote ${remote.nameOf(fieldRemote) ?? 'that no remote() made'}`;
         return [
-            ...(shell.remotes.includes(remote)
+            ...(shell.remotes.includes(fieldRemote)
                 ? []
                 : [`${field}, which is not in the remotes of ${shell.name}`]),
-            ...(serverOf(remote)?.public === true ? [] : [`${field}, which is not public`]),
+            ...(remote.serverOf(fieldRemote)?.public === true ? [] : [`${field}, which is not public`]),
         ].map(message => declaration.issue(message));
     }));
 }
@@ -145,7 +145,7 @@ const TAKEN = new Set([...ADX_OPTIONS, VERSION]);
 function nameIssues(shell) {
     const variables = [
         ...rootOptions(shell.roots).flatMap(({ variable }) => variable ?? []),
-        ...shell.remotes.flatMap(remote => variablesOf(remote).map(({ variable }) => variable)),
+        ...shell.remotes.flatMap(remote.variablesOf).map(({ variable }) => variable),
     ];
     const taken = shell.roots
         .filter(root => TAKEN.has(root.name))

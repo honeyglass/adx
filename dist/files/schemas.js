@@ -17,7 +17,7 @@
  * @example const NoteIn = z.object({ file: outFile(home, { label: 'note' }), text: multiline() });
  */
 import { z } from 'zod';
-import { ID, MULTILINE, shownAs } from "../core/index.js";
+import { ID, MULTILINE, shownAs } from '#core';
 import { handle, tree } from "./handle.js";
 import { absoluteIn, rootIn } from "./paths.js";
 import { RemoteHandle } from "./remotefile.js";

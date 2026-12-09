@@ -10,7 +10,7 @@
  *
  * @example const issues = shell.stored.flatMap(kindIssues);
  */
-import { declaration, keysOf } from "../core/index.js";
+import { declaration, keysOf } from '#core';
 import { formatsOf, isVersion } from "./stored.js";
 /**
  * @param kind - a kind the tool lists in `stored`

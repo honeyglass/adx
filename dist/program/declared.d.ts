@@ -1,4 +1,4 @@
-import type { Code, Issue, Program } from '../core/index.ts';
+import type { Code, Issue, Program } from '#core';
 /** Every part a tool gives, read as given, so the start refuses one that is missing or wrong. */
 export type Given = {
     [K in 'label' | 'paths' | 'timeout' | 'bytes' | 'codes']?: unknown;

@@ -25,8 +25,8 @@ import {
   quoted,
   refusedWith,
   wordsOf,
-} from '../core/index.ts';
-import { lineOf } from '../steps/index.ts';
+} from '#core';
+import { lineOf } from '#steps';
 import { answerIn, Facts, keysIn, Overview, resultOf, Started } from './answer.schema.ts';
 import type { Answer } from './answer.schema.ts';
 import type { Asked, Called, Caller, Session } from './caller.ts';

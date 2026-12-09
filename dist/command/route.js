@@ -18,7 +18,7 @@
  *
  * @example const routed = route(spec.commands, tokens, spec.name, ['home']);
  */
-import { optionBeforeCommand, unknownCommand, unknownOption } from "../core/index.js";
+import { optionBeforeCommand, unknownCommand, unknownOption } from '#core';
 import { argumentsOf } from "./argv.js";
 import { runnerOf } from "./command.js";
 import { isTable } from "./table.js";

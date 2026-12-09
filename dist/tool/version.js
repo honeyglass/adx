@@ -12,7 +12,7 @@
  *
  * @example if (namesVersion(tokens)) return versionAnswer(shell);
  */
-import { rootValues, unchangedBy } from "../command/index.js";
+import { rootValues, unchangedBy } from '#command';
 /** The name of the option, which no root may take either. */
 export const VERSION = 'version';
 /** @returns whether the call is --version alone, without a value */

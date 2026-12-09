@@ -12,8 +12,8 @@
  *
  * @example export const soffice = program('soffice', { label: 'LibreOffice', paths, timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } });
  */
-import { linkedDir } from '../core/index.ts';
-import type { Code, LinkedDir, Program } from '../core/index.ts';
+import { linkedDir } from '#core';
+import type { Code, LinkedDir, Program } from '#core';
 import { made } from './declared.ts';
 import { besideOf, ran } from './run.ts';
 

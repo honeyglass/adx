@@ -14,7 +14,7 @@
  *
  * @example const [wrong] = setupIssuesOf(soffice);
  */
-import { codesMade, declaration, nameIssue } from "../core/index.js";
+import { codesMade, declaration, nameIssue } from '#core';
 const programs = new WeakMap();
 /** Keeps what a program is beside it, so the program has the members its declaration names. */
 export function made(program, name, given) {

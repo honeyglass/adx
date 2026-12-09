@@ -14,8 +14,8 @@
  *
  * @example const [wrong] = setupIssuesOf(soffice);
  */
-import { codesMade, declaration, nameIssue } from '../core/index.ts';
-import type { Code, Issue, Program } from '../core/index.ts';
+import { codesMade, declaration, nameIssue } from '#core';
+import type { Code, Issue, Program } from '#core';
 
 /** Every part a tool gives, read as given, so the start refuses one that is missing or wrong. */
 export type Given = {

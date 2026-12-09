@@ -14,8 +14,8 @@
  * @example const failure = skillFailure('hello', samples.skillFile);
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { placeSkill, scratch, skillAt, textAt } from "../node/index.js";
-import { SKILL_NAME } from "../tool/index.js";
+import { placeSkill, scratch, skillAt, textAt } from '#node';
+import { SKILL_NAME } from '#tool';
 import { FRONTMATTER_BYTES } from "./limits.js";
 /** The frontmatter of a skill: its first line, then `name` and `description`, then its end. */
 const FRONTMATTER = /^---\r?\n(?:.*\r?\n)*?---\r?\n/;

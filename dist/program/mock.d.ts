@@ -13,7 +13,7 @@
  *
  * @example const converted = mock(soffice, { 'cv.pdf': PDF });
  */
-import type { InsideKeys, Play, Program, ProgramMock } from '../core/index.ts';
+import type { InsideKeys, Play, Program, ProgramMock } from '#core';
 export interface Exit {
     readonly code: number;
 }

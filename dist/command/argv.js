@@ -13,7 +13,7 @@
  *
  * @example const read = argumentsOf(tokens, options, { command: 'greet', listable: new Set() });
  */
-import { isDecimal, missingValue, repeatedOption, unexpectedArgument, unexpectedValue, unknownOption, } from "../core/index.js";
+import { isDecimal, missingValue, repeatedOption, unexpectedArgument, unexpectedValue, unknownOption, } from '#core';
 /**
  * @param tokens - the tokens after the command words
  * @param options - every option the command takes, by its name without dashes

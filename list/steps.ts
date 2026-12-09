@@ -14,8 +14,8 @@
  *
  * @example const steps = listSteps(answer.result, { target, given, fields, key }, detail);
  */
-import { commandStep } from '../core/index.ts';
-import type { Step, StepOption, Target } from '../core/index.ts';
+import { commandStep } from '#core';
+import type { Step, StepOption, Target } from '#core';
 
 /**
  * `given` is the input as a step carries it; `fields` the names --fields gave, if any; `key` the

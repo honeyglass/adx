@@ -14,7 +14,7 @@
  * @example const pdf = await ran(soffice, { at: 'out', args, inputs, output: 'cv.pdf', env: {} });
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { atField, linkOf, nameIssue, NOTHING_CHANGED, quoted, refusedWith, saidAnew, systemRefused, UNKNOWN_STATE, } from "../core/index.js";
+import { atField, linkOf, nameIssue, NOTHING_CHANGED, quoted, refusedWith, saidAnew, systemRefused, UNKNOWN_STATE, } from '#core';
 import { hearerOf, playOf } from "./mock.js";
 import { OUTPUT_BYTES } from "./limits.js";
 import { lineOf } from "./line.js";

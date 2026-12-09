@@ -36,7 +36,7 @@ import {
 } from 'node:fs';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { trySync$ } from '@honeyglass/utils/ts';
-import type { Disk } from '../core/index.ts';
+import type { Disk } from '#core';
 
 export const disk: Disk = {
   isAbsolute,

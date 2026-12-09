@@ -9,7 +9,7 @@
  *
  * @example const name = schemaNameAt(shell.schemas, place);
  */
-import { schemasAlong } from "../core/index.js";
+import { schemasAlong } from '#core';
 /**
  * @param schemas - the schemas of the tool
  * @param place - where the issue stands in the schema that failed

@@ -13,7 +13,7 @@
  * @example const issue = systemIssue(pathErrorOf(error), home, true, '/Users/ada/notes/a.md');
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, pathRefused, systemRefused } from "../core/index.js";
+import { atRoot, pathRefused, systemRefused } from '#core';
 import { located } from "./located.js";
 /**
  * The errors of a path the caller can change by passing another one: a missing right (EACCES,

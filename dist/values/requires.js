@@ -8,7 +8,7 @@
  *
  * @example if (project === undefined) return requires('project');
  */
-import { requirementBrand } from "../core/index.js";
+import { requirementBrand } from '#core';
 const requiredBy = new WeakMap();
 class Required {
 }

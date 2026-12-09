@@ -1,4 +1,4 @@
-import type { Code, Program } from '../core/index.ts';
+import type { Code, Program } from '#core';
 export declare function program(name: string, spec: {
     label: string;
     paths: readonly string[];

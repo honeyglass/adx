@@ -17,8 +17,8 @@
  * @example const parsed = parsedBy(inputOf(spec, global), { name: 'Ada' });
  */
 import { z } from 'zod';
-import type { Issue, OptionType } from '../core/index.ts';
-import type { PossibleValue } from '../core/index.ts';
+import type { Issue, OptionType } from '#core';
+import type { PossibleValue } from '#core';
 import type { Obj, Spec } from './types.ts';
 export type FieldOf = {
     field: string;

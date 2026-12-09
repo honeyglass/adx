@@ -24,8 +24,8 @@ import {
   saidAnew,
   systemRefused,
   UNKNOWN_STATE,
-} from '../core/index.ts';
-import type { Laid, Play, Program, RunPart } from '../core/index.ts';
+} from '#core';
+import type { Laid, Play, Program, RunPart } from '#core';
 import type { Declared } from './declared.ts';
 import { hearerOf, playOf } from './mock.ts';
 import { OUTPUT_BYTES } from './limits.ts';

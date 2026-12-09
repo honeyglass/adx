@@ -9,8 +9,8 @@
  *
  * @example values: { id: detailOf(tickets) },
  */
-import { refBrand } from '../core/index.ts';
-import type { AnyList, ListRef } from '../core/index.ts';
+import { refBrand } from '#core';
+import type { AnyList, ListRef } from '#core';
 
 type Role = ListRef[typeof refBrand];
 

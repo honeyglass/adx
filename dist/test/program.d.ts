@@ -1,4 +1,4 @@
-import type { Issue } from '../core/index.ts';
+import type { Issue } from '#core';
 import type { Caller, Cleanup } from './caller.ts';
 import type { Samples } from './run.ts';
 /**

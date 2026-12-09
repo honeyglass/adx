@@ -9,8 +9,8 @@
  *
  * @example if (routed.words.length === 0) return started(shell);
  */
-import { commandsIn } from "../command/index.js";
-import { everySchema, stepAnswer } from "../steps/index.js";
+import { commandsIn } from '#command';
+import { everySchema, stepAnswer } from '#steps';
 import { knows } from "./schema.js";
 import { columns } from "./text.js";
 /**

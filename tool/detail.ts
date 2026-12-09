@@ -9,10 +9,10 @@
  *
  * @example const [detail] = detailsOf(shell, runner);
  */
-import { runnerOf, runnersIn } from '../command/index.ts';
-import type { Runner } from '../command/index.ts';
-import type { Detail } from '../list/index.ts';
-import { refOf } from '../values/index.ts';
+import { runnerOf, runnersIn } from '#command';
+import type { Runner } from '#command';
+import type { Detail } from '#list';
+import { refOf } from '#values';
 import type { Shell } from './tool.ts';
 
 /**

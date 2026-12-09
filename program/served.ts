@@ -18,8 +18,8 @@
 import { lastValueFrom } from 'rxjs';
 import { z } from 'zod';
 import { trySync$ } from '@honeyglass/utils/ts';
-import { kitOrigins, PROGRAM_ROUTE } from '../core/index.ts';
-import type { Incoming, Play, ProgramMock, Surroundings } from '../core/index.ts';
+import { kitOrigins, PROGRAM_ROUTE } from '#core';
+import type { Incoming, Play, ProgramMock, Surroundings } from '#core';
 import { declaredOf } from './declared.ts';
 import { playOf } from './mock.ts';
 import { lineOf } from './line.ts';

@@ -20,7 +20,7 @@
  *
  * @example await stepAnswer(greet.step(), { tool: 'hello', input, global: [], directories: [], knowsSchema });
  */
-import { declaration, isDecimal, partsOfStep, quoted, refusedWith, shows, UNKNOWN_STATE, wordsOf as plainCallOf, } from "../core/index.js";
+import { declaration, isDecimal, partsOfStep, quoted, refusedWith, shows, UNKNOWN_STATE, wordsOf as plainCallOf, } from '#core';
 import { lineOf, optionWords } from "./line.js";
 import { schemaNameOf } from "./schema.js";
 /**

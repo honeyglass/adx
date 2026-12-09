@@ -11,8 +11,8 @@
  *
  * @example const answer = picked(result, ['code', 'formal']);
  */
-import { notInList } from '../core/index.ts';
-import type { PossibleValue } from '../core/index.ts';
+import { notInList } from '#core';
+import type { PossibleValue } from '#core';
 
 /**
  * @param value - the value of --fields, names joined by commas

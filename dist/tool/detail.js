@@ -9,8 +9,8 @@
  *
  * @example const [detail] = detailsOf(shell, runner);
  */
-import { runnerOf, runnersIn } from "../command/index.js";
-import { refOf } from "../values/index.js";
+import { runnerOf, runnersIn } from '#command';
+import { refOf } from '#values';
 /**
  * @param shell - what the call reads of the tool
  * @param list - the list command

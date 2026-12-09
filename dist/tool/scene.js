@@ -14,8 +14,8 @@
  * @example const ran = await inScratch(shell, { seed: { home: 'seed' } }, around => call(shell, around));
  */
 import { $try } from '@honeyglass/utils/ts';
-import { actionOfIssue, invalidInput, NOTHING_CHANGED, Refused } from "../core/index.js";
-import { seedDirectories } from "../files/index.js";
+import { actionOfIssue, invalidInput, NOTHING_CHANGED, Refused } from '#core';
+import { seedDirectories } from '#files';
 /**
  * @param shell - what the call reads of the tool
  * @param scene - the variables, the seed, the working directory and the programs the test names
@@ -29,7 +29,7 @@ export async function inScratch(shell, scene, work) {
     const [wrong, ...more] = seedIssues(seed, shell.roots.map(root => root.name));
     if (wrong !== undefined)
         throw seedRefused([wrong, ...more]);
-    const node = await import("../node/index.js");
+    const node = await import('#node');
     const made = node.scratch(scene.cwd);
     const { home, cwd, disk, scope, network, programs } = made;
     const around = {

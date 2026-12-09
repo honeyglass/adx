@@ -1,2 +1,2 @@
-import type { Disk } from '../core/index.ts';
+import type { Disk } from '#core';
 export declare const disk: Disk;

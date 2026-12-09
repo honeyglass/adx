@@ -10,8 +10,8 @@
  *
  * @example const issues = shell.stored.flatMap(kindIssues);
  */
-import { declaration, keysOf } from '../core/index.ts';
-import type { Stored } from '../core/index.ts';
+import { declaration, keysOf } from '#core';
+import type { Stored } from '#core';
 import { formatsOf, isVersion } from './stored.ts';
 
 /**

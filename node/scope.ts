@@ -9,7 +9,7 @@
  * @example await scope.run(Located, roots, () => handler(input));
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { Scope } from '../core/index.ts';
+import type { Scope } from '#core';
 
 const storage = new AsyncLocalStorage<ReadonlyMap<object, unknown>>();
 

@@ -1,4 +1,4 @@
-import type { Ran } from '../core/index.ts';
+import type { Ran } from '#core';
 /**
  * @param args - the arguments after the program
  * @param tty - whether stdout is a terminal, so the answer is text

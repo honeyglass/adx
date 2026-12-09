@@ -14,13 +14,13 @@
  * @example const answer = await greet.invoke({ name: 'Ada' });
  */
 import { $try } from '@honeyglass/utils/ts';
-import { answerOfError, builtFor, commandStep, realRun } from '../core/index.ts';
-import type { Answer, Command, CommandStep, Listing, ListCommand } from '../core/index.ts';
+import { answerOfError, builtFor, commandStep, realRun } from '#core';
+import type { Answer, Command, CommandStep, Listing, ListCommand } from '#core';
 import { Runner } from './runner.ts';
 import type { Kind } from './runner.ts';
 import type { All, Empty, Given, In, InvokeOptions, Obj, Shared, Spec, UseGiven } from './types.ts';
 
-export type { Command, ListCommand } from '../core/index.ts';
+export type { Command, ListCommand } from '#core';
 
 export interface Entry<G extends Obj> {
   readonly [builtFor]: (global: G) => G;

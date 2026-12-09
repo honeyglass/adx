@@ -1,4 +1,4 @@
-import type { Token } from '../core/index.ts';
+import type { Token } from '#core';
 /**
  * @param argv - the arguments after the program
  * @returns their tokens

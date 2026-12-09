@@ -14,7 +14,7 @@
  * @example const writer = staging({ replace: spec.replace, replacing: run.replace, retry });
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, alreadyExists, atField, declaration, issueAnswer, NOTHING_CHANGED, Refused, refusedOf, refusedWith, withHint, } from "../core/index.js";
+import { aboutFile, alreadyExists, atField, declaration, issueAnswer, NOTHING_CHANGED, Refused, refusedOf, refusedWith, withHint, } from '#core';
 import { changesOf } from "./changes.js";
 import { Handle, readBytes, textOf, Tree } from "./handle.js";
 import { CHANGES_BYTES, FILE_MODE, DIRECTORY_MODE } from "./limits.js";

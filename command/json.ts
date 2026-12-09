@@ -20,8 +20,8 @@ import {
   missingInput,
   repeatedOption,
   STDIN_LIMIT,
-} from '../core/index.ts';
-import type { Issue, Stdin } from '../core/index.ts';
+} from '#core';
+import type { Issue, Stdin } from '#core';
 
 /** The value of --input that reads the object from stdin. */
 const FROM_STDIN = '-';

@@ -52,7 +52,7 @@ export type {
   Step,
   Stored,
   Written,
-} from './core/index.ts';
+} from '#core';
 export type {
   After,
   Command,
@@ -68,6 +68,6 @@ export type {
   ListSpec,
   ReadSpec,
   Values,
-} from './command/index.ts';
-export type { Hint } from './steps/index.ts';
-export type { Tool, ToolSpec } from './tool/index.ts';
+} from '#command';
+export type { Hint } from '#steps';
+export type { Tool, ToolSpec } from '#tool';

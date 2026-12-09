@@ -10,7 +10,7 @@
  *
  * @example run: (_, { page }) => paged(LANGUAGES, page),
  */
-import { NOTHING_CHANGED, notInList, refusedWith } from "../core/index.js";
+import { NOTHING_CHANGED, notInList, refusedWith } from '#core';
 /** An allow-list: the offsets paged names, a decimal number without a sign or a leading zero. */
 const OFFSET = /^[1-9][0-9]*$/;
 /**

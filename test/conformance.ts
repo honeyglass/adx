@@ -10,8 +10,8 @@
  * @example test('hello keeps the agent rules', t => conformance(t, hello, samples));
  */
 import { RefusalError } from '@honeyglass/utils/ts';
-import type { TestContext } from '../node/index.ts';
-import type { Tool } from '../tool/index.ts';
+import type { TestContext } from '#node';
+import type { Tool } from '#tool';
 import type { Context } from './caller.ts';
 import { checksOf } from './checks.ts';
 import type { Outcome } from './rules.ts';

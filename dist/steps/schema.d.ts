@@ -11,7 +11,7 @@
  *
  * @example next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
  */
-import type { Step } from '../core/index.ts';
+import type { Step } from '#core';
 export declare const schema: {
     /** @param name - a schema of `schemas`, or a command by its words, such as `profile set` */
     step: (name: string) => Step;

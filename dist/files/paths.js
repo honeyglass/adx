@@ -24,7 +24,7 @@
  * @example const at = openedOrThrown(found(home, 'friends/ada.json', 'The friend friends/ada.json'));
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, fileNotFound, invalidInput, Issue, notAFile, notADirectory, NOTHING_CHANGED, pathOutside, Refused, refusedOf, refusedWith, systemRefused, } from "../core/index.js";
+import { atRoot, fileNotFound, invalidInput, Issue, notAFile, notADirectory, NOTHING_CHANGED, pathOutside, Refused, refusedOf, refusedWith, systemRefused, } from '#core';
 import { NAME_BYTES } from "./limits.js";
 import { located, running } from "./located.js";
 /**

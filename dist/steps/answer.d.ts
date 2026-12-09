@@ -1,4 +1,4 @@
-import type { Step } from '../core/index.ts';
+import type { Step } from '#core';
 export type NextStep = {
     description: string;
     command?: string;

@@ -1,5 +1,5 @@
-import type { Scene } from '../command/index.ts';
-import type { Issue, Program, Surroundings } from '../core/index.ts';
+import type { Scene } from '#command';
+import type { Issue, Program, Surroundings } from '#core';
 import type { Shell } from './tool.ts';
 /**
  * @param shell - what the call reads of the tool

@@ -17,7 +17,7 @@
  * CHANGES_LIMIT, CHANGES_BYTES, NAME_BYTES: the entries of each list of changes, the largest old
  * file a replace reads for them, and the longest name in a path, which `schema` names.
  *
- * @example import { root, envDir, staging } from '../files/index.ts';
+ * @example import { root, envDir, staging } from '#files';
  */
 export { Located, seedDirectories, within } from "./located.js";
 export { cwd, descriptionOf, envDir, fixedIssue, followsCwd, isReadOnly, locationIssue, marker, markerIssue, readOnlyIssue, root, rootOptions, shownLocation, } from "./roots.js";

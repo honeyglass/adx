@@ -9,8 +9,8 @@
  *
  * @example values: { id: detailOf(tickets) },
  */
-import { refBrand } from '../core/index.ts';
-import type { AnyList, ListRef } from '../core/index.ts';
+import { refBrand } from '#core';
+import type { AnyList, ListRef } from '#core';
 type Role = ListRef[typeof refBrand];
 /** The field takes a key of that list. */
 export declare const keyOf: (list: AnyList) => ListRef;

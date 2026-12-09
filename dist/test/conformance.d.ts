@@ -1,5 +1,5 @@
-import type { TestContext } from '../node/index.ts';
-import type { Tool } from '../tool/index.ts';
+import type { TestContext } from '#node';
+import type { Tool } from '#tool';
 import type { Samples } from './run.ts';
 /**
  * @param t - the test, whose subtests the checks are

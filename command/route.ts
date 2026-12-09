@@ -18,8 +18,8 @@
  *
  * @example const routed = route(spec.commands, tokens, spec.name, ['home']);
  */
-import { optionBeforeCommand, unknownCommand, unknownOption } from '../core/index.ts';
-import type { Issue, Token } from '../core/index.ts';
+import { optionBeforeCommand, unknownCommand, unknownOption } from '#core';
+import type { Issue, Token } from '#core';
 import type { Answered } from './answered.ts';
 import { argumentsOf } from './argv.ts';
 import type { Option } from './argv.ts';

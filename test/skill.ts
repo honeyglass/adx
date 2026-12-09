@@ -14,8 +14,8 @@
  * @example const failure = skillFailure('hello', samples.skillFile);
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { placeSkill, scratch, skillAt, textAt } from '../node/index.ts';
-import { SKILL_NAME } from '../tool/index.ts';
+import { placeSkill, scratch, skillAt, textAt } from '#node';
+import { SKILL_NAME } from '#tool';
 import { FRONTMATTER_BYTES } from './limits.ts';
 
 export type Failure = { reason: string; next: string; findings: string[] };

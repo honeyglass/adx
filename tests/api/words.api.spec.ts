@@ -1,15 +1,12 @@
 // The kit reads a command a tool names with wordsOf, and a refused line is "no plain call of one
-// program" in conformance. No public call hands the kit a line by itself, so this test opens
-// wordsOf in dist/, and lineOf, with which adx writes the command of a step, and stepAnswer, which
-// writes out a step written by hand.
+// program" in conformance. No public call hands the kit a line by itself, so this test takes
+// wordsOf from #core, and from #steps lineOf, with which adx writes the command of a step, and
+// stepAnswer, which writes out a step written by hand.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { $try } from '@honeyglass/utils/ts';
-import { Issue, issueAnswer } from '../../dist/core/issue.js';
-import { Refused } from '../../dist/core/refused.js';
-import { stepAnswer } from '../../dist/steps/answer.js';
-import { lineOf, optionWords } from '../../dist/steps/line.js';
-import { wordsOf } from '../../dist/core/words.js';
+import { Issue, issueAnswer, Refused, wordsOf } from '#core';
+import { lineOf, optionWords, stepAnswer } from '#steps';
 
 test('a line that runs more or other than one call of a program is no plain call', () => {
   const lines = [

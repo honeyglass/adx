@@ -24,7 +24,7 @@
  *
  * @example import type { Answer } from '@honeyglass/adx';
  */
-export type { Act, Action, Answer, Auth, Changes, Code, CommandStep, Dir, Existing, File, FileWriter, Listing, ListRef, Mock, Page, PossibleValue, Program, Remote, RemoteFile, Request, Requirement, Root, RootSource, Source, Step, Stored, Written, } from './core/index.ts';
-export type { After, Command, Commands, EffectSpec, Entry, Field, Global, GlobalUse, InvokeOptions, Kinds, ListCommand, ListSpec, ReadSpec, Values, } from './command/index.ts';
-export type { Hint } from './steps/index.ts';
-export type { Tool, ToolSpec } from './tool/index.ts';
+export type { Act, Action, Answer, Auth, Changes, Code, CommandStep, Dir, Existing, File, FileWriter, Listing, ListRef, Mock, Page, PossibleValue, Program, Remote, RemoteFile, Request, Requirement, Root, RootSource, Source, Step, Stored, Written, } from '#core';
+export type { After, Command, Commands, EffectSpec, Entry, Field, Global, GlobalUse, InvokeOptions, Kinds, ListCommand, ListSpec, ReadSpec, Values, } from '#command';
+export type { Hint } from '#steps';
+export type { Tool, ToolSpec } from '#tool';

@@ -37,8 +37,8 @@ import {
   refusedOf,
   refusedWith,
   systemRefused,
-} from '../core/index.ts';
-import type { Entry, Root } from '../core/index.ts';
+} from '#core';
+import type { Entry, Root } from '#core';
 import { NAME_BYTES } from './limits.ts';
 import { located, running } from './located.ts';
 

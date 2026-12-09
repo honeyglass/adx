@@ -1,4 +1,4 @@
-import type { Act, Declared, Issue, Mock, RootOption, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '../core/index.ts';
+import type { Act, Declared, Issue, Mock, RootOption, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '#core';
 import type { Answered } from './answered.ts';
 import type { Obj, Shared, Spec } from './types.ts';
 export type Kind = 'read' | 'list' | 'effect';
@@ -51,7 +51,7 @@ export type Place = {
 /** The options adx gives some command, and the commands each goes to, as `schema` lists them. */
 export declare const SHARED_OPTIONS: {
     option: string;
-    type: import("../core/step.ts").OptionType;
+    type: import("#core").OptionType;
     description: string;
     for: string;
 }[];
@@ -163,13 +163,13 @@ export declare class Runner implements Sourced {
             default?: {} | null | undefined;
             required?: boolean | undefined;
             description?: string | undefined;
-            type: import("../core/step.ts").OptionType;
+            type: import("#core").OptionType;
             option?: string | undefined;
             field: string;
         }[];
         options: {
             option: string;
-            type: import("../core/step.ts").OptionType;
+            type: import("#core").OptionType;
             description: string;
         }[];
     };

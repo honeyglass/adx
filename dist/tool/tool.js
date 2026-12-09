@@ -12,10 +12,10 @@
  *
  * @example export const hello = tool({ name: 'hello', version: '0.1.0', description: 'greets', commands: { greet } });
  */
-import { placeAll } from "../command/index.js";
-import { rootOptions } from "../files/index.js";
-import { act } from "../remote/index.js";
-import { sources } from "../values/index.js";
+import { placeAll } from '#command';
+import { rootOptions } from '#files';
+import { act } from '#remote';
+import { sources } from '#values';
 import { main } from "./main.js";
 import { invoked } from "./through.js";
 /** A tool knows its spec; the table lets run() of the test kit find it from the tool alone. */

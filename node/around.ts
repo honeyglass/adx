@@ -11,7 +11,7 @@
  */
 import { homedir } from 'node:os';
 import { argv, cwd, env, stdout } from 'node:process';
-import type { Around } from '../core/index.ts';
+import type { Around } from '#core';
 import { disk } from './disk.ts';
 import { network } from './network.ts';
 import { programs } from './run.ts';

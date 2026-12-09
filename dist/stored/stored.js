@@ -15,7 +15,7 @@
  * @example const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, toV2);
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutText, declaration, newerVersion, NOTHING_CHANGED, refusedWith, storedInvalid, unlisted, } from "../core/index.js";
+import { aboutText, declaration, newerVersion, NOTHING_CHANGED, refusedWith, storedInvalid, unlisted, } from '#core';
 class Kind {
     name;
     version;

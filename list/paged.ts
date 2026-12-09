@@ -10,8 +10,8 @@
  *
  * @example run: (_, { page }) => paged(LANGUAGES, page),
  */
-import { NOTHING_CHANGED, notInList, refusedWith } from '../core/index.ts';
-import type { Listing, Page } from '../core/index.ts';
+import { NOTHING_CHANGED, notInList, refusedWith } from '#core';
+import type { Listing, Page } from '#core';
 
 /** An allow-list: the offsets paged names, a decimal number without a sign or a leading zero. */
 const OFFSET = /^[1-9][0-9]*$/;

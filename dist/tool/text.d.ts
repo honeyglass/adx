@@ -1,4 +1,4 @@
-import type { Answer } from '../core/index.ts';
+import type { Answer } from '#core';
 /**
  * @param answer - the answer of the call
  * @param shown - the command's own text of its result, if it has one

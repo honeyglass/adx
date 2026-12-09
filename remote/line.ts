@@ -36,7 +36,7 @@ import {
   refusedWith,
   UNKNOWN_STATE,
   valueOf,
-} from '../core/index.ts';
+} from '#core';
 import type {
   Incoming,
   NotPublic,
@@ -45,7 +45,7 @@ import type {
   RemoteMock,
   Surroundings,
   Unreached,
-} from '../core/index.ts';
+} from '#core';
 import { addressOf, ready, serverOf, tokenOf } from './address.ts';
 import type { Server } from './address.ts';
 import { mockResponse } from './mock.ts';

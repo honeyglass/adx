@@ -20,15 +20,8 @@
  * @example const answer = await asked('lang', command.sourceOf('lang'), known.checked);
  */
 import { $try, readRefusal } from '@honeyglass/utils/ts';
-import {
-  declaration,
-  raisedFrom,
-  Refused,
-  refuse,
-  refusedWith,
-  UNKNOWN_STATE,
-} from '../core/index.ts';
-import type { AnyList, Declared, PossibleValue } from '../core/index.ts';
+import { declaration, raisedFrom, Refused, refuse, refusedWith, UNKNOWN_STATE } from '#core';
+import type { AnyList, Declared, PossibleValue } from '#core';
 import { existingOf } from './existing.ts';
 import { requiresOf } from './requires.ts';
 import { refOf } from './ref.ts';

@@ -1,4 +1,4 @@
-import type { Program, ProgramMock, Surroundings } from '../core/index.ts';
+import type { Program, ProgramMock, Surroundings } from '#core';
 import type { Declared } from './declared.ts';
 type Named = {
     name: string;
@@ -35,10 +35,10 @@ export declare class Runs {
      */
     wayOf(program: Program, name: string): Way;
     /** @returns the refusal of a program the kit keeps closed, since no mock stands for it */
-    closed(name: string): import("../core/refused.ts").Refused<never>;
+    closed(name: string): import("#core").Refused<never>;
 }
 /** @throws a bug refusal, DECLARATION, for a program used while no call of its tool runs */
 export declare function runsNow(): Runs;
 /** A mistake of the tool: the call stops, and what it changed before is not known. */
-export declare const bug: (message: string) => import("../core/refused.ts").Refused<never>;
+export declare const bug: (message: string) => import("#core").Refused<never>;
 export {};

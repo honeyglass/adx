@@ -12,14 +12,14 @@
  *
  * @example export const hello = tool({ name: 'hello', version: '0.1.0', description: 'greets', commands: { greet } });
  */
-import { placeAll } from '../command/index.ts';
-import type { After, Commands, Empty, Global, Obj, Table } from '../command/index.ts';
-import type { Program, Remote, Root, Step, Stored } from '../core/index.ts';
-import { rootOptions } from '../files/index.ts';
-import { act } from '../remote/index.ts';
-import type { Schemas } from '../schemas/index.ts';
-import type { Hint } from '../steps/index.ts';
-import { sources } from '../values/index.ts';
+import { placeAll } from '#command';
+import type { After, Commands, Empty, Global, Obj, Table } from '#command';
+import type { Program, Remote, Root, Step, Stored } from '#core';
+import { rootOptions } from '#files';
+import { act } from '#remote';
+import type { Schemas } from '#schemas';
+import type { Hint } from '#steps';
+import { sources } from '#values';
 import { main } from './main.ts';
 import { invoked } from './through.ts';
 

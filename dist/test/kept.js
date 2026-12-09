@@ -1,6 +1,6 @@
-import { digestOf, keep, textAt } from "../node/index.js";
-import { bareSchemaOf } from "../schemas/index.js";
-import { formatsOf } from "../stored/index.js";
+import { digestOf, keep, textAt } from '#node';
+import { bareSchemaOf } from '#schemas';
+import { formatsOf } from '#stored';
 import { fingerprintsIn } from "./answer.schema.js";
 import { STORED_FILE, STORED_FILE_BYTES } from "./limits.js";
 /** @returns one finding per format whose schema changed under its number */

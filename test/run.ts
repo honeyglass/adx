@@ -12,10 +12,10 @@
  * @example const { exitCode, stdout } = await run(hello, ['greet', '--name', 'Ada'], { tty: true });
  */
 import { RefusalError } from '@honeyglass/utils/ts';
-import type { Mock, Program, Ran } from '../core/index.ts';
-import { captured, tokensOf } from '../node/index.ts';
-import { call, inScratch, specOf } from '../tool/index.ts';
-import type { Tool } from '../tool/index.ts';
+import type { Mock, Program, Ran } from '#core';
+import { captured, tokensOf } from '#node';
+import { call, inScratch, specOf } from '#tool';
+import type { Tool } from '#tool';
 
 /** What only the test knows of a tool's surroundings, for run() and for conformance. */
 export interface Samples<N extends string = string> {

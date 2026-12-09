@@ -1,4 +1,4 @@
-import type { Existing } from '../core/index.ts';
+import type { Existing } from '#core';
 type Maybe<T> = T | Promise<T>;
 /** The function as a method, so the one of every typed existing() fits it without a cast. */
 type ExistingSource = {

@@ -12,7 +12,7 @@
  * @example const { input, issues } = await jsonInput({ name: 'Ada' }, '{"lang":"de"}', stdin);
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { codePointsIn, inputTooLarge, invalidInput, invalidJson, missingInput, repeatedOption, STDIN_LIMIT, } from "../core/index.js";
+import { codePointsIn, inputTooLarge, invalidInput, invalidJson, missingInput, repeatedOption, STDIN_LIMIT, } from '#core';
 /** The value of --input that reads the object from stdin. */
 const FROM_STDIN = '-';
 /**

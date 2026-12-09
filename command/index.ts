@@ -19,7 +19,7 @@
  * PAGE_SIZE: the size of the page a list gets when it names none.
  * After, after, followsOf: the steps after a command, given at the tool.
  *
- * @example import { declarationIssues, route } from '../command/index.ts';
+ * @example import { declarationIssues, route } from '#command';
  */
 export type { After } from './after.ts';
 export { after, followsOf } from './after.ts';

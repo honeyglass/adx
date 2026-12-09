@@ -1,5 +1,5 @@
-import { Issue } from '../core/index.ts';
-import type { Entry, Root } from '../core/index.ts';
+import { Issue } from '#core';
+import type { Entry, Root } from '#core';
 /** `path` is undefined when nothing stands there; it lies in the real directory, its end not followed. */
 export type Found = {
     rel: string;

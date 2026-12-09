@@ -10,9 +10,9 @@
  *
  * @example const mocks = [mock(api, routes), mock(soffice, { 'cv.pdf': PDF })];
  */
-import type { InsideKeys, Program, Remote } from '../core/index.ts';
-import type { Exit, Leaves } from '../program/index.ts';
-import type { Json, Reply } from '../remote/index.ts';
+import type { InsideKeys, Program, Remote } from '#core';
+import type { Exit, Leaves } from '#program';
+import type { Json, Reply } from '#remote';
 /** Routes by the method and the path below the URL of the remote, such as `GET /tickets`. */
 export declare function mock(remote: Remote<false>, routes: Record<string, Json | Reply>): {
     readonly remote: Remote;

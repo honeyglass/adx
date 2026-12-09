@@ -8,8 +8,8 @@
  *
  * @example if (project === undefined) return requires('project');
  */
-import { requirementBrand } from '../core/index.ts';
-import type { Requirement } from '../core/index.ts';
+import { requirementBrand } from '#core';
+import type { Requirement } from '#core';
 
 const requiredBy = new WeakMap<object, readonly string[]>();
 

@@ -22,7 +22,7 @@
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { defer, last, lastValueFrom, map, mergeMap, of, repeat, takeWhile, TimeoutError, } from 'rxjs';
-import { atField, declaration, factsOf, Held, isRefusing, issueOf, networkFailed, NOTHING_CHANGED, quoted, refusedWith, serverRefused, saidPart, secondsPart, UNKNOWN_STATE, urlNotAllowed, } from "../core/index.js";
+import { atField, declaration, factsOf, Held, isRefusing, issueOf, networkFailed, NOTHING_CHANGED, quoted, refusedWith, serverRefused, saidPart, secondsPart, UNKNOWN_STATE, urlNotAllowed, } from '#core';
 import { lineNow } from "./line.js";
 import { PAUSE_MS, RETRIES } from "./limits.js";
 /** The statuses a read is tried again on; the guide's busy row holds more, but only these wait. */

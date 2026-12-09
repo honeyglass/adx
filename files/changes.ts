@@ -12,7 +12,7 @@
  * @example const changes = changesOf('{"lang":"de"}', '{"lang":"en"}', 'ada.json');
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import type { Changes } from '../core/index.ts';
+import type { Changes } from '#core';
 import { CHANGES_LIMIT } from './limits.ts';
 
 type Lists = { added: string[]; changed: string[]; removed: string[] };

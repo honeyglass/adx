@@ -12,8 +12,8 @@
  *
  * @example issue.command(listStep(command, 'lang', known.given));
  */
-import { commandStep, partsOfStep, raisedBy } from '../core/index.ts';
-import type { Issue, Known, Sourced, Step } from '../core/index.ts';
+import { commandStep, partsOfStep, raisedBy } from '#core';
+import type { Issue, Known, Sourced, Step } from '#core';
 import { refOf } from './ref.ts';
 
 /**

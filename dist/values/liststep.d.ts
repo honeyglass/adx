@@ -1,4 +1,4 @@
-import type { Issue, Known, Sourced, Step } from '../core/index.ts';
+import type { Issue, Known, Sourced, Step } from '#core';
 /**
  * @param command - the command whose field it is
  * @param field - the field

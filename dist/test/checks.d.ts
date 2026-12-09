@@ -1,4 +1,4 @@
-import type { Tool } from '../tool/index.ts';
+import type { Tool } from '#tool';
 import type { Cleanup } from './caller.ts';
 import type { Outcome } from './rules.ts';
 import type { Samples } from './run.ts';

@@ -31,9 +31,9 @@ import {
   refusedWith,
   systemRefused,
   UNKNOWN_STATE,
-} from '../core/index.ts';
-import type { Issue } from '../core/index.ts';
-import type { File, LinkedDir, Root, RootOption, RootSource } from '../core/index.ts';
+} from '#core';
+import type { Issue } from '#core';
+import type { File, LinkedDir, Root, RootOption, RootSource } from '#core';
 import { directoryAt, handle, listed } from './handle.ts';
 import { wordOf } from './words.ts';
 

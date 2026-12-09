@@ -20,7 +20,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
 import { $try } from '@honeyglass/utils/ts';
-import { fileNotFound, NOTHING_CHANGED, refusedWith } from '../core/index.ts';
+import { fileNotFound, NOTHING_CHANGED, refusedWith } from '#core';
 import { PROGRAM_MS } from './limits.ts';
 import { started } from './started.ts';
 

@@ -16,9 +16,9 @@
  * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
 import type { z } from 'zod';
-import type { Act, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Source, Step, Use } from '../core/index.ts';
+import type { Act, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Source, Step, Use } from '#core';
 import type { Entry } from './command.ts';
-export type { Empty, Given, In, InvokeOptions, Obj, UseGiven } from '../core/index.ts';
+export type { Empty, Given, In, InvokeOptions, Obj, UseGiven } from '#core';
 export type Maybe<T> = T | Promise<T>;
 export type Field<S extends Obj> = string extends keyof z.output<S> ? never : keyof z.output<S> & string;
 /**

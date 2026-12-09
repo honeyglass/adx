@@ -29,14 +29,8 @@
  *
  * @example const { url, rel } = addressOf(server, env, network, ['tickets', id], {});
  */
-import {
-  declaration,
-  envMissing,
-  NOTHING_CHANGED,
-  refusedWith,
-  urlNotAllowed,
-} from '../core/index.ts';
-import type { Address, Auth, Issue, Network, Remote } from '../core/index.ts';
+import { declaration, envMissing, NOTHING_CHANGED, refusedWith, urlNotAllowed } from '#core';
+import type { Address, Auth, Issue, Network, Remote } from '#core';
 import { REDIRECTS, RESPONSE_BYTES, TIMEOUT_MS } from './limits.ts';
 
 type Env = Readonly<Record<string, string | undefined>>;

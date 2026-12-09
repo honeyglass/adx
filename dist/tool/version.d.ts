@@ -1,5 +1,5 @@
-import type { Answered } from '../command/index.ts';
-import type { Issue, Token } from '../core/index.ts';
+import type { Answered } from '#command';
+import type { Issue, Token } from '#core';
 import type { Shell } from './tool.ts';
 /** The name of the option, which no root may take either. */
 export declare const VERSION = "version";

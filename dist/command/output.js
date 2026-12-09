@@ -12,7 +12,7 @@
  *
  * @example const read = formOf(around.tokens, shell.name);
  */
-import { missingValue, notInListAt, repeatedOption } from "../core/index.js";
+import { missingValue, notInListAt, repeatedOption } from '#core';
 import { listedAnswer } from "./listed.js";
 const FORMS = [
     { value: 'text', description: 'text for a person' },

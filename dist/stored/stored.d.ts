@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { Stored } from '../core/index.ts';
+import type { Stored } from '#core';
 /** One format: its number, its schema, and the read of its fields up to the current format. */
 type Format<T> = {
     readonly version: number;

@@ -1,4 +1,4 @@
-import type { Issue, Network } from '../core/index.ts';
+import type { Issue, Network } from '#core';
 import type { Shell } from './tool.ts';
 /**
  * @param shell - what the call reads of the tool

@@ -21,13 +21,13 @@
  * @example const caller = toolCaller(tracker, samples);
  */
 import { RefusalError } from '@honeyglass/utils/ts';
-import { MOCKS_ONLY } from '../core/index.ts';
-import type { Surroundings } from '../core/index.ts';
-import { captured, nonce, snapshot, testDirectory, tokensOf } from '../node/index.ts';
-import { declaredOf, heard as heardProgram } from '../program/index.ts';
-import { heard, nameOf } from '../remote/index.ts';
-import { call, inScratch, specOf } from '../tool/index.ts';
-import type { Shell, Tool } from '../tool/index.ts';
+import { MOCKS_ONLY } from '#core';
+import type { Surroundings } from '#core';
+import { captured, nonce, snapshot, testDirectory, tokensOf } from '#node';
+import * as program from '#program';
+import * as remote from '#remote';
+import { call, inScratch, specOf } from '#tool';
+import type { Shell, Tool } from '#tool';
 import type { Samples } from './run.ts';
 
 /** `command` names the command the probe calls, by its words, for the checks of its kind. */
@@ -93,8 +93,8 @@ export function toolCaller(tool: Tool, samples: Samples): Caller {
   const heardOf: Heard = { sent: [], ran: [] };
   const mocks = (samples.mocks ?? []).map(made =>
     'remote' in made
-      ? heard(made, route => heardOf.sent.push(route))
-      : heardProgram(made, run => heardOf.ran.push(run)),
+      ? remote.heard(made, route => heardOf.sent.push(route))
+      : program.heard(made, run => heardOf.ran.push(run)),
   );
   const closedBy = nonce();
   const scene = { ...samples, env: { ...samples.env, [MOCKS_ONLY]: closedBy }, mocks };
@@ -154,10 +154,12 @@ export const changedIn = (
 
 /** @returns the name of each remote the samples give a mock for */
 export const mockedBy = (samples: Samples) =>
-  (samples.mocks ?? []).flatMap(made => ('remote' in made ? (nameOf(made.remote) ?? []) : []));
+  (samples.mocks ?? []).flatMap(made =>
+    'remote' in made ? (remote.nameOf(made.remote) ?? []) : [],
+  );
 
 /** @returns the name of each program the samples give a mock for */
 export const mockedPrograms = (samples: Samples) =>
   (samples.mocks ?? []).flatMap(made =>
-    'program' in made ? (declaredOf(made.program)?.name ?? []) : [],
+    'program' in made ? (program.declaredOf(made.program)?.name ?? []) : [],
   );

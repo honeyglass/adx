@@ -11,7 +11,7 @@
  *
  * @example const answer = picked(result, ['code', 'formal']);
  */
-import { notInList } from "../core/index.js";
+import { notInList } from '#core';
 /**
  * @param value - the value of --fields, names joined by commas
  * @param fields - the fields of the answer

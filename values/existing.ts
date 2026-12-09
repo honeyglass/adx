@@ -8,8 +8,8 @@
  *
  * @example values: { name: existing(friendNames) },
  */
-import { existingBrand } from '../core/index.ts';
-import type { Existing } from '../core/index.ts';
+import { existingBrand } from '#core';
+import type { Existing } from '#core';
 
 type Maybe<T> = T | Promise<T>;
 

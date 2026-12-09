@@ -14,8 +14,8 @@
  * @example const issues = await missingIssues(command, new Map([['project', 'milestone']]), known);
  */
 import { $try } from '@honeyglass/utils/ts';
-import { isHeld, missingValue, refusing, withHint } from '../core/index.ts';
-import type { Issue, Known, Sourced } from '../core/index.ts';
+import { isHeld, missingValue, refusing, withHint } from '#core';
+import type { Issue, Known, Sourced } from '#core';
 import { asked } from './ask.ts';
 import { listStep, optionText } from './liststep.ts';
 

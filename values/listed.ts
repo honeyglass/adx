@@ -10,8 +10,8 @@
  *
  * @example const answer = await listed(command, 'lang', { given, checked });
  */
-import { missingValue } from '../core/index.ts';
-import type { Issue, Known, Listed, Sourced } from '../core/index.ts';
+import { missingValue } from '#core';
+import type { Issue, Known, Listed, Sourced } from '#core';
 import { asked } from './ask.ts';
 import { listStep, optionText } from './liststep.ts';
 import { missingIssues } from './missing.ts';

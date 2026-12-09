@@ -15,7 +15,7 @@
  *
  * @example args: ['--headless', ['-env:UserInstallation=file://', runDir('profile')]]
  */
-import { runDirAt, runPlaceOf } from "../core/index.js";
+import { runDirAt, runPlaceOf } from '#core';
 export function runDir(path) {
     return runDirAt(path);
 }

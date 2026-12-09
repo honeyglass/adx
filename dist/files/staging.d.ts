@@ -1,4 +1,4 @@
-import type { Step, Writer } from '../core/index.ts';
+import type { Step, Writer } from '#core';
 /**
  * `replace` is what the command declares; `replacing` whether the call said --replace; `retry`
  * the call again with --replace --dry-run, for the issue of a taken file.

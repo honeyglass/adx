@@ -30,15 +30,15 @@
  * @example const answered = await through(shell, { runner, input, run }, around);
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
-import { followsOf, refused, runnerOf } from "../command/index.js";
-import { answerOfRefused, commandStep, listing, NOTHING_CHANGED, placeOf, Refused, refusedOf, refusing, stepOf, verifyOf, withCommand, } from "../core/index.js";
-import { Located, staging, within } from "../files/index.js";
-import { firstPage, listSteps } from "../list/index.js";
-import { Runs } from "../program/index.js";
-import { Line } from "../remote/index.js";
-import { schemaNameAt } from "../schemas/index.js";
-import { hintFor, schema, stepAnswer } from "../steps/index.js";
-import { sources } from "../values/index.js";
+import { followsOf, refused, runnerOf } from '#command';
+import { answerOfRefused, commandStep, listing, NOTHING_CHANGED, placeOf, Refused, refusedOf, refusing, stepOf, verifyOf, withCommand, } from '#core';
+import { Located, staging, within } from '#files';
+import { firstPage, listSteps } from '#list';
+import { Runs } from '#program';
+import { Line } from '#remote';
+import { schemaNameAt } from '#schemas';
+import { hintFor, schema, stepAnswer } from '#steps';
+import { sources } from '#values';
 import { detailsOf } from "./detail.js";
 import { inScratch } from "./scene.js";
 import { knows } from "./schema.js";

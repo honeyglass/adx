@@ -11,7 +11,7 @@
  *
  * @example hint(frozen, () => envs.step()),
  */
-import type { Code, CommandStep, Step } from '../core/index.ts';
+import type { Code, CommandStep, Step } from '#core';
 declare const helps: unique symbol;
 export interface Hint {
     readonly [helps]: Code;

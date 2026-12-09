@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { Act, Remote, Request } from '../core/index.ts';
+import type { Act, Remote, Request } from '#core';
 type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
 type On = {

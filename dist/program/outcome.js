@@ -13,7 +13,7 @@
  *
  * @example return outputOf(declared, { at, output, secrets }, await port.run(call));
  */
-import { atField, NOTHING_CHANGED, quoted, refusedWith, saidAnew, saidPart, secondsPart, systemRefused, } from "../core/index.js";
+import { atField, NOTHING_CHANGED, quoted, refusedWith, saidAnew, saidPart, secondsPart, systemRefused, } from '#core';
 import { bug } from "./runs.js";
 /**
  * @param declared - the program that ran

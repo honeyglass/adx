@@ -22,7 +22,7 @@
  */
 import process from 'node:process';
 import type { Writable } from 'node:stream';
-import type { Ran } from '../core/index.ts';
+import type { Ran } from '#core';
 
 export class Output {
   #answered = false;

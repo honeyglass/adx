@@ -1,4 +1,4 @@
-import type { Ran } from '../core/index.ts';
+import type { Ran } from '#core';
 export declare class Output {
     #private;
     constructor();

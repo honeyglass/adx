@@ -9,6 +9,6 @@
  *
  * @example const findings = storedFindings(directory, shell.stored);
  */
-import type { Stored } from '../core/index.ts';
+import type { Stored } from '#core';
 /** @returns one finding per format whose schema changed under its number */
 export declare function storedFindings(directory: string, kinds: readonly Stored<unknown, never>[]): string[];

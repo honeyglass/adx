@@ -5,7 +5,7 @@
  * kindIssues: the DECLARATION issues of a listed kind's formats, for the start checks.
  * formatsOf: the number and the schema of each format of a kind, for the test kit's fingerprints.
  *
- * @example import { kindIssues, stored } from '../stored/index.ts';
+ * @example import { kindIssues, stored } from '#stored';
  */
 export { kindIssues } from './checks.ts';
 export { formatsOf, stored } from './stored.ts';

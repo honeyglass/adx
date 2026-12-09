@@ -13,14 +13,14 @@
  * @example if (import.meta.main) await hello.main();
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import type { Around } from '../core/index.ts';
-import type { Output } from '../node/index.ts';
+import type { Around } from '#core';
+import type { Output } from '#node';
 import { call, lostAnswer } from './call.ts';
 import type { Shell } from './tool.ts';
 
 /** @param shell - what the call reads of the tool */
 export async function main(shell: Shell) {
-  const node = await import('../node/index.ts');
+  const node = await import('#node');
   const around = node.around();
   const out = node.output();
   node.catchLost(error => lost(out, shell, around, error));

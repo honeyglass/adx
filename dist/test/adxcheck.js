@@ -20,10 +20,10 @@
  * @example const ran = await adxcheck(['report', '--', 'node', 'bin/tracker.ts'], false);
  */
 import { $try } from '@honeyglass/utils/ts';
-import { answerOfError, answerOfRefused, code, exitCodeOf, fileNotFound, invalidInput, missingValue, notADirectory, NOTHING_CHANGED, refusedWith, repeatedOption, unexpectedArgument, unknownCommand, unknownOption, withHint, } from "../core/index.js";
-import { disk } from "../node/index.js";
-import { lineOf } from "../steps/index.js";
-import { textOf } from "../tool/index.js";
+import { answerOfError, answerOfRefused, code, exitCodeOf, fileNotFound, invalidInput, missingValue, notADirectory, NOTHING_CHANGED, refusedWith, repeatedOption, unexpectedArgument, unknownCommand, unknownOption, withHint, } from '#core';
+import { disk } from '#node';
+import { lineOf } from '#steps';
+import { textOf } from '#tool';
 import { checksOf } from "./checks.js";
 import { REPORT_GAP, REPORT_NAME, REPORT_STATUS } from "./limits.js";
 import { kitVariableIssues } from "./program.js";

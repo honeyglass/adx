@@ -1,4 +1,4 @@
-import type { SchemaPlace } from '../core/index.ts';
+import type { SchemaPlace } from '#core';
 import type { Schemas } from './schema.ts';
 /**
  * @param schemas - the schemas of the tool

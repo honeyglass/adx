@@ -64,7 +64,7 @@
  * saidPart, secondsPart: what the other side of a failed run or request said, quoted, and how long
  * it took, as the end of its message.
  *
- * @example import { code, Refused } from '../core/index.ts';
+ * @example import { code, Refused } from '#core';
  */
 export type { Answer } from './answer.ts';
 export { entered, Held, isHeld, isRefusing, refusing, valueOf } from './call.ts';

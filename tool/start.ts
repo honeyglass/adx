@@ -9,10 +9,10 @@
  *
  * @example if (routed.words.length === 0) return started(shell);
  */
-import { commandsIn } from '../command/index.ts';
-import type { Answered } from '../command/index.ts';
-import type { Moved } from '../files/index.ts';
-import { everySchema, stepAnswer } from '../steps/index.ts';
+import { commandsIn } from '#command';
+import type { Answered } from '#command';
+import type { Moved } from '#files';
+import { everySchema, stepAnswer } from '#steps';
 import { knows } from './schema.ts';
 import { columns } from './text.ts';
 import type { Shell } from './tool.ts';

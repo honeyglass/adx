@@ -25,8 +25,8 @@ import {
   refusedWith,
   UNKNOWN_STATE,
   valueOf,
-} from '../core/index.ts';
-import type { Program, ProgramMock, Surroundings } from '../core/index.ts';
+} from '#core';
+import type { Program, ProgramMock, Surroundings } from '#core';
 import { declaredOf, setupIssuesOf } from './declared.ts';
 import type { Declared } from './declared.ts';
 

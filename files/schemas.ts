@@ -17,8 +17,8 @@
  * @example const NoteIn = z.object({ file: outFile(home, { label: 'note' }), text: multiline() });
  */
 import { z } from 'zod';
-import { ID, MULTILINE, shownAs } from '../core/index.ts';
-import type { Dir, File, RemoteFile, Remote, Root } from '../core/index.ts';
+import { ID, MULTILINE, shownAs } from '#core';
+import type { Dir, File, RemoteFile, Remote, Root } from '#core';
 import { handle, tree } from './handle.ts';
 import type { Named } from './handle.ts';
 import { absoluteIn, rootIn } from './paths.ts';

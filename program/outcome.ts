@@ -22,8 +22,8 @@ import {
   saidPart,
   secondsPart,
   systemRefused,
-} from '../core/index.ts';
-import type { Code, RunBroken, RunEnded, RunResult } from '../core/index.ts';
+} from '#core';
+import type { Code, RunBroken, RunEnded, RunResult } from '#core';
 import type { Declared } from './declared.ts';
 import { bug } from './runs.ts';
 

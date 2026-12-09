@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TSC = fileURLToPath(import.meta.resolve('typescript/bin/tsc'));
 
+// dist/package.json, which the build adds to tsc's output so dist/ resolves #<directory> imports.
+const PACKAGE = '{ "type": "module", "imports": { "#*": "./*/index.js" } }\n';
+
 // Every file below a directory, by its path from the directory, with its text.
 async function filesOf(directory: string) {
   const entries = await readdir(directory, { recursive: true, withFileTypes: true });
@@ -23,5 +26,6 @@ test('dist/ holds the build of the code, which a tool installs from GitHub', asy
   const build = spawnSync(process.execPath, [TSC, '-p', ROOT, '--outDir', out]);
   assert.equal(build.status, 0, `tsc -p . failed:\n${build.stdout}`);
   const message = 'dist/ is not the build of the code: run pnpm run build';
-  assert.deepEqual(await filesOf(join(ROOT, 'dist')), await filesOf(out), message);
+  const built = { ...(await filesOf(out)), 'package.json': PACKAGE };
+  assert.deepEqual(await filesOf(join(ROOT, 'dist')), built, message);
 });

@@ -10,7 +10,7 @@
  *
  * @example const answer = await listed(command, 'lang', { given, checked });
  */
-import { missingValue } from "../core/index.js";
+import { missingValue } from '#core';
 import { asked } from "./ask.js";
 import { listStep, optionText } from "./liststep.js";
 import { missingIssues } from "./missing.js";

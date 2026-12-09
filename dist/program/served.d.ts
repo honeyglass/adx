@@ -1,4 +1,4 @@
-import type { Incoming, Play, ProgramMock, Surroundings } from '../core/index.ts';
+import type { Incoming, Play, ProgramMock, Surroundings } from '#core';
 /**
  * @param mocks - the mocks of programs the kit serves
  * @param hear - gets each run a mock answers, as one command line

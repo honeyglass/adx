@@ -17,7 +17,7 @@
  * @example const NoteIn = z.object({ file: outFile(home, { label: 'note' }), text: multiline() });
  */
 import { z } from 'zod';
-import type { Dir, File, RemoteFile, Remote, Root } from '../core/index.ts';
+import type { Dir, File, RemoteFile, Remote, Root } from '#core';
 /**
  * The root of a field, or its roots in their order: a relative path counts from the first one.
  * `Root` stands with its argument written out: with the argument left to its default, the

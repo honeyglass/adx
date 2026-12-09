@@ -1,4 +1,4 @@
-import type { Issue, Token } from '../core/index.ts';
+import type { Issue, Token } from '#core';
 import type { Answered } from './answered.ts';
 declare const FORMS: readonly [{
     readonly value: "text";

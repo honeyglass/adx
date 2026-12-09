@@ -8,8 +8,8 @@
  *
  * @example return listedAnswer('lang', { values: [{ value: 'en' }, { value: 'de' }] });
  */
-import { oneLine } from '../core/index.ts';
-import type { PossibleValue } from '../core/index.ts';
+import { oneLine } from '#core';
+import type { PossibleValue } from '#core';
 import type { Answered } from './answered.ts';
 
 /** Two spaces after the longer of the two labels, so both values start in one column. */

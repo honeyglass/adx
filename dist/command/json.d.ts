@@ -1,4 +1,4 @@
-import type { Issue, Stdin } from '../core/index.ts';
+import type { Issue, Stdin } from '#core';
 /**
  * @param given - the fields the options of the call gave
  * @param value - the value of --input

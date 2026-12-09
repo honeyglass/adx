@@ -11,7 +11,7 @@
  *
  * @example next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
  */
-import type { Step } from '../core/index.ts';
+import type { Step } from '#core';
 
 const names = new WeakMap<Step, string>();
 

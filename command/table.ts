@@ -14,10 +14,10 @@
  *
  * @example placeAll(spec.commands, spec.name);
  */
-import { declaration } from '../core/index.ts';
-import type { Issue } from '../core/index.ts';
+import { declaration } from '#core';
+import type { Issue } from '#core';
 import { runnerOf } from './command.ts';
-import type { Act, RootOption, Sources } from '../core/index.ts';
+import type { Act, RootOption, Sources } from '#core';
 import type { Runner, Through } from './runner.ts';
 
 export type Table = { readonly [word: string]: object };

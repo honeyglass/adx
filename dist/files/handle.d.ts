@@ -1,6 +1,6 @@
 import type { z } from 'zod';
-import type { Issue } from '../core/index.ts';
-import type { Dir, File, Path, Root, Stored } from '../core/index.ts';
+import type { Issue } from '#core';
+import type { Dir, File, Path, Root, Stored } from '#core';
 /**
  * What the field of a handle takes; `plain` is a handle the author made, which no field checks,
  * and `walked` an entry below a directory the caller named, which a walk found.

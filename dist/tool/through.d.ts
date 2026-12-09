@@ -1,5 +1,5 @@
-import type { Answered, Run, Runner, Scene } from '../command/index.ts';
-import type { Surroundings } from '../core/index.ts';
+import type { Answered, Run, Runner, Scene } from '#command';
+import type { Surroundings } from '#core';
 import type { Shell } from './tool.ts';
 type Call = {
     runner: Runner;

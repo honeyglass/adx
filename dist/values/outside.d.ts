@@ -1,4 +1,4 @@
-import type { Issue, Known, PossibleValue, Sourced } from '../core/index.ts';
+import type { Issue, Known, PossibleValue, Sourced } from '#core';
 /** @returns the issues of the values a call gave; none when every value stands in its list */
 export declare function outside(command: Sourced, known: Known): Promise<Issue[]>;
 /**

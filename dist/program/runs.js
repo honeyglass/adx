@@ -16,7 +16,7 @@
  *
  * @example return new Runs(shell, around, fields).run(work);
  */
-import { declaration, entered, kitMark, MOCKS_ONLY, noProgramLead, refusedWith, UNKNOWN_STATE, valueOf, } from "../core/index.js";
+import { declaration, entered, kitMark, MOCKS_ONLY, noProgramLead, refusedWith, UNKNOWN_STATE, valueOf, } from '#core';
 import { declaredOf, setupIssuesOf } from "./declared.js";
 export class Runs {
     around;

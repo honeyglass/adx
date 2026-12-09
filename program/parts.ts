@@ -15,8 +15,8 @@
  *
  * @example args: ['--headless', ['-env:UserInstallation=file://', runDir('profile')]]
  */
-import { runDirAt, runPlaceOf } from '../core/index.ts';
-import type { Inside, RunDir, RunPart } from '../core/index.ts';
+import { runDirAt, runPlaceOf } from '#core';
+import type { Inside, RunDir, RunPart } from '#core';
 
 /**
  * Nothing is checked here: the place is checked where its path is built, at the run.

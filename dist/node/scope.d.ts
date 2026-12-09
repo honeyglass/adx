@@ -1,2 +1,2 @@
-import type { Scope } from '../core/index.ts';
+import type { Scope } from '#core';
 export declare const scope: Scope;

@@ -33,10 +33,10 @@ import type {
   Source,
   Step,
   Use,
-} from '../core/index.ts';
+} from '#core';
 import type { Entry } from './command.ts';
 
-export type { Empty, Given, In, InvokeOptions, Obj, UseGiven } from '../core/index.ts';
+export type { Empty, Given, In, InvokeOptions, Obj, UseGiven } from '#core';
 export type Maybe<T> = T | Promise<T>;
 // A schema without named fields (the empty global) has no field, not every string.
 export type Field<S extends Obj> = string extends keyof z.output<S>

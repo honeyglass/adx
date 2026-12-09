@@ -12,8 +12,8 @@
  *
  * @example const read = formOf(around.tokens, shell.name);
  */
-import { missingValue, notInListAt, repeatedOption } from '../core/index.ts';
-import type { Issue, Token } from '../core/index.ts';
+import { missingValue, notInListAt, repeatedOption } from '#core';
+import type { Issue, Token } from '#core';
 import type { Answered } from './answered.ts';
 import { listedAnswer } from './listed.ts';
 

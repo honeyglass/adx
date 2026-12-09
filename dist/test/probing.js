@@ -14,8 +14,8 @@
  *
  * @example const known = await probing.known();
  */
-import { ADX_CODES, factsOf, invalidInput, kitMark, noMockLead, noProgramLead, NOTHING_CHANGED, quoted, refusedWith, wordsOf, } from "../core/index.js";
-import { lineOf } from "../steps/index.js";
+import { ADX_CODES, factsOf, invalidInput, kitMark, noMockLead, noProgramLead, NOTHING_CHANGED, quoted, refusedWith, wordsOf, } from '#core';
+import { lineOf } from '#steps';
 import { answerIn, Facts, keysIn, Overview, resultOf, Started } from "./answer.schema.js";
 /** adx's own codes, so the codes `schema` lists beside them are the tool's. */
 const ADX_NAMES = new Set(ADX_CODES.map(made => factsOf(made).code));

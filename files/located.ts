@@ -31,8 +31,8 @@ import {
   systemRefused,
   UNKNOWN_STATE,
   valueOf,
-} from '../core/index.ts';
-import type { Disk, Issue, Network, PathError, Root, Scope, Surroundings } from '../core/index.ts';
+} from '#core';
+import type { Disk, Issue, Network, PathError, Root, Scope, Surroundings } from '#core';
 import { followsCwd, placeOf, shippedIssue } from './roots.ts';
 import type { Place } from './roots.ts';
 

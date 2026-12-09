@@ -39,9 +39,9 @@ import {
   systemRefused,
   UNKNOWN_STATE,
   unlisted,
-} from '../core/index.ts';
-import type { Issue } from '../core/index.ts';
-import type { Dir, File, Path, Root, Stored } from '../core/index.ts';
+} from '#core';
+import type { Issue } from '#core';
+import type { Dir, File, Path, Root, Stored } from '#core';
 import {
   checked,
   chosenRel,

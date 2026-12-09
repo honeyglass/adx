@@ -1,4 +1,4 @@
-import type { Disk, Issue, Network, Root, Scope, Surroundings } from '../core/index.ts';
+import type { Disk, Issue, Network, Root, Scope, Surroundings } from '#core';
 export type Moved = {
     option: string;
     directory: string;

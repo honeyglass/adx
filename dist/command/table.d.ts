@@ -1,5 +1,5 @@
-import type { Issue } from '../core/index.ts';
-import type { Act, RootOption, Sources } from '../core/index.ts';
+import type { Issue } from '#core';
+import type { Act, RootOption, Sources } from '#core';
 import type { Runner, Through } from './runner.ts';
 export type Table = {
     readonly [word: string]: object;

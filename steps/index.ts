@@ -9,7 +9,7 @@
  * stepAnswer, NextStep, Context: a step written out for the call that answers it.
  * lineOf: words as one line a shell reads word for word.
  *
- * @example import { hintFor, stepAnswer } from '../steps/index.ts';
+ * @example import { hintFor, stepAnswer } from '#steps';
  */
 export { stepAnswer } from './answer.ts';
 export type { Context, NextStep } from './answer.ts';

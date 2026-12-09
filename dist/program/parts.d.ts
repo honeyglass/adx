@@ -1,4 +1,4 @@
-import type { Inside, RunDir, RunPart } from '../core/index.ts';
+import type { Inside, RunDir, RunPart } from '#core';
 /**
  * Nothing is checked here: the place is checked where its path is built, at the run.
  *

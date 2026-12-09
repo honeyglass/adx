@@ -1,4 +1,4 @@
-import type { RunResult } from '../core/index.ts';
+import type { RunResult } from '#core';
 import type { Declared } from './declared.ts';
 /** The field of the run, its file, and each text the message strikes out. */
 type Asked = {
@@ -17,7 +17,7 @@ type Asked = {
  */
 export declare function outputOf(declared: Declared, asked: Asked, result: RunResult): Uint8Array;
 /** @returns the refusal `missing` of a program that lies at none of its paths */
-export declare const missing: (declared: Declared, at: string) => import("../core/refused.ts").Refused<string>;
+export declare const missing: (declared: Declared, at: string) => import("#core").Refused<string>;
 /** @returns the refusal `failed` of the program, with the message of what failed */
-export declare const failing: (declared: Declared, at: string, message: string, cause?: unknown) => import("../core/refused.ts").Refused<string>;
+export declare const failing: (declared: Declared, at: string, message: string, cause?: unknown) => import("#core").Refused<string>;
 export {};

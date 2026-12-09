@@ -12,7 +12,7 @@
  */
 import { Makers } from './kinds.ts';
 import type { Kinds } from './kinds.ts';
-import type { Existing, Source } from '../core/index.ts';
+import type { Existing, Source } from '#core';
 import type { Always, Field, Free, Given, In, Obj, Shared } from './types.ts';
 
 export interface Global<G extends Obj> extends Kinds<G> {

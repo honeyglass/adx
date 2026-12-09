@@ -12,7 +12,7 @@
  * @example export const api = remote('tracker', { label: 'the tracker', url: envUrl('TRACKER_URL', fallback), auth });
  */
 import type { z } from 'zod';
-import type { Auth, Remote, Request } from '../core/index.ts';
+import type { Auth, Remote, Request } from '#core';
 import { made } from './address.ts';
 import type { Given } from './address.ts';
 import { fetched, read, request } from './exchange.ts';

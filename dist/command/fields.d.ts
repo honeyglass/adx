@@ -1,4 +1,4 @@
-import type { PossibleValue } from '../core/index.ts';
+import type { PossibleValue } from '#core';
 /**
  * @param value - the value of --fields, names joined by commas
  * @param fields - the fields of the answer
@@ -10,7 +10,7 @@ export declare function namesOf(value: string, fields: readonly PossibleValue[],
     lists: string;
 }): {
     names: string[];
-    issues: import("../core/issue.ts").Issue<"fields">[];
+    issues: import("#core").Issue<"fields">[];
 };
 /** @returns the answer with only the named fields; a value that is no object stays as it is */
 export declare function picked(result: unknown, names: readonly string[]): unknown;

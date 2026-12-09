@@ -50,8 +50,8 @@ import {
   secondsPart,
   UNKNOWN_STATE,
   urlNotAllowed,
-} from '../core/index.ts';
-import type { Act, Incoming, Issue, NotPublic, Remote, Request, Unreached } from '../core/index.ts';
+} from '#core';
+import type { Act, Incoming, Issue, NotPublic, Remote, Request, Unreached } from '#core';
 import { lineNow } from './line.ts';
 import type { Line, Target } from './line.ts';
 import { PAUSE_MS, RETRIES } from './limits.ts';

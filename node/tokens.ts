@@ -10,7 +10,7 @@
  * @example const tokens = tokensOf(['greet', '--name', 'Ada']);
  */
 import { parseArgs } from 'node:util';
-import type { Token } from '../core/index.ts';
+import type { Token } from '#core';
 
 /**
  * @param argv - the arguments after the program

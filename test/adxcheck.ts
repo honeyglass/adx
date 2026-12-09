@@ -36,11 +36,11 @@ import {
   unknownCommand,
   unknownOption,
   withHint,
-} from '../core/index.ts';
-import type { Answer, Issue, Ran } from '../core/index.ts';
-import { disk } from '../node/index.ts';
-import { lineOf } from '../steps/index.ts';
-import { textOf } from '../tool/index.ts';
+} from '#core';
+import type { Answer, Issue, Ran } from '#core';
+import { disk } from '#node';
+import { lineOf } from '#steps';
+import { textOf } from '#tool';
 import type { Cleanup } from './caller.ts';
 import { checksOf } from './checks.ts';
 import { REPORT_GAP, REPORT_NAME, REPORT_STATUS } from './limits.ts';

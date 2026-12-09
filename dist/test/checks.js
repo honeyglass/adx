@@ -14,7 +14,7 @@
  *
  * @example for (const check of await checksOf(t, hello, samples)) await check.outcome();
  */
-import { specOf } from "../tool/index.js";
+import { specOf } from '#tool';
 import { toolCaller } from "./caller.js";
 import { storedFindings } from "./kept.js";
 import { packageDirectory } from "./package.js";

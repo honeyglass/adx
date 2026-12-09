@@ -15,7 +15,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { $try } from '@honeyglass/utils/ts';
-import type { Incoming } from '../core/index.ts';
+import type { Incoming } from '#core';
 import { BODY_BYTES } from './limits.ts';
 
 type Responder = (method: string, path: string, body: string) => Promise<Incoming>;

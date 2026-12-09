@@ -12,7 +12,7 @@
  *
  * @example issue.command(listStep(command, 'lang', known.given));
  */
-import { commandStep, partsOfStep, raisedBy } from "../core/index.js";
+import { commandStep, partsOfStep, raisedBy } from '#core';
 import { refOf } from "./ref.js";
 /**
  * @param command - the command whose field it is

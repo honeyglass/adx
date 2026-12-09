@@ -16,7 +16,7 @@
  * @example const taken = await accepts(command, carried, beside, 'block');
  */
 import { $try, RefusalError } from '@honeyglass/utils/ts';
-import type { Known, Sourced } from '../core/index.ts';
+import type { Known, Sourced } from '#core';
 import { asked } from './ask.ts';
 import { isListed, judged } from './outside.ts';
 

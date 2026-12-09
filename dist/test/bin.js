@@ -7,7 +7,7 @@
  *
  * @example pnpm exec adxcheck report --env TRACKER_TOKEN=test-token -- node bin/tracker.ts
  */
-import { args, around, endOnSignals, output } from "../node/index.js";
+import { args, around, endOnSignals, output } from '#node';
 import { adxcheck } from "./adxcheck.js";
 endOnSignals();
 output().answer(await adxcheck(args(), around().tty));

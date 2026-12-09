@@ -8,7 +8,7 @@
  * textOf: the terminal form of an answer, for adxcheck.
  * SKILL_NAME: the form of a skill name, which the test kit checks before it builds a path of one.
  *
- * @example import { call, specOf } from '../tool/index.ts';
+ * @example import { call, specOf } from '#tool';
  */
 export { call } from "./call.js";
 export { textOf } from "./text.js";

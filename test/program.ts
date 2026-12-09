@@ -32,12 +32,12 @@ import {
   NOTHING_CHANGED,
   refusedWith,
   urlNotAllowed,
-} from '../core/index.ts';
-import type { Incoming, Issue, RemoteMock } from '../core/index.ts';
-import { network, nonce, program, scratch, seeded, serve, snapshot } from '../node/index.ts';
-import { servedBy } from '../program/index.ts';
-import { heard, mockResponse, urlVariableOf } from '../remote/index.ts';
-import { seedIssues } from '../tool/index.ts';
+} from '#core';
+import type { Incoming, Issue, RemoteMock } from '#core';
+import { network, nonce, program, scratch, seeded, serve, snapshot } from '#node';
+import { servedBy } from '#program';
+import { heard, mockResponse, urlVariableOf } from '#remote';
+import { seedIssues } from '#tool';
 import { answerIn, Overview, resultOf } from './answer.schema.ts';
 import { changedIn, mockedBy, mockedPrograms } from './caller.ts';
 import type { Asked, Caller, Cleanup, Heard, Session } from './caller.ts';

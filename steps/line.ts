@@ -14,7 +14,7 @@
  * @example lineOf(['hello', 'greet', '--name', "Ada O'Hara"]); // hello greet --name 'Ada O'\''Hara'
  */
 
-import { BARE, quoted } from '../core/index.ts';
+import { BARE, quoted } from '#core';
 
 /** @returns the words as one line, each bare or in quotes */
 export const lineOf = (words: readonly string[]) =>

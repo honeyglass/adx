@@ -16,7 +16,7 @@ import { trySync$ } from '@honeyglass/utils/ts';
 import { call, lostAnswer } from "./call.js";
 /** @param shell - what the call reads of the tool */
 export async function main(shell) {
-    const node = await import("../node/index.js");
+    const node = await import('#node');
     const around = node.around();
     const out = node.output();
     node.catchLost(error => lost(out, shell, around, error));

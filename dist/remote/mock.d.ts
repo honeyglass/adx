@@ -16,7 +16,7 @@
  *
  * @example const busy = mock(api, { [`GET ${project}/tickets`]: reply(503) });
  */
-import type { Incoming, Remote, RemoteMock } from '../core/index.ts';
+import type { Incoming, Remote, RemoteMock } from '#core';
 export type Json = null | boolean | number | string | Json[] | {
     [key: string]: Json;
 };

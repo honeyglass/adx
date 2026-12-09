@@ -21,8 +21,8 @@ import {
   publicAddressOf,
   Refused,
   refusedWith,
-} from '../core/index.ts';
-import type { Issue, Path, Remote, RemoteFile } from '../core/index.ts';
+} from '#core';
+import type { Issue, Path, Remote, RemoteFile } from '#core';
 import { located } from './located.ts';
 
 export class RemoteHandle implements RemoteFile {

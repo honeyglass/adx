@@ -1,4 +1,4 @@
-import type { Auth, Issue, Network, Remote } from '../core/index.ts';
+import type { Auth, Issue, Network, Remote } from '#core';
 type Env = Readonly<Record<string, string | undefined>>;
 type Query = Readonly<Record<string, string | number | undefined>>;
 /** Every key a tool may give, read as given, so the start refuses a mix of the two forms. */

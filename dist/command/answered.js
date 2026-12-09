@@ -9,7 +9,7 @@
  *
  * @example if (issues.length > 0) return refused(issues);
  */
-import { NOTHING_CHANGED, refusalAnswer, refusedWith } from "../core/index.js";
+import { NOTHING_CHANGED, refusalAnswer, refusedWith } from '#core';
 /** @param issues - adx's own issues of one call, at least one */
 export function refused(issues) {
     return { answer: refusalAnswer(refusedWith(issues, NOTHING_CHANGED)) };

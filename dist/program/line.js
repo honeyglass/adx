@@ -5,6 +5,6 @@
  *
  * @example const run = lineOf(['soffice', '--headless', 'cv.docx']);
  */
-import { BARE, quoted } from "../core/index.js";
+import { BARE, quoted } from '#core';
 /** @returns one command line, as a step writes one: a word outside BARE stands in quotes */
 export const lineOf = (words) => words.map(word => (BARE.test(word) ? word : quoted(word))).join(' ');

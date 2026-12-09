@@ -21,11 +21,11 @@
  * @example const caller = toolCaller(tracker, samples);
  */
 import { RefusalError } from '@honeyglass/utils/ts';
-import { MOCKS_ONLY } from "../core/index.js";
-import { captured, nonce, snapshot, testDirectory, tokensOf } from "../node/index.js";
-import { declaredOf, heard as heardProgram } from "../program/index.js";
-import { heard, nameOf } from "../remote/index.js";
-import { call, inScratch, specOf } from "../tool/index.js";
+import { MOCKS_ONLY } from '#core';
+import { captured, nonce, snapshot, testDirectory, tokensOf } from '#node';
+import * as program from '#program';
+import * as remote from '#remote';
+import { call, inScratch, specOf } from '#tool';
 /**
  * @param tool - the value tool() returned
  * @param samples - the variables, the seed and the mocks of every call
@@ -43,8 +43,8 @@ export function toolCaller(tool, samples) {
     }
     const heardOf = { sent: [], ran: [] };
     const mocks = (samples.mocks ?? []).map(made => 'remote' in made
-        ? heard(made, route => heardOf.sent.push(route))
-        : heardProgram(made, run => heardOf.ran.push(run)));
+        ? remote.heard(made, route => heardOf.sent.push(route))
+        : program.heard(made, run => heardOf.ran.push(run)));
     const closedBy = nonce();
     const scene = { ...samples, env: { ...samples.env, [MOCKS_ONLY]: closedBy }, mocks };
     return {
@@ -87,6 +87,6 @@ function sessionIn(shell, around, heardOf) {
 /** @returns the path of each entry that is new, gone or different */
 export const changedIn = (before, after) => [...new Set([...before.keys(), ...after.keys()])].filter(rel => before.get(rel) !== after.get(rel));
 /** @returns the name of each remote the samples give a mock for */
-export const mockedBy = (samples) => (samples.mocks ?? []).flatMap(made => ('remote' in made ? (nameOf(made.remote) ?? []) : []));
+export const mockedBy = (samples) => (samples.mocks ?? []).flatMap(made => 'remote' in made ? (remote.nameOf(made.remote) ?? []) : []);
 /** @returns the name of each program the samples give a mock for */
-export const mockedPrograms = (samples) => (samples.mocks ?? []).flatMap(made => 'program' in made ? (declaredOf(made.program)?.name ?? []) : []);
+export const mockedPrograms = (samples) => (samples.mocks ?? []).flatMap(made => 'program' in made ? (program.declaredOf(made.program)?.name ?? []) : []);

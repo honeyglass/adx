@@ -1,4 +1,4 @@
-import type { AnyList, Declared, PossibleValue } from '../core/index.ts';
+import type { AnyList, Declared, PossibleValue } from '#core';
 export type Asked = {
     kind: 'values';
     values: readonly PossibleValue[];

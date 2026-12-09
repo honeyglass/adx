@@ -10,11 +10,11 @@
  *
  * @example import { conformance, run } from '@honeyglass/adx/test';
  */
-export type { Ran } from '../core/index.ts';
-export { exit } from '../program/index.ts';
-export type { Exit } from '../program/index.ts';
-export { reply } from '../remote/index.ts';
-export type { Reply } from '../remote/index.ts';
+export type { Ran } from '#core';
+export { exit } from '#program';
+export type { Exit } from '#program';
+export { reply } from '#remote';
+export type { Reply } from '#remote';
 export { mock } from './mock.ts';
 export { conformance } from './conformance.ts';
 export type { RunOptions, Samples } from './run.ts';

@@ -8,7 +8,7 @@
  *
  * @example tool({ ..., next: [after(whoami, () => [tickets.step()])] });
  */
-import type { Step } from '../core/index.ts';
+import type { Step } from '#core';
 import type { AnyCommand, Command, GlobalOf, InputOf, RealOf } from './command.ts';
 import type { All, Obj } from './types.ts';
 declare const follows: unique symbol;

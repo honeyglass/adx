@@ -5,5 +5,5 @@
  *
  * @example next: result => (result.items.length > 0 ? [step('fix the findings, then check again')] : []),
  */
-import type { Step } from '../core/index.ts';
+import type { Step } from '#core';
 export declare const step: (description: string) => Step;

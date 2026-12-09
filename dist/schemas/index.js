@@ -6,7 +6,7 @@
  * bareSchemaOf: a schema as JSON Schema without its metadata, for a stored format's fingerprint.
  * schemaNameAt: the schema an INVALID_INPUT issue lies in, whose schema its command shows.
  *
- * @example import { check, jsonSchemaOf, schemaNameAt } from '../schemas/index.ts';
+ * @example import { check, jsonSchemaOf, schemaNameAt } from '#schemas';
  */
 export { check } from "./check.js";
 export { schemaNameAt } from "./named.js";

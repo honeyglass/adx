@@ -12,8 +12,8 @@
  * @example const ran = await call(shell, { tokens: tokensOf(['greet']), tty: false, stdin });
  */
 import { $try } from '@honeyglass/utils/ts';
-import { formOf, listed, refused, route } from '../command/index.ts';
-import type { Answered, Runner } from '../command/index.ts';
+import { formOf, listed, refused, route } from '#command';
+import type { Answered, Runner } from '#command';
 import {
   answerOfError,
   answerOfRefused,
@@ -24,13 +24,13 @@ import {
   refusedWith,
   stepOf,
   UNKNOWN_STATE,
-} from '../core/index.ts';
-import type { Around, Issue, Ran, Surroundings, Token } from '../core/index.ts';
-import { Located, rootOptions, within } from '../files/index.ts';
-import type { Moved } from '../files/index.ts';
-import { Runs } from '../program/index.ts';
-import { Line } from '../remote/index.ts';
-import { lineOf, optionWords } from '../steps/index.ts';
+} from '#core';
+import type { Around, Issue, Ran, Surroundings, Token } from '#core';
+import { Located, rootOptions, within } from '#files';
+import type { Moved } from '#files';
+import { Runs } from '#program';
+import { Line } from '#remote';
+import { lineOf, optionWords } from '#steps';
 import { namesSchema, schemaAnswer } from './schema.ts';
 import { setupIssues } from './setup.ts';
 import { started } from './start.ts';

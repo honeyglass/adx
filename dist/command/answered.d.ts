@@ -1,4 +1,4 @@
-import type { Answer, Issue } from '../core/index.ts';
+import type { Answer, Issue } from '#core';
 /**
  * `ran` is set on a success of a command: its whole result, and the input its handler got.
  * `err` is what stderr gets, the error chain of a refusal with action bug.

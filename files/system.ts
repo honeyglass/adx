@@ -13,8 +13,8 @@
  * @example const issue = systemIssue(pathErrorOf(error), home, true, '/Users/ada/notes/a.md');
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, pathRefused, systemRefused } from '../core/index.ts';
-import type { Issue, PathError, Root } from '../core/index.ts';
+import { atRoot, pathRefused, systemRefused } from '#core';
+import type { Issue, PathError, Root } from '#core';
 import { located } from './located.ts';
 
 /**

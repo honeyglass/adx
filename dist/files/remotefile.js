@@ -12,7 +12,7 @@
  * @example const text = await new RemoteHandle(web, 'https://jobs.example.com/1', 'posting').text(4096);
  */
 import { $try, shown, trySync$ } from '@honeyglass/utils/ts';
-import { atField, declaration, inputTooLarge, NOTHING_CHANGED, placedAnew, publicAddressOf, Refused, refusedWith, } from "../core/index.js";
+import { atField, declaration, inputTooLarge, NOTHING_CHANGED, placedAnew, publicAddressOf, Refused, refusedWith, } from '#core';
 import { located } from "./located.js";
 export class RemoteHandle {
     typed;

@@ -1,4 +1,4 @@
-import type { Network } from '../core/index.ts';
+import type { Network } from '#core';
 import type { Resolve } from './public.ts';
 /** @param resolve - every address of a name, from the system or from a test */
 export declare const networkWith: (resolve: Resolve) => Network;

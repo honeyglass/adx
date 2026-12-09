@@ -22,7 +22,7 @@
  * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { description, readOnly: true });
  */
 import { shown } from '@honeyglass/utils/ts';
-import { actionOfIssue, asBug, declaration, factsOf, linkedDir, refusedWith, systemRefused, UNKNOWN_STATE, } from "../core/index.js";
+import { actionOfIssue, asBug, declaration, factsOf, linkedDir, refusedWith, systemRefused, UNKNOWN_STATE, } from '#core';
 import { directoryAt, handle, listed } from "./handle.js";
 import { wordOf } from "./words.js";
 const places = new WeakMap();

@@ -18,7 +18,7 @@
 import { lastValueFrom } from 'rxjs';
 import { z } from 'zod';
 import { trySync$ } from '@honeyglass/utils/ts';
-import { kitOrigins, PROGRAM_ROUTE } from "../core/index.js";
+import { kitOrigins, PROGRAM_ROUTE } from '#core';
 import { declaredOf } from "./declared.js";
 import { playOf } from "./mock.js";
 import { lineOf } from "./line.js";

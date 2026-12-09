@@ -14,8 +14,8 @@
  *
  * @example for (const probe of PROBES) findings.push(...(await probe.findings(probing, known)));
  */
-import { largeness, saidPart } from "../core/index.js";
-import { byteLength } from "../node/index.js";
+import { largeness, saidPart } from '#core';
+import { byteLength } from '#node';
 import { answerIn } from "./answer.schema.js";
 import { PROBE } from "./limits.js";
 import { firstOf } from "./probing.js";

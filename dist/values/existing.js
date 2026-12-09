@@ -8,7 +8,7 @@
  *
  * @example values: { name: existing(friendNames) },
  */
-import { existingBrand } from "../core/index.js";
+import { existingBrand } from '#core';
 const sources = new WeakMap();
 class ExistingNames {
 }

@@ -12,12 +12,12 @@
  * @example const ran = await call(shell, { tokens: tokensOf(['greet']), tty: false, stdin });
  */
 import { $try } from '@honeyglass/utils/ts';
-import { formOf, listed, refused, route } from "../command/index.js";
-import { answerOfError, answerOfRefused, exitCodeOf, internalError, listing, movable, refusedWith, stepOf, UNKNOWN_STATE, } from "../core/index.js";
-import { Located, rootOptions, within } from "../files/index.js";
-import { Runs } from "../program/index.js";
-import { Line } from "../remote/index.js";
-import { lineOf, optionWords } from "../steps/index.js";
+import { formOf, listed, refused, route } from '#command';
+import { answerOfError, answerOfRefused, exitCodeOf, internalError, listing, movable, refusedWith, stepOf, UNKNOWN_STATE, } from '#core';
+import { Located, rootOptions, within } from '#files';
+import { Runs } from '#program';
+import { Line } from '#remote';
+import { lineOf, optionWords } from '#steps';
 import { namesSchema, schemaAnswer } from "./schema.js";
 import { setupIssues } from "./setup.js";
 import { started } from "./start.js";

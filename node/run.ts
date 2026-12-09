@@ -42,15 +42,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
-import type {
-  Laid,
-  Programs,
-  RunBroken,
-  RunCall,
-  RunEnded,
-  RunPart,
-  RunResult,
-} from '../core/index.ts';
+import type { Laid, Programs, RunBroken, RunCall, RunEnded, RunPart, RunResult } from '#core';
 import { disk } from './disk.ts';
 import { watched } from './held.ts';
 import { started } from './started.ts';

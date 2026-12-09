@@ -34,7 +34,7 @@ import { createBrotliDecompress, createGunzip, createInflate, createInflateRaw }
 import { $try, trySync$ } from '@honeyglass/utils/ts';
 import { catchError, Observable, of, timeout } from 'rxjs';
 import type { Subscriber } from 'rxjs';
-import type { Incoming, Network, NotPublic, Outgoing, Unreached } from '../core/index.ts';
+import type { Incoming, Network, NotPublic, Outgoing, Unreached } from '#core';
 import { isPublic, NoPublicAddress, publicLookup, resolveAll } from './public.ts';
 import type { Resolve } from './public.ts';
 

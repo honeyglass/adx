@@ -1,4 +1,4 @@
-import type { Listing, Page } from '../core/index.ts';
+import type { Listing, Page } from '#core';
 /**
  * @param all - every item of the list
  * @param page - the page the call asks for

@@ -29,8 +29,8 @@ import {
   shows,
   UNKNOWN_STATE,
   wordsOf as plainCallOf,
-} from '../core/index.ts';
-import type { Step, StepParts, TargetField } from '../core/index.ts';
+} from '#core';
+import type { Step, StepParts, TargetField } from '#core';
 import { lineOf, optionWords } from './line.ts';
 import { schemaNameOf } from './schema.ts';
 

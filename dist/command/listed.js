@@ -8,7 +8,7 @@
  *
  * @example return listedAnswer('lang', { values: [{ value: 'en' }, { value: 'de' }] });
  */
-import { oneLine } from "../core/index.js";
+import { oneLine } from '#core';
 /** Two spaces after the longer of the two labels, so both values start in one column. */
 const GAP = 2;
 /**

@@ -11,8 +11,8 @@
  *
  * @example process.stdout.write(textOf(answer));
  */
-import { escaped, oneLine } from '../core/index.ts';
-import type { Answer } from '../core/index.ts';
+import { escaped, oneLine } from '#core';
+import type { Answer } from '#core';
 
 type AnswerIssue = NonNullable<Answer<unknown>['issues']>[number];
 

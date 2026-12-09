@@ -24,8 +24,8 @@ import {
   refusedWith,
   storedInvalid,
   unlisted,
-} from '../core/index.ts';
-import type { Issue, Stored } from '../core/index.ts';
+} from '#core';
+import type { Issue, Stored } from '#core';
 
 /** One format: its number, its schema, and the read of its fields up to the current format. */
 type Format<T> = {

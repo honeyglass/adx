@@ -9,7 +9,7 @@
  *
  * @example values: { id: detailOf(tickets) },
  */
-import { refBrand } from "../core/index.js";
+import { refBrand } from '#core';
 const refs = new WeakMap();
 class Keyed {
 }

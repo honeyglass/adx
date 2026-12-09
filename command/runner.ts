@@ -39,7 +39,7 @@ import {
   unknownOption,
   withCommand,
   withVerify,
-} from '../core/index.ts';
+} from '#core';
 import type {
   Act,
   Declared,
@@ -54,7 +54,7 @@ import type {
   TargetField,
   Token,
   Writer,
-} from '../core/index.ts';
+} from '#core';
 import { refused } from './answered.ts';
 import type { Answered } from './answered.ts';
 import { argumentsOf, optionName } from './argv.ts';

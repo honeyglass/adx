@@ -12,7 +12,7 @@
  */
 import { stdin } from 'node:process';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
-import { codePointsIn, NOTHING_CHANGED, refusedWith, STDIN_LIMIT, systemRefused, } from "../core/index.js";
+import { codePointsIn, NOTHING_CHANGED, refusedWith, STDIN_LIMIT, systemRefused } from '#core';
 /**
  * @returns the text piped in, at most one character past the limit, `utf8: false` for bytes that
  * are no UTF-8, or null for a terminal

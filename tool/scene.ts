@@ -14,10 +14,10 @@
  * @example const ran = await inScratch(shell, { seed: { home: 'seed' } }, around => call(shell, around));
  */
 import { $try } from '@honeyglass/utils/ts';
-import type { Scene } from '../command/index.ts';
-import { actionOfIssue, invalidInput, NOTHING_CHANGED, Refused } from '../core/index.ts';
-import type { Disk, Issue, Program, Root, Surroundings } from '../core/index.ts';
-import { seedDirectories } from '../files/index.ts';
+import type { Scene } from '#command';
+import { actionOfIssue, invalidInput, NOTHING_CHANGED, Refused } from '#core';
+import type { Disk, Issue, Program, Root, Surroundings } from '#core';
+import { seedDirectories } from '#files';
 import type { Shell } from './tool.ts';
 
 /**
@@ -39,7 +39,7 @@ export async function inScratch<T>(
     shell.roots.map(root => root.name),
   );
   if (wrong !== undefined) throw seedRefused([wrong, ...more]);
-  const node = await import('../node/index.ts');
+  const node = await import('#node');
   const made = node.scratch(scene.cwd);
   const { home, cwd, disk, scope, network, programs } = made;
   const around = {

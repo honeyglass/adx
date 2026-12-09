@@ -14,8 +14,8 @@
  *
  * @example for (const check of await checksOf(t, hello, samples)) await check.outcome();
  */
-import { specOf } from '../tool/index.ts';
-import type { Shell, Tool } from '../tool/index.ts';
+import { specOf } from '#tool';
+import type { Shell, Tool } from '#tool';
 import { toolCaller } from './caller.ts';
 import type { Cleanup } from './caller.ts';
 import { storedFindings } from './kept.ts';

@@ -1,4 +1,4 @@
-import type { Changes } from '../core/index.ts';
+import type { Changes } from '#core';
 /**
  * @param before - the text the file holds, or undefined when adx reads no text of it
  * @param after - the text the write puts there, or undefined for bytes that are no UTF-8

@@ -1,4 +1,4 @@
-import type { Known, Sourced } from '../core/index.ts';
+import type { Known, Sourced } from '#core';
 /**
  * @param command - the command the step names
  * @param carried - the values of the refused call for the carried fields, each past its schema

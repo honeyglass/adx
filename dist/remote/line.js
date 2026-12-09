@@ -22,7 +22,7 @@
  */
 import { UNSAFE_RUN } from '@honeyglass/utils/ts';
 import { defer, of, timer } from 'rxjs';
-import { declaration, entered, KIT_TOKEN, kitOrigins, kitMark, MOCKS_ONLY, nameIssue, noMockLead, publicAddressOf, refusedWith, UNKNOWN_STATE, valueOf, } from "../core/index.js";
+import { declaration, entered, KIT_TOKEN, kitOrigins, kitMark, MOCKS_ONLY, nameIssue, noMockLead, publicAddressOf, refusedWith, UNKNOWN_STATE, valueOf, } from '#core';
 import { addressOf, ready, serverOf, tokenOf } from "./address.js";
 import { mockResponse } from "./mock.js";
 /** Each outcome with the words a state names it by, in the order the state lists them. */

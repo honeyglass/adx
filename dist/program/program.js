@@ -12,7 +12,7 @@
  *
  * @example export const soffice = program('soffice', { label: 'LibreOffice', paths, timeout: 120_000, bytes: 20_000_000, codes: { missing, failed, timeout } });
  */
-import { linkedDir } from "../core/index.js";
+import { linkedDir } from '#core';
 import { made } from "./declared.js";
 import { besideOf, ran } from "./run.js";
 export function program(name, spec) {

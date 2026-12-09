@@ -29,7 +29,7 @@
  *
  * @example const { url, rel } = addressOf(server, env, network, ['tickets', id], {});
  */
-import { declaration, envMissing, NOTHING_CHANGED, refusedWith, urlNotAllowed, } from "../core/index.js";
+import { declaration, envMissing, NOTHING_CHANGED, refusedWith, urlNotAllowed } from '#core';
 import { REDIRECTS, RESPONSE_BYTES, TIMEOUT_MS } from "./limits.js";
 /** The schemes adx sends to: an allow-list, which only the person widens. */
 const SCHEMES = new Set(['http:', 'https:']);

@@ -1,5 +1,5 @@
-import type { Answered } from '../command/index.ts';
-import type { Moved } from '../files/index.ts';
+import type { Answered } from '#command';
+import type { Moved } from '#files';
 import type { Shell } from './tool.ts';
 /**
  * @param shell - what the call reads of the tool

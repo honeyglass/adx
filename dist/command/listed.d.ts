@@ -1,4 +1,4 @@
-import type { PossibleValue } from '../core/index.ts';
+import type { PossibleValue } from '#core';
 import type { Answered } from './answered.ts';
 /**
  * @param option - the option without its dashes, such as home-town

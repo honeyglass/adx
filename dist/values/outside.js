@@ -16,7 +16,7 @@
  *
  * @example const issues = await outside(command, { given, checked: input });
  */
-import { notInListAt } from "../core/index.js";
+import { notInListAt } from '#core';
 import { asked } from "./ask.js";
 import { listStepAt } from "./liststep.js";
 import { missingIssues } from "./missing.js";

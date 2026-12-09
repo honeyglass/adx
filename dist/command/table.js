@@ -14,7 +14,7 @@
  *
  * @example placeAll(spec.commands, spec.name);
  */
-import { declaration } from "../core/index.js";
+import { declaration } from '#core';
 import { runnerOf } from "./command.js";
 /**
  * A key is one word a shell passes as it is, and that util.parseArgs reads as a positional:
