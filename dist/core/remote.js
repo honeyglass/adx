@@ -3,6 +3,13 @@ import { atField } from "./issue.js";
 import { quoted } from "./words.quote.js";
 import { refusedWith } from "./refused.js";
 import { NOTHING_CHANGED } from "./limits.js";
+/**
+ * The error of a request past its time: a DOMException named TimeoutError, as fetch raises it.
+ *
+ * issueOf() reads it as a timeout by that name. node/ raises it for a response that came too
+ * late, remote/ for a hop with no time left.
+ */
+export const timeoutError = () => new DOMException('the request ran past its timeout', 'TimeoutError');
 /** @returns the start of the message of a request to the remote that no mock answers */
 export const noMockLead = (name) => `the remote ${name} has no mock in this test`;
 /** @returns the end of that message, with the token the kit closed the network with */

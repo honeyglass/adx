@@ -28,7 +28,6 @@ import {
   Held,
   isRefusing,
   issueOf,
-  lastValueFrom,
   networkFailed,
   NOTHING_CHANGED,
   quoted,
@@ -36,6 +35,7 @@ import {
   serverRefused,
   saidPart,
   secondsPart,
+  timeoutError,
   UNKNOWN_STATE,
   urlNotAllowed,
 } from '#core';
@@ -45,13 +45,13 @@ import type {
   Incoming,
   Issue,
   NotPublic,
-  Observable,
   Remote,
   Request,
   Schema,
   Unreached,
 } from '#core';
-import { defer, mergeMap, once, timed, timeoutError, tries } from './exchange.rxjs.ts';
+import { defer, lastValueFrom, mergeMap, once, timed, tries } from './exchange.rxjs.ts';
+import type { Observable } from './exchange.rxjs.ts';
 import { lineNow } from './line.ts';
 import type { Line, Target } from './line.ts';
 import { RETRY_STATUSES, REDIRECT_STATUSES, PAUSE_MS, RESPONSE_TYPES, RETRIES } from './limits.ts';

@@ -2203,7 +2203,7 @@ No. Return a value and let adx write it. Add `text` for the terminal form. Progr
 Do it in `apply`, so a dry run skips it, and give the command a `verify` step. If it fails, throw `failed(state, cause)` with a sentence that says what the call left, such as `failed('The migration ran up to step 3.', error)`. adx sorts the error into an action as it does for every error you did not map. For files and requests adx writes that sentence for you.
 
 **Why does `api` not use plain `fetch`?**
-Because `api` does four things `fetch` does not. It checks every response against a schema. It maps a status to an action. It sends only through `act.send` in `apply`, so a dry run cannot send. And it lets the test kit mock the server. Retries, timeouts and the cancelling of several requests run inside it, on RxJS. Your code never sees that: `api.get` answers a promise.
+Because `api` does four things `fetch` does not. It checks every response against a schema. It maps a status to an action. It sends only through `act.send` in `apply`, so a dry run cannot send. And it lets the test kit mock the server. Retries run inside it, on RxJS, and each request has its timeout. Your code never sees that: `api.get` answers a promise.
 
 **Can I use my own HTTP client or a vendor SDK?**
 Yes, but adx cannot see through it. Sends then belong in `apply` with `failed`, the answers need your own Zod schema, and the test kit cannot count them on a dry run. `remote` speaks JSON over HTTP. For that case it is the shorter way.

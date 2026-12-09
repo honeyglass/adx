@@ -9,7 +9,7 @@ also stand the file system, the network and the programs of the system, each beh
 core/ declares, and what the test kit needs of Node: scratch directories, a tool run as a real
 program, and a server for the mocks of its remotes.
 
-node/ imports only `#core`; RxJS enters through `network.rxjs.ts`. `tool/` and `kit/` load it with
+node/ imports only `#core`. `tool/` and `kit/` load it with
 `await import('#node')` where a function needs it, so importing `@honeyglass/adx` or
 `@honeyglass/adx/test` loads no file of node/. `@honeyglass/adx/node` is no part of the API: adx's
 own tests use it, and it can change without notice.

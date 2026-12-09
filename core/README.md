@@ -9,7 +9,7 @@ answer names, and the types of a command, a root, a remote and a program. Where 
 system, core/ holds the port, such as the network a remote sends through, and `node/` holds the
 adapter behind it.
 
-core/ imports only core/. RxJS enters through `remote.rxjs.ts`, Zod through the `*.schema.ts` files,
+core/ imports only core/. Zod enters through the `*.schema.ts` files,
 and `unbash` through `words.unbash.ts`.
 
 ## Example

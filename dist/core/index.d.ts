@@ -38,9 +38,8 @@
  * PathError, pathErrorOf: a system error on a path, and the first one along a chain.
  * Remote, Request, Auth, Act, Mock, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
  * remotes, and the port to the network; KIT_TOKEN, the token a request carries under the test kit;
- * publicAddressOf, the URL a public remote reads, checked by its text.
- * Observable, lastValueFrom: the cold request the port answers, RxJS's type, and its last value
- * awaited, so no feature imports RxJS for them.
+ * publicAddressOf, the URL a public remote reads, checked by its text; timeoutError, the error of a
+ * request past its time.
  * MOCKS_ONLY_VARIABLE, MOCK_ORIGINS_VARIABLE, KIT_ORIGIN, kitOrigins, PROGRAM_ROUTE, noProgramLead:
  * what the test kit and a tool it runs as a program agree on.
  * Program, Arg, RunDir, LinkedDir, Inside, InsideKeys, Beside, runDirAt, runPlaceOf, linkedDir, linkOf, Link: a
@@ -96,9 +95,7 @@ export type { Checked, Empty, Given, In, Obj, Schema } from './command.schema.ts
 export type { Declared, Existing, Known, Listed, ListRef, PossibleValue, Requirement, Source, Sourced, Sources, } from './command.source.ts';
 export { existingBrand, refBrand, requirementBrand } from './command.source.ts';
 export type { Act, Address, Auth, Incoming, Mock, Network, NotPublic, Outgoing, ProgramMock, Remote, RemoteMock, Request, Unreached, } from './remote.ts';
-export { kitMark, noMockLead, publicAddressOf } from './remote.ts';
-export { lastValueFrom } from './remote.rxjs.ts';
-export type { Observable } from './remote.rxjs.ts';
+export { kitMark, noMockLead, publicAddressOf, timeoutError } from './remote.ts';
 export { kitOrigins, noProgramLead } from './remote.kit.ts';
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from './program.ts';
 export type { Arg, Beside, Inside, InsideKeys, Laid, Link, LinkedDir, Play, Program, Programs, RunDir, RunBroken, RunCall, RunEnded, RunPart, RunResult, } from './program.ts';

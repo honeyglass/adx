@@ -12,7 +12,6 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { brotliCompressSync, deflateRawSync, deflateSync, gzipSync } from 'node:zlib';
-import { lastValueFrom } from 'rxjs';
 import { z } from 'zod';
 import { read, remote, tool } from '@honeyglass/adx';
 import { network } from '@honeyglass/adx/node';
@@ -32,27 +31,71 @@ const request = (url: string, timeout: number, limit: number) => ({
   public: false,
 });
 
+/** A signal nothing aborts, for a request that runs to its answer. */
+const signal = new AbortController().signal;
+
 test('a body that stalls after its headers ends at the timeout, unreached', async t => {
   const url = await listen(t, (_, response) => {
     response.writeHead(200, { 'content-type': 'application/json' });
     response.write('[');
   });
-  const answer = await lastValueFrom(network.send(request(url, 200, 1_000)));
+  const answer = await network.send(request(url, 200, 1_000), signal);
   assert.ok('unreached' in answer && answer.unreached instanceof Error);
   assert.equal(answer.unreached.name, 'TimeoutError');
 });
 
+test('an answer, an abort or the timeout ends the request, and leaves no socket, timer or listener', () => {
+  // A server in the process that sends answers only /answer and holds every other connection, so
+  // the process ends at once only when each request closed its socket and cleared its timer of a
+  // minute. The reason of an abort is no Error here, and comes back as it is.
+  const sender = new URL('../../dist/node/network.js', import.meta.url).href;
+  const script = `import { getEventListeners, once } from 'node:events';
+import { createServer } from 'node:http';
+import { network } from ${JSON.stringify(sender)};
+const seen = [];
+const reason = 'the caller stopped';
+const aborting = new AbortController();
+const server = createServer((request, response) => {
+  seen.push(request.url);
+  if (request.url === '/answer') response.end('{}');
+  if (request.url === '/abort') aborting.abort(reason);
+});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const request = path => ({ url: 'http://127.0.0.1:' + server.address().port + path, method: 'GET', headers: {}, timeout: 60000, limit: 100, public: false });
+const answering = new AbortController().signal;
+const answered = await network.send(request('/answer'), answering);
+const aborted = await network.send(request('/abort'), aborting.signal);
+const stopped = AbortSignal.abort(reason);
+const early = await network.send(request('/early'), stopped);
+const timing = new AbortController().signal;
+const late = await network.send({ ...request('/late'), timeout: 100 }, timing);
+server.close();
+const left = [answering, aborting.signal, stopped, timing].map(signal => getEventListeners(signal, 'abort').length);
+console.log(JSON.stringify([answered.status, aborted.unreached === reason, early.unreached === reason, late.unreached.name, left, seen]));`;
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+    encoding: 'utf8',
+    timeout: 10_000,
+  });
+  // an abort before the send sends nothing: the server never hears /early
+  assert.deepEqual(
+    [child.signal, child.stdout.trim()],
+    [null, '[200,true,true,"TimeoutError",[0,0,0,0],["/answer","/abort","/late"]]'],
+    child.stderr,
+  );
+});
+
 test('a body past the limit of the request is not read on', async t => {
   const url = await listen(t, (_, response) => response.end('12345678901'));
-  const past = await lastValueFrom(network.send(request(url, 1_000, 10)));
-  const within = await lastValueFrom(network.send(request(url, 1_000, 11)));
+  const past = await network.send(request(url, 1_000, 10), signal);
+  const within = await network.send(request(url, 1_000, 11), signal);
   assert.deepEqual('body' in past ? past.body : past, { tooLarge: true });
   assert.deepEqual('body' in within ? within.body : within, { bytes: Buffer.from('12345678901') });
 });
 
 test('a response that is no HTTP is unreached, whatever its error is named', async t => {
   const url = await listen(t, request => void request.socket.end('no http at all\r\n\r\n'));
-  const answer = await lastValueFrom(network.send(request(url, 1_000, 1_000)));
+  const answer = await network.send(request(url, 1_000, 1_000), signal);
   assert.ok('unreached' in answer);
 });
 
@@ -71,7 +114,7 @@ test('a response in gzip, deflate or br is decoded, and the limit counts the dec
     response.end(encode(Buffer.from(encoding === 'gzip' ? '0'.repeat(10_000) : '{"a":1}')));
   });
   for (const encoding of ['deflate', 'br']) {
-    const answer = await lastValueFrom(network.send(request(`${url}/${encoding}`, 1_000, 100)));
+    const answer = await network.send(request(`${url}/${encoding}`, 1_000, 100), signal);
     assert.deepEqual(
       'body' in answer ? answer.body : answer,
       { bytes: Buffer.from('{"a":1}') },
@@ -79,7 +122,7 @@ test('a response in gzip, deflate or br is decoded, and the limit counts the dec
     );
   }
   // ten thousand bytes once decoded, far fewer as sent
-  const bomb = await lastValueFrom(network.send(request(`${url}/gzip`, 1_000, 100)));
+  const bomb = await network.send(request(`${url}/gzip`, 1_000, 100), signal);
   assert.deepEqual('body' in bomb ? bomb.body : bomb, { tooLarge: true });
   assert.deepEqual(asked, ['gzip, deflate, br', 'gzip, deflate, br', 'gzip, deflate, br']);
 });
@@ -95,7 +138,7 @@ test('an encoded response with no body is its empty body, not a cut stream', asy
     response.end();
   });
   for (const path of ['/none', '/chunked']) {
-    const answer = await lastValueFrom(network.send(request(`${url}${path}`, 1_000, 100)));
+    const answer = await network.send(request(`${url}${path}`, 1_000, 100), signal);
     assert.deepEqual(bodyIn(answer), { bytes: Buffer.alloc(0) }, path);
   }
 });
@@ -114,7 +157,7 @@ test('the name of an encoding counts in any case, and x-gzip is gzip', async t =
     response.end((encoders.get(encoding) ?? gzipSync)(Buffer.from('{"a":1}')));
   });
   for (const encoding of encoders.keys()) {
-    const answer = await lastValueFrom(network.send(request(`${url}/${encoding}`, 1_000, 100)));
+    const answer = await network.send(request(`${url}/${encoding}`, 1_000, 100), signal);
     assert.deepEqual(bodyIn(answer), { bytes: Buffer.from('{"a":1}') }, encoding);
   }
 });
@@ -126,10 +169,10 @@ test('deflate without the zlib header is read as raw deflate, and its decoded by
       deflateRawSync(Buffer.from(request.url === '/large' ? '0'.repeat(10_000) : '{"a":1}')),
     );
   });
-  const answer = await lastValueFrom(network.send(request(`${url}/small`, 1_000, 100)));
+  const answer = await network.send(request(`${url}/small`, 1_000, 100), signal);
   assert.deepEqual(bodyIn(answer), { bytes: Buffer.from('{"a":1}') });
   // a second case: ten thousand bytes once decoded, far fewer as sent
-  const large = await lastValueFrom(network.send(request(`${url}/large`, 1_000, 100)));
+  const large = await network.send(request(`${url}/large`, 1_000, 100), signal);
   assert.deepEqual(bodyIn(large), { tooLarge: true });
 });
 
@@ -145,7 +188,7 @@ test('zlib and raw deflate are told apart by both halves of the zlib header', as
     response.end(streams.get(request.url ?? ''));
   });
   for (const path of streams.keys()) {
-    const answer = await lastValueFrom(network.send(request(`${url}${path}`, 1_000, 100)));
+    const answer = await network.send(request(`${url}${path}`, 1_000, 100), signal);
     assert.deepEqual(bodyIn(answer), { bytes: Buffer.from('abc') }, path);
   }
 });
@@ -157,7 +200,7 @@ test('the head of a deflate body is read across chunks, when its first chunk is 
     response.write(zlib.subarray(0, 1));
     setTimeout(() => response.end(zlib.subarray(1)), 50);
   });
-  const answer = await lastValueFrom(network.send(request(url, 1_000, 100)));
+  const answer = await network.send(request(url, 1_000, 100), signal);
   assert.deepEqual(bodyIn(answer), { bytes: Buffer.from('{"a":1}') });
 });
 
@@ -167,7 +210,7 @@ test('an encoding name with signs around it other than spaces is outside the all
     response.writeHead(200, { 'content-encoding': '\u00a0gzip\u00a0' });
     response.end(gzipSync(Buffer.from('{"a":1}')));
   });
-  const answer = await lastValueFrom(network.send(request(url, 1_000, 100)));
+  const answer = await network.send(request(url, 1_000, 100), signal);
   assert.deepEqual(bodyIn(answer), { encoding: '\u00a0gzip\u00a0' });
 });
 
@@ -222,7 +265,7 @@ test('an encoding adx does not read is answered at the headers, before any byte 
   // one adx never reads, and lists, which adx never decodes, in a second case
   for (const encoding of ['zstd', 'Zstd', 'gzip, gzip', 'gzip, zstd', 'compress']) {
     const started = Date.now();
-    const answer = await lastValueFrom(network.send(request(`${url}/${encoding}`, 2_000, 100)));
+    const answer = await network.send(request(`${url}/${encoding}`, 2_000, 100), signal);
     assert.deepEqual(bodyIn(answer), { encoding }, encoding);
     assert.ok(Date.now() - started < 1_000, encoding);
   }
@@ -235,7 +278,7 @@ test('no encoding, an empty one and identity read the body as it came', async t 
     response.end('{"a":1}');
   });
   for (const encoding of ['none', ' ', 'identity', 'IDENTITY']) {
-    const answer = await lastValueFrom(network.send(request(`${url}/${encoding}`, 1_000, 100)));
+    const answer = await network.send(request(`${url}/${encoding}`, 1_000, 100), signal);
     assert.deepEqual(bodyIn(answer), { bytes: Buffer.from('{"a":1}') }, encoding);
   }
 });
@@ -248,7 +291,7 @@ test('a response that can hold no body is empty, whatever its encoding', async t
     response.end();
   });
   for (const path of ['/none', '/same', '/empty']) {
-    const answer = await lastValueFrom(network.send(request(`${url}${path}`, 1_000, 100)));
+    const answer = await network.send(request(`${url}${path}`, 1_000, 100), signal);
     assert.deepEqual(bodyIn(answer), { bytes: new Uint8Array() }, path);
   }
 });
@@ -289,9 +332,7 @@ test('a certificate is checked even when NODE_TLS_REJECT_UNAUTHORIZED turns it o
     if (before === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
     else process.env.NODE_TLS_REJECT_UNAUTHORIZED = before;
   });
-  const answer = await lastValueFrom(
-    network.send(request(`https://127.0.0.1:${port}`, 2_000, 100)),
-  );
+  const answer = await network.send(request(`https://127.0.0.1:${port}`, 2_000, 100), signal);
   assert.deepEqual(['unreached' in answer, requests], [true, 0]);
 });
 
@@ -361,7 +402,7 @@ test('a public request to a name with no public address is answered as not publi
   });
   // localhost resolves to the machine itself; the port of the local server shows nothing was sent
   const local = url.replace('127.0.0.1', 'localhost');
-  const answer = await lastValueFrom(network.send({ ...request(local, 1_000, 100), public: true }));
+  const answer = await network.send({ ...request(local, 1_000, 100), public: true }, signal);
   assert.deepEqual([answer, requests], [{ notPublic: 'localhost' }, 0]);
 });
 
@@ -375,7 +416,7 @@ test('a public request to a host that is no public address answers not public, a
   // Node looks up no host that is an address, so the adapter checks these before any connect
   for (const host of ['127.0.0.1', '[::ffff:127.0.0.1]', '0x7f.1', '[::1]']) {
     const literal = { ...request(`http://${host}:${port}/`, 1_000, 100), public: true };
-    const answer = await lastValueFrom(network.send(literal));
+    const answer = await network.send(literal, signal);
     assert.ok('notPublic' in answer, host);
   }
   assert.equal(requests, 0);
@@ -397,21 +438,22 @@ test('a public request to a name asks the resolver, and goes nowhere when no add
   });
   // a name passes the check of a host that is an address, so the lookup checks it
   const named = { ...request(url.replace('127.0.0.1', 'jobs.example'), 1_000, 100), public: true };
-  assert.deepEqual(await lastValueFrom(local.send(named)), { notPublic: 'jobs.example' });
+  assert.deepEqual(await local.send(named, signal), { notPublic: 'jobs.example' });
   assert.deepEqual([asked, requests], [['jobs.example'], 0]);
   // a second case: an error of the resolver is the request's, unreached, not a refused address
   const failed = new Error('getaddrinfo ENOTFOUND jobs.example');
   const broken = networkWith(async () => {
     throw failed;
   });
-  assert.deepEqual(await lastValueFrom(broken.send(named)), { unreached: failed });
+  assert.deepEqual(await broken.send(named, signal), { unreached: failed });
   assert.equal(requests, 0);
 });
 
 test('a url that is no well-formed URL is unreached, public or not, and throws nothing', async () => {
   for (const open of [false, true]) {
-    const answer = await lastValueFrom(
-      network.send({ ...request('no address', 1_000, 100), public: open }),
+    const answer = await network.send(
+      { ...request('no address', 1_000, 100), public: open },
+      signal,
     );
     assert.ok('unreached' in answer && answer.unreached instanceof TypeError, `${open}`);
   }
@@ -487,7 +529,7 @@ test('the limit counts the bytes off the network too, so a response that decodes
       push();
     });
     const started = Date.now();
-    const answer = await lastValueFrom(network.send(request(url, 5_000, 100)));
+    const answer = await network.send(request(url, 5_000, 100), signal);
     assert.deepEqual('body' in answer ? answer.body : answer, { tooLarge: true }, name);
     assert.ok(Date.now() - started < 2_000, name);
   }
@@ -534,7 +576,7 @@ test('the chunk framing counts off the socket: an endless run of small chunks st
     // about 16 KiB a write, so what the server handed on shows what adx read
     const piece = chunk.repeat(Math.ceil(16_384 / chunk.length));
     const { url, sent } = await byHand(t, socket => without(socket, CHUNKED, piece));
-    const answer = await lastValueFrom(network.send(request(url, 10_000, LIMIT)));
+    const answer = await network.send(request(url, 10_000, LIMIT), signal);
     assert.deepEqual(bodyIn(answer), { tooLarge: true }, name);
     await new Promise(done => setTimeout(done, 50));
     // past the bound by what the kernel buffers at most, never by megabytes
@@ -548,7 +590,7 @@ test('a chunked response just under the bound is read, and one chunk more is pas
     for (const count of [fits, fits + 1]) {
       const whole = `${CHUNKED}${chunk.repeat(count)}0\r\n\r\n`;
       const { url } = await byHand(t, socket => socket.end(whole));
-      const answer = await lastValueFrom(network.send(request(url, 2_000, LIMIT)));
+      const answer = await network.send(request(url, 2_000, LIMIT), signal);
       const expected =
         count === fits ? { bytes: Buffer.from('z'.repeat(fits)) } : { tooLarge: true };
       assert.deepEqual(bodyIn(answer), expected, `${name} ${count}`);
@@ -559,7 +601,7 @@ test('a chunked response just under the bound is read, and one chunk more is pas
 test('an endless run of 1xx responses before the response stops at the bound, unreached', async t => {
   const early = 'HTTP/1.1 103 Early Hints\r\nlink: </style.css>; rel=preload\r\n\r\n';
   const { url, sent } = await byHand(t, socket => without(socket, '', early.repeat(64)));
-  const answer = await lastValueFrom(network.send(request(url, 10_000, LIMIT)));
+  const answer = await network.send(request(url, 10_000, LIMIT), signal);
   assert.ok('unreached' in answer && answer.unreached instanceof Error);
   assert.equal(answer.unreached.name, 'PastLimit');
   await new Promise(done => setTimeout(done, 50));
@@ -590,8 +632,8 @@ test('over https the bound counts the bytes the TLS socket hands the parser, fra
   const port = typeof address === 'object' && address !== null ? address.port : 0;
   // adx trusts no certificate the test makes, so a process that trusts this one sends
   const sender = new URL('../../dist/node/network.js', import.meta.url).href;
-  const script = `import { lastValueFrom } from 'rxjs'; import { network } from ${JSON.stringify(sender)};
-const answer = await lastValueFrom(network.send({ url: process.argv[1], method: 'GET', headers: {}, timeout: 10000, limit: ${LIMIT}, public: false }));
+  const script = `import { network } from ${JSON.stringify(sender)};
+const answer = await network.send({ url: process.argv[1], method: 'GET', headers: {}, timeout: 10000, limit: ${LIMIT}, public: false }, new AbortController().signal);
 console.log(JSON.stringify('body' in answer ? Object.keys(answer.body) : answer));`;
   const answered = async (count: number) => {
     const child = spawn(

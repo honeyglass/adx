@@ -39,7 +39,6 @@ import {
 import type {
   Incoming,
   NotPublic,
-  Observable,
   Outgoing,
   Remote,
   RemoteMock,
@@ -47,7 +46,8 @@ import type {
   Unreached,
 } from '#core';
 import { addressOf, ready, serverOf, tokenOf } from './address.ts';
-import { defer, once, timer } from './exchange.rxjs.ts';
+import { abortable, defer, once, timer } from './exchange.rxjs.ts';
+import type { Observable } from './exchange.rxjs.ts';
 import type { Server } from './address.ts';
 import { mockResponse } from './mock.ts';
 import { OUTCOMES } from './limits.ts';
@@ -212,12 +212,15 @@ export class Line {
   }
 
   /**
-   * Cold, as the network: a remote with a mock of the test responds from it, in the process, and
-   * its body counts against the limit of the request as the network counts it.
+   * Cold: each subscription sends anew, and an unsubscribe before the answer aborts the send of
+   * the network. A remote with a mock of the test responds from it, in the process, and its body
+   * counts against the limit of the request as the network counts it.
    */
   exchange(target: Target): Observable<Incoming | Unreached | NotPublic> {
     const mock = this.#mockOf(target.remote);
-    if (mock === undefined) return this.#around.network.send(target.outgoing);
+    if (mock === undefined) {
+      return abortable(signal => this.#around.network.send(target.outgoing, signal));
+    }
     return defer(async () => {
       const response = await mockResponse(mock, target.outgoing.method, target.rel);
       if ('tooLarge' in response.body || 'encoding' in response.body) return response;

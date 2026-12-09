@@ -7,6 +7,7 @@
  * Network, Address, Outgoing, Incoming, Unreached, NotPublic: the port a remote reaches a server
  * through, a URL as it reads one, a request as it leaves the program, the response of the
  * server, a request that got no whole response, and one to a name with no public address.
+ * timeoutError: the error of a request past its time, which node/ and remote/ both raise.
  * noMockLead, kitMark: how the refusal of a request the test kit's closed network stops begins,
  * and how it ends, with the kit's token, so the kit tells it from a refusal a program prints.
  * publicAddressOf: the URL a public remote reads, checked by its text.
@@ -25,7 +26,6 @@ import type { Checked, Schema } from './command.schema.ts';
 import { urlNotAllowed } from './issues.ts';
 import { atField } from './issue.ts';
 import type { Program } from './program.ts';
-import type { Observable } from './remote.rxjs.ts';
 import { quoted } from './words.quote.ts';
 import { refusedWith } from './refused.ts';
 import { NOTHING_CHANGED } from './limits.ts';
@@ -124,7 +124,7 @@ export type Incoming = {
     { bytes: Uint8Array } | { text: string } | { tooLarge: true } | { encoding: string };
 };
 
-/** Any error the network raised before a whole response came, kept whole as it was raised. */
+/** Any error raised before a whole response came, a timeout or an abort too, kept whole. */
 export type Unreached = { readonly unreached: unknown };
 
 /** A public request to a host none of whose addresses is public: nothing was sent. */
@@ -141,10 +141,21 @@ export interface Network {
   /** The UTF-8 bytes of a text. */
   encode(text: string): Uint8Array;
   /**
-   * Cold: each subscription sends once, and an unsubscribe before the response aborts the request.
+   * One send, whose promise never rejects: every error answers unreached. The timeout of the
+   * request, or an abort of `signal` before the answer, ends the request at once with
+   * timeoutError() or the reason of the signal, and leaves no socket or timer open.
    */
-  send(request: Outgoing): Observable<Incoming | Unreached | NotPublic>;
+  send(request: Outgoing, signal: AbortSignal): Promise<Incoming | Unreached | NotPublic>;
 }
+
+/**
+ * The error of a request past its time: a DOMException named TimeoutError, as fetch raises it.
+ *
+ * issueOf() reads it as a timeout by that name. node/ raises it for a response that came too
+ * late, remote/ for a hop with no time left.
+ */
+export const timeoutError = () =>
+  new DOMException('the request ran past its timeout', 'TimeoutError');
 
 /** @returns the start of the message of a request to the remote that no mock answers */
 export const noMockLead = (name: string) => `the remote ${name} has no mock in this test`;

@@ -684,7 +684,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Der Agent-Skill gehört nicht zum Toolkit. Das Tool liest ihn nie, bettet ihn nie ein und gibt ihn nie aus. Es nennt nur den Skill, die Startantwort zeigt den Namen.
 - Die Codes und Aktionen von adx stehen einmal in adx. Jedes Tool gibt sie mit `tool schema` aus.
 - Kein Anleitungstext und kein freier Hilfetext im Tool. Die ersten Schritte kommen aus `next` der Startantwort und aus den Hinweisen der Ablehnungen.
-- `api` läuft intern auf RxJS: Wiederholungen, Zeitlimits, das Abbrechen mehrerer Anfragen. Der Autor sieht davon nichts.
+- `api` lässt seine Wiederholungen intern auf RxJS laufen und gibt jeder Anfrage ein Zeitlimit. Der Autor sieht davon nichts.
 - adx behandelt jeden erwarteten Fehler intern, mit `$try` und `trySync$` aus `@honeyglass/utils/ts`. Ein Handler schreibt kein `try`. Ein Bug wird einmal gefangen, in `main()`: Aktion `bug`, Exit-Code 2.
 - Node prüft keine Typen. Die Sicherheit gilt dort, wo `tsc --noEmit` läuft: im Editor, vor dem Commit und in CI.
 

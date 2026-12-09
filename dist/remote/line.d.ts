@@ -1,4 +1,5 @@
-import type { Incoming, NotPublic, Observable, Outgoing, Remote, Surroundings, Unreached } from '#core';
+import type { Incoming, NotPublic, Outgoing, Remote, Surroundings, Unreached } from '#core';
+import type { Observable } from './exchange.rxjs.ts';
 type Query = Readonly<Record<string, string | number | undefined>>;
 /**
  * A request ready to leave: what the network sends, the path a mock matches, the tokens a
@@ -82,8 +83,9 @@ export declare class Line {
         redirects: number;
     };
     /**
-     * Cold, as the network: a remote with a mock of the test responds from it, in the process, and
-     * its body counts against the limit of the request as the network counts it.
+     * Cold: each subscription sends anew, and an unsubscribe before the answer aborts the send of
+     * the network. A remote with a mock of the test responds from it, in the process, and its body
+     * counts against the limit of the request as the network counts it.
      */
     exchange(target: Target): Observable<Incoming | Unreached | NotPublic>;
     /** A mock responds at once and starts no timer, so a test of a busy server waits for nothing. */

@@ -48,7 +48,8 @@ const isPathError = (link) => isText(link, 'syscall') && isText(link, 'path') &&
  * @returns the first system error on a path along its chain, or undefined
  */
 export const pathErrorOf = (error) => firstIn(error, link => (isPathError(link) ? link : undefined));
-// A timeout of the network, RxJS's timeout(), is an error named TimeoutError, with no code.
+// A timeout of the network, timeoutError() of remote.ts, is a DOMException named TimeoutError,
+// whose code is a number of the DOM, no code of the system, so its name tells it.
 function networkOf(link) {
     if ('code' in link && typeof link.code === 'string' && NETWORK_CODES.has(link.code)) {
         return link.code;

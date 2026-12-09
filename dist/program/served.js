@@ -16,7 +16,7 @@
  * @example const play = await servedPlay(around, 'soffice', ['--headless']);
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { kitOrigins, lastValueFrom, PROGRAM_ROUTE } from '#core';
+import { kitOrigins, PROGRAM_ROUTE } from '#core';
 import { declaredOf } from "./declared.js";
 import { playOf } from "./mock.js";
 import { lineOf } from "./line.js";
@@ -87,7 +87,8 @@ export async function servedPlay(around, name, args) {
     const [origin] = kitOrigins(around.env);
     if (origin === undefined)
         return 'none';
-    const answer = await lastValueFrom(around.network.send({
+    // nothing aborts the request: MOCK_MS ends it
+    const answer = await around.network.send({
         url: `${origin}${PROGRAM_ROUTE}${name}`,
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -95,7 +96,7 @@ export async function servedPlay(around, name, args) {
         timeout: MOCK_MS,
         limit: MOCK_BYTES,
         public: false,
-    }));
+    }, new AbortController().signal);
     if ('status' in answer === false)
         return { unread: 'the test kit did not answer' };
     if (answer.status === 404)

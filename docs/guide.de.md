@@ -2203,7 +2203,7 @@ Nein. Gib einen Wert zurück und lass adx ihn schreiben. Ergänze `text` für di
 Führe ihn in `apply` aus, damit ein Probelauf ihn überspringt, und gib dem Befehl einen `verify`-Schritt. Scheitert er, wirf `failed(state, cause)` mit einem Satz, der sagt, was der Aufruf hinterlassen hat, etwa `failed('The migration ran up to step 3.', error)`. adx ordnet den Fehler einer Aktion zu, wie bei jedem Fehler, den du nicht zugeordnet hast. Für Dateien und Anfragen schreibt adx diesen Satz für dich.
 
 **Warum nutzt `api` nicht einfach `fetch`?**
-Weil `api` vier Dinge tut, die `fetch` nicht tut. Es prüft jede Serverantwort gegen ein Schema. Es ordnet einem Status eine Aktion zu. Es sendet nur über `act.send` in `apply`, also kann ein Probelauf nicht senden. Und das Testkit kann den Server durch einen Mock ersetzen. Wiederholungen, Zeitlimits und das Abbrechen mehrerer Anfragen laufen darin, auf RxJS. Dein Code sieht davon nichts: `api.get` antwortet mit einem Promise.
+Weil `api` vier Dinge tut, die `fetch` nicht tut. Es prüft jede Serverantwort gegen ein Schema. Es ordnet einem Status eine Aktion zu. Es sendet nur über `act.send` in `apply`, also kann ein Probelauf nicht senden. Und das Testkit kann den Server durch einen Mock ersetzen. Wiederholungen laufen darin, auf RxJS, und jede Anfrage hat ihr Zeitlimit. Dein Code sieht davon nichts: `api.get` antwortet mit einem Promise.
 
 **Kann ich meinen eigenen HTTP-Client oder ein SDK eines Anbieters nutzen?**
 Ja, aber adx kann nicht hindurchsehen. Das Senden gehört dann in `apply` mit `failed`, die Antworten brauchen dein eigenes Zod-Schema, und das Testkit kann sie in einem Probelauf nicht zählen. `remote` spricht JSON über HTTP. Für diesen Fall ist es der kürzere Weg.

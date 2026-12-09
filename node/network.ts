@@ -1,5 +1,5 @@
 /**
- * The network of the call, as Node's URL parser and its http and https modules give it, on RxJS.
+ * The network of the call, as Node's URL parser and its http and https modules give it.
  *
  * network, networkWith: the port remote/ reaches a server through, and the same port with the
  * resolver of a test in place of the system's, so a test reaches the lookup of a public request.
@@ -12,10 +12,9 @@
  * them decoded, as fetch did: a name in any case, x-gzip as gzip, deflate with or without the
  * zlib header, and an encoded response with no body as empty. Any other encoding is answered at the
  * headers, its body unread: those bytes would not be the response. A request names the tool in
- * `user-agent`, which the request brings. A send is
- * cold: each subscription sends once, and an unsubscribe before the whole response came aborts the
- * request. The timeout covers the response too and aborts it the same
- * way, and the body is read up to the limit of the request and no further, counted as it comes
+ * `user-agent`, which the request brings. An abort of the signal before the whole response came
+ * ends the request, and so does the timeout, which covers the response too. The body is read up to
+ * the limit of the request and no further, counted as it comes
  * off the network and once decoded, so a server that sends without end, or bytes that decode to
  * nothing, costs no more than the limit. Every error raised before a whole response came,
  * whatever its name, such as no connection, a timeout, a server that speaks no HTTP or a broken
@@ -24,7 +23,7 @@
  * an address is checked before the connect, a name through publicLookup; a host with none is
  * answered as not public, and nothing is sent.
  *
- * @example const answer = await lastValueFrom(network.send({ url, method: 'GET', headers, timeout, limit }));
+ * @example const answer = await network.send({ url, method: 'GET', headers, timeout, limit }, signal);
  */
 import { Agent as HttpAgent, request as httpRequest, maxHeaderSize } from 'node:http';
 import type { IncomingMessage } from 'node:http';
@@ -32,10 +31,10 @@ import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
 import { Duplex, pipeline, Readable, Transform } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate, createInflateRaw } from 'node:zlib';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
-import type { Incoming, Network, NotPublic, Observable, Outgoing, Unreached } from '#core';
+import { timeoutError } from '#core';
+import type { Incoming, Network, NotPublic, Outgoing, Unreached } from '#core';
 import { isPublic, NoPublicAddress, publicLookup, resolveAll } from './network.public.ts';
 import type { Resolve } from './network.public.ts';
-import { caughtAs, observable, timeout } from './network.rxjs.ts';
 import { IDENTITY_ENCODINGS, ACCEPT_ENCODING } from './limits.ts';
 
 /**
@@ -81,34 +80,60 @@ export const networkWith = (resolve: Resolve): Network => ({
     return text.error === null ? text.data : undefined;
   },
   encode: text => new TextEncoder().encode(text),
-  send: request => send(request, resolve),
+  send: (request, signal) => send(request, signal, resolve),
 });
 
 export const network = networkWith(resolveAll);
 
-// The timeout unsubscribes, which destroys the request; its error and every other becomes
-// unreached, a url that is no well-formed URL too. Node looks up no host that is an address, so a
-// public request checks such a host here, before any connect, and its lookup checks a name.
-function send(request: Outgoing, resolve: Resolve): Observable<Incoming | Unreached | NotPublic> {
-  const answer = observable<Incoming | NotPublic>((respond, fail) => {
-    const url = new URL(request.url);
-    if (request.public && isPublic(url.hostname) === false) {
-      return respond({ notPublic: url.hostname });
-    }
-    const https = url.protocol === 'https:';
-    const length =
-      request.body === undefined ? {} : { 'content-length': `${Buffer.byteLength(request.body)}` };
-    const options = {
-      method: request.method,
-      headers: {
-        ...request.headers,
-        'accept-encoding': ACCEPT_ENCODING,
-        ...length,
-      },
-      agent: https ? HTTPS : HTTP,
-      ...(request.public ? { lookup: publicLookup(resolve) } : {}),
-    };
-    const call = https ? httpsRequest : httpRequest;
+// The timeout ends the request as an abort of the caller's signal does, and the answer ends it
+// too: the end clears the timer and destroys the request, so nothing it opened stays open. Every
+// error becomes unreached, a url that is no well-formed URL too; a name with no public address
+// answers not public.
+async function send(
+  request: Outgoing,
+  signal: AbortSignal,
+  resolve: Resolve,
+): Promise<Incoming | Unreached | NotPublic> {
+  const ended = new AbortController();
+  const timer = setTimeout(() => ended.abort(timeoutError()), request.timeout);
+  const abort = () => ended.abort(signal.reason);
+  signal.addEventListener('abort', abort);
+  if (signal.aborted) abort();
+  const { data, error } = await $try(() => exchange(request, resolve, ended.signal));
+  clearTimeout(timer);
+  signal.removeEventListener('abort', abort);
+  ended.abort();
+  if (error === null) return data;
+  return error instanceof NoPublicAddress ? { notPublic: error.host } : { unreached: error };
+}
+
+// Node looks up no host that is an address, so a public request checks such a host here, before
+// any connect, and its lookup checks a name. An abort is an answer, not an error, so its reason
+// stays whole, whatever it is; it answers before it destroys the request, so an error the destroy
+// raises comes too late to count.
+async function exchange(
+  request: Outgoing,
+  resolve: Resolve,
+  signal: AbortSignal,
+): Promise<Incoming | Unreached | NotPublic> {
+  if (signal.aborted) return { unreached: signal.reason };
+  const url = new URL(request.url);
+  if (request.public && isPublic(url.hostname) === false) return { notPublic: url.hostname };
+  const https = url.protocol === 'https:';
+  const length =
+    request.body === undefined ? {} : { 'content-length': `${Buffer.byteLength(request.body)}` };
+  const options = {
+    method: request.method,
+    headers: {
+      ...request.headers,
+      'accept-encoding': ACCEPT_ENCODING,
+      ...length,
+    },
+    agent: https ? HTTPS : HTTP,
+    ...(request.public ? { lookup: publicLookup(resolve) } : {}),
+  };
+  const call = https ? httpsRequest : httpRequest;
+  return new Promise<Incoming | Unreached>((respond, fail) => {
     let answered: IncomingMessage | undefined;
     const sent = call(url, options, response => {
       answered = response;
@@ -128,12 +153,16 @@ function send(request: Outgoing, resolve: Resolve): Observable<Incoming | Unreac
       if (error instanceof PastLimit && answered !== undefined) return;
       fail(error);
     });
+    signal.addEventListener(
+      'abort',
+      () => {
+        respond({ unreached: signal.reason });
+        sent.destroy();
+      },
+      { once: true },
+    );
     sent.end(request.body);
-    return () => sent.destroy();
   });
-  return caughtAs(timeout(answer, request.timeout), error =>
-    error instanceof NoPublicAddress ? { notPublic: error.host } : { unreached: error },
-  );
 }
 
 // Started with void, so every error of the body goes to `fail`, whole.
@@ -169,7 +198,7 @@ async function bodyOf(response: IncomingMessage, limit: number): Promise<Incomin
   const written = `${response.headers['content-encoding'] ?? ''}`;
   const name = written.toLowerCase();
   const decoder = DECODERS.get(name);
-  // nothing reads the body, and the teardown of the request destroys it
+  // nothing reads the body, and the end of send() destroys the request with it
   if (decoder === undefined && IDENTITY_ENCODINGS.has(name) === false) {
     return holdsNothing(response) ? { bytes: new Uint8Array() } : { encoding: written };
   }

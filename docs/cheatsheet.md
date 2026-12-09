@@ -684,7 +684,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 - The agent skill is not part of the toolkit. The tool never reads it, never embeds it and never prints it. It only names the skill, and the start answer shows the name.
 - adx's codes and actions stand once, in adx. Every tool prints them with `tool schema`.
 - No guide text and no free help text in the tool. The first steps come from the `next` of the start answer and from the hints of the refusals.
-- `api` runs on RxJS inside: retries, timeouts, the cancelling of several requests. The author sees none of it.
+- `api` runs its retries on RxJS inside, and gives each request a timeout. The author sees none of it.
 - adx handles every expected error inside, with `$try` and `trySync$` from `@honeyglass/utils/ts`. A handler writes no `try`. A bug is caught once, in `main()`: action `bug`, exit code 2.
 - Node does not check types. The safety holds where `tsc --noEmit` runs: in the editor, before the commit and in CI.
 

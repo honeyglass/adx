@@ -24,7 +24,7 @@
 import { UNSAFE_RUN } from '@honeyglass/utils/ts';
 import { declaration, entered, KIT_TOKEN, kitOrigins, kitMark, MOCKS_ONLY_VARIABLE, nameIssue, noMockLead, publicAddressOf, refusedWith, UNKNOWN_STATE, valueOf, } from '#core';
 import { addressOf, ready, serverOf, tokenOf } from "./address.js";
-import { defer, once, timer } from "./exchange.rxjs.js";
+import { abortable, defer, once, timer } from "./exchange.rxjs.js";
 import { mockResponse } from "./mock.js";
 import { OUTCOMES } from "./limits.js";
 export class Line {
@@ -144,13 +144,15 @@ export class Line {
         return { timeout, bytes, redirects };
     }
     /**
-     * Cold, as the network: a remote with a mock of the test responds from it, in the process, and
-     * its body counts against the limit of the request as the network counts it.
+     * Cold: each subscription sends anew, and an unsubscribe before the answer aborts the send of
+     * the network. A remote with a mock of the test responds from it, in the process, and its body
+     * counts against the limit of the request as the network counts it.
      */
     exchange(target) {
         const mock = this.#mockOf(target.remote);
-        if (mock === undefined)
-            return this.#around.network.send(target.outgoing);
+        if (mock === undefined) {
+            return abortable(signal => this.#around.network.send(target.outgoing, signal));
+        }
         return defer(async () => {
             const response = await mockResponse(mock, target.outgoing.method, target.rel);
             if ('tooLarge' in response.body || 'encoding' in response.body)

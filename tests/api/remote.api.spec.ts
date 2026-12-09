@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { of } from 'rxjs';
 import { z } from 'zod';
 import { $try } from '@honeyglass/utils/ts';
 import {
@@ -1264,7 +1263,8 @@ test('a later hop the network refuses names the first URL and quotes its own', a
   ];
   const messages = [];
   for (const failure of failures) {
-    const send = (request: Sent) => of(request.url.startsWith(JOBS) ? leadsOn : failure);
+    const send = (request: Sent) =>
+      Promise.resolve(request.url.startsWith(JOBS) ? leadsOn : failure);
     const answer = await scripted('1.0.0', `${JOBS}/1`, send);
     assert.equal(answer.issues?.[0]?.path, 'address');
     messages.push(messageOf(answer));
@@ -1298,7 +1298,7 @@ test('every request names the tool and its version in user-agent, the product fo
   const page = { status: 200, headers: {}, body: { text: 'end' } };
   const send = (request: Sent) => {
     heardAgents.push(request.headers['user-agent']);
-    return of(request.url.endsWith('/1') ? leadsOn : page);
+    return Promise.resolve(request.url.endsWith('/1') ? leadsOn : page);
   };
   assert.deepEqual((await scripted('2.1.0-rc.1', `${JOBS}/1`, send)).result, { text: 'end' });
   assert.deepEqual(heardAgents, ['pages/2.1.0-rc.1', 'pages/2.1.0-rc.1']);
@@ -1339,7 +1339,7 @@ test('each hop gets the milliseconds left of its try as its timeout, the first h
     timeouts.push(request.timeout);
     // three of the seven seconds pass at the first hop
     t.mock.timers.tick(3_000);
-    return of(request.url.endsWith('/1') ? leadsOn : page);
+    return Promise.resolve(request.url.endsWith('/1') ? leadsOn : page);
   };
   const answer = await scripted('1.0.0', `${JOBS}/1`, send as (request: Sent) => unknown, 7_000);
   assert.deepEqual([answer.result, timeouts], [{ text: 'end' }, [7_000, 4_000]]);
@@ -1363,7 +1363,7 @@ test('a response in an encoding adx does not read is SERVER_REFUSED, its name qu
   assert.deepEqual(codesOf(gone), ['ITEM_NOT_FOUND']);
   // a third: a public remote, at its field
   const unread = { status: 200, headers: {}, body: { encoding: 'gzip, zstd' } };
-  const web = await scripted('1.0.0', `${JOBS}/1`, () => of(unread));
+  const web = await scripted('1.0.0', `${JOBS}/1`, () => Promise.resolve(unread));
   assert.deepEqual(
     [web.issues?.[0]?.path, messageOf(web)],
     [
