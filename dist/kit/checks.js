@@ -16,12 +16,12 @@
  */
 import { specOf } from '#tool';
 import { toolCaller } from "./caller.js";
-import { storedFindings } from "./kept.js";
-import { packageDirectory } from "./package.js";
-import { countOf, PROBES, quotedNames } from "./probes.js";
+import { storedFindings } from "./checks.kept.js";
+import { packageDirectory } from "./checks.package.js";
+import { countOf, PROBES, quotedNames } from "./checks.probes.js";
 import { Probing } from "./probing.js";
 import { programCaller } from "./program.js";
-import { skillFailure } from "./skill.js";
+import { skillFailure } from "./checks.skill.js";
 /**
  * @param t - what closes the servers of the mocks when the check ends, such as the test
  * @param target - the tool tool() made, or the command line that starts it

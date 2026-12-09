@@ -6,5 +6,7 @@ export { formOf } from "./output.js";
 export { effect, list, read } from "./kinds.js";
 export { commandsIn, commandWords, listed, rootValues, route, unchangedBy } from "./route.js";
 export { PAGE_SIZE } from "./limits.js";
+export { escaped, oneLine } from "./escape.js";
+export { LARGE_OUTPUT, largeness, LONG_LIST } from "./large.js";
 export { ADX_OPTIONS, SHARED_OPTIONS } from "./runner.js";
 export { declarationIssues, isWord, placeAll, runnersIn } from "./table.js";

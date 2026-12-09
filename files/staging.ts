@@ -27,7 +27,7 @@ import {
   withHint,
 } from '#core';
 import type { File, FileWriter, Issue, Path, Step, Writer, Written } from '#core';
-import { changesOf } from './changes.ts';
+import { changesOf } from './staging.changes.ts';
 import { Handle, readBytes, textOf, Tree } from './handle.ts';
 import { CHANGES_BYTES, FILE_MODE, DIRECTORY_MODE } from './limits.ts';
 import { located } from './located.ts';

@@ -29,9 +29,10 @@
  * aboutText, aboutFile: a refusal of a stored text, and the same refusal said of its file.
  * failed, refusedOf, answerOfError, answerOfRefused, saidAnew: any error as a refusal of adx, as an
  * answer.
- * isDecimal, escaped, oneLine: the one form of a number, and text escaped for a terminal.
+ * isDecimal: the one form of a number.
  * PossibleValue, Source, Sources, ...: where the values of a field come from, and the port to them.
- * status: the HTTP status of a failed send.
+ * firstIn, isHttpResponse: the first answer a function gives for an error of a cause chain, and
+ * whether an error of it is a server's response.
  * issueOf: the issue of an error nobody mapped, as the guide's table sorts it.
  * PathError, pathErrorOf: a system error on a path, and the first one along a chain.
  * Remote, Request, Auth, Act, Mock, Network, Address, Outgoing, Incoming, Unreached, NotPublic:
@@ -55,7 +56,6 @@
  * pathOutside, fileNotFound, notAFile, notADirectory, alreadyExists, pathRefused, rootNotFound,
  * storedInvalid, newerVersion: the codes of roots and files.
  * STDIN_LIMIT: how many characters of stdin `--input -` takes.
- * LONG_LIST, LARGE_OUTPUT, largeness: when an answer is a long list or a large document.
  * nameIssue: the issue of a name a tool gives that has not the form of its kind.
  * wordsOf, BARE: the words of one plain call of a command line, read as a shell reads them, and
  * the form of a word that stays bare.
@@ -105,7 +105,6 @@ export {
   urlNotAllowed,
 } from './codes.ts';
 export { isDecimal } from './decimal.ts';
-export { escaped, oneLine } from './escape.ts';
 export { codePointsIn } from './length.ts';
 export type { Listing, Page } from './listing.ts';
 export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './failed.ts';
@@ -129,7 +128,6 @@ export {
 } from './issue.ts';
 export type { Action } from './action.ts';
 export { STDIN_LIMIT } from './limits.ts';
-export { LARGE_OUTPUT, largeness, LONG_LIST } from './large.ts';
 export { nameIssue } from './names.ts';
 export { BARE, wordsOf } from './words.ts';
 export { quoted, shows } from './quote.ts';
@@ -230,7 +228,7 @@ export type {
   RunPart,
   RunResult,
 } from './program.ts';
-export { status } from './status.ts';
+export { firstIn, isHttpResponse } from './cause.ts';
 export { issueOf, pathErrorOf } from './unmapped.ts';
 export type { PathError } from './unmapped.ts';
 export type {

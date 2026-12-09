@@ -8,6 +8,7 @@
  * names, and what of it the start checks.
  * serverOf: what a remote is, as adx reads it from what the tool gave, such as whether it is
  * public.
+ * status: the HTTP status of a failed send.
  * mock, routed, reply, Json, Reply: a mock server of a test, the same for a remote of either
  * form, and a response with a status.
  * heard, mockResponse, urlVariableOf: a mock the test kit hears, what a mock responds, and the
@@ -24,3 +25,4 @@ export { heard, mock, mockResponse, reply, routed } from "./mock.js";
 export { PAUSE_MS, REDIRECTS, RESPONSE_BYTES, RETRIES, TIMEOUT_MS } from "./limits.js";
 export { Line } from "./line.js";
 export { remote } from "./remote.js";
+export { status } from "./status.js";

@@ -5,8 +5,8 @@
  * largeness: what of the two an answer is, in words, so adx refuses a read without `output` that
  * gives it, and the kit's probe "large outputs" names the same.
  *
- * The bytes are those of the text as written, counted in UTF-8 here, so core needs no module of
- * Node and both judges count alike.
+ * The bytes are those of the text as written, counted in UTF-8 here, so command/ needs no module
+ * of Node and both judges count alike.
  *
  * @example const said = largeness(result, `${JSON.stringify({ ok: true, result })}\n`);
  */

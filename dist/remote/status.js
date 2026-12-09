@@ -8,7 +8,7 @@
  *
  * @example if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
  */
-import { firstIn, isHttpResponse } from "./cause.js";
+import { firstIn, isHttpResponse } from '#core';
 /**
  * @param error - any thrown value
  * @returns the status from 100 to 599, or undefined when no error of the chain is an HTTP response

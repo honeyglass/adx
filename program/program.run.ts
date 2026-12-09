@@ -30,7 +30,7 @@ import type { Declared } from './declared.ts';
 import { hearerOf, playOf } from './mock.ts';
 import { OUTPUT_BYTES } from './limits.ts';
 import { lineOf } from './line.ts';
-import { failing, missing, outputOf } from './outcome.ts';
+import { failing, missing, outputOf } from './program.outcome.ts';
 import { partsOf, shownArgs, textsOf } from './parts.ts';
 import { bug, runsNow } from './runs.ts';
 import type { Runs, Way } from './runs.ts';

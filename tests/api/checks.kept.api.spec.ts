@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { z } from 'zod';
 import { stored } from '@honeyglass/adx';
-import { storedFindings } from '../../dist/kit/kept.js';
+import { storedFindings } from '../../dist/kit/checks.kept.js';
 
 async function directory(t: TestContext) {
   const made = await mkdtemp(join(tmpdir(), 'adx-kept-'));

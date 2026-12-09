@@ -8,7 +8,7 @@
  *
  * @example if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
  */
-import { firstIn, isHttpResponse } from './cause.ts';
+import { firstIn, isHttpResponse } from '#core';
 
 /**
  * @param error - any thrown value

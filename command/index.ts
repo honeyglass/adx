@@ -17,6 +17,8 @@
  * ADX_OPTIONS, SHARED_OPTIONS: every option adx gives some command, which no root may be named
  * like, and the same with what each does and the commands it goes to, for `schema`.
  * PAGE_SIZE: the size of the page a list gets when it names none.
+ * escaped, oneLine: text escaped for a terminal.
+ * LONG_LIST, LARGE_OUTPUT, largeness: when an answer is a long list or a large document.
  * After, after, followsOf: the steps after a command, given at the tool.
  *
  * @example import { declarationIssues, route } from '#command';
@@ -33,6 +35,8 @@ export type { Global } from './global.ts';
 export { effect, list, read } from './kinds.ts';
 export { commandsIn, commandWords, listed, rootValues, route, unchangedBy } from './route.ts';
 export { PAGE_SIZE } from './limits.ts';
+export { escaped, oneLine } from './escape.ts';
+export { LARGE_OUTPUT, largeness, LONG_LIST } from './large.ts';
 export { ADX_OPTIONS, SHARED_OPTIONS } from './runner.ts';
 export type { Ready, Run, Runner, Scene } from './runner.ts';
 export { declarationIssues, isWord, placeAll, runnersIn } from './table.ts';

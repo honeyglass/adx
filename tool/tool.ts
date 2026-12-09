@@ -20,7 +20,7 @@ import { act } from '#remote';
 import type { Schemas } from '#schemas';
 import type { Hint } from '#steps';
 import { sources } from '#values';
-import { main } from './main.ts';
+import { main } from './tool.main.ts';
 import { invoked } from './through.ts';
 
 /** A brand on the type level only, which no value has. */

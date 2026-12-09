@@ -18,16 +18,16 @@ import { specOf } from '#tool';
 import type { Shell, Tool } from '#tool';
 import { toolCaller } from './caller.ts';
 import type { Cleanup } from './caller.ts';
-import { storedFindings } from './kept.ts';
-import { packageDirectory } from './package.ts';
-import { countOf, PROBES, quotedNames } from './probes.ts';
-import type { Probe } from './probes.ts';
+import { storedFindings } from './checks.kept.ts';
+import { packageDirectory } from './checks.package.ts';
+import { countOf, PROBES, quotedNames } from './checks.probes.ts';
+import type { Probe } from './checks.probes.ts';
 import { Probing } from './probing.ts';
 import type { Known } from './probing.ts';
 import { programCaller } from './program.ts';
 import type { Outcome } from './rules.ts';
 import type { Samples } from './run.ts';
-import { skillFailure } from './skill.ts';
+import { skillFailure } from './checks.skill.ts';
 
 export type Check = { name: string; outcome: () => Promise<Outcome> };
 

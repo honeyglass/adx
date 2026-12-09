@@ -18,7 +18,7 @@ import { atField, linkOf, nameIssue, NOTHING_CHANGED, quoted, refusedWith, saidA
 import { hearerOf, playOf } from "./mock.js";
 import { OUTPUT_BYTES } from "./limits.js";
 import { lineOf } from "./line.js";
-import { failing, missing, outputOf } from "./outcome.js";
+import { failing, missing, outputOf } from "./program.outcome.js";
 import { partsOf, shownArgs, textsOf } from "./parts.js";
 import { bug, runsNow } from "./runs.js";
 import { servedPlay } from "./served.js";

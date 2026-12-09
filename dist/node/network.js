@@ -32,7 +32,7 @@ import { Duplex, pipeline, Readable, Transform } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate, createInflateRaw } from 'node:zlib';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
 import { catchError, Observable, of, timeout } from 'rxjs';
-import { isPublic, NoPublicAddress, publicLookup, resolveAll } from "./public.js";
+import { isPublic, NoPublicAddress, publicLookup, resolveAll } from "./network.public.js";
 /**
  * Agents made with no proxy, unlike Node's global ones, which read the environment for one, and
  * one that checks every certificate, which NODE_TLS_REJECT_UNAUTHORIZED cannot switch off.

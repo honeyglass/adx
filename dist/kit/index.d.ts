@@ -10,8 +10,8 @@
  * adxcheck: one call of the command adxcheck, from its arguments to what it writes and its exit
  * code.
  *
- * Each function imports node/ when it runs, as tool/main.ts does, so importing the kit loads no
- * module of Node.
+ * Each function imports node/ when it runs, as tool/tool.main.ts does, so importing the kit loads
+ * no module of Node.
  *
  * @example import { conformance, run } from '@honeyglass/adx/test';
  */

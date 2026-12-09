@@ -14,7 +14,7 @@
  */
 import { linkedDir } from '#core';
 import { made } from "./declared.js";
-import { besideOf, ran } from "./run.js";
+import { besideOf, ran } from "./program.run.js";
 export function program(name, spec) {
     const runnable = new Runnable();
     made(runnable, name, spec);

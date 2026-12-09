@@ -15,7 +15,7 @@
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import { aboutFile, alreadyExists, atField, declaration, issueAnswer, NOTHING_CHANGED, Refused, refusedOf, refusedWith, withHint, } from '#core';
-import { changesOf } from "./changes.js";
+import { changesOf } from "./staging.changes.js";
 import { Handle, readBytes, textOf, Tree } from "./handle.js";
 import { CHANGES_BYTES, FILE_MODE, DIRECTORY_MODE } from "./limits.js";
 import { located } from "./located.js";

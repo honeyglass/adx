@@ -9,7 +9,7 @@ import { envDir, root, tool } from '../../index.ts';
 import { Issue, issueAnswer } from '#core';
 import { Located, within } from '../../files/located.ts';
 import { target } from '../../files/paths.ts';
-import { systemIssue } from '../../files/system.ts';
+import { systemIssue } from '../../files/handle.system.ts';
 import { scratch } from '../../node/scratch.ts';
 import { specOf } from '#tool';
 

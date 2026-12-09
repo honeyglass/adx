@@ -21,7 +21,7 @@ import { aboutFile, actionOfIssue, atField, atRoot, declaration, factsOf, inputT
 import { checked, chosenRel, cleaned, found, noFile, noDirectory, notFound, openedOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
 import { placeOf, shippedIssue } from "./roots.js";
-import { systemIssue } from "./system.js";
+import { systemIssue } from "./handle.system.js";
 // A root is the one place that is no list.
 const isPath = (at) => Array.isArray(at);
 export class Handle {

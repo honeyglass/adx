@@ -18,8 +18,8 @@
  *
  * @example if (namesSchema(shell, tokens)) return schemaAnswer(shell, tokens);
  */
-import { commandWords, PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, } from '#command';
-import { ADX_CODES, codesMade, exitCodeOf, factsOf, LARGE_OUTPUT, LONG_LIST, movable, STDIN_LIMIT, unknownCommand, unknownOption, } from '#core';
+import { commandWords, LARGE_OUTPUT, LONG_LIST, PAGE_SIZE, refused, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, } from '#command';
+import { ADX_CODES, codesMade, exitCodeOf, factsOf, movable, STDIN_LIMIT, unknownCommand, unknownOption, } from '#core';
 import { CHANGES_BYTES, CHANGES_LIMIT, descriptionOf, NAME_BYTES, rootOptions, shownLocation, } from '#files';
 import { nameOf, PAUSE_MS, REDIRECTS, RESPONSE_BYTES, RETRIES, TIMEOUT_MS, variablesOf, } from '#remote';
 import { declaredOf, shownOf } from '#program';

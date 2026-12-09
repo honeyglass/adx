@@ -18,7 +18,7 @@ import { read, remote, tool } from '@honeyglass/adx';
 import { network } from '@honeyglass/adx/node';
 import { scratch, tokensOf } from '../../dist/node/index.js';
 import { networkWith } from '../../dist/node/network.js';
-import { NoPublicAddress, publicLookup } from '../../dist/node/public.js';
+import { NoPublicAddress, publicLookup } from '../../dist/node/network.public.js';
 import { call, specOf } from '../../dist/tool/index.js';
 import { answerIn } from '../utils/answer.ts';
 import { listen } from '../utils/server.ts';

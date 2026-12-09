@@ -15,7 +15,7 @@ import { disk } from "./disk.js";
 import { network } from "./network.js";
 import { programs } from "./run.js";
 import { scope } from "./scope.js";
-import { stdinText } from "./stdin.js";
+import { stdinText } from "./around.stdin.js";
 import { tokensOf } from "./tokens.js";
 /** @returns the arguments after the file, for a program that reads them itself, as adxcheck */
 export const args = () => argv.slice(2);

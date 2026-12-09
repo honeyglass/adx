@@ -11,7 +11,7 @@
  *
  * @example process.stdout.write(textOf(answer));
  */
-import { escaped, oneLine } from '#core';
+import { escaped, oneLine } from '#command';
 import type { Answer } from '#core';
 
 type AnswerIssue = NonNullable<Answer<unknown>['issues']>[number];

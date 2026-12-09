@@ -16,7 +16,7 @@ import { placeAll } from '#command';
 import { rootOptions } from '#files';
 import { act } from '#remote';
 import { sources } from '#values';
-import { main } from "./main.js";
+import { main } from "./tool.main.js";
 import { invoked } from "./through.js";
 /** A tool knows its spec; the table lets run() of the test kit find it from the tool alone. */
 const specs = new WeakMap();

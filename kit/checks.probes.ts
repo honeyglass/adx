@@ -14,7 +14,8 @@
  *
  * @example for (const probe of PROBES) findings.push(...(await probe.findings(probing, known)));
  */
-import { largeness, saidPart } from '#core';
+import { largeness } from '#command';
+import { saidPart } from '#core';
 import { answerIn } from './answer.schema.ts';
 import type { Called } from './caller.ts';
 import { PROBE } from './limits.ts';

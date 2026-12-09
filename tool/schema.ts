@@ -20,6 +20,8 @@
  */
 import {
   commandWords,
+  LARGE_OUTPUT,
+  LONG_LIST,
   PAGE_SIZE,
   refused,
   rootValues,
@@ -33,8 +35,6 @@ import {
   codesMade,
   exitCodeOf,
   factsOf,
-  LARGE_OUTPUT,
-  LONG_LIST,
   movable,
   STDIN_LIMIT,
   unknownCommand,

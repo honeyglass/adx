@@ -6,7 +6,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { skillFailure } from '../../dist/kit/skill.js';
+import { skillFailure } from '../../dist/kit/checks.skill.js';
 
 const SKILLS = fileURLToPath(new URL('../fixtures/skill', import.meta.url));
 const VALID = join(SKILLS, 'SKILL.md');

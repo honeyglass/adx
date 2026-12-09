@@ -20,11 +20,11 @@
  * @example import { code, read, tool } from '@honeyglass/adx';
  */
 export { after, effect, global, list, read } from '#command';
-export { atField, code, failed, Issue, issueAnswer, Refused, status } from '#core';
+export { atField, code, failed, Issue, issueAnswer, Refused } from '#core';
 export { cwd, dir, envDir, id, inFile, marker, multiline, outFile, root } from '#files';
 export { paged } from '#list';
 export { program, runDir } from '#program';
-export { bearer, envUrl, remote } from '#remote';
+export { bearer, envUrl, remote, status } from '#remote';
 export { check } from '#schemas';
 export { hint, schema, step } from '#steps';
 export { stored } from '#stored';

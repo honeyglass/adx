@@ -15,7 +15,7 @@
 import { linkedDir } from '#core';
 import type { Code, LinkedDir, Program } from '#core';
 import { made } from './declared.ts';
-import { besideOf, ran } from './run.ts';
+import { besideOf, ran } from './program.run.ts';
 
 export function program(
   name: string,

@@ -35,8 +35,8 @@ import { $try, trySync$ } from '@honeyglass/utils/ts';
 import { catchError, Observable, of, timeout } from 'rxjs';
 import type { Subscriber } from 'rxjs';
 import type { Incoming, Network, NotPublic, Outgoing, Unreached } from '#core';
-import { isPublic, NoPublicAddress, publicLookup, resolveAll } from './public.ts';
-import type { Resolve } from './public.ts';
+import { isPublic, NoPublicAddress, publicLookup, resolveAll } from './network.public.ts';
+import type { Resolve } from './network.public.ts';
 
 /**
  * Agents made with no proxy, unlike Node's global ones, which read the environment for one, and
