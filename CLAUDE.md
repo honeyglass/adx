@@ -18,6 +18,8 @@ examples, and the code with its tests.
   every file of `proto/` compiles against dist/;
   `e2e/` runs the proto tools as programs against dist/; `fixtures/` holds the tools the api
   test of `conformance` probes.
+- mocks/: the fakes of the tests, each `<name>.mock.ts`: `server.mock.ts`, a server on 127.0.0.1
+  for a tool with a remote. The tests typecheck it; the build leaves it out of dist/.
 - tsconfig.base.json: the base a tool extends as `@honeyglass/adx/tsconfig.json`.
 
 ## Changing the API

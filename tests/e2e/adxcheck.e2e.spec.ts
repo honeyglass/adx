@@ -12,7 +12,7 @@ import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { answerIn } from '../utils/answer.ts';
-import { listen } from '../utils/server.ts';
+import { listen } from '../../mocks/server.mock.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 

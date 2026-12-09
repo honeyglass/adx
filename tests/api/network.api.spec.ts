@@ -21,7 +21,7 @@ import { networkWith } from '../../dist/node/network.js';
 import { NoPublicAddress, publicLookup } from '../../dist/node/network.public.js';
 import { call, specOf } from '../../dist/tool/index.js';
 import { answerIn } from '../utils/answer.ts';
-import { listen } from '../utils/server.ts';
+import { listen } from '../../mocks/server.mock.ts';
 
 const request = (url: string, timeout: number, limit: number) => ({
   url,

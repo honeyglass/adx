@@ -8,8 +8,8 @@ import { z } from 'zod';
 import { answerIn } from '../utils/answer.ts';
 import { PROTO, program, scratch } from '../utils/program.ts';
 import type { Call } from '../utils/program.ts';
-import { serve } from '../utils/server.ts';
-import type { Routes } from '../utils/server.ts';
+import { serve } from '../../mocks/server.mock.ts';
+import type { Routes } from '../../mocks/server.mock.ts';
 
 const SHIP = join(PROTO, 'ship', 'bin', 'ship.ts');
 
