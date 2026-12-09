@@ -10,7 +10,7 @@ system, core/ holds the port, such as the network a remote sends through, and `n
 adapter behind it.
 
 core/ imports only core/. RxJS enters through `remote.rxjs.ts`, Zod through the `*.schema.ts` files,
-and `unbash` through `words.ts`.
+and `unbash` through `words.unbash.ts`.
 
 ## Example
 
