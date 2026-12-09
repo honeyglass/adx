@@ -1,5 +1,5 @@
 /**
- * Tools: tool() puts the features together into a tool, and call() runs one call of it.
+ * The shell of adx: it puts the features together into a tool.
  *
  * Tool, ToolSpec, tool: the tool and what tool() takes.
  * call, specOf, inScratch: one whole call, what a call reads of a tool, and the scratch directories
