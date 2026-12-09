@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 44 -->
+<!-- last item number: 45 -->
 
 ## Next
 
@@ -75,6 +75,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #36 When the naming rule of #19 is written on its one page: it must hold every line under "Candidates for the naming rule" in `design/naming-method.md`, and first of all how a type is named, which the person calls very important (2026-12-07): a type for one thing stands in the singular (`Command`); a type with methods takes the Go form, the method name plus "-er" (`Files` with `write` and `update` becomes `FileWriter`; Effective Go, "Interface names"); a type that holds several data entries stays in the plural (`Commands`, `Values`, `Changes`, `Schemas`). Check the written rule against that section, and the skill against the section "What the decision round showed", before `design/naming-method.md` is deleted (added 2026-12-07)
       'design/naming-method.md'
+
+- [ ] #45 Learn from the long session of the layout move (adx A1 to A9 and the oriko re-pin, 2026-12-05 to 2026-12-09, 19 compactions): read its raw transcript with the transcripts of its subagents, list what went wrong or needed the person's word, such as gaps of the layout rule that only the checks found, checks that listed forms instead of checking a property, commit messages that stated false facts, and a `git stash` that took the person's waiting tests, and turn each finding into a change of '~/.claude/rules/ecmascript/layout.md' or of another rule, so the next layout move runs with fewer stops; the same findings feed the layout skill that #37 names and the skill and `llms.txt` of #4; every rule change waits for the person (the person, 2026-12-09) (added 2026-12-09)
+      '~/.claude/notes/honeyglass-layout/transcript/8e7af5a7-6929-4a36-9daa-fc44c81aa7fe.jsonl', '~/.claude/notes/honeyglass-layout/transcript/8e7af5a7-6929-4a36-9daa-fc44c81aa7fe/subagents/', '~/.claude/notes/honeyglass-layout/night-log.md', '~/.claude/rules/ecmascript/layout.md'
 
 ## Tests and CI
 
