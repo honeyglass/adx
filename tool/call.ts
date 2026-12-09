@@ -37,7 +37,7 @@ import { started } from './call.start.ts';
 import { textOf } from './text.ts';
 import { through } from './through.ts';
 import type { Shell } from './tool.ts';
-import { besideVersion, namesVersion, versionAnswer } from './version.ts';
+import { besideVersion, namesVersion, versionAnswer } from './call.version.ts';
 
 /**
  * @param shell - what the call reads of the tool

@@ -23,7 +23,7 @@ import { setupIssues } from "./call.setup.js";
 import { started } from "./call.start.js";
 import { textOf } from "./text.js";
 import { through } from "./through.js";
-import { besideVersion, namesVersion, versionAnswer } from "./version.js";
+import { besideVersion, namesVersion, versionAnswer } from "./call.version.js";
 /**
  * @param shell - what the call reads of the tool
  * @param around - the tokens of the arguments, and whether stdout is a terminal
