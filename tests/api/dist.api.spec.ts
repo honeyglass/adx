@@ -17,11 +17,11 @@ async function filesOf(directory: string) {
   return Object.fromEntries(files.map((file, i) => [relative(directory, file), texts[i]]));
 }
 
-test('dist/ holds the build of src/, which a tool installs from GitHub', async t => {
+test('dist/ holds the build of the code, which a tool installs from GitHub', async t => {
   const out = await mkdtemp(join(tmpdir(), 'adx-dist-'));
   t.after(() => rm(out, { recursive: true, force: true }));
-  const build = spawnSync(process.execPath, [TSC, '-p', join(ROOT, 'src'), '--outDir', out]);
-  assert.equal(build.status, 0, `tsc -p src failed:\n${build.stdout}`);
-  const message = 'dist/ is not the build of src/: run pnpm run build';
+  const build = spawnSync(process.execPath, [TSC, '-p', ROOT, '--outDir', out]);
+  assert.equal(build.status, 0, `tsc -p . failed:\n${build.stdout}`);
+  const message = 'dist/ is not the build of the code: run pnpm run build';
   assert.deepEqual(await filesOf(join(ROOT, 'dist')), await filesOf(out), message);
 });

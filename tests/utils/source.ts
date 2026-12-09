@@ -5,12 +5,13 @@
  * the directory it reaches, and what the compiler could not read.
  * NodeName, nodeNamesOf: each name outside node/ that only Node declares, such as process.
  *
- * The files are the ones the tree's tsconfig.json compiles, whatever their extension. A package
- * specifier is resolved as the compiler resolves it, so a self-reference, such as
- * '@honeyglass/adx/node', reaches dist/, outside the tree. An import() whose path is no literal
- * has no spec, since nothing can tell where it leads.
+ * The files are the ones the tree's tsconfig.json names, whatever their extension, and each one the
+ * build compiles beside them, such as a file that an included file imports from a directory
+ * `include` does not name. A package specifier is resolved as the compiler resolves it, so a
+ * self-reference, such as '@honeyglass/adx/node', reaches dist/ and not the code. An import()
+ * whose path is no literal has no spec, since nothing can tell where it leads.
  *
- * @example const { directories, imports } = sourceOf(join(ROOT, 'src'));
+ * @example const { directories, imports } = sourceOf(ROOT);
  */
 import { isBuiltin } from 'node:module';
 import { join, relative, resolve, sep } from 'node:path';
@@ -29,20 +30,21 @@ export type Source = { directories: string[]; imports: Import[]; issues: string[
 export type NodeName = { file: string; name: string };
 
 /**
- * @param root - the directory with a tsconfig.json, such as src/
+ * @param root - the directory with a tsconfig.json, such as the repository root
  * @returns the top-level directories with a compiled file, '' for the root, every import, and the
  * diagnostics of the tsconfig.json
  */
 export function sourceOf(root: string): Source {
   const config = configOf(root);
-  const files = config.fileNames.map(path => fileOf(root, path));
+  const program = ts.createProgram(config.fileNames, config.options);
+  const files = codeOf(root, config, program).map(path => fileOf(root, path));
   const directories = [...new Set(files.map(directoryOf))].sort();
   const imports = files.flatMap(file => importsOf(root, file, config.options));
   return { directories, imports, issues: config.errors.map(messageOf) };
 }
 
 /**
- * @param root - the directory with a tsconfig.json, such as src/
+ * @param root - the directory with a tsconfig.json, such as the repository root
  * @param adapter - the directory that may use Node, such as node
  * @returns each file outside the adapter and each name in it whose every declaration is Node's
  */
@@ -50,7 +52,7 @@ export function nodeNamesOf(root: string, adapter: string): NodeName[] {
   const config = configOf(root);
   const program = ts.createProgram(config.fileNames, config.options);
   const checker = program.getTypeChecker();
-  return config.fileNames
+  return codeOf(root, config, program)
     .filter(path => directoryOf(fileOf(root, path)) !== adapter)
     .flatMap(path => namesOf(program.getSourceFile(path), checker))
     .filter(found => onlyNode(found.symbol))
@@ -64,6 +66,26 @@ function configOf(root: string) {
   const parsed = ts.parseJsonConfigFileContent(read.config ?? {}, ts.sys, root, undefined, path);
   return read.error === undefined ? parsed : { ...parsed, errors: [read.error, ...parsed.errors] };
 }
+
+/**
+ * The files of the code: the ones tsconfig.json names, and each one the build compiles beside them.
+ *
+ * A directory `include` misses is still read when an included file imports it. Library files and
+ * declaration files, such as those of node_modules/ and dist/, are not compiled. A file outside the
+ * root is left out, as the build refuses it.
+ */
+function codeOf(root: string, config: ts.ParsedCommandLine, program: ts.Program) {
+  const named = new Set(config.fileNames);
+  return program
+    .getSourceFiles()
+    .filter(file => named.has(file.fileName) || compiled(program, file))
+    .map(file => file.fileName)
+    .filter(path => fileOf(root, path).startsWith('../') === false)
+    .sort();
+}
+
+const compiled = (program: ts.Program, file: ts.SourceFile) =>
+  file.isDeclarationFile === false && program.isSourceFileFromExternalLibrary(file) === false;
 
 const messageOf = (diagnostic: ts.Diagnostic) =>
   ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');

@@ -12,9 +12,9 @@ examples, and the code with its tests.
 - design/: `code-mode/`, the sketches of the code-mode study.
 - proto/: the type-only examples. `@honeyglass/adx` resolves to dist/, the build, through the
   exports of package.json, and the example files use it as an author would.
-- src/: the code, built by `pnpm run build` into dist/, which is checked in, so a tool installs adx
-  from GitHub with no build step.
-- tests/: `api/` checks the import rules of src/ and that dist/ is its build; in the typecheck,
+- tsconfig.json: names the code at the root; `pnpm run build` builds it, with each file it
+  imports, into dist/, which is checked in, so a tool installs adx from GitHub with no build step.
+- tests/: `api/` checks the import rules of the code and that dist/ is its build; in the typecheck,
   every file of `proto/` compiles against dist/;
   `e2e/` runs the proto tools as programs against dist/; `fixtures/` holds the tools the api
   test of `conformance` probes.
@@ -22,7 +22,7 @@ examples, and the code with its tests.
 
 ## Changing the API
 
-- A change starts in `src/` with its tests, then `guide.md`, `guide.de.md`, `cheatsheet.md`,
+- A change starts in the code with its tests, then `guide.md`, `guide.de.md`, `cheatsheet.md`,
   `cheatsheet.de.md` and the examples in `proto/`, in the same change.
 - The reason of a change stands in its commit message.
 - Every `ts` block of the guide and of the cheat sheet stands line for line in a file of `proto/`.
@@ -37,4 +37,4 @@ examples, and the code with its tests.
 ## Checks
 
 Run `pnpm run build`, `pnpm run typecheck`, `pnpm test` and `pnpm run format:check` before a
-commit. `pnpm test` fails when dist/ is not the build of src/.
+commit. `pnpm test` fails when dist/ is not the build of the code.

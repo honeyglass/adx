@@ -17,8 +17,9 @@ pnpm install --frozen-lockfile
 
 adx is in development and not on npm yet. The repository holds:
 
-- [src/](src/): the toolkit, one directory per feature, and [dist/](dist/), its build, checked in so a
-  tool installs adx from GitHub without a build step.
+- The toolkit, one directory per feature at the root, as [tsconfig.json](tsconfig.json) names
+  them, and [dist/](dist/), its build, checked in so a tool installs adx from GitHub without a
+  build step.
 - [tests/](tests/): the api, internals and e2e tests.
 
 - [docs/](docs/): the user guide in English and German and the German cheat sheet.
@@ -26,7 +27,7 @@ adx is in development and not on npm yet. The repository holds:
 - [proto/](proto/): type-only examples, which compile against [dist/](dist/); every `ts` block of
   the guide stands in one of its files and compiles there.
 
-A change to the API changes [src/](src/) with its tests first, then both guides, the cheat sheet
+A change to the API changes the toolkit with its tests first, then both guides, the cheat sheet
 and the examples in [proto/](proto/), so they never disagree. The reason of a change stands in
 its commit message.
 
@@ -41,7 +42,7 @@ pnpm test
 pnpm run format:check
 ```
 
-Commit [dist/](dist/) as the build leaves it: CI fails when it differs from the build of src/.
+Commit [dist/](dist/) as the build leaves it: CI fails when it differs from the build of the toolkit.
 
 Write each commit message as a [Conventional Commit](https://www.conventionalcommits.org), such as
 `docs(guide): show a refusal at the terminal`. The description of a pull request is its commit

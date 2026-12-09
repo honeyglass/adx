@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { nodeNamesOf, sourceOf } from '../utils/source.ts';
 import type { Import, Source } from '../utils/source.ts';
 
-const SRC = fileURLToPath(new URL('../../src', import.meta.url));
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TYPE_ROOTS = fileURLToPath(new URL('../../node_modules/@types', import.meta.url));
 
-/** The directories that put features together; every other directory of src/ but core/ is a feature. */
+/** The directories that put features together; every other directory with code but core/ is a feature. */
 const SHELL = new Set(['tool', 'test']);
 
 /** The adapter: the one directory that may import a module of Node or use a name only Node has. */
@@ -54,7 +54,7 @@ function tree(files: Record<string, string>) {
   return root;
 }
 
-// A package named like adx, with a src/ that breaks every rule once.
+// A package named like adx, whose code breaks every rule once.
 const BROKEN = {
   'package.json': JSON.stringify({
     name: '@honeyglass/adx',
@@ -62,28 +62,28 @@ const BROKEN = {
     exports: { './node': { types: './dist/node/index.d.ts' } },
   }),
   'dist/node/index.d.ts': 'export {};\n',
-  'src/tsconfig.json': JSON.stringify({
+  'tsconfig.json': JSON.stringify({
     compilerOptions: { module: 'nodenext', noEmit: true, types: ['node'], typeRoots: [TYPE_ROOTS] },
-    include: ['.'],
+    include: ['index.ts', 'brand-new', 'command', 'core', 'node', 'steps', 'tool'],
   }),
-  'src/index.ts': "export * from './command/read.ts';\n",
-  'src/core/answer.ts': "import { read } from '../command/read.ts';\n",
-  'src/core/self.ts': "import '@honeyglass/adx/node';\n",
-  'src/core/env.ts': 'export const home = process.env.HOME;\nexport const max = Math.max(1, 2);\n',
-  'src/core/fs.ts': "export const fs = process.getBuiltinModule('node:fs');\n",
-  'src/command/read.ts': "import { Step } from '../steps/step.ts';\nimport '../core/answer.ts';\n",
-  'src/command/list.mts': "import { Step } from '../steps/step.ts';\n",
-  'src/command/notes.js': "import '../steps/step.ts';\n",
-  'src/brand-new/a.ts': "import { readFile } from 'node:fs/promises';\nimport 'path';\n",
-  'src/node/fs.ts':
-    "import { readFile } from 'node:fs/promises';\nexport const cwd = process.cwd();\n",
-  'src/tool/tool.ts': "import { read } from '../command/read.ts';\nimport '../node/fs.ts';\n",
-  'src/steps/step.ts': "type T = import('../values/source.ts').T;\nawait import(name);\n",
+  'index.ts': "export * from './command/read.ts';\nexport * from './unnamed/b.ts';\n",
+  'core/answer.ts': "import { read } from '../command/read.ts';\n",
+  'core/self.ts': "import '@honeyglass/adx/node';\n",
+  'core/env.ts': 'export const home = process.env.HOME;\nexport const max = Math.max(1, 2);\n',
+  'core/fs.ts': "export const fs = process.getBuiltinModule('node:fs');\n",
+  'command/read.ts': "import { Step } from '../steps/step.ts';\nimport '../core/answer.ts';\n",
+  'command/list.mts': "import { Step } from '../steps/step.ts';\n",
+  'command/notes.js': "import '../steps/step.ts';\n",
+  'brand-new/a.ts': "import { readFile } from 'node:fs/promises';\nimport 'path';\n",
+  'node/fs.ts': "import { readFile } from 'node:fs/promises';\nexport const cwd = process.cwd();\n",
+  'tool/tool.ts': "import { read } from '../command/read.ts';\nimport '../node/fs.ts';\n",
+  'steps/step.ts': "type T = import('../values/source.ts').T;\nawait import(name);\n",
+  'unnamed/b.ts': "import '../steps/step.ts';\nexport const argv = process.argv;\n",
 };
 
-const source = sourceOf(SRC);
+const source = sourceOf(ROOT);
 
-test('reads src/tsconfig.json and every import of src/', () => {
+test('reads tsconfig.json and every import of the code', () => {
   assert.deepEqual(source.issues, []);
   const unreadable = source.imports.filter(i => i.spec === null).map(i => i.file);
   assert.deepEqual(unreadable, []);
@@ -102,21 +102,22 @@ test('only node/ imports a module of Node', () => {
 });
 
 test('only node/ uses a name that only Node has', () => {
-  assert.deepEqual(nodeNamesOf(SRC, ADAPTER), []);
+  assert.deepEqual(nodeNamesOf(ROOT, ADAPTER), []);
 });
 
 test('names each import and Node name that crosses a boundary', () => {
   const root = tree(BROKEN);
-  const src = join(root, 'src');
-  const found = sourceOf(src);
-  const names = nodeNamesOf(src, ADAPTER);
+  const found = sourceOf(root);
+  const names = nodeNamesOf(root, ADAPTER);
   rmSync(root, { recursive: true });
-  // a new directory counts as a feature, and a .mts file is read while a .js file is not compiled
-  assert.deepEqual(features(found), ['brand-new', 'command', 'node', 'steps']);
+  // a new directory counts as a feature, and a .mts file is read while a .js file is not compiled;
+  // unnamed/ is read too: include does not name it, but index.ts imports it, so the build compiles it
+  assert.deepEqual(features(found), ['brand-new', 'command', 'node', 'steps', 'unnamed']);
   assert.deepEqual(featureCrossings(found), [
     'command/list.mts imports ../steps/step.ts',
     'command/read.ts imports ../steps/step.ts',
     'steps/step.ts imports ../values/source.ts',
+    'unnamed/b.ts imports ../steps/step.ts',
   ]);
   assert.deepEqual(crossings(found.imports, 'core', new Set(['core'])), [
     'core/answer.ts imports ../command/read.ts',
@@ -137,13 +138,15 @@ test('names each import and Node name that crosses a boundary', () => {
       'core/env.ts uses env',
       'core/fs.ts uses process',
       'core/fs.ts uses getBuiltinModule',
+      'unnamed/b.ts uses process',
+      'unnamed/b.ts uses argv',
     ],
   );
 });
 
 test('names a tsconfig.json it cannot read', () => {
-  const root = tree({ 'src/index.ts': 'export {};\n' });
-  const found = sourceOf(join(root, 'src'));
+  const root = tree({ 'index.ts': 'export {};\n' });
+  const found = sourceOf(root);
   rmSync(root, { recursive: true });
   assert.equal(found.issues.length, 1);
   assert.match(found.issues[0] ?? '', /^Cannot read file '.*tsconfig\.json'/);

@@ -408,7 +408,7 @@ where the rule decides where a file goes:
 - The steps between `releases/` and `env/` are in `cli/next.ts`, for the same reason.
 - The command for `ENV_FROZEN` is in `cli/hints.ts`, for the same reason.
 
-ship has no test that checks the rule, as adx's own `tests/api/layout.api.spec.ts` does for `src/`.
+ship has no test that checks the rule, as `tests/api/layout.api.spec.ts` does for adx's code.
 
 ## Open points
 

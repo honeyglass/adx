@@ -1,5 +1,5 @@
 /**
- * The answer every adx tool writes, as the type Answer of src/core/answer.ts holds it.
+ * The answer every adx tool writes, as the type Answer of core/answer.ts holds it.
  *
  * Step, Issue: one next step, and one issue of a refusal.
  * answerSchema: the answer, with the schema of the result of one command.

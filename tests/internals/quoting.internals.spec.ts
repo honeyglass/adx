@@ -1,13 +1,13 @@
 // The kit names the calls it made in its findings; a call adx named with a character that does not
-// show must stand there as adx wrote it, in $'...' with its bytes. The tool is made from src/, as
-// checksOf is, so both share one adx.
+// show must stand there as adx wrote it, in $'...' with its bytes. The tool is made from adx's code,
+// as checksOf is, so both share one adx.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { read, tool } from '../../src/index.ts';
-import { checksOf } from '../../src/test/checks.ts';
-import type { Outcome } from '../../src/test/rules.ts';
+import { read, tool } from '../../index.ts';
+import { checksOf } from '../../test/checks.ts';
+import type { Outcome } from '../../test/rules.ts';
 
 const greet = read({
   description: 'greets one person',

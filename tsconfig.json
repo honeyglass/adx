@@ -11,7 +11,24 @@
     "skipLibCheck": true,
     "types": ["node"],
     "rootDir": ".",
-    "outDir": "../dist"
+    "outDir": "dist"
   },
-  "include": ["."]
+  "include": [
+    "index.ts",
+    "api.ts",
+    "types.ts",
+    "command",
+    "core",
+    "files",
+    "list",
+    "node",
+    "program",
+    "remote",
+    "schemas",
+    "steps",
+    "stored",
+    "test",
+    "tool",
+    "values"
+  ]
 }

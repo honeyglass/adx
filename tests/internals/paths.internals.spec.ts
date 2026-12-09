@@ -1,17 +1,17 @@
 // An absolute path the caller chose into a root that is not there yet, and a system error below
 // such a root. Only the directory a root has by default can be missing at a call, and the kit puts it
-// in a scratch home a test cannot name, so the call is made here from src/, around a scratch home
-// of its own.
+// in a scratch home a test cannot name, so the call is made here from adx's code, around a scratch
+// home of its own.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { envDir, root, tool } from '../../src/index.ts';
-import { Issue, issueAnswer } from '../../src/core/index.ts';
-import { Located, within } from '../../src/files/located.ts';
-import { target } from '../../src/files/paths.ts';
-import { systemIssue } from '../../src/files/system.ts';
-import { scratch } from '../../src/node/scratch.ts';
-import { specOf } from '../../src/tool/index.ts';
+import { envDir, root, tool } from '../../index.ts';
+import { Issue, issueAnswer } from '../../core/index.ts';
+import { Located, within } from '../../files/located.ts';
+import { target } from '../../files/paths.ts';
+import { systemIssue } from '../../files/system.ts';
+import { scratch } from '../../node/scratch.ts';
+import { specOf } from '../../tool/index.ts';
 
 const later = root('later', envDir('LATER_HOME'), { description: 'holds nothing yet' });
 const kit = tool({ name: 'later', version: '0', description: 'x', roots: [later], commands: {} });

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checksOf } from '../../src/test/checks.ts';
-import { ruleLines } from '../../src/test/rules.ts';
-import type { Outcome } from '../../src/test/rules.ts';
+import { checksOf } from '../../test/checks.ts';
+import { ruleLines } from '../../test/rules.ts';
+import type { Outcome } from '../../test/rules.ts';
 
 const IDLE = fileURLToPath(new URL('../fixtures/idle.program.ts', import.meta.url));
 const LOOKALIKE = fileURLToPath(new URL('../fixtures/lookalike.program.ts', import.meta.url));
