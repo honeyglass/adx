@@ -1,28 +1,38 @@
 /**
  * What the layout test reads of a source tree, through the TypeScript compiler.
  *
- * Import, Source, sourceOf: the directories with code, each import with the directory it stands in and
- * the directory it reaches, and what the compiler could not read.
+ * Import, Source, sourceOf: the directories with code, each import with the directory it stands in,
+ * the file and the directory it reaches, and what the compiler could not read.
  * NodeName, nodeNamesOf: each name outside node/ that only Node declares, such as process.
  *
  * The files are the ones the tree's tsconfig.json names, whatever their extension, and each one the
  * build compiles beside them, such as a file that an included file imports from a directory
- * `include` does not name. A package specifier is resolved as the compiler resolves it, so a
- * self-reference, such as '@honeyglass/adx/node', reaches dist/ and not the code. An import()
- * whose path is no literal has no spec, since nothing can tell where it leads.
+ * `include` does not name. Every specifier is resolved as the compiler resolves it, so a
+ * self-reference, such as '@honeyglass/adx/node', reaches dist/ and not the code, and the file it
+ * reaches is taken where it really is, past every link. An import() whose path is no literal has
+ * no spec, since nothing can tell where it leads.
  *
  * @example const { directories, imports } = sourceOf(ROOT);
  */
+import { realpathSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
-import { join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
 /**
  * One import of one file. `from` is the top-level directory of the file, '' for a file at the root.
- * `to` is the top-level directory the import reaches, '' for a root file, '..' outside the tree,
- * and null for a library or a module of Node. `spec` is null for an import() of no literal.
+ * `target` is the file the import reaches, from the root where it really is, and null where it
+ * reaches no file, such as a module of Node. `to` is the top-level directory of the target, '' for
+ * a root file, '..' outside the tree, and null for a library or no file; a relative spec that
+ * reaches no file keeps the directory its path names. `spec` is null for an import() of no literal.
  */
-export type Import = { file: string; from: string; spec: string | null; to: string | null };
+export type Import = {
+  file: string;
+  from: string;
+  spec: string | null;
+  target: string | null;
+  to: string | null;
+};
 
 export type Source = { directories: string[]; imports: Import[]; issues: string[] };
 
@@ -39,7 +49,8 @@ export function sourceOf(root: string): Source {
   const program = ts.createProgram(config.fileNames, config.options);
   const files = codeOf(root, config, program).map(path => fileOf(root, path));
   const directories = [...new Set(files.map(directoryOf))].sort();
-  const imports = files.flatMap(file => importsOf(root, file, config.options));
+  const real = realpathSync(root);
+  const imports = files.flatMap(file => importsOf(root, real, file, config.options));
   return { directories, imports, issues: config.errors.map(messageOf) };
 }
 
@@ -97,7 +108,13 @@ const directoryOf = (file: string) => (file.includes('/') ? (file.split('/')[0] 
 
 const same = (a: NodeName, b: NodeName) => a.file === b.file && a.name === b.name;
 
-function importsOf(root: string, file: string, options: ts.CompilerOptions): Import[] {
+// `real` is the root where it really is, past every link, from which a target is named.
+function importsOf(
+  root: string,
+  real: string,
+  file: string,
+  options: ts.CompilerOptions,
+): Import[] {
   const path = join(root, file);
   const text = ts.sys.readFile(path) ?? '';
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest);
@@ -107,26 +124,24 @@ function importsOf(root: string, file: string, options: ts.CompilerOptions): Imp
     file,
     from: directoryOf(file),
     spec,
-    to: spec === null ? null : targetOf(root, path, spec, options),
+    ...(spec === null ? { target: null, to: null } : reachOf(real, path, spec, options)),
   }));
 }
 
-// The first part of the target from the root: a directory, '' for a root file, or '..'.
-function targetOf(root: string, path: string, spec: string, options: ts.CompilerOptions) {
-  const target = spec.startsWith('.')
-    ? resolve(path, '..', spec)
-    : packageTarget(path, spec, options);
-  if (target === null) return null;
-  const parts = relative(root, target).split(sep);
-  return parts.length === 1 ? '' : (parts[0] ?? '');
-}
-
-// The file a package specifier reaches, or null for a library, a module of Node or no file.
-function packageTarget(path: string, spec: string, options: ts.CompilerOptions) {
-  if (isBuiltin(spec)) return null;
-  const resolved = ts.resolveModuleName(spec, path, options, ts.sys).resolvedModule;
-  if (resolved === undefined || resolved.isExternalLibraryImport === true) return null;
-  return resolved.resolvedFileName;
+// The file a spec reaches where it really is, since a link can lead a relative path into another
+// directory, and its top-level directory; the directory a relative path names when it reaches none.
+function reachOf(real: string, path: string, spec: string, options: ts.CompilerOptions) {
+  const resolved = isBuiltin(spec)
+    ? undefined
+    : ts.resolveModuleName(spec, path, options, ts.sys).resolvedModule;
+  if (resolved === undefined) {
+    const named = spec.startsWith('.')
+      ? fileOf(real, resolve(realpathSync(dirname(path)), spec))
+      : null;
+    return { target: null, to: named === null ? null : directoryOf(named) };
+  }
+  const target = fileOf(real, realpathSync(resolved.resolvedFileName));
+  return { target, to: resolved.isExternalLibraryImport === true ? null : directoryOf(target) };
 }
 
 /**
