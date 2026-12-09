@@ -3,6 +3,9 @@
  *
  * Import, Source, sourceOf: the directories with code, each import with the directory it stands in,
  * the file and the directory it reaches, and what the compiler could not read.
+ * Project, programOf: the compiler's program of the code, with the package of each library file
+ * of it, for a check that asks its type checker.
+ * importsIn: every import of other files, such as the tests, resolved as the code's are.
  * NodeName, nodeNamesOf: each name outside node/ that only Node declares, such as process.
  * Decision, decisionsOf: each top-level statement of a directory that does more than import or call.
  *
@@ -10,8 +13,9 @@
  * build compiles beside them, such as a file that an included file imports from a directory
  * `include` does not name. Every specifier is resolved as the compiler resolves it, so a
  * self-reference, such as '@honeyglass/adx/node', reaches dist/ and not the code, and the file it
- * reaches is taken where it really is, past every link. An import() whose path is no literal has
- * no spec, since nothing can tell where it leads.
+ * reaches is taken where it really is, past every link. A module is loaded by an import, an export,
+ * import() and Node's require, whatever name it has; a load whose path is no literal has no spec,
+ * since nothing can tell where it leads.
  *
  * @example const { directories, imports } = sourceOf(ROOT);
  */
@@ -19,13 +23,15 @@ import { realpathSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
+import { z } from 'zod';
 
 /**
  * One import of one file. `from` is the top-level directory of the file, '' for a file at the root.
  * `target` is the file the import reaches, from the root where it really is, and null where it
  * reaches no file, such as a module of Node. `to` is the top-level directory of the target, '' for
- * a root file, '..' outside the tree, and null for a library or no file; a relative spec that
- * reaches no file keeps the directory its path names. `spec` is null for an import() of no literal.
+ * a root file, and null for no file or a library's, which really lies outside the tree or below
+ * node_modules/; a relative spec that reaches no file keeps the directory its path names. `spec` is
+ * null for an import() of no literal.
  */
 export type Import = {
   file: string;
@@ -36,6 +42,21 @@ export type Import = {
 };
 
 export type Source = { directories: string[]; imports: Import[]; issues: string[] };
+
+/**
+ * The program of a tree: its tsconfig.json, the compiler's program, the path of each file of the
+ * code, and the package of each file of the program that is a library's, by the name its
+ * package.json gives, so a library is named alike, installed or linked from outside the tree.
+ */
+export type Project = {
+  config: ts.ParsedCommandLine;
+  program: ts.Program;
+  files: string[];
+  libraries: Map<string, string>;
+};
+
+/** What the reader of imports asks of a program: its checker and its library files. */
+type Loads = Pick<Project, 'program' | 'libraries'>;
 
 /** A name that only @types/node declares, used in a file outside node/. */
 export type NodeName = { file: string; name: string };
@@ -49,13 +70,42 @@ export type Decision = { file: string; text: string };
  * diagnostics of the tsconfig.json
  */
 export function sourceOf(root: string): Source {
-  const config = configOf(root);
-  const program = ts.createProgram(config.fileNames, config.options);
-  const files = codeOf(root, config, program).map(path => fileOf(root, path));
+  const code = programOf(root);
+  const files = code.files.map(path => fileOf(root, path));
   const directories = [...new Set(files.map(directoryOf))].sort();
   const real = realpathSync(root);
-  const imports = files.flatMap(file => importsOf(root, real, file, config.options));
-  return { directories, imports, issues: config.errors.map(messageOf) };
+  const imports = files.flatMap(file => importsOf(root, real, code, file));
+  return { directories, imports, issues: code.config.errors.map(messageOf) };
+}
+
+/**
+ * @param root - the directory with a tsconfig.json, such as the repository root
+ * @param project - the directory below the root whose tsconfig.json compiles the files, such as
+ * tests; the root's maps the package's own name to the code, where Node reaches dist/
+ * @param files - the paths from the root of files outside the code, such as tests/api/x.api.spec.ts
+ * @returns every import of those files, resolved with the options of the project's tsconfig.json
+ */
+export function importsIn(root: string, project: string, files: string[]): Import[] {
+  const { options } = configOf(join(root, project));
+  const program = ts.createProgram(
+    files.map(file => join(root, file)),
+    options,
+  );
+  const loads = { program, libraries: librariesOf(root, program) };
+  const real = realpathSync(root);
+  return files.flatMap(file => importsOf(root, real, loads, file));
+}
+
+/**
+ * @param root - the directory with a tsconfig.json, such as the repository root
+ * @returns the parsed tsconfig.json, the program it makes, the path of each file of the code, and
+ * the package of each library file of the program
+ */
+export function programOf(root: string): Project {
+  const config = configOf(root);
+  const program = ts.createProgram(config.fileNames, config.options);
+  const files = codeOf(root, config, program);
+  return { config, program, files, libraries: librariesOf(root, program) };
 }
 
 /**
@@ -64,13 +114,12 @@ export function sourceOf(root: string): Source {
  * @returns each file outside the adapter and each name in it whose every declaration is Node's
  */
 export function nodeNamesOf(root: string, adapter: string): NodeName[] {
-  const config = configOf(root);
-  const program = ts.createProgram(config.fileNames, config.options);
+  const { program, files, libraries } = programOf(root);
   const checker = program.getTypeChecker();
-  return codeOf(root, config, program)
+  return files
     .filter(path => directoryOf(fileOf(root, path)) !== adapter)
     .flatMap(path => namesOf(program.getSourceFile(path), checker))
-    .filter(found => onlyNode(found.symbol))
+    .filter(found => onlyNode(found.symbol, libraries))
     .map(found => ({ file: fileOf(root, found.path), name: found.name }))
     .filter((found, i, all) => all.findIndex(other => same(other, found)) === i);
 }
@@ -81,9 +130,8 @@ export function nodeNamesOf(root: string, adapter: string): NodeName[] {
  * @returns each top-level statement there that is no import and no call of names
  */
 export function decisionsOf(root: string, directory: string): Decision[] {
-  const config = configOf(root);
-  const program = ts.createProgram(config.fileNames, config.options);
-  return codeOf(root, config, program)
+  const { program, files } = programOf(root);
+  return files
     .filter(path => directoryOf(fileOf(root, path)) === directory)
     .flatMap(path => program.getSourceFile(path) ?? [])
     .flatMap(source =>
@@ -133,18 +181,17 @@ const directoryOf = (file: string) => (file.includes('/') ? (file.split('/')[0] 
 
 const same = (a: NodeName, b: NodeName) => a.file === b.file && a.name === b.name;
 
-// `real` is the root where it really is, past every link, from which a target is named.
-function importsOf(
-  root: string,
-  real: string,
-  file: string,
-  options: ts.CompilerOptions,
-): Import[] {
+// `real` is the root where it really is, past every link, from which a target is named. A file the
+// program does not hold gives one load no tool can follow, so no file passes unread.
+function importsOf(root: string, real: string, loads: Loads, file: string): Import[] {
   const path = join(root, file);
-  const text = ts.sys.readFile(path) ?? '';
-  const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest);
+  // the checker binds every file, which gives each node the parent read below
+  loads.program.getTypeChecker();
+  const source = loads.program.getSourceFile(path);
   const specs: (string | null)[] = [];
-  collect(source, specs);
+  if (source === undefined) specs.push(null);
+  else collect(source, specs, loads);
+  const options = loads.program.getCompilerOptions();
   return specs.map(spec => ({
     file,
     from: directoryOf(file),
@@ -166,25 +213,63 @@ function reachOf(real: string, path: string, spec: string, options: ts.CompilerO
     return { target: null, to: named === null ? null : directoryOf(named) };
   }
   const target = fileOf(real, realpathSync(resolved.resolvedFileName));
-  return { target, to: resolved.isExternalLibraryImport === true ? null : directoryOf(target) };
+  return { target, to: isLibrary(target) ? null : directoryOf(target) };
+}
+
+// A library's file is decided by where it really lies, not by the path the compiler took, so a
+// link in node_modules/ that leads into the tree reaches the tree's own directory.
+const isLibrary = (target: string) =>
+  target.startsWith('../') || target.split('/').includes('node_modules');
+
+// The package of each file of the program that is a library's; TypeScript's own lib declares the
+// language and is none.
+function librariesOf(root: string, program: ts.Program) {
+  const real = realpathSync(root);
+  const paths = program
+    .getSourceFiles()
+    .filter(file => program.isSourceFileDefaultLibrary(file) === false)
+    .map(file => file.fileName)
+    .filter(path => isLibrary(fileOf(real, realpathSync(path))));
+  return new Map(paths.map(path => [path, packageOf(dirname(path)) ?? path]));
+}
+
+// The name of the package a directory belongs to: the "name" of the nearest package.json at or
+// above it that has one, such as zod for node_modules/zod/v4/core/.
+function packageOf(directory: string): string | undefined {
+  const name = nameIn(join(directory, 'package.json'));
+  if (name !== undefined) return name;
+  const parent = dirname(directory);
+  return parent === directory ? undefined : packageOf(parent);
+}
+
+/** The part of a package.json that names its package; any other shape names none. */
+const Manifest = z.object({ name: z.string() });
+
+function nameIn(path: string) {
+  const text = ts.sys.readFile(path);
+  if (text === undefined) return undefined;
+  const parsed = Manifest.safeParse(ts.parseConfigFileTextToJson(path, text).config);
+  return parsed.success ? parsed.data.name : undefined;
 }
 
 /**
  * Walks the syntax tree for every path a file loads code from.
  *
- * Covers import and export declarations, import() calls and import('…').Type references.
+ * Covers import and export declarations, import() calls, import('…').Type references, and every
+ * call of Node's require, which the checker tells by its type, whatever the function is named.
  *
  * @param node - the node to search, the whole file at first
- * @param specs - collects each path as written, and null for an import() no tool can follow
+ * @param specs - collects each path as written, and null for a load no tool can follow
+ * @param loads - the program, whose checker gives the type of a call
  */
-function collect(node: ts.Node, specs: (string | null)[]) {
-  const spec = specOf(node);
+function collect(node: ts.Node, specs: (string | null)[], loads: Loads) {
+  const spec = specOf(node, loads);
   if (spec !== undefined) specs.push(spec);
-  ts.forEachChild(node, child => collect(child, specs));
+  ts.forEachChild(node, child => collect(child, specs, loads));
 }
 
-// A path as written, null for an import() no tool can follow, undefined for any other node.
-function specOf(node: ts.Node) {
+// A path as written, null for a load no tool can follow, undefined for any other node.
+function specOf(node: ts.Node, loads: Loads) {
   if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
     const spec = node.moduleSpecifier;
     return spec !== undefined && ts.isStringLiteral(spec) ? spec.text : undefined;
@@ -193,28 +278,89 @@ function specOf(node: ts.Node) {
     const literal = node.argument.literal;
     return ts.isStringLiteral(literal) ? literal.text : undefined;
   }
-  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+  if (ts.isCallExpression(node) && loading(loads, node.expression)) {
     const [first] = node.arguments;
     return first !== undefined && ts.isStringLiteralLike(first) ? first.text : null;
   }
-  return undefined;
+  return heldRequire(loads, node) ? null : undefined;
+}
+
+// Whether calling an expression loads a module: import(), or Node's require in any form.
+function loading(loads: Loads, callee: ts.Expression) {
+  return callee.kind === ts.SyntaxKind.ImportKeyword || isRequire(loads, callee);
+}
+
+// Node's require anywhere but called: kept, passed on or read as an object, as in
+// const load = createRequire(import.meta.url), where no tool can follow what it loads.
+function heldRequire(loads: Loads, node: ts.Node) {
+  const value =
+    ts.isIdentifier(node) ||
+    ts.isPropertyAccessExpression(node) ||
+    ts.isElementAccessExpression(node) ||
+    ts.isCallExpression(node);
+  if (value === false) return false;
+  const called = ts.isCallExpression(node.parent) && node.parent.expression === node;
+  const skipped = called || ts.isPartOfTypeNode(node) || ownName(node);
+  return skipped === false && isRequire(loads, node);
+}
+
+// The name a node gives itself or a member, as in const load = … or x.require.
+const ownName = (node: ts.Node) => 'name' in node.parent && node.parent.name === node;
+
+// Whether an expression is Node's require: its type has a call signature that requireSignature
+// names, whatever the expression is called.
+function isRequire(loads: Loads, node: ts.Node) {
+  const type = loads.program.getTypeChecker().getTypeAtLocation(node);
+  return type.getCallSignatures().some(signature => requireSignature(loads, signature.declaration));
+}
+
+/**
+ * A definition, from Node's docs on CommonJS modules: the two calls that load a module, as
+ * @types/node declares them. One is the call of the interface NodeJS.Require, which the global
+ * require and createRequire() answer; the other is the method require of NodeJS.Module.
+ */
+function requireSignature(loads: Loads, declaration: ts.Node | undefined) {
+  if (declaration === undefined) return false;
+  const owner = declaration.parent;
+  const ownedBy = (name: string) => ts.isInterfaceDeclaration(owner) && owner.name.text === name;
+  const call = ts.isCallSignatureDeclaration(declaration) && ownedBy('Require');
+  const named = ts.isMethodSignature(declaration) && ts.isIdentifier(declaration.name);
+  const method = named && declaration.name.text === 'require' && ownedBy('Module');
+  const file = declaration.getSourceFile().fileName;
+  return (call || method) && loads.libraries.get(file) === '@types/node';
 }
 
 type Named = { path: string; name: string; symbol: ts.Symbol | undefined };
 
-// Every identifier of a file with the symbol the checker binds it to.
+// Every name of a file with the symbol the checker binds it to: each identifier, and the string of
+// x['name'], so globalThis['process'] names process too.
 function namesOf(source: ts.SourceFile | undefined, checker: ts.TypeChecker): Named[] {
   if (source === undefined) return [];
   const found: Named[] = [];
   visit(source, node => {
-    if (ts.isIdentifier(node) === false) return;
-    found.push({
-      path: source.fileName,
-      name: node.text,
-      symbol: checker.getSymbolAtLocation(node),
-    });
+    const name = nameOf(node);
+    if (name === undefined) return;
+    found.push({ path: source.fileName, name, symbol: referenced(checker, node, name) });
   });
   return found;
+}
+
+// The name a node gives: an identifier, or the string of x['name']; undefined for any other node.
+function nameOf(node: ts.Node) {
+  if (ts.isIdentifier(node)) return node.text;
+  const member = ts.isStringLiteral(node) && ts.isElementAccessExpression(node.parent);
+  return member ? node.text : undefined;
+}
+
+// The symbol a name stands for; a name taken out of an object, as in const { env } = process,
+// stands for the object's property, not for the new binding.
+function referenced(checker: ts.TypeChecker, node: ts.Node, name: string) {
+  const element = node.parent;
+  const taken = ts.isBindingElement(element) && element.name === node;
+  if (taken && element.propertyName === undefined && ts.isObjectBindingPattern(element.parent)) {
+    return checker.getTypeAtLocation(element.parent).getProperty(name);
+  }
+  return checker.getSymbolAtLocation(node);
 }
 
 // An import, or one call that decides nothing, alone or after await or void.
@@ -257,9 +403,10 @@ function visit(node: ts.Node, each: (node: ts.Node) => void) {
   ts.forEachChild(node, child => visit(child, each));
 }
 
-// A name exists only on Node when @types/node declares it, and neither TypeScript's lib nor the tree.
-function onlyNode(symbol: ts.Symbol | undefined) {
+// A name exists only on Node when @types/node declares it, and neither TypeScript's lib nor the
+// tree; the package of a file is read from its package.json, wherever the file lies.
+function onlyNode(symbol: ts.Symbol | undefined, libraries: Map<string, string>) {
   const files = (symbol?.declarations ?? []).map(d => d.getSourceFile().fileName);
   if (files.length === 0) return false;
-  return files.every(file => file.includes('/node_modules/@types/node/'));
+  return files.every(file => libraries.get(file) === '@types/node');
 }
