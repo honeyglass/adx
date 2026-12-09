@@ -467,6 +467,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 - Ein Effekt, der `--replace` listet und nie ein `files.write` vormerkt, schlägt fehl: `replace: false` ergänzen.
 - Ein `read`, das ohne `output` mit einer langen Liste oder einem großen Dokument antwortet, schlägt fehl.
 - `adxcheck report` und `adxcheck run`: dieselbe Prüfung als Befehl, eine Zeile pro Regel. Optionen: `--env NAME=value`, `--seed ROOT=directory`, `--skill-file <path>`, dann `--` und die Befehlszeile des Tools. Unter dem Kit geht eine Anfrage über eine Remote von adx nur an einen Mock, den das Kit gestartet hat, nie an eine andere URL, auch nicht an Loopback; ein Aufruf, der eine stellt, ist "not probed". Ohne Skill meldet der Bericht "none named", nicht "met". Eine nicht erfüllte Regel ist `RULE_NOT_MET`, Aktion `fix`.
+- `adxcheck(args, tty)`: ein Aufruf des Befehls `adxcheck` im Prozess des Tests. Antwortet mit `{ exitCode, stdout, stderr }`; `tty`: Text mit `true`, JSON mit `false`.
 
 > [!WARNING]
 > Geschlossen sind nur die Anfragen über eine Remote von adx und die Programme, die ein Tool deklariert. Ein Handler, der selbst `fetch` aufruft, oder ein Programm, das nicht auf adx gebaut ist, erreicht das Netz; ein Handler, der ein Programm selbst startet, startet das echte.

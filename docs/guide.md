@@ -2023,7 +2023,7 @@ Nothing passes silently  met
 Context discipline       not probed   no read without an output schema answered
 ```
 
-It answers one line per Agent DX rule, in the order of the README: text at a terminal, as above, and JSON when piped, as a tool of adx answers. `report` only reports and exits 0. `adxcheck run` refuses instead: any rule that is not met is a refusal with exit 1, `RULE_NOT_MET`, one issue per rule not met, its message beginning with the call that showed it. The command of the issue runs `adxcheck run` again, never the call itself, which would run the real tool. With every probed rule met, `run` answers the same lines and exits 0. `adxcheck` alone, or with `--help`, says what it takes.
+It answers one line per Agent DX rule, in the order of the README: text at a terminal, as above, and JSON when piped, as a tool of adx answers. `report` only reports and exits 0. `adxcheck run` refuses instead: any rule that is not met is a refusal with exit 1, `RULE_NOT_MET`, one issue per rule not met, its message beginning with the call that showed it. The command of the issue runs `adxcheck run` again, never the call itself, which would run the real tool. With every probed rule met, `run` answers the same lines and exits 0. `adxcheck` alone, or with `--help`, says what it takes. The kit exports the same command as `adxcheck(args, tty)`: one call in the process of the test, which answers `exitCode`, `stdout` and `stderr` as the kit's `run()` does.
 
 - `--env NAME=value`, once per variable: the variables of the program. It sees no other variable of yours.
 - `--seed ROOT=directory`, once per root: the files the directory of that root holds in every probe, as `seed` in the samples. A root the program does not have is refused before a probe runs.

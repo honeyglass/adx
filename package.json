@@ -6,7 +6,7 @@
   "description": "A TypeScript toolkit for command-line tools that AI agents drive, with the Agent DX rules built in. In development: installed from GitHub until it is on npm.",
   "type": "module",
   "bin": {
-    "adxcheck": "./dist/test/bin.js"
+    "adxcheck": "./dist/bin/adxcheck.js"
   },
   "imports": {
     "#*": "./*/index.ts"
@@ -21,13 +21,13 @@
       "default": "./dist/node/index.js"
     },
     "./test": {
-      "types": "./dist/test/index.d.ts",
-      "default": "./dist/test/index.js"
+      "types": "./dist/kit/index.d.ts",
+      "default": "./dist/kit/index.js"
     },
     "./tsconfig.json": "./tsconfig.base.json"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p . && echo '{ \"type\": \"module\", \"imports\": { \"#*\": \"./*/index.js\" } }' > dist/package.json && chmod 755 dist/test/bin.js",
+    "build": "rm -rf dist && tsc -p . && echo '{ \"type\": \"module\", \"imports\": { \"#*\": \"./*/index.js\" } }' > dist/package.json && chmod 755 dist/bin/adxcheck.js",
     "typecheck": "tsc -p . --noEmit && tsc -p proto --noEmit && tsc -p tests",
     "test": "ls tests/api/*.api.spec.ts >/dev/null && node --test 'tests/api/*.api.spec.ts' && node --test 'tests/internals/*.internals.spec.ts' && ls tests/e2e/*.e2e.spec.ts >/dev/null && node --test --test-concurrency=1 'tests/e2e/*.e2e.spec.ts'",
     "format": "prettier --write .",

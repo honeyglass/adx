@@ -17,9 +17,12 @@
     "index.ts",
     "api.ts",
     "types.ts",
+    "bin",
+    "cli",
     "command",
     "core",
     "files",
+    "kit",
     "list",
     "node",
     "program",
@@ -27,7 +30,6 @@
     "schemas",
     "steps",
     "stored",
-    "test",
     "tool",
     "values"
   ]

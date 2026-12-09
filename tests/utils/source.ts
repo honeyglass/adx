@@ -4,6 +4,7 @@
  * Import, Source, sourceOf: the directories with code, each import with the directory it stands in,
  * the file and the directory it reaches, and what the compiler could not read.
  * NodeName, nodeNamesOf: each name outside node/ that only Node declares, such as process.
+ * Decision, decisionsOf: each top-level statement of a directory that does more than import or call.
  *
  * The files are the ones the tree's tsconfig.json names, whatever their extension, and each one the
  * build compiles beside them, such as a file that an included file imports from a directory
@@ -39,6 +40,9 @@ export type Source = { directories: string[]; imports: Import[]; issues: string[
 /** A name that only @types/node declares, used in a file outside node/. */
 export type NodeName = { file: string; name: string };
 
+/** A top-level statement, as written, that is neither an import nor a call of names. */
+export type Decision = { file: string; text: string };
+
 /**
  * @param root - the directory with a tsconfig.json, such as the repository root
  * @returns the top-level directories with a compiled file, '' for the root, every import, and the
@@ -69,6 +73,27 @@ export function nodeNamesOf(root: string, adapter: string): NodeName[] {
     .filter(found => onlyNode(found.symbol))
     .map(found => ({ file: fileOf(root, found.path), name: found.name }))
     .filter((found, i, all) => all.findIndex(other => same(other, found)) === i);
+}
+
+/**
+ * @param root - the directory with a tsconfig.json, such as the repository root
+ * @param directory - the top-level directory whose files may only import and call, such as bin
+ * @returns each top-level statement there that is no import and no call of names
+ */
+export function decisionsOf(root: string, directory: string): Decision[] {
+  const config = configOf(root);
+  const program = ts.createProgram(config.fileNames, config.options);
+  return codeOf(root, config, program)
+    .filter(path => directoryOf(fileOf(root, path)) === directory)
+    .flatMap(path => program.getSourceFile(path) ?? [])
+    .flatMap(source =>
+      source.statements
+        .filter(statement => plain(statement) === false)
+        .map(statement => ({
+          file: fileOf(root, source.fileName),
+          text: statement.getText(source),
+        })),
+    );
 }
 
 function configOf(root: string) {
@@ -191,6 +216,41 @@ function namesOf(source: ts.SourceFile | undefined, checker: ts.TypeChecker): Na
   });
   return found;
 }
+
+// An import, or one call that decides nothing, alone or after await or void.
+function plain(statement: ts.Statement) {
+  if (ts.isImportDeclaration(statement)) return true;
+  if (ts.isExpressionStatement(statement) === false) return false;
+  const { expression } = statement;
+  const unwrapped =
+    ts.isAwaitExpression(expression) || ts.isVoidExpression(expression)
+      ? expression.expression
+      : expression;
+  return ts.isCallExpression(unwrapped) && plainCall(unwrapped);
+}
+
+// A call of a name chain, never of a member of a call's result, whose arguments are literals and
+// name chains; ?. on the call is a decision.
+function plainCall(call: ts.CallExpression) {
+  if (call.questionDotToken !== undefined || nameChain(call.expression) === false) return false;
+  return call.arguments.every(argument => LITERALS.has(argument.kind) || nameChain(argument));
+}
+
+// A name, or a member of a name chain, such as main or tool.main, with no ?. on the way.
+function nameChain(expression: ts.Expression): boolean {
+  if (ts.isIdentifier(expression)) return true;
+  if (ts.isPropertyAccessExpression(expression) === false) return false;
+  return expression.questionDotToken === undefined && nameChain(expression.expression);
+}
+
+/** An allow-list: the literals an argument may be, a template only without expressions. */
+const LITERALS = new Set([
+  ts.SyntaxKind.StringLiteral,
+  ts.SyntaxKind.NumericLiteral,
+  ts.SyntaxKind.TrueKeyword,
+  ts.SyntaxKind.FalseKeyword,
+  ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+]);
 
 function visit(node: ts.Node, each: (node: ts.Node) => void) {
   each(node);

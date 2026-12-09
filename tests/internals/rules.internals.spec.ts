@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ruleLines } from '../../test/rules.ts';
-import type { Outcome } from '../../test/rules.ts';
+import { ruleLines } from '../../kit/rules.ts';
+import type { Outcome } from '../../kit/rules.ts';
 
 const met: Outcome = {};
 

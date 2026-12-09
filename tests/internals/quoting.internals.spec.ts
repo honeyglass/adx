@@ -6,8 +6,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { read, tool } from '../../index.ts';
-import { checksOf } from '../../test/checks.ts';
-import type { Outcome } from '../../test/rules.ts';
+import { checksOf } from '../../kit/checks.ts';
+import type { Outcome } from '../../kit/rules.ts';
 
 const greet = read({
   description: 'greets one person',

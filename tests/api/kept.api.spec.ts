@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { z } from 'zod';
 import { stored } from '@honeyglass/adx';
-import { storedFindings } from '../../dist/test/kept.js';
+import { storedFindings } from '../../dist/kit/kept.js';
 
 async function directory(t: TestContext) {
   const made = await mkdtemp(join(tmpdir(), 'adx-kept-'));
@@ -20,15 +20,15 @@ async function directory(t: TestContext) {
 test('a stored schema must keep the fingerprint of its number; a description is no field', async t => {
   const at = await directory(t);
   const V1 = z.object({ name: z.string() });
-  assert.deepEqual(storedFindings(at, [stored('friend', 1, V1)]), []);
+  assert.deepEqual(await storedFindings(at, [stored('friend', 1, V1)]), []);
   const written = JSON.parse(await readFile(join(at, 'adx.stored.json'), 'utf8'));
   assert.deepEqual(Object.keys(written.friend), ['1']);
   const described = z.object({ name: z.string().describe('the short name') });
-  assert.deepEqual(storedFindings(at, [stored('friend', 1, described)]), []);
+  assert.deepEqual(await storedFindings(at, [stored('friend', 1, described)]), []);
   const V2 = z.object({ name: z.string(), lang: z.string() });
-  assert.deepEqual(storedFindings(at, [stored('friend', 1, V2)]), [
+  assert.deepEqual(await storedFindings(at, [stored('friend', 1, V2)]), [
     'friend: the schema changed, but its version is still 1.\nRaise it to 2 and add .from(1, ...) for the old files.',
   ]);
   const raised = stored('friend', 2, V2).migrate(1, V1, old => ({ ...old, lang: 'en' }));
-  assert.deepEqual(storedFindings(at, [raised]), []);
+  assert.deepEqual(await storedFindings(at, [raised]), []);
 });
