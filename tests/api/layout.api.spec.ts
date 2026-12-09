@@ -1312,6 +1312,7 @@ const BROKEN = {
     "const digest = crypto.subtle.digest('SHA-256', new Uint8Array());",
     'console.log(signal.aborted, navigator.userAgent, navigator.platform, globalThis.URL);',
     'const timer = setTimeout(() => {}, 1).unref();',
+    'timer.close();',
     'const bytes = Buffer.from(path);',
     'const here = [__dirname, import.meta.dirname, import.meta.filename, import.meta.main];',
     "const near = [new URL('x', import.meta.url), import.meta.resolve('./x.ts')];",
@@ -1322,7 +1323,8 @@ const BROKEN = {
     'const later = setTimeout.__promisify__;',
     '',
   ].join('\n'),
-  'core/typed.ts': 'export type Bytes = Buffer;\nexport type Wait = NodeJS.Timeout;\n',
+  'core/typed.ts':
+    'export type Bytes = Buffer;\nexport type Wait = NodeJS.Timeout;\nexport type Meta = ImportMeta;\n',
   'command/read.ts': "import { Step } from '../steps/step.ts';\nimport '../core/answer.ts';\n",
   'command/list.mts': "import { Step } from '../steps/step.ts';\n",
   'command/notes.js': "import '../steps/step.ts';\n",
@@ -1685,6 +1687,7 @@ const BROKEN_CODES = {
   'list/typed.ts': "import type { code } from '#core';\nexport type Make = typeof code;\n",
   'list/deep/issues.ts': "import { code } from '#core';\nexport const DEEP = code('DEEP');\n",
   'bin/tool.ts': "import { code } from '#core';\ncode('BIN');\n",
+  'bin/issues.ts': "import { code } from '#core';\nexport const BIN_TOO = code('BIN_TOO');\n",
   'issues.ts': "import { code } from '#core';\nexport const ROOT = code('ROOT');\n",
 };
 
@@ -2050,12 +2053,14 @@ test('names each import and Node name that crosses a boundary', () => {
     ['node/load.ts', 'node/load.ts', 'steps/step.ts'],
   );
   // a name counts in each form that reaches it: a member, a string in x['name'], a name taken out
-  // of an object, and a name in a type. A common global passes, read through globalThis too, and so
-  // does a member of its types that TypeScript's web lib declares on it, as pathname of what
-  // new URL() makes or now of performance, and of import.meta, as url; a member Node adds, as
-  // nodeTiming of performance or dirname of import.meta, one a dotted name of the list leaves out,
-  // as navigator.platform, and a member of what a common global answers, as unref of a timer, do
-  // not. URLPattern, which the web lib lacks, opens the members Node's types give it
+  // of an object, and a name in a type; a name TypeScript's lib declares too, as ImportMeta, is no
+  // name only Node has. A common global passes, read through globalThis too, and so does a member
+  // of its types that TypeScript's web lib declares on it, as pathname of what new URL() makes or
+  // now of performance, and of import.meta, as url; a member Node adds, as nodeTiming of
+  // performance or dirname of import.meta, one a dotted name of the list leaves out, as
+  // navigator.platform, and a member of what a common global answers, as unref of a timer, do not,
+  // nor close of a timer, though the web lib names a member close of MessagePort. URLPattern, which
+  // the web lib lacks, opens the members Node's types give it
   assert.deepEqual(
     names.map(n => `${n.file} uses ${n.name}`),
     [
@@ -2075,6 +2080,7 @@ test('names each import and Node name that crosses a boundary', () => {
       'core/typed.ts uses Timeout',
       'core/web.ts uses platform',
       'core/web.ts uses unref',
+      'core/web.ts uses close',
       'core/web.ts uses Buffer',
       'core/web.ts uses from',
       'core/web.ts uses __dirname',
@@ -2213,10 +2219,11 @@ test('names each call of code() outside the issues.ts of a directory, and each o
   rmSync(root, { recursive: true });
   // the checker resolves each name, past an import under another name and a re-export, and a name
   // taken out of an object stands for its property; a call in a function or a class of issues.ts
-  // runs whenever another file calls it; the root and bin/ are no directory with code, and
-  // list/deep/issues.ts is no issues.ts of list/; a function of the same name, a type, an import
-  // and an export pass
+  // runs whenever another file calls it; the root and bin/ are no directory with code, not even in
+  // an issues.ts of their own, and list/deep/issues.ts is no issues.ts of list/; a function of the
+  // same name, a type, an import and an export pass
   assert.deepEqual(found, [
+    "bin/issues.ts code('BIN_TOO')",
     "bin/tool.ts code('BIN')",
     "issues.ts code('ROOT')",
     'list/awaited.ts code',
