@@ -37,7 +37,7 @@ import { call, specOf } from '../../dist/tool/index.js';
 import { api, shop, show } from '../fixtures/shop.ts';
 import { answerIn } from '../utils/answer.ts';
 import { program } from '../utils/program.ts';
-import { listen } from '../utils/server.ts';
+import { listen } from '../../mocks/server.mock.ts';
 
 const SHOP = join(import.meta.dirname, '..', 'fixtures', 'shop.program.ts');
 
