@@ -11,12 +11,12 @@
  * source that asked for it cannot tell its response. A request that got no whole response is
  * NETWORK_FAILED, whatever the network raised, with that error whole as its cause. A status
  * outside 2xx keeps the response of the server as its cause, so status() reads it, and the guide's
- * table of unmapped errors, in unmapped.ts, picks the code; a response of 2xx that adx cannot read
- * keeps no status, so status() reads no success for a failure. The message of a failed request,
- * a status outside 2xx or a 2xx adx cannot read, ends with the seconds of its last try and with
- * the text the server responded, quoted, its token struck out. A public remote follows a redirect
- * itself, since the network follows none: each hop's URL passes the checks of the first,
- * and all hops of one try share its timeout.
+ * table of unmapped errors, in refused.unmapped.ts, picks the code; a response of 2xx that adx
+ * cannot read keeps no status, so status() reads no success for a failure. The message of a
+ * failed request, a status outside 2xx or a 2xx adx cannot read, ends with the seconds of its
+ * last try and with the text the server responded, quoted, its token struck out. A public remote
+ * follows a redirect itself, since the network follows none: each hop's URL passes the checks of
+ * the first, and all hops of one try share its timeout.
  *
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */

@@ -14,10 +14,10 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { disk } from './disk.ts';
-import { hold } from './held.ts';
+import { hold } from './run.held.ts';
 import { network } from './network.ts';
 import { programs } from './run.ts';
-import { scope } from './scope.ts';
+import { scope } from './around.scope.ts';
 
 /** @param cwd - the working directory the test names, kept after the call */
 export function scratch(cwd: string | undefined) {

@@ -20,7 +20,7 @@
  */
 import { parse } from 'unbash';
 import type { CommandArgument, Redirection, Word, WordPart } from 'unbash';
-import { quoted } from './quote.ts';
+import { quoted } from './words.quote.ts';
 
 /** The controls of ASCII but the tab, which parts words, and the line feed, which parts lines. */
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;

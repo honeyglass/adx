@@ -21,7 +21,7 @@ import { once } from 'node:events';
 import process from 'node:process';
 import type { Readable } from 'node:stream';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
-import { hold } from './held.ts';
+import { hold } from './run.held.ts';
 import { PIPES_MS } from './limits.ts';
 
 /** `ms` is the longest the process may run; `keep` the most bytes kept of each stream. */

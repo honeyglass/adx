@@ -9,7 +9,7 @@
  *
  * @example const issue = issueOf(new TypeError('fetch failed', { cause }));
  */
-import { firstIn, isHttpResponse } from './cause.ts';
+import { firstIn, isHttpResponse } from './refused.cause.ts';
 import {
   accessRefused,
   internalError,

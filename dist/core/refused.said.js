@@ -17,7 +17,7 @@
  * @example const message = `${what}: the server responded 500${secondsPart(ms)}${saidPart(text, [token])}`;
  */
 import { SAID_CHARACTERS, SAID_LINES } from "./limits.js";
-import { quoted } from "./quote.js";
+import { quoted } from "./words.quote.js";
 /** What a secret is struck out with. */
 const STRUCK = '***';
 /** @returns ` after 0.4 seconds`, to one decimal */

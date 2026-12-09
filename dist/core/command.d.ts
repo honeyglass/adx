@@ -11,7 +11,7 @@
  */
 import type { z } from 'zod';
 import type { Answer } from './answer.ts';
-import type { Listing } from './listing.ts';
+import type { Listing } from './command.listing.ts';
 import type { Mock } from './remote.ts';
 import type { CommandStep } from './step.ts';
 export declare const builtFor: unique symbol;

@@ -14,10 +14,10 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { disk } from "./disk.js";
-import { hold } from "./held.js";
+import { hold } from "./run.held.js";
 import { network } from "./network.js";
 import { programs } from "./run.js";
-import { scope } from "./scope.js";
+import { scope } from "./around.scope.js";
 /** @param cwd - the working directory the test names, kept after the call */
 export function scratch(cwd) {
     const made = mkdtempSync(join(tmpdir(), 'adx-run-'));

@@ -31,13 +31,13 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #24 Build `change` for a declared program when the first tool runs a program that changes something outside its folder, such as `git push`: `git.change({ at, args })` only builds the run and `act.send('the push', run)` runs it, never on a dry run (oriko `adx-gaps.md`, gap 7c and "point 4"). Missing for it: a second form of `act.send`, which takes only a request to a remote today, and a way to pass the person's access (home, the SSH agent) through the closed environment of a run. With the same tool: a run that answers text and leaves no file, such as `git rev-parse HEAD`, for which `take` may then be left out, with `bytes` as the limit of the text, and an exit code that is an answer and no failure, such as that of `git diff --quiet` (added 2026-11-28)
 
 - [ ] #33 Give `started` an `error` listener on the program's stdin, so a caller that hands a text to a program that ends without reading it meets no unhandled `EPIPE`; every run passes `stdin: null` today, so nothing reaches it yet (added 2026-12-01)
-      'node/started.ts'
+      'node/run.started.ts'
 
 - [ ] #38 After the naming rename, as its own change: refuse an unknown key of a declaration, such as the old `seconds` of `remote` or `program`, as a `DECLARATION` issue at startup, through an allow-list of the known keys; today a non-literal object with an unknown key is ignored and the limit falls back to adx's highest value without a word (the review of the timeout rename; the person, 2026-12-07) (added 2026-12-07)
       'remote/address.ts', 'remote/remote.ts', 'program/declared.ts'
 
 - [ ] #39 Give a program's `timeout` an upper bound: above 2^31-1 ms `setTimeout` overflows and fires at once; the bound was the same before the rename (added 2026-12-07)
-      'node/started.ts', 'program/declared.ts'
+      'node/run.started.ts', 'program/declared.ts'
 
 ## Commands and input
 

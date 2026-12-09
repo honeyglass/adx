@@ -1,6 +1,6 @@
 import { urlNotAllowed } from "./codes.js";
 import { atField } from "./issue.js";
-import { quoted } from "./quote.js";
+import { quoted } from "./words.quote.js";
 import { NOTHING_CHANGED, refusedWith } from "./refused.js";
 /** @returns the start of the message of a request to the remote that no mock answers */
 export const noMockLead = (name) => `the remote ${name} has no mock in this test`;

@@ -15,9 +15,9 @@ import type { Around } from '#core';
 import { disk } from './disk.ts';
 import { network } from './network.ts';
 import { programs } from './run.ts';
-import { scope } from './scope.ts';
+import { scope } from './around.scope.ts';
 import { stdinText } from './around.stdin.ts';
-import { tokensOf } from './tokens.ts';
+import { tokensOf } from './around.tokens.ts';
 
 /** @returns the arguments after the file, for a program that reads them itself, as adxcheck */
 export const args = () => argv.slice(2);

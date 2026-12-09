@@ -9,9 +9,9 @@
  * variables of the call and no other, reads one file back and removes the directory. The directory is
  * made only at a path that needs no escape, in an argument, a URL or an XML text. It is removed
  * on every way out: after the run, after a step the system refused, after an error
- * nobody expected, and on a signal or an exit of the process while the run is live (held.ts),
+ * nobody expected, and on a signal or an exit of the process while the run is live (run.held.ts),
  * whatever modes the program gave the directories in it. The process leads a group of its own,
- * which ends with it or after its time (started.ts).
+ * which ends with it or after its time (run.started.ts).
  *
  * The path of the directory stays in this file. A place of the call is relative to the directory, and
  * each is checked here, where its path is built: its parts are names, so it has no way up and
@@ -44,9 +44,9 @@ import { dirname, isAbsolute, join } from 'node:path';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
 import type { Laid, Programs, RunBroken, RunCall, RunEnded, RunPart, RunResult } from '#core';
 import { disk } from './disk.ts';
-import { watched } from './held.ts';
-import { started } from './started.ts';
-import type { Ended } from './started.ts';
+import { watched } from './run.held.ts';
+import { started } from './run.started.ts';
+import type { Ended } from './run.started.ts';
 
 export const programs: Programs = {
   installed: paths => paths.find(runs),

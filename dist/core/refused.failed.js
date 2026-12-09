@@ -9,17 +9,18 @@
  *
  * A refusal of adx keeps its issues. A RefusalError keeps its kind, and its reason and next
  * become the message and hint of one INTERNAL_ERROR issue. Any other error gets the issue that
- * unmapped.ts finds for it, which is INTERNAL_ERROR with action bug for an error adx does not know.
+ * refused.unmapped.ts finds for it, which is INTERNAL_ERROR with action bug for an error adx
+ * does not know.
  *
  * @example throw failed('The migration ran up to step 3.', error);
  */
 import { causeText, readRefusal, RefusalError } from '@honeyglass/utils/ts';
 import { refusalAnswer } from "./answer.js";
-import { firstIn } from "./cause.js";
+import { firstIn } from "./refused.cause.js";
 import { Issue } from "./issue.js";
-import { actionOf } from "./action.js";
+import { actionOf } from "./answer.action.js";
 import { Refused, refusedWith, UNKNOWN_STATE } from "./refused.js";
-import { issueOf } from "./unmapped.js";
+import { issueOf } from "./refused.unmapped.js";
 /**
  * @param state - what the failed call left, as whole sentences on one line
  * @param cause - the error, kept whole as the cause

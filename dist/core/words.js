@@ -19,7 +19,7 @@
  * @example wordsOf("hello greet --name 'Ada O'\\''Hara'"); // ['hello', 'greet', '--name', "Ada O'Hara"]
  */
 import { parse } from 'unbash';
-import { quoted } from "./quote.js";
+import { quoted } from "./words.quote.js";
 /** The controls of ASCII but the tab, which parts words, and the line feed, which parts lines. */
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
 /** An odd run of backslashes at the end: the last one escapes nothing. */

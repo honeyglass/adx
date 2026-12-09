@@ -9,7 +9,7 @@
  *
  * @example const issue = issueOf(new TypeError('fetch failed', { cause }));
  */
-import { firstIn, isHttpResponse } from "./cause.js";
+import { firstIn, isHttpResponse } from "./refused.cause.js";
 import { accessRefused, internalError, networkFailed, serverBusy, serverRefused, systemRefused, } from "./codes.js";
 /** The statuses a later call may pass: a definition, the guide's row of action retry. */
 const BUSY_STATUSES = new Set([408, 429, 502, 503, 504]);

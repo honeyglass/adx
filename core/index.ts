@@ -68,7 +68,7 @@
  */
 export type { Answer } from './answer.ts';
 export { entered, Held, isHeld, isRefusing, refusing, valueOf } from './call.ts';
-export { listing, unlisted } from './listed.ts';
+export { listing, unlisted } from './call.listed.ts';
 export { exitCodeOf, refusalAnswer } from './answer.ts';
 export type { Code } from './code.ts';
 export { code, codesMade, factsOf } from './code.ts';
@@ -104,10 +104,10 @@ export {
   unknownOption,
   urlNotAllowed,
 } from './codes.ts';
-export { isDecimal } from './decimal.ts';
+export { isDecimal } from './words.decimal.ts';
 export { codePointsIn } from './length.ts';
-export type { Listing, Page } from './listing.ts';
-export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './failed.ts';
+export type { Listing, Page } from './command.listing.ts';
+export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './refused.failed.ts';
 export type { Path, SchemaPlace } from './issue.ts';
 export {
   atField,
@@ -126,12 +126,12 @@ export {
   withHint,
   asBug,
 } from './issue.ts';
-export type { Action } from './action.ts';
+export type { Action } from './answer.action.ts';
 export { STDIN_LIMIT } from './limits.ts';
 export { nameIssue } from './names.ts';
 export { BARE, wordsOf } from './words.ts';
-export { quoted, shows } from './quote.ts';
-export { saidPart, secondsPart } from './said.ts';
+export { quoted, shows } from './words.quote.ts';
+export { saidPart, secondsPart } from './refused.said.ts';
 export {
   aboutFile,
   aboutText,
@@ -183,8 +183,8 @@ export type {
   Source,
   Sourced,
   Sources,
-} from './source.ts';
-export { existingBrand, refBrand, requirementBrand } from './source.ts';
+} from './command.source.ts';
+export { existingBrand, refBrand, requirementBrand } from './command.source.ts';
 export type {
   Act,
   Address,
@@ -208,7 +208,7 @@ export {
   MOCKS_ONLY,
   noProgramLead,
   PROGRAM_ROUTE,
-} from './kit.ts';
+} from './remote.kit.ts';
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from './program.ts';
 export type {
   Arg,
@@ -228,9 +228,9 @@ export type {
   RunPart,
   RunResult,
 } from './program.ts';
-export { firstIn, isHttpResponse } from './cause.ts';
-export { issueOf, pathErrorOf } from './unmapped.ts';
-export type { PathError } from './unmapped.ts';
+export { firstIn, isHttpResponse } from './refused.cause.ts';
+export { issueOf, pathErrorOf } from './refused.unmapped.ts';
+export type { PathError } from './refused.unmapped.ts';
 export type {
   CommandStep,
   OptionType,

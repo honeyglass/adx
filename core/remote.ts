@@ -27,7 +27,7 @@ import type { z } from 'zod';
 import { urlNotAllowed } from './codes.ts';
 import { atField } from './issue.ts';
 import type { Program } from './program.ts';
-import { quoted } from './quote.ts';
+import { quoted } from './words.quote.ts';
 import { NOTHING_CHANGED, refusedWith } from './refused.ts';
 
 type Path = readonly (string | number)[];

@@ -19,7 +19,7 @@
  */
 import type { Answer } from './answer.ts';
 import type { Root } from './files.ts';
-import type { Action } from './action.ts';
+import type { Action } from './answer.action.ts';
 import type { Step } from './step.ts';
 
 export type Path<P extends string> = readonly [P, ...(string | number)[]];

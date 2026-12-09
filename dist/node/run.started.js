@@ -20,7 +20,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import process from 'node:process';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
-import { hold } from "./held.js";
+import { hold } from "./run.held.js";
 import { PIPES_MS } from "./limits.js";
 /**
  * @param file - the program, started as given

@@ -1,4 +1,4 @@
-import type { Action } from './action.ts';
+import type { Action } from './answer.action.ts';
 import type { Refused } from './refused.ts';
 export interface Answer<O> {
     ok: boolean;

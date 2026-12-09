@@ -11,8 +11,8 @@
  * such as bin/tracker.ts, made absolute, since the program runs in the working directory of the
  * scratch. Any other word, such as the value of an option, stays as it is. stdin holds the given text, else it
  * ends at once. The program leads a process group of its own, which ends with it or after
- * PROGRAM_MS (started.ts), and a killed call answers no exit code. The kit reads all the program
- * writes, since its answer is what the kit checks.
+ * PROGRAM_MS (run.started.ts), and a killed call answers no exit code. The kit reads all the
+ * program writes, since its answer is what the kit checks.
  *
  * @example const ran = await program(['node', 'bin/tracker.ts'], { argv: ['schema'], ...directories });
  */
@@ -22,7 +22,7 @@ import process from 'node:process';
 import { $try } from '@honeyglass/utils/ts';
 import { fileNotFound, NOTHING_CHANGED, refusedWith } from '#core';
 import { PROGRAM_MS } from "./limits.js";
-import { started } from "./started.js";
+import { started } from "./run.started.js";
 /**
  * @param words - the command line that starts the tool, such as ['node', 'bin/tracker.ts']
  * @param call - the arguments, the directories, the variables and stdin of the call
