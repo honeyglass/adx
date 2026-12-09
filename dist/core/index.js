@@ -14,7 +14,7 @@ export { nameIssue } from "./names.js";
 export { BARE, wordsOf } from "./words.js";
 export { quoted, shows } from "./quote.js";
 export { saidPart, secondsPart } from "./said.js";
-export { aboutFile, aboutText, NOTHING_CHANGED, Refused, refuse, refusedWith, UNKNOWN_STATE, verifyOf, withVerify, } from "./refused.js";
+export { aboutFile, aboutText, NOTHING_CHANGED, placedAnew, Refused, refuse, refusedWith, UNKNOWN_STATE, verifyOf, withVerify, } from "./refused.js";
 export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, schemasIn, unknownKeysIn, unknownKindsIn, } from "./schema.js";
 export { builtFor, realRun } from "./command.js";
 export { existingBrand, refBrand, requirementBrand } from "./source.js";

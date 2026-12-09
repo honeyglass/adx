@@ -11,8 +11,8 @@
  *
  * @example const text = await new RemoteHandle(web, 'https://jobs.example.com/1', 'posting').text(4096);
  */
-import { $try, readRefusal, shown, trySync$ } from '@honeyglass/utils/ts';
-import { atField, declaration, inputTooLarge, NOTHING_CHANGED, publicAddressOf, Refused, refusedWith, } from "../core/index.js";
+import { $try, shown, trySync$ } from '@honeyglass/utils/ts';
+import { atField, declaration, inputTooLarge, NOTHING_CHANGED, placedAnew, publicAddressOf, Refused, refusedWith, } from "../core/index.js";
 import { located } from "./located.js";
 export class RemoteHandle {
     typed;
@@ -96,6 +96,6 @@ export class RemoteHandle {
         const [first, ...rest] = error.issues.map(placed);
         if (first === undefined)
             throw error;
-        throw refusedWith([first, ...rest], readRefusal(error.message)?.state ?? NOTHING_CHANGED, error);
+        throw placedAnew(error, [first, ...rest], error);
     }
 }

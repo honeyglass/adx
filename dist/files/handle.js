@@ -16,8 +16,8 @@
  *
  * @example const text = await home.file('notes.txt', { at: home, label: 'notes' }).text(4096);
  */
-import { readRefusal, shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, actionOfIssue, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, NOTHING_CHANGED, pathErrorOf, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from "../core/index.js";
+import { shown, trySync$ } from '@honeyglass/utils/ts';
+import { aboutFile, actionOfIssue, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from "../core/index.js";
 import { checked, chosenRel, cleaned, found, noFile, noDirectory, notFound, openedOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
 import { placeOf, shippedIssue } from "./roots.js";
@@ -373,7 +373,7 @@ class Placed {
         const cause = said === undefined || failed === undefined
             ? error
             : saidAnew(issueAnswer(said).message ?? '', failed, error);
-        return refusedWith([first, ...rest], readRefusal(error.message)?.state ?? NOTHING_CHANGED, cause);
+        return placedAnew(error, [first, ...rest], cause);
     }
     /**
      * An allow-list: the file's own root, or a top field of the command that runs.

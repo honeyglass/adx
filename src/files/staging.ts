@@ -19,6 +19,7 @@ import {
   alreadyExists,
   atField,
   declaration,
+  issueAnswer,
   NOTHING_CHANGED,
   Refused,
   refusedOf,
@@ -90,19 +91,9 @@ class Staging implements Writer {
     const issues: Issue[] = [];
     for (const [value, path] of handlesIn(input, [])) {
       value.place(path);
-      if (value instanceof RemoteHandle) {
-        const refused = value.issue();
-        if (refused !== undefined) issues.push(refused);
-        continue;
-      }
-      const kind = value instanceof Tree ? 'dir' : value.kind;
-      // Only a field checks its path here; the author's file and a walked entry come at their use.
-      if (kind === 'plain' || kind === 'walked') continue;
-      // A refusal the check meets, such as a system error on the way, stands at the field too.
-      const issue = value.within(() => kindIssue(value.root, value.path, kind, value.name));
-      if (issue !== undefined) issues.push(issue.path === undefined ? atField(issue, path) : issue);
+      issues.push(...checkedIssues(value, path));
     }
-    return issues;
+    return distinct(issues);
   }
 
   async commit() {
@@ -277,6 +268,44 @@ function handleOf(file: File) {
   const outside = file.writeIssue();
   if (outside !== undefined) throw refusedWith([outside], NOTHING_CHANGED);
   return file;
+}
+
+/**
+ * A refusal the check of one value meets, such as a system error on the way, stands at its field
+ * beside the issues of the other values, so one answer names every one (rule 7). Only a field
+ * checks its path here; the author's file and a walked entry come at their use.
+ *
+ * @param value - a handle the input holds
+ * @param path - its place in the input
+ * @returns the issues of its path or its address, none when it names what its field takes
+ * @throws a bug, which ends the call, and any error that is no refusal of adx
+ */
+function checkedIssues(value: Handle | Tree | RemoteHandle, path: Path<string>): readonly Issue[] {
+  if (value instanceof RemoteHandle) return [value.issue()].filter(issue => issue !== undefined);
+  const kind = value instanceof Tree ? 'dir' : value.kind;
+  if (kind === 'plain' || kind === 'walked') return [];
+  const checked = trySync$(() =>
+    value.within(() => kindIssue(value.root, value.path, kind, value.name)),
+  );
+  const { data: issue, error } = checked;
+  // the kind decides, as in the answer; a refusal with no issue to show ends the call too, so
+  // nothing passes in silence
+  const standsBeside = error instanceof Refused && error.issues.length > 0 && error.kind !== 'bug';
+  if (error === null)
+    return issue === undefined ? [] : [issue.path === undefined ? atField(issue, path) : issue];
+  if (standsBeside) return error.issues;
+  throw error;
+}
+
+// An issue at a root, such as a missing marker, is met by every value of that root: it stands once.
+function distinct(issues: readonly Issue[]) {
+  const seen = new Set<string>();
+  return issues.filter(issue => {
+    const key = JSON.stringify(issueAnswer(issue));
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 // Each handle the input holds, at any depth, with its place: the field first.

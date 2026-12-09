@@ -4,6 +4,7 @@
  * Refused: the error a refusal throws or a handler returns.
  * refusedWith, refuse: the refusal of adx's own issues, such as an unknown command, and the one
  * refuse of every handler and source.
+ * placedAnew: a refusal with its issues placed anew, its kind kept.
  * NOTHING_CHANGED, UNKNOWN_STATE: a call refused before it changed anything, and one whose
  * changes nobody knows.
  * withVerify, verifyOf: the step that shows what `apply` left, kept beside a refusal out of it.
@@ -11,7 +12,7 @@
  *
  * @example return refusalAnswer(refusedWith([schema.at('name')], NOTHING_CHANGED));
  */
-import { RefusalError } from '@honeyglass/utils/ts';
+import { readRefusal, RefusalError } from '@honeyglass/utils/ts';
 import type { Refusal } from '@honeyglass/utils/ts';
 import { actionOfIssue } from './issue.ts';
 import type { Issue } from './issue.ts';
@@ -42,9 +43,42 @@ export function refusedWith<P extends string>(
   state: string,
   cause?: unknown,
 ) {
+  return refusedAs(actionOfIssue(issues[0]), issues, state, cause);
+}
+
+/**
+ * Placing an issue changes no action, so the kind of the refusal stays, and a bug stays a bug.
+ * Only an issue adx says anew, such as a system error on a path the caller chose, may bring
+ * another action to the first place, and the kind then follows it. Nothing reaches the disk
+ * before the commit, so a refusal without a state says that nothing was changed.
+ *
+ * @param refused - the refusal of a use that knows the place of its issues, such as a read of a
+ * file a field named
+ * @param issues - its issues, placed or said anew, in their order
+ * @param cause - the error the refusal stands for
+ * @returns the refusal with those issues
+ */
+export function placedAnew<P extends string>(
+  refused: Refused,
+  issues: readonly [Issue<P>, ...Issue<P>[]],
+  cause: unknown,
+) {
+  const [was] = refused.issues;
+  const kept = was !== undefined && actionOfIssue(was) === actionOfIssue(issues[0]);
+  const kind = kept ? refused.kind : actionOfIssue(issues[0]);
+  const state = readRefusal(refused.message)?.state ?? NOTHING_CHANGED;
+  return refusedAs(kind, issues, state, cause);
+}
+
+function refusedAs<P extends string>(
+  kind: Refusal['kind'],
+  issues: readonly [Issue<P>, ...Issue<P>[]],
+  state: string,
+  cause: unknown,
+) {
   const codes = issues.map(issue => issue.code).join(', ');
   const refusal = {
-    kind: actionOfIssue(issues[0]),
+    kind,
     step: 'adx',
     reason: `the call was refused with ${codes}`,
     next: 'read the issues of the answer',

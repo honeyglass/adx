@@ -17,8 +17,23 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { z } from 'zod';
-import { effect, envDir, existing, id, outFile, root, tool } from '@honeyglass/adx';
-import { run } from '@honeyglass/adx/test';
+import {
+  code,
+  effect,
+  envDir,
+  existing,
+  id,
+  inFile,
+  marker,
+  outFile,
+  read,
+  Refused,
+  remote,
+  root,
+  tool,
+} from '@honeyglass/adx';
+import { mock, run } from '@honeyglass/adx/test';
+import { heard } from '../../dist/remote/index.js';
 import { answerIn } from '../utils/answer.ts';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the files of the test' });
@@ -581,4 +596,169 @@ test('invoke takes the seed, the variables and replace', async () => {
   assert.equal(refused.issues?.[0]?.code, 'ALREADY_EXISTS');
   assert.equal(Result.parse(replaced.result).replaces, true);
   assert.equal(Result.parse(created.result).replaces, false);
+});
+
+// Notes the caller names, each checked before the handler, in the data directory, in a root
+// whose marker no directory has, and in a root the tool does not list, which is its bug.
+const module = root('module', marker('nothere.mod'), { description: 'holds the module' });
+const stray = root('stray', envDir('STRAY_HOME'), { description: 'holds nothing' });
+const gather = read({
+  description: 'reads the notes the caller names',
+  input: z.object({
+    notes: z.array(inFile(home, { label: 'note' })).default([]),
+    sums: z.array(inFile(module, { label: 'sum' })).default([]),
+    stray: inFile(stray, { label: 'stray file' }).optional(),
+  }),
+  example: { notes: ['a.txt'] },
+  run: async ({ notes }) => ({ texts: await Promise.all(notes.map(note => note.text(LIMIT))) }),
+});
+const notes = tool({
+  name: 'notes',
+  version: '0',
+  description: 'reads notes',
+  roots: [home, module],
+  commands: { gather },
+});
+
+test('every path issue of a call stands in one answer, one the system refuses too', async t => {
+  const data = await directory(t);
+  await mkdir(join(data, 'locked'));
+  await writeFile(join(data, 'locked', 'x.txt'), 'x');
+  await symlink('missing.txt', join(data, 'link.txt'));
+  await chmod(join(data, 'locked'), 0o000);
+  const argv = ['gather', '--notes', 'missing.txt', '--notes', 'locked/x.txt'];
+  const ran = await run(notes, [...argv, '--notes', 'link.txt'], { env: { HELLO_HOME: data } });
+  // the rights come back before any assertion, so the directory can be removed
+  await chmod(join(data, 'locked'), 0o700);
+  const answer = answerIn(ran.stdout, z.unknown());
+  assert.deepEqual(
+    [ran.exitCode, answer.action, answer.issues?.map(i => [i.code, i.path])],
+    [
+      1,
+      'fix',
+      [
+        ['FILE_NOT_FOUND', 'notes.0'],
+        ['PATH_REFUSED', 'notes.1'],
+        ['NOT_A_FILE', 'notes.2'],
+      ],
+    ],
+  );
+  // a root without its directory is met by every value in it, and stands once
+  const sums = ['gather', '--sums', 'a.sum', '--sums', 'b.sum', '--notes', 'missing.txt'];
+  const rooted = await run(notes, sums, { env: { HELLO_HOME: data } });
+  assert.deepEqual(
+    answerIn(rooted.stdout, z.unknown()).issues?.map(i => [i.code, i.path]),
+    [
+      ['FILE_NOT_FOUND', 'notes.0'],
+      ['ROOT_NOT_FOUND', 'module'],
+    ],
+  );
+  // a bug in the check of one value ends the call alone: no other issue stands beside it
+  const strayed = await run(notes, ['gather', '--notes', 'missing.txt', '--stray', 'a.txt'], {
+    env: { HELLO_HOME: data },
+  });
+  const bug = answerIn(strayed.stdout, z.unknown());
+  assert.deepEqual(
+    [strayed.exitCode, bug.action, bug.issues?.map(i => [i.code, i.path])],
+    [2, 'bug', [['DECLARATION', undefined]]],
+  );
+});
+
+test('a refusal of kind bug out of a use of a file or of a remote file stays a bug, whatever its first issue', async t => {
+  const wrong = code('WRONG_NOTE', 'fix', 'Fix the note');
+  const broke = () => {
+    const refusal = { kind: 'bug' as const, step: 'x', reason: 'broke', next: 'tell the person' };
+    return new Refused(refusal, [wrong.issue('a fix issue first')]);
+  };
+  const web = remote('web', { label: 'the web', public: true });
+  const broken = effect({
+    description: 'breaks in the change of a note',
+    input: z.object({ file: inFile(home, { label: 'note' }) }),
+    example: { file: 'a.txt' },
+    replace: false,
+    plan: ({ file }, { files }) =>
+      files.update(file, LIMIT, () => {
+        throw broke();
+      }),
+  });
+  const fetch = read({
+    description: 'reads a page the caller names',
+    input: z.object({ page: inFile(home, { label: 'page', remote: web }) }),
+    example: { page: 'a.txt' },
+    run: async ({ page }) => ({ text: await page.text(LIMIT) }),
+  });
+  const breaking = tool({
+    name: 'breaking',
+    version: '0',
+    description: 'x',
+    roots: [home],
+    remotes: [web],
+    commands: { broken, fetch },
+  });
+  const data = await directory(t);
+  await writeFile(join(data, 'a.txt'), 'x');
+  const env = { HELLO_HOME: data };
+  const answered = async (argv: string[], options = {}) => {
+    const ran = await run(breaking, argv, { env, ...options });
+    const answer = answerIn(ran.stdout, z.unknown());
+    return [ran.exitCode, answer.action, answer.issues?.map(i => [i.code, i.path])];
+  };
+  assert.deepEqual(await answered(['broken', '--file', 'a.txt']), [
+    2,
+    'bug',
+    [['WRONG_NOTE', 'file']],
+  ]);
+  // the mock stands for any error the read of the address meets
+  const page = 'https://jobs.example.com/1';
+  const failing = heard(mock(web, { [`GET ${page}`]: 'x' }), () => {
+    throw broke();
+  });
+  assert.deepEqual(await answered(['fetch', '--page', page], { mocks: [failing] }), [
+    2,
+    'bug',
+    [['WRONG_NOTE', undefined]],
+  ]);
+});
+
+test('a refusal out of a use of a file answers as the same refusal thrown directly, a fix with a bug issue too', async t => {
+  const broken = code('BROKEN_NOTE', 'bug', 'Tell the person that the note tool broke');
+  const fixed = () => {
+    const refusal = { kind: 'fix' as const, step: 'x', reason: 'fix it', next: 'fix the note' };
+    return new Refused(refusal, [broken.issue('a bug issue first')]);
+  };
+  const thrown = effect({
+    description: 'refuses in its plan',
+    input: z.object({ file: inFile(home, { label: 'note' }) }),
+    example: { file: 'a.txt' },
+    replace: false,
+    plan: () => {
+      throw fixed();
+    },
+  });
+  const changed = effect({
+    description: 'refuses in the change of a note',
+    input: z.object({ file: inFile(home, { label: 'note' }) }),
+    example: { file: 'a.txt' },
+    replace: false,
+    plan: ({ file }, { files }) =>
+      files.update(file, LIMIT, () => {
+        throw fixed();
+      }),
+  });
+  const refusing = tool({
+    name: 'refusing',
+    version: '0',
+    description: 'x',
+    roots: [home],
+    commands: { thrown, changed },
+  });
+  const data = await directory(t);
+  await writeFile(join(data, 'a.txt'), 'x');
+  const answered = async (command: string) => {
+    const ran = await run(refusing, [command, '--file', 'a.txt'], { env: { HELLO_HOME: data } });
+    const answer = answerIn(ran.stdout, z.unknown());
+    return [ran.exitCode, answer.action, answer.issues?.map(i => [i.code, i.path])];
+  };
+  const expected = [1, 'fix', [['BROKEN_NOTE', undefined]]];
+  assert.deepEqual([await answered('thrown'), await answered('changed')], [expected, expected]);
 });

@@ -24,6 +24,7 @@
  * unknownCommand, unknownOption, invalidInput, declaration, ...: codes adx raises itself, and
  * ADX_CODES, all of them.
  * Refused, refusedWith, NOTHING_CHANGED, UNKNOWN_STATE: the refusal of adx, and what it left.
+ * placedAnew: a refusal with its issues placed anew, its kind kept.
  * withVerify, verifyOf: the verify of `apply`, kept beside a refusal out of it.
  * aboutText, aboutFile: a refusal of a stored text, and the same refusal said of its file.
  * failed, refusedOf, answerOfError, answerOfRefused, saidAnew: any error as a refusal of adx, as an
@@ -137,6 +138,7 @@ export {
   aboutFile,
   aboutText,
   NOTHING_CHANGED,
+  placedAnew,
   Refused,
   refuse,
   refusedWith,

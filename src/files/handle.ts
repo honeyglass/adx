@@ -16,7 +16,7 @@
  *
  * @example const text = await home.file('notes.txt', { at: home, label: 'notes' }).text(4096);
  */
-import { readRefusal, shown, trySync$ } from '@honeyglass/utils/ts';
+import { shown, trySync$ } from '@honeyglass/utils/ts';
 import type { z } from 'zod';
 import {
   aboutFile,
@@ -29,6 +29,7 @@ import {
   issueAnswer,
   NOTHING_CHANGED,
   pathErrorOf,
+  placedAnew,
   Refused,
   refusedOf,
   refusedWith,
@@ -472,11 +473,7 @@ class Placed {
       said === undefined || failed === undefined
         ? error
         : saidAnew(issueAnswer(said).message ?? '', failed, error);
-    return refusedWith(
-      [first, ...rest],
-      readRefusal(error.message)?.state ?? NOTHING_CHANGED,
-      cause,
-    );
+    return placedAnew(error, [first, ...rest], cause);
   }
 
   /**
