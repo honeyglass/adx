@@ -1,10 +1,9 @@
 // Guide, chapter "A file the person names anywhere": a directory the tool ships, at a fixed path.
-import { join } from 'node:path';
 import { read, root, tool } from '@honeyglass/adx';
 
 const LIMIT = 65_536; // no template of ours is larger than 64 KiB
 
-const assets = root('assets', join(import.meta.dirname, '../assets'), {
+const assets = root('assets', new URL('../assets', import.meta.url), {
   description: 'holds the templates the tool ships',
   readOnly: true,
 });

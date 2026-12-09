@@ -3,8 +3,9 @@
  *
  * envDir, marker, cwd: a directory the person can move, the nearest directory up that holds a file, and
  * the working directory.
- * root, Place, placeOf, followsCwd: a root under its name, with what it holds, where it lies as the
- * call reads it, and whether it lies where the working directory is.
+ * root, Place, placeOf, fixedPathOf, followsCwd: a root under its name, with what it holds, where
+ * it lies as the call reads it, a fixed path as the call takes it, and whether it lies where the
+ * working directory is.
  * descriptionOf, shownLocation, rootOptions: what a root holds and where it lies by default, as
  * `schema` shows them, and each root by its name, with the variable that moves it, if any.
  * isReadOnly, readOnlyIssue, fixedIssue, markerIssue, locationIssue, shippedIssue: whether a root
@@ -16,7 +17,7 @@
  * @example const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
  */
 import { shown } from '@honeyglass/utils/ts';
-import { actionOfIssue, asBug, declaration, factsOf, linkedDir, refusedWith, systemRefused, UNKNOWN_STATE, } from '#core';
+import { actionOfIssue, asBug, declaration, factsOf, linkedDir, refusedWith, systemRefused, UNKNOWN_STATE, withoutUser, } from '#core';
 import { directoryAt, handle, listed } from "./handle.js";
 import { wordOf } from "./words.js";
 import { SHIPPED_HINT, WRITABLE } from "./limits.js";
@@ -42,8 +43,12 @@ const texts = new WeakMap();
 const reads = new WeakMap();
 export function root(name, from, options) {
     const made = new Directory(name);
+    // A URL is copied, so no later change of the author's object, nor a subclass, moves it.
+    const kept = from instanceof URL ? new URL(from.href) : from;
     // A source no function of adx made has no place; the call refuses it when the root is used.
-    const place = typeof from === 'string' ? { kind: 'fixed', path: from } : places.get(from);
+    const place = typeof kept === 'string' || kept instanceof URL
+        ? { kind: 'fixed', path: kept }
+        : places.get(kept);
     if (place !== undefined)
         roots.set(made, place);
     texts.set(made, options?.description);
@@ -65,22 +70,46 @@ export function readOnlyIssue(root) {
     return declaration.issue(`the root ${root.name} has a readOnly that is no boolean`);
 }
 /**
- * An allow-list: a fixed path is taken only when it is absolute, POSIX's pathname that begins
- * with a slash and holds no NUL, and only for a root whose `readOnly` is `true`, since adx writes
- * into no directory of a package.
+ * An allow-list: a fixed path is taken only as fixedPathOf takes it, and only for a root whose
+ * `readOnly` is `true`, since adx writes into no directory of a package.
  *
- * @returns the DECLARATION of a root at a fixed path that is not absolute or may be written
+ * @returns the DECLARATION of a root at a fixed path that fixedPathOf refuses or that may be
+ * written
  */
-export function fixedIssue(root) {
+export function fixedIssue(root, disk) {
     const place = placeOf(root);
     if (place?.kind !== 'fixed')
         return undefined;
-    if (place.path.startsWith('/') === false || place.path.includes('\0')) {
-        return declaration.issue(`the root ${root.name} lies at ${shown(place.path)}, no absolute path`);
-    }
+    const path = fixedPathOf(root, place.path, disk);
+    if (typeof path !== 'string')
+        return path;
     if (reads.get(root) === true)
         return undefined;
     return declaration.issue(`the root ${root.name} lies at a fixed path, which only a root with readOnly: true takes`);
+}
+/**
+ * An allow-list, the one the start check and the use of the root share: a path is taken only
+ * when it is absolute, POSIX's pathname that begins with a slash and holds no NUL. Only the
+ * system knows which URL names a path, so a URL turns into one on the disk alone, and its path
+ * passes the same check.
+ *
+ * @param root - a root at a fixed path
+ * @param from - its fixed path as the author gave it
+ * @param disk - the disk of the call
+ * @returns the path, or the DECLARATION of a path that is not absolute or of a URL that names
+ * none, such as an https URL, shown without its user and password
+ */
+export function fixedPathOf(root, from, disk) {
+    if (from instanceof URL) {
+        const path = disk.fileURLToPath(from);
+        if (path !== undefined)
+            return fixedPathOf(root, path, disk);
+        const message = `the root ${root.name} lies at ${shown(withoutUser(from))}, a URL that names no path`;
+        return declaration.issue(message);
+    }
+    if (from.startsWith('/') && from.includes('\0') === false)
+        return from;
+    return declaration.issue(`the root ${root.name} lies at ${shown(from)}, no absolute path`);
 }
 /**
  * A definition, from POSIX: NUL ends every path, so a marker that holds one names no file the

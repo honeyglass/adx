@@ -1,8 +1,8 @@
-import type { Issue } from '#core';
+import type { Disk, Issue } from '#core';
 import type { Root, RootOption, RootSource } from '#core';
 /**
  * `location` is the directory as the author writes it, absolute or with `~`; `path` the fixed directory
- * of a root that only reads, such as one a package ships.
+ * of a root that only reads, such as one a package ships, as text or as a file URL.
  */
 export type Place = {
     kind: 'env';
@@ -15,7 +15,7 @@ export type Place = {
     kind: 'cwd';
 } | {
     kind: 'fixed';
-    path: string;
+    path: string | URL;
 };
 /**
  * A directory the person can move with a variable. Without a location, the directory is `~/.<tool name>`,
@@ -29,12 +29,13 @@ export declare const cwd: RootSource;
  * over the variable. The option cannot be switched off. `description` and `readOnly` are kept as they
  * came: the start checks refuse a root without `description`, and a `readOnly` that is no boolean. A
  * fixed path is a directory no call moves, so it takes no option, and only a root that only reads
- * takes one: the start checks refuse it otherwise. The type of the root says whether it only
- * reads, so a run of a program takes a directory of no other root and cannot change one the tool
- * writes.
+ * takes one: the start checks refuse it otherwise. A file URL from import.meta.url names a fixed
+ * path with no name only Node declares, and the disk of the call turns it into the path. The type
+ * of the root says whether it only reads, so a run of a program takes a directory of no other root
+ * and cannot change one the tool writes.
  *
  * @example const files = root('files', envDir('NOTES_FILES', '~'), { description, readOnly: true });
- * @example const assets = root('assets', join(import.meta.dirname, '../assets'), { description, readOnly: true });
+ * @example const assets = root('assets', new URL('../assets', import.meta.url), { description, readOnly: true });
  */
 export declare function root<N extends string, const R extends boolean = false>(name: N, from: RootSource, options: {
     description: string;
@@ -42,7 +43,7 @@ export declare function root<N extends string, const R extends boolean = false>(
 }): Root<R> & {
     readonly name: N;
 };
-export declare function root<N extends string>(name: N, from: string, options: {
+export declare function root<N extends string>(name: N, from: string | URL, options: {
     description: string;
     readOnly: true;
 }): Root<true> & {
@@ -58,13 +59,26 @@ export declare const isReadOnly: (root: Root) => boolean;
 /** @returns the DECLARATION of a root whose `readOnly` is neither absent nor a boolean */
 export declare function readOnlyIssue(root: Root): Issue | undefined;
 /**
- * An allow-list: a fixed path is taken only when it is absolute, POSIX's pathname that begins
- * with a slash and holds no NUL, and only for a root whose `readOnly` is `true`, since adx writes
- * into no directory of a package.
+ * An allow-list: a fixed path is taken only as fixedPathOf takes it, and only for a root whose
+ * `readOnly` is `true`, since adx writes into no directory of a package.
  *
- * @returns the DECLARATION of a root at a fixed path that is not absolute or may be written
+ * @returns the DECLARATION of a root at a fixed path that fixedPathOf refuses or that may be
+ * written
  */
-export declare function fixedIssue(root: Root): Issue | undefined;
+export declare function fixedIssue(root: Root, disk: Disk): Issue | undefined;
+/**
+ * An allow-list, the one the start check and the use of the root share: a path is taken only
+ * when it is absolute, POSIX's pathname that begins with a slash and holds no NUL. Only the
+ * system knows which URL names a path, so a URL turns into one on the disk alone, and its path
+ * passes the same check.
+ *
+ * @param root - a root at a fixed path
+ * @param from - its fixed path as the author gave it
+ * @param disk - the disk of the call
+ * @returns the path, or the DECLARATION of a path that is not absolute or of a URL that names
+ * none, such as an https URL, shown without its user and password
+ */
+export declare function fixedPathOf(root: Root, from: string | URL, disk: Disk): string | Issue;
 /**
  * A definition, from POSIX: NUL ends every path, so a marker that holds one names no file the
  * search could find.

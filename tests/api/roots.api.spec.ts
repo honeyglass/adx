@@ -17,7 +17,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import {
   code,
@@ -1258,7 +1258,7 @@ test('an issue at a root stands at its name, its message ending with the directo
   );
 });
 
-test('a root at an absolute fixed path is named without its .., and a relative one keeps its form', async t => {
+test('a root at an absolute fixed path is named without its .., and its use takes only what the start check takes', async t => {
   const top = await directory(t);
   await mkdir(join(top, 'core'));
   await mkdir(join(top, 'assets'));
@@ -1288,17 +1288,99 @@ test('a root at an absolute fixed path is named without its .., and a relative o
     await message('lost'),
     `the root gone lies at ${top}/gone, and no directory is there`,
   );
-  // invoke runs no start check, so a relative path reaches the call: it names no directory, and
-  // never the working directory that join() would make of it
-  for (const written of ['', 'missing/..']) {
+  // invoke runs no start check, so the use refuses what the start check refuses: a relative path,
+  // which would name the working directory of the process, and a NUL, which would break the
+  // system call
+  for (const written of ['', 'missing/..', '.', `${top}/a\0b`]) {
     const loose = root('loose', written, { description: 'x', readOnly: true });
     const lost = shipped(loose);
     tool({ name: 'kit', version: '0', description: 'x', roots: [loose], commands: { lost } });
     const invoked = await lost.invoke({});
     assert.deepEqual(
-      invoked.issues?.map(i => [i.code, i.path]),
-      [['ROOT_NOT_FOUND', 'loose']],
+      invoked.issues?.map(i => i.code),
+      ['DECLARATION'],
       written,
+    );
+  }
+});
+
+test('a root at a file URL reads the directory it named when made, and a URL that names no path is DECLARATION, at startup and at its use', async t => {
+  const top = await directory(t);
+  await mkdir(join(top, 'assets'));
+  await writeFile(join(top, 'assets', 'note.md'), 'tpl');
+  const fixed = (name: string, from: URL) => root(name, from, { description: 'x', readOnly: true });
+  const shipped = (from: Root<true>) =>
+    read({
+      description: 'reads a file the tool ships',
+      run: async () => ({
+        text: await from.file('note.md', { at: from, label: 'file' }).text(100),
+      }),
+    });
+  // written as from import.meta.url, in a file of the tool one directory below
+  const written = new URL('../assets', pathToFileURL(join(top, 'core', 'tool.ts')));
+  const assets = fixed('assets', written);
+  const kit = tool({
+    name: 'kit',
+    version: '0',
+    description: 'x',
+    roots: [assets],
+    commands: { tpl: shipped(assets) },
+  });
+  // a later change of the author's URL moves no directory
+  await mkdir(join(top, 'other'));
+  await writeFile(join(top, 'other', 'note.md'), 'other');
+  written.pathname = pathToFileURL(join(top, 'other')).pathname;
+  assert.deepEqual(answerIn((await run(kit, ['tpl'])).stdout, z.unknown()).result, { text: 'tpl' });
+  const web = fixed('web', new URL('https://example.com/assets'));
+  // a second case: a file URL whose path holds an encoded slash names no path on any system
+  const slashed = fixed('slashed', new URL('file:///assets%2Fnotes'));
+  // a message repeats no user of a URL, nor a password, which withoutUser drops with it
+  const secret = fixed('secret', new URL('https://ada@example.com/assets'));
+  const idle = read({ description: 'needs no root', run: () => ({ ok: true }) });
+  const declared = tool({
+    name: 'kit',
+    version: '0',
+    description: 'x',
+    roots: [web, slashed, secret],
+    commands: { idle },
+  });
+  const ran = await run(declared, ['idle']);
+  const hint =
+    'Stop and tell the person: the declaration of the tool is wrong where the message says';
+  assert.deepEqual(
+    [ran.exitCode, answerIn(ran.stdout, z.unknown()).issues?.map(i => [i.code, i.hint, i.message])],
+    [
+      2,
+      [
+        [
+          'DECLARATION',
+          hint,
+          'the root web lies at "https://example.com/assets", a URL that names no path',
+        ],
+        [
+          'DECLARATION',
+          hint,
+          'the root slashed lies at "file:///assets%2Fnotes", a URL that names no path',
+        ],
+        [
+          'DECLARATION',
+          hint,
+          'the root secret lies at "https://***@example.com/assets", a URL that names no path',
+        ],
+      ],
+    ],
+  );
+  // invoke runs no start check, so the URL reaches the use, which refuses it the same way, and
+  // a NUL the URL encodes never reaches the system
+  const nul = fixed('nul', new URL(`${pathToFileURL(top).href}/a%00b`));
+  for (const from of [web, nul]) {
+    const lost = shipped(from);
+    tool({ name: 'kit', version: '0', description: 'x', roots: [from], commands: { lost } });
+    const invoked = await lost.invoke({});
+    assert.deepEqual(
+      invoked.issues?.map(i => i.code),
+      ['DECLARATION'],
+      from.name,
     );
   }
 });

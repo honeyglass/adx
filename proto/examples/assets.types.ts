@@ -6,3 +6,5 @@ import { root } from '@honeyglass/adx';
 root('assets', '/opt/notes/assets', { description: 'holds the templates the tool ships' });
 // @ts-expect-error nor readOnly: false
 root('assets', '/opt/notes/assets', { description: 'x', readOnly: false });
+// @ts-expect-error nor does one at a file URL take a write
+root('assets', new URL('../assets', import.meta.url), { description: 'x' });

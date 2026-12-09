@@ -47,9 +47,13 @@ export function publicAddressOf(address, network, place) {
     throw refusedWith([atField(urlNotAllowed.issue(message), place.at)], NOTHING_CHANGED);
 }
 const withoutFragment = (address) => address.href.slice(0, address.href.length - address.hash.length);
-// A message repeats no user or password: an answer may land in a log. A text that is no URL has
-// no parts to tell them by, so it is not repeated at all.
-const withoutUser = (address) => address.username === '' && address.password === ''
+/**
+ * A message repeats no user or password: an answer may land in a log. A text that is no URL has
+ * no parts to tell them by, so it is not repeated at all.
+ *
+ * @returns the URL as a message shows it, without its fragment
+ */
+export const withoutUser = (address) => address.username === '' && address.password === ''
     ? withoutFragment(address)
     : `${address.protocol}//***@${address.host}${address.pathname}${address.search}`;
 // An allow-list of one of each: https, its own port, no user, and a public address.

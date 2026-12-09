@@ -11,7 +11,7 @@
  * author's files, and nothing tells which of them a command reads before it runs. The remote of
  * an inFile is the exception: the field names it.
  *
- * @example const [wrong, ...more] = setupIssues(spec, around.network);
+ * @example const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn } from '#command';
 import { codesMade, declaration, factsOf, isId, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from '#core';
@@ -45,8 +45,9 @@ import { ADX_CODES, knows } from "./schema.js";
  *
  * @param spec - what the call reads of the tool
  * @param network - the parser of the call, which reads each URL as its requests would
+ * @param disk - the disk of the call, which turns the file URL of a root into its path as a use does
  */
-export function setupIssues(spec, network) {
+export function setupIssues(spec, network, disk) {
     return [
         ...declarationIssues(spec.commands),
         ...afterIssues(spec),
@@ -66,7 +67,7 @@ export function setupIssues(spec, network) {
         ...nameIssues(spec),
         ...schemaKindIssues(spec),
         ...unnamedPathIssues(spec),
-        ...readOnlyIssues(spec),
+        ...readOnlyIssues(spec, disk),
         ...unlistedRootIssues(spec),
         ...remoteFieldIssues(spec),
     ];
@@ -103,7 +104,7 @@ function unlistedRootIssues(spec) {
 }
 // A root that only reads takes no write, so a field that names a file to write there could
 // never pass; the plan refuses such a write too, for a file the handler names.
-function readOnlyIssues(spec) {
+function readOnlyIssues(spec, disk) {
     const fields = [...runnersIn(spec.commands)].flatMap(runner => schemasIn(runner.input).flatMap(({ schema, below }) => {
         const root = writtenRoot(schema);
         if (root === undefined || isReadOnly(root) === false)
@@ -115,7 +116,7 @@ function readOnlyIssues(spec) {
     }));
     const roots = spec.roots.flatMap(root => [
         readOnlyIssue(root),
-        fixedIssue(root),
+        fixedIssue(root, disk),
         markerIssue(root),
         locationIssue(root),
     ]);

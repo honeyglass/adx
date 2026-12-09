@@ -1,4 +1,4 @@
-import type { Issue, Network } from '#core';
+import type { Disk, Issue, Network } from '#core';
 import type { ResolvedSpec } from './tool.ts';
 /**
  * One DECLARATION issue per mistake of the setup that the compiler cannot see.
@@ -21,5 +21,6 @@ import type { ResolvedSpec } from './tool.ts';
  *
  * @param spec - what the call reads of the tool
  * @param network - the parser of the call, which reads each URL as its requests would
+ * @param disk - the disk of the call, which turns the file URL of a root into its path as a use does
  */
-export declare function setupIssues(spec: ResolvedSpec, network: Network): Issue[];
+export declare function setupIssues(spec: ResolvedSpec, network: Network, disk: Disk): Issue[];

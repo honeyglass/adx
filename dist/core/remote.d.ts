@@ -9,11 +9,11 @@
  * server, a request that got no whole response, and one to a name with no public address.
  * timeoutError: the error of a request past its time, which node/ and remote/ both raise.
  * noMockLead, kitMark: how the refusal of a request the kit's closed network stops begins and ends.
- * publicAddressOf: the URL a public remote reads, checked by its text.
+ * publicAddressOf, withoutUser: the URL a public remote reads, and a URL as a message shows it.
  *
  * The types stand in core/, since command/ types `apply` with Act and invoke with Mock, and
  * remote/ makes the values. publicAddressOf stands here, since remote/ checks each hop with it
- * and files/ the address a field names, before the handler.
+ * and files/ the address a field names, before the handler; files/ shows a root's URL too.
  *
  * @example const ticket = await act.send('the new ticket', api.post(path, data), Ticket);
  */
@@ -178,4 +178,11 @@ export declare function publicAddressOf(address: string, network: Network, place
     at: readonly [string, ...Path];
     from: string | undefined;
 }): string;
+/**
+ * A message repeats no user or password: an answer may land in a log. A text that is no URL has
+ * no parts to tell them by, so it is not repeated at all.
+ *
+ * @returns the URL as a message shows it, without its fragment
+ */
+export declare const withoutUser: (address: Address) => string;
 export {};

@@ -42,6 +42,8 @@ export type Entry = 'file' | 'directory' | 'link' | 'other';
  */
 export interface Disk {
   isAbsolute(path: string): boolean;
+  /** The path a file URL names on this system; undefined for a URL that names none. */
+  fileURLToPath(url: URL): string | undefined;
   /** Normalized: no part of an absolute path is `.` or `..`. */
   join(directory: string, rel: string): string;
   parent(path: string): string;

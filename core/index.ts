@@ -134,7 +134,7 @@ export type {
   Request,
   Unreached,
 } from './remote.ts';
-export { kitMark, noMockLead, publicAddressOf, timeoutError } from './remote.ts';
+export { kitMark, noMockLead, publicAddressOf, timeoutError, withoutUser } from './remote.ts';
 export { kitOrigins, noProgramLead } from './remote.kit.ts';
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from './program.ts';
 export type {

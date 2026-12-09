@@ -1,12 +1,13 @@
 /**
- * The file system of the call, as node:fs and node:path give it.
+ * The file system of the call, as node:fs, node:path and node:url give it.
  *
  * disk: the port files/ reads and writes through.
  *
  * Every call is synchronous, as the commit of a call is: a write that is cut by a signal stops
  * between two calls, never inside one. A missing path answers undefined, where Node's error says
  * ENOENT or ENOTDIR; any other system error is thrown as Node raised it, with its syscall, path
- * and code, so the caller keeps it as the cause. A read opens with O_NOFOLLOW, so it never opens
+ * and code, so the caller keeps it as the cause. fileURLToPath answers undefined for a URL that
+ * names no path, where Node's throws. A read opens with O_NOFOLLOW, so it never opens
  * a link, and a temporary file is created with O_EXCL beside its target, so the rename stays on
  * one file system.
  *
@@ -16,10 +17,17 @@ import { randomUUID } from 'node:crypto';
 import process from 'node:process';
 import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, readlinkSync, readSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, writeSync, } from 'node:fs';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { trySync$ } from '@honeyglass/utils/ts';
 import { CHUNK_BYTES, MISSING_ERRORS } from "./limits.js";
 export const disk = {
     isAbsolute,
+    // Node's throws only for a URL that names no path here, such as one of another scheme, with a
+    // host, or with an encoded slash, so every error is that answer.
+    fileURLToPath(url) {
+        const path = trySync$(() => fileURLToPath(url));
+        return path.error === null ? path.data : undefined;
+    },
     join: (directory, rel) => join(directory, ...rel.split('/')),
     parent: dirname,
     real: path => missingAsUndefined(() => realpathSync.native(path)),

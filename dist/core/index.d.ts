@@ -45,7 +45,7 @@ export type { Checked, Empty, Given, In, Obj, Schema } from './command.schema.ts
 export type { Declared, Existing, Known, Listed, ListRef, PossibleValue, Requirement, Source, Sourced, Sources, } from './command.source.ts';
 export { existingBrand, refBrand, requirementBrand } from './command.source.ts';
 export type { Act, Address, Auth, Incoming, Mock, Network, NotPublic, Outgoing, ProgramMock, Remote, RemoteMock, Request, Unreached, } from './remote.ts';
-export { kitMark, noMockLead, publicAddressOf, timeoutError } from './remote.ts';
+export { kitMark, noMockLead, publicAddressOf, timeoutError, withoutUser } from './remote.ts';
 export { kitOrigins, noProgramLead } from './remote.kit.ts';
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from './program.ts';
 export type { Arg, Beside, Inside, InsideKeys, Laid, Link, LinkedDir, Play, Program, Programs, RunDir, RunBroken, RunCall, RunEnded, RunPart, RunResult, } from './program.ts';

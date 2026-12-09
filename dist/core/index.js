@@ -16,7 +16,7 @@ export { aboutFile, aboutText, placedAnew, Refused, refuse, refusedWith, verifyO
 export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, schemasIn, unknownKeysIn, unknownKindsIn, } from "./schema.schema.js";
 export { builtFor, realRun } from "./command.js";
 export { existingBrand, refBrand, requirementBrand } from "./command.source.js";
-export { kitMark, noMockLead, publicAddressOf, timeoutError } from "./remote.js";
+export { kitMark, noMockLead, publicAddressOf, timeoutError, withoutUser } from "./remote.js";
 export { kitOrigins, noProgramLead } from "./remote.kit.js";
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from "./program.js";
 export { firstIn, isHttpResponse } from "./refused.cause.js";

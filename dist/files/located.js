@@ -13,7 +13,7 @@
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import { actionOfIssue, atRoot, declaration, entered, factsOf, inDirectory, invalidInput, nameIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedWith, saidAnew, rootOf, systemRefused, UNKNOWN_STATE, valueOf, } from '#core';
-import { followsCwd, placeOf, shippedIssue } from "./roots.js";
+import { fixedPathOf, followsCwd, placeOf, shippedIssue } from "./roots.js";
 import { rootNotFound } from "./issues.js";
 /**
  * @param call - the roots of the call
@@ -173,12 +173,15 @@ export class Located {
     }
     // A fixed directory is the tool's own, such as one its package ships, so it lies where it is in a
     // test too; one that is not there is refused at its use, as a moved directory is at the start.
-    // An author writes it from import.meta.dirname, often up with `..`, which join takes out, so a
-    // message names the directory as the person finds it. Only an absolute path, the one the start
-    // check takes: join would make '' or `missing/..` the working directory, which invoke, with no
-    // start check, would then read.
-    #fixedDirectory(root, written) {
-        const path = this.disk.isAbsolute(written) ? this.disk.join(written, '.') : written;
+    // An author may write it as text from import.meta.dirname, often up with `..`, which join takes
+    // out, so a message names the directory as the person finds it. The use takes a path only as the
+    // start check does, since invoke runs none: a relative path would be read from the working
+    // directory of the process, and a NUL would break the system call.
+    #fixedDirectory(root, from) {
+        const written = fixedPathOf(root, from, this.disk);
+        if (typeof written !== 'string')
+            return written;
+        const path = this.disk.join(written, '.');
         const said = `the root ${root.name} lies at ${shown(path)}`;
         const entry = trySync$(() => {
             const real = this.disk.real(path);

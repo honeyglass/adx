@@ -58,7 +58,7 @@ const ttyOf = (read, around) => 'form' in read && read.form !== undefined ? read
 // The setup first, so a mistake in it shows on every call, then --output, then the words, then
 // the command.
 async function answered(spec, around, read) {
-    const [wrong, ...more] = setupIssues(spec, around.network);
+    const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
     if (wrong !== undefined)
         return refused([wrong, ...more]);
     if ('answered' in read)

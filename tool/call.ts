@@ -80,7 +80,7 @@ async function answered(
   around: Around,
   read: ReturnType<typeof formOf>,
 ): Promise<Answered> {
-  const [wrong, ...more] = setupIssues(spec, around.network);
+  const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
   if (wrong !== undefined) return refused([wrong, ...more]);
   if ('answered' in read) return read.answered;
   if ('issues' in read) return refused(read.issues);

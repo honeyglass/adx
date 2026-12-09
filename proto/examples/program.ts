@@ -1,12 +1,11 @@
 // Guide, chapter "Running a program": a program the tool declares, run in a fresh directory.
-import { join } from 'node:path';
 import { z } from 'zod';
 import { code, cwd, effect, inFile, outFile, program, root, runDir, tool } from '@honeyglass/adx';
 
 const LIMIT = 20_000_000; // no document of ours is larger than 20 MB
 
 const here = root('here', cwd, { description: 'holds the documents' });
-export const assets = root('assets', join(import.meta.dirname, '../assets'), {
+export const assets = root('assets', new URL('../assets', import.meta.url), {
   description: 'holds the fonts the tool ships',
   readOnly: true,
 });

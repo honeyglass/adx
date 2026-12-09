@@ -11,7 +11,7 @@
  * author's files, and nothing tells which of them a command reads before it runs. The remote of
  * an inFile is the exception: the field names it.
  *
- * @example const [wrong, ...more] = setupIssues(spec, around.network);
+ * @example const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn } from '#command';
 import {
@@ -24,7 +24,7 @@ import {
   schemasIn,
   unknownKindsIn,
 } from '#core';
-import type { Issue, Network } from '#core';
+import type { Disk, Issue, Network } from '#core';
 import {
   descriptionOf,
   fixedIssue,
@@ -70,8 +70,9 @@ import type { ResolvedSpec } from './tool.ts';
  *
  * @param spec - what the call reads of the tool
  * @param network - the parser of the call, which reads each URL as its requests would
+ * @param disk - the disk of the call, which turns the file URL of a root into its path as a use does
  */
-export function setupIssues(spec: ResolvedSpec, network: Network): Issue[] {
+export function setupIssues(spec: ResolvedSpec, network: Network, disk: Disk): Issue[] {
   return [
     ...declarationIssues(spec.commands),
     ...afterIssues(spec),
@@ -91,7 +92,7 @@ export function setupIssues(spec: ResolvedSpec, network: Network): Issue[] {
     ...nameIssues(spec),
     ...schemaKindIssues(spec),
     ...unnamedPathIssues(spec),
-    ...readOnlyIssues(spec),
+    ...readOnlyIssues(spec, disk),
     ...unlistedRootIssues(spec),
     ...remoteFieldIssues(spec),
   ];
@@ -137,7 +138,7 @@ function unlistedRootIssues(spec: ResolvedSpec) {
 
 // A root that only reads takes no write, so a field that names a file to write there could
 // never pass; the plan refuses such a write too, for a file the handler names.
-function readOnlyIssues(spec: ResolvedSpec) {
+function readOnlyIssues(spec: ResolvedSpec, disk: Disk) {
   const fields = [...runnersIn(spec.commands)].flatMap(runner =>
     schemasIn(runner.input).flatMap(({ schema, below }) => {
       const root = writtenRoot(schema);
@@ -152,7 +153,7 @@ function readOnlyIssues(spec: ResolvedSpec) {
   );
   const roots = spec.roots.flatMap(root => [
     readOnlyIssue(root),
-    fixedIssue(root),
+    fixedIssue(root, disk),
     markerIssue(root),
     locationIssue(root),
   ]);

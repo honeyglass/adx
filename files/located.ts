@@ -32,7 +32,7 @@ import {
   valueOf,
 } from '#core';
 import type { Disk, Issue, Network, PathError, Root, Scope, Surroundings } from '#core';
-import { followsCwd, placeOf, shippedIssue } from './roots.ts';
+import { fixedPathOf, followsCwd, placeOf, shippedIssue } from './roots.ts';
 import type { Place } from './roots.ts';
 import { rootNotFound } from './issues.ts';
 
@@ -209,12 +209,14 @@ export class Located {
 
   // A fixed directory is the tool's own, such as one its package ships, so it lies where it is in a
   // test too; one that is not there is refused at its use, as a moved directory is at the start.
-  // An author writes it from import.meta.dirname, often up with `..`, which join takes out, so a
-  // message names the directory as the person finds it. Only an absolute path, the one the start
-  // check takes: join would make '' or `missing/..` the working directory, which invoke, with no
-  // start check, would then read.
-  #fixedDirectory(root: Root, written: string): Where | Issue {
-    const path = this.disk.isAbsolute(written) ? this.disk.join(written, '.') : written;
+  // An author may write it as text from import.meta.dirname, often up with `..`, which join takes
+  // out, so a message names the directory as the person finds it. The use takes a path only as the
+  // start check does, since invoke runs none: a relative path would be read from the working
+  // directory of the process, and a NUL would break the system call.
+  #fixedDirectory(root: Root, from: string | URL): Where | Issue {
+    const written = fixedPathOf(root, from, this.disk);
+    if (typeof written !== 'string') return written;
+    const path = this.disk.join(written, '.');
     const said = `the root ${root.name} lies at ${shown(path)}`;
     const entry = trySync$(() => {
       const real = this.disk.real(path);
