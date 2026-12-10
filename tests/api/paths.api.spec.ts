@@ -32,12 +32,14 @@ import {
   marker,
   outFile,
   read,
+  remote,
   root,
   tool,
 } from '@honeyglass/adx';
 import type { Root } from '@honeyglass/adx';
-import { run } from '@honeyglass/adx/test';
+import { mock, reply, run } from '@honeyglass/adx/test';
 import { $try, shown, trySync$ } from '@honeyglass/utils/ts';
+import { heard } from '../../dist/remote/index.js';
 import { answerIn } from '../utils/answer.ts';
 
 const LIMIT = 4096;
@@ -271,7 +273,7 @@ const look = read({
   description: 'shows where a file the caller names lies',
   input: z.object({ from: inFile([here, files], { label: 'file' }) }),
   example: { from: 'a.txt' },
-  run: async ({ from }) => ({ path: from.path, text: await from.text(LIMIT) }),
+  run: async ({ from }) => ({ path: from.path, typed: from.typed, text: await from.text(LIMIT) }),
 });
 const glance = read({
   description: 'shows where a directory the caller names lies',
@@ -861,6 +863,9 @@ test('a field of several roots takes a relative path in the first and an absolut
   const work = join(top, 'work');
   await mkdir(work);
   await writeFile(join(work, 'w.txt'), 'here');
+  // a directory named `~`, which a path in quotes reaches: adx expands no `~`, only a shell does
+  await mkdir(join(work, '~'));
+  await writeFile(join(work, '~', 't.txt'), 'tilde');
   const deep = join(mine, 'deep');
   await mkdir(deep);
   await writeFile(join(deep, 'd.txt'), 'deep');
@@ -873,14 +878,18 @@ test('a field of several roots takes a relative path in the first and an absolut
     return issue === undefined ? answer.result : [issue.code, issue.message];
   };
   const cases: [string, string, unknown][] = [
-    // a relative path from the working directory
-    ['w.txt', work, { path: 'w.txt', text: 'here' }],
-    // an absolute path under the files, outside the working directory
-    [join(mine, 'a.txt'), work, { path: 'a.txt', text: 'mine' }],
+    // a relative path from the working directory, and the same from `./`, as typed
+    ['w.txt', work, { path: 'w.txt', typed: 'w.txt', text: 'here' }],
+    ['./w.txt', work, { path: 'w.txt', typed: './w.txt', text: 'here' }],
+    ['~/t.txt', work, { path: '~/t.txt', typed: '~/t.txt', text: 'tilde' }],
+    ['~/none.txt', work, ['FILE_NOT_FOUND', 'The file "~/none.txt" is not in the root here']],
+    // an absolute path under the files, outside the working directory, as a shell hands over
+    // `~/a.txt` when the files lie at `~`: adx gets it after the shell expanded `~`
+    [join(mine, 'a.txt'), work, { path: 'a.txt', typed: join(mine, 'a.txt'), text: 'mine' }],
     // an absolute path inside both belongs to the first
-    [join(deep, 'd.txt'), deep, { path: 'd.txt', text: 'deep' }],
+    [join(deep, 'd.txt'), deep, { path: 'd.txt', typed: join(deep, 'd.txt'), text: 'deep' }],
     // `..` out of the working directory into a later root, and into none, named as typed
-    ['../a.txt', deep, { path: 'a.txt', text: 'mine' }],
+    ['../a.txt', deep, { path: 'a.txt', typed: '../a.txt', text: 'mine' }],
     [
       '../elsewhere/./x.txt',
       work,
@@ -892,7 +901,11 @@ test('a field of several roots takes a relative path in the first and an absolut
       ['PATH_OUTSIDE', `The file ${join(top, 'x.txt')} leads out of the root here`],
     ],
     // a link on the way into a root is followed, one below a root is not
-    [join(top, 'toMine', 'a.txt'), work, { path: 'a.txt', text: 'mine' }],
+    [
+      join(top, 'toMine', 'a.txt'),
+      work,
+      { path: 'a.txt', typed: join(top, 'toMine', 'a.txt'), text: 'mine' },
+    ],
     [
       'toMine/a.txt',
       work,
@@ -1234,4 +1247,232 @@ test('a refusal of a file or directory the tool ships is a bug of its install, a
   for (const [path, expected] of typed) {
     assert.deepEqual((await actionOf(['pick', '--file', path])).slice(0, 3), expected, path);
   }
+});
+
+// An inFile that takes an address too: a posting, and notes, each a file or an https URL.
+const web = remote('web', { label: 'the web', public: true });
+const gather = read({
+  description: 'reads a posting and its notes, each a file or an address',
+  input: z.object({
+    posting: inFile([here, files], { label: 'posting', remote: web }),
+    notes: z.array(inFile([here, files], { label: 'note', remote: web })).default([]),
+  }),
+  example: { posting: 'a.txt' },
+  run: async ({ posting, notes }) => {
+    const sources = [posting, ...notes];
+    const texts = await Promise.all(sources.map(source => source.text(LIMIT)));
+    const urls = sources.map(source => ('url' in source ? source.url : null));
+    return { texts, typed: sources.map(source => source.typed), urls };
+  },
+});
+const store = effect({
+  description: 'stores the bytes of a posting, a file or an address, as a note',
+  input: z.object({
+    posting: inFile([here, files], { label: 'posting', remote: web }).describe(
+      'the posting, a file or an https URL',
+    ),
+    notes: z.array(inFile([here, files], { label: 'note', remote: web })).default([]),
+    file: outFile(home, { label: 'stored posting' }),
+  }),
+  example: { posting: 'a.txt', file: 'a.txt' },
+  plan: async ({ posting, file }, { files: writes }) =>
+    writes.write(file, await posting.bytes(LIMIT)),
+});
+const reading = tool({
+  name: 'reading',
+  version: '0',
+  description: 'reads files and addresses',
+  roots: [home, here, files],
+  remotes: [web],
+  commands: { gather, store },
+});
+
+const JOBS = 'https://jobs.example.com';
+
+/** The answer of one call in the working directory, with its steps and the routes the web heard. */
+async function gathered(
+  t: TestContext,
+  argv: string[],
+  routes: Record<string, string | Uint8Array | ReturnType<typeof reply>>,
+) {
+  const { top, data, env } = await directories(t);
+  await writeFile(join(top, 'w.txt'), 'here');
+  await writeFile(join(top, 'a:b.txt'), 'colon');
+  const asked: string[] = [];
+  const mocks = [heard(mock(web, routes), route => void asked.push(route))];
+  const ran = await run(reading, argv, { env, cwd: top, mocks });
+  const answer = answerIn(ran.stdout, z.unknown());
+  const issues = answer.issues?.map(issue => [issue.code, issue.path]);
+  const next = answer.next?.map(step => step.command);
+  const { exitCode, stdout } = ran;
+  return { exitCode, stdout, result: answer.result, issues, next, asked, top, data };
+}
+
+test('an inFile with a remote reads a file or an https address, each by .text() or .bytes()', async t => {
+  const answer = await gathered(
+    t,
+    // the URL as the parser writes it: the host in lower case, no fragment; a colon without
+    // `//` makes no address, so a:b.txt stays a file
+    [
+      'gather',
+      '--posting',
+      'w.txt',
+      '--notes',
+      'https://JOBS.example.com/1#apply',
+      '--notes',
+      'a:b.txt',
+    ],
+    { [`GET ${JOBS}/1`]: 'remote' },
+  );
+  assert.deepEqual(answer.result, {
+    texts: ['here', 'remote', 'colon'],
+    typed: ['w.txt', 'https://JOBS.example.com/1#apply', 'a:b.txt'],
+    urls: [null, `${JOBS}/1`, null],
+  });
+  const stored = await gathered(t, ['store', '--posting', `${JOBS}/2`, '--file', 'b.txt'], {
+    [`GET ${JOBS}/2`]: new Uint8Array([1, 255]),
+  });
+  assert.deepEqual([...(await readFile(join(stored.data, 'b.txt')))], [1, 255]);
+});
+
+test('a refused file and a refused address of one call stand in one answer, and nothing is sent', async t => {
+  const answer = await gathered(
+    t,
+    [
+      'gather',
+      '--posting',
+      'missing.txt',
+      '--notes',
+      `${JOBS}/1`,
+      '--notes',
+      `http://jobs.example.com/2`,
+      // a user and a password, in a URL and in a text that is no URL: no answer repeats them
+      '--notes',
+      'https://ada:hunter2@jobs.example.com/3', // gitleaks:allow
+      '--notes',
+      'https://ada:hunter2@jobs example.com/4', // gitleaks:allow
+    ],
+    { [`GET ${JOBS}/1`]: 'remote' },
+  );
+  assert.deepEqual(
+    [answer.exitCode, answer.issues, answer.asked],
+    [
+      1,
+      [
+        ['FILE_NOT_FOUND', 'posting'],
+        ['URL_NOT_ALLOWED', 'notes.1'],
+        ['URL_NOT_ALLOWED', 'notes.2'],
+        ['URL_NOT_ALLOWED', 'notes.3'],
+      ],
+      [],
+    ],
+  );
+  assert.equal(answer.stdout.includes('hunter2'), false);
+});
+
+test('a refusal of an address at its read stands at its place in the input', async t => {
+  const gone = await gathered(
+    t,
+    ['gather', '--posting', 'w.txt', '--notes', 'w.txt', '--notes', `${JOBS}/9`],
+    {
+      [`GET ${JOBS}/9`]: reply(404, 'gone'),
+    },
+  );
+  assert.deepEqual(gone.issues, [['SERVER_REFUSED', 'notes.1']]);
+  const large = await gathered(
+    t,
+    ['gather', '--posting', 'w.txt', '--notes', 'w.txt', '--notes', `${JOBS}/1`],
+    { [`GET ${JOBS}/1`]: 'x'.repeat(LIMIT + 1) },
+  );
+  assert.deepEqual(large.issues, [['INPUT_TOO_LARGE', 'notes.1']]);
+});
+
+test('a remote file a handler parsed itself has no place, so it is not read', async t => {
+  const field = inFile(here, { label: 'posting', remote: web });
+  const own = read({
+    description: 'parses an address itself',
+    run: async () => ({ text: await field.parse(`${JOBS}/1`).text(LIMIT) }),
+  });
+  const kit = tool({
+    name: 'kit',
+    version: '0',
+    description: 'x',
+    roots: [here],
+    remotes: [web],
+    commands: { own },
+  });
+  const asked: string[] = [];
+  const { top } = await directories(t);
+  const mocks = [heard(mock(web, { [`GET ${JOBS}/1`]: 'x' }), route => void asked.push(route))];
+  const ran = await run(kit, ['own'], { cwd: top, mocks });
+  const answer = answerIn(ran.stdout, z.unknown());
+  assert.deepEqual(
+    [answer.action, answer.issues?.map(issue => issue.code), asked],
+    ['bug', ['DECLARATION'], []],
+  );
+});
+
+test('an inFile reads only through a public remote of the tool, at startup', async () => {
+  const stray = remote('stray', { label: 'the stray web', public: true });
+  const api = remote('api', { label: 'the api', url: 'https://api.example.com' });
+  const near = root('near', workingDir, {
+    description: 'holds the files from here',
+    readOnly: true,
+  });
+  const take = read({
+    description: 'reads a file or an address',
+    input: z.object({
+      from: inFile(near, { label: 'file', remote: stray }),
+      // @ts-expect-error a server remote, as a tool without types gives it
+      other: inFile(near, { label: 'file', remote: api }),
+    }),
+    example: { from: 'a.txt', other: 'a.txt' },
+    run: () => ({}),
+  });
+  const kit = tool({
+    name: 'kit',
+    version: '0',
+    description: 'x',
+    roots: [near],
+    remotes: [api],
+    commands: { take },
+  });
+  const ran = await run(kit, ['schema']);
+  assert.equal(ran.exitCode, 2);
+  assert.deepEqual(
+    answerIn(ran.stdout, z.unknown()).issues?.map(issue => [issue.code, issue.message]),
+    [
+      [
+        'DECLARATION',
+        'kit take has a file field at from that reads the remote stray, which is not in the remotes of kit',
+      ],
+      [
+        'DECLARATION',
+        'kit take has a file field at other that reads the remote api, which is not public',
+      ],
+    ],
+  );
+});
+
+test('schema shows an inFile with a remote as a string, and a step names each address as typed and each file from /', async t => {
+  const shown = answerIn((await run(reading, ['schema', 'store'])).stdout, z.unknown());
+  const { input } = z
+    .object({ input: z.object({ properties: z.record(z.string(), z.unknown()) }) })
+    .parse(shown.result);
+  assert.deepEqual(input.properties.posting, {
+    description: 'the posting, a file or an https URL',
+    type: 'string',
+  });
+  // the dry run names the real call: an address as the caller typed it, a file of a field of
+  // several roots from `/`, in a list entry by entry
+  const argv = ['--posting', `${JOBS}/1#apply`, '--notes', 'w.txt', '--notes', `${JOBS}/2`];
+  const dry = await gathered(t, ['store', ...argv, '--file', 'b.txt', '--dry-run'], {
+    [`GET ${JOBS}/1`]: 'remote',
+  });
+  const notes = `--notes ${join(dry.top, 'w.txt')} --notes ${JOBS}/2`;
+  assert.equal(
+    dry.next?.[0]?.startsWith(`reading store --posting '${JOBS}/1#apply' ${notes} --file b.txt `),
+    true,
+    dry.next?.[0],
+  );
 });

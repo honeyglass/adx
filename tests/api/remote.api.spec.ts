@@ -923,7 +923,8 @@ test('a public remote reads only https on port 443 at a public address, at the s
   const refused = [
     'http://jobs.example.com/1',
     'https://jobs.example.com:8443/1',
-    'https://user:pass@jobs.example.com/1',
+    'https://user:hunter2@jobs.example.com/1', // gitleaks:allow
+    'https://user:hunter2@jobs example.com/1', // gitleaks:allow
     'https://10.0.0.1/1',
     'https://127.0.0.1/1',
     'https://[::ffff:127.0.0.1]/1',
@@ -945,6 +946,8 @@ test('a public remote reads only https on port 443 at a public address, at the s
       [[['URL_NOT_ALLOWED', 'posting']], [`GET ${JOBS}/1`]],
       address,
     );
+    // no answer repeats a password, the caller's nor the server's
+    assert.equal(JSON.stringify([first, led]).includes('hunter2'), false, address);
   }
   // a text that is no URL at all; a redirect reads it against the URL it came from
   const none = await postingOf('no address', {});
