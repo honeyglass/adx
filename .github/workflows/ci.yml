@@ -17,8 +17,8 @@ permissions:
 
 jobs:
   checks:
-    # The runner is a setting of each repository. A repository whose tests need macOS adds
-    # macos-latest to the list.
+    # The runner is a setting of each repository. CI runs on Linux only, and macOS is checked
+    # by hand.
     strategy:
       # Every runner finishes, so a repository with two runners sees both results.
       fail-fast: false
