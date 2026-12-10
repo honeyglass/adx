@@ -24,7 +24,7 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       Plan: 'https://github.com/honeyglass/adx/blob/62c6d64/design/concurrency.md'
       'https://github.com/honeyglass/adx/tree/62c6d64/design/adx-write'
 
-- [ ] #6 Decide how adx reads a file the person names and an https address the person names, which `oriko read --posting` needs and adx cannot do today; oriko migrates `read` last and keeps its own code for it until then (added 2026-11-22)
+- [x] #6 Decide how adx reads a file the person names and an https address the person names, which `oriko read --posting` needs and adx cannot do today; oriko migrates `read` last and keeps its own code for it until then (added 2026-11-22, done 2026-12-08)
 
 - [ ] #9 Decide where the fingerprint file adx.stored.json lies (decision 37); it covers the fingerprint of a tool's stored formats and the case that adx itself changes its own format; until then the conformance probe "stored data" stays a todo and packageDirectory() in kit/checks.package.ts answers undefined (added 2026-11-24)
       'kit/checks.package.ts', 'kit/conformance.ts'
