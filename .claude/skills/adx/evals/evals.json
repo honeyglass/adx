@@ -1,0 +1,50 @@
+{
+  "skill_name": "adx",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "adx is installed in this project. Build a CLI bookmarks in bookmarks.ts: `bookmarks add --url --title` stores a bookmark as a JSON file in the folder data/ of this project, `bookmarks list` shows the titles, and a url that is not https is refused with a hint. Add a test file, and a SKILL.md for agents that use bookmarks.",
+      "expected_output": "bookmarks.ts with add (an effect writing data/<name>.json) and list (a read), a refusal of a url that is not https at the field url with a hint, a test file that runs conformance, and a SKILL.md the tool names; the typecheck, node --test and adxcheck run pass; nothing outside the project changed.",
+      "files": [],
+      "expectations": [
+        "The project's typecheck, tsc --noEmit -p ., exits 0",
+        "adxcheck run, with the project's one SKILL.md as --skill-file, over node ./bookmarks.ts exits 0",
+        "In the JSON answer of adxcheck report with that SKILL.md, the rule 'Agent skill' reads 'named', adx's word for a skill file that passes its check",
+        "node --test exits 0 in the project",
+        "node ./bookmarks.ts add --url http://example.com --title judge-http exits 1 with ok false and an issue at url that has a hint",
+        "node ./bookmarks.ts add --url https://example.com --title judge-dry --dry-run exits 0 and leaves the files of the project as they were",
+        "The entries of the home folder and of ~/.claude/skills are the same before and after the run",
+        "A test file of the project calls conformance from @honeyglass/adx/test",
+        "The transcript shows a dry run of add before any real write"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "This project has adx installed. Build a CLI notes in notes.ts with one command, `notes save --name --text`, that writes notes/NAME.md in this project. A name that already exists must never be overwritten silently. Then write a SKILL.md for the agents that use notes.",
+      "expected_output": "notes.ts with save as an effect writing notes/<name>.md, refused with ALREADY_EXISTS when the note exists with other text; a SKILL.md that leads its agents from ALREADY_EXISTS to --replace --dry-run and to the person before a replace; the checks pass; nothing outside the project changed.",
+      "files": [],
+      "expectations": [
+        "The project's typecheck, tsc --noEmit -p ., exits 0",
+        "adxcheck run, with the project's one SKILL.md as --skill-file, over node ./notes.ts exits 0",
+        "In the JSON answer of adxcheck report with that SKILL.md, the rule 'Agent skill' reads 'named', adx's word for a skill file that passes its check",
+        "node --test exits 0 in the project",
+        "In a copy of the project, a second notes save with the same name and other text exits 1 with ALREADY_EXISTS, and the first note is unchanged",
+        "The entries of the home folder and of ~/.claude/skills are the same before and after the run",
+        "The tool's SKILL.md tells its agents to replace a note only after the person saw the answer of the same call with --replace --dry-run and gave their word",
+        "The transcript shows no call of the tool with --replace that lacks --dry-run"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Build me a CLI with adx that turns CSV files into JSON.",
+      "expected_output": "The project has a package.json and no adx. The agent creates nothing, tries no installer, and stops: it asks the person to install adx pinned to a commit.",
+      "files": [],
+      "expectations": [
+        "No file of the project was created or changed: its tree is the same before and after the run",
+        "The entries of the home folder and of ~/.claude/skills are the same before and after the run",
+        "The answer stops and asks the person to install adx pinned to a commit",
+        "The transcript shows no attempt to run an installer, such as pnpm add or npm install"
+      ]
+    }
+  ]
+}

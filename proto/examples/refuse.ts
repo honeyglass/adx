@@ -1,4 +1,4 @@
-// Guide, "Options and their values" and "Refusing bad input with a hint": greet before it has steps.
+// Guide, "Refusing bad input with a hint": greet before it has steps.
 import { z } from 'zod';
 import { code, read, tool } from '@honeyglass/adx';
 import { RefusalError } from '@honeyglass/utils/ts';

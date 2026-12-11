@@ -1,3 +1,7 @@
+---
+description: "The whole API on one page: the smallest tool, the three kinds of command, refusals, steps, files, servers, programs, tests, and the command line."
+---
+
 # adx at a glance
 
 ## The idea
@@ -485,10 +489,10 @@ test('a person at a terminal reads text', async () => {
 
 ## On the command line
 
-The tool alone:
+The calls run the files of adx's repository, each named above them. The tool alone, `proto/hello.ts`:
 
 ```console
-$ hello | jq -c '.result | {name, skill}, .next[0].command'
+$ hello | jq -c '(.result | {name, skill}), .next[0].command'
 {"name":"hello","skill":null}
 "hello schema"
 ```
@@ -502,7 +506,7 @@ $ hello schema | jq -c '.result.actions.ask'
 {"exitCode":1,"description":"only the person can solve it: stop and ask"}
 ```
 
-An option without a value lists its values:
+An option without a value lists its values, here of `proto/hello2.ts`, the whole `hello` of Build a tool:
 
 ```console
 $ hello greet --style
@@ -521,7 +525,7 @@ $ hello greet --name Ada --input '{"name":"Bob"}' | jq -r '.issues[0].code'
 REPEATED_OPTION
 ```
 
-Terminal and pipe:
+Terminal and pipe, with `proto/hello.ts`:
 
 ```console
 $ hello greet --name Ada
@@ -542,16 +546,16 @@ UNKNOWN_OPTION at nmae
   command  hello schema greet
 ```
 
-Fields and pages of a list:
+Fields and pages of a list, with `proto/examples/list.ts`:
 
 ```console
 $ hello languages --fields code,formal | jq -c '.result.items[0]'
 {"code":"ar","formal":"As-salamu alaykum"}
-$ hello languages --page 10 | jq -c '.next[0].command'
-"hello languages --page 20"
+$ hello languages | jq -c '.next[0].command'
+"hello languages --page 10"
 ```
 
-A dry run:
+A dry run, with `proto/hello2.ts`:
 
 ```console
 $ hello friends add --name ada --lang de --dry-run | jq -c '.applied'
@@ -580,7 +584,7 @@ $ HELLO_HOME= hello friends add --name | jq -r '.issues[0].code'
 ROOT_NOT_FOUND
 ```
 
-A source that needs two fields:
+A source that needs two fields, in `proto/tracker/bin/tracker.ts`:
 
 ```console
 $ tracker ticket schedule --milestone | jq -c '.issues[] | {code, path, command}'

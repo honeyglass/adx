@@ -3,7 +3,6 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -15,6 +14,7 @@ import { basename, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { filesOf } from '../utils/files.ts';
 import {
   decisionsOf,
   importsIn,
@@ -463,19 +463,6 @@ function unreadModules(root: string) {
     .filter(file => OTHER_MODULES.some(kind => file.endsWith(kind)))
     .sort();
 }
-
-// Every file below a directory, by its path from the root; a link counts as a file by its own name.
-function filesOf(root: string, directory: string): string[] {
-  return readdirSync(join(root, directory), { withFileTypes: true }).flatMap(entry => {
-    const path = directory === '' ? entry.name : `${directory}/${entry.name}`;
-    if (entry.isDirectory() === false) return [path];
-    return skipped(path, entry.name) ? [] : filesOf(root, path);
-  });
-}
-
-// dist/ at the root is the build, node_modules/ anywhere the installed packages, .git/ git's own.
-const skipped = (path: string, name: string) =>
-  path === 'dist' || name === 'node_modules' || name === '.git';
 
 // A path from the root with /, as the answers show it.
 const fileOf = (root: string, path: string) => relative(root, path).split(sep).join('/');

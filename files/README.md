@@ -18,5 +18,5 @@ const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friend
 const note = inFile(home, { label: 'note' });
 ```
 
-The guide: [the data directory](../docs/guide.md#4-the-data-directory) and
-[files the call names](../docs/guide.md#files-the-call-names).
+The guide: [the data directory](../docs/data-directory.md) and
+[files the call names](../docs/guides/named-files.md).

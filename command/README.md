@@ -23,6 +23,6 @@ const greet = read({
 });
 ```
 
-The guide shows each kind: [a command that reads](../docs/guide.md#a-command-that-reads),
-[a long list](../docs/guide.md#a-command-that-returns-a-long-list) and
-[a change](../docs/guide.md#a-command-that-changes-something).
+The guide shows each kind: [a command that reads](../docs/reading.md),
+[a long list](../docs/lists.md) and
+[a change](../docs/effects.md).

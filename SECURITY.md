@@ -3,8 +3,9 @@
 Six documented supply chain attacks on GitHub Actions between 2024 and 2026 follow one
 pattern. Something the workflow depends on is replaced, and the workflow hands it a
 token. These are the rules this repository follows, and each one also stands as a
-comment at the line where it acts: in a workflow, in `pnpm-workspace.yaml` or in
-`.github/dependabot.yml`.
+comment at the line where it acts: in a workflow, in `pnpm-workspace.yaml`, in
+`.github/dependabot.yml`, in `docs/.vitepress/config.ts`, in `tests/api/docs.api.spec.ts`, in
+`tests/e2e/docs.e2e.spec.ts`, in `tests/utils/judge.sandbox.ts` or in `CONTRIBUTING.md`.
 The settings of the organization honeyglass act on GitHub, not in a file of this repository:
 the two rulesets, the workflow token's default, the pinning by commit id and pull requests by
 GitHub Actions. The program `organization` of
@@ -37,6 +38,13 @@ check below from them.
   from another repository that a workflow names runs only when a full commit id names it.
   A reusable workflow is not covered and can still be named by a tag, so its pin stays the
   author's rule.
+- **The docs workflow uses a skill the repository does not hold.** Two of its steps hand over to
+  Anthropic's skill doc-coauthoring, text that steers a Claude Code session on a person's machine.
+  Each person fetches its one file at the commit id CONTRIBUTING.md names, reads it, and keeps it
+  out of git; nothing of it is committed, and no job of CI uses it. That copy is the one
+  exception to "never copied": Claude Code refuses a commit id for the marketplace
+  `anthropic-agent-skills`, whose plugin brings the skill, and updates that plugin in the
+  background, and the skill's folder holds no license that would let the repository take the file.
 - **`permissions: contents: read` stands at the top of every workflow.** A token that
   cannot write cannot push, tag or publish a release.
   The organization's default for the token is read as well, and no repository can choose
@@ -65,6 +73,61 @@ check below from them.
   in this repository's README.
   CI needs no Claude token, since it makes no model call: `CLAUDE_CODE_OAUTH_TOKEN` and
   `ANTHROPIC_API_KEY` stay out of GitHub, as each is valid for a year or more.
+- **The docs site takes `GITHUB_SHA` from a job's environment only as a commit id.**
+  `docs/.vitepress/config.ts` puts it into the site's nav, which renders its text as HTML; the
+  build fails when it is set to anything but 40 lowercase hex digits.
+- **A page of the docs site is source.** VitePress compiles each page as a Vue component, and the
+  site's plugins read it too, so a change to a page is read as a change to code.
+  `tests/api/docs.api.spec.ts` keeps the pages plain: it lets through only what today's pages
+  hold, their kinds of Markdown, the study's table as HTML and a frontmatter of plain lines, and
+  refuses each form it knows to run or to read another file. It does not prove a page inert. The
+  job that builds the site has a read-only token and no secret, so a page can change only the site
+  it builds. A local build of a page no test has seen runs what the page holds.
+- **A page's calls run in the test, which is no sandbox.** `tests/e2e/docs.e2e.spec.ts` runs each
+  call of a page's `console` blocks. It starts no shell, and only the repository's own programs: a
+  tool of `proto/` the page names, adx's own `adxcheck` over such a tool, and `jq`. The forms keep
+  a call to what today's pages show: a list of adxcheck's subcommands and options, a jq filter of
+  fields, brackets, commas, pipes, `//` and `keys`, so a filter reads no file, at most one variable
+  the tool declares and none the test sets, and `cat` of a file below the test's home, which the
+  test opens itself and follows no link out of. HOME is a scratch directory, and `ADX_MOCKS_ONLY`
+  keeps a tool's requests and programs that go through adx's kit to its mocks. Within the forms, a
+  call's arguments and its one variable are the page's and reach the program as written: a path
+  among them, or inside `--input` JSON, reaches the tool, which reads or writes where it says; a
+  variable or an option may move a root anywhere. A page is source: what limits the harm of a page
+  in CI is the job, with its read-only token and no secret.
+- **The judge of a page's task runs a file a model wrote only inside macOS's sandbox.**
+  `node tests/utils/judge.ts <page> <example> <transcript>`, the one way the docs workflow hands a
+  model's file to the judge, typechecks the answer and runs it through adxcheck, each under
+  `sandbox-exec` with the profile in `tests/utils/judge.sandbox.ts`; it never falls back to a plain
+  run, and refuses the answer on another system or where the sandbox cannot be applied. The
+  profile denies by default and allows what Node needs, each rule with its reason: to start this
+  one Node and no second process, to read its own libraries, the system volume, the repository's
+  parts an answer imports and the judge's scratch directory, to stat the directories above them, to
+  write in the session of its call, and to read sysctl values. Measured on macOS 27 with Node
+  24.21, each with a planted answer through that command line: the run could not read or stat a
+  file outside those paths, write outside its session, start a process, signal one, open a
+  socket, resolve a name or ask a Mach service. The command line judges an answer only when the
+  page's own example passes in the same sandbox, and else refuses without running the answer.
+  Since the sandbox has no network, a page whose example talks to the kit's server on 127.0.0.1
+  cannot be judged there: today that is `docs/guides/program.md`, so 15 of the 16 pages that
+  teach building can be. `man sandbox-exec` calls the command deprecated. The model that writes the answer starts with options that take its tools away
+  (CONTRIBUTING.md); their preflight on Claude Code 2.1.345 showed no tool and no MCP server. The
+  judge reads that model's transcript and refuses an answer from a run that had a tool, an MCP
+  server or a tool call, or tried one: it detects after the run and keeps such an answer from
+  being judged and run; it does not undo what such a run did. The function `judge()` that the
+  tests import runs plainly whatever its caller passes, as the other tests run the repository's
+  programs: CI runs no model, and in `pnpm test` it runs only the pages' examples and the test's
+  own answers. The verdict is a program's: it holds the typecheck and the rules adxcheck probes,
+  and for a test file the names of conformance's subtests, which a file can fake.
+- **The skill adx ships steers the agent of every developer who installs it.**
+  `.claude/skills/adx/` is text a coding agent follows in a developer's project, so a change to it
+  is read as a change to code. `tests/api/docs.api.spec.ts` holds every word of it that names a
+  Markdown file or a path in `node_modules/` to `node_modules/@honeyglass/adx/docs/`, one of its
+  pages there, or a file on a list only the person adds to; it does not judge the text. The skill is
+  written and tested with Anthropic's skill-creator, a plugin each person installs, which the
+  repository neither ships nor pins. Its test runs start a model that writes and runs code with
+  that person's rights, in a project outside the repository and never in CI; nothing sandboxes
+  them, unlike the judge of a page's task.
 - **Only the person changes a default branch or a tag.** Two rulesets of the organization
   honeyglass cover every repository, a new one included: `main: only the person` refuses a push,
   a force push and a deletion on the default branch, and `tags: only the person` refuses

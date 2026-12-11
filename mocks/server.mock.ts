@@ -4,6 +4,7 @@
  * Routes, serve: the table, and the server that answers from it.
  * Handler, listen: what answers each request, and the server that runs it.
  * Both start for one test and close after it.
+ * answer: the table's answer to one request, for a handler that answers some routes otherwise.
  *
  * A route is a method and a path, such as `GET /apps`; the query is no part of it. A route the
  * table lacks answers 404, as a server does for a path it does not know.
@@ -47,7 +48,12 @@ export async function listen(t: TestContext, handle: Handler) {
   return `http://127.0.0.1:${address.port}`;
 }
 
-function answer(routes: Routes, request: IncomingMessage, response: ServerResponse) {
+/**
+ * @param routes - the JSON body of each route
+ * @param request - the request to answer
+ * @param response - where the route's body goes, or 404 for a route the table lacks
+ */
+export function answer(routes: Routes, request: IncomingMessage, response: ServerResponse) {
   const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
   const route = `${request.method} ${path}`;
   const known = Object.hasOwn(routes, route);

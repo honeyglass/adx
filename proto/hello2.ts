@@ -1,4 +1,5 @@
-// Guide, chapter "Basics": the whole hello. What must not compile stands in hello2.types.ts.
+// Guide, the pages from "A command that reads" to "The tool explains itself": the whole hello.
+// What must not compile stands in hello2.types.ts.
 import { z } from 'zod';
 import {
   code,

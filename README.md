@@ -118,6 +118,10 @@ UNEXPECTED_ARGUMENT at again
 # GitHub, each pinned by the full sha of a commit; Zod comes from npm
 pnpm add github:honeyglass/adx#4c363be52b9fe61ceadb7276e071b5b8e6c18e64 github:honeyglass/utils#a6c8b941393ba0831b2909a54dae0a59d40f50bf zod
 
+# the skill that leads your coding agent through building a tool with adx, from the same commit
+# as adx; <sha> is the full sha your package.json pins
+pnpm dlx skills@1.9.0 add honeyglass/adx@<sha> --skill adx
+
 # run a tool written with adx, here hello.ts from above
 node hello.ts greet --name Ada
 
@@ -180,11 +184,11 @@ The rules and how to check a tool against them:
 
 - [x] Build the toolkit, with its test kit.
 - [ ] Publish adx on npm, so a tool installs it without a commit sha.
-- [ ] Help agents build tools with adx: a skill and an `llms.txt`.
+- [x] Help agents build tools with adx: a skill that leads them step by step.
 - [ ] Read a file or a URL the person names, through adx.
 - [ ] Prove adx with a tool that talks to a server, and on Windows.
 - [ ] Review the design: a smaller API, common names, and rules for the agent that builds a tool.
-- [ ] A website for the docs.
+- [ ] A website for the docs, with an `llms.txt` for agents.
 - [ ] Study whether adx fits MCP and code mode ([the study](docs/mcp-and-code-mode.md)).
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/wrench-dark.svg"><img src="brand/icons/wrench.svg" width="24" height="24" alt=""></picture> Development

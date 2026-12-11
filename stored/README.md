@@ -19,4 +19,4 @@ const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, old => ({
 ```
 
 The guide:
-[stored data that changes its format](../docs/guide.md#stored-data-that-changes-its-format).
+[stored data that changes its format](../docs/guides/stored-formats.md).

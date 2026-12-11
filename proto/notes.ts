@@ -30,8 +30,21 @@ type Note = { title: string; text: string };
 const render = (note: Note) => `# ${note.title}\n\n${note.text}\n`;
 
 const LIMIT = 1_048_576; // no note of ours is larger than 1 MiB
-/** Your own function: the index text with the line of this note added or changed. */
-declare function indexWith(index: string, note: { title: string }): string;
+
+/**
+ * Your own function: the index text with the line of this note changed in place, or added at the
+ * end; every other line stays as it is, in the line ending the index already has.
+ */
+function indexWith(index: string, note: { file: { path: string }; title: string }) {
+  const eol = index.includes('\r\n') ? '\r\n' : '\n';
+  const link = `](${note.file.path})`;
+  const line = `- [${note.title}${link}`;
+  const lines = index.split(eol);
+  const at = lines.findIndex(each => each.endsWith(link));
+  if (at !== -1) return lines.with(at, line).join(eol);
+  const kept = lines.at(-1) === '' ? lines.slice(0, -1) : lines;
+  return [...kept, line, ''].join(eol);
+}
 
 // Two commands read this schema, so it has a name.
 const NoteIn = z.object({

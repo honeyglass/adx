@@ -64,7 +64,7 @@ const finding = read({
     dir: dir(gomod, { label: 'directory' }).describe('the directory that was checked'),
     id: id().describe('an id the check answered'),
   }),
-  example: { dir: '.', id: 'f-7c2e91' },
+  example: { dir: '.', id: 'f-fa099b' },
   values: { id: detailOf(findings) },
   run: async ({ dir, id }, { refuse }) => {
     const all = await findAll(dir, []);

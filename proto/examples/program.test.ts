@@ -12,6 +12,8 @@ const samples = {
 
 test('docs keeps the agent rules', t => conformance(t, docs, samples));
 
+test('the program keeps them too', t => conformance(t, ['node', 'examples/program.ts'], samples));
+
 test('a run that fails says what the program said', async () => {
   const broken = mock(soffice, exit(1, 'Error: source file could not be loaded'));
   const options = { ...samples, mocks: [broken] };
@@ -20,8 +22,10 @@ test('a run that fails says what the program said', async () => {
   assert.equal(answer.issues?.[0]?.path, 'docx');
 });
 
-test('the real program sets the page', async () => {
+test('the real program sets the page', async t => {
   const argv = ['pdf', '--docx', 'cv.docx', '--out', 'cv.pdf'];
-  const { exitCode } = await run(docs, argv, { seed: samples.seed, programs: [soffice] });
+  const { exitCode, stdout } = await run(docs, argv, { seed: samples.seed, programs: [soffice] });
+  const missing = JSON.parse(stdout).issues?.[0]?.code === 'NOT_INSTALLED';
+  if (missing) return t.skip('LibreOffice is not installed here');
   assert.equal(exitCode, 0);
 });

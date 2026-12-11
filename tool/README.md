@@ -25,5 +25,5 @@ export const hello = tool({
 if (import.meta.main) await hello.main();
 ```
 
-The guide: [one tool, one file](../docs/guide.md#one-tool-one-file) and
-[what every tool gets](../docs/guide.md#6-what-every-tool-gets).
+The guide: [one tool, one file](../docs/quickstart.md#one-tool-one-file) and
+[what every tool gets](../docs/reference.md).

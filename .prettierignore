@@ -7,3 +7,7 @@ pnpm-lock.yaml
 # written by pnpm run build (tsc, then dist/package.json), and checked by pnpm test against a
 # fresh build
 dist/
+
+# the seed of the tests in proto/: a file there holds the bytes the tool writes, so that the
+# example of a command finds it unchanged
+proto/tests/seed/

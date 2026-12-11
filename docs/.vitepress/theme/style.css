@@ -1,0 +1,22 @@
+/*
+ * adx's colors and font over VitePress's default theme.
+ *
+ * brand/ fixes four colors: the word "adx" and the icons, #6d28d9 on light and #a78bfa on dark,
+ * and the tiles, #ede9fe on light and #2e1065 on dark. The two hover colors are the next steps of
+ * the same violet. Grounds and text colors stay VitePress's own. The font is the stack of
+ * brand/header.svg, the system's, so the site loads no font file.
+ */
+:root {
+  --vp-c-brand-1: #6d28d9;
+  --vp-c-brand-2: #7c3aed;
+  --vp-c-brand-3: #6d28d9;
+  --vp-c-brand-soft: #ede9fe;
+  --vp-font-family-base: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* brand-3, the ground of a button under white text, keeps #6d28d9 */
+.dark {
+  --vp-c-brand-1: #a78bfa;
+  --vp-c-brand-2: #c4b5fd;
+  --vp-c-brand-soft: #2e1065;
+}

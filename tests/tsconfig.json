@@ -1,8 +1,12 @@
 {
+  // The tests of docs/ import VitePress, whose own dependencies' declarations fail skipLibCheck:
+  // false; tsconfig.docs.json checks them, and an import of VitePress or of utils/pages.ts from
+  // any other test brings those declarations back here.
   "extends": "@honeyglass/adx/tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
     "skipLibCheck": false
   },
-  "include": [".", "../proto/**/*.ts"]
+  "include": [".", "../proto/**/*.ts"],
+  "exclude": ["**/docs.*.spec.ts", "utils/pages.ts"]
 }

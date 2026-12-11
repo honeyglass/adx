@@ -1,4 +1,4 @@
-// Guide, chapter "Running a program": a program the tool declares, run in a fresh directory.
+// Guide, "Running a program": a program the tool declares, run in a fresh directory.
 import { z } from 'zod';
 import { code, cwd, effect, inFile, outFile, program, root, runDir, tool } from '@honeyglass/adx';
 
@@ -77,3 +77,5 @@ export const docs = tool({
   programs: [soffice],
   commands: { pdf },
 });
+
+if (import.meta.main) await docs.main();

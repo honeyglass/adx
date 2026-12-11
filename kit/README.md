@@ -20,4 +20,4 @@ test('hello keeps the agent rules', t => conformance(t, hello));
 const { exitCode, stdout } = await run(hello, ['--version']);
 ```
 
-The guide: [testing your tool](../docs/guide.md#testing-your-tool).
+The guide: [testing your tool](../docs/testing.md).

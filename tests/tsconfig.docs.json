@@ -1,0 +1,12 @@
+{
+  // Not in tsconfig.json: the declarations of VitePress's own dependencies fail its skipLibCheck:
+  // false, so the tests of docs/, each named docs.<kind>.spec.ts, are checked here with the
+  // libraries' declarations skipped; utils/pages.ts comes in by their import. An empty exclude
+  // replaces the one tsconfig.json hands down, which names these files.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "skipLibCheck": true
+  },
+  "include": ["**/docs.*.spec.ts"],
+  "exclude": []
+}

@@ -1,7 +1,8 @@
-// proto/hello2.ts as a program, with the answers of the guide's "Basics" that its data gives.
+// proto/hello2.ts as a program, with the answers of the guide's pages from "A command that reads"
+// to "The tool explains itself" that its data gives.
 //
-// hello2 keeps 4 languages where the guide speaks of 42, so a list has one page and no step to
-// the next one.
+// hello2 keeps 4 languages, so a list has one page and no step to the next one; the list of 11
+// languages that pages is proto/examples/list.ts.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';

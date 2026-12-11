@@ -23,4 +23,4 @@ export const soffice = program('soffice', {
 });
 ```
 
-The guide: [running a program](../docs/guide.md#running-a-program).
+The guide: [running a program](../docs/guides/program.md).

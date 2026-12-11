@@ -15,5 +15,5 @@ steps/ imports only `#core`.
 const upload = step('upload the file in the web console');
 ```
 
-The guide: [next steps](../docs/guide.md#next-steps) and
-[refusing bad input with a hint](../docs/guide.md#refusing-bad-input-with-a-hint).
+The guide: [next steps](../docs/next-steps.md) and
+[refusing bad input with a hint](../docs/refusing.md).

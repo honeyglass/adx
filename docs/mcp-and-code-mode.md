@@ -1,3 +1,7 @@
+---
+description: "A study, nothing of it built yet: whether one adx declaration can serve the command line, MCP and code mode, and which Agent DX rules each way keeps."
+---
+
 > [!NOTE]
 > This page describes a study. adx has no MCP and no code mode today.
 
@@ -5,7 +9,7 @@
 
 Each adx answer tells the agent its next step, at the moment the agent needs it. This feedback is the core of adx: what went wrong, how to fix it, what comes next. Most of it comes in the error message of a refusal, a call that the tool refused. Today the feedback reaches the agent on the command line (CLI). I am studying two more ways: MCP, and code mode, where the agent writes one script that makes many MCP tool calls.
 
-adx is built on the [16 Agent DX rules](../README.md#-the-16-agent-dx-rules). The feedback comes from them. Most of them fit MCP too: see the [list below](#the-16-rules-over-mcp).
+adx is built on the [16 Agent DX rules](https://github.com/honeyglass/adx/blob/main/README.md#-the-16-agent-dx-rules). The feedback comes from them. Most of them fit MCP too: see the [list below](#the-16-rules-over-mcp).
 
 ## The agent that builds the tool
 
@@ -33,13 +37,10 @@ Today adx makes a CLI from this declaration. MCP would be a second output. Neith
 
 ## The agent that uses the tool
 
-A success names the commands that can follow. A refusal changes nothing. It names all mistakes at once, each with its fix. Here the agent calls `greet` with two mistakes:
+A success names the commands that can follow. A refusal changes nothing. It names all mistakes at once, each with its fix. Here the agent calls `greet` of the quickstart's `proto/hello.ts` with two mistakes:
 
 ```console
 $ node hello.ts greet --nmae Ada again | jq
-```
-
-```json
 {
   "ok": false,
   "action": "fix",
@@ -126,7 +127,7 @@ The app the agent runs in decides the way ([Claude Code](https://code.claude.com
 
 ## The 16 rules over MCP
 
-The [README](../README.md#-the-16-agent-dx-rules) says what each rule does. The marks show which way would have the rule: ✅ yes, ❌ no.
+The [README](https://github.com/honeyglass/adx/blob/main/README.md#-the-16-agent-dx-rules) says what each rule does. The marks show which way would have the rule: ✅ yes, ❌ no.
 
 <table>
 <tr><th align="left">Rule</th><th align="center">CLI</th><th align="center">MCP</th><th align="center">Code mode</th></tr>

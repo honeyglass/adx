@@ -4,6 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "A TypeScript toolkit for command-line tools that AI agents drive, with the Agent DX rules built in. In development: installed from GitHub until it is on npm.",
+  "homepage": "https://adx.honey.glass/",
   "type": "module",
   "bin": {
     "adxcheck": "./dist/bin/adxcheck.js"
@@ -28,10 +29,13 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p . && echo '{ \"type\": \"module\", \"imports\": { \"#*\": \"./*/index.js\" } }' > dist/package.json && chmod 755 dist/bin/adxcheck.js",
-    "typecheck": "tsc -p . --noEmit && tsc -p proto --noEmit && tsc -p tests",
+    "typecheck": "tsc -p . --noEmit && tsc -p proto --noEmit && tsc -p tests && tsc -p tests/tsconfig.docs.json && tsc -p docs/.vitepress",
     "test": "ls tests/api/*.api.spec.ts >/dev/null && node --test 'tests/api/*.api.spec.ts' && node --test 'tests/internals/*.internals.spec.ts' && ls tests/e2e/*.e2e.spec.ts >/dev/null && node --test --test-concurrency=1 'tests/e2e/*.e2e.spec.ts'",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
   },
   "engines": {
     "node": ">=24"
@@ -46,7 +50,11 @@
     "typescript": "5.9.3",
     "zod": "4.6.7",
     "lint-staged": "17.7.0",
-    "prettier": "3.10.2"
+    "prettier": "3.10.2",
+    "vitepress": "2.0.0-alpha.21",
+    "vitepress-plugin-llms": "1.15.0",
+    "github-slugger": "2.0.0",
+    "@vue/compiler-dom": "3.5.47"
   },
   "packageManager": "pnpm@12.9.0+sha512.8f64efa0b792986ca98ae568791bcd7722807e274c4f0c1d9853c62116495c584119db98762a2a5343b1684d361b9ae26fdd16d551666d7635346d3fae830ddd",
   "lint-staged": {

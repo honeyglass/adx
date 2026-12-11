@@ -4,8 +4,8 @@
 a release to an environment and rolls it back, and changes the variables and host names of an
 environment. All of it goes through one server, and notes drafts are kept in a data directory. The
 example shows the tool API of adx on a CLI of realistic size: 39 TypeScript files and 16
-commands, cut by feature. It has types only: `pnpm run typecheck` checks it against the build of
-adx in `../../dist/`, and nothing runs.
+commands, cut by feature. `pnpm run typecheck` checks it against the build of adx in
+`../../dist/`, and `pnpm test` runs its tests in `tests/` and the program `bin/ship.ts`.
 
 In adx a command is a value made by `read({...})`, `list({...})` or `effect({...})`. The
 tool is one `tool({...})` literal whose `commands` table nests the command words. Each feature

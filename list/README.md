@@ -17,4 +17,4 @@ const first = paged(['de', 'en', 'eo'], { cursor: '', size: 2 });
 ```
 
 The guide:
-[a command that returns a long list](../docs/guide.md#a-command-that-returns-a-long-list).
+[a command that returns a long list](../docs/lists.md).

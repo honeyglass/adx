@@ -16,4 +16,4 @@ const said = check(About, input.about, ['about']);
 // said.data is the checked part, or said.issues holds at least one issue
 ```
 
-The guide: [input that has parts](../docs/guide.md#input-that-has-parts).
+The guide: [input that has parts](../docs/guides/parts.md).

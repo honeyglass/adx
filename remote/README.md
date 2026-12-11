@@ -22,4 +22,4 @@ const web = remote('web', {
 });
 ```
 
-The guide: [wrapping a remote API](../docs/guide.md#wrapping-a-remote-api).
+The guide: [wrapping a remote API](../docs/guides/remote-api.md).

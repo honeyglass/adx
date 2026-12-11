@@ -99,7 +99,7 @@ project reads that same rule, so nothing is researched twice (the person, 2026-1
     below. Places that only carry a decided word further go to the person as one group; every
     other place is one question.
 12. **Rename.** One group per change, in the order of step 11, under the project's own rules for
-    a change (in adx: the code with its tests, the guides, the cheat sheets, the examples and
+    a change (in adx: the code with its tests, the guide, the cheat sheet, the examples and
     the build, in one change). Each row of a rename says what breaks and for whom. Where the
     project has users, the old name stays as an alias for a stated time, with a note in the
     changelog; stored data and wire formats get a migration. The old word is searched in every
