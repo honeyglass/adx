@@ -86,8 +86,10 @@ check below from them.
   repository, so the ruleset and the check hold the same branches: a commit of anyone else
   would hold the pull request for the person, and GitHub refuses that push instead. Deleting
   such a branch stays open, as the merge app deletes one after the merge.
-- **Dependabot moves the pins forward weekly, within their major version.** A pin nobody
-  updates rots, and a rotten pin is an action that no longer gets its fixes. `ignore` in
+- **Dependabot moves the pins forward, within their major version.** A pin nobody
+  updates rots, and a rotten pin is an action that no longer gets its fixes. Dependabot proposes
+  updates of actions monthly and of packages weekly: an update of an action in a workflow file
+  waits for the person, and monthly keeps those pull requests few. `ignore` in
   `.github/dependabot.yml` keeps the version updates of actions and packages from proposing a
   major version, because a direct dependency's major version never merges by itself and the
   person raises one by hand when it is needed. A security update comes only for an npm package
