@@ -42,11 +42,11 @@ jobs:
       # commit of honeyglass/actions whose CI was green. The action sets up Node 24 and pnpm
       # through Corepack, which refuses a pnpm whose sha512 differs from the one in
       # package.json, and leaves both on for the steps below.
-      - uses: honeyglass/actions/supply-check@8968198e328e18f0a060f8373239c856c7438f42
+      - uses: honeyglass/actions/supply-check@1a6544ea9ca7702d68c0d3951665158b3a070d7a
       - run: pnpm install --frozen-lockfile
       # Right after the install, before the steps below run code from node_modules: a link
       # there that dangles or leads out of the checkout fails the job.
-      - uses: honeyglass/actions/supply-check@8968198e328e18f0a060f8373239c856c7438f42
+      - uses: honeyglass/actions/supply-check@1a6544ea9ca7702d68c0d3951665158b3a070d7a
         with:
           mode: links
       # adx's own step, not the template's. dist/ is checked in, and a tool installs adx from
