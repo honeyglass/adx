@@ -1,8 +1,8 @@
 # adx
 
 A TypeScript toolkit for command-line tools that AI agents drive, with the Agent DX rules built in.
-It is being built from its design: the repository holds its guide, its design notes, type-only
-examples, and the code with its tests.
+The repository holds its guide, its design notes, type-only examples, and the code with its
+tests.
 
 ## Directories
 

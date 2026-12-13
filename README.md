@@ -181,7 +181,7 @@ The rules and how to check a tool against them:
 - [x] Build the toolkit, with its test kit.
 - [ ] Publish adx on npm, so a tool installs it without a commit sha.
 - [ ] Help agents build tools with adx: a skill and an `llms.txt`.
-- [ ] Read a file or a URL the person names, through adx.
+- [x] Read a file or a URL the person names, through adx.
 - [ ] Prove adx with a tool that talks to a server, and on Windows.
 - [ ] Review the design: a smaller API, common names, and rules for the agent that builds a tool.
 - [ ] A website for the docs.

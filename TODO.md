@@ -1,30 +1,17 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 53 -->
+<!-- last item number: 58 -->
 
 ## Next
 
-## Core build
-
-- [x] #47 Rename the internal type `Shell` (tool/tool.ts), what one call reads of a tool, to `ResolvedSpec`, as Vite names a config with its defaults filled in `ResolvedConfig`; the layout uses the word shell for cli/, tool/ and kit/; the local names follow (the person, 2026-12-09) (added 2026-12-09, done 2026-12-10)
-      'tool/tool.ts', 'tool/call.setup.ts', 'tool/call.ts', 'kit/'
-
-- [x] #48 Split core/words.ts into core/words.unbash.ts, which brings `unbash` in, translates its parse into adx's own words and decides nothing, and core/words.ts, which decides on those words what a plain call is; today the one file that imports `unbash` also decides, against layout.md "Boundaries" (the person, 2026-12-09) (added 2026-12-09, done 2026-12-10)
-      'core/words.ts'
-
 ## Files and storage
-
-- [x] #52 Let `root` take a file URL for a fixed directory, such as `root('assets', new URL('../assets', import.meta.url), { … })`, and turn it into a path in node/; the guide, the cheat sheet and files/roots.ts teach `join(import.meta.dirname, '../assets')` today, which a tool that follows layout.md may not write outside its adapter, and oriko turns the URL into a path by hand (core/home.ts:38); a path as text stays allowed (the person, 2026-12-10) (added 2026-12-10, done 2026-12-10)
-      'files/roots.ts', 'docs/guide.md', 'docs/guide.de.md', 'docs/cheatsheet.md', 'docs/cheatsheet.de.md', 'proto/examples/assets.ts'
 
 - [ ] #2 Delete a stored file through adx with `files.remove`, with its check in plan, a dry run and all or none with the other files; until then the guide names the gap under Known limits (added 2026-11-21)
 
 - [ ] #3 Coordinate two calls that write the same file at the same moment, as the removed design/concurrency.md recommends; tracked as honeyglass/skills #12; also: a path is checked in the plan but not again when the commit writes, so a folder swapped for a link between plan and commit writes outside the root (files/staging.ts:97-129) (added 2026-11-21)
       Plan: 'https://github.com/honeyglass/adx/blob/62c6d64/design/concurrency.md'
       'https://github.com/honeyglass/adx/tree/62c6d64/design/adx-write'
-
-- [x] #6 Decide how adx reads a file the person names and an https address the person names, which `oriko read --posting` needs and adx cannot do today; oriko migrates `read` last and keeps its own code for it until then (added 2026-11-22, done 2026-12-08)
 
 - [ ] #9 Decide where the fingerprint file adx.stored.json lies (decision 37); it covers the fingerprint of a tool's stored formats and the case that adx itself changes its own format; until then the conformance probe "stored data" stays a todo and packageDirectory() in kit/checks.package.ts answers undefined (added 2026-11-24)
       'kit/checks.package.ts', 'kit/conformance.ts'
@@ -47,9 +34,6 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #39 Give a program's `timeout` an upper bound: above 2^31-1 ms `setTimeout` overflows and fires at once; the bound was the same before the rename (added 2026-12-07)
       'node/run.started.ts', 'program/declared.ts'
-
-- [x] #49 Give the network port the form of fetch, `send(request, signal)` answering a promise, so RxJS enters adx at remote/ only, where the retries are built; today the port answers an Observable, and RxJS enters core/, node/ and remote/, against layout.md "Boundaries" (a library enters at one place); the change reaches line 1252 and the uses of `of` in tests/api/remote.api.spec.ts, which holds the person's uncommitted work (the person, 2026-12-09) (added 2026-12-09, done 2026-12-10)
-      'core/remote.ts', 'core/remote.rxjs.ts', 'node/network.ts', 'node/network.rxjs.ts', 'program/served.ts', 'remote/line.ts', 'tests/api/network.api.spec.ts', 'tests/api/remote.api.spec.ts'
 
 ## Commands and input
 
@@ -75,9 +59,6 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #29 Restructure adx by its core parts, so one sees at once what belongs together: the top folders follow the parts of adx (such as commands, files, remotes, programs and the test kit), and a folder with too many files, such as core/ with 30, node/ with 20 and command/ with 18, is cut further; the first case is the test kit, which `@honeyglass/adx/test` exports but whose code lies in kit/, remote/mock.ts (`mock`, `reply`) and tool/scene.ts (`inScratch`), and which should come from one folder or one package inside adx. Ideas, not yet decided: first research how projects of this kind structure their code; after the restructuring, the folder READMEs are built from the structure (#30); the person asks. The rule ~/.claude/rules/ecmascript/layout.md (from lean-code) already asks for a layout by feature; the new structure may mix what fits of it with what the research and the new design bring, and the rule is then updated to that result, so this does not happen again, such as a ceiling for the files of one folder and a feature whose code lies in one folder; #37 answered the rule half, and the counts above are from before it (added 2026-11-30)
       'tsconfig.json', 'kit/', 'remote/mock.ts', 'tool/scene.ts'
-- [x] #37 Bring adx in line with the new layout rule '~/.claude/rules/ecmascript/layout.md' (rewritten 2026-12-07 with oriko as its base): no 'src/', so the folders move to the package root; an `index.ts` per folder, imported as `#<folder>` through `"imports": { "#*": "./*/index.ts" }` in 'package.json'; `<job>.<kind>.ts`, `issues.ts` and `limits.ts` per folder, a README per folder. This answers the rule half of #29. The restructuring may later be done by a skill that takes layout.md as its base, so wait for that skill or ask the person before moving files by hand. Order (the person, 2026-12-07): this comes right after the migration of oriko to the renamed adx and its follow-up work; oriko then follows layout.md too where it still differs (added 2026-12-07, done 2026-12-09)
-      Plan: 'plannings/architecture/layout-merge.md' in the person's private planning repository, section "Decided by the person"
-      'tsconfig.json', 'package.json'
 
 - [ ] #41 Name the values sources of the guide without the word `values` twice: `values: { lang: languageValues }` (docs/guide.md:270, its German twin, `proto/` and the hello examples) breaks the naming rule "The Name Carries It", whose own example is `values: { lang: languages }`; the new names wait for the person (found in the morning decisions of the rename, 2026-12-08) (added 2026-12-08)
       'docs/guide.md', 'docs/guide.de.md', 'proto/'
@@ -111,11 +92,12 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #32 Add the tests decision 99 of the remotes still lacks: the timeout of a hop (the seconds left of the try), every token sign of the version, and an empty `at` (added 2026-12-01)
       'https://github.com/honeyglass/adx/blob/aac7352/design/decisions.md', 'tests/api/'
 
-- [x] #50 Let the layout test refuse four more breaches of layout.md (the person, 2026-12-09): `typeof` of a library value as an alias in a `*.schema.ts` or `*.rxjs.ts`, such as `export type Zod = typeof z`; a fixed value made by `new Map`, `String.raw`, `void 0`, `Number.MAX_SAFE_INTEGER`, `globalThis.undefined` or an `enum` outside limits.ts, by adding them to PURE; a `code(...)` outside the issues.ts of its folder; and a global only Node's types declare, such as `Buffer`, `process` or `import.meta.dirname`, outside node/, while the globals of the WinterTC Minimum Common Web Platform API stay open to every folder; layout.md gets the matching lines: a folder keeps its errors in one issues.ts and its constants in one limits.ts, a folder with none has neither, and only the adapter uses a global of the platform (added 2026-12-09, done 2026-12-10)
-      'tests/api/layout.api.spec.ts', '~/.claude/rules/ecmascript/layout.md'
-
 - [ ] #53 Let the layout test check the part a library enters through, in adx and oriko: LIBRARY_PARTS names only zod (`*.schema.ts`) and rxjs (`*.rxjs.ts`), so unbash or jszip may enter through a file of any name (core/words.unbash.ts renamed to core/words.reader.ts passes), a `*.rxjs.ts` may stand in any folder though RxJS enters only remote/ since #49, and "translates and decides nothing" has no check; this needs a line in layout.md and a list of each library with its part kind and folder that only the person adds to, since oriko names its parts by format (images.png.ts), not by library (the review of #48 and #49, 2026-12-09) (added 2026-12-10)
       'tests/api/layout.api.spec.ts', '~/.claude/rules/ecmascript/layout.md'
+
+- [ ] #56 Test the rendered content of a site through its ARIA tree: build the foundations here in adx, against the built docs site of #31, then move them into a package of their own, in a repository not yet decided, and use that package in honeyglass/blog, which gets content tests through ARIA too, so the same test code serves several content sites; it starts once the docs plan is completely through (the person, 2026-12-11) (added 2026-12-11)
+      after:#31
+      '~/src/github.com/honeyglass/blog'
 
 ## Install and packaging
 
@@ -129,7 +111,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 ## Docs
 
-- [ ] #4 Write the package's README for npm, a skill for building tools with adx, and an `llms.txt` (https://llmstxt.org/) that explain the flow for agents, such as the `ALREADY_EXISTS` refusal with `--replace --dry-run`; it comes before the publication (added 2026-11-21)
+- [ ] #4 Write the package's README for npm, a skill for building tools with adx, and an `llms.txt` (https://llmstxt.org/) that explain the flow for agents, such as the `ALREADY_EXISTS` refusal with `--replace --dry-run`; it comes before the publication; the docs work for agents of adx and oriko starts here (the person, 2026-12-10), and draws on adx #17 and #43 (fixes of README.md), #30 (a README per folder written by `pnpm readmes`), #31 (a website with VitePress), #45 (the lessons of the layout session), #46 (the features of adx in README.md), #54 (a docs skill that writes the `llms.txt`) and #55 (`pnpm readmes` in every repository), on the roadmap of README.md:183 and :187, which promises the skill, the `llms.txt` and the website, on oriko TODO #3 and #4 (its skill in Codex and Gemini CLI), #15 (a video for the README) and #28 (the readmes tool into @honeyglass/utils), and on honeyglass/skills TODO #1, #2, #3, #8 and #13, whose skill `adx/cli` holds the Agent DX rules for any command-line tool and is no skill for building with adx (added 2026-11-21)
+      Plan: '~/.claude/notes/adx-docs/plan.md' the `llms.txt` part
+      'README.md', '~/src/github.com/honeyglass/oriko/TODO.md', '~/src/github.com/honeyglass/skills/TODO.md'
 
 - [ ] #17 Set the install line in README.md:45 to the commit of main a tool should install: it names 4c363be, which is behind main and whose dist/ differs; the line keeps the full sha (added 2026-11-26)
       'README.md'
@@ -137,6 +121,7 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #30 Give every folder of adx a README written by `pnpm readmes`, the folder README tool of oriko (oriko TODO #28 moves it into @honeyglass/utils), so the documentation of each folder is built from the structure; it comes after the restructuring of #29; since #37 every folder has a README written by hand, which the tool takes over (added 2026-11-30)
 
 - [ ] #31 Build a website for the docs of adx with VitePress, from docs/guide.md, docs/cheatsheet.md and their German versions (added 2026-11-30)
+      Plan: '~/.claude/notes/adx-docs/plan.md'
 
 - [ ] #43 Let the rule lines of README.md (:157, :159, :161) follow the new text of honeyglass/skills `adx/cli/references/rules.md` once skills TODO #13 is merged (theme 7.4 of the rename, 2026-12-07) (added 2026-12-08)
       after:skills#13
@@ -146,11 +131,23 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       after:#18,#36
       'design/naming-method.md', 'design/code-mode/examples.md', 'CLAUDE.md', 'CONTRIBUTING.md'
 
-- [ ] #46 Show the features of adx in README.md: the primitives it offers, such as the three kinds of command (`read`, `list`, `effect`), the directories of a tool (`root`), kept data (`stored`), a server (`remote`), a program (`program`) and the test kit, each with what a tool can do with it; today the README shows one whole tool and the 16 rules, but no list of what adx offers; related: #4, the README for npm (the person, 2026-12-09) (added 2026-12-09)
+- [ ] #46 Show the features of adx in README.md: the primitives it offers, such as the three kinds of command (`read`, `list`, `effect`), the directories of a tool (`root`), kept data (`stored`), a server (`remote`), a program (`program`) and the test kit, each with what a tool can do with it; today the README shows one whole tool and the 16 rules, but no list of what adx offers; related: #4, the README for npm (the person, 2026-12-09); with it, work out what other command-line tools do, such as the command groups of `gh pr list` and `git remote add`, show how a tool built with adx does the same, and where adx solves it better (the person, 2026-12-10) (added 2026-12-09)
       'README.md'
 
-- [x] #51 Bring every file header of adx under 20 lines, as '~/.claude/rules/progressive-comments.md' asks: 29 files have 20 or more today, core/index.ts 70; exports that serve together share one line; comments only (the person, 2026-12-09) (added 2026-12-09, done 2026-12-10)
-      'core/index.ts'
+- [ ] #54 Build a documentation skill or rule that also writes an `llms.txt`, from the docs and the `.spec.ts` files, short but good; the `llms.txt` of #4 is its first use (moved from the home todo file, #41, which took it from a customer project; the person, 2026-12-10); Anthropic's own to start from: the skill doc-coauthoring (https://github.com/anthropics/skills/tree/main/skills/doc-coauthoring), which writes a doc in three stages, gathering the context, refining it section by section and testing it with a reader; the `llms.txt` of the Claude Code docs (https://code.claude.com/docs/llms.txt) and of the platform docs (https://platform.claude.com/llms.txt), each an index of every page as a `.md` link with one line on it; and the best practices for skills (https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices): a SKILL.md under 500 lines, details in files one level below it, and evaluations before long docs (added 2026-12-10)
+      Plan: '~/.claude/notes/adx-docs/plan.md' section 4
+
+- [ ] #55 Run `pnpm readmes`, oriko's folder README tool, in every TypeScript repository under honeyglass/, now that adx and oriko follow '~/.claude/rules/ecmascript/layout.md', and make it a must: a CI step in GitHub Actions that fails when a README does not match the code, and a local hook before a commit or a push; #30 is the part of adx (moved from the home todo file, #113 of 2026-12-07; the person, 2026-12-10) (added 2026-12-10)
+      after:oriko#28
+      '~/src/github.com/honeyglass/oriko/tools/readmes/', '~/src/github.com/honeyglass/utils'
+
+- [ ] #57 Build a docs skill from what building the docs site of #31 found, to serve as the base for the next docs work: the coordinator's decisions on the way, the findings of the reviews and the sentences the cut left loose; it starts only once the docs plan is completely through; related: #54, the docs skill that writes an `llms.txt` (the person, 2026-12-11) (added 2026-12-11)
+      after:#31
+      Plan: '~/.claude/notes/adx-docs/plan.md'
+      '~/.claude/notes/adx-docs/coordinator-decisions.md', '~/.claude/notes/adx-docs/reports/', '~/.claude/notes/adx-docs/loose-sentences.md'
+
+- [ ] #58 Keep the next long multi-agent session from wasting tokens, by what two sessions of the docs build of #31 found; origin: the run had rules for security, quality and checks, all made for thoroughness (a worker per package with its own context, a fresh reviewer per package, the coordinator reruns everything, the plan always current), and no limit for cost, such as a largest number of agents or a new session from a given size; the coordinator ran the rules as written, measured no tokens and never raised the cost until the person asked; and all packages ran as one order in one session, in which the scope kept growing, since the gaps each review found became new packages and nobody proposed a cut; causes: one session over 16 hours with 33 agents and an ever larger context; workers started without a set effort, so they ran at xhigh; a worker that kept its whole context for hours, up to 740,000 tokens per step; every agent result reported two or three times, as a report file, a message with a summary and an idle notice; a watch every 15 minutes instead of only on a stall; the 3000-line plan updated after every step; crossed messages that caused extra rounds; answers of subagents that landed with the coordinator and were relayed word for word; and model runs without a limit, of which one used 2.46 million tokens and four failed on a write rule nobody had tested; avoid, with no loss of quality: a cost limit named at the start, and the tokens measured on the way; one fresh session per topic and a cut after three or four packages, which the run makes itself from a hand-over file that holds the state and every decision, so the person still confirms all decisions once at the end and the run goes on alone; every agent at effort high from its start, and fresh per task; code in place of an agent wherever it works; no planner that runs all the time: the plan updated once at the end, and the coordinator's short log on the way; the watch by script only on a stall; short reports in a fixed form, the file plus one line, with the commits or snapshots, the check results, the new names and the open points; the coordinator reads itself only what changes a check, a rule or a write to GitHub, and the automatic runs prove texts and tests; a worker's open points answered before it builds; the description of an interface read whole before the first write through it, since three refused setup runs each cost a package with its review; subagents that write their answers to files; and for every model run a turn limit and a real write test first; keep: the fresh reviewers, who found real gaps the workers had missed in four of five packages; and adapt the roles scheme the runs worked by, saved word for word in 'roles-scheme.md', and its way of working by all of this, since it is an origin too; related: #57 (the person, 2026-12-11) (added 2026-12-11)
+      '~/.claude/notes/adx-docs/roles-scheme.md', '~/.claude/notes/adx-docs/coordinator-decisions.md', '~/.claude/notes/adx-docs/worker-brief.md', '~/.claude/notes/adx-docs/review-brief.md'
 
 ## Research
 
