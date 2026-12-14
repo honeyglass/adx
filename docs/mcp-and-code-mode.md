@@ -180,13 +180,13 @@ What every way needs:
 
 What MCP adds:
 
-- The same program speaks MCP over stdio when an MCP client starts it, with one tool per command, made from the command table.
+- The same program speaks MCP over stdio when an MCP client starts it, with one tool per command, made from the command table. A tool is named by the words of its command joined by `_`: the author writes the key `mergeQueue`, the command line shows `pulls merge-queue`, and the tool is `pulls_mergeQueue`, as a field `dueDate` is the option `--due-date` today.
 - The start answer travels as the instructions of the server.
 - The skill of a tool can travel with it ([skills extension](https://modelcontextprotocol.io/extensions/skills/overview)).
 
 Code mode needs nothing more of the tool: the app makes functions of the MCP tools, or the script runs the tool through a shell. A loop of a script needs a guard that outlives one call. `--replace` and the dry run hold for one call today.
 
-An interface for people, in the terminal or as a web page, is one more MCP client. It starts the tool, calls its tools from code and shows the answer. For typed calls it needs the types of a tool's commands, which the type of a tool does not carry today.
+An interface for people, in the terminal or as a web page, is one more MCP client. It starts the tool, calls its tools from code and shows the answer. For typed calls it needs the types of a tool's commands, which the type of a tool does not carry today. Its functions have the levels of the commands, such as `overview.pulls.merge(…)`, and a step of `next` comes in that form too. Whether an interface serves the person, an agent or both is its author's choice. With both, it starts the tool twice, each with a token of its own, so the agent's token cannot write.
 
 [TODO.md](../TODO.md) lists this work, with what is still to decide and to test.
 
