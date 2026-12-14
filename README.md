@@ -185,7 +185,8 @@ The rules and how to check a tool against them:
 - [ ] Prove adx with a tool that talks to a server, and on Windows.
 - [ ] Review the design: a smaller API, common names, and rules for the agent that builds a tool.
 - [ ] A website for the docs.
-- [ ] Study whether adx fits MCP and code mode ([the study](docs/mcp-and-code-mode.md)).
+- [x] Study whether adx fits MCP and code mode ([the study](docs/mcp-and-code-mode.md)).
+- [ ] Let the same program speak MCP, for agents without a shell, code mode and interfaces for people ([what it needs](docs/mcp-and-code-mode.md#what-adx-needs-for-it)).
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/wrench-dark.svg"><img src="brand/icons/wrench.svg" width="24" height="24" alt=""></picture> Development
 

@@ -106,7 +106,7 @@ Issues:
 
 Each error also says who acts next. The error stops the script, so the model cannot miss it.
 
-Two points are open. First, the text of an adx refusal ends after "Nothing was changed." today. The issues and their hints are a field of the error, outside its text. The functions would have to write them into the text. Second, does an app turn a failed MCP tool call into an error that stops the script? The study has to read that in the apps' docs.
+Two things follow for adx. First, the text of an adx refusal ends after "Nothing was changed." today. The issues and their hints are a field of the error, outside its text. They have to stand in the text. Second, the app decides whether a failed MCP tool call stops the script. Cloudflare's code mode turns it into an error the script can catch, and the docs of Claude Code do not say. So a refusal must read both ways: as an error whose text stands alone, and as a value that says `ok: false` and names its action.
 
 In adx a refusal is a `RefusalError` from `@honeyglass/utils`, with the issues of the call added. Only its text crosses MCP, not the error class. `readRefusal` from the same package reads the text back into its fields.
 
@@ -115,7 +115,7 @@ In adx a refusal is a `RefusalError` from `@honeyglass/utils`, with the issues o
 The app the agent runs in decides the way ([Claude Code](https://code.claude.com/docs/en/best-practices), [MCP maintainers](https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2536)).
 
 - **CLI.** The agent has a shell and runs the tool as a command. This is the only way today.
-- **MCP.** The agent has no shell, the tool runs remotely, or many users share it. Many current apps, such as Claude Code, GitHub Copilot and Cursor, first show the model only tool names or short descriptions. They load a full definition when the model searches for it ([Claude Code](https://code.claude.com/docs/en/mcp)). Open: one MCP tool per command, or one guiding tool behind a flag. A guiding tool leads the agent step by step, as the CLI does.
+- **MCP.** The agent has no shell, the tool runs remotely, or many users share it. Many current apps, such as Claude Code, GitHub Copilot and Cursor, first show the model only tool names or short descriptions. They load a full definition when the model searches for it ([Claude Code](https://code.claude.com/docs/en/mcp)). Each command would be one MCP tool. These apps load a definition on demand, so a tool costs only its name at the start.
 - **Code mode.** One script of many calls, built on MCP tools ([Cloudflare](https://blog.cloudflare.com/code-mode/), [Pi](https://earendil.com/posts/you-said-no-mcp/)).
 
 |                        | Hand-written CLI       | Hand-written MCP server | adx tool                     |
@@ -132,13 +132,13 @@ The [README](../README.md#-the-16-agent-dx-rules) says what each rule does. The 
 <tr><th align="left">Rule</th><th align="center">CLI</th><th align="center">MCP</th><th align="center">Code mode</th></tr>
 <tr><td colspan="4"><h3>The agent reads and writes the tool's language</h3></td></tr>
 <tr><td>1. 📄 <b>Raw JSON input</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
-<tr><td>3. 📄 <b>JSON when piped</b></td><td align="center">✅</td><td align="center">❌</td><td align="center">❌</td></tr>
+<tr><td>3. 📄 <b>JSON when piped</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">❌</td></tr>
 <tr><td>10. ➕ <b>Exit codes 0, 1, 2</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
-<tr><td>16. 📄 <b>Context discipline</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">❌</td></tr>
+<tr><td>16. 📄 <b>Context discipline</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
 <tr><td colspan="4"><h3>The agent finds its way alone</h3></td></tr>
 <tr><td>2. 📄 <b>Schema at runtime</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
 <tr><td>6. 📄 <b>Agent skill</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
-<tr><td>13. ➕ <b>Options that list</b></td><td align="center">✅</td><td align="center">❌</td><td align="center">❌</td></tr>
+<tr><td>13. ➕ <b>Options that list</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">❌</td></tr>
 <tr><td>14. ➕ <b>Next steps</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">❌</td></tr>
 <tr><td colspan="4"><h3>A mistake is caught and explained</h3></td></tr>
 <tr><td>7. ➕ <b>Checks in layers</b></td><td align="center">✅</td><td align="center">✅</td><td align="center">✅</td></tr>
@@ -157,11 +157,37 @@ The names of the rules come from the CLI. Where a name does not fit MCP, the lis
 Where a mark needs a reason:
 
 - 1 over MCP: MCP itself takes the input as one JSON object.
-- 3: MCP has no terminal and no pipe.
+- 3 over MCP: no terminal and no pipe, but two forms side by side: the answer as structured content, and its JSON as a text block. In code mode the script gets a value.
 - 9 in code mode: each call writes all or nothing, but what earlier calls of the script wrote stays.
 - 10 over MCP: no exit code. A refusal is marked as an error and names its action.
-- 13: there is no option without a value. With one guiding tool, 13 would come back.
+- 13 over MCP: there is no option without a value. A refusal lists the values, and an app that can ask the person offers them as a choice. In code mode a script reads a list through its command.
 - 14 in code mode: the model reads no answer between two calls.
-- 16 in code mode: the script picks what reaches the model.
+- 16 in code mode: the script picks what reaches the model, and the outline, `fields` and `page` still bound what one call puts into the script.
+
+## What adx needs for it
+
+The rules sit inside the call, not in the command line. So adx needs no second toolkit, only more ways into the same call. Ten rules hold on every way as they are, five take a new form there (3, 10, 12, 13 and 14), and rule 6 is the author's.
+
+MCP came closer to adx with its revision of 2026-07-28 ([changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)). A call needs no session. A refused input is a result the model can correct, marked `isError`, and not a protocol error.
+
+What every way needs:
+
+- A real call inside the process: a command and an input object in, the answer out. `invoke` of the test kit runs in a scratch home.
+- A schema for every answer, the answer of an `effect` included.
+- A step as data beside its command line, for `next` and for the command of an issue.
+- A refusal whose text stands alone.
+- The options of adx, such as the dry run, as fields of the input.
+
+What MCP adds:
+
+- The same program speaks MCP over stdio when an MCP client starts it, with one tool per command, made from the command table.
+- The start answer travels as the instructions of the server.
+- The skill of a tool can travel with it ([skills extension](https://modelcontextprotocol.io/extensions/skills/overview)).
+
+Code mode needs nothing more of the tool: the app makes functions of the MCP tools, or the script runs the tool through a shell. A loop of a script needs a guard that outlives one call. `--replace` and the dry run hold for one call today.
+
+An interface for people, in the terminal or as a web page, is one more MCP client. It starts the tool, calls its tools from code and shows the answer. For typed calls it needs the types of a tool's commands, which the type of a tool does not carry today.
+
+[TODO.md](../TODO.md) lists this work, with what is still to decide and to test.
 
 Code libraries and frameworks that an agent calls need the same feedback. Nothing exists there. I am only thinking about it.

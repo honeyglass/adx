@@ -24,7 +24,6 @@ adx is in development and not on npm yet. The repository holds:
 - [mocks/](mocks/): the fakes the tests use, each `<name>.mock.ts`.
 
 - [docs/](docs/): the user guide in English and German and the German cheat sheet.
-- [design/](design/): the sketches of the code-mode study.
 - [proto/](proto/): type-only examples, which compile against [dist/](dist/); every `ts` block of
   the guide stands in one of its files and compiles there.
 

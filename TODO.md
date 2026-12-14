@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 58 -->
+<!-- last item number: 68 -->
 
 ## Next
 
@@ -66,9 +66,6 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #42 Say "response" in the code names that still say "answer" for a server's response: `answer`, `answered` and `answerTo` in node/network.ts, and `answer` in program/served.ts; the test-local `answered`, "the server answered" and "no answer" in tests/api/status.api.spec.ts; and fix the `@param at` of `fetched` in remote/exchange.ts, which names a parameter that is `options`; the new names wait for the person (decision 4.4 of the rename, 2026-12-08) (added 2026-12-08)
       'node/network.ts', 'program/served.ts', 'tests/api/status.api.spec.ts', 'remote/exchange.ts'
 
-- [ ] #36 When the naming rule of #19 is written on its one page: it must hold every line under "Candidates for the naming rule" in `design/naming-method.md`, and first of all how a type is named, which the person calls very important (2026-12-07): a type for one thing stands in the singular (`Command`); a type with methods takes the Go form, the method name plus "-er" (`Files` with `write` and `update` becomes `FileWriter`; Effective Go, "Interface names"); a type that holds several data entries stays in the plural (`Commands`, `Values`, `Changes`, `Schemas`). Check the written rule against that section, and the skill against the section "What the decision round showed", before `design/naming-method.md` is deleted (added 2026-12-07)
-      'design/naming-method.md'
-
 - [ ] #45 Learn from the long session of the layout move (adx A1 to A9 and the oriko re-pin, 2026-12-05 to 2026-12-09, 19 compactions): read its raw transcript with the transcripts of its subagents, list what went wrong or needed the person's word, such as gaps of the layout rule that only the checks found, checks that listed forms instead of checking a property, commit messages that stated false facts, a `git stash` that took the person's waiting tests, and agent commands the CC Safety Net hook could not check, which wait for the person (written down for this work only, on the person's word of 2026-12-09, in '~/.claude/notes/honeyglass-layout/commands-brief.md': literal absolute paths, no variable for a path or a command, no `eval`, no loop over commands, script text in a file instead of a heredoc; decide then whether it becomes a rule), and turn each finding into a change of '~/.claude/rules/ecmascript/layout.md' or of another rule, so the next layout move runs with fewer stops; the same findings feed the layout skill that #37 names and the skill and `llms.txt` of #4; every rule change waits for the person (the person, 2026-12-09) (added 2026-12-09)
       '~/.claude/notes/honeyglass-layout/transcript/8e7af5a7-6929-4a36-9daa-fc44c81aa7fe.jsonl', '~/.claude/notes/honeyglass-layout/transcript/8e7af5a7-6929-4a36-9daa-fc44c81aa7fe/subagents/', '~/.claude/notes/honeyglass-layout/night-log.md', '~/.claude/notes/honeyglass-layout/commands-brief.md', '~/.claude/rules/ecmascript/layout.md'
 
@@ -127,10 +124,6 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       after:skills#13
       'README.md'
 
-- [ ] #44 Delete design/ once its last two files have served: design/naming-method.md when #36 is done and the naming skill it feeds exists (its header keeps it until then), design/code-mode/examples.md when the study of #18 is done; the lines that name design/ in CLAUDE.md:12 and CONTRIBUTING.md:27 go with it (added 2026-12-09)
-      after:#18,#36
-      'design/naming-method.md', 'design/code-mode/examples.md', 'CLAUDE.md', 'CONTRIBUTING.md'
-
 - [ ] #46 Show the features of adx in README.md: the primitives it offers, such as the three kinds of command (`read`, `list`, `effect`), the directories of a tool (`root`), kept data (`stored`), a server (`remote`), a program (`program`) and the test kit, each with what a tool can do with it; today the README shows one whole tool and the 16 rules, but no list of what adx offers; related: #4, the README for npm (the person, 2026-12-09); with it, work out what other command-line tools do, such as the command groups of `gh pr list` and `git remote add`, show how a tool built with adx does the same, and where adx solves it better (the person, 2026-12-10) (added 2026-12-09)
       'README.md'
 
@@ -149,7 +142,48 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #58 Keep the next long multi-agent session from wasting tokens, by what two sessions of the docs build of #31 found; origin: the run had rules for security, quality and checks, all made for thoroughness (a worker per package with its own context, a fresh reviewer per package, the coordinator reruns everything, the plan always current), and no limit for cost, such as a largest number of agents or a new session from a given size; the coordinator ran the rules as written, measured no tokens and never raised the cost until the person asked; and all packages ran as one order in one session, in which the scope kept growing, since the gaps each review found became new packages and nobody proposed a cut; causes: one session over 16 hours with 33 agents and an ever larger context; workers started without a set effort, so they ran at xhigh; a worker that kept its whole context for hours, up to 740,000 tokens per step; every agent result reported two or three times, as a report file, a message with a summary and an idle notice; a watch every 15 minutes instead of only on a stall; the 3000-line plan updated after every step; crossed messages that caused extra rounds; answers of subagents that landed with the coordinator and were relayed word for word; and model runs without a limit, of which one used 2.46 million tokens and four failed on a write rule nobody had tested; avoid, with no loss of quality: a cost limit named at the start, and the tokens measured on the way; one fresh session per topic and a cut after three or four packages, which the run makes itself from a hand-over file that holds the state and every decision, so the person still confirms all decisions once at the end and the run goes on alone; every agent at effort high from its start, and fresh per task; code in place of an agent wherever it works; no planner that runs all the time: the plan updated once at the end, and the coordinator's short log on the way; the watch by script only on a stall; short reports in a fixed form, the file plus one line, with the commits or snapshots, the check results, the new names and the open points; the coordinator reads itself only what changes a check, a rule or a write to GitHub, and the automatic runs prove texts and tests; a worker's open points answered before it builds; the description of an interface read whole before the first write through it, since three refused setup runs each cost a package with its review; subagents that write their answers to files; and for every model run a turn limit and a real write test first; keep: the fresh reviewers, who found real gaps the workers had missed in four of five packages; and adapt the roles scheme the runs worked by, saved word for word in 'roles-scheme.md', and its way of working by all of this, since it is an origin too; related: #57 (the person, 2026-12-11) (added 2026-12-11)
       '~/.claude/notes/adx-docs/roles-scheme.md', '~/.claude/notes/adx-docs/coordinator-decisions.md', '~/.claude/notes/adx-docs/worker-brief.md', '~/.claude/notes/adx-docs/review-brief.md'
 
+## MCP and code mode
+
+- [ ] #59 Let a call run inside the process for real: a command and an input object in, the answer out, with the person's data and environment; `invoke` runs in a scratch home for a test, and `main()` only reads the arguments and prints; every further way into a tool enters here (added 2026-12-13)
+      Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
+      'tool/through.ts', 'tool/call.ts', 'tool/scene.ts', 'docs/mcp-and-code-mode.md'
+
+- [ ] #60 Give every answer a schema: the result of every command, an `effect` included, and the shape around it (issues, steps); `schema` prints one only for a command with `output` or `item` today; MCP needs it as `outputSchema`, and a typed client for its types (added 2026-12-13)
+      Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
+      'tool/schema.ts', 'kit/answer.schema.ts'
+
+- [ ] #61 Write a step in a second form beside its command line, as a tool with its arguments, for `next` and for the command of an issue; a step keeps its parts until the answer writes the line, so the second form needs no new input of an author (added 2026-12-13)
+      Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
+      'core/step.ts', 'https://github.com/honeyglass/adx/blob/68881c8/design/code-mode/examples.md'
+
+- [ ] #62 Let the text of a refusal stand alone: its issues, their hints and the next step in the text, which ends after the state today; over MCP and in code mode the text may be all that reaches the model (added 2026-12-13)
+      Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
+      'docs/mcp-and-code-mode.md'
+
+- [ ] #63 Take the options of adx (the dry run, `replace`, `fields`, `page`, a moved root) as fields of the input, where a way has no options; the names are reserved already (added 2026-12-13)
+      Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
+
+- [ ] #64 Speak MCP over stdio from the same program, with the official TypeScript SDK (`@modelcontextprotocol/server`, whose zod range adx's fits): one tool per command from the command table with both schemas, the answer as `structuredContent`, a refusal with `isError`, the start answer as the server's `instructions`; the person decides first how the program knows that an MCP client started it, and the name of a tool for a command of a group; needs #59 to #63 (added 2026-12-13)
+      after:#59,#60,#61,#62,#63
+      Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
+      'tool/tool.main.ts', 'docs/mcp-and-code-mode.md', 'https://github.com/honeyglass/adx/blob/68881c8/design/code-mode/examples.md'
+
+- [ ] #65 Build a typed client for a program that is no agent, such as an interface in the terminal or the server part of a web page: it starts the tool as an MCP server from its own installation, with a closed environment, offers one typed function per command and returns a refusal as a value; first let the type of a tool carry the types of its commands, which `Tool` does not today; its names wait for the person (added 2026-12-13)
+      after:#64
+      Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
+      'tool/tool.ts'
+
+- [ ] #66 Let adx write the skill of a tool, from the tool's name and description: the pointer to the tool and how every tool built with adx answers, never its commands; ship it from the MCP server through the skills extension; the person decides the new text of rule 6, what the option `skill` means then, and how the file reaches the skill directory for the command line (added 2026-12-13)
+      Plan: '~/.claude/notes/adx-mcp-code-mode/skill.md'
+      'https://github.com/honeyglass/skills/blob/main/adx/cli/references/rules.md'
+
+- [ ] #67 Test code mode in Claude Code with a tool built with adx, since its docs say none of this: through the shell template, what the model reads on exit code 1; through an MCP entry, how the function of a tool is named, what a call returns and what a refusal with `isError` does to the script; and without code mode, whether the model reads `structuredContent` or the text (added 2026-12-13)
+      Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
+
+- [ ] #68 Decide whether adx may ask the person through the host for the action `ask`, where an MCP client supports it, and whether a real run must name a proof its dry run gave, so the guard holds in a loop of a script (added 2026-12-13)
+      Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
+
 ## Research
 
-- [ ] #18 Check whether a tool built with adx can serve agents that work in code mode, where the agent writes JavaScript that bundles several tool calls and runs it in a sandbox instead of calling one tool after another (experimental in Claude Code and at Cloudflare): the toolkit as it is stays the base, MCP and code mode sit on top of it as two more ways out of the same tool, and an author changes nothing in a tool; the tool stays a command-line tool and gets no new command, and the same program also speaks MCP when an MCP client starts it, so a code mode host gets its API from the MCP tools; the behavior stays as close to the command line as each way allows, so the study goes through the rules adx builds in one by one and shows for each how its content holds on every way, and `next`, the hint and the command of an issue reach the agent in a form it can follow there; it also settles how the program tells an MCP start from a call without arguments, which prints the start answer today, without a guess by timing, whether a refusal stops a bundled run and brings its hint back to the model, and how the dry run and `--replace` guard a loop; the shape over MCP is open and not decided: one MCP tool per command, or one guiding tool behind a flag that leads the agent step by step as the command line does (the person, 2026-12-05); it reads the current docs of both hosts first, since both are experimental; a feasibility study first, a rule only after it (the person, 2026-11-26) (added 2026-11-26)
-      'design/code-mode/examples.md', 'docs/mcp-and-code-mode.md'
+- [x] #18 Check whether a tool built with adx can serve agents that work in code mode, where the agent writes JavaScript that bundles several tool calls and runs it in a sandbox instead of calling one tool after another (experimental in Claude Code and at Cloudflare): the toolkit as it is stays the base, MCP and code mode sit on top of it as two more ways out of the same tool, and an author changes nothing in a tool; the tool stays a command-line tool and gets no new command, and the same program also speaks MCP when an MCP client starts it, so a code mode host gets its API from the MCP tools; the behavior stays as close to the command line as each way allows, so the study goes through the rules adx builds in one by one and shows for each how its content holds on every way, and `next`, the hint and the command of an issue reach the agent in a form it can follow there; it also settles how the program tells an MCP start from a call without arguments, which prints the start answer today, without a guess by timing, whether a refusal stops a bundled run and brings its hint back to the model, and how the dry run and `--replace` guard a loop; the shape over MCP is open and not decided: one MCP tool per command, or one guiding tool behind a flag that leads the agent step by step as the command line does (the person, 2026-12-05); it reads the current docs of both hosts first, since both are experimental; a feasibility study first, a rule only after it (the person, 2026-11-26) (added 2026-11-26, done 2026-12-13)
+      'https://github.com/honeyglass/adx/blob/68881c8/design/code-mode/examples.md', 'docs/mcp-and-code-mode.md'
