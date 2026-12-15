@@ -7,8 +7,8 @@
  * SHARED_OPTIONS: the options adx gives some command, and to which, for `schema`.
  * Runner: read, a call from its tokens; ready, a call from an input that holds the options of
  * adx as fields; answered, its handler run, or the values of an option given alone; through, for
- * invoke; what a step and the sources read of the command; what `schema` shows of it; and the
- * input as a step carries it.
+ * invoke; what a step and the sources read of the command; what `schema` shows of it, the
+ * schema of its answer included; and the input as a step carries it.
  *
  * adx checks in layers: the arguments, then the schema, then each path of a file against the
  * disk, then each value against its list, then `check`, then the handler. Each layer collects
@@ -20,6 +20,7 @@
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
 import {
+  answerSchema,
   declaration,
   issueAnswer,
   NOTHING_CHANGED,
@@ -41,6 +42,7 @@ import type {
   Known,
   Mock,
   RootOption,
+  Schema,
   Sourced,
   Sources,
   Stdin,
@@ -66,6 +68,7 @@ import {
   knownOf,
   optionsIn,
   parsedBy,
+  resultOf,
   sharedWithGlobal,
 } from './runner.schema.ts';
 import type { FieldOf } from './runner.schema.ts';
@@ -526,6 +529,11 @@ export class Runner implements Sourced {
   /** @returns the schema of the answer, which only a read declares, with `output` */
   output() {
     return this.kind === 'read' ? this.spec.output : undefined;
+  }
+
+  /** @returns the schema of the whole answer of a call, with the result as --fields may cut it */
+  answer(): Schema {
+    return answerSchema(resultOf(this.spec, this.kind));
   }
 
   /** @returns the schema of one item, which only a list declares */

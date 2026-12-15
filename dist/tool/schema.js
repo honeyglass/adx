@@ -68,8 +68,9 @@ export const namesSchema = (spec, tokens) => commandWords(tokens, movable(rootOp
  * and the limits of each, the stored kinds with the version each is written in, what each action
  * asks the caller, adx's own codes followed by every other code made in the process, and the
  * limits a call meets. `schema <command>` shows the input as JSON Schema with what --help shows,
- * and of a list its item and its listing: its key, the fields of its outline and its page size;
- * `schema <name>` shows the schema of that name.
+ * and of a list its item and its listing: its key, the fields of its outline and its page size,
+ * then the schema of its whole answer, each key of the result optional where --fields or the
+ * outline of a list may cut it; `schema <name>` shows the schema of that name.
  *
  * @param spec - what the call reads of the tool
  * @param tokens - every token of the call
@@ -170,6 +171,7 @@ function commandSchemaOf(runner) {
         ...facts,
         ...(item === undefined ? {} : { item: jsonSchemaOf(item, 'output') }),
         ...(output === undefined ? {} : { output: jsonSchemaOf(output, 'output') }),
+        answer: jsonSchemaOf(runner.answer(), 'output'),
     };
 }
 const answer = (result) => ({ answer: { ok: true, result } });

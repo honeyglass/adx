@@ -9,6 +9,8 @@
  * enumValuesOf: the values of an enum field, which lists them as a source does.
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
  * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
+ * resultOf, listingOf: the result an answer may hold, with the keys --fields may cut optional,
+ * and the page of a list around its item.
  * optionsIn: the options of adx a call without a command line gives as fields of its input.
  *
  * Of command/, only this file imports Zod; types.ts and kinds.ts name a schema by core's names.
@@ -21,6 +23,7 @@
 import { z } from 'zod';
 import type { Issue, OptionType } from '#core';
 import type { PossibleValue } from '#core';
+import type { Kind } from './runner.ts';
 import type { Obj, Spec } from './types.ts';
 export type FieldOf = {
     field: string;
@@ -94,6 +97,22 @@ export declare function acceptsValue(schema: Obj, field: string, value: unknown)
  * @returns the fields of an object answer, or of each item of a list answer, with their texts
  */
 export declare function answerFieldsOf(output: z.core.$ZodType): PossibleValue[];
+/**
+ * --fields and the outline of a list cut keys away, so each key of an object the result holds is
+ * optional. Only an object, or an array of objects, inside the optional and nullable layers it
+ * had is cut; any other layer answers `output` whole.
+ *
+ * @param spec - the spec of the command
+ * @param kind - its kind
+ * @returns the schema of the result an answer of the command may hold; any value for a read
+ * without `output` and for an effect
+ */
+export declare function resultOf(spec: Spec, kind: Kind): z.ZodType;
+/**
+ * @param item - the schema of one item of a list
+ * @returns the schema of one page of the list
+ */
+export declare function listingOf(item: Obj): Obj;
 /**
  * A field of adx is read only as an own property, and the input keeps every other key as it
  * came, so `__proto__` stays a key its schema refuses. A field holding undefined was given, and

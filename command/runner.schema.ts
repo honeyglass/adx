@@ -9,6 +9,8 @@
  * enumValuesOf: the values of an enum field, which lists them as a source does.
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
  * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
+ * resultOf, listingOf: the result an answer may hold, with the keys --fields may cut optional,
+ * and the page of a list around its item.
  * optionsIn: the options of adx a call without a command line gives as fields of its input.
  *
  * Of command/, only this file imports Zod; types.ts and kinds.ts name a schema by core's names.
@@ -32,6 +34,7 @@ import {
 import type { Failure, Issue, OptionType, Path } from '#core';
 import type { PossibleValue } from '#core';
 import { optionName } from './argv.ts';
+import type { Kind } from './runner.ts';
 import type { Obj, Spec } from './types.ts';
 
 export type FieldOf = {
@@ -255,6 +258,56 @@ export function answerFieldsOf(output: z.core.$ZodType): PossibleValue[] {
     value: field,
     ...(description === undefined ? {} : { description }),
   }));
+}
+
+/**
+ * --fields and the outline of a list cut keys away, so each key of an object the result holds is
+ * optional. Only an object, or an array of objects, inside the optional and nullable layers it
+ * had is cut; any other layer answers `output` whole.
+ *
+ * @param spec - the spec of the command
+ * @param kind - its kind
+ * @returns the schema of the result an answer of the command may hold; any value for a read
+ * without `output` and for an effect
+ */
+export function resultOf(spec: Spec, kind: Kind): z.ZodType {
+  if (kind === 'list' && spec.item !== undefined) return listingOf(partialOf(spec.item));
+  const output = kind === 'read' ? spec.output : undefined;
+  if (output === undefined) return z.unknown();
+  const layers = layersOf(output).slice(0, -1);
+  const kept = layers.every(
+    layer => layer instanceof z.ZodOptional || layer instanceof z.ZodNullable,
+  );
+  const base = baseOf(output);
+  const cut =
+    base instanceof z.ZodObject
+      ? partialOf(base)
+      : base instanceof z.ZodArray && base.element instanceof z.ZodObject
+        ? base.clone({ ...base.def, element: partialOf(base.element) })
+        : undefined;
+  if (kept === false || cut === undefined) return output;
+  return layers.reduceRight<z.ZodType>(
+    (inner, layer) => (layer instanceof z.ZodNullable ? z.nullable(inner) : z.optional(inner)),
+    cut,
+  );
+}
+
+/**
+ * @param item - the schema of one item of a list
+ * @returns the schema of one page of the list
+ */
+export function listingOf(item: Obj): Obj {
+  return z.strictObject({
+    items: z.array(item),
+    nextCursor: z.string().optional(),
+    total: z.number().optional(),
+  });
+}
+
+// Each key optional, in a clone: .partial() throws on an object with a refinement.
+function partialOf(object: Obj): Obj {
+  const shape = Object.entries(object.shape).map(([key, schema]) => [key, z.optional(schema)]);
+  return object.clone({ ...object.def, shape: Object.fromEntries(shape) });
 }
 
 /**

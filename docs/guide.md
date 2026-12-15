@@ -16,7 +16,7 @@ What a tool built on adx does, without code from you:
 - **Every mistake at once, each with its fix.** All mistakes of a call come back in one answer. Each names its field, its fix and, where one helps, a command to run.
 - **Nothing passes silently.** An unknown command, option, word or input field is refused. adx never guesses.
 - **Options that list their values.** `--lang` given without a value answers the languages the tool knows.
-- **A schema at run time.** `hello schema greet` prints the exact input the command accepts. `hello schema` prints every code and what each action of a refusal asks for.
+- **A schema at run time.** `hello schema greet` prints the exact input the command accepts and the form of its answer. `hello schema` prints every code and what each action of a refusal asks for.
 - **Dry runs.** Every command that changes something takes `--dry-run`. It runs the same checks, answers what would happen and changes nothing.
 - **Files written whole.** A command writes all of its files or none. A file that exists is replaced only with `--replace`, unless the tool builds it again from its data, and a dry run shows what the replacement changes.
 - **Next steps.** The tool alone says where to start. A success names the commands that can follow, ready to run.
@@ -2047,7 +2047,7 @@ A mock is a value of a test, so a command line has none. A request through an ad
 - `tool`: name, version, what the tool does (`description`), the name of the skill or `null`, the commands, and the first steps.
 - `tool <group>`: the commands of the group.
 - `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four actions, every code with its action and hint, adx's own and then the tool's, the roots with what each holds, its default location, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their version, the limits a call meets, such as the size of the input from stdin, of the output and of a page, and the timeout of one try of a request, the tries and the pause between them.
-- `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the `listing` of a list with its key, the fields of its outline and its page size, the fields of a `read` with `output`, `replace: 'always'` of an effect that replaces a derived file, the example.
+- `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the `listing` of a list with its key, the fields of its outline and its page size, the fields of a `read` with `output`, `replace: 'always'` of an effect that replaces a derived file, the example, the schema of its whole answer as `answer`, each key of the result optional where `--fields` or the outline of a list may cut it.
 - `tool schema <name>`: one registered schema as JSON Schema.
 - `tool <command> --help`: the same facts as text for people.
 - `tool --version`: the version.
@@ -2246,7 +2246,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for version 1.
 - **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.
 - **A boolean option only sets true.** A boolean field with the default `true` is switched off through `--input` only.
-- **`schema` shows no answer schema for an `effect`, or for a `read` without `output`.** Their answer type is inferred from your code.
+- **`schema` shows any value as the result of a `read` without `output` and of an `effect`.** Their answer type is inferred from your code.
 - **The skill is not checked against the tool.** The kit checks that the file is a skill. It does not notice a command or a code the skill names and the tool no longer has.
 - **Node does not check types.** `node hello.ts` runs code with type errors. The safety exists only where `tsc --noEmit` runs: in the editor, a pre-commit hook and CI.
 - **Start time.** Node, a `.ts` file and Zod take about 65 ms before adx loads. An agent that calls a tool 40 times in a task waits about 2.6 s for that alone.

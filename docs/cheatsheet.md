@@ -48,7 +48,7 @@ adx needs Node 24.2 or later.
 - Text at a terminal, JSON when piped.
 - `--name` as an option, the whole input as `--input`, or both in one call.
 - All mistakes of a call in one answer, each with a hint.
-- `hello schema greet`: the exact input as JSON Schema.
+- `hello schema greet`: the exact input and the answer as JSON Schema.
 - `hello schema`: every code, what each action of a refusal asks for, the options adx gives each kind of command, and the limits a call meets.
 - `hello` alone: the commands and the first step.
 - Exit codes 0, 1 and 2.

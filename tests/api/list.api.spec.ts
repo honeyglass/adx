@@ -362,9 +362,18 @@ test('schema of a list shows its item, listing and options; help names the curso
     item: z.object({ properties: z.record(z.string(), z.unknown()) }),
     listing: z.strictObject({ key: z.string(), fields: z.array(z.string()), pageSize: z.number() }),
     options: z.array(z.object({ option: z.string() }).catchall(z.unknown())),
+    answer: z.record(z.string(), z.unknown()),
   });
   const shown = Shown.parse((await answerOf('schema', 'languages')).result);
   assert.deepEqual(Object.keys(shown.item.properties), ['code', 'name', 'hello', 'formal']);
+  const Around = z.object({ properties: z.object({ result: z.unknown() }) });
+  // prettier-ignore
+  assert.deepEqual(Around.parse(shown.answer).properties.result, { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { code: { type: 'string', description: 'the language code' }, name: { type: 'string' }, hello: { type: 'string' }, formal: { type: 'string' } }, additionalProperties: false } }, nextCursor: { type: 'string' }, total: { type: 'number' } }, required: ['items'], additionalProperties: false });
+  const schema = z.fromJSONSchema(shown.answer);
+  for (const argv of [['languages'], ['languages', '--fields', 'hello']]) {
+    const { stdout } = await run(hello, argv);
+    assert.ok(schema.safeParse(JSON.parse(stdout)).success, argv.join(' '));
+  }
   assert.deepEqual(shown.listing, { key: 'code', fields: ['code', 'name'], pageSize: 2 });
   assert.deepEqual(
     shown.options.map(o => o.option),

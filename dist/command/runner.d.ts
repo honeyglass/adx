@@ -1,4 +1,4 @@
-import type { Act, Declared, Issue, Mock, RootOption, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '#core';
+import type { Act, Declared, Issue, Mock, RootOption, Schema, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '#core';
 import type { Answered } from './answered.ts';
 import type { Obj, Shared, Spec } from './types.ts';
 export type Kind = 'read' | 'list' | 'effect';
@@ -192,7 +192,9 @@ export declare class Runner implements Sourced {
         }[];
     };
     /** @returns the schema of the answer, which only a read declares, with `output` */
-    output(): import("#core").Schema | undefined;
+    output(): Schema | undefined;
+    /** @returns the schema of the whole answer of a call, with the result as --fields may cut it */
+    answer(): Schema;
     /** @returns the schema of one item, which only a list declares */
     item(): Obj | undefined;
     /** @returns the fields of an item that the outline of a list leaves out */

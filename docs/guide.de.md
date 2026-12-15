@@ -16,7 +16,7 @@ Was ein Tool auf adx tut, ohne Code von dir:
 - **Alle Fehler auf einmal, jeder mit seiner Lösung.** Alle Fehler eines Aufrufs kommen in einer Antwort zurück. Jeder nennt sein Feld, seine Lösung und, wo einer hilft, einen Befehl zum Ausführen.
 - **Nichts geht still durch.** Ein unbekannter Befehl, eine unbekannte Option, ein unbekanntes Wort oder ein unbekanntes Eingabefeld wird abgelehnt. adx rät nie.
 - **Optionen, die ihre Werte listen.** `--lang` ohne Wert antwortet mit den Sprachen, die das Tool kennt.
-- **Ein Schema zur Laufzeit.** `hello schema greet` gibt die genaue Eingabe aus, die der Befehl annimmt. `hello schema` gibt jeden Code aus und was jede Aktion von Ablehnung verlangt.
+- **Ein Schema zur Laufzeit.** `hello schema greet` gibt die genaue Eingabe aus, die der Befehl annimmt, und die Form seiner Antwort. `hello schema` gibt jeden Code aus und was jede Aktion von Ablehnung verlangt.
 - **Probeläufe.** Jeder Befehl, der etwas ändert, nimmt `--dry-run`. Er führt dieselben Prüfungen aus, antwortet, was geschehen würde, und ändert nichts.
 - **Dateien werden ganz geschrieben.** Ein Befehl schreibt alle seine Dateien oder keine. Eine vorhandene Datei wird nur mit `--replace` ersetzt, außer das Tool baut sie aus seinen Daten neu, und ein Probelauf zeigt, was das Ersetzen ändert.
 - **Nächste Schritte.** Das Tool allein sagt, wo man anfängt. Ein Erfolg nennt die Befehle, die folgen können, fertig zum Ausführen.
@@ -2047,7 +2047,7 @@ Ein Mock ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfra
 - `tool`: Name, Version, was das Tool tut (`description`), der Name des Skills oder `null`, die Befehle und die ersten Schritte.
 - `tool <group>`: die Befehle der Gruppe.
 - `tool schema`: jeder Befehl, die angemeldeten Schemas, die Optionen, die adx jeder Art von Befehl gibt, die vier Aktionen, jeder Code mit Aktion und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die Programme mit ihren Pfaden und Grenzen, die gespeicherten Datenarten mit ihrer Version, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin, einer Antwort und einer Seite, und das Zeitlimit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
-- `tool schema <command>`: das Eingabeschema, die globalen Felder, die der Befehl nimmt, die Optionen, die er nimmt, welche Felder Listen haben, das `listing` einer Liste mit ihrem Schlüssel, den Feldern ihrer Kurzform und ihrer Seitengröße, die Felder eines `read` mit `output`, `replace: 'always'` eines Effekts, der eine abgeleitete Datei ersetzt, das Beispiel.
+- `tool schema <command>`: das Eingabeschema, die globalen Felder, die der Befehl nimmt, die Optionen, die er nimmt, welche Felder Listen haben, das `listing` einer Liste mit ihrem Schlüssel, den Feldern ihrer Kurzform und ihrer Seitengröße, die Felder eines `read` mit `output`, `replace: 'always'` eines Effekts, der eine abgeleitete Datei ersetzt, das Beispiel, das Schema seiner ganzen Antwort als `answer`, jeder Schlüssel des Ergebnisses optional, wo `--fields` oder die Kurzform einer Liste ihn kürzen kann.
 - `tool schema <name>`: ein angemeldetes Schema als JSON Schema.
 - `tool <command> --help`: dieselben Tatsachen als Text für Menschen.
 - `tool --version`: die Version.
@@ -2246,7 +2246,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Version 1.
 - **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.
 - **Eine boolesche Option setzt nur true.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--input` abgeschaltet.
-- **`schema` zeigt kein Antwortschema für einen `effect` und für ein `read` ohne `output`.** Ihr Antworttyp wird aus deinem Code abgeleitet.
+- **`schema` zeigt einen beliebigen Wert als Ergebnis eines `read` ohne `output` und eines `effect`.** Ihr Antworttyp wird aus deinem Code abgeleitet.
 - **Der Skill wird nicht gegen das Tool geprüft.** Das Testkit prüft, dass die Datei ein Skill ist. Es bemerkt keinen Befehl und keinen Code, den der Skill nennt und den das Tool nicht mehr hat.
 - **Node prüft keine Typen.** `node hello.ts` führt Code mit Typfehlern aus. Die Sicherheit gilt nur dort, wo `tsc --noEmit` läuft: im Editor, in einem Pre-Commit-Hook und in CI.
 - **Startzeit.** Node, eine `.ts`-Datei und Zod brauchen etwa 65 ms, bevor adx lädt. Ein Agent, der ein Tool in einer Aufgabe 40-mal aufruft, wartet allein dafür etwa 2,6 s.

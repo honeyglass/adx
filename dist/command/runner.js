@@ -7,8 +7,8 @@
  * SHARED_OPTIONS: the options adx gives some command, and to which, for `schema`.
  * Runner: read, a call from its tokens; ready, a call from an input that holds the options of
  * adx as fields; answered, its handler run, or the values of an option given alone; through, for
- * invoke; what a step and the sources read of the command; what `schema` shows of it; and the
- * input as a step carries it.
+ * invoke; what a step and the sources read of the command; what `schema` shows of it, the
+ * schema of its answer included; and the input as a step carries it.
  *
  * adx checks in layers: the arguments, then the schema, then each path of a file against the
  * disk, then each value against its list, then `check`, then the handler. Each layer collects
@@ -19,13 +19,13 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, UNKNOWN_STATE, withCommand, withVerify, } from '#core';
+import { answerSchema, declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, UNKNOWN_STATE, withCommand, withVerify, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
 import { itemsOf, namesIn, namesOf, picked, pickedItems } from "./runner.fields.js";
 import { helpFacts, helpOf } from "./runner.help.js";
-import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, optionsIn, parsedBy, sharedWithGlobal, } from "./runner.schema.js";
+import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, optionsIn, parsedBy, resultOf, sharedWithGlobal, } from "./runner.schema.js";
 import { jsonInput } from "./runner.json.js";
 import { largeness } from "./large.js";
 import { PAGE_SIZE, RUN_OPTIONS } from "./limits.js";
@@ -401,6 +401,10 @@ export class Runner {
     /** @returns the schema of the answer, which only a read declares, with `output` */
     output() {
         return this.kind === 'read' ? this.spec.output : undefined;
+    }
+    /** @returns the schema of the whole answer of a call, with the result as --fields may cut it */
+    answer() {
+        return answerSchema(resultOf(this.spec, this.kind));
     }
     /** @returns the schema of one item, which only a list declares */
     item() {

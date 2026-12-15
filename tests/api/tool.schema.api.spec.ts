@@ -79,6 +79,17 @@ const Overview = z.object({
   codes: z.array(z.object({ code: z.string(), action: z.string(), hint: z.string() })),
 });
 
+// prettier-ignore
+const STEP = { type: 'object', properties: { description: { type: 'string' }, command: { type: 'string' }, requires: { type: 'array', items: { type: 'string' } } }, required: ['description'], additionalProperties: false };
+// prettier-ignore
+const ISSUE = { type: 'object', properties: { code: { type: 'string' }, path: { type: 'string' }, message: { type: 'string' }, hint: { type: 'string' }, command: { type: 'string' } }, required: ['code', 'message', 'hint'], additionalProperties: false };
+// prettier-ignore
+const AROUND = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object',
+  properties: { ok: { type: 'boolean' }, applied: { type: 'boolean' }, action: { type: 'string', enum: ['fix', 'retry', 'ask', 'bug'] }, state: { type: 'string' }, result: {}, next: { type: 'array', items: STEP }, issues: { type: 'array', items: ISSUE } },
+  required: ['ok'], additionalProperties: false,
+};
+
 test('schema alone names every command with its input, the schemas, the stored kinds with their versions, the actions and the codes', async () => {
   const { exitCode, stdout } = await run(hello, ['schema']);
   const schema = answerIn(stdout, Overview).result;
@@ -217,6 +228,89 @@ test('schema of a command shows its input as JSON Schema, what it takes and its 
     shown.options.map(o => o.option),
     ['--input', '--output', '--help', '--fields'],
   );
+});
+
+test('schema of a command shows the schema of its whole answer, the result as --fields may cut it', async () => {
+  const Shown = z.object({ answer: z.record(z.string(), z.unknown()) });
+  const answerOfSchema = async (...words: string[]) =>
+    Shown.parse((await answerOf(hello, 'schema', ...words)).result).answer;
+  const greeting = {
+    type: 'object',
+    properties: { greeting: { type: 'string' } },
+    additionalProperties: false,
+  };
+  const answer = await answerOfSchema('greet');
+  // built before deepEqual, which narrows answer to the type of the expected value
+  const schema = z.fromJSONSchema(answer);
+  assert.deepEqual(answer, { ...AROUND, properties: { ...AROUND.properties, result: greeting } });
+  assert.deepEqual(await answerOfSchema('greet-all'), AROUND);
+  assert.deepEqual(await answerOfSchema('profile', 'set'), AROUND);
+  const calls = [
+    ['greet', '--name', 'Ada'],
+    ['greet', '--name', 'Ada', '--fields', 'greeting'],
+    ['greet'],
+  ];
+  for (const argv of calls) {
+    const { stdout } = await run(hello, argv);
+    assert.ok(schema.safeParse(JSON.parse(stdout)).success, argv.join(' '));
+  }
+});
+
+test('the answer schema cuts the items of an array output, keeps a null the read may answer, and cuts a refined object', async () => {
+  const codes = tool({
+    name: 'codes',
+    version: '0.1.0',
+    description: 'names codes',
+    commands: {
+      codes: read({
+        description: 'lists every code',
+        output: z.array(z.object({ code: z.string(), name: z.string() })),
+        run: () => [],
+      }),
+      maybe: read({
+        description: 'finds one code',
+        output: z.object({ code: z.string() }).nullable(),
+        run: () => null,
+      }),
+      range: read({
+        description: 'shows one range',
+        output: z
+          .object({ from: z.number(), to: z.number() })
+          .refine(range => range.from <= range.to),
+        run: () => ({ from: 1, to: 2 }),
+      }),
+    },
+  });
+  const Shown = z.object({ answer: z.record(z.string(), z.unknown()) });
+  const answerOfSchema = async (name: string) =>
+    answerIn((await run(codes, ['schema', name])).stdout, Shown).result?.answer;
+  const item = {
+    type: 'object',
+    properties: { code: { type: 'string' }, name: { type: 'string' } },
+    additionalProperties: false,
+  };
+  assert.deepEqual(await answerOfSchema('codes'), {
+    ...AROUND,
+    properties: { ...AROUND.properties, result: { type: 'array', items: item } },
+  });
+  const found = {
+    type: 'object',
+    properties: { code: { type: 'string' } },
+    additionalProperties: false,
+  };
+  assert.deepEqual(await answerOfSchema('maybe'), {
+    ...AROUND,
+    properties: { ...AROUND.properties, result: { anyOf: [found, { type: 'null' }] } },
+  });
+  const range = {
+    type: 'object',
+    properties: { from: { type: 'number' }, to: { type: 'number' } },
+    additionalProperties: false,
+  };
+  assert.deepEqual(await answerOfSchema('range'), {
+    ...AROUND,
+    properties: { ...AROUND.properties, result: range },
+  });
 });
 
 test('schema of a command names the global fields it takes', async () => {
