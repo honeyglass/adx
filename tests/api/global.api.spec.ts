@@ -13,12 +13,14 @@ const project = global({
 const labels = project.read({
   description: 'lists the labels of a project',
   input: z.object({ team: z.string().optional() }),
+  output: z.object({ project: z.string(), team: z.string().optional() }),
   run: ({ project, team }) => ({ project, team }),
 });
 
 const whoami = project.read({
   description: 'names the signed-in user',
   global: false,
+  output: z.object({ user: z.string() }),
   run: () => ({ user: 'ada' }),
 });
 
@@ -35,6 +37,7 @@ const create = project.effect({
   description: 'creates a ticket',
   input: z.object({ title: z.string() }),
   example: { title: 'Fix it' },
+  output: z.object({ project: z.string(), title: z.string() }),
   plan: ({ project, title }) => ({ project, title }),
 });
 
@@ -97,6 +100,7 @@ test('a field of a command that the global input also has is a DECLARATION error
       show: project.read({
         description: 'x',
         input: z.object({ project: z.number() }),
+        output: z.object({}),
         run: () => ({}),
       }),
     },

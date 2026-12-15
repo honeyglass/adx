@@ -22,6 +22,7 @@ const show = read({
     place: z.enum(['below', 'made', 'item', 'root']).default('below'),
   }),
   values: { profile: () => [{ value: 'acme' }], label: () => [{ value: 'bug' }] },
+  output: z.object({}),
   run: ({ place }, { refuse }) => {
     const found = blockIssue();
     if (place === 'below') return refuse(atField(found, ['profile', ...(found.path ?? [])]));

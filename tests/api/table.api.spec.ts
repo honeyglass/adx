@@ -23,10 +23,26 @@ import type { Tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
-const greet = read({ description: 'greets one person', run: () => ({ greeting: 'Hello!' }) });
-const add = effect({ description: 'remembers a friend', plan: () => ({ added: true }) });
-const count = read({ description: 'counts the friends', run: () => ({ friends: 0 }) });
-const show = read({ description: 'shows the friends', run: () => ({ friends: [] }) });
+const greet = read({
+  description: 'greets one person',
+  output: z.object({ greeting: z.string() }),
+  run: () => ({ greeting: 'Hello!' }),
+});
+const add = effect({
+  description: 'remembers a friend',
+  output: z.object({ added: z.boolean() }),
+  plan: () => ({ added: true }),
+});
+const count = read({
+  description: 'counts the friends',
+  output: z.object({ friends: z.number() }),
+  run: () => ({ friends: 0 }),
+});
+const show = read({
+  description: 'shows the friends',
+  output: z.object({ friends: z.array(z.never()) }),
+  run: () => ({ friends: [] }),
+});
 
 const hello = tool({
   name: 'hello',
@@ -90,9 +106,9 @@ test('a word the table holds only by inheritance is no command', async () => {
 });
 
 test('a key of more than one word, or with other signs, is a DECLARATION error', async () => {
-  const one = read({ description: 'x', run: () => ({}) });
-  const two = read({ description: 'x', run: () => ({}) });
-  const three = read({ description: 'x', run: () => ({}) });
+  const one = read({ description: 'x', output: z.object({}), run: () => ({}) });
+  const two = read({ description: 'x', output: z.object({}), run: () => ({}) });
+  const three = read({ description: 'x', output: z.object({}), run: () => ({}) });
   const broken = tool({
     name: 'broken',
     version: '0.1.0',
@@ -116,7 +132,7 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
       name: 'hello',
       version: '0.1.0',
       description: 'x',
-      commands: { greet: read({ description: 'greets', run: () => ({}) }) },
+      commands: { greet: read({ description: 'greets', output: z.object({}), run: () => ({}) }) },
       ...parts,
     });
   const at = (url: string, variable = 'HELLO_TOKEN') =>
@@ -175,7 +191,7 @@ test('a version that is no token of RFC 9110 is a DECLARATION error, as user-age
       name: 'hello',
       version,
       description: 'x',
-      commands: { greet: read({ description: 'greets', run: () => ({}) }) },
+      commands: { greet: read({ description: 'greets', output: z.object({}), run: () => ({}) }) },
     });
   // a space, a slash, a line feed, a sign outside ASCII and the empty text
   for (const version of ['1.0 beta', '1.0/2', '1.0\n', '1.0.0é', '']) {
@@ -194,7 +210,7 @@ test('a version that is no token of RFC 9110 is a DECLARATION error, as user-age
 });
 
 test('a command listed in two places is a DECLARATION error', async () => {
-  const once = read({ description: 'x', run: () => ({}) });
+  const once = read({ description: 'x', output: z.object({}), run: () => ({}) });
   const twice = tool({
     name: 'twice',
     version: '0.1.0',
@@ -226,7 +242,7 @@ test('a field named like an option adx gives the command is a DECLARATION error'
           fields: [],
           run: () => ({ items: [] }),
         }),
-        change: effect({ description: 'x', input, plan: () => ({}) }),
+        change: effect({ description: 'x', input, output: z.object({}), plan: () => ({}) }),
       },
     });
   const clashes = await answerOf(
@@ -250,7 +266,12 @@ test('a field named like a root is a DECLARATION error, for a root from envDir o
   const module = root('module', marker('go.mod'), { description: 'holds the module' });
   const here = root('here', cwd, { description: 'holds the work' });
   const takes = (field: string) =>
-    read({ description: 'x', input: z.object({ [field]: z.string() }), run: () => ({}) });
+    read({
+      description: 'x',
+      input: z.object({ [field]: z.string() }),
+      output: z.object({}),
+      run: () => ({}),
+    });
   const clash = tool({
     name: 'clash',
     version: '0.1.0',
@@ -295,6 +316,7 @@ test('a root without description and a path field without label are a DECLARATIO
       optional: dir(home, {}).describe('the directory').optional(),
       spaced: inFile(home, { label: '  ' }).describe('the note'),
     }),
+    output: z.object({}),
     run: () => ({}),
   });
   const unsaid = tool({
@@ -333,6 +355,7 @@ test('two fields that make one option are a DECLARATION error', async () => {
       due: read({
         description: 'x',
         input: z.object({ dueDate: z.string(), 'due-date': z.string() }),
+        output: z.object({}),
         run: () => ({}),
       }),
     },
@@ -360,12 +383,14 @@ test('an example that fails the schema of its command is a DECLARATION error, on
     description: 'x',
     input,
     example: { key: 'cw-112', count: 1.5 },
+    output: z.object({}),
     run: () => ({}),
   });
   const fine = read({
     description: 'x',
     input,
     example: { key: 'CW-112', count: 2 },
+    output: z.object({}),
     run: () => ({}),
   });
   const shows = (command: typeof show) =>
@@ -390,7 +415,13 @@ test('an example that fails the schema of its command is a DECLARATION error, on
 test('an example on which the input throws is one DECLARATION error that names it', async () => {
   // JSON.parse throws on a text that is no JSON, inside the schema
   const input = z.object({ n: z.string().transform(text => JSON.parse(text)) });
-  const show = read({ description: 'x', input, example: { n: 'boom' }, run: () => ({}) });
+  const show = read({
+    description: 'x',
+    input,
+    example: { n: 'boom' },
+    output: z.object({}),
+    run: () => ({}),
+  });
   const broken = tool({ name: 'tracker', version: '0.1.0', description: 'x', commands: { show } });
   const { exitCode, issues } = await answerOf(broken, 'show', '--n', '1');
   assert.deepEqual(
@@ -404,8 +435,13 @@ test('a global example that fails the global input is a DECLARATION error of eac
     input: z.object({ project: z.string().regex(/^[a-z]+-[a-z]+$/) }),
     example: { project: 'web' },
   });
-  const labels = project.read({ description: 'x', run: () => ({}) });
-  const whoami = project.read({ description: 'x', global: false, run: () => ({}) });
+  const labels = project.read({ description: 'x', output: z.object({}), run: () => ({}) });
+  const whoami = project.read({
+    description: 'x',
+    global: false,
+    output: z.object({}),
+    run: () => ({}),
+  });
   const tracker = tool({
     name: 'tracker',
     version: '0.1.0',

@@ -5,19 +5,22 @@ import { read, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
+const EchoInput = z.object({
+  name: z.string().describe('who to greet'),
+  dueDate: z.string().optional(),
+  count: z.number().optional(),
+  strict: z.boolean().optional(),
+  label: z.array(z.string()).optional(),
+  people: z.array(z.object({ name: z.string() })).optional(),
+  baseURL: z.string().optional(),
+  Mode: z.string().optional(),
+});
+
 const echo = read({
   description: 'answers its input',
-  input: z.object({
-    name: z.string().describe('who to greet'),
-    dueDate: z.string().optional(),
-    count: z.number().optional(),
-    strict: z.boolean().optional(),
-    label: z.array(z.string()).optional(),
-    people: z.array(z.object({ name: z.string() })).optional(),
-    baseURL: z.string().optional(),
-    Mode: z.string().optional(),
-  }),
+  input: EchoInput,
   example: { name: 'Ada' },
+  output: EchoInput,
   run: input => input,
 });
 
