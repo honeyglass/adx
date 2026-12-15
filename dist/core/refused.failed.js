@@ -32,7 +32,7 @@ export function failed(state, cause) {
     return refusedOf(cause, state);
 }
 /**
- * main() and Command.invoke answer every error through it, so both give the same answer.
+ * main(), Command.invoke and called answer every error through it, so all give the same answer.
  *
  * @param error - any thrown value
  * @returns the answer, and for a bug the error chain as text for stderr

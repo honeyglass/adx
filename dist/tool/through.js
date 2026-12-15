@@ -1,9 +1,12 @@
 /**
- * One call of a command answered as its tool answers it, for main() and for invoke.
+ * One call of a command answered as its tool answers it, for main(), for invoke and for a call
+ * inside the process.
  *
  * through: the answer of the handler with the steps after a success, or the refusal with the
  * command that helps each issue, all within the roots of the call.
  * invoked: the same for invoke, in scratch directories with the seed and the variables of a test.
+ * called: the same for a call inside the process, with the setup checked and every error
+ * answered, so it never rejects.
  *
  * The call runs on a line of the tool's remotes, and among the programs the tool declares. While
  * it answers a refusal, every remote is blocked, so a source a carried field asks sends no
@@ -18,7 +21,7 @@
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
 import { followsOf, refused, runnerOf } from '#command';
-import { answerOfRefused, commandStep, listing, NOTHING_CHANGED, placeOf, Refused, refusedOf, refusing, stepOf, verifyOf, withCommand, } from '#core';
+import { answerOfError, answerOfRefused, commandStep, listing, NOTHING_CHANGED, placeOf, Refused, refusedOf, refusing, stepOf, verifyOf, withCommand, } from '#core';
 import { Located, staging, within } from '#files';
 import { firstPage, listSteps } from '#list';
 import { Runs } from '#program';
@@ -26,6 +29,7 @@ import { Line } from '#remote';
 import { schemaNameAt } from '#schemas';
 import { hintFor, schema, stepAnswer } from '#steps';
 import { sources } from '#values';
+import { setupIssues } from "./call.setup.js";
 import { detailsOf } from "./detail.js";
 import { inScratch } from "./scene.js";
 import { knows } from "./schema.js";
@@ -65,9 +69,30 @@ export async function through(spec, call, around) {
 export function invoked(spec, call) {
     return inScratch(spec, call.scene, around => through(spec, call, around));
 }
+/**
+ * The answer of one call inside the process, which checks the setup first, as call() does.
+ *
+ * @param spec - what the call reads of the tool
+ * @param call - the command, the input as its caller gave it, and what the run is asked for
+ * @param around - the surroundings of the person, which the way into the tool hands in
+ * @returns the answer, and for a bug the error for stderr; it never rejects
+ */
+export async function called(spec, call, around) {
+    const { data, error } = await $try(() => checkedThrough(spec, call, around));
+    if (error === null)
+        return data;
+    return answerOfError(error);
+}
+// The setup first, so a mistake in it shows on every call, as call() has it.
+async function checkedThrough(spec, call, around) {
+    const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
+    if (wrong !== undefined)
+        return refused([wrong, ...more]);
+    return through(spec, call, around);
+}
 // The $try here answers a refusal of adx only, which the schema, a list, `check`, a handler and
 // failed() throw or return, of any kind. Any other error is thrown again as it came, on the line
-// after the $try: a bug flies on to the one catch of the call, in main() or in invoke.
+// after the $try: a bug flies on to the one catch of the call, in main(), in invoke or in called.
 async function answeredIn(spec, call, roots, line) {
     const input = call.runner.shown(isRecord(call.input) ? call.input : {});
     const context = {

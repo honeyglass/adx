@@ -6,8 +6,9 @@
  * call: the exit code and what the call writes, for main() and for the test kit's run().
  * lostAnswer: what the program writes for an error that no call awaited, for main().
  *
- * The one $try of adx around a whole call stands here, since main() and run() share it. Below it,
- * nothing catches a bug, so a programming error reaches it and is answered as INTERNAL_ERROR.
+ * The one $try around a whole call of the program stands here, since main() and run() share it;
+ * invoke and called each have their own. Below it, nothing catches a bug, so a programming error
+ * reaches it and is answered as INTERNAL_ERROR.
  *
  * @example const ran = await call(spec, { tokens: tokensOf(['greet']), tty: false, stdin });
  */

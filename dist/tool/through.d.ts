@@ -32,4 +32,13 @@ export declare function through(spec: ResolvedSpec, call: Call, around: Surround
 export declare function invoked(spec: ResolvedSpec, call: Call & {
     scene: Scene;
 }): Promise<Answered>;
+/**
+ * The answer of one call inside the process, which checks the setup first, as call() does.
+ *
+ * @param spec - what the call reads of the tool
+ * @param call - the command, the input as its caller gave it, and what the run is asked for
+ * @param around - the surroundings of the person, which the way into the tool hands in
+ * @returns the answer, and for a bug the error for stderr; it never rejects
+ */
+export declare function called(spec: ResolvedSpec, call: Call, around: Surroundings): Promise<Answered>;
 export {};
