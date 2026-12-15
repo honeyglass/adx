@@ -278,20 +278,20 @@ export function optionsIn(
   directories: Record<string, string>;
   issues: Issue[];
 } {
-  const options = z.object({
+  const schema = z.object({
     dryRun: z.boolean().exactOptional(),
     replace: z.boolean().exactOptional(),
     page: z.string().exactOptional(),
     fields: z.array(z.string()).min(1).exactOptional(),
   });
-  const adx = Object.keys(options.shape).filter(field => taken.options.includes(optionName(field)));
-  const names = [...adx, ...taken.roots];
+  const keys = Object.keys(schema.shape).filter(key => taken.options.includes(optionName(key)));
+  const names = [...keys, ...taken.roots];
   const input = Object.fromEntries(
     Object.entries(given).filter(([key]) => names.includes(key) === false),
   );
   const picked = names.filter(name => Object.hasOwn(given, name)).map(name => [name, given[name]]);
   // Only the names taken are picked, so every key beyond the four options is a root.
-  const parsed = options.catchall(z.string()).safeParse(Object.fromEntries(picked));
+  const parsed = schema.catchall(z.string()).safeParse(Object.fromEntries(picked));
   if (parsed.success === false) {
     // The first key of each path is a name of `taken`, so a part below it fails that field.
     const issues = parsed.error.issues.map(({ path, message }) =>

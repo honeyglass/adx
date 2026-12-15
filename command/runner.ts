@@ -357,23 +357,23 @@ export class Runner implements Sourced {
   ready(given: Readonly<Record<string, unknown>>): Answered | Ready {
     const options = this.#adxOptions().map(({ option }) => option.slice(2));
     const roots = movable(this.#roots()).map(({ name }) => name);
-    const adx = optionsIn(given, { options, roots });
-    const [wrong, ...more] = this.#shown(adx.issues);
+    const read = optionsIn(given, { options, roots });
+    const [wrong, ...more] = this.#shown(read.issues);
     if (wrong !== undefined) return refused([wrong, ...more]);
     const run = {
-      dryRun: adx.options.dryRun ?? false,
+      dryRun: read.options.dryRun ?? false,
       fields: undefined,
       lists: undefined,
-      page: adx.options.page,
-      replace: adx.options.replace ?? false,
-      directories: adx.directories,
+      page: read.options.page,
+      replace: read.options.replace ?? false,
+      directories: read.directories,
     };
-    if (adx.options.fields === undefined) return { input: adx.input, run };
+    if (read.options.fields === undefined) return { input: read.input, run };
     const lists = `${this.#call()} --fields`;
-    const named = namesOf(adx.options.fields, this.#answerFields(), { command: this.name, lists });
+    const named = namesOf(read.options.fields, this.#answerFields(), { command: this.name, lists });
     const [unknown, ...others] = this.#shown(named.issues);
     if (unknown !== undefined) return refused([unknown, ...others]);
-    return { input: adx.input, run: { ...run, fields: named.names } };
+    return { input: read.input, run: { ...run, fields: named.names } };
   }
 
   /**
