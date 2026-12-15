@@ -171,7 +171,7 @@ apply: async ({ project, title, body, label }, { act }) => {
 ```
 
 - `act.send(label, request, schema)`: sends. `act` exists only in `apply`, and `apply` never runs on a dry run.
-- `apply` returns only what the real run adds. The answer is `{ ...planned, ...applied }`. `applied` declares its schema, and `apply` must answer it. A field stands in `output` or in `applied`, never in both.
+- `apply` returns only what the real run adds. The answer is `{ ...planned, ...applied }`. `applied` declares its schema, and `apply` must answer it. A field stands in `output` or in `applied`, never in both, and `applied` names every field `apply` adds: one that takes other fields is refused at startup.
 - The dry run answers what `plan` returns. Both runs have the same fields, and the real one adds those of `apply`. `output` declares the schema of the dry run, and `schema` shows the answer of either run, with the keys of `applied` optional.
 - Every effect has `--dry-run`. It cannot be switched off.
 

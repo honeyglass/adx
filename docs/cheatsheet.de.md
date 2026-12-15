@@ -171,7 +171,7 @@ apply: async ({ project, title, body, label }, { act }) => {
 ```
 
 - `act.send(label, request, schema)`: sendet. `act` gibt es nur in `apply`, und `apply` läuft im Probelauf nie.
-- `apply` gibt nur zurück, was der echte Lauf hinzufügt. Die Antwort ist `{ ...planned, ...applied }`. `applied` deklariert ihr Schema, und `apply` muss es antworten. Ein Feld steht in `output` oder in `applied`, nie in beiden.
+- `apply` gibt nur zurück, was der echte Lauf hinzufügt. Die Antwort ist `{ ...planned, ...applied }`. `applied` deklariert ihr Schema, und `apply` muss es antworten. Ein Feld steht in `output` oder in `applied`, nie in beiden, und `applied` nennt jedes Feld, das `apply` hinzufügt: Eines, das weitere Felder nimmt, wird beim Start abgelehnt.
 - Der Probelauf antwortet mit dem, was `plan` zurückgibt. Beide Läufe haben dieselben Felder, der echte dazu die von `apply`. `output` deklariert das Schema des Probelaufs, und `schema` zeigt die Antwort beider Läufe, mit den Schlüsseln von `applied` optional.
 - `--dry-run` hat jeder Effekt. Es lässt sich nicht abschalten.
 
