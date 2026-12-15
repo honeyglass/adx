@@ -531,7 +531,11 @@ export class Runner implements Sourced {
     return this.kind === 'read' ? this.spec.output : undefined;
   }
 
-  /** @returns the schema of the whole answer of a call, with the result as --fields may cut it */
+  /**
+   * The answer of the command, not the answers of an option given alone or of --help.
+   *
+   * @returns the schema of that answer, with the result as --fields may cut it
+   */
   answer(): Schema {
     return answerSchema(resultOf(this.spec, this.kind));
   }

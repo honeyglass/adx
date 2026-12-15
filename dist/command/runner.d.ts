@@ -193,7 +193,11 @@ export declare class Runner implements Sourced {
     };
     /** @returns the schema of the answer of a read, with `output`, which --fields cuts */
     output(): Schema | undefined;
-    /** @returns the schema of the whole answer of a call, with the result as --fields may cut it */
+    /**
+     * The answer of the command, not the answers of an option given alone or of --help.
+     *
+     * @returns the schema of that answer, with the result as --fields may cut it
+     */
     answer(): Schema;
     /** @returns the schema of one item, which only a list declares */
     item(): Obj | undefined;
