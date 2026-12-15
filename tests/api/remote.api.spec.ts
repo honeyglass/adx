@@ -238,11 +238,15 @@ const odd = remote('odd', {
 });
 const counts = read({
   description: 'reads the counts',
+  output: z.record(z.string(), z.number()),
   run: () => odd.get(['counts'], z.record(z.string(), z.number())),
 });
+const Strict = z.strictObject({ id: z.string() });
+
 const strict = read({
   description: 'reads one strict item',
-  run: () => odd.get(['strict'], z.strictObject({ id: z.string() })),
+  output: Strict,
+  run: () => odd.get(['strict'], Strict),
 });
 const oddTool = tool({
   name: 'odd',
@@ -525,7 +529,11 @@ test('a token goes over https or over http to the machine itself, and any other 
     label: 'the open server',
     url: envUrl('OPEN_URL', 'https://open.example.com'),
   });
-  const peek = read({ description: 'peeks', run: () => open.get(['x'], z.unknown()) });
+  const peek = read({
+    description: 'peeks',
+    output: z.unknown(),
+    run: () => open.get(['x'], z.unknown()),
+  });
   const bare = tool({
     name: 'open',
     version: '0',
@@ -686,7 +694,11 @@ test('a remote the tool does not list, a fallback that is no URL or sends a toke
     label: 'the odd server',
     url: envUrl('ODD_URL', 'ftp://odd.example.com'),
   });
-  const oddShow = read({ description: 'reads', run: () => odd.get(['x'], z.unknown()) });
+  const oddShow = read({
+    description: 'reads',
+    output: z.unknown(),
+    run: () => odd.get(['x'], z.unknown()),
+  });
   const fallback = tool({
     name: 'odd',
     version: '1.0.0',
@@ -699,7 +711,11 @@ test('a remote the tool does not list, a fallback that is no URL or sends a toke
     url: 'http://plain.example.com',
     auth: bearer('PLAIN_TOKEN'),
   });
-  const plainShow = read({ description: 'reads', run: () => plain.get(['x'], z.unknown()) });
+  const plainShow = read({
+    description: 'reads',
+    output: z.unknown(),
+    run: () => plain.get(['x'], z.unknown()),
+  });
   const exposed = tool({
     name: 'plain',
     version: '1.0.0',
@@ -711,7 +727,11 @@ test('a remote the tool does not list, a fallback that is no URL or sends a toke
     label: 'the list server',
     url: envUrl('LIST_URL', 'https://list.example.com', ['https://staging.list.example.com']),
   });
-  const listShow = read({ description: 'reads', run: () => listing.get(['x'], z.unknown()) });
+  const listShow = read({
+    description: 'reads',
+    output: z.unknown(),
+    run: () => listing.get(['x'], z.unknown()),
+  });
   const listed = tool({
     name: 'list',
     version: '1.0.0',
@@ -719,7 +739,13 @@ test('a remote the tool does not list, a fallback that is no URL or sends a toke
     remotes: [listing],
     commands: { show: listShow },
   });
-  const blind = effect({ description: 'sends', plan: () => ({}), apply: () => ({}) });
+  const blind = effect({
+    description: 'sends',
+    output: z.object({}),
+    applied: z.object({}),
+    plan: () => ({}),
+    apply: () => ({}),
+  });
   const unverified = tool({
     name: 'shop',
     version: '1.0.0',
@@ -753,7 +779,11 @@ test('under the test kit a request goes only to a mock, never to another URL, lo
     label: 'the away server',
     url: envUrl('AWAY_URL', 'https://away.example.com/api'),
   });
-  const reads = read({ description: 'reads', run: () => away.get(['x'], z.unknown()) });
+  const reads = read({
+    description: 'reads',
+    output: z.unknown(),
+    run: () => away.get(['x'], z.unknown()),
+  });
   const far = tool({
     name: 'away',
     version: '0',
@@ -826,6 +856,11 @@ const FORMS = [
 const posting = read({
   description: 'reads a posting',
   input: z.object({ posting: z.string(), form: z.enum(FORMS).default('text') }),
+  output: z.object({
+    text: z.unknown().optional(),
+    bytes: z.array(z.number()).optional(),
+    json: z.unknown().optional(),
+  }),
   run: async ({ posting, form }) => {
     if (form === 'text') return { text: await board.get(posting, 'text', { at: 'posting' }) };
     if (form === 'bytes') {
@@ -1002,7 +1037,9 @@ test('the timeout of a remote cuts each try, and its bytes the response', async 
 
 test('a remote without label, a public remote with a URL or a token, redirects without public, and a limit past adx or no whole number are DECLARATION errors', async () => {
   // a command belongs to one tool, so each tool gets its own
-  const reads = () => ({ show: read({ description: 'reads', run: () => ({}) }) });
+  const reads = () => ({
+    show: read({ description: 'reads', output: z.object({}), run: () => ({}) }),
+  });
   const declared: object[] = [
     { url: 'https://a.example.com' },
     { label: 'a', public: true, url: 'https://a.example.com' },
@@ -1229,6 +1266,7 @@ async function scripted(
   const page = read({
     description: 'reads a page',
     input: z.object({ address: z.string() }),
+    output: z.object({ text: z.string() }),
     run: async ({ address }) => ({ text: await site.get(address, 'text', { at: 'address' }) }),
   });
   const pages = tool({
@@ -1318,6 +1356,7 @@ test('a name or a version that skipped the start checks is refused where user-ag
     const ledger = remote('ledger', { label: 'the ledger', url: 'https://ledger.example.com' });
     const look = read({
       description: 'reads the ledger',
+      output: z.object({ value: z.unknown() }),
       run: async () => ({ value: await ledger.get(['x'], z.unknown()) }),
     });
     tool({ name, version, description: 'x', remotes: [ledger], commands: { look } });

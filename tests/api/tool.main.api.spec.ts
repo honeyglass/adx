@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { text } from 'node:stream/consumers';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
 import { read, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { program, scratch } from '../utils/program.ts';
@@ -85,7 +86,11 @@ test('while a call runs, every other write to stdout goes to stderr, so stdout h
 });
 
 test('run in the process of a test leaves no handler on the process, and stdout as it was', async () => {
-  const greet = read({ description: 'greets', run: () => ({ greeting: 'Hello!' }) });
+  const greet = read({
+    description: 'greets',
+    output: z.object({ greeting: z.string() }),
+    run: () => ({ greeting: 'Hello!' }),
+  });
   const hello = tool({
     name: 'hello',
     version: '0.1.0',

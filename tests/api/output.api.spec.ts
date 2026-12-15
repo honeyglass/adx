@@ -13,6 +13,7 @@ const hello = tool({
     greet: read({
       description: 'greets one person',
       input: z.object({ name: z.string() }),
+      output: z.object({ greeting: z.string() }),
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
       text: result => result.greeting,
     }),

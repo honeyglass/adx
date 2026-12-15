@@ -15,11 +15,11 @@ const refusal = (kind: Refusal['kind']): Refusal => ({
   state: 'Nothing was greeted.',
 });
 
-const answering = <O>(run: () => O) =>
-  read({ description: 'answers', input: z.object({}), example: {}, run });
+const answering = (output: z.ZodType, run: () => unknown) =>
+  read({ description: 'answers', input: z.object({}), example: {}, output, run });
 
 const throwing = (error: Error) =>
-  answering(() => {
+  answering(z.object({}), () => {
     throw error;
   });
 
@@ -38,19 +38,24 @@ const hello = tool({
       description: 'greets one person',
       input: z.object({ name: z.string() }),
       example: { name: 'Ada' },
+      output: z.object({ greeting: z.string() }),
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
     }),
     crash: throwing(new TypeError('boom')),
     busy: throwing(failed('Nothing was greeted.', new RefusalError(refusal('retry')))),
     broken: throwing(new RefusalError(refusal('bug'))),
     shut: throwing(new RefusalError(refusal('blocked'))),
-    returned: answering(() => failed('Nothing was greeted.', new RefusalError(refusal('retry')))),
+    returned: answering(z.object({}), () =>
+      failed('Nothing was greeted.', new RefusalError(refusal('retry'))),
+    ),
     unsaid: throwing(failed('', new TypeError('boom'))),
     part: throwing(new Refused(refusal('fix'), [atPart])),
-    empty: answering(() => ({})),
-    controlled: answering(() => ({ greeting: 'Hello, Ada\u001b[2J\u0007\u009b!' })),
-    nothing: answering(() => undefined),
-    noisy: answering(() => {
+    empty: answering(z.object({}), () => ({})),
+    controlled: answering(z.object({ greeting: z.string() }), () => ({
+      greeting: 'Hello, Ada\u001b[2J\u0007\u009b!',
+    })),
+    nothing: answering(z.undefined(), () => undefined),
+    noisy: answering(z.object({ done: z.boolean() }), () => {
       console.log('debug');
       console.error('working');
       return { done: true };

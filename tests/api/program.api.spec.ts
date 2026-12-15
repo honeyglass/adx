@@ -30,6 +30,7 @@ import {
   root,
   runDir,
   tool,
+  Written,
 } from '@honeyglass/adx';
 import type { Program } from '@honeyglass/adx';
 import { exit, mock, run } from '@honeyglass/adx/test';
@@ -105,6 +106,7 @@ const go = effect({
   description: 'writes what the run of a test answers',
   input: z.object({ out: outFile(here, { label: 'copy' }) }),
   example: { out: 'a.txt' },
+  output: Written,
   plan: async ({ out }, { files: staged }) => staged.write(out, await work()),
 });
 
