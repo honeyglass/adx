@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { z } from 'zod';
 import { trySync$ } from '@honeyglass/utils/ts';
-import { dir, effect, envDir, read, Refused, root, stored, tool } from '@honeyglass/adx';
+import { dir, effect, envDir, read, Refused, root, stored, tool, Written } from '@honeyglass/adx';
 import type { Stored } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
@@ -108,7 +108,11 @@ test('a step up that answers no item of the current version is a bug of the tool
 
 // A command stands in one tool only, so each tool gets its own.
 const answerOf = async (kind: Stored<unknown, never>) => {
-  const show = read({ description: 'shows ada', run: () => ({ ok: true }) });
+  const show = read({
+    description: 'shows ada',
+    output: z.object({ ok: z.boolean() }),
+    run: () => ({ ok: true }),
+  });
   const hello = tool({
     name: 'hello',
     version: '0.1.0',
@@ -145,9 +149,14 @@ const Broken = stored('friend', 2, FriendV2).migrate(1, FriendV1, () => {
   throw new TypeError('the step up has a bug');
 });
 
-const show = read({ description: 'shows ada', run: () => ada.json(LIMIT, Friend) });
+const show = read({
+  description: 'shows ada',
+  output: FriendV2,
+  run: () => ada.json(LIMIT, Friend),
+});
 const learn = effect({
   description: 'teaches ada Esperanto',
+  output: Written,
   replace: false,
   plan: (_, { files }) =>
     files.update(ada, LIMIT, old => {
@@ -157,6 +166,7 @@ const learn = effect({
 });
 const broken = read({
   description: 'shows ada by a broken step',
+  output: FriendV2,
   run: () => ada.json(LIMIT, Broken),
 });
 // A walked entry has no word of its own, so a refusal names it as a file of its kind.
@@ -164,6 +174,7 @@ const each = read({
   description: 'shows every friend of a directory',
   input: z.object({ directory: dir(home, { label: 'directory' }) }),
   example: { directory: 'friends' },
+  output: z.object({ friends: z.array(z.unknown()) }),
   run: async ({ directory }) => {
     const friends: unknown[] = [];
     for await (const file of directory.walk('.json')) friends.push(await file.json(LIMIT, Friend));
@@ -222,19 +233,26 @@ test('a stored file adx cannot read is refused with its path, through file.json 
 });
 
 test('a kind left out of stored is refused at the call, through file.json, parse and stringify, as a DECLARATION bug', async t => {
-  const peek = read({ description: 'peeks at ada', run: () => ada.json(LIMIT, Friend) });
+  const peek = read({
+    description: 'peeks at ada',
+    output: FriendV2,
+    run: () => ada.json(LIMIT, Friend),
+  });
   const reread = read({
     description: 'parses ada',
+    output: FriendV2,
     run: () => Friend.parse('{"name":"ada","lang":"de"}'),
   });
   const ada2 = { name: 'ada', langs: ['eo'] };
   const save = effect({
     description: 'saves ada',
+    output: Written,
     replace: false,
     plan: (_, { files }) => files.write(ada, Friend.stringify(ada2)),
   });
   const swap = effect({
     description: 'swaps ada',
+    output: Written,
     replace: false,
     plan: (_, { files }) => files.update(ada, LIMIT, () => Friend.stringify(ada2)),
   });

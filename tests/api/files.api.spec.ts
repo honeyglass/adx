@@ -56,6 +56,7 @@ const add = effect({
   input: Friend,
   values: { name: taken },
   example: { name: 'ada', lang: 'de' },
+  output: Written,
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
 });
 
@@ -64,6 +65,7 @@ const keep = effect({
   input: Friend,
   values: { name: taken },
   example: { name: 'ada', lang: 'de' },
+  output: Written,
   replace: false,
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
 });
@@ -73,6 +75,7 @@ const edit = effect({
   input: Friend,
   values: { name: taken },
   example: { name: 'ada', lang: 'en' },
+  output: Written,
   replace: false,
   plan: ({ name, lang }, { files }) =>
     files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
@@ -82,6 +85,7 @@ const note = effect({
   description: 'adds a line to the notes',
   input: z.object({ line: z.string() }),
   example: { line: 'hi' },
+  output: Written,
   plan: ({ line }, { files }) =>
     files.update(
       home.file('notes.txt', { at: home, label: 'notes' }),
@@ -94,6 +98,7 @@ const exported = effect({
   description: 'writes the names for others to read',
   input: z.object({ file: outFile(home, { label: 'file' }), names: z.array(z.string()) }),
   example: { file: 'public/names.txt', names: ['ada'] },
+  output: Written,
   replace: 'always',
   plan: ({ file, names }, { files }) => files.write(file, names.join('\n'), { mode: 0o644 }),
 });
@@ -105,16 +110,22 @@ const pair = effect({
     second: outFile(home, { label: 'file' }),
   }),
   example: { first: 'a/one.txt', second: 'b/two.txt' },
+  output: z.object({ first: Written, second: Written }),
   plan: ({ first, second }, { files }) => ({
     first: files.write(first, 'one'),
     second: files.write(second, 'two'),
   }),
 });
 
-const nothing = effect({ description: 'writes nothing', plan: () => ({ done: true }) });
+const nothing = effect({
+  description: 'writes nothing',
+  output: z.object({ done: z.boolean() }),
+  plan: () => ({ done: true }),
+});
 
 const touch = effect({
   description: 'changes nothing in the notes',
+  output: Written,
   replace: false,
   plan: (_, { files }) =>
     files.update(home.file('notes.txt', { at: home, label: 'notes' }), LIMIT, old => old),
@@ -124,6 +135,7 @@ const twice = effect({
   description: 'writes one file twice',
   input: z.object({ first: z.string(), second: z.string() }),
   example: { first: 'a.txt', second: 'a.txt' },
+  output: z.array(Written),
   plan: ({ first, second }, { files }) => [
     files.write(home.file(first, { at: 'first', label: 'file' }), 'a'),
     files.write(home.file(second, { at: 'second', label: 'file' }), 'b'),
@@ -313,6 +325,7 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
   await writeFile(join(data, 'friends', 'ada.json'), JSON.stringify(old));
   const update = effect({
     description: 'updates ada',
+    output: Written,
     replace: false,
     // no field names ada, so the file stands at the root
     plan: (_, { files }) =>
@@ -322,6 +335,7 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
   });
   const lines = effect({
     description: 'writes many lines',
+    output: Written,
     replace: 'always',
     plan: (_, { files }) =>
       files.write(
@@ -402,6 +416,7 @@ test('a link that stands at the place of a directory by the commit is never take
   // the plan stands in for another program that places a link after adx read the path
   const racy = effect({
     description: 'writes a file while a link appears at its directory',
+    output: Written,
     plan: (_, { files }) => {
       const written = files.write(home.file('late/x.txt', { at: home, label: 'file' }), 'x');
       mkdirSync(join(outside, 'newdir'));
@@ -596,6 +611,7 @@ const gather = read({
     stray: inFile(stray, { label: 'stray file' }).optional(),
   }),
   example: { notes: ['a.txt'] },
+  output: z.object({ texts: z.array(z.string()) }),
   run: async ({ notes }) => ({ texts: await Promise.all(notes.map(note => note.text(LIMIT))) }),
 });
 const notes = tool({
@@ -661,6 +677,7 @@ test('a refusal of kind bug out of a use of a file or of a remote file stays a b
     description: 'breaks in the change of a note',
     input: z.object({ file: inFile(home, { label: 'note' }) }),
     example: { file: 'a.txt' },
+    output: Written,
     replace: false,
     plan: ({ file }, { files }) =>
       files.update(file, LIMIT, () => {
@@ -671,6 +688,7 @@ test('a refusal of kind bug out of a use of a file or of a remote file stays a b
     description: 'reads a page the caller names',
     input: z.object({ page: inFile(home, { label: 'page', remote: web }) }),
     example: { page: 'a.txt' },
+    output: z.object({ text: z.string() }),
     run: async ({ page }) => ({ text: await page.text(LIMIT) }),
   });
   const breaking = tool({
@@ -716,6 +734,7 @@ test('a refusal out of a use of a file answers as the same refusal thrown direct
     description: 'refuses in its plan',
     input: z.object({ file: inFile(home, { label: 'note' }) }),
     example: { file: 'a.txt' },
+    output: z.object({}),
     replace: false,
     plan: () => {
       throw fixed();
@@ -725,6 +744,7 @@ test('a refusal out of a use of a file answers as the same refusal thrown direct
     description: 'refuses in the change of a note',
     input: z.object({ file: inFile(home, { label: 'note' }) }),
     example: { file: 'a.txt' },
+    output: Written,
     replace: false,
     plan: ({ file }, { files }) =>
       files.update(file, LIMIT, () => {
