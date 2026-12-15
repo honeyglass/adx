@@ -26,6 +26,7 @@ import {
   brokenLinesIn,
   failuresOf,
   invalidInput,
+  isObject,
   layersOf,
   notInListAt,
   placed,
@@ -263,15 +264,24 @@ export function answerFieldsOf(output: z.core.$ZodType): PossibleValue[] {
 /**
  * --fields and the outline of a list cut keys away, so each key of an object the result holds is
  * optional. Only an object, or an array of objects, inside the optional and nullable layers it
- * had is cut; any other layer answers `output` whole.
+ * had is cut; any other layer answers `output` whole. A dry run lacks what `apply` adds, so the
+ * keys of `applied` are optional beside those of `output`.
  *
  * @param spec - the spec of the command
  * @param kind - its kind
  * @returns the schema of the result an answer of the command may hold; any value for a read
- * without `output` and for an effect
+ * without `output`, and for an effect that declares not what each of its runs answers
  */
 export function resultOf(spec: Spec, kind: Kind): z.ZodType {
   if (kind === 'list' && spec.item !== undefined) return listingOf(partialOf(spec.item));
+  if (kind === 'effect' && spec.apply === undefined) return spec.output ?? z.unknown();
+  if (kind === 'effect') {
+    const { output, applied } = spec;
+    if (output === undefined || isObject(output) === false || applied === undefined) {
+      return z.unknown();
+    }
+    return z.object({ ...output.shape, ...partialOf(applied).shape });
+  }
   const output = kind === 'read' ? spec.output : undefined;
   if (output === undefined) return z.unknown();
   const layers = layersOf(output).slice(0, -1);

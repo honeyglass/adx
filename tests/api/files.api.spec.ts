@@ -31,6 +31,7 @@ import {
   remote,
   root,
   tool,
+  Written,
 } from '@honeyglass/adx';
 import { mock, run } from '@honeyglass/adx/test';
 import { heard } from '../../dist/remote/index.js';
@@ -137,21 +138,6 @@ const hello = tool({
   commands: { friends: { add, keep, edit }, note, export: exported, pair, nothing, touch, twice },
 });
 
-const Result = z.object({
-  file: z.string(),
-  bytes: z.number(),
-  replaces: z.boolean(),
-  unchanged: z.literal(true).optional(),
-  changes: z
-    .object({
-      added: z.array(z.string()),
-      changed: z.array(z.string()),
-      removed: z.array(z.string()),
-      more: z.number(),
-    })
-    .optional(),
-});
-
 /** A data directory the test owns, which HELLO_HOME names, removed after the test. */
 async function directory(t: TestContext) {
   const made = await mkdtemp(join(tmpdir(), 'adx-files-'));
@@ -167,12 +153,12 @@ const modeOf = async (path: string) => (await stat(path)).mode & 0o777;
 
 test('a dry run answers the write and changes nothing; the real run writes it with mode 0600', async t => {
   const data = await directory(t);
-  const dry = answerIn((await call(data, ...ADA, '--dry-run')).stdout, Result);
+  const dry = answerIn((await call(data, ...ADA, '--dry-run')).stdout, Written);
   assert.deepEqual(dry.result, { file: 'friends/ada.json', bytes: 26, replaces: false });
   assert.deepEqual(await readdir(data), []);
   const real = await call(data, ...ADA);
   assert.equal(real.exitCode, 0);
-  assert.equal(answerIn(real.stdout, Result).applied, true);
+  assert.equal(answerIn(real.stdout, Written).applied, true);
   const file = join(data, 'friends', 'ada.json');
   assert.equal(await readFile(file, 'utf8'), '{"name":"ada","lang":"de"}');
   assert.equal(await modeOf(file), 0o600);
@@ -184,7 +170,7 @@ test('the same bytes again write nothing and need no --replace', async t => {
   await call(data, ...ADA);
   const file = join(data, 'friends', 'ada.json');
   await chmod(file, 0o640);
-  const again = answerIn((await call(data, ...ADA)).stdout, Result);
+  const again = answerIn((await call(data, ...ADA)).stdout, Written);
   assert.equal(again.applied, true);
   assert.deepEqual(again.result, {
     file: 'friends/ada.json',
@@ -193,7 +179,7 @@ test('the same bytes again write nothing and need no --replace', async t => {
     unchanged: true,
   });
   assert.equal(await modeOf(file), 0o640);
-  const replaced = answerIn((await call(data, ...ADA, '--replace')).stdout, Result);
+  const replaced = answerIn((await call(data, ...ADA, '--replace')).stdout, Written);
   assert.equal(replaced.result?.unchanged, true);
 });
 
@@ -214,7 +200,7 @@ test('other bytes under a taken name are refused, and --replace replaces them', 
     answer.issues?.[0]?.command,
     `hello friends add --name ada --lang en --home ${data} --replace --dry-run`,
   );
-  const shown = answerIn((await call(data, ...en, '--replace', '--dry-run')).stdout, Result);
+  const shown = answerIn((await call(data, ...en, '--replace', '--dry-run')).stdout, Written);
   assert.deepEqual(shown.result?.changes, { added: [], changed: ['lang'], removed: [], more: 0 });
   assert.equal(shown.result?.replaces, true);
   assert.equal(
@@ -249,12 +235,12 @@ test('a command without --replace refuses a taken name with "pick another name"'
 test("replace: 'always' replaces without the option, sets its given mode again and shows in schema", async t => {
   const data = await directory(t);
   const argv = ['export', '--file', 'public/names.txt', '--names', 'ada'];
-  const first = answerIn((await call(data, ...argv)).stdout, Result);
+  const first = answerIn((await call(data, ...argv)).stdout, Written);
   assert.equal(first.result?.replaces, false);
   const file = join(data, 'public', 'names.txt');
   assert.equal(await modeOf(file), 0o644);
   await chmod(file, 0o600);
-  const second = answerIn((await call(data, ...argv, '--names', 'bob')).stdout, Result);
+  const second = answerIn((await call(data, ...argv, '--names', 'bob')).stdout, Written);
   assert.deepEqual(second.result?.changes, { added: ['bob'], changed: [], removed: [], more: 0 });
   assert.equal(await readFile(file, 'utf8'), 'ada\nbob');
   assert.equal(await modeOf(file), 0o644);
@@ -273,7 +259,7 @@ test('the same bytes with a mode write nothing and set no mode', async t => {
   await call(data, ...argv);
   const file = join(data, 'public', 'names.txt');
   await chmod(file, 0o755);
-  const again = answerIn((await call(data, ...argv)).stdout, Result);
+  const again = answerIn((await call(data, ...argv)).stdout, Written);
   assert.equal(again.result?.unchanged, true);
   assert.equal(await modeOf(file), 0o755);
 });
@@ -303,14 +289,14 @@ test('files.update changes a file, keeps its mode, and refuses a missing one', a
     [1, 'fix', 'FILE_NOT_FOUND'],
   );
   await writeFile(join(data, 'notes.txt'), 'a\n', { mode: 0o640 });
-  const added = answerIn((await call(data, 'note', '--line', 'b')).stdout, Result);
+  const added = answerIn((await call(data, 'note', '--line', 'b')).stdout, Written);
   assert.deepEqual(added.result?.changes, { added: ['b'], changed: [], removed: [], more: 0 });
   assert.equal(await readFile(join(data, 'notes.txt'), 'utf8'), 'a\nb\n');
   assert.equal(await modeOf(join(data, 'notes.txt')), 0o640);
   await call(data, ...ADA);
   const same = answerIn(
     (await call(data, 'friends', 'edit', '--name', 'ada', '--lang', 'de')).stdout,
-    Result,
+    Written,
   );
   assert.deepEqual(same.result, {
     file: 'friends/ada.json',
@@ -352,7 +338,7 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
   });
   const changed = answerIn(
     (await run(kit, ['update'], { env: { HELLO_HOME: data } })).stdout,
-    Result,
+    Written,
   );
   assert.deepEqual(changed.result?.changes, {
     added: ['langs.1'],
@@ -361,7 +347,7 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
     more: 0,
   });
   await writeFile(join(data, 'lines.txt'), 'x');
-  const many = answerIn((await run(kit, ['lines'], { env: { HELLO_HOME: data } })).stdout, Result);
+  const many = answerIn((await run(kit, ['lines'], { env: { HELLO_HOME: data } })).stdout, Written);
   assert.deepEqual(
     [many.result?.changes?.added.length, many.result?.changes?.removed, many.result?.changes?.more],
     [20, ['x'], 5],
@@ -495,7 +481,7 @@ test('an update keeps a byte order mark and refuses bytes that are no UTF-8', as
   const data = await directory(t);
   const notes = join(data, 'notes.txt');
   await writeFile(notes, '\ufeffa\n');
-  const kept = answerIn((await call(data, 'touch')).stdout, Result);
+  const kept = answerIn((await call(data, 'touch')).stdout, Written);
   assert.equal(kept.result?.unchanged, true);
   assert.equal(await readFile(notes, 'utf8'), '\ufeffa\n');
   await writeFile(notes, Uint8Array.of(0x61, 0xff));
@@ -531,7 +517,7 @@ test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces 
     await symlink(to, link);
     const refused = answerIn((await call(data, ...ADA)).stdout, z.unknown());
     assert.deepEqual([refused.action, refused.issues?.[0]?.code], ['fix', 'ALREADY_EXISTS'], to);
-    const dry = answerIn((await call(data, ...ADA, '--replace', '--dry-run')).stdout, Result);
+    const dry = answerIn((await call(data, ...ADA, '--replace', '--dry-run')).stdout, Written);
     assert.deepEqual([dry.result?.replaces, (await lstat(link)).isSymbolicLink()], [true, true]);
     // a link holds no text adx reads, so it changes as a whole
     assert.deepEqual(dry.result?.changes, {
@@ -594,8 +580,8 @@ test('invoke takes the seed, the variables and replace', async () => {
   const created = await add.invoke({ name: 'bob', lang: 'en' }, { seed: { home: seed } });
   await rm(seed, { recursive: true });
   assert.equal(refused.issues?.[0]?.code, 'ALREADY_EXISTS');
-  assert.equal(Result.parse(replaced.result).replaces, true);
-  assert.equal(Result.parse(created.result).replaces, false);
+  assert.equal(Written.parse(replaced.result).replaces, true);
+  assert.equal(Written.parse(created.result).replaces, false);
 });
 
 // Notes the caller names, each checked before the handler, in the data directory, in a root

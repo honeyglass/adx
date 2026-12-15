@@ -946,6 +946,8 @@ export const create = effect({
       return all.map(l => ({ value: l.name, description: l.description }));
     },
   },
+  output: z.object({ project: z.string(), title: z.string(), labels: z.array(z.string()) }),
+  applied: z.object({ ticket: Ticket }),
   replace: false,
   plan: ({ project, title, label }) => ({ project, title, labels: label }),
   apply: async ({ project, title, body, label }, { act }) => {
@@ -959,8 +961,8 @@ export const create = effect({
 ```
 
 - Die Labels gehören zu einem Projekt. Ihre Quelle braucht also zuerst das Projekt und sagt das mit `requires`. Die Quelle steht in `values`, und adx typisiert ihre Eingabe aus dem Befehl: `project` ist ein String oder `undefined`, und `requires('projekt')` kompiliert nicht.
-- `plan` antwortet, was gesendet wird. Das ist die Antwort des Probelaufs.
-- `apply` gibt nur zurück, was der echte Lauf hinzufügt. adx antwortet `{ ...planned, ...applied }`: alles, was der Probelauf geantwortet hat, und dazu `ticket`. So kann ein Agent, der den Probelauf gelesen hat, die echte Antwort mit demselben Code lesen.
+- `plan` antwortet, was gesendet wird. Das ist die Antwort des Probelaufs. `output` ist ihr Schema, und `plan` muss antworten, was es deklariert.
+- `apply` gibt nur zurück, was der echte Lauf hinzufügt. adx antwortet `{ ...planned, ...applied }`: alles, was der Probelauf geantwortet hat, und dazu `ticket`. So kann ein Agent, der den Probelauf gelesen hat, die echte Antwort mit demselben Code lesen. `applied` ist das Schema dessen, was `apply` hinzufügt, und `apply` muss antworten, was es deklariert. `schema` zeigt die Antwort beider Läufe, mit den Schlüsseln von `applied` optional.
 - `act` gibt es nur im `ctx` von `apply`, und adx ruft `apply` im Probelauf nie auf. `act` sendet nur. Dateien werden in `plan` vorgemerkt. So kann keine Ablehnung wegen einer Datei nach einem Senden kommen.
 - `next` bekommt das zusammengeführte Ergebnis. `ticket` ist also ohne Prüfung da.
 - `verify` ist der Schritt, den adx nennt, wenn es nicht wissen kann, was ein gescheiterter Aufruf hinterlassen hat. adx startet nicht, wenn ein Befehl `apply` hat und kein `verify`.
@@ -2246,7 +2248,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Version 1.
 - **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.
 - **Eine boolesche Option setzt nur true.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--input` abgeschaltet.
-- **`schema` zeigt einen beliebigen Wert als Ergebnis eines `read` ohne `output` und eines `effect`.** Ihr Antworttyp wird aus deinem Code abgeleitet.
+- **`schema` zeigt einen beliebigen Wert als Ergebnis eines `read` ohne `output`, und eines `effect` ohne `output` oder mit `apply` und ohne `applied`.** Ihr Antworttyp wird aus deinem Code abgeleitet.
 - **Der Skill wird nicht gegen das Tool geprüft.** Das Testkit prüft, dass die Datei ein Skill ist. Es bemerkt keinen Befehl und keinen Code, den der Skill nennt und den das Tool nicht mehr hat.
 - **Node prüft keine Typen.** `node hello.ts` führt Code mit Typfehlern aus. Die Sicherheit gilt nur dort, wo `tsc --noEmit` läuft: im Editor, in einem Pre-Commit-Hook und in CI.
 - **Startzeit.** Node, eine `.ts`-Datei und Zod brauchen etwa 65 ms, bevor adx lädt. Ein Agent, der ein Tool in einer Aufgabe 40-mal aufruft, wartet allein dafür etwa 2,6 s.

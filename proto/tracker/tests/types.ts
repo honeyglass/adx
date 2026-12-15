@@ -1,4 +1,5 @@
 // What must NOT compile in tracker.
+import { z } from 'zod';
 import { after, code, hint, step } from '@honeyglass/adx';
 import { api, effect, read } from '../core/tracker.ts';
 import { create } from '../tickets/create.ts';
@@ -49,6 +50,27 @@ read({
   output: Ticket,
   // @ts-expect-error run must answer what output declares
   run: () => ({ id: 'CW-112' }),
+});
+effect({
+  description: 'x',
+  output: z.object({ name: z.string() }),
+  // @ts-expect-error plan must answer what output declares
+  plan: () => ({ name: 1 }),
+});
+effect({
+  description: 'x',
+  replace: false,
+  applied: z.object({ ticket: Ticket }),
+  plan: ({ project }) => ({ project }),
+  // @ts-expect-error apply must answer what applied declares
+  apply: () => ({ ticket: 1 }),
+  verify: () => tickets.step(),
+});
+effect({
+  description: 'x',
+  // @ts-expect-error applied is the schema of an object
+  applied: z.string(),
+  plan: () => ({}),
 });
 const answer = await create.invoke({ project: 'checkout-web', title: 'x' }, { dryRun: true });
 // @ts-expect-error a refusal carries issues only; requires stands in a step of next

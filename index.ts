@@ -11,7 +11,8 @@
  * paged, Page, Listing, keyOf, detailOf, ListRef: a list's page, and a field for its key.
  * root, envDir, marker, cwd, Root, RootSource, Dir: the directories a tool may use.
  * dir, inFile, outFile, id, multiline, File, RemoteFile: field schemas, and their values.
- * stored, Stored, FileWriter, Written, Changes: kept data, and the writes of a plan.
+ * stored, Stored, FileWriter, Written, Changes: kept data, the writes of a plan, and the schema
+ * of what a write answers.
  * remote, envUrl, bearer, status, Remote, Request, Auth, Act: a server and a send's status.
  * program, runDir, Program, Mock: a program, a place in its run, a mock of it or a remote.
  *
@@ -34,7 +35,7 @@ export type {
   ReadSpec,
   Values,
 } from '#command';
-export { atField, code, failed, Issue, issueAnswer, Refused } from '#core';
+export { atField, code, failed, Issue, issueAnswer, Refused, Written } from '#core';
 export type {
   Act,
   Action,
@@ -62,7 +63,6 @@ export type {
   Source,
   Step,
   Stored,
-  Written,
 } from '#core';
 export { cwd, dir, envDir, id, inFile, marker, multiline, outFile, root } from '#files';
 export { paged } from '#list';

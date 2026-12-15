@@ -45,14 +45,17 @@ export interface Kinds<G extends Obj> {
   >(
     spec: ListSpec<I, G, T, U, L>,
   ): ListCommand<I, T, G, U, L>;
+  /** With `output`, `plan` must answer what the schema declares; with `applied`, `apply` too. */
   effect<
     I extends Obj = Empty,
-    O = unknown,
-    A extends object | void = void,
+    SO extends Schema = Schema,
+    O extends Checked<SO> = Checked<SO>,
+    SA extends Obj = Obj,
+    A extends (object | void) & Checked<SA> = void & Checked<SA>,
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: EffectSpec<I, G, O, A, U, L>,
+    spec: EffectSpec<I, G, O, A, U, SO, SA, L>,
   ): Command<I, Either<O, A>, G, U, Merged<O, A>, L>;
 }
 
@@ -87,12 +90,14 @@ export class Makers<G extends Obj> implements Kinds<G> {
 
   readonly effect = <
     I extends Obj = Empty,
-    O = unknown,
-    A extends object | void = void,
+    SO extends Schema = Schema,
+    O extends Checked<SO> = Checked<SO>,
+    SA extends Obj = Obj,
+    A extends (object | void) & Checked<SA> = void & Checked<SA>,
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: EffectSpec<I, G, O, A, U, L>,
+    spec: EffectSpec<I, G, O, A, U, SO, SA, L>,
   ) => new CommandValue<I, Either<O, A>, G, U, Merged<O, A>, L>('effect', spec, this.#global);
 }
 

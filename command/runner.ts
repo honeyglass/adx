@@ -526,7 +526,7 @@ export class Runner implements Sourced {
     };
   }
 
-  /** @returns the schema of the answer, which only a read declares, with `output` */
+  /** @returns the schema of the answer of a read, with `output`, which --fields cuts */
   output() {
     return this.kind === 'read' ? this.spec.output : undefined;
   }

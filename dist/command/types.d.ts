@@ -89,7 +89,14 @@ export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L
     }) => Out<Listing<In<T>>, I, G, U>;
     text?: (item: In<T>) => string;
 }
-export interface EffectSpec<I extends Obj, G extends Obj, O, A extends object | void, U = {}, L extends Field<I> = never> extends Common<I, G, U, Merged<O, A>, Always, L> {
+export interface EffectSpec<I extends Obj, G extends Obj, O, A extends object | void, U = {}, SO extends Schema = Schema, SA extends Obj = Obj, L extends Field<I> = never> extends Common<I, G, U, Merged<O, A>, Always, L> {
+    /** The schema of what `plan` answers, the answer of the dry run. `plan` must answer it. */
+    output?: SO;
+    /**
+     * The schema of what `apply` adds, an object. `apply` must answer it, and `schema` shows the
+     * answer of either run, with its keys optional.
+     */
+    applied?: SA;
     /**
      * Every effect takes `--replace`. `false` switches the option off, and `schema` does not list it.
      * `'always'` switches it off too, and is for a command that writes derived files, ones the tool
@@ -131,6 +138,7 @@ export interface Spec {
     readonly global?: unknown;
     readonly values?: SourceTable;
     readonly output?: Schema;
+    readonly applied?: Obj;
     readonly item?: Obj;
     readonly key?: string;
     readonly fields?: readonly string[];

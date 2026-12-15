@@ -27,6 +27,7 @@ import {
   declaration,
   factsOf,
   isId,
+  isObject,
   nameIssue,
   partsOfStep,
   schemasIn,
@@ -64,7 +65,8 @@ import type { ResolvedSpec } from './tool.ts';
  * the tool does not list, per code that has a second hint, per hint whose step names a command
  * the tool does not list or a name `schema` does not know, for a command or a group named
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
- * pages or detail command do not fit, per effect with `apply` and no `verify`, per id() field
+ * pages or detail command do not fit, per effect with `apply` and no `verify`, per effect with
+ * `applied` and no `apply` or beside an `output` that is no z.object(), per id() field
  * without a source, per place where an example fails the input of its command, per remote whose
  * own URL or token cannot work, per program whose declaration lacks a part or has one without
  * its form, per stored kind whose versions do not run from the newest down or whose format has a
@@ -91,6 +93,7 @@ export function setupIssues(spec: ResolvedSpec, network: Network, disk: Disk): I
     ...schemaNameIssues(spec),
     ...listIssues(spec),
     ...verifyIssues(spec),
+    ...appliedIssues(spec),
     ...idIssues(spec),
     ...spec.remotes.flatMap(one => remote.setupIssuesOf(one, network)),
     ...spec.programs.flatMap(program.setupIssuesOf),
@@ -316,6 +319,22 @@ function verifyIssues(spec: ResolvedSpec) {
         `${spec.name} ${runner.name} has apply and no verify, the call that shows what it left`,
       ),
     );
+}
+
+// applied declares what apply adds, and its fields join those of plan's object.
+function appliedIssues(spec: ResolvedSpec) {
+  return [...runnersIn(spec.commands)]
+    .filter(runner => runner.spec.applied !== undefined)
+    .flatMap(runner => {
+      const name = `${spec.name} ${runner.name}`;
+      if (runner.spec.apply === undefined) {
+        return [`${name} has applied and no apply, whose answer applied declares`];
+      }
+      const { output } = runner.spec;
+      if (output === undefined || isObject(output)) return [];
+      return [`${name} has applied, and its output is no z.object(), which apply's fields join`];
+    })
+    .map(message => declaration.issue(message));
 }
 
 // A page of no whole number of items never ends. An outline that hides a field needs the one

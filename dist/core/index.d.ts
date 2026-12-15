@@ -6,14 +6,15 @@
  * Issue, atField, actionOfIssue, ...: an issue, its place, root, action, command, hint and step.
  * Code, code, factsOf, invalidInput, ...: a code a tool declares and raises, and the shared codes.
  * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
- * layersOf, failuresOf, unknownKeysIn, MULTILINE, ID, ...: what adx reads of a Zod schema.
+ * layersOf, isObject, failuresOf, unknownKeysIn, MULTILINE, ...: what adx reads of a Zod schema.
  * Command, Schema, Listing, Source, ...: a command as a value, what it takes, its list and sources.
  * Step, CommandStep, commandStep, Target, partsOfStep, ...: a next move, and one to a command.
  * Remote, Network, Mock, publicAddressOf, KIT_TOKEN, ...: remotes, the network, and the test kit.
  * Program, Programs, RunCall, RunResult, ...: a declared program, and the port that runs it.
  * entered, listing, refusing, Surroundings, Ran, ...: the call that runs, what it gets and leaves.
  * STDIN_LIMIT, codePointsIn: the most characters `--input -` reads from stdin, and their count.
- * File, Root, Writer, shownAs, movable, ...: roots and files, and the writes of one call.
+ * File, Root, Writer, Written, shownAs, ...: roots and files, the writes of one call, and what a
+ * write answers.
  * wordsOf, BARE, quoted, isDecimal, nameIssue, ...: the words, numbers and names of a command line.
  *
  * @example import { code, Refused } from '#core';
@@ -40,7 +41,7 @@ export { quoted, shows } from './words.quote.ts';
 export { saidPart, secondsPart } from './refused.said.ts';
 export { aboutFile, aboutText, placedAnew, Refused, refuse, refusedWith, verifyOf, withVerify, } from './refused.ts';
 export type { Failure } from './schema.schema.ts';
-export { baseOf, brokenLinesIn, failuresOf, ID, isId, keysOf, layersOf, MULTILINE, schemasAlong, schemasIn, unknownKeysIn, unknownKindsIn, } from './schema.schema.ts';
+export { baseOf, brokenLinesIn, failuresOf, ID, isId, isObject, keysOf, layersOf, MULTILINE, schemasAlong, schemasIn, unknownKeysIn, unknownKindsIn, } from './schema.schema.ts';
 export { builtFor, realRun } from './command.ts';
 export type { AnyList, Command, InvokeOptions, ListCommand, Use, UseGiven } from './command.ts';
 export type { Checked, Empty, Given, In, Obj, Schema } from './command.schema.ts';
@@ -57,5 +58,6 @@ export type { PathError } from './refused.unmapped.ts';
 export type { CommandStep, OptionType, Step, StepOption, StepParts, Target, TargetField, } from './step.ts';
 export { commandStep, partsOfStep } from './step.ts';
 export type { Around, Disk, Entry, Piped, Ran, Scope, Stdin, Surroundings, Token, } from './types.ts';
-export type { Changes, Dir, File, FileWriter, RemoteFile, Root, RootOption, RootSource, Stored, Writer, Written, } from './files.ts';
+export type { Changes, Dir, File, FileWriter, RemoteFile, Root, RootOption, RootSource, Stored, Writer, } from './files.ts';
+export { Written } from './files.schema.ts';
 export { movable, shownAs, shownPathOf } from './files.ts';

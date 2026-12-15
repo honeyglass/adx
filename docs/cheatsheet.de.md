@@ -115,7 +115,7 @@ Jede gibt den Befehl zurück, einen Wert. Schreib ihn in die Tabelle, oder halte
 
 - `read`: `output` (das Schema der Antwort). Damit nimmt der Befehl `--fields`, und `schema` zeigt die Antwort. Ein `read`, das mit einer langen Liste (mehr als 50 Einträge) oder einem großen Dokument (mehr als 8 KiB) antwortet, braucht es, sonst bei diesem Aufruf ein `DECLARATION`-Bug.
 - `list`: `item` (Schema eines Eintrags), `key` (das Feld, das einen Eintrag benennt), `fields` (weitere Felder der Kurzform), `pageSize`.
-- `effect`: `plan` (prüft und plant), `apply` (sendet), `verify` (der Aufruf, der zeigt, ob ein Senden gewirkt hat), `replace: false` (der Befehl nimmt kein `--replace`), `replace: 'always'` (der Befehl nimmt keines, und jedes seiner `files.write` ersetzt ohne es).
+- `effect`: `plan` (prüft und plant), `output` (das Schema dessen, was `plan` antwortet, der Probelauf), `apply` (sendet), `applied` (das Schema dessen, was `apply` hinzufügt, ein Objekt), `verify` (der Aufruf, der zeigt, ob ein Senden gewirkt hat), `replace: false` (der Befehl nimmt kein `--replace`), `replace: 'always'` (der Befehl nimmt keines, und jedes seiner `files.write` ersetzt ohne es). `Written` ist das Schema dessen, was `files.write` antwortet, für das `output` eines Effekts, der eine Datei schreibt.
 
 ```ts
 output: Ticket,
@@ -171,8 +171,8 @@ apply: async ({ project, title, body, label }, { act }) => {
 ```
 
 - `act.send(label, request, schema)`: sendet. `act` gibt es nur in `apply`, und `apply` läuft im Probelauf nie.
-- `apply` gibt nur zurück, was der echte Lauf hinzufügt. Die Antwort ist `{ ...planned, ...applied }`.
-- Der Probelauf antwortet mit dem, was `plan` zurückgibt. Beide Läufe haben dieselben Felder, der echte dazu die von `apply`.
+- `apply` gibt nur zurück, was der echte Lauf hinzufügt. Die Antwort ist `{ ...planned, ...applied }`. `applied` deklariert ihr Schema, und `apply` muss es antworten.
+- Der Probelauf antwortet mit dem, was `plan` zurückgibt. Beide Läufe haben dieselben Felder, der echte dazu die von `apply`. `output` deklariert das Schema des Probelaufs, und `schema` zeigt die Antwort beider Läufe, mit den Schlüsseln von `applied` optional.
 - `--dry-run` hat jeder Effekt. Es lässt sich nicht abschalten.
 
 ### Globale Eingabe

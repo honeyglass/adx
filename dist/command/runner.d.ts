@@ -191,7 +191,7 @@ export declare class Runner implements Sourced {
             description: string;
         }[];
     };
-    /** @returns the schema of the answer, which only a read declares, with `output` */
+    /** @returns the schema of the answer of a read, with `output`, which --fields cuts */
     output(): Schema | undefined;
     /** @returns the schema of the whole answer of a call, with the result as --fields may cut it */
     answer(): Schema;

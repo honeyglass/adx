@@ -4,7 +4,8 @@
  * File, Dir, Root, RootSource: a file, a directory and a root as a handler reads them.
  * RemoteFile: the bytes at an https URL a field named, read through a public remote.
  * Stored: a kind of stored data, as File.json takes it; stored/ makes it.
- * Changes, Written, FileWriter: what a write changes, what it answers, and the writes of a plan.
+ * Changes, FileWriter: what a write changes, as Written of files.schema.ts holds it, and the
+ * writes of a plan.
  * Writer: the writes of one call, which the tool hands a command: the check of the paths its
  * input names, the files of its plan, and the commit after it.
  * shownAs, shownPathOf: a file or directory adx made, by its path as adx shows it, and that path.
@@ -17,6 +18,7 @@
  * @example const written: Written = files.write(file, text);
  */
 import type { Checked, Schema } from './command.schema.ts';
+import type { Written } from './files.schema.ts';
 import type { Issue } from './issue.ts';
 import type { LinkedDir } from './program.ts';
 export interface Stored<T, Oldest = T> {
@@ -84,19 +86,7 @@ declare const sourceOf: unique symbol;
 export interface RootSource {
     readonly [sourceOf]?: never;
 }
-export interface Changes {
-    readonly added: readonly string[];
-    readonly changed: readonly string[];
-    readonly removed: readonly string[];
-    readonly more: number;
-}
-export interface Written {
-    readonly file: string;
-    readonly bytes: number;
-    readonly replaces: boolean;
-    readonly unchanged?: true;
-    readonly changes?: Changes;
-}
+export type Changes = NonNullable<Written['changes']>;
 export interface FileWriter {
     write(file: File, data: string | Uint8Array, options?: {
         mode?: number;

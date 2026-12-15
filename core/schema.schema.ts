@@ -8,17 +8,19 @@
  * MULTILINE, brokenLinesIn, ID, isId: the marks of multiline() and id(), each plain string of a
  * value that holds a line break or another control character, and whether a field is an id().
  * unknownKindsIn: each place of a schema whose kind the walks cannot look into.
+ * isObject: whether a schema is a z.object() itself, with no layer around it.
  *
  * The input check of a command and check() of a handler both answer INVALID_INPUT, so both say it
  * alike. Zod drops a key an object does not name; adx refuses it, at any depth (rule 15). A kind
  * of schema the walks cannot look into, such as a map or a custom check, is a DECLARATION error,
  * never let through: at startup by unknownKindsIn, and where a value reaches it, as the last
- * line. Of core/, only this file and answer.schema.ts call Zod; command.schema.ts names its types
- * for the rest of adx.
+ * line. Of core/, only this file, answer.schema.ts and files.schema.ts call Zod; command.schema.ts
+ * names its types for the rest of adx.
  *
  * @example const failures = [...unknownKeysIn(schema, value), ...parsed.error.issues.flatMap(failuresOf)];
  */
 import { z } from 'zod';
+import type { Obj, Schema } from './command.schema.ts';
 import { declaration } from './issues.ts';
 import { refusedWith } from './refused.ts';
 import { KNOWN_SCHEMA_KINDS, LAYOUT_CHARACTERS, NOT_ONE_LINE, UNKNOWN_STATE } from './limits.ts';
@@ -175,6 +177,15 @@ export function isId(schema: z.core.$ZodType, seen = new Set<z.core.$ZodType>())
   if (base instanceof z.ZodLazy) return isId(base.unwrap(), seen);
   return false;
 }
+
+/**
+ * Only the object itself counts, since its shape is read: an object inside .optional() or another
+ * layer has none.
+ *
+ * @param schema - a schema an author declared
+ * @returns whether the schema is a z.object()
+ */
+export const isObject = (schema: Schema): schema is Obj => schema instanceof z.ZodObject;
 
 /**
  * Each plain string of a value that holds a line break or another control character.

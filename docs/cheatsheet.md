@@ -115,7 +115,7 @@ Each returns the command, a value. Write it into the table, or keep it in a `con
 
 - `read`: `output` (the schema of the answer). With it the command takes `--fields`, and `schema` shows the answer. A `read` that answers a long list (more than 50 entries) or a large document (more than 8 KiB) needs it, else a `DECLARATION` bug at that call.
 - `list`: `item` (the schema of an item), `key` (the field that names an item), `fields` (the further fields of the outline), `pageSize`.
-- `effect`: `plan` (checks and plans), `apply` (sends), `verify` (the call that shows whether a send took effect), `replace: false` (the command takes no `--replace`), `replace: 'always'` (the command takes none, and each of its `files.write` replaces without it).
+- `effect`: `plan` (checks and plans), `output` (the schema of what `plan` answers, the dry run), `apply` (sends), `applied` (the schema of what `apply` adds, an object), `verify` (the call that shows whether a send took effect), `replace: false` (the command takes no `--replace`), `replace: 'always'` (the command takes none, and each of its `files.write` replaces without it). `Written` is the schema of what `files.write` answers, for the `output` of an effect that writes a file.
 
 ```ts
 output: Ticket,
@@ -171,8 +171,8 @@ apply: async ({ project, title, body, label }, { act }) => {
 ```
 
 - `act.send(label, request, schema)`: sends. `act` exists only in `apply`, and `apply` never runs on a dry run.
-- `apply` returns only what the real run adds. The answer is `{ ...planned, ...applied }`.
-- The dry run answers what `plan` returns. Both runs have the same fields, and the real one adds those of `apply`.
+- `apply` returns only what the real run adds. The answer is `{ ...planned, ...applied }`. `applied` declares its schema, and `apply` must answer it.
+- The dry run answers what `plan` returns. Both runs have the same fields, and the real one adds those of `apply`. `output` declares the schema of the dry run, and `schema` shows the answer of either run, with the keys of `applied` optional.
 - Every effect has `--dry-run`. It cannot be switched off.
 
 ### Global input

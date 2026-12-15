@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { code, effect, global, read, stored, tool } from '@honeyglass/adx';
+import { code, effect, global, read, stored, tool, Written } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 import { program, scratch } from '../utils/program.ts';
@@ -311,6 +311,55 @@ test('the answer schema cuts the items of an array output, keeps a null the read
     ...AROUND,
     properties: { ...AROUND.properties, result: range },
   });
+});
+
+test('schema of an effect shows the answer of either run: what plan answers, and what apply adds as optional', async () => {
+  const note = effect({
+    description: 'writes a note',
+    output: Written,
+    plan: () => ({ file: 'n.md', bytes: 1, replaces: false }),
+  });
+  const filing = {
+    description: 'files a ticket',
+    output: z.object({ project: z.string(), title: z.string(), labels: z.array(z.string()) }),
+    plan: () => ({ project: 'web', title: 'Pay', labels: ['bug'] }),
+    apply: () => ({ ticket: { id: 'T-1' } }),
+    verify: () => note.step(),
+  };
+  const applied = z.object({ ticket: z.object({ id: z.string() }) });
+  const declared = tool({
+    name: 'desk',
+    version: '0.1.0',
+    description: 'files',
+    commands: { note, file: effect({ ...filing, applied }) },
+  });
+  // a command stands in one tool, so the tool without applied has no note
+  const undeclared = tool({
+    name: 'desk',
+    version: '0.1.0',
+    description: 'files',
+    commands: { file: effect(filing) },
+  });
+  const Shown = z.object({ answer: z.record(z.string(), z.unknown()) });
+  const answerOfSchema = async (kit: Parameters<typeof run>[0], name: string) =>
+    answerIn((await run(kit, ['schema', name])).stdout, Shown).result?.answer ?? {};
+  // prettier-ignore
+  const written = { type: 'object', properties: { file: { type: 'string' }, bytes: { type: 'number' }, replaces: { type: 'boolean' }, unchanged: { type: 'boolean', const: true }, changes: { type: 'object', properties: { added: { type: 'array', items: { type: 'string' } }, changed: { type: 'array', items: { type: 'string' } }, removed: { type: 'array', items: { type: 'string' } }, more: { type: 'number' } }, required: ['added', 'changed', 'removed', 'more'], additionalProperties: false } }, required: ['file', 'bytes', 'replaces'], additionalProperties: false };
+  assert.deepEqual(await answerOfSchema(declared, 'note'), {
+    ...AROUND,
+    properties: { ...AROUND.properties, result: written },
+  });
+  const answer = await answerOfSchema(declared, 'file');
+  // built before deepEqual, which narrows answer to the type of the expected value
+  const schema = z.fromJSONSchema(answer);
+  // prettier-ignore
+  const either = { type: 'object', properties: { project: { type: 'string' }, title: { type: 'string' }, labels: { type: 'array', items: { type: 'string' } }, ticket: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false } }, required: ['project', 'title', 'labels'], additionalProperties: false };
+  assert.deepEqual(answer, { ...AROUND, properties: { ...AROUND.properties, result: either } });
+  for (const argv of [['file', '--dry-run'], ['file']]) {
+    const { stdout } = await run(declared, argv);
+    assert.ok(schema.safeParse(JSON.parse(stdout)).success, argv.join(' '));
+  }
+  assert.deepEqual(await answerOfSchema(undeclared, 'file'), AROUND);
 });
 
 test('schema of a command names the global fields it takes', async () => {

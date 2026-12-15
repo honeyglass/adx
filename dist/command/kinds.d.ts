@@ -18,7 +18,8 @@ export interface Kinds<G extends Obj> {
     /** With `output`, `run` must answer what the schema declares. */
     read<I extends Obj = Empty, S extends Schema = Schema, O extends Checked<S> = Checked<S>, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ReadSpec<I, G, O, U, S, L>): Command<I, O, G, U, O, L>;
     list<I extends Obj = Empty, T extends Obj = Empty, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ListSpec<I, G, T, U, L>): ListCommand<I, T, G, U, L>;
-    effect<I extends Obj = Empty, O = unknown, A extends object | void = void, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: EffectSpec<I, G, O, A, U, L>): Command<I, Either<O, A>, G, U, Merged<O, A>, L>;
+    /** With `output`, `plan` must answer what the schema declares; with `applied`, `apply` too. */
+    effect<I extends Obj = Empty, SO extends Schema = Schema, O extends Checked<SO> = Checked<SO>, SA extends Obj = Obj, A extends (object | void) & Checked<SA> = void & Checked<SA>, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: EffectSpec<I, G, O, A, U, SO, SA, L>): Command<I, Either<O, A>, G, U, Merged<O, A>, L>;
 }
 /**
  * Each kind is a property, not a method, so `const { read } = project` keeps its global input.
@@ -28,7 +29,7 @@ export declare class Makers<G extends Obj> implements Kinds<G> {
     constructor(global: Shared | undefined);
     readonly read: <I extends Obj = Empty, S extends Schema = Schema, O extends Checked<S> = Checked<S>, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ReadSpec<I, G, O, U, S, L>) => CommandValue<I, O, G, U, O, L>;
     readonly list: <I extends Obj = Empty, T extends Obj = Empty, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ListSpec<I, G, T, U, L>) => ListValue<I, T, G, U, L>;
-    readonly effect: <I extends Obj = Empty, O = unknown, A extends object | void = void, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: EffectSpec<I, G, O, A, U, L>) => CommandValue<I, Either<O, A>, G, U, Merged<O, A>, L>;
+    readonly effect: <I extends Obj = Empty, SO extends Schema = Schema, O extends Checked<SO> = Checked<SO>, SA extends Obj = Obj, A extends (object | void) & Checked<SA> = void & Checked<SA>, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: EffectSpec<I, G, O, A, U, SO, SA, L>) => CommandValue<I, Either<O, A>, G, U, Merged<O, A>, L>;
 }
 /** For a tool without global input. A tool with one takes the three from its `global(...)`. */
 export declare const read: Kinds<Empty>['read'];

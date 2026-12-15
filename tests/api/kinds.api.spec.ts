@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { code, list, read, tool } from '@honeyglass/adx';
+import { code, effect, list, read, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -106,4 +106,41 @@ test('a read and a list refuse --dry-run as an unknown option', async () => {
 test('a list that names no page size gets a page of 50', async () => {
   const { stdout } = await run(hello, ['sized']);
   assert.equal(stdout, '{"ok":true,"result":{"items":[],"total":50}}\n');
+});
+
+test('an effect with applied and no apply, or beside an output that is no object, is a DECLARATION error at startup', async () => {
+  const set = effect({
+    description: 'sets one id',
+    applied: z.object({ id: z.string() }),
+    plan: () => ({ id: 'a' }),
+  });
+  const put = effect({
+    description: 'puts the ids',
+    output: z.array(z.string()),
+    applied: z.object({ id: z.string() }),
+    plan: () => ['a'],
+    apply: () => ({ id: 'b' }),
+    verify: () => set.step(),
+  });
+  const kept = tool({
+    name: 'kept',
+    version: '0.1.0',
+    description: 'keeps',
+    commands: { set, put },
+  });
+  const { exitCode, stdout } = await run(kept, []);
+  const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.message]);
+  assert.deepEqual(
+    [exitCode, issues],
+    [
+      2,
+      [
+        ['DECLARATION', 'kept set has applied and no apply, whose answer applied declares'],
+        [
+          'DECLARATION',
+          "kept put has applied, and its output is no z.object(), which apply's fields join",
+        ],
+      ],
+    ],
+  );
 });

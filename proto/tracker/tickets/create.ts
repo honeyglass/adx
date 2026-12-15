@@ -20,6 +20,8 @@ export const create = effect({
       return all.map(l => ({ value: l.name, description: l.description }));
     },
   },
+  output: z.object({ project: z.string(), title: z.string(), labels: z.array(z.string()) }),
+  applied: z.object({ ticket: Ticket }),
   replace: false,
   plan: ({ project, title, label }) => ({ project, title, labels: label }),
   apply: async ({ project, title, body, label }, { act }) => {
