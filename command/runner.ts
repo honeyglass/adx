@@ -14,9 +14,8 @@
  * disk, then each value against its list, then `check`, then the handler, then its result against
  * the schema the command declares for it, before any part of adx reads the result. Each layer
  * collects all its issues, and a later layer runs only when the earlier ones passed. From the
- * schema on, a
- * refusal is thrown, as one the handler throws, so the tool answers them alike, with the commands
- * that help.
+ * schema on, a refusal is thrown, as one the handler throws, so the tool answers them alike, with
+ * the commands that help.
  *
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
