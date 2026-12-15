@@ -28,6 +28,9 @@ function pickIn(link, pick, depth) {
         return picked;
     return pickIn('cause' in link ? link.cause : undefined, pick, depth + 1);
 }
-export const isHttpResponse = (link) => 'status' in link && isStatus(link.status) && 'headers' in link && isObject(link.headers);
+export const isHttpResponse = (link) => 'status' in link &&
+    isStatus(link.status) &&
+    'headers' in link &&
+    typeof link.headers === 'object' &&
+    link.headers !== null;
 const isStatus = (value) => typeof value === 'number' && Number.isInteger(value) && value >= 100 && value <= 599;
-const isObject = (value) => typeof value === 'object' && value !== null;

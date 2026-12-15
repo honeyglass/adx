@@ -31,9 +31,11 @@ function pickIn<T>(link: unknown, pick: (link: object) => T | undefined, depth: 
 }
 
 export const isHttpResponse = (link: object): link is HttpResponse =>
-  'status' in link && isStatus(link.status) && 'headers' in link && isObject(link.headers);
+  'status' in link &&
+  isStatus(link.status) &&
+  'headers' in link &&
+  typeof link.headers === 'object' &&
+  link.headers !== null;
 
 const isStatus = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value >= 100 && value <= 599;
-
-const isObject = (value: unknown) => typeof value === 'object' && value !== null;
