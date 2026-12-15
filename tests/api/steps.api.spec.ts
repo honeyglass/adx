@@ -23,12 +23,14 @@ const greet = read({
     lang: z.string().default('en'),
     style: z.enum(['casual', 'formal']).default('casual'),
   }),
+  output: z.object({ greeting: z.string() }),
   run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
 });
 
 const add = effect({
   description: 'remembers a friend',
   input: z.object({ name: z.string(), lang: z.string() }),
+  output: z.object({ name: z.string(), lang: z.string() }),
   plan: friend => friend,
   next: (_, friend) => [greet.step({ lang: friend.lang }), step('wave to the friend')],
 });
@@ -36,6 +38,7 @@ const add = effect({
 const note = read({
   description: 'notes a name',
   input: z.object({ text: multiline() }),
+  output: z.object({ text: z.string() }),
   run: ({ text }) => ({ text }),
   next: (_, { text }) => [greet.step({ name: text }).requires('style')],
 });
@@ -48,12 +51,14 @@ const find = read({
     exact: z.boolean().optional(),
     near: z.object({ city: z.string() }).optional(),
   }),
+  output: z.object({ found: z.number() }),
   run: () => ({ found: 0 }),
 });
 
 // Every form a value takes on the command line, one step each.
 const probe = read({
   description: 'names steps',
+  output: z.object({}),
   run: () => ({}),
   next: () => [
     greet.step({ name: "Ada O'Hara" }),
@@ -74,12 +79,14 @@ const show = read({
   description: 'shows a CV',
   input: z.object({ cv: z.string().regex(/^[a-z]+$/), block: z.string() }),
   values: { block: () => [{ value: 'awards' }] },
+  output: z.object({ cv: z.string(), block: z.string() }),
   run: ({ cv, block }) => ({ cv, block }),
 });
 
 const apply = effect({
   description: 'applies an edit',
   input: z.object({ cv: z.string().optional(), block: z.string() }),
+  output: z.object({}),
   check: ({ block }) => (block === 'x' ? [unknownBlock.at('block', 'x is no block')] : []),
   plan: ({ block }, { refuse }) => refuse(unknownBlock.at('block', `${block} is no block`)),
 });
@@ -87,6 +94,7 @@ const apply = effect({
 const move = effect({
   description: 'moves a block',
   input: z.object({ cv: z.string(), block: z.string() }),
+  output: z.object({}),
   plan: ({ block }, { refuse }) =>
     refuse(unknownBlock.at('block', `${block} is no block`).command(greet.step({ name: 'x' }))),
 });
@@ -97,6 +105,7 @@ const lost = code('LOST', 'bug', 'Tell the person');
 const crash = read({
   description: 'breaks',
   input: z.object({ which: z.enum(['own', 'hinted']) }),
+  output: z.object({}),
   run: ({ which }, { refuse }) =>
     which === 'own'
       ? refuse(broken.issue('it broke').command(show.step({ cv: 'x' })))
@@ -264,17 +273,20 @@ test('a step carries the global fields a call takes into a command that takes th
   const ticket = project.read({
     description: 'shows a ticket',
     input: z.object({ id: z.number() }),
+    output: z.object({ id: z.number() }),
     run: ({ id }) => ({ id }),
   });
   const whoami = project.read({
     description: 'names the user',
     global: false,
+    output: z.object({ user: z.string() }),
     run: () => ({ user: 'ada' }),
     next: () => [ticket.step()],
   });
   const labels = project.read({
     description: 'lists labels',
     input: z.object({ team: z.string().optional() }),
+    output: z.object({ team: z.string().optional() }),
     run: ({ team }, { refuse }) => (team === 'none' ? refuse(noTeam.at('team')) : { team }),
     next: () => [ticket.step({ id: 7 }), whoami.step()],
   });
@@ -284,6 +296,7 @@ test('a step carries the global fields a call takes into a command that takes th
     description: 'renames a project',
     global: false,
     input: z.object({ project: z.string() }),
+    output: z.object({}),
     run: ({ project }, { refuse }) => (project === 'none' ? refuse(noTeam.at('project')) : {}),
     next: () => [ticket.step(), labels.step().carry('project')],
   });
@@ -328,7 +341,8 @@ test('a step carries the global fields a call takes into a command that takes th
 });
 
 // A command stands in one tool only, so each tool below lists commands of its own.
-const greetOne = () => read({ description: 'greets one person', run: () => ({}) });
+const greetOne = () =>
+  read({ description: 'greets one person', output: z.object({}), run: () => ({}) });
 
 test('the tool alone answers its name, version, skill, commands and the step to schema', async () => {
   const solo = tool({
@@ -405,6 +419,7 @@ test('start names the first steps, among them a step to schema', async () => {
   const remember = effect({
     description: 'remembers a friend',
     input: z.object({ name: z.string(), lang: z.string() }),
+    output: z.object({ name: z.string(), lang: z.string() }),
     plan: friend => friend,
   });
   const started = tool({
@@ -422,9 +437,10 @@ test('start names the first steps, among them a step to schema', async () => {
 });
 
 test('an after, a hint or a step that names a command the tool does not list, and two hints for one code, are DECLARATION errors', async () => {
-  const stray = read({ description: 'is listed nowhere', run: () => ({}) });
+  const stray = read({ description: 'is listed nowhere', output: z.object({}), run: () => ({}) });
   const named = read({
     description: 'names a stray step',
+    output: z.object({}),
     run: () => ({}),
     next: () => [stray.step()],
   });
@@ -472,7 +488,12 @@ test('an after, a hint or a step that names a command the tool does not list, an
 test('a step to schema with a name schema does not know is a DECLARATION error', async () => {
   const person = z.object({ name: z.string() });
   const pointing = (name: string) =>
-    read({ description: 'points at a schema', run: () => ({}), next: () => [schema.step(name)] });
+    read({
+      description: 'points at a schema',
+      output: z.object({}),
+      run: () => ({}),
+      next: () => [schema.step(name)],
+    });
   const known = tool({
     name: 'hello',
     version: '0.1.0',
@@ -503,6 +524,7 @@ test('a step written by hand must be one plain call of the tool, else it is a DE
   const handed = read({
     description: 'names a step by hand',
     input: z.object({ line: z.string() }),
+    output: z.object({}),
     run: () => ({}),
     next: (_, { line }) => [{ description: 'greets', command: line }],
   });
@@ -510,6 +532,7 @@ test('a step written by hand must be one plain call of the tool, else it is a DE
   const refused = read({
     description: 'refuses with a step by hand',
     input: z.object({ line: z.string() }),
+    output: z.object({}),
     run: ({ line }, { refuse }) =>
       refuse(own.issue('x').command({ description: 'greets', command: line })),
   });
