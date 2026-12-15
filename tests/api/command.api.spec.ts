@@ -156,6 +156,19 @@ test('a result outside its schema is a DECLARATION bug, and one that fits leaves
       [message],
     ]);
   }
+  // the check runs before --fields cuts, so a cut that would drop the key refuses all the same
+  assert.deepEqual(await refusal('greet', '--say', 'extra', '--fields', 'greeting'), [
+    2,
+    'bug',
+    ['DECLARATION'],
+    unchanged,
+    [`${outside}, at extra: output declares no field extra`],
+  ]);
+  const invoked = await greet.invoke({ say: 'extra' });
+  assert.deepEqual(
+    [invoked.ok, invoked.action, invoked.issues?.map(i => i.message)],
+    [false, 'bug', [`${outside}, at extra: output declares no field extra`]],
+  );
   const fit = await run(checked, ['greet', '--say', 'fit']);
   assert.deepEqual(
     [fit.exitCode, answerIn(fit.stdout, z.unknown()).result],
