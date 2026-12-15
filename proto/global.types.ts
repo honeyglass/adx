@@ -9,12 +9,14 @@ const { read } = project;
 read({
   description: 'x',
   global: false,
+  output: z.object({ user: z.string(), project: z.string() }),
   // @ts-expect-error project is not an input of a command with global: false
   run: ({ project }) => ({ user: 'ada', project }),
 });
 read({
   description: 'x',
   global: false,
+  output: z.object({}),
   // @ts-expect-error a refusal cannot point at a global field the command does not take
   run: (_, { refuse }) => refuse(noProject.at('project')),
 });
@@ -31,6 +33,7 @@ renumber.invoke({ project: 'checkout-web' });
 read({
   description: 'x',
   global: { project: 'optional' },
+  output: z.object({ upper: z.string() }),
   // @ts-expect-error project may be undefined here
   run: ({ project }) => ({ upper: project.toUpperCase() }),
 });
@@ -40,6 +43,7 @@ read({
   description: 'x',
   // @ts-expect-error projekt is no global field
   global: { projekt: 'optional' },
+  output: z.object({}),
   run: () => ({}),
 });
 

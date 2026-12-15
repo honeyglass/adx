@@ -1,4 +1,5 @@
 // What must not compile in requires.ts. The typecheck reads this file, and nothing runs it.
+import { z } from 'zod';
 import { requires } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
 import { input, project, toValues } from './requires.ts';
@@ -22,6 +23,7 @@ effect({
     milestone: ({ project }) =>
       project === undefined ? requires('project', 'tema') : toValues([]),
   },
+  output: z.object({}),
   plan: () => ({}),
 });
 
@@ -34,6 +36,7 @@ effect({
   example: { team: 'web', milestone: 'm1', sprint: 's1' },
   // @ts-expect-error region is no field of this command
   values: { team: () => toValues(['web']), milestone: other },
+  output: z.object({}),
   plan: () => ({}),
 });
 

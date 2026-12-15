@@ -13,6 +13,7 @@ import {
   read,
   root,
   tool,
+  Written,
 } from '@honeyglass/adx';
 import {
   blankName,
@@ -33,12 +34,14 @@ read({
   example: { name: 'Ada', lang: 'de' },
   // @ts-expect-error typo in a values key
   values: { lnag: languageValues },
+  output: z.object({ greeting: z.string() }),
   run: ({ name }) => ({ greeting: name }),
 });
 read({
   description: 'x',
   input: z.object({ name: z.string(), style: z.string() }),
   example: { name: 'Ada', style: 'x' },
+  output: z.object({ greeting: z.string() }),
   run: ({ name }, { refuse }) => {
     // @ts-expect-error refusal at a field that does not exist, reported on this line
     if (name === '') return refuse(noFormal.at('styl'));
@@ -67,12 +70,14 @@ read({
   example: { lang: 'de' },
   // @ts-expect-error detailOf at a field the input does not have
   values: { lnag: detailOf(languages) },
+  output: z.object({ lang: z.string() }),
   run: ({ lang }) => ({ lang }),
 });
 effect({
   description: 'x',
   input: z.object({ name: id(), lang: z.string() }),
   example: { name: 'ada', lang: 'de' },
+  output: z.object({ name: z.string(), lang: z.string() }),
   plan: friend => friend,
   // @ts-expect-error requires names a field greet does not have
   next: friend => [greet.step({ lang: friend.lang }).requires('nmae')],
@@ -81,6 +86,7 @@ read({
   description: 'x',
   input: z.object({ name: z.string() }),
   example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
   // @ts-expect-error a check issue at a field that does not exist
   check: ({ name }) => (name === '' ? [blankName.at('nmae')] : []),
   run: ({ name }) => ({ greeting: name }),
@@ -90,6 +96,7 @@ read({
   input: z.object({ name: z.string() }),
   // @ts-expect-error example misses the required name
   example: {},
+  output: z.object({ greeting: z.string() }),
   run: ({ name }) => ({ greeting: name }),
 });
 // @ts-expect-error invoke with a misspelled field
@@ -100,6 +107,7 @@ effect({
   description: 'x',
   input: z.object({ name: id() }),
   example: { name: 'ada' },
+  output: Written,
   // @ts-expect-error files.put was renamed files.write
   plan: ({ name }, { files }) => files.put(friendFile(name), name),
 });
@@ -107,6 +115,7 @@ effect({
   description: 'x',
   input: z.object({ name: id() }),
   example: { name: 'ada' },
+  output: z.object({ name: z.string() }),
   // @ts-expect-error replace takes false or 'always'; without it the command takes --replace
   replace: true,
   plan: ({ name }) => ({ name }),
@@ -115,6 +124,7 @@ effect({
   description: 'x',
   input: z.object({ name: id() }),
   example: { name: 'ada' },
+  output: Written,
   // @ts-expect-error files.update takes the limit and a function, not the new content
   plan: ({ name }, { files }) => files.update(friendFile(name), name),
 });
@@ -147,11 +157,13 @@ effect({
   description: 'x',
   input: z.object({ name: id() }),
   example: { name: 'ada' },
+  output: Written,
   // @ts-expect-error files.update takes no mode: a changed file keeps its mode
   plan: ({ name }, { files }) => files.update(friendFile(name), 100, () => name, { mode: 0o644 }),
 });
 read({
   description: 'x',
+  output: z.object({}),
   // @ts-expect-error a command without input has no field to refuse at; use .issue()
   run: (_, { refuse }) => refuse(noFriends.at('friends')),
 });
@@ -182,6 +194,7 @@ read({
   // @ts-expect-error every command has --help from adx
   input: z.object({ help: z.string() }),
   example: { help: 'x' },
+  output: z.object({ help: z.string() }),
   run: ({ help }) => ({ help }),
 });
 // An effect has no --page, and no command has --version: both names are free there.
@@ -189,6 +202,7 @@ effect({
   description: 'x',
   input: z.object({ name: id(), page: z.number(), version: z.string() }),
   example: { name: 'ada', page: 2, version: '3' },
+  output: z.object({ name: z.string(), page: z.number(), version: z.string() }),
   replace: false,
   plan: ({ name, page, version }) => ({ name, page, version }),
 });

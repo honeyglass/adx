@@ -7,6 +7,7 @@ import { Colleague, show, wrongKind } from './check.ts';
 effect({
   description: 'x',
   input: z.object({ about: z.unknown() }),
+  output: Colleague,
   replace: false,
   plan: ({ about }, { refuse }) => {
     const said = check(Colleague, about, ['abuot']);
@@ -18,6 +19,7 @@ effect({
 effect({
   description: 'x',
   input: z.object({ about: z.unknown() }),
+  output: z.object({ team: z.string() }),
   replace: false,
   // @ts-expect-error the value is there only when no issue is
   plan: ({ about }) => ({ team: check(Colleague, about, ['about']).data.team }),

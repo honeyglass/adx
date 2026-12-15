@@ -1,6 +1,6 @@
 // What must and must not compile in tracker.
 import { z } from 'zod';
-import { after, code, hint, step } from '@honeyglass/adx';
+import { after, code, hint, step, Written } from '@honeyglass/adx';
 import { api, effect, read } from '../core/tracker.ts';
 import { create } from '../tickets/create.ts';
 import { tickets } from '../tickets/list.ts';
@@ -9,16 +9,20 @@ import { whoami } from '../user/whoami.ts';
 
 read({
   description: 'x',
+  output: Ticket,
   // @ts-expect-error api.find is gone: get with on answers undefined for a 404
   run: ({ project }) => api.find(['projects', project, 'tickets', 'CW-112'], Ticket),
 });
 read({
   description: 'x',
+  output: Ticket,
   // @ts-expect-error the query stands in the options: { query: { state } }
   run: ({ project }) => api.get(['projects', project, 'tickets'], Ticket, { state: 'open' }),
 });
 effect({
   description: 'x',
+  output: z.object({ project: z.string() }),
+  applied: z.object({ file: Written }),
   replace: false,
   plan: ({ project }) => ({ project }),
   // @ts-expect-error act has no write: files are staged in plan only
@@ -27,6 +31,8 @@ effect({
 });
 effect({
   description: 'x',
+  output: z.object({ project: z.string() }),
+  applied: z.object({ ticket: Ticket }),
   replace: false,
   plan: ({ project }) => ({ project }),
   apply: async ({ project }, { act }) => {
@@ -59,6 +65,7 @@ effect({
 });
 effect({
   description: 'x',
+  output: z.object({ project: z.string() }),
   replace: false,
   applied: z.object({ ticket: Ticket }),
   plan: ({ project }) => ({ project }),
@@ -68,6 +75,7 @@ effect({
 });
 effect({
   description: 'x',
+  output: z.object({}),
   // @ts-expect-error applied is the schema of an object
   applied: z.string(),
   plan: () => ({}),
