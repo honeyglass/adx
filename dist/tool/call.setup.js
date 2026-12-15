@@ -14,7 +14,7 @@
  * @example const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, optionName, runnerOf, runnersIn, } from '#command';
-import { codesMade, declaration, factsOf, isId, isObject, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from '#core';
+import { codesMade, declaration, factsOf, isId, isObject, keysOf, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from '#core';
 import { descriptionOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, remoteOf, rootOptions, rootsOf, writtenRoot, } from '#files';
 import * as program from '#program';
 import * as remote from '#remote';
@@ -32,7 +32,8 @@ import { ADX_CODES, knows } from "./schema.js";
  * the tool does not list or a name `schema` does not know, for a command or a group named
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
  * pages or detail command do not fit, per effect with `apply` and no `verify`, per effect with
- * `applied` and no `apply` or beside an `output` that is no z.object(), per id() field
+ * `applied` and no `apply` or beside an `output` that is no z.object(), per key an effect
+ * declares in both `output` and `applied`, per id() field
  * without a source, per place where an example fails the input of its command, per remote whose
  * own URL or token cannot work, per program whose declaration lacks a part or has one without
  * its form, per stored kind whose versions do not run from the newest down or whose format has a
@@ -249,19 +250,26 @@ function verifyIssues(spec) {
         .filter(runner => runner.spec.apply !== undefined && runner.spec.verify === undefined)
         .map(runner => declaration.issue(`${spec.name} ${runner.name} has apply and no verify, the call that shows what it left`));
 }
-// applied declares what apply adds, and its fields join those of plan's object.
+// applied declares what apply adds, and its fields join those of plan's object into one answer,
+// so a field stands in one of the two.
 function appliedIssues(spec) {
     return [...runnersIn(spec.commands)]
-        .filter(runner => runner.spec.applied !== undefined)
         .flatMap(runner => {
         const name = `${spec.name} ${runner.name}`;
-        if (runner.spec.apply === undefined) {
+        const { output, applied, apply } = runner.spec;
+        if (applied === undefined)
+            return [];
+        if (apply === undefined) {
             return [`${name} has applied and no apply, whose answer applied declares`];
         }
-        const { output } = runner.spec;
-        if (output === undefined || isObject(output))
+        if (output === undefined)
             return [];
-        return [`${name} has applied, and its output is no z.object(), which apply's fields join`];
+        if (isObject(output) === false) {
+            return [`${name} has applied, and its output is no z.object(), which apply's fields join`];
+        }
+        return keysOf(output)
+            .filter(key => keysOf(applied).includes(key))
+            .map(key => `${name} declares ${key} in output and in applied, which join into one answer`);
     })
         .map(message => declaration.issue(message));
 }

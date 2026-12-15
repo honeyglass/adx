@@ -8,7 +8,8 @@ import type { ResolvedSpec } from './tool.ts';
  * the tool does not list or a name `schema` does not know, for a command or a group named
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
  * pages or detail command do not fit, per effect with `apply` and no `verify`, per effect with
- * `applied` and no `apply` or beside an `output` that is no z.object(), per id() field
+ * `applied` and no `apply` or beside an `output` that is no z.object(), per key an effect
+ * declares in both `output` and `applied`, per id() field
  * without a source, per place where an example fails the input of its command, per remote whose
  * own URL or token cannot work, per program whose declaration lacks a part or has one without
  * its form, per stored kind whose versions do not run from the newest down or whose format has a

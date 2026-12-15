@@ -108,7 +108,7 @@ test('a list that names no page size gets a page of 50', async () => {
   assert.equal(stdout, '{"ok":true,"result":{"items":[],"total":50}}\n');
 });
 
-test('an effect with applied and no apply, or beside an output that is no object, is a DECLARATION error at startup', async () => {
+test('an effect with applied and no apply, beside an output that is no object, or with a key in both, is a DECLARATION error at startup', async () => {
   const set = effect({
     description: 'sets one id',
     applied: z.object({ id: z.string() }),
@@ -122,11 +122,19 @@ test('an effect with applied and no apply, or beside an output that is no object
     apply: () => ({ id: 'b' }),
     verify: () => set.step(),
   });
+  const twice = effect({
+    description: 'files one id twice',
+    output: z.object({ id: z.string(), name: z.string() }),
+    applied: z.object({ id: z.string(), url: z.string() }),
+    plan: () => ({ id: 'a', name: 'A' }),
+    apply: () => ({ id: 'b', url: 'https://example.com/b' }),
+    verify: () => set.step(),
+  });
   const kept = tool({
     name: 'kept',
     version: '0.1.0',
     description: 'keeps',
-    commands: { set, put },
+    commands: { set, put, twice },
   });
   const { exitCode, stdout } = await run(kept, []);
   const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.message]);
@@ -139,6 +147,10 @@ test('an effect with applied and no apply, or beside an output that is no object
         [
           'DECLARATION',
           "kept put has applied, and its output is no z.object(), which apply's fields join",
+        ],
+        [
+          'DECLARATION',
+          'kept twice declares id in output and in applied, which join into one answer',
         ],
       ],
     ],
