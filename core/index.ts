@@ -6,7 +6,7 @@
  * Issue, atField, actionOfIssue, ...: an issue, its place, root, action, command, hint and step.
  * Code, code, factsOf, invalidInput, ...: a code a tool declares and raises, and the shared codes.
  * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
- * layersOf, isObject, checkedBy, ...: what adx reads of a Zod schema, and a value it checks.
+ * layersOf, isObject, takesOtherKeys, checkedBy, ...: what adx reads of a Zod schema, and checks.
  * Command, Schema, Listing, Source, ...: a command as a value, what it takes, its list and sources.
  * Step, CommandStep, commandStep, Target, partsOfStep, ...: a next move, and one to a command.
  * Remote, Network, Mock, publicAddressOf, KIT_TOKEN, ...: remotes, the network, and the test kit.
@@ -105,6 +105,7 @@ export {
   MULTILINE,
   schemasAlong,
   schemasIn,
+  takesOtherKeys,
   unknownKeysIn,
   unknownKindsIn,
 } from './schema.schema.ts';

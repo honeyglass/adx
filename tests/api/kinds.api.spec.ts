@@ -156,3 +156,50 @@ test('an effect with applied and no apply, beside an output that is no object, o
     ],
   );
 });
+
+test('an effect whose applied takes other fields is a DECLARATION error at startup, a strict applied is not', async () => {
+  const look = read({ description: 'shows what was filed', run: () => ({ filed: 1 }) });
+  // a loose applied beside a closed output: the real answer would hold fields output never checked
+  const loose = effect({
+    description: 'files a name',
+    output: z.object({ name: z.string() }),
+    applied: z.looseObject({ id: z.string() }),
+    plan: () => ({ name: 'a' }),
+    apply: () => ({ id: 'b' }),
+    verify: () => look.step(),
+  });
+  const typed = effect({
+    description: 'files a tag',
+    applied: z.object({ id: z.string() }).catchall(z.string()),
+    plan: () => ({ tag: 'a' }),
+    apply: () => ({ id: 'b' }),
+    verify: () => look.step(),
+  });
+  const strict = effect({
+    description: 'files a code',
+    output: z.object({ code: z.string() }),
+    applied: z.strictObject({ id: z.string() }),
+    plan: () => ({ code: 'a' }),
+    apply: () => ({ id: 'b' }),
+    verify: () => look.step(),
+  });
+  const open = tool({
+    name: 'open',
+    version: '0.1.0',
+    description: 'files',
+    commands: { look, loose, typed, strict },
+  });
+  const { exitCode, stdout } = await run(open, []);
+  const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.message]);
+  const other = 'declares other fields in applied, which join those of output into one answer';
+  assert.deepEqual(
+    [exitCode, issues],
+    [
+      2,
+      [
+        ['DECLARATION', `open loose ${other}`],
+        ['DECLARATION', `open typed ${other}`],
+      ],
+    ],
+  );
+});

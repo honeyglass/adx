@@ -14,7 +14,7 @@
  * @example const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, optionName, runnerOf, runnersIn, } from '#command';
-import { codesMade, declaration, factsOf, isId, isObject, keysOf, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from '#core';
+import { codesMade, declaration, factsOf, isId, isObject, keysOf, takesOtherKeys, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from '#core';
 import { descriptionOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, remoteOf, rootOptions, rootsOf, writtenRoot, } from '#files';
 import * as program from '#program';
 import * as remote from '#remote';
@@ -33,9 +33,9 @@ import { ADX_CODES, knows } from "./schema.js";
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
  * pages or detail command do not fit, per effect with `apply` and no `verify`, per effect with
  * `applied` and no `apply` or beside an `output` that is no z.object(), per key an effect
- * declares in both `output` and `applied`, per id() field
- * without a source, per place where an example fails the input of its command, per remote whose
- * own URL or token cannot work, per program whose declaration lacks a part or has one without
+ * declares in both `output` and `applied`, per effect whose `applied` takes other keys, per id()
+ * field without a source, per place where an example fails the input of its command, per remote
+ * whose own URL or token cannot work, per program whose declaration lacks a part or has one without
  * its form, per stored kind whose versions do not run from the newest down or whose format has a
  * field `version`, for a skill whose name has not the form of one, per code made in two ways,
  * under a name of adx or without the form of a code, and per name of the tool, a root, a stored
@@ -259,17 +259,27 @@ function appliedIssues(spec) {
         const { output, applied, apply } = runner.spec;
         if (applied === undefined)
             return [];
+        // the real answer is { ...planned, ...applied }, so a key applied does not name could replace
+        // a checked field of output, which the check of a key in both cannot see
+        const open = takesOtherKeys(applied)
+            ? [`${name} declares other fields in applied, which join those of output into one answer`]
+            : [];
         if (apply === undefined) {
-            return [`${name} has applied and no apply, whose answer applied declares`];
+            return [...open, `${name} has applied and no apply, whose answer applied declares`];
         }
         if (output === undefined)
-            return [];
+            return open;
         if (isObject(output) === false) {
-            return [`${name} has applied, and its output is no z.object(), which apply's fields join`];
+            return [
+                ...open,
+                `${name} has applied, and its output is no z.object(), which apply's fields join`,
+            ];
         }
-        return keysOf(output)
-            .filter(key => keysOf(applied).includes(key))
-            .map(key => `${name} declares ${key} in output and in applied, which join into one answer`);
+        const both = keysOf(output).filter(key => keysOf(applied).includes(key));
+        return [
+            ...open,
+            ...both.map(key => `${name} declares ${key} in output and in applied, which join into one answer`),
+        ];
     })
         .map(message => declaration.issue(message));
 }

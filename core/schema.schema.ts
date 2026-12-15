@@ -11,6 +11,7 @@
  * value that holds a line break or another control character, and whether a field is an id().
  * unknownKindsIn: each place of a schema whose kind the walks cannot look into.
  * isObject: whether a schema is a z.object() itself, with no layer around it.
+ * takesOtherKeys: whether an object takes keys it does not name, loose or with a catchall.
  *
  * The input check of a command and check() of a handler both answer INVALID_INPUT, so both say it
  * alike. Zod drops a key an object does not name; adx refuses it, at any depth (rule 15). A kind
@@ -220,6 +221,18 @@ export function isId(schema: z.core.$ZodType, seen = new Set<z.core.$ZodType>())
  * @returns whether the schema is a z.object()
  */
 export const isObject = (schema: Schema): schema is Obj => schema instanceof z.ZodObject;
+
+/**
+ * Only the top of the object counts: a loose object inside one of its fields is that field's own.
+ * A strict object has the catchall never, and a plain one none; both take no other key.
+ *
+ * @param schema - an object an author declared
+ * @returns whether the object takes keys it does not name, as z.looseObject() and .catchall() do
+ */
+export function takesOtherKeys(schema: Obj) {
+  const { catchall } = schema._zod.def;
+  return catchall !== undefined && catchall instanceof z.ZodNever === false;
+}
 
 /**
  * Each plain string of a value that holds a line break or another control character.

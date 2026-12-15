@@ -9,9 +9,9 @@ import type { ResolvedSpec } from './tool.ts';
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
  * pages or detail command do not fit, per effect with `apply` and no `verify`, per effect with
  * `applied` and no `apply` or beside an `output` that is no z.object(), per key an effect
- * declares in both `output` and `applied`, per id() field
- * without a source, per place where an example fails the input of its command, per remote whose
- * own URL or token cannot work, per program whose declaration lacks a part or has one without
+ * declares in both `output` and `applied`, per effect whose `applied` takes other keys, per id()
+ * field without a source, per place where an example fails the input of its command, per remote
+ * whose own URL or token cannot work, per program whose declaration lacks a part or has one without
  * its form, per stored kind whose versions do not run from the newest down or whose format has a
  * field `version`, for a skill whose name has not the form of one, per code made in two ways,
  * under a name of adx or without the form of a code, and per name of the tool, a root, a stored
