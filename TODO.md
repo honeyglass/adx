@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 70 -->
+<!-- last item number: 71 -->
 
 ## Next
 
@@ -42,6 +42,8 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #70 Let `--fields` cut the answer of a read whose `output` ends in a pipe into a second object, such as `z.object({ first, last }).transform(…).pipe(z.object({ name }))`: since #60 a layer of `output` that may change the value (a pipe, a transform) has no fields to cut, so `--fields` offers none there and `answer` shows `output` whole (the person, 2026-12-15), where before the option offered the fields of the side that goes in; what is left is to read the side that comes out, where it is an object again, for the option and for the cut of the answer schema alike (added 2026-12-15)
       after:#60
       'core/schema.schema.ts', 'command/runner.schema.ts'
+- [ ] #71 Close the dry run of an effect whose `output` takes other fields: its plan may answer a field that `applied` names, with another type, such as `id: 5` beside `applied: z.object({ id: z.string() })`; adx answers exit 0, and `answer` refuses that dry run (`result.id: expected string, received number`), while the real run fits, since `apply` replaces the field; either refuse an `output` that takes other fields beside `apply` at startup, as #60 does for `applied`, or check a planned field against `applied` at the run; the person decides which (the re-review of #60 stage I, 2026-12-15) (added 2026-12-15)
+      'tool/call.setup.ts', 'command/runner.ts', 'command/runner.schema.ts'
 
 ## Design reviews
 
