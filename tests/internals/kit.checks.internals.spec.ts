@@ -79,7 +79,11 @@ test('an answer schema the kit cannot read, or an answer that is no object, fail
 });
 
 test('the kit finds nothing in either run of an effect whose loose output answers another key', async () => {
-  const look = read({ description: 'looks at the names', run: () => ({ names: 1 }) });
+  const look = read({
+    description: 'looks at the names',
+    output: z.object({ names: z.number() }),
+    run: () => ({ names: 1 }),
+  });
   const filed = effect({
     description: 'files a name',
     output: z.looseObject({ name: z.string() }),
@@ -109,6 +113,7 @@ const greet = read({
   description: 'greets one person',
   input: z.object({ name: z.string().describe('who to greet') }),
   example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
   run: ({ name }) => {
     if (name !== 'Ada') throw new TypeError('the greeting broke');
     return { greeting: `Hello, ${name}!` };
@@ -117,6 +122,7 @@ const greet = read({
 
 const start = read({
   description: 'names a greeting',
+  output: z.object({ named: z.boolean() }),
   run: () => ({ named: true }),
   next: () => [greet.step({ name: 'bidi\u202eevil' })],
 });

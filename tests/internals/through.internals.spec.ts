@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { effect, envDir, list, read, root, tool } from '../../index.ts';
+import { effect, envDir, list, read, root, tool, Written } from '../../index.ts';
 import { runnerOf } from '#command';
 import type { Surroundings } from '#core';
 import { specOf } from '#tool';
@@ -23,10 +23,12 @@ const add = effect({
   description: 'adds a note',
   input: z.object({ name: z.string(), text: z.string().default('x') }),
   example: { name: 'a' },
+  output: Written,
   plan: ({ name, text }, { files }) => files.write(noteFile(name), text),
 });
 const fixed = effect({
   description: 'adds the note of the day',
+  output: Written,
   replace: false,
   plan: (_, { files }) => files.write(noteFile('today'), 'x'),
 });
@@ -41,10 +43,12 @@ const turn = read({
   description: 'turns to a page',
   input: z.object({ page: z.number() }),
   example: { page: 2 },
+  output: z.object({ turned: z.number() }),
   run: ({ page }) => ({ turned: page }),
 });
 const count = read({
   description: 'counts the notes',
+  output: z.object({ notes: z.number() }),
   run: async () => ({
     notes: (await home.list('notes', '.md', { at: home, label: 'note' })).length,
   }),
@@ -54,6 +58,7 @@ const broken = read({
   description: 'throws',
   input: z.object({ what: z.enum(['error', 'text']) }),
   example: { what: 'error' },
+  output: z.object({}),
   run: ({ what }) => {
     throw thrown[what];
   },
@@ -125,6 +130,7 @@ test('a broken setup refuses the call before its handler runs', async t => {
   let runs = 0;
   const hidden = read({
     description: 'counts its calls',
+    output: z.object({}),
     run: async () => {
       runs += 1;
       return {};
@@ -246,7 +252,7 @@ test('a field of adx the command does not take is an unknown field of its input'
     [count, { dryRun: true }, 'dryRun'],
     [count, { dryRun: false }, 'dryRun'],
     [count, { replace: true }, 'replace'],
-    [count, { fields: ['notes'] }, 'fields'],
+    [fixed, { fields: ['notes'] }, 'fields'],
     [count, { assets: '/tmp' }, 'assets'],
     [count, { input: '{}' }, 'input'],
     [count, { output: 'json' }, 'output'],
