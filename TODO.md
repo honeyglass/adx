@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 69 -->
+<!-- last item number: 70 -->
 
 ## Next
 
@@ -39,6 +39,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #40 After the naming rename, as its own change: refuse a global field named like an option of adx, such as `input` or `output`, at runtime too; today only the type refuses it ('command/global.ts:33'), and a tool declared without the literal type runs with it (the review of the `--input` rename; the person, 2026-12-07) (added 2026-12-07)
       'command/global.ts', 'command/runner.ts'
+- [ ] #70 Check, and fix if it holds, what `--fields` offers for a read whose `output` is an object behind a pipe or a transform, such as `z.object({ a }).pipe(…)`: `baseOf` and `answerFieldsOf` read the side that goes in, so the option offers, and the answer schema cuts, the fields of that side, while the read answers the side that comes out; not verified, reported by the implementer of #60 in the fix round of its Task 2 (2026-12-15), and it matters once #60 lets a transform of `output` apply (added 2026-12-15)
+      after:#60
+      'core/schema.schema.ts', 'command/runner.schema.ts'
 
 ## Design reviews
 
