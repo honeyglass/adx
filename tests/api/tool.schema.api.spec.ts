@@ -291,6 +291,16 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
         run: () => [{ code: 'a' }],
       }),
       word: read({ description: 'says one word', output: z.string(), run: () => 'a' }),
+      defaulted: read({
+        description: 'shows one code or the default',
+        output: z.object({ code: z.string() }).default({ code: 'a' }),
+        run: () => ({ code: 'a' }),
+      }),
+      caught: read({
+        description: 'shows one code or the fallback',
+        output: z.object({ code: z.string() }).catch({ code: 'z' }),
+        run: () => ({ code: 'a' }),
+      }),
       described: read({
         description: 'lists the codes with their texts',
         output: z.array(z.object({ code: z.string() }).describe('one code')).describe('every code'),
@@ -326,6 +336,9 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
     ['fixed', item],
     ['some', { type: 'array', items: found }],
     ['word', { type: 'string' }],
+    // a default and a catch keep the form of the value, so the object is cut
+    ['defaulted', found],
+    ['caught', found],
     ['described', described],
   ];
   for (const [name, result] of results) {
