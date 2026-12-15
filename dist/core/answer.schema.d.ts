@@ -1,7 +1,8 @@
 /**
  * The shape of every answer adx writes, around the result of one command.
  *
- * answerSchema: the answer, a strict object at every depth, with the schema of the result.
+ * answerSchema: the answer, a strict object at every depth around the result, with the schema
+ * of the result.
  *
  * The shape stands here once: the type Answer, its action, the step of the answer and the answer
  * the test kit reads all take it from this schema.
