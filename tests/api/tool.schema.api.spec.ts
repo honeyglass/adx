@@ -256,7 +256,8 @@ test('schema of a command shows the schema of its whole answer, the result as --
   }
 });
 
-test('the answer schema cuts the items of an array output, keeps a null the read may answer, and cuts a refined object', async () => {
+test('the answer schema cuts the result where --fields cuts it, keeps a null the read may answer and the descriptions, and cuts a refined object', async () => {
+  const Code = z.object({ code: z.string(), name: z.string() });
   const codes = tool({
     name: 'codes',
     version: '0.1.0',
@@ -264,13 +265,13 @@ test('the answer schema cuts the items of an array output, keeps a null the read
     commands: {
       codes: read({
         description: 'lists every code',
-        output: z.array(z.object({ code: z.string(), name: z.string() })),
-        run: () => [],
+        output: z.array(Code),
+        run: () => [{ code: 'a', name: 'A' }],
       }),
       maybe: read({
         description: 'finds one code',
         output: z.object({ code: z.string() }).nullable(),
-        run: () => null,
+        run: () => ({ code: 'a' }),
       }),
       range: read({
         description: 'shows one range',
@@ -279,38 +280,64 @@ test('the answer schema cuts the items of an array output, keeps a null the read
           .refine(range => range.from <= range.to),
         run: () => ({ from: 1, to: 2 }),
       }),
+      fixed: read({
+        description: 'shows one fixed code',
+        output: Code.readonly(),
+        run: () => ({ code: 'a', name: 'A' }),
+      }),
+      some: read({
+        description: 'lists some codes',
+        output: z.array(z.object({ code: z.string() }).optional()),
+        run: () => [{ code: 'a' }],
+      }),
+      word: read({ description: 'says one word', output: z.string(), run: () => 'a' }),
+      described: read({
+        description: 'lists the codes with their texts',
+        output: z.array(z.object({ code: z.string() }).describe('one code')).describe('every code'),
+        run: () => [{ code: 'a' }],
+      }),
     },
   });
   const Shown = z.object({ answer: z.record(z.string(), z.unknown()) });
-  const answerOfSchema = async (name: string) =>
-    answerIn((await run(codes, ['schema', name])).stdout, Shown).result?.answer;
   const item = {
     type: 'object',
     properties: { code: { type: 'string' }, name: { type: 'string' } },
     additionalProperties: false,
   };
-  assert.deepEqual(await answerOfSchema('codes'), {
-    ...AROUND,
-    properties: { ...AROUND.properties, result: { type: 'array', items: item } },
-  });
   const found = {
     type: 'object',
     properties: { code: { type: 'string' } },
     additionalProperties: false,
   };
-  assert.deepEqual(await answerOfSchema('maybe'), {
-    ...AROUND,
-    properties: { ...AROUND.properties, result: { anyOf: [found, { type: 'null' }] } },
-  });
   const range = {
     type: 'object',
     properties: { from: { type: 'number' }, to: { type: 'number' } },
     additionalProperties: false,
   };
-  assert.deepEqual(await answerOfSchema('range'), {
-    ...AROUND,
-    properties: { ...AROUND.properties, result: range },
-  });
+  const described = {
+    type: 'array',
+    description: 'every code',
+    items: { ...found, description: 'one code' },
+  };
+  const results: [string, unknown][] = [
+    ['codes', { type: 'array', items: item }],
+    ['maybe', { anyOf: [found, { type: 'null' }] }],
+    ['range', range],
+    ['fixed', item],
+    ['some', { type: 'array', items: found }],
+    ['word', { type: 'string' }],
+    ['described', described],
+  ];
+  for (const [name, result] of results) {
+    const answer =
+      answerIn((await run(codes, ['schema', name])).stdout, Shown).result?.answer ?? {};
+    // built before deepEqual, which narrows answer to the type of the expected value
+    const schema = z.fromJSONSchema(answer);
+    assert.deepEqual(answer, { ...AROUND, properties: { ...AROUND.properties, result } }, name);
+    // word has no field to cut, so its answer is a refusal, which fits too
+    const { stdout } = await run(codes, [name, '--fields', 'code']);
+    assert.ok(schema.safeParse(JSON.parse(stdout)).success, `${name} --fields code`);
+  }
 });
 
 test('schema of an effect shows the answer of either run: what plan answers, and what apply adds as optional', async () => {

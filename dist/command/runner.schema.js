@@ -225,9 +225,11 @@ export function answerFieldsOf(output) {
 }
 /**
  * --fields and the outline of a list cut keys away, so each key of an object the result holds is
- * optional. Only an object, or an array of objects, inside the optional and nullable layers it
- * had is cut; any other layer answers `output` whole. A dry run lacks what `apply` adds, so the
- * keys of `applied` are optional beside those of `output`.
+ * optional. A read is cut exactly where answerFieldsOf finds the fields --fields offers, at the
+ * result or at the element of an array; where it finds none, `output` stands whole. Of the layers
+ * around the result and the element only optional and nullable come back, since readonly,
+ * default, prefault and catch add no value to an output; each description stays. A dry run lacks
+ * what `apply` adds, so the keys of `applied` are optional beside those of `output`.
  *
  * @param spec - the spec of the command
  * @param kind - its kind
@@ -249,17 +251,27 @@ export function resultOf(spec, kind) {
     const output = kind === 'read' ? spec.output : undefined;
     if (output === undefined)
         return z.unknown();
-    const layers = layersOf(output).slice(0, -1);
-    const kept = layers.every(layer => layer instanceof z.ZodOptional || layer instanceof z.ZodNullable);
-    const base = baseOf(output);
-    const cut = base instanceof z.ZodObject
-        ? partialOf(base)
-        : base instanceof z.ZodArray && base.element instanceof z.ZodObject
-            ? base.clone({ ...base.def, element: partialOf(base.element) })
-            : undefined;
-    if (kept === false || cut === undefined)
+    if (answerFieldsOf(output).length === 0)
         return output;
-    return layers.reduceRight((inner, layer) => (layer instanceof z.ZodNullable ? z.nullable(inner) : z.optional(inner)), cut);
+    // the layers answerFieldsOf passes, outermost first: those of the result, then of the element
+    const base = baseOf(output);
+    const along = base instanceof z.ZodArray
+        ? [...layersOf(output), ...layersOf(base.element)]
+        : layersOf(output);
+    const object = along.at(-1);
+    if (object instanceof z.ZodObject === false)
+        return output;
+    return along.slice(0, -1).reduceRight((inner, layer) => {
+        const kept = layer instanceof z.ZodArray
+            ? layer.clone({ ...layer.def, element: inner })
+            : layer instanceof z.ZodOptional
+                ? z.optional(inner)
+                : layer instanceof z.ZodNullable
+                    ? z.nullable(inner)
+                    : inner;
+        const meta = z.globalRegistry.get(layer);
+        return meta === undefined ? kept : kept.meta(meta);
+    }, partialOf(object));
 }
 /**
  * @param item - the schema of one item of a list
@@ -272,10 +284,13 @@ export function listingOf(item) {
         total: z.number().optional(),
     });
 }
-// Each key optional, in a clone: .partial() throws on an object with a refinement.
+// Each key optional, in a clone: .partial() throws on an object with a refinement. Zod keeps a
+// description per instance, so the clone takes the object's own.
 function partialOf(object) {
     const shape = Object.entries(object.shape).map(([key, schema]) => [key, z.optional(schema)]);
-    return object.clone({ ...object.def, shape: Object.fromEntries(shape) });
+    const cut = object.clone({ ...object.def, shape: Object.fromEntries(shape) });
+    const meta = z.globalRegistry.get(object);
+    return meta === undefined ? cut : cut.meta(meta);
 }
 /**
  * A field of adx is read only as an own property, and the input keeps every other key as it

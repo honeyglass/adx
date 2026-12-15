@@ -99,9 +99,11 @@ export declare function acceptsValue(schema: Obj, field: string, value: unknown)
 export declare function answerFieldsOf(output: z.core.$ZodType): PossibleValue[];
 /**
  * --fields and the outline of a list cut keys away, so each key of an object the result holds is
- * optional. Only an object, or an array of objects, inside the optional and nullable layers it
- * had is cut; any other layer answers `output` whole. A dry run lacks what `apply` adds, so the
- * keys of `applied` are optional beside those of `output`.
+ * optional. A read is cut exactly where answerFieldsOf finds the fields --fields offers, at the
+ * result or at the element of an array; where it finds none, `output` stands whole. Of the layers
+ * around the result and the element only optional and nullable come back, since readonly,
+ * default, prefault and catch add no value to an output; each description stays. A dry run lacks
+ * what `apply` adds, so the keys of `applied` are optional beside those of `output`.
  *
  * @param spec - the spec of the command
  * @param kind - its kind
