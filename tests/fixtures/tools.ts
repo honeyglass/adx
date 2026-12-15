@@ -38,6 +38,7 @@ import {
   remote,
   root,
   tool,
+  Written,
 } from '@honeyglass/adx';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the files of the test' });
@@ -59,6 +60,7 @@ const greet = read({
     lang: z.enum(['en', 'de']).default('en').describe('the language'),
   }),
   example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
   run: ({ name, lang }) => ({ greeting: `${lang === 'de' ? 'Hallo' : 'Hello'}, ${name}!` }),
 });
 
@@ -67,6 +69,7 @@ const add = effect({
   input: z.object({ name: id().describe('a short name'), lang: z.string() }),
   example: { name: 'bob', lang: 'de' },
   values: { name: existing(names) },
+  output: Written,
   plan: ({ name, lang }, { files }) =>
     files.write(home.file(`friends/${name}.json`, { at: 'name', label: 'friend' }), lang),
   // a quote in the value, so the kit reads the step back through the shell's quoting
@@ -85,9 +88,12 @@ const friends = list({
     ),
 });
 
+const User = z.object({ login: z.string() });
+
 const whoami = read({
   description: 'names the account',
-  run: () => api.get(['user'], z.object({ login: z.string() })),
+  output: User,
+  run: () => api.get(['user'], User),
 });
 
 export const hello = tool({
@@ -112,17 +118,22 @@ export const skilled = tool({
   version: '0.1.0',
   description: 'x',
   skill: 'hello',
-  commands: { greet: read({ description: 'answers', run: () => ({}) }) },
+  commands: { greet: read({ description: 'answers', output: z.object({}), run: () => ({}) }) },
 });
 
 // A forgotten debug line on stdout.
-export const noisy = small('chatty', () => {
-  console.log('debug');
-  return { done: true };
-});
+export const noisy = small(
+  'chatty',
+  () => {
+    console.log('debug');
+    return { done: true };
+  },
+  { output: z.object({ done: z.boolean() }) },
+);
 
 // A step to a command no tool has, written by hand.
 export const unlisted = small('lost', () => ({}), {
+  output: z.object({}),
   next: () => [{ description: 'goes nowhere', command: 'hello nowhere' }],
 });
 
@@ -135,14 +146,23 @@ export const unwritten = tool({
   version: '0.1.0',
   description: 'x',
   commands: {
-    touch: effect({ description: 'touches nothing', example: {}, plan: () => ({ done: true }) }),
+    touch: effect({
+      description: 'touches nothing',
+      example: {},
+      output: z.object({ done: z.boolean() }),
+      plan: () => ({ done: true }),
+    }),
   },
 });
 
 // A bug in a handler.
-export const broken = small('crash', () => {
-  throw new TypeError('boom');
-});
+export const broken = small(
+  'crash',
+  () => {
+    throw new TypeError('boom');
+  },
+  { output: z.object({}) },
+);
 
 // A plan that writes around adx, into the working directory, so a dry run changes a file.
 export const leaky = tool({
@@ -153,6 +173,7 @@ export const leaky = tool({
     save: effect({
       description: 'saves a note',
       example: {},
+      output: z.object({ saved: z.boolean() }),
       replace: false,
       plan: () => {
         writeFileSync('leak.txt', 'x');
@@ -172,6 +193,7 @@ export const polling = tool({
     save: effect({
       description: 'saves a note',
       example: {},
+      output: z.object({ saved: z.boolean() }),
       replace: false,
       plan: () => {
         const at = statSync('.git').mtimeMs / 1000 + 1;
@@ -191,6 +213,7 @@ export const sending = tool({
     post: effect({
       description: 'posts a note',
       example: {},
+      output: z.object({ posted: z.boolean() }),
       replace: false,
       plan: async () => {
         await fetch(`${process.env.HELLO_URL ?? ''}/notes`, { method: 'POST' });
@@ -204,6 +227,7 @@ export const sending = tool({
 export const loose = small('keep', () => ({}), {
   input: z.looseObject({ name: z.string() }),
   example: { name: 'Ada' },
+  output: z.object({}),
 });
 
 const shelf = (name: string) => [{ value: `${name}-1` }];
@@ -224,6 +248,7 @@ export const listless = small('pick', () => ({}), {
       throw failed('Nothing was listed.', cause);
     },
   },
+  output: z.object({}),
 });
 
 const languages = list({
@@ -247,6 +272,7 @@ export const commandless = tool({
       input: z.object({ lang: z.string() }),
       example: { lang: 'en' },
       values: { lang: keyOf(languages) },
+      output: z.object({ greeting: z.string() }),
       run: ({ lang }, { refuse }) =>
         lang === 'en'
           ? { greeting: 'Hello' }
@@ -259,6 +285,7 @@ export const commandless = tool({
 export const templated = small('echo', () => ({}), {
   input: z.object({ word: z.templateLiteral([z.string()]) }),
   example: { word: 'hi' },
+  output: z.object({}),
 });
 
 // A start answer that is refused.
@@ -266,7 +293,7 @@ export const unstarted = tool({
   name: 'hello',
   version: '0.1.0',
   description: 'x',
-  commands: { greet: read({ description: 'greets', run: () => ({}) }) },
+  commands: { greet: read({ description: 'greets', output: z.object({}), run: () => ({}) }) },
   start: () => {
     const cause = new RefusalError({ kind: 'ask', step: 'start', reason: 'down', next: 'ask' });
     throw failed('Nothing was started.', cause);
@@ -279,11 +306,14 @@ export const unprintable = tool({
   version: '0.1.0',
   description: 'x',
   schemas: { amount: z.object({ cents: z.number() }).meta({ example: { cents: 1n } }) },
-  commands: { greet: read({ description: 'greets', run: () => ({}) }) },
+  commands: { greet: read({ description: 'greets', output: z.object({}), run: () => ({}) }) },
 });
 
 // A command with a required field and no example.
-export const unexampled = small('greet', () => ({}), { input: z.object({ name: z.string() }) });
+export const unexampled = small('greet', () => ({}), {
+  input: z.object({ name: z.string() }),
+  output: z.object({}),
+});
 
 // A step that still needs a field, and gives another one a value it does not take.
 export const misgiven = (() => {
@@ -291,10 +321,12 @@ export const misgiven = (() => {
     description: 'picks a name',
     input: z.object({ name: z.string().regex(/^a/), other: z.string() }),
     example: { name: 'a', other: 'o' },
+    output: z.object({}),
     run: () => ({}),
   });
   const point = read({
     description: 'points',
+    output: z.object({}),
     run: () => ({}),
     next: () => [pick.step({ name: 'x' })],
   });
@@ -312,10 +344,12 @@ const exactly = (steps: string[]) =>
         description: 'takes one of three values',
         input: z.object({ value: z.enum(['C:\\path\\x', 'a#b~c', 'a|b']) }),
         example: { value: 'a#b~c' },
+        output: z.object({}),
         run: () => ({}),
       }),
       say: read({
         description: 'names commands',
+        output: z.object({}),
         run: () => ({}),
         next: () => steps.map(command => ({ description: 'takes the value', command })),
       }),
@@ -360,6 +394,7 @@ export const taking = tool({
         file: outFile(notes, { label: 'note' }),
       }),
       example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
+      output: Written,
       plan: async ({ from, file }, { files }) => files.write(file, await from.text(1000)),
     }),
   },
@@ -380,6 +415,7 @@ export const shipped = tool({
       description: 'shows a friend the person names',
       input: z.object({ file: inFile(fixedShelf, { label: 'friend' }) }),
       example: { file: 'friends/ada.json' },
+      output: z.object({ text: z.string() }),
       run: async ({ file }) => ({ text: await file.text(1000) }),
     }),
   },

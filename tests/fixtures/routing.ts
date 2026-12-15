@@ -8,10 +8,16 @@ export const desk = remote('desk', {
   url: envUrl('DESK_URL', 'https://desk.example.com'),
 });
 
-export const shown = read({ description: 'shows what the desk holds', run: () => ({}) });
+export const shown = read({
+  description: 'shows what the desk holds',
+  output: z.object({}),
+  run: () => ({}),
+});
 
 export const ask = effect({
   description: 'asks the desk about a program',
+  output: z.object({}),
+  applied: z.object({ answer: z.unknown() }),
   replace: false,
   plan: () => ({}),
   apply: async (_, { act }) => ({

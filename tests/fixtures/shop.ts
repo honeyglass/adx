@@ -18,6 +18,7 @@ import {
   root,
   status,
   tool,
+  Written,
 } from '@honeyglass/adx';
 
 export const api = remote('shop', {
@@ -50,6 +51,7 @@ export const show = read({
   description: 'shows one item',
   input: z.object({ id: z.string() }),
   example: { id: 'a1' },
+  output: Item,
   run: async ({ id }, { refuse }) => {
     const item = await api.get(['items', id], Item, { on: { 404: undefined } });
     return item ?? refuse(noItem.at('id', `the shop has no item ${id}`));
@@ -60,6 +62,7 @@ export const search = read({
   description: 'finds items',
   input: z.object({ q: z.string() }),
   example: { q: 'pen' },
+  output: z.array(Item),
   run: ({ q }) => api.get(['items'], z.array(Item), { query: { q, limit: 5, cursor: undefined } }),
 });
 
@@ -67,6 +70,8 @@ export const create = effect({
   description: 'adds an item',
   input: z.object({ name: z.string() }),
   example: { name: 'pen' },
+  output: z.object({ name: z.string() }),
+  applied: z.object({ item: Item }),
   replace: false,
   plan: ({ name }) => ({ name }),
   apply: async ({ name }, { act }) => ({
@@ -79,6 +84,8 @@ export const close = effect({
   description: 'closes an item',
   input: z.object({ id: z.string() }),
   example: { id: 'a1' },
+  output: z.object({ id: z.string() }),
+  applied: z.object({ item: Item }),
   replace: false,
   plan: ({ id }) => ({ id }),
   apply: async ({ id }, { act, refuse }) => {
@@ -99,6 +106,7 @@ export const pick = read({
   values: {
     id: async () => (await api.get(['ids'], z.array(z.string()))).map(value => ({ value })),
   },
+  output: z.object({ id: z.string() }),
   run: ({ id }) => ({ id }),
 });
 
@@ -110,6 +118,7 @@ export const move = read({
     shelf: async () => (await api.get(['shelves'], z.array(z.string()))).map(value => ({ value })),
     slot: ({ shelf }) => (shelf === undefined ? requires('shelf') : [{ value: 's1' }]),
   },
+  output: z.object({ slot: z.string() }),
   run: ({ slot }) => ({ slot }),
 });
 
@@ -119,6 +128,8 @@ export const stock = effect({
   description: 'stocks an item and tells the shop',
   input: z.object({ name: z.string() }),
   example: { name: 'pen' },
+  output: Written,
+  applied: z.object({ item: Item }),
   plan: ({ name }, { files }) =>
     files.write(work.file(`${name}.json`, { at: 'name', label: 'item' }), '{}'),
   apply: async ({ name }, { act }) => ({
@@ -129,6 +140,8 @@ export const stock = effect({
 
 export const migrate = effect({
   description: 'migrates the shop',
+  output: z.object({}),
+  applied: z.object({}),
   replace: false,
   plan: () => ({}),
   apply: async (_, { act }) => {
@@ -142,6 +155,8 @@ export const reserve = effect({
   description: 'reserves an item',
   input: z.object({ id: z.string() }),
   example: { id: 'a1' },
+  output: z.object({ id: z.string() }),
+  applied: z.object({}),
   replace: false,
   plan: ({ id }) => ({ id }),
   apply: (_, { refuse }) => refuse(noItem.at('id')),
@@ -150,6 +165,8 @@ export const reserve = effect({
 
 export const weigh = effect({
   description: 'weighs an item',
+  output: z.object({}),
+  applied: z.object({ status: z.number().nullable() }),
   replace: false,
   plan: () => ({}),
   apply: async (_, { act }) => {
@@ -161,6 +178,7 @@ export const weigh = effect({
 
 export const count = read({
   description: 'counts the stock',
+  output: z.unknown(),
   run: () => stockroom.get(['count'], z.unknown()),
 });
 
@@ -168,6 +186,7 @@ export const fetch = read({
   description: 'reads a page of the web',
   input: z.object({ address: z.string() }),
   example: { address: 'https://shop.example.com/' },
+  output: z.object({ text: z.string() }),
   run: async ({ address }) => ({ text: await web.get(address, 'text', { at: 'address' }) }),
 });
 

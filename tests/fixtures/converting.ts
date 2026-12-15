@@ -3,7 +3,7 @@
 // converting.program.ts, as a program.
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { code, cwd, effect, outFile, program, root, runDir, tool } from '@honeyglass/adx';
+import { code, cwd, effect, outFile, program, root, runDir, tool, Written } from '@honeyglass/adx';
 
 const STAND_IN = fileURLToPath(new URL('programs/stand-in.sh', import.meta.url));
 
@@ -25,6 +25,7 @@ export const convert = effect({
   description: 'writes a copy the converter makes',
   input: z.object({ out: outFile(here, { label: 'copy' }), text: z.string().default('a text') }),
   example: { out: 'copy.txt' },
+  output: Written,
   plan: async ({ out, text }, { files }) => {
     const copied = await converter.run({
       at: 'out',
