@@ -281,6 +281,8 @@ What each part is for:
 - `example` is one valid input. The global part, `app: 'shop-web'`, comes from `core/app.ts`.
 - `values` says where a field's values come from. `env` asks the server through `envValues`.
   `keyOf(vars)` says the key is a key of the `env var list` answer.
+- `output` declares the schema of the dry run's answer, what `plan` returns. `applied` declares what
+  `apply` adds to it, so adx checks both answers and `schema` shows them.
 - `replace: false` switches off `--replace`, which every effect takes otherwise. `set` sends a
   request and writes no file, so there is nothing to replace.
 - `plan` runs every check and is the whole dry run. It refuses a frozen environment with the shared
