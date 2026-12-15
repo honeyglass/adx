@@ -9,6 +9,7 @@ const walk = read({
   description: 'lists the Go files of a directory',
   input: z.object({ dir: dir(module, { label: 'directory' }) }),
   example: { dir: '.' },
+  output: z.object({ dir: z.string(), found: z.array(z.string()) }),
   run: async ({ dir }) => {
     const found: string[] = [];
     for await (const file of dir.walk('.go')) found.push(file.path);
