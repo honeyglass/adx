@@ -29,10 +29,10 @@ import {
   isId,
   isObject,
   keysOf,
-  takesOtherKeys,
   nameIssue,
   partsOfStep,
   schemasIn,
+  takesOtherKeys,
   unknownKindsIn,
 } from '#core';
 import type { Disk, Issue, Network } from '#core';

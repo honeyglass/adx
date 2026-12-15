@@ -14,7 +14,7 @@
  * @example const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, optionName, runnerOf, runnersIn, } from '#command';
-import { codesMade, declaration, factsOf, isId, isObject, keysOf, takesOtherKeys, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from '#core';
+import { codesMade, declaration, factsOf, isId, isObject, keysOf, nameIssue, partsOfStep, schemasIn, takesOtherKeys, unknownKindsIn, } from '#core';
 import { descriptionOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, remoteOf, rootOptions, rootsOf, writtenRoot, } from '#files';
 import * as program from '#program';
 import * as remote from '#remote';
