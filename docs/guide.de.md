@@ -1150,11 +1150,14 @@ const inactive = code('USER_INACTIVE', 'ask', 'Ask an admin to activate the acco
 ```
 
 ```ts
+const User = z.object({ login: z.string(), active: z.boolean() });
+
 export const whoami = read({
   description: 'names the signed-in user',
   global: false,
+  output: User,
   run: async (_, { refuse }) => {
-    const user = await api.get(['user'], z.object({ login: z.string(), active: z.boolean() }));
+    const user = await api.get(['user'], User);
     return user.active ? user : refuse(inactive.issue(`${user.login} is deactivated`));
   },
 });
@@ -2022,7 +2025,7 @@ Hints that run           not probed   12 calls reached "tracker", which no mock 
 Options that list        not probed   6 calls reached "tracker", which no mock stands for
 Next steps               met
 Nothing passes silently  met
-Context discipline       not probed   no read without an output schema answered
+Context discipline       not probed   no read without an output schema
 ```
 
 Er antwortet mit einer Zeile pro Agent-DX-Regel, in der Reihenfolge der README: als Text an einem Terminal, wie oben, und als JSON in der Pipe, wie ein Tool von adx antwortet. `report` berichtet nur und endet mit 0. `adxcheck run` lehnt stattdessen ab: Jede nicht erfüllte Regel ist eine Ablehnung mit Exit 1, `RULE_NOT_MET`, ein Problem pro nicht erfüllter Regel, dessen Meldung mit dem Aufruf beginnt, der es gezeigt hat. Der Befehl des Problems führt `adxcheck run` noch einmal aus, nie den Aufruf selbst, der das echte Tool ausführen würde. Sind alle geprüften Regeln erfüllt, antwortet `run` mit denselben Zeilen und endet mit 0. `adxcheck` allein oder mit `--help` sagt, was es nimmt. Das Kit exportiert denselben Befehl als `adxcheck(args, tty)`: ein Aufruf im Prozess des Tests, der wie `run()` des Kits mit `exitCode`, `stdout` und `stderr` antwortet.

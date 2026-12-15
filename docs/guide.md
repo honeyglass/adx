@@ -1150,11 +1150,14 @@ const inactive = code('USER_INACTIVE', 'ask', 'Ask an admin to activate the acco
 ```
 
 ```ts
+const User = z.object({ login: z.string(), active: z.boolean() });
+
 export const whoami = read({
   description: 'names the signed-in user',
   global: false,
+  output: User,
   run: async (_, { refuse }) => {
-    const user = await api.get(['user'], z.object({ login: z.string(), active: z.boolean() }));
+    const user = await api.get(['user'], User);
     return user.active ? user : refuse(inactive.issue(`${user.login} is deactivated`));
   },
 });
@@ -2022,7 +2025,7 @@ Hints that run           not probed   12 calls reached "tracker", which no mock 
 Options that list        not probed   6 calls reached "tracker", which no mock stands for
 Next steps               met
 Nothing passes silently  met
-Context discipline       not probed   no read without an output schema answered
+Context discipline       not probed   no read without an output schema
 ```
 
 It answers one line per Agent DX rule, in the order of the README: text at a terminal, as above, and JSON when piped, as a tool of adx answers. `report` only reports and exits 0. `adxcheck run` refuses instead: any rule that is not met is a refusal with exit 1, `RULE_NOT_MET`, one issue per rule not met, its message beginning with the call that showed it. The command of the issue runs `adxcheck run` again, never the call itself, which would run the real tool. With every probed rule met, `run` answers the same lines and exits 0. `adxcheck` alone, or with `--help`, says what it takes. The kit exports the same command as `adxcheck(args, tty)`: one call in the process of the test, which answers `exitCode`, `stdout` and `stderr` as the kit's `run()` does.

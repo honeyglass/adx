@@ -109,7 +109,7 @@ test('report prints one line per rule of the tracker, and no request reaches a l
       'Options that list        not probed   6 calls reached "tracker", which no mock stands for',
       'Next steps               met',
       'Nothing passes silently  met',
-      'Context discipline       not probed   no read without an output schema answered',
+      'Context discipline       not probed   no read without an output schema',
       '',
     ].join('\n'),
   );

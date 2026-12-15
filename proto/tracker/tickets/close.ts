@@ -15,6 +15,8 @@ export const close = effect({
   input: z.object({ id: id().describe('the ticket id') }),
   example: { id: 'CW-112' },
   values: { id: keyOf(tickets) },
+  output: z.object({ id: z.string(), state: z.literal('closed') }),
+  applied: z.object({ ticket: Ticket }),
   replace: false,
   plan: ({ id }) => ({ id, state: 'closed' as const }),
   apply: async ({ project, id }, { act, refuse }) => {
