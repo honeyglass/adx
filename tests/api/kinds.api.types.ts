@@ -19,6 +19,7 @@ const Item = z.object({ code: z.string(), name: z.string() });
 // The global field is typed into the handler of every kind.
 const labels = project.read({
   description: 'x',
+  output: z.object({ upper: z.string() }),
   run: ({ project }) => ({ upper: project.toUpperCase() }),
 });
 project.list({
@@ -28,18 +29,24 @@ project.list({
   fields: ['name'],
   run: ({ project }) => ({ items: [{ code: project, name: project }] }),
 });
-project.effect({ description: 'x', plan: ({ project }) => ({ project }) });
+project.effect({
+  description: 'x',
+  output: z.object({ project: z.string() }),
+  plan: ({ project }) => ({ project }),
+});
 
 // `global: false`: the command takes no global field.
 const whoami = project.read({
   description: 'x',
   global: false,
+  output: z.object({ project: z.string() }),
   // @ts-expect-error project is not an input of a command with global: false
   run: ({ project }) => ({ project }),
 });
 project.read({
   description: 'x',
   global: false,
+  output: z.object({}),
   // @ts-expect-error a refusal cannot point at a global field the command does not take
   run: (_, { refuse }) => refuse(noProject.at('project')),
 });
@@ -52,6 +59,7 @@ const renumber = project.read({
   description: 'x',
   global: false,
   input: z.object({ project: z.number() }),
+  output: z.object({ next: z.number() }),
   run: ({ project }) => ({ next: project + 1 }),
 });
 renumber.step({ project: 7 });
@@ -65,12 +73,14 @@ void renumber.invoke({ project: 'checkout-web' });
 const projects = project.read({
   description: 'x',
   global: { project: 'optional' },
+  output: z.object({ only: z.string() }),
   run: ({ project }) => ({ only: project ?? 'all' }),
 });
 void projects.invoke({});
 project.read({
   description: 'x',
   global: { project: 'optional' },
+  output: z.object({ upper: z.string() }),
   // @ts-expect-error project may be undefined here
   run: ({ project }) => ({ upper: project.toUpperCase() }),
 });
@@ -78,12 +88,17 @@ project.read({
   description: 'x',
   // @ts-expect-error projekt is no global field
   global: { projekt: 'optional' },
+  output: z.object({}),
   run: () => ({}),
 });
 
 // The tool takes the same global, and its table takes only commands built for it.
 tool({ name: 't', version: '1', description: 'x', global: project, commands: { labels, whoami } });
-const version = read({ description: 'x', run: () => ({ version: '1' }) });
+const version = read({
+  description: 'x',
+  output: z.object({ version: z.string() }),
+  run: () => ({ version: '1' }),
+});
 // @ts-expect-error a command built without the global cannot stand in a tool with one
 tool({ name: 't', version: '1', description: 'x', global: project, commands: { version } });
 // @ts-expect-error a command built for a global needs a tool with that global
@@ -112,12 +127,14 @@ effect({
   description: 'x',
   // @ts-expect-error every effect has --dry-run from adx
   input: z.object({ dryRun: z.boolean() }),
+  output: z.object({}),
   plan: () => ({}),
 });
 read({
   description: 'x',
   // @ts-expect-error every command has --help from adx
   input: z.object({ help: z.string() }),
+  output: z.object({ help: z.string() }),
   run: ({ help }) => ({ help }),
 });
 global({
@@ -129,6 +146,7 @@ global({
 effect({
   description: 'x',
   input: z.object({ page: z.number(), version: z.string() }),
+  output: z.object({ page: z.number(), version: z.string() }),
   plan: ({ page, version }) => ({ page, version }),
 });
 read({
@@ -176,6 +194,8 @@ read({
 });
 const sent = effect({
   description: 'x',
+  output: z.object({ planned: z.number() }),
+  applied: z.object({ sent: z.number() }),
   plan: () => ({ planned: 1 }),
   apply: (_, { planned }) => ({ sent: planned.planned }),
 });

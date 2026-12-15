@@ -10,6 +10,7 @@ const greet = read({
   description: 'greets one person',
   input: z.object({ name: z.string() }),
   example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
   run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
 });
 
@@ -17,6 +18,7 @@ const busy = read({
   description: 'waits for a busy server',
   input: z.object({}),
   example: {},
+  output: z.object({}),
   run: () => {
     const refusal = { kind: 'retry', step: 'greet', reason: 'busy', next: 'wait' } as const;
     throw failed('Nothing was changed.', new RefusalError(refusal));
@@ -27,6 +29,7 @@ const crash = read({
   description: 'breaks',
   input: z.object({}),
   example: {},
+  output: z.object({}),
   run: () => {
     throw new TypeError('boom');
   },
@@ -213,6 +216,8 @@ const add = effect({
   description: 'remembers a friend',
   input: z.object({ name: z.string() }),
   example: { name: 'ada' },
+  output: z.object({ name: z.string() }),
+  applied: z.object({ id: z.string() }),
   plan: ({ name }, { refuse }) => (name === 'bob' ? refuse(taken.at('name')) : { name }),
   apply: ({ name }, { planned }) => {
     sent.push(name);
@@ -225,6 +230,7 @@ const note = effect({
   description: 'notes a word',
   input: z.object({ word: z.string() }),
   example: { word: 'hi' },
+  output: z.object({ word: z.string() }),
   plan: ({ word }) => ({ word }),
   text: result => `noted ${result.word}`,
 });

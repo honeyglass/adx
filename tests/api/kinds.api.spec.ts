@@ -14,6 +14,7 @@ const greet = read({
   description: 'greets one person',
   input: z.object({ name: z.string(), times: z.number().default(1) }),
   example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
   check: ({ name }) => [
     ...(name.trim() === '' ? [blankName.at('name')] : []),
     ...(name.length < 2 ? [shortName.at('name')] : []),
@@ -158,7 +159,11 @@ test('an effect with applied and no apply, beside an output that is no object, o
 });
 
 test('an effect whose applied takes other fields is a DECLARATION error at startup, a strict applied is not', async () => {
-  const look = read({ description: 'shows what was filed', run: () => ({ filed: 1 }) });
+  const look = read({
+    description: 'shows what was filed',
+    output: z.object({ filed: z.number() }),
+    run: () => ({ filed: 1 }),
+  });
   // a loose applied beside a closed output: the real answer would hold fields output never checked
   const loose = effect({
     description: 'files a name',
