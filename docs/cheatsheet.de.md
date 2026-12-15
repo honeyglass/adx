@@ -654,7 +654,7 @@ Exit-Codes und Aktionen:
 adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 
 1. Rohes JSON als Eingabe: `--input` füllt dasselbe Schema wie die Optionen, auch zusammen mit ihnen.
-2. Schema zur Laufzeit: `tool schema` gibt das Schema aus, mit dem adx prüft, dazu Aktionen, Codes (die von adx und die des Tools), Roots, Remotes, Programme, angemeldete Schemas und Versionen.
+2. Schema zur Laufzeit: `tool schema` gibt das Schema aus, mit dem adx prüft, dazu Aktionen, Codes (die von adx und die des Tools), Roots, Remotes, Programme, angemeldete Schemas und Versionen. `tool schema <command>` zeigt die Antwort als `answer`, und das Testkit prüft jede Antwort dagegen.
 3. JSON in der Pipe: nur adx schreibt auf stdout.
 4. Harte Eingaben: `id()`, `dir`, `inFile`, `outFile`, jeder Pfad bleibt in seinem Root.
 5. Probeläufe: `--dry-run` führt nur `plan` aus. `act.send` gibt es nur in `apply`. Der echte Lauf antwortet mit dem Plan und dem, was `apply` hinzufügt. Ersetzen braucht `--replace`, oder `replace: 'always'` an einem Befehl für abgeleitete Dateien, und zeigt `changes`.

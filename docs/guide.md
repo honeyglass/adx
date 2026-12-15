@@ -1823,7 +1823,7 @@ The test kit guards the number. On its first run it writes a fingerprint of ever
 
 ### Testing your tool
 
-The test kit, `@honeyglass/adx/test`, probes every command of your tool for the behavior this guide describes: several mistakes in one call, each option left empty, unknown fields, a value outside each list, dry runs that change nothing, steps that run, hints that run. You give it what only you know: seed files, mock servers and variables. It runs on `node:test`, so nothing else needs installing.
+The test kit, `@honeyglass/adx/test`, probes every command of your tool for the behavior this guide describes: several mistakes in one call, each option left empty, unknown fields, a value outside each list, dry runs that change nothing, steps that run, hints that run, answers that fit the schema `schema` shows. You give it what only you know: seed files, mock servers and variables. It runs on `node:test`, so nothing else needs installing.
 
 Here is the test file for `tracker`, `tests/tracker.test.ts`. It imports the tool from `cli/`, and single commands from their feature:
 

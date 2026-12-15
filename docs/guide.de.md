@@ -1823,7 +1823,7 @@ Das Testkit bewacht die Nummer. Bei seinem ersten Lauf schreibt es einen Fingera
 
 ### Dein Tool testen
 
-Das Testkit, `@honeyglass/adx/test`, prüft jeden Befehl deines Tools auf das Verhalten, das diese Anleitung beschreibt: mehrere Fehler in einem Aufruf, jede Option leer gelassen, unbekannte Felder, ein Wert außerhalb jeder Liste, Probeläufe, die nichts ändern, Schritte, die laufen, Hinweise, die laufen. Du gibst ihm, was nur du weißt: Startdateien, Mock-Server und Variablen. Es läuft auf `node:test`, also ist nichts weiter zu installieren.
+Das Testkit, `@honeyglass/adx/test`, prüft jeden Befehl deines Tools auf das Verhalten, das diese Anleitung beschreibt: mehrere Fehler in einem Aufruf, jede Option leer gelassen, unbekannte Felder, ein Wert außerhalb jeder Liste, Probeläufe, die nichts ändern, Schritte, die laufen, Hinweise, die laufen, Antworten, die zum Schema passen, das `schema` zeigt. Du gibst ihm, was nur du weißt: Startdateien, Mock-Server und Variablen. Es läuft auf `node:test`, also ist nichts weiter zu installieren.
 
 Hier ist die Testdatei für `tracker`, `tests/tracker.test.ts`. Sie importiert das Tool aus `cli/` und einzelne Befehle aus ihrem Feature:
 

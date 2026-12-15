@@ -10,7 +10,8 @@ against a program, as a report or a refusal; `bin/adxcheck.ts` calls it through 
 function loads `node/` only when it runs, so importing the kit loads no module of Node.
 
 kit/ combines features: it imports `#core`, the features it checks and `#tool`. Zod enters through
-`answer.schema.ts`, which reads what a tool answers.
+`answer.schema.ts`, which reads what a tool answers and checks each answer against the answer
+schema its command shows.
 
 ## Example
 
