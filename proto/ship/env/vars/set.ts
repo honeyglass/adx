@@ -19,6 +19,13 @@ export const set = effect({
   }),
   example: { env: 'staging', key: 'PAYMENT_URL', value: 'https://pay.example.com' },
   values: { env: envValues, key: keyOf(vars) },
+  output: z.object({
+    env: z.string(),
+    key: z.string(),
+    secret: z.boolean(),
+    changedBefore: z.string(),
+  }),
+  applied: z.object({ variable: Var }),
   replace: false,
   plan: async ({ app, env, key }, { refuse }) => {
     const target = await api.get(['apps', app, 'envs', env], Env);

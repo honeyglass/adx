@@ -14,6 +14,8 @@ export const add = effect({
   }),
   example: { env: 'staging', host: 'beta.shop.example.com' },
   values: { env: envValues },
+  output: z.object({ env: z.string(), host: z.string() }),
+  applied: z.object({ domain: Domain }),
   replace: false,
   check: ({ host }) => (/^[a-z0-9.-]+$/.test(host) ? [] : [codes.badHost.at('host')]),
   plan: async ({ app, env, host }, { refuse }) => {

@@ -17,6 +17,8 @@ export const create = effect({
   }),
   example: { commit: '4f2a91c' },
   values: { notes: drafts },
+  output: z.object({ app: z.string(), commit: z.string(), notes: z.string() }),
+  applied: z.object({ release: Release }),
   replace: false,
   plan: async ({ app, commit, notes }) => {
     const draft = notes === undefined ? undefined : draftFile(app, notes, 'notes');

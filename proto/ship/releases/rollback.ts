@@ -11,6 +11,8 @@ export const rollback = effect({
   input: z.object({ env: z.string().describe('the environment to roll back') }),
   example: { env: 'staging' },
   values: { env: envValues },
+  output: z.object({ app: z.string(), env: z.string(), from: z.string(), to: z.string() }),
+  applied: z.object({ live: Env }),
   replace: false,
   plan: async ({ app, env }, { refuse }) => {
     const { release, previous } = await api.get(['apps', app, 'envs', env], Env);

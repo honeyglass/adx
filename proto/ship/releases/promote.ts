@@ -19,6 +19,13 @@ export const promote = effect({
   }),
   example: { release: 'r214', env: 'staging' },
   values: { release: keyOf(releases), env: envValues },
+  output: z.object({
+    app: z.string(),
+    release: z.string(),
+    env: z.string(),
+    previous: z.string().nullable(),
+  }),
+  applied: z.object({ live: Env }),
   replace: false,
   plan: async ({ app, release, env }, { refuse }) => {
     const target = await api.get(['apps', app, 'envs', env], Env);
