@@ -4,9 +4,10 @@ The commands of a tool: the kinds `read`, `list` and `effect`, the input every c
 one call of a command, from the words of the call to its answer.
 
 A command is a value: its input, a Zod schema, and its handler. For one call, this folder finds the
-command the words name, reads its options and `--input`, checks the input against the schema in
-layers, and runs the handler. It also answers `--help` and an option given without its value, reads
-`--output`, and checks the command table of a tool.
+command the words name, reads its options and `--input`, or the same options as fields of an input
+object for a call inside the process, checks the input against the schema in layers, and runs the
+handler. It also answers `--help` and an option given without its value, reads `--output`, and
+checks the command table of a tool.
 
 command/ imports only `#core`; Zod enters through `runner.schema.ts`. `tool/` puts the commands of
 a tool together, and the root's `index.ts` passes `read`, `list`, `effect`, `global` and `after`

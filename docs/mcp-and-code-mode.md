@@ -176,7 +176,7 @@ What every way needs:
 - A schema for every answer, the answer of an `effect` included.
 - A step as data beside its command line, for `next` and for the command of an issue.
 - A refusal whose text stands alone.
-- The options of adx, such as the dry run, as fields of the input.
+- The options of adx, such as the dry run, as fields of the input. adx has this: the call inside the process takes `dryRun`, `replace`, `fields`, `page` and a moved root so.
 
 What MCP adds:
 

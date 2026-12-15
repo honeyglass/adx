@@ -160,7 +160,7 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
       'docs/mcp-and-code-mode.md'
 
-- [ ] #63 Take the options of adx (the dry run, `replace`, `fields`, `page`, a moved root) as fields of the input, where a way has no options; the names are reserved already (added 2026-12-13)
+- [x] #63 Take the options of adx (the dry run, `replace`, `fields`, `page`, a moved root) as fields of the input, where a way has no options; the names are reserved already (added 2026-12-13, done 2026-12-15)
       Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
 
 - [ ] #69 Let a way without options learn the values of a field and the fields of an answer, which an option given alone lists on the command line (`hello greet --lang`, `--fields`): an input object has no field without a value, and the step of a `NOT_IN_LIST` or `MISSING_VALUE` issue to that list is a command line today, so an agent without a shell cannot follow it; two parts: a refusal names the values itself where the source is local (an enum, a function of the author, files), as the study page says for rule 13 over MCP, and a call that lists where the source reads a server, since adx sends no request while it answers a refusal; a key of a list is no gap, since its list command is a tool of its own; the name of the new part of an issue and the form of the listing call wait for the person; found while planning #63, an item of its own and needed by #64 (the person, 2026-12-15) (added 2026-12-15)
