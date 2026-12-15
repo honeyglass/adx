@@ -18,7 +18,9 @@ import type { Checked } from './command.schema.ts';
 import { UNKNOWN_STATE } from './limits.ts';
 import type { Refused } from './refused.ts';
 
-export type Answer<O> = Omit<Checked<ReturnType<typeof answerSchema>>, 'result'> & { result?: O };
+export interface Answer<O> extends Omit<Checked<ReturnType<typeof answerSchema>>, 'result'> {
+  result?: O;
+}
 
 export type ExitCode = 0 | 1 | 2;
 
