@@ -35,6 +35,7 @@ import {
   root,
   step,
   tool,
+  Written,
 } from '@honeyglass/adx';
 import { Refused } from '@honeyglass/adx';
 import type { Root } from '@honeyglass/adx';
@@ -57,6 +58,7 @@ const add = effect({
   input: z.object({ name: id(), about: multiline().default('') }),
   example: { name: 'ada' },
   values: { name: existing(names) },
+  output: Written,
   plan: ({ name, about }, { files }) =>
     files.write(home.file(`friends/${name}.json`, { at: 'name', label: 'friend' }), about),
 });
@@ -65,6 +67,7 @@ const show = read({
   description: 'shows a file',
   input: z.object({ file: inFile(home, { label: 'file' }) }),
   example: { file: 'friends/ada.json' },
+  output: z.object({ file: z.string(), text: z.string() }),
   run: async ({ file }) => ({ file: file.path, text: await file.text(8) }),
 });
 
@@ -72,6 +75,7 @@ const save = effect({
   description: 'saves a file',
   input: z.object({ file: outFile(home, { label: 'file' }) }),
   example: { file: 'notes/a.txt' },
+  output: Written,
   plan: ({ file }, { files }) => files.write(file, 'saved'),
 });
 
@@ -79,6 +83,7 @@ const peek = read({
   description: 'reads a friend that the list of friends names',
   input: z.object({ name: z.string() }),
   example: { name: 'ada' },
+  output: z.object({ text: z.string().optional() }),
   run: async ({ name }) => {
     const listed = (await home.list('friends', '.json', { at: home, label: 'friend' })).find(
       file => file.stem === name,
@@ -91,6 +96,7 @@ const ls = read({
   description: 'lists the JSON files of a directory of the data directory',
   input: z.object({ directory: z.string() }),
   example: { directory: 'friends' },
+  output: z.object({ stems: z.array(z.string()) }),
   run: async ({ directory }) => ({
     stems: (await home.list(directory, '.json', { at: 'directory', label: 'file' })).map(
       f => f.stem,
@@ -102,6 +108,7 @@ const has = read({
   description: 'reads a file of the data directory when it exists',
   input: z.object({ path: z.string() }),
   example: { path: 'friends/ada.json' },
+  output: z.object({ exists: z.boolean(), text: z.string().nullable() }),
   run: async ({ path }) => {
     const file = home.file(path, { at: 'path', label: 'file' });
     return { exists: file.exists, text: file.exists ? await file.text(8) : null };
@@ -112,6 +119,7 @@ const lint = read({
   description: 'reads the Go files of a directory',
   input: z.object({ dir: dir(module, { label: 'directory' }) }),
   example: { dir: '.' },
+  output: z.object({ texts: z.array(z.string()) }),
   run: async ({ dir }) => {
     const texts: string[] = [];
     for await (const file of dir.walk('.go')) texts.push(await file.text(100));
@@ -123,6 +131,7 @@ const walk = read({
   description: 'lists the Go files of a directory',
   input: z.object({ dir: dir(module, { label: 'directory' }) }),
   example: { dir: '.' },
+  output: z.object({ dir: z.string(), found: z.array(z.string()) }),
   run: async ({ dir }) => {
     const found: string[] = [];
     for await (const file of dir.walk('.go')) found.push(file.path);
@@ -134,6 +143,7 @@ const here = read({
   description: 'reads a file of the working directory',
   input: z.object({ file: inFile(work, { label: 'file' }) }),
   example: { file: 'a.txt' },
+  output: z.object({ text: z.string() }),
   run: async ({ file }) => ({ text: await file.text(100) }),
 });
 
@@ -141,11 +151,13 @@ const echo = read({
   description: 'answers its input',
   input: z.object({ word: z.string(), text: multiline().default('') }),
   example: { word: 'hi' },
+  output: z.object({ word: z.string(), text: z.string() }),
   run: input => input,
 });
 
 const store = effect({
   description: 'stores ada',
+  output: z.object({ ...Written.shape, listed: z.number() }),
   plan: async (_, { files }) => {
     const written = files.write(
       home.file('friends/ada.json', { at: home, label: 'friend' }),
@@ -169,6 +181,7 @@ const slow = read({
   description: 'reads a file after a while',
   input: z.object({ file: inFile(home, { label: 'file' }) }),
   example: { file: 'f' },
+  output: z.object({ text: z.string() }),
   run: async ({ file }) => {
     await delay(20);
     return { text: await file.text(100) };
@@ -274,6 +287,7 @@ test('in the test kit a root at an absolute place of its own lies in the scratch
   });
   const keep = effect({
     description: 'keeps a note',
+    output: Written,
     plan: (_, { files }) =>
       files.write(placed.file('note.txt', { at: placed, label: 'note' }), 'x'),
   });
@@ -302,6 +316,7 @@ test('in the test kit a root at an absolute place of its own lies in the scratch
   ] as const) {
     const climb = effect({
       description: 'climbs',
+      output: Written,
       plan: (_, { files }) => files.write(made.file('note.txt', { at: made, label: 'note' }), 'x'),
     });
     tool({ name, version: '0', description: 'x', roots: [made], commands: { climb } });
@@ -679,7 +694,9 @@ test('an id() field needs a source in values, however the field is written', asy
       name: 'hello',
       version: '0.1.0',
       description: 'x',
-      commands: { show: read({ description: 'shows a friend', input, run: () => ({}) }) },
+      commands: {
+        show: read({ description: 'shows a friend', input, output: z.object({}), run: () => ({}) }),
+      },
     });
   const bare = named(z.object({ name: id() }));
   const ran = answerIn((await run(bare, ['show', '--name', 'ada'])).stdout, z.unknown());
@@ -716,6 +733,7 @@ test('every command takes --home, and a field named like a root is a DECLARATION
     description: 'x',
     input: z.object({ work: z.string() }),
     example: { work: 'a' },
+    output: z.object({}),
     plan: () => ({}),
   });
   const broken = tool({
@@ -732,9 +750,10 @@ test('every command takes --home, and a field named like a root is a DECLARATION
 test('the tool called alone takes --home; a group alone and schema refuse it as changing nothing', async t => {
   const count = read({
     description: 'counts the friends',
+    output: z.object({ count: z.number() }),
     run: async () => ({ count: (await names()).length }),
   });
-  const greet = read({ description: 'greets the friends', run: () => ({}) });
+  const greet = read({ description: 'greets the friends', output: z.object({}), run: () => ({}) });
   const friendly = tool({
     name: 'hello',
     version: '0.1.0',
@@ -816,7 +835,11 @@ const lone = tool({
   version: '0.1.0',
   description: 'greets people',
   roots: [home],
-  commands: { friends: { count: read({ description: 'counts the friends', run: () => ({}) }) } },
+  commands: {
+    friends: {
+      count: read({ description: 'counts the friends', output: z.object({}), run: () => ({}) }),
+    },
+  },
 });
 
 const loneIssues = async (argv: string[], env: Record<string, string> = {}) => {
@@ -923,6 +946,7 @@ const cvShow = read({
   description: 'shows a CV',
   input: z.object({ cv: z.string() }),
   example: { cv: 'jane' },
+  output: Cv,
   run: async ({ cv }) => cvFile(cv).json(CV_BYTES, Cv),
 });
 
@@ -930,6 +954,7 @@ const cvPeek = read({
   description: 'shows the first bytes of a CV',
   input: z.object({ cv: z.string() }),
   example: { cv: 'jane' },
+  output: z.object({ text: z.string() }),
   run: async ({ cv }) => ({ text: await cvFile(cv).text(4) }),
 });
 
@@ -937,6 +962,7 @@ const cvHas = read({
   description: 'says whether a CV is there',
   input: z.object({ cv: z.string() }),
   example: { cv: 'jane' },
+  output: z.object({ exists: z.boolean() }),
   run: ({ cv }) => ({ exists: cvFile(cv).exists }),
 });
 
@@ -944,6 +970,7 @@ const cvSave = effect({
   description: 'saves a CV',
   input: z.object({ cv: z.string() }),
   example: { cv: 'jane' },
+  output: Written,
   plan: ({ cv }, { files }) => files.write(cvFile(cv), '{"name":"x"}'),
 });
 
@@ -951,6 +978,7 @@ const cvTouch = effect({
   description: 'changes a CV',
   input: z.object({ cv: z.string() }),
   example: { cv: 'jane' },
+  output: Written,
   replace: false,
   plan: ({ cv }, { files }) => files.update(cvFile(cv), CV_BYTES, old => `${old} `),
 });
@@ -959,6 +987,7 @@ const cvOpen = read({
   description: 'shows a CV the caller names by its path',
   input: z.object({ file: inFile(cvHome, { label: 'CV' }) }),
   example: { file: 'cvs/jane.json' },
+  output: Cv,
   run: async ({ file }) => file.json(CV_BYTES, Cv),
 });
 
@@ -966,6 +995,7 @@ const cvPick = read({
   description: 'shows the CV of a name, as the list of CVs finds it',
   input: z.object({ cv: z.string() }),
   example: { cv: 'jane' },
+  output: z.object({ text: z.string().optional() }),
   run: async ({ cv }) => {
     const all = await cvHome.list('cvs', '.json', { at: 'cv', label: 'CV' });
     return { text: await all.find(file => file.stem === cv)?.text(CV_BYTES) };
@@ -976,6 +1006,7 @@ const cvWalk = read({
   description: 'reads every CV of a directory',
   input: z.object({ directory: dir(cvHome, { label: 'directory' }) }),
   example: { directory: 'cvs' },
+  output: z.object({ texts: z.array(z.string()) }),
   run: async ({ directory }) => {
     const texts: string[] = [];
     for await (const file of directory.walk('.json')) texts.push(await file.text(CV_BYTES));
@@ -985,6 +1016,7 @@ const cvWalk = read({
 
 const cvFirst = read({
   description: 'shows the first CV, or refuses at the data directory',
+  output: z.object({ text: z.string() }),
   run: async (_, { refuse }) => {
     const [cv] = await cvHome.list('cvs', '.json', { at: cvHome, label: 'CV' });
     if (cv === undefined) return refuse(noCv.at(cvHome, 'The data directory holds no CV'));
@@ -997,6 +1029,7 @@ const stray = root('stray', envDir('STRAY_HOME'), { description: 'holds nothing 
 
 const modFile = read({
   description: 'reads go.mod of the module',
+  output: z.object({ text: z.string() }),
   run: async () => ({
     text: await module.file('go.mod', { at: module, label: 'module file' }).text(9),
   }),
@@ -1004,6 +1037,7 @@ const modFile = read({
 
 const modList = read({
   description: 'lists the Go files of the module',
+  output: z.object({ found: z.number() }),
   run: async () => ({
     found: (await module.list('.', '.go', { at: module, label: 'Go file' })).length,
   }),
@@ -1013,16 +1047,19 @@ const modPath = read({
   description: 'reads a Go file the caller names',
   input: z.object({ file: inFile(module, { label: 'Go file' }) }),
   example: { file: 'a.go' },
+  output: z.object({ text: z.string() }),
   run: async ({ file }) => ({ text: await file.text(9) }),
 });
 
 const modNone = read({
   description: 'refuses at the module',
+  output: z.object({}),
   run: (_, { refuse }) => refuse(noModule.at(module, 'The module holds nothing')),
 });
 
 const strayNone = read({
   description: 'refuses at a root of no tool',
+  output: z.object({}),
   run: (_, { refuse }) => refuse(noCv.at(stray, 'The stray directory holds no CV')),
 });
 
@@ -1032,6 +1069,7 @@ const misplaced = (at: () => string | Root) =>
     description: 'reads a CV at a wrong place',
     input: z.object({ cv: z.string() }),
     example: { cv: 'ok' },
+    output: z.object({ text: z.string() }),
     run: async ({ cv }) => ({
       text: await cvHome.file(`cvs/${cv}.json`, { at: at(), label: 'CV' }).text(CV_BYTES),
     }),
@@ -1041,6 +1079,7 @@ const misplaced = (at: () => string | Root) =>
 const miscounted = (at: string | Root) =>
   read({
     description: 'counts the CVs at a wrong place',
+    output: z.object({ n: z.number() }),
     run: async () => ({ n: (await cvHome.list('cvs', '.json', { at, label: 'CV' })).length }),
   });
 
@@ -1052,6 +1091,7 @@ const misasked = read({
     cv: async () =>
       (await cvHome.list('cvs', '.json', { at: 'cvv', label: 'CV' })).map(f => ({ value: f.stem })),
   },
+  output: z.object({ cv: z.string() }),
   run: ({ cv }) => ({ cv }),
 });
 
@@ -1059,6 +1099,7 @@ const cvExport = effect({
   description: 'writes a CV where the caller names',
   input: z.object({ out: outFile(cvHome, { label: 'CV' }) }),
   example: { out: 'cvs/jane.json' },
+  output: Written,
   plan: ({ out }, { files }) => files.write(out, '{"name":"x"}'),
 });
 
@@ -1067,16 +1108,19 @@ const modAt = read({
   input: z.object({ cv: z.string() }),
   example: { cv: 'jane' },
   values: { cv: () => [{ value: 'jane' }] },
+  output: z.object({ exists: z.boolean() }),
   run: () => ({ exists: module.file('go.mod', { at: 'cv', label: 'module file' }).exists }),
 });
 
 const blankAt = read({
   description: 'reads a CV with a blank at',
+  output: z.object({ text: z.string() }),
   run: async () => ({ text: await cvHome.file('cvs/ok.json', { at: '  ', label: 'CV' }).text(9) }),
 });
 
 const blankLabel = read({
   description: 'reads a CV with a blank label',
+  output: z.object({ text: z.string() }),
   run: async () => ({ text: await cvHome.file('cvs/ok.json', { at: cvHome, label: ' ' }).text(9) }),
 });
 
@@ -1268,6 +1312,7 @@ test('a root at an absolute fixed path is named without its .., and its use take
   const shipped = (from: Root<true>) =>
     read({
       description: 'reads a file the tool ships',
+      output: z.object({ text: z.string() }),
       run: async () => ({ text: await from.file('a.md', { at: from, label: 'file' }).text(100) }),
     });
   const kit = tool({
@@ -1312,6 +1357,7 @@ test('a root at a file URL reads the directory it named when made, and a URL tha
   const shipped = (from: Root<true>) =>
     read({
       description: 'reads a file the tool ships',
+      output: z.object({ text: z.string() }),
       run: async () => ({
         text: await from.file('note.md', { at: from, label: 'file' }).text(100),
       }),
@@ -1336,7 +1382,11 @@ test('a root at a file URL reads the directory it named when made, and a URL tha
   const slashed = fixed('slashed', new URL('file:///assets%2Fnotes'));
   // a message repeats no user of a URL, nor a password, which withoutUser drops with it
   const secret = fixed('secret', new URL('https://ada@example.com/assets'));
-  const idle = read({ description: 'needs no root', run: () => ({ ok: true }) });
+  const idle = read({
+    description: 'needs no root',
+    output: z.object({ ok: z.boolean() }),
+    run: () => ({ ok: true }),
+  });
   const declared = tool({
     name: 'kit',
     version: '0',
@@ -1388,11 +1438,13 @@ test('a root at a file URL reads the directory it named when made, and a URL tha
 test('root.file() and root.list() without at or label are a DECLARATION error at the call', async t => {
   const lone = read({
     description: 'x',
+    output: z.object({ text: z.string() }),
     // @ts-expect-error a file names its place and its label
     run: async () => ({ text: await cvHome.file('a.txt').text(10) }),
   });
   const listing = read({
     description: 'x',
+    output: z.object({ cvs: z.number() }),
     // @ts-expect-error a list names the place and the word of its entries
     run: async () => ({ cvs: (await cvHome.list('cvs', '.json', { label: 'CV' })).length }),
   });
@@ -1428,7 +1480,7 @@ test('schema shows what each root holds and where it lies by default', async () 
     version: '0',
     description: 'x',
     roots: [cvHome, notes, module, work],
-    commands: { plain: read({ description: 'x', run: () => ({}) }) },
+    commands: { plain: read({ description: 'x', output: z.object({}), run: () => ({}) }) },
   });
   const { result } = answerIn(
     (await run(shown, ['schema'])).stdout,
