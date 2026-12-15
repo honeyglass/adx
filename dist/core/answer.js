@@ -1,7 +1,7 @@
 /**
  * The answer every call writes, and the exit code it ends with.
  *
- * Answer: that answer, of a success or of a refusal.
+ * Answer: that answer, of a success or of a refusal, in the shape answerSchema holds.
  * ExitCode, exitCodeOf: 0 for a success, 1 for a refusal with action fix, ask or retry, 2 for
  * action bug.
  * refusalAnswer: the answer of a refusal, issues only, since next belongs to a success; a

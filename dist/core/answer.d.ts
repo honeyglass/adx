@@ -1,24 +1,9 @@
-import type { Action } from './answer.action.ts';
+import type { answerSchema } from './answer.schema.ts';
+import type { Checked } from './command.schema.ts';
 import type { Refused } from './refused.ts';
-export interface Answer<O> {
-    ok: boolean;
-    applied?: boolean;
-    action?: Action;
-    state?: string;
+export type Answer<O> = Omit<Checked<ReturnType<typeof answerSchema>>, 'result'> & {
     result?: O;
-    next?: {
-        description: string;
-        command?: string;
-        requires?: string[];
-    }[];
-    issues?: {
-        code: string;
-        path?: string;
-        message: string;
-        hint: string;
-        command?: string;
-    }[];
-}
+};
 export type ExitCode = 0 | 1 | 2;
 export declare function exitCodeOf(answer: Answer<unknown>): ExitCode;
 /**

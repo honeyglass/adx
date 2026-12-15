@@ -13,7 +13,8 @@
  * alike. Zod drops a key an object does not name; adx refuses it, at any depth (rule 15). A kind
  * of schema the walks cannot look into, such as a map or a custom check, is a DECLARATION error,
  * never let through: at startup by unknownKindsIn, and where a value reaches it, as the last
- * line. Of core/, only this file calls Zod; command.schema.ts names its types for the rest of adx.
+ * line. Of core/, only this file and answer.schema.ts call Zod; command.schema.ts names its types
+ * for the rest of adx.
  *
  * @example const failures = [...unknownKeysIn(schema, value), ...parsed.error.issues.flatMap(failuresOf)];
  */

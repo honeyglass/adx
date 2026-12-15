@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema } from './answer.schema.ts';
+import { answerSchema } from '#core';
 
 /**
  * @param stdout - what the program wrote to stdout

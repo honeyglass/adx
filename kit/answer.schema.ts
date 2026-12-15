@@ -14,34 +14,9 @@
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { z } from 'zod';
+import { answerSchema } from '#core';
 
-export const Answer = z.strictObject({
-  ok: z.boolean(),
-  applied: z.boolean().optional(),
-  action: z.enum(['fix', 'retry', 'ask', 'bug']).optional(),
-  state: z.string().optional(),
-  result: z.unknown().optional(),
-  next: z
-    .array(
-      z.strictObject({
-        description: z.string(),
-        command: z.string().optional(),
-        requires: z.array(z.string()).optional(),
-      }),
-    )
-    .optional(),
-  issues: z
-    .array(
-      z.strictObject({
-        code: z.string(),
-        path: z.string().optional(),
-        message: z.string(),
-        hint: z.string(),
-        command: z.string().optional(),
-      }),
-    )
-    .optional(),
-});
+export const Answer = answerSchema(z.unknown());
 
 export type Answer = z.output<typeof Answer>;
 

@@ -1,7 +1,7 @@
 /**
  * The answer every call writes, and the exit code it ends with.
  *
- * Answer: that answer, of a success or of a refusal.
+ * Answer: that answer, of a success or of a refusal, in the shape answerSchema holds.
  * ExitCode, exitCodeOf: 0 for a success, 1 for a refusal with action fix, ask or retry, 2 for
  * action bug.
  * refusalAnswer: the answer of a refusal, issues only, since next belongs to a success; a
@@ -13,19 +13,12 @@
 import { readRefusal } from '@honeyglass/utils/ts';
 import { issueAnswer } from './issue.ts';
 import { actionOf } from './answer.action.ts';
-import type { Action } from './answer.action.ts';
+import type { answerSchema } from './answer.schema.ts';
+import type { Checked } from './command.schema.ts';
 import { UNKNOWN_STATE } from './limits.ts';
 import type { Refused } from './refused.ts';
 
-export interface Answer<O> {
-  ok: boolean;
-  applied?: boolean;
-  action?: Action;
-  state?: string;
-  result?: O;
-  next?: { description: string; command?: string; requires?: string[] }[];
-  issues?: { code: string; path?: string; message: string; hint: string; command?: string }[];
-}
+export type Answer<O> = Omit<Checked<ReturnType<typeof answerSchema>>, 'result'> & { result?: O };
 
 export type ExitCode = 0 | 1 | 2;
 

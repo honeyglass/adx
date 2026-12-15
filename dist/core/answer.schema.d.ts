@@ -1,0 +1,40 @@
+/**
+ * The shape of every answer adx writes, around the result of one command.
+ *
+ * answerSchema: the answer, a strict object at every depth, with the schema of the result.
+ *
+ * The shape stands here once: the type Answer, its action, the step of the answer and the answer
+ * the test kit reads all take it from this schema.
+ *
+ * @example const parsed = answerSchema(z.unknown()).safeParse(json);
+ */
+import { z } from 'zod';
+import type { Schema } from './command.schema.ts';
+/**
+ * @param result - the schema of the result of one command
+ * @returns the schema of the answer, every key optional but ok
+ */
+export declare function answerSchema<S extends Schema>(result: S): z.ZodObject<{
+    ok: z.ZodBoolean;
+    applied: z.ZodOptional<z.ZodBoolean>;
+    action: z.ZodOptional<z.ZodEnum<{
+        fix: "fix";
+        retry: "retry";
+        ask: "ask";
+        bug: "bug";
+    }>>;
+    state: z.ZodOptional<z.ZodString>;
+    result: z.ZodOptional<S>;
+    next: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        description: z.ZodString;
+        command: z.ZodOptional<z.ZodString>;
+        requires: z.ZodOptional<z.ZodArray<z.ZodString>>;
+    }, z.core.$strict>>>;
+    issues: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        code: z.ZodString;
+        path: z.ZodOptional<z.ZodString>;
+        message: z.ZodString;
+        hint: z.ZodString;
+        command: z.ZodOptional<z.ZodString>;
+    }, z.core.$strict>>>;
+}, z.core.$strict>;
