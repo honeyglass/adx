@@ -27,10 +27,12 @@ const greet = read({
   run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
 });
 
+const AddInput = z.object({ name: z.string(), lang: z.string() });
+
 const add = effect({
   description: 'remembers a friend',
-  input: z.object({ name: z.string(), lang: z.string() }),
-  output: z.object({ name: z.string(), lang: z.string() }),
+  input: AddInput,
+  output: AddInput,
   plan: friend => friend,
   next: (_, friend) => [greet.step({ lang: friend.lang }), step('wave to the friend')],
 });
@@ -416,10 +418,12 @@ test('a skill whose name has not the form Claude Code gives one is a DECLARATION
 });
 
 test('start names the first steps, among them a step to schema', async () => {
+  const RememberInput = z.object({ name: z.string(), lang: z.string() });
+
   const remember = effect({
     description: 'remembers a friend',
-    input: z.object({ name: z.string(), lang: z.string() }),
-    output: z.object({ name: z.string(), lang: z.string() }),
+    input: RememberInput,
+    output: RememberInput,
     plan: friend => friend,
   });
   const started = tool({

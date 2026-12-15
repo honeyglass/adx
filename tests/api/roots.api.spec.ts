@@ -147,11 +147,13 @@ const here = read({
   run: async ({ file }) => ({ text: await file.text(100) }),
 });
 
+const EchoInput = z.object({ word: z.string(), text: multiline().default('') });
+
 const echo = read({
   description: 'answers its input',
-  input: z.object({ word: z.string(), text: multiline().default('') }),
+  input: EchoInput,
   example: { word: 'hi' },
-  output: z.object({ word: z.string(), text: z.string() }),
+  output: EchoInput,
   run: input => input,
 });
 

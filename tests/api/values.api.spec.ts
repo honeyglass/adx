@@ -63,11 +63,13 @@ const tag = read({
   run: ({ label }) => ({ label }),
 });
 
+const AddInput = z.object({ name: z.string(), lang: z.string() });
+
 const add = effect({
   description: 'remembers a friend',
-  input: z.object({ name: z.string(), lang: z.string() }),
+  input: AddInput,
   values: { name: existing(() => ['ada', 'bob']), lang: () => LANGS },
-  output: z.object({ name: z.string(), lang: z.string() }),
+  output: AddInput,
   plan: friend => friend,
 });
 
@@ -569,55 +571,59 @@ const citiesOf: Source<{ country: string }> = ({ country }) => {
   if (country === undefined) return requires('country');
   return country === 'uk' ? [{ value: 'london' }] : [{ value: 'london' }, { value: 'paris' }];
 };
+const OutlineInput = z.object({
+  book: z.string().optional(),
+  menu: z.string().optional(),
+  recipe: z.string().optional(),
+});
+
 const outline = read({
   description: 'shows a book',
-  input: z.object({
-    book: z.string().optional(),
-    menu: z.string().optional(),
-    recipe: z.string().optional(),
-  }),
+  input: OutlineInput,
   values: {
     book: () => ['grill', 'baking', 'nobody', 'blank', 'thrown', 'held'].map(value => ({ value })),
     menu: () => [{ value: 'brunch' }],
     recipe: recipes,
   },
-  output: z.object({
-    book: z.string().optional(),
-    menu: z.string().optional(),
-    recipe: z.string().optional(),
-  }),
+  output: OutlineInput,
   run: input => input,
 });
+const TripInput = z.object({ city: z.string(), country: z.string().optional() });
+
 const trip = read({
   description: 'plans a trip',
-  input: z.object({ city: z.string(), country: z.string().optional() }),
+  input: TripInput,
   values: { city: citiesOf, country: () => [{ value: 'uk' }, { value: 'fr' }] },
-  output: z.object({ city: z.string(), country: z.string().optional() }),
+  output: TripInput,
   run: input => input,
 });
 // The countries of a tour depend on its city: paris moves uk out of the list of --country.
+const TourInput = z.object({ city: z.string().optional(), country: z.string() });
+
 const tour = read({
   description: 'plans a tour',
-  input: z.object({ city: z.string().optional(), country: z.string() }),
+  input: TourInput,
   values: {
     city: () => [{ value: 'london' }, { value: 'paris' }],
     country: ({ city }) =>
       city === 'paris' ? [{ value: 'fr' }] : [{ value: 'uk' }, { value: 'fr' }],
   },
-  output: z.object({ city: z.string().optional(), country: z.string() }),
+  output: TourInput,
   run: input => input,
 });
 // The milestones of a board lie on a server, which adx blocks while it answers a refusal.
 const api = remote('api', { label: 'the api', url: envUrl('API_URL', 'https://api.example.com') });
+const BoardInput = z.object({ project: z.string().optional(), milestone: z.string().optional() });
+
 const board = read({
   description: 'shows a board',
-  input: z.object({ project: z.string().optional(), milestone: z.string().optional() }),
+  input: BoardInput,
   values: {
     project: () => [{ value: 'blog' }],
     milestone: async () =>
       (await api.get(['milestones'], z.array(z.string()))).map(value => ({ value })),
   },
-  output: z.object({ project: z.string().optional(), milestone: z.string().optional() }),
+  output: BoardInput,
   run: input => input,
 });
 const closed = code('CLOSED', 'fix', 'Pick another city');
