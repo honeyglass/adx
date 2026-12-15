@@ -72,6 +72,25 @@ effect({
   applied: z.string(),
   plan: () => ({}),
 });
+// What compiles: an effect without applied keeps the type of its apply, as nothing or an interface.
+interface Sent {
+  id: string;
+}
+const sent = async (): Promise<Sent> => ({ id: 'CW-112' });
+effect({
+  description: 'x',
+  replace: false,
+  plan: ({ project }) => ({ project }),
+  apply: async () => {},
+  verify: () => tickets.step(),
+});
+effect({
+  description: 'x',
+  replace: false,
+  plan: ({ project }) => ({ project }),
+  apply: async () => sent(),
+  verify: () => tickets.step(),
+});
 const answer = await create.invoke({ project: 'checkout-web', title: 'x' }, { dryRun: true });
 // @ts-expect-error a refusal carries issues only; requires stands in a step of next
 void answer.requires;

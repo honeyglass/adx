@@ -51,7 +51,8 @@ export interface Kinds<G extends Obj> {
     SO extends Schema = Schema,
     O extends Checked<SO> = Checked<SO>,
     SA extends Obj = Obj,
-    A extends (object | void) & Checked<SA> = void & Checked<SA>,
+    A extends (object | void) & (Obj extends SA ? unknown : Checked<SA>) = void &
+      (Obj extends SA ? unknown : Checked<SA>),
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
@@ -93,7 +94,8 @@ export class Makers<G extends Obj> implements Kinds<G> {
     SO extends Schema = Schema,
     O extends Checked<SO> = Checked<SO>,
     SA extends Obj = Obj,
-    A extends (object | void) & Checked<SA> = void & Checked<SA>,
+    A extends (object | void) & (Obj extends SA ? unknown : Checked<SA>) = void &
+      (Obj extends SA ? unknown : Checked<SA>),
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
