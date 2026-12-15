@@ -102,10 +102,9 @@ export declare function fingerprintsIn(text: string | undefined): Record<string,
 /** @returns the keys of the object a --input value holds, none for any other text */
 export declare function keysIn(text: string | undefined): string[];
 /**
- * The kit words its own failures, as adx does for a result: a key the schema does not declare
- * comes from unknownKeysIn for a loose object and from Zod's unrecognized_keys for a strict one,
- * one failure per key. The schema comes from the tool, so one no reader takes, or whose kinds the
- * walk does not know, is one failure, never a crash of the probe.
+ * The answer schema comes from the tool under test, so one z.fromJSONSchema cannot read is one
+ * failure at the top, never a crash of the probe. A key the schema does not declare is worded as
+ * the kit's own: `answer declares no field <key>`.
  *
  * @param schema - the JSON Schema of the answer, as `schema <command>` shows it
  * @param answer - one answer of the command

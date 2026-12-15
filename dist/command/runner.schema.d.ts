@@ -11,7 +11,6 @@
  * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
  * resultOf, listingOf: the result an answer may hold, with the keys --fields may cut optional,
  * and the page of a list around its item.
- * checkedResult: the result of a handler parsed by its declared schema, or each place it fails.
  * optionsIn: the options of adx a call without a command line gives as fields of its input.
  *
  * Of command/, only this file imports Zod; types.ts and kinds.ts name a schema by core's names.
@@ -22,7 +21,7 @@
  * @example const parsed = parsedBy(inputOf(spec, global), { name: 'Ada' });
  */
 import { z } from 'zod';
-import type { Failure, Issue, OptionType } from '#core';
+import type { Issue, OptionType } from '#core';
 import type { PossibleValue } from '#core';
 import type { Kind } from './runner.ts';
 import type { Obj, Spec } from './types.ts';
@@ -117,22 +116,6 @@ export declare function answerFieldsOf(output: z.core.$ZodType): PossibleValue[]
  * without `output`, and for an effect that declares not what each of its runs answers
  */
 export declare function resultOf(spec: Spec, kind: Kind): z.ZodType;
-/**
- * A key the schema does not declare is a failure, at any depth: a loose object drops it, which
- * unknownKeysIn names, and a strict one reports it as unrecognized_keys, never both. The words of
- * the failure are the result's own, so they name the property that declares the schema.
- *
- * @param schema - the declared schema: output, the listing of an item, or applied
- * @param value - what the handler answered
- * @param property - the property of the spec that declares the schema
- * @returns the value as the schema parsed it, with a default or a transform applied, and each
- * place where the value fails it
- * @throws a bug refusal, DECLARATION, for a kind of schema the walk does not know
- */
-export declare function checkedResult(schema: z.core.$ZodType, value: unknown, property: 'output' | 'item' | 'applied'): {
-    data: unknown;
-    failures: Failure[];
-};
 /**
  * @param item - the schema of one item of a list
  * @returns the schema of one page of the list

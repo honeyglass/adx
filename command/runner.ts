@@ -22,6 +22,7 @@
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
 import {
   answerSchema,
+  checkedBy,
   declaration,
   issueAnswer,
   NOTHING_CHANGED,
@@ -63,7 +64,6 @@ import type { AdxOption, Help } from './runner.help.ts';
 import {
   acceptsValue,
   answerFieldsOf,
-  checkedResult,
   enumValuesOf,
   fieldsOf,
   inputOf,
@@ -450,7 +450,7 @@ export class Runner implements Sourced {
     state: string,
   ) {
     if (schema === undefined) return value;
-    const { data, failures } = checkedResult(schema, value, property);
+    const { data, failures } = checkedBy(schema, value, property);
     const [failed, ...more] = failures.map(({ below, message }) => {
       const at = below.length === 0 ? '' : `, at ${below.join('.')}`;
       return declaration.issue(

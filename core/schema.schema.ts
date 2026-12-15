@@ -5,6 +5,8 @@
  * schemas it holds, those a path passes inside it, and the keys an object of it names.
  * Failure, failuresOf, unknownKeysIn: one issue of a parse, and each key an object of the schema
  * drops, as the places and messages of INVALID_INPUT issues.
+ * checkedBy: a value parsed by a schema, or each place it fails, a key the schema does not declare
+ * in the words of the property that declares it.
  * MULTILINE, brokenLinesIn, ID, isId: the marks of multiline() and id(), each plain string of a
  * value that holds a line break or another control character, and whether a field is an id().
  * unknownKindsIn: each place of a schema whose kind the walks cannot look into.
@@ -95,6 +97,38 @@ export function failuresOf(issue: z.core.$ZodIssue): Failure[] {
   const below = issue.path.filter(part => typeof part !== 'symbol');
   if (issue.code !== 'unrecognized_keys') return [{ below, message: issue.message }];
   return issue.keys.map(key => unknownKey([...below, key]));
+}
+
+/**
+ * A key the schema does not declare is a failure, at any depth: a loose object drops it, which
+ * unknownKeysIn names, and a strict one reports it as unrecognized_keys, never both. Its words
+ * name the property that declares the schema, such as output or answer; every other issue keeps
+ * the words of failuresOf.
+ *
+ * @param schema - the declared schema of the value
+ * @param value - the value to check, such as the result of a handler
+ * @param property - the word the failure of an undeclared key names, such as output or answer
+ * @returns the value as the schema parsed it, with a default or a transform applied, and each
+ * place where the value fails it
+ * @throws a bug refusal, DECLARATION, for a kind of schema the walk does not know
+ */
+export function checkedBy(
+  schema: z.core.$ZodType,
+  value: unknown,
+  property: string,
+): { data: unknown; failures: Failure[] } {
+  const parsed = z.safeParse(schema, value);
+  const issues = parsed.success ? [] : parsed.error.issues;
+  const undeclared = [
+    ...unknownKeysIn(schema, value).map(({ below }) => below),
+    ...issues.flatMap(issue =>
+      issue.code === 'unrecognized_keys'
+        ? issue.keys.map(key => [...issue.path.filter(part => typeof part !== 'symbol'), key])
+        : [],
+    ),
+  ].map(below => ({ below, message: `${property} declares no field ${below.at(-1)}` }));
+  const failures = issues.filter(issue => issue.code !== 'unrecognized_keys').flatMap(failuresOf);
+  return { data: parsed.success ? parsed.data : undefined, failures: [...undeclared, ...failures] };
 }
 
 /**

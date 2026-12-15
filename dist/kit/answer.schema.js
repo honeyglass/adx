@@ -15,7 +15,7 @@
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { z } from 'zod';
-import { answerSchema, failuresOf, unknownKeysIn } from '#core';
+import { answerSchema, checkedBy } from '#core';
 export const Answer = answerSchema(z.unknown());
 export const Started = z.object({ name: z.string(), skill: z.string().nullable().optional() });
 export const Overview = z.object({
@@ -81,10 +81,9 @@ export function keysIn(text) {
     return parsed.success ? Object.keys(parsed.data) : [];
 }
 /**
- * The kit words its own failures, as adx does for a result: a key the schema does not declare
- * comes from unknownKeysIn for a loose object and from Zod's unrecognized_keys for a strict one,
- * one failure per key. The schema comes from the tool, so one no reader takes, or whose kinds the
- * walk does not know, is one failure, never a crash of the probe.
+ * The answer schema comes from the tool under test, so one z.fromJSONSchema cannot read is one
+ * failure at the top, never a crash of the probe. A key the schema does not declare is worded as
+ * the kit's own: `answer declares no field <key>`.
  *
  * @param schema - the JSON Schema of the answer, as `schema <command>` shows it
  * @param answer - one answer of the command
@@ -92,21 +91,9 @@ export function keysIn(text) {
  * cannot be read
  */
 export function failuresIn(schema, answer) {
-    const read = trySync$(() => {
-        const parsing = z.fromJSONSchema(schema);
-        return { parsing, loose: unknownKeysIn(parsing, answer) };
-    });
+    const read = trySync$(() => z.fromJSONSchema(schema));
     if (read.error !== null) {
         return [{ below: [], message: `its answer schema cannot be read: ${read.error.message}` }];
     }
-    const parsed = z.safeParse(read.data.parsing, answer);
-    const issues = parsed.success ? [] : parsed.error.issues;
-    const undeclared = [
-        ...read.data.loose.map(({ below }) => below),
-        ...issues.flatMap(issue => issue.code === 'unrecognized_keys'
-            ? issue.keys.map(key => [...issue.path.filter(part => typeof part !== 'symbol'), key])
-            : []),
-    ].map(below => ({ below, message: `answer declares no field ${below.at(-1)}` }));
-    const failures = issues.filter(issue => issue.code !== 'unrecognized_keys').flatMap(failuresOf);
-    return [...undeclared, ...failures];
+    return checkedBy(read.data, answer, 'answer').failures;
 }

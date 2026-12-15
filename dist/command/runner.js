@@ -20,13 +20,13 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema, declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, UNKNOWN_STATE, withCommand, withVerify, } from '#core';
+import { answerSchema, checkedBy, declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, UNKNOWN_STATE, withCommand, withVerify, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
 import { itemsOf, namesIn, namesOf, picked, pickedItems } from "./runner.fields.js";
 import { helpFacts, helpOf } from "./runner.help.js";
-import { acceptsValue, answerFieldsOf, checkedResult, enumValuesOf, fieldsOf, inputOf, knownOf, listingOf, optionsIn, parsedBy, resultOf, sharedWithGlobal, } from "./runner.schema.js";
+import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, listingOf, optionsIn, parsedBy, resultOf, sharedWithGlobal, } from "./runner.schema.js";
 import { jsonInput } from "./runner.json.js";
 import { largeness } from "./large.js";
 import { PAGE_SIZE, RUN_OPTIONS } from "./limits.js";
@@ -325,7 +325,7 @@ export class Runner {
     #checked(schema, value, property, state) {
         if (schema === undefined)
             return value;
-        const { data, failures } = checkedResult(schema, value, property);
+        const { data, failures } = checkedBy(schema, value, property);
         const [failed, ...more] = failures.map(({ below, message }) => {
             const at = below.length === 0 ? '' : `, at ${below.join('.')}`;
             return declaration.issue(`${this.#call()} answered a result outside its ${property}${at}: ${message}`);
