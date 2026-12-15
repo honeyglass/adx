@@ -5,18 +5,19 @@
  * of them, in the order they run.
  *
  * The probes that call come first. The last ones read every call made before them: each answer
- * is one JSON document, each exit code fits its answer, each named command runs, and a read
- * without `output` answers no long list or large document. The valid calls come from the
- * examples `schema` shows, so the mocks and the seed must answer them. A call that the kit's
- * closed network refused, since no mock stands for its remote, breaks no rule: the probe that
- * made it is not probed in full, and says so, as does a probe that cannot see what it needs,
- * such as the sends of a remote without a mock, or the hint of a code no call raised.
+ * fits the answer schema of its command, each answer is one JSON document, each exit code fits
+ * its answer, each named command runs, and a read without `output` answers no long list or large
+ * document. The valid calls come from the examples `schema` shows, so the mocks and the seed
+ * must answer them. A call that the kit's closed network refused, since no mock stands for its
+ * remote, breaks no rule: the probe that made it is not probed in full, and says so, as does a
+ * probe that cannot see what it needs, such as the sends of a remote without a mock, or the hint
+ * of a code no call raised.
  *
  * @example for (const probe of PROBES) findings.push(...(await probe.findings(probing, known)));
  */
 import { largeness } from '#command';
 import { saidPart } from '#core';
-import { answerIn } from './answer.schema.ts';
+import { answerIn, failuresIn } from './answer.schema.ts';
 import type { Called } from './caller.ts';
 import { PROBE } from './limits.ts';
 import { firstOf } from './probing.ts';
@@ -108,6 +109,13 @@ export const PROBES: readonly Probe[] = [
         ? undefined
         : 'no effect that takes --replace',
     findings: replacing,
+  },
+  {
+    name: 'answer schema',
+    next: 'let adx write every answer, and declare the schema of each result as its handler answers it',
+    idle: known =>
+      withExample(known).length > 0 ? undefined : 'no command with an example to call',
+    findings: fitting,
   },
   {
     name: 'JSON when piped',
@@ -301,6 +309,24 @@ async function piped(probing: Probing) {
   const other = await probing.alone({ argv: ['schema', '--output', PROBE] });
   if (other.exitCode !== 1) findings.push(`${probing.line(other)} was not refused`);
   return findings;
+}
+
+// Only a call of a command with its input counts: the answer of --help or of an option alone is
+// none `answer` describes, and an answer that is no JSON is a finding of JSON when piped.
+async function fitting(probing: Probing, known: Known) {
+  const schemas = new Map(
+    known.commands.map(command => [command.words.join(' '), command.facts.answer]),
+  );
+  return probing.calls.flatMap(called => {
+    const schema = called.command === undefined ? undefined : schemas.get(called.command);
+    const { answer } = answerIn(called.stdout);
+    if (schema === undefined || answer === undefined) return [];
+    const failures = failuresIn(schema, answer).map(({ below, message }) =>
+      below.length === 0 ? message : `at ${below.join('.')}: ${message}`,
+    );
+    if (failures.length === 0) return [];
+    return [`${probing.line(called)} answered outside its answer schema, ${failures.join('; ')}`];
+  });
 }
 
 async function exits(probing: Probing) {

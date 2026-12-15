@@ -62,6 +62,7 @@ test('conformance passes a tool that keeps the rules, and fails each broken rule
     leaky: ['dry runs'],
     'leaky as a program': ['dry runs'],
     'sending as a program': ['dry runs'],
+    'stray as a program': ['answer schema'],
     polling: [],
     loose: ['nothing passes silently'],
     listless: ['options that list'],

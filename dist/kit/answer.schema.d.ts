@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Failure } from '#core';
 export declare const Answer: z.ZodObject<{
     ok: z.ZodBoolean;
     applied: z.ZodOptional<z.ZodBoolean>;
@@ -60,6 +61,7 @@ export declare const Facts: z.ZodObject<{
     lists: z.ZodArray<z.ZodString>;
     example: z.ZodOptional<z.ZodUnknown>;
     output: z.ZodOptional<z.ZodUnknown>;
+    answer: z.ZodRecord<z.ZodString, z.ZodUnknown>;
 }, z.core.$strip>;
 export type Facts = z.output<typeof Facts>;
 /**
@@ -99,3 +101,15 @@ export declare const resultOf: <S extends z.ZodType>(answer: Answer | undefined,
 export declare function fingerprintsIn(text: string | undefined): Record<string, Record<string, string>>;
 /** @returns the keys of the object a --input value holds, none for any other text */
 export declare function keysIn(text: string | undefined): string[];
+/**
+ * The kit words its own failures, as adx does for a result: a key the schema does not declare
+ * comes from unknownKeysIn for a loose object and from Zod's unrecognized_keys for a strict one,
+ * one failure per key. The schema comes from the tool, so one no reader takes, or whose kinds the
+ * walk does not know, is one failure, never a crash of the probe.
+ *
+ * @param schema - the JSON Schema of the answer, as `schema <command>` shows it
+ * @param answer - one answer of the command
+ * @returns each place where the answer fails the schema, or one at the top for a schema that
+ * cannot be read
+ */
+export declare function failuresIn(schema: Record<string, unknown>, answer: unknown): Failure[];

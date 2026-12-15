@@ -6,6 +6,7 @@
  * `schema <command>`, as far as the probes read them.
  * fingerprintsIn: the fingerprints adx.stored.json holds, per kind and version.
  * keysIn: the fields a --input value of a named command gives.
+ * failuresIn: each place where an answer fails the answer schema its command shows.
  *
  * This is the one file of kit/ that calls Zod. A text that holds no answer of this schema is
  * no answer, and the probe that called says so.
@@ -14,7 +15,7 @@
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { z } from 'zod';
-import { answerSchema } from '#core';
+import { answerSchema, failuresOf, unknownKeysIn } from '#core';
 export const Answer = answerSchema(z.unknown());
 export const Started = z.object({ name: z.string(), skill: z.string().nullable().optional() });
 export const Overview = z.object({
@@ -41,6 +42,7 @@ export const Facts = z.object({
     lists: z.array(z.string()),
     example: z.unknown().optional(),
     output: z.unknown().optional(),
+    answer: z.record(z.string(), z.unknown()),
 });
 /**
  * @param stdout - what a call wrote to stdout
@@ -77,4 +79,34 @@ export function keysIn(text) {
     const json = trySync$(() => JSON.parse(text ?? ''));
     const parsed = Given.safeParse(json.data);
     return parsed.success ? Object.keys(parsed.data) : [];
+}
+/**
+ * The kit words its own failures, as adx does for a result: a key the schema does not declare
+ * comes from unknownKeysIn for a loose object and from Zod's unrecognized_keys for a strict one,
+ * one failure per key. The schema comes from the tool, so one no reader takes, or whose kinds the
+ * walk does not know, is one failure, never a crash of the probe.
+ *
+ * @param schema - the JSON Schema of the answer, as `schema <command>` shows it
+ * @param answer - one answer of the command
+ * @returns each place where the answer fails the schema, or one at the top for a schema that
+ * cannot be read
+ */
+export function failuresIn(schema, answer) {
+    const read = trySync$(() => {
+        const parsing = z.fromJSONSchema(schema);
+        return { parsing, loose: unknownKeysIn(parsing, answer) };
+    });
+    if (read.error !== null) {
+        return [{ below: [], message: `its answer schema cannot be read: ${read.error.message}` }];
+    }
+    const parsed = z.safeParse(read.data.parsing, answer);
+    const issues = parsed.success ? [] : parsed.error.issues;
+    const undeclared = [
+        ...read.data.loose.map(({ below }) => below),
+        ...issues.flatMap(issue => issue.code === 'unrecognized_keys'
+            ? issue.keys.map(key => [...issue.path.filter(part => typeof part !== 'symbol'), key])
+            : []),
+    ].map(below => ({ below, message: `answer declares no field ${below.at(-1)}` }));
+    const failures = issues.filter(issue => issue.code !== 'unrecognized_keys').flatMap(failuresOf);
+    return [...undeclared, ...failures];
 }

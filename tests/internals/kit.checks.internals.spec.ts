@@ -10,6 +10,7 @@ import type { Outcome } from '../../kit/rules.ts';
 
 const IDLE = fileURLToPath(new URL('../fixtures/idle.program.ts', import.meta.url));
 const LOOKALIKE = fileURLToPath(new URL('../fixtures/lookalike.program.ts', import.meta.url));
+const STRAY = fileURLToPath(new URL('../fixtures/stray.program.ts', import.meta.url));
 
 async function linesOf(t: TestContext, file: string) {
   const outcomes = new Map<string, Outcome>();
@@ -45,6 +46,16 @@ test('a check that finds nothing to call, or a code no call raised, leaves its r
 test("a refusal of the closed network without the kit's token is the program's own, and fails", async t => {
   const line = (await linesOf(t, LOOKALIKE)).find(({ rule }) => rule === 'Raw JSON input');
   assert.equal(line?.status, 'not met');
+});
+
+test('an answer outside the answer schema of its command is a finding of answer schema', async t => {
+  // each check reads the calls of the checks before it, so all run, in their order
+  const outcomes = new Map<string, Outcome>();
+  for (const check of await checksOf(t, ['node', STRAY], {}))
+    outcomes.set(check.name, await check.outcome());
+  assert.deepEqual(outcomes.get('answer schema')?.failed?.findings, [
+    "stray show --input '{}' answered outside its answer schema, at result.extra: answer declares no field extra",
+  ]);
 });
 
 // The kit names the calls it made in its findings; a call adx named with a character that does not

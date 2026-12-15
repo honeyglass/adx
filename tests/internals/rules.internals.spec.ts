@@ -16,6 +16,7 @@ const allMet = new Map<string, Outcome>([
   ['values outside a list', met],
   ['input hardening', met],
   ['--replace', met],
+  ['answer schema', met],
   ['JSON when piped', met],
   ['exit codes', met],
   ['hints that run', met],

@@ -91,7 +91,7 @@ export const KIT_VARIABLES = ['PATH', 'HOME', 'TMPDIR', MOCKS_ONLY_VARIABLE, MOC
 /** The 16 rules of the README, each with the checks of conformance that cover it. */
 export const RULES = [
     { rule: 'Raw JSON input', checks: ['raw JSON input'] },
-    { rule: 'Schema at run time', checks: ['schema at run time'] },
+    { rule: 'Schema at run time', checks: ['schema at run time', 'answer schema'] },
     { rule: 'JSON when piped', checks: ['JSON when piped'] },
     { rule: 'Input hardening', checks: ['input hardening'] },
     { rule: 'Dry runs', checks: ['dry runs', '--replace'] },

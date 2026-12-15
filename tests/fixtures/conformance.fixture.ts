@@ -25,6 +25,7 @@ test('broken', t => conformance(t, tools.broken));
 test('leaky', t => conformance(t, tools.leaky));
 test('leaky as a program', t => conformance(t, program('leaky')));
 test('sending as a program', t => conformance(t, program('sending'), mocks));
+test('stray as a program', t => conformance(t, program('stray')));
 // a `.git` at the top of the working directory, whose time a git status changes
 test('polling', t => {
   mkdirSync('.git');
