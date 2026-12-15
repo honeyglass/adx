@@ -16,9 +16,19 @@ const show = read({
   },
 });
 
+const many = read({
+  description: 'shows a greeting with more',
+  example: {},
+  output: z.object({ greeting: z.string() }),
+  run: () => {
+    writeSync(1, '{"ok":true,"result":{"greeting":"hi","extra":1,"more":2}}\n');
+    process.exit(0);
+  },
+});
+
 await tool({
   name: 'stray',
   version: '0.1.0',
   description: 'x',
-  commands: { show },
+  commands: { show, many },
 }).main();

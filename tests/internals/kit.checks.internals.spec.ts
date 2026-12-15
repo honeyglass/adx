@@ -4,6 +4,7 @@ import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { read, tool } from '../../index.ts';
+import { failuresIn } from '../../kit/answer.schema.ts';
 import { checksOf } from '../../kit/checks.ts';
 import { ruleLines } from '../../kit/rules.ts';
 import type { Outcome } from '../../kit/rules.ts';
@@ -12,11 +13,16 @@ const IDLE = fileURLToPath(new URL('../fixtures/idle.program.ts', import.meta.ur
 const LOOKALIKE = fileURLToPath(new URL('../fixtures/lookalike.program.ts', import.meta.url));
 const STRAY = fileURLToPath(new URL('../fixtures/stray.program.ts', import.meta.url));
 
-async function linesOf(t: TestContext, file: string) {
+// Each check reads the calls of the checks before it, so all run, in their order.
+async function outcomesOf(t: TestContext, target: Parameters<typeof checksOf>[1]) {
   const outcomes = new Map<string, Outcome>();
-  for (const check of await checksOf(t, ['node', file], {}))
+  for (const check of await checksOf(t, target, {}))
     outcomes.set(check.name, await check.outcome());
-  return ruleLines(outcomes);
+  return outcomes;
+}
+
+async function linesOf(t: TestContext, file: string) {
+  return ruleLines(await outcomesOf(t, ['node', file]));
 }
 
 test('a check that finds nothing to call, or a code no call raised, leaves its rule not probed', async t => {
@@ -49,12 +55,25 @@ test("a refusal of the closed network without the kit's token is the program's o
 });
 
 test('an answer outside the answer schema of its command is a finding of answer schema', async t => {
-  // each check reads the calls of the checks before it, so all run, in their order
-  const outcomes = new Map<string, Outcome>();
-  for (const check of await checksOf(t, ['node', STRAY], {}))
-    outcomes.set(check.name, await check.outcome());
+  const outcomes = await outcomesOf(t, ['node', STRAY]);
   assert.deepEqual(outcomes.get('answer schema')?.failed?.findings, [
     "stray show --input '{}' answered outside its answer schema, at result.extra: answer declares no field extra",
+    "stray many --input '{}' answered outside its answer schema, at result.extra: answer declares no field extra; at result.more: answer declares no field more",
+  ]);
+});
+
+test('an answer schema the kit cannot read, or an answer that is no object, fails at the top', () => {
+  assert.deepEqual(failuresIn({ type: 'nonsense' }, {}), [
+    { below: [], message: 'its answer schema cannot be read: Unsupported type: nonsense' },
+  ]);
+  const Closed = { type: 'object', properties: {}, additionalProperties: false };
+  assert.deepEqual(failuresIn(Closed, 'hi'), [
+    { below: [], message: 'Invalid input: expected object, received string' },
+  ]);
+  // each key the schema does not declare is a failure of its own, at its place
+  assert.deepEqual(failuresIn(Closed, { extra: 1, more: 2 }), [
+    { below: ['extra'], message: 'answer declares no field extra' },
+    { below: ['more'], message: 'answer declares no field more' },
   ]);
 });
 
@@ -87,10 +106,7 @@ const hidden = tool({
 });
 
 test("a named call that breaks stands in the finding as adx wrote it, in $'...'", async t => {
-  // each check reads the calls of the checks before it, so all run, in their order
-  const outcomes = new Map<string, Outcome>();
-  for (const check of await checksOf(t, hidden, {}))
-    outcomes.set(check.name, await check.outcome());
+  const outcomes = await outcomesOf(t, hidden);
   const findings = outcomes.get('exit codes')?.failed?.findings ?? [];
   const named = findings.find(finding => finding.includes('greet --name'));
   assert.ok(named?.startsWith("hello greet --name $'bidi\\342\\200\\256evil' broke: "), named);
