@@ -155,9 +155,10 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
       'tool/through.ts', 'tool/call.ts', 'tool/scene.ts', 'docs/mcp-and-code-mode.md'
 
-- [ ] #60 Give every answer a schema, the two stages that are left: every `read` and `effect` of the repository declares the schema of its result (stage II), then the type checker requires it, and what it makes obsolete goes, the fallback to any value and the limits on a large output (stage III); stage I is in: the shape around the result is one schema, `schema <command>` shows `answer`, an `effect` declares `output` and `applied`, adx checks every result against its declared schema, and the kit probes every answer against `answer`; MCP needs it as `outputSchema`, and a typed client for its types (added 2026-12-13)
+- [ ] #60 Give every answer a schema, the stage that is left: the type checker requires the schema of the result of every `read` and `effect`, and what it makes obsolete goes, the fallback to any value and the limits on a large output (stage III); until then 14 commands of the tests keep no schema, since each tests a behavior that exists only without one, and stage III removes them with that behavior; stages I and II are in: the shape around the result is one schema, `schema <command>` shows `answer`, an `effect` declares `output` and `applied`, adx checks every result against its declared schema, the kit probes every answer against `answer`, and every other `read` and `effect` of the repository declares its schema; MCP needs it as `outputSchema`, and a typed client for its types (added 2026-12-13)
       Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
       Plan: '~/.claude/notes/adx-mcp-code-mode/2026-12-15-answer-schema.md' Later stages
+      Plan: '~/.claude/notes/adx-mcp-code-mode/2026-12-15-answer-schema-stage-2.md' Decisions of the person
       'tool/schema.ts', 'kit/answer.schema.ts', 'command/runner.schema.ts', 'command/types.ts'
 
 - [ ] #61 Write a step in a second form beside its command line, as a tool with its arguments, for `next` and for the command of an issue; a step keeps its parts until the answer writes the line, so the second form needs no new input of an author (added 2026-12-13)
