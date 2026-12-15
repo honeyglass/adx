@@ -10,6 +10,7 @@
  * Answered, refused, Form, formOf: what a command answers, with its terminal form, and --output.
  * Runner, runnerOf, Ready, Run: what runs a command, the call ready for its handler, and its run.
  * ADX_OPTIONS, SHARED_OPTIONS: the options adx gives, by name and as `schema` lists them.
+ * optionName: the option of a field, its name in kebab case.
  * PAGE_SIZE, LONG_LIST, LARGE_OUTPUT, largeness: the page size, and a long list or a large answer.
  * escaped, oneLine: text escaped for a terminal.
  * After, after, followsOf: the steps after a command, given at the tool.
@@ -20,6 +21,7 @@
 export type { After } from './after.ts';
 export { after, followsOf } from './after.ts';
 export { refused } from './answered.ts';
+export { optionName } from './argv.ts';
 export type { Answered } from './answered.ts';
 export { runnerOf } from './command.ts';
 export { global } from './global.ts';

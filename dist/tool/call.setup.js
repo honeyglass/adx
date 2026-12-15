@@ -13,7 +13,7 @@
  *
  * @example const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
  */
-import { ADX_OPTIONS, declarationIssues, followsOf, isWord, runnerOf, runnersIn } from '#command';
+import { ADX_OPTIONS, declarationIssues, followsOf, isWord, optionName, runnerOf, runnersIn, } from '#command';
 import { codesMade, declaration, factsOf, isId, nameIssue, partsOfStep, schemasIn, unknownKindsIn, } from '#core';
 import { descriptionOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, remoteOf, rootOptions, rootsOf, writtenRoot, } from '#files';
 import * as program from '#program';
@@ -151,8 +151,11 @@ function nameIssues(spec) {
         ...rootOptions(spec.roots).flatMap(({ variable }) => variable ?? []),
         ...spec.remotes.flatMap(remote.variablesOf).map(({ variable }) => variable),
     ];
+    // A call without a command line takes a moved root as a field beside dryRun, the field of
+    // --dry-run, so a root named like an option of adx or like its field is refused, as clashes()
+    // refuses such a field.
     const taken = spec.roots
-        .filter(root => TAKEN.has(root.name))
+        .filter(root => TAKEN.has(root.name) || TAKEN.has(optionName(root.name)))
         .map(root => declaration.issue(`the root ${root.name} has the name of an option of adx`));
     // `schema` says what each root holds, as it says what each command does.
     const unsaid = spec.roots

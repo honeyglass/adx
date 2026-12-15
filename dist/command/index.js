@@ -1,5 +1,6 @@
 export { after, followsOf } from "./after.js";
 export { refused } from "./answered.js";
+export { optionName } from "./argv.js";
 export { runnerOf } from "./command.js";
 export { global } from "./global.js";
 export { formOf } from "./output.js";
