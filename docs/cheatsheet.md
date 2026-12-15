@@ -3,7 +3,7 @@
 ## The idea
 
 adx is a TypeScript toolkit for command-line tools that an AI agent drives.
-You describe each command with a Zod schema and a function.
+You describe each command with a Zod schema of its input, one of its answer, and a function.
 adx reads the arguments, checks them, writes the answer and sets the exit code.
 
 Of the 16 Agent DX rules, 15 are built in. Rule 6, the agent skill, is the author's part.

@@ -28,9 +28,10 @@
 adx is a TypeScript toolkit for command-line tools that AI agents use. After a mistake, an agent
 cannot ask anyone. It reads only what the tool prints.
 
-The agent that builds the tool writes two things for each command: its input and what it does. adx
-does the rest. It checks every call before the command runs. It refuses a call with mistakes, so
-the command does not run. One answer lists every mistake, each with its fix. Here is a whole tool:
+The agent that builds the tool writes three things for each command: its input, the form of its
+answer, and what it does. adx does the rest. It checks every call before the command runs. It
+refuses a call with mistakes, so the command does not run. One answer lists every mistake, each
+with its fix. Here is a whole tool:
 
 ```ts
 import { z } from 'zod';
@@ -40,6 +41,7 @@ const greet = read({
   description: 'greets one person',
   input: z.object({ name: z.string().describe('who to greet') }),
   example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
   run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
 });
 

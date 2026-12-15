@@ -4,7 +4,7 @@ Build command-line tools that AI agents and people can both use well. In TypeScr
 
 ## 1. What adx is
 
-adx is a TypeScript toolkit for command-line tools. You describe each command with a Zod schema for its input and a function that does the work. adx reads the arguments, checks them, writes the answer and sets the exit code.
+adx is a TypeScript toolkit for command-line tools. You describe each command with a Zod schema for its input, one for its answer, and a function that does the work. adx reads the arguments, checks them, writes the answer and sets the exit code.
 
 The name is short for Agent DX: how easy a tool is for an AI agent to use. An agent is a program, often a language model, that runs your tool to do a task. It cannot ask a colleague what an option means. It reads what the tool answers.
 

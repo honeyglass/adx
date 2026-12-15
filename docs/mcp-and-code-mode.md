@@ -9,13 +9,14 @@ adx is built on the [16 Agent DX rules](../README.md#-the-16-agent-dx-rules). Th
 
 ## The agent that builds the tool
 
-The person says what to build and approves it. An agent builds the tool with adx. It declares each command once: a Zod schema of its input, and a function.
+The person says what to build and approves it. An agent builds the tool with adx. It declares each command once: a Zod schema of its input, one of its answer, and a function.
 
 ```ts
 const greet = read({
   description: 'greets one person',
   input: z.object({ name: z.string().describe('who to greet') }),
   example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
   run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
 });
 

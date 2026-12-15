@@ -4,7 +4,7 @@ Kommandozeilen-Tools bauen, die KI-Agenten und Menschen beide gut benutzen könn
 
 ## 1. Was adx ist
 
-adx ist ein TypeScript-Toolkit für Kommandozeilen-Tools. Du beschreibst jeden Befehl mit einem Zod-Schema für seine Eingabe und einer Funktion, die die Arbeit macht. adx liest die Argumente, prüft sie, schreibt die Antwort und setzt den Exit-Code.
+adx ist ein TypeScript-Toolkit für Kommandozeilen-Tools. Du beschreibst jeden Befehl mit einem Zod-Schema für seine Eingabe, einem für seine Antwort und einer Funktion, die die Arbeit macht. adx liest die Argumente, prüft sie, schreibt die Antwort und setzt den Exit-Code.
 
 Der Name steht für Agent DX: wie leicht ein KI-Agent ein Tool benutzen kann. Ein Agent ist ein Programm, oft ein Sprachmodell, das dein Tool ausführt, um eine Aufgabe zu erledigen. Er kann keinen Kollegen fragen, was eine Option bedeutet. Er liest, was das Tool antwortet.
 

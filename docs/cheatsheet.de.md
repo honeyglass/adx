@@ -3,7 +3,7 @@
 ## Die Idee
 
 adx ist ein TypeScript-Toolkit für Kommandozeilen-Tools, die ein KI-Agent bedient.
-Du beschreibst jeden Befehl mit einem Zod-Schema und einer Funktion.
+Du beschreibst jeden Befehl mit einem Zod-Schema seiner Eingabe, einem seiner Antwort und einer Funktion.
 adx liest die Argumente, prüft sie, schreibt die Antwort und setzt den Exit-Code.
 
 Von den 16 Agent-DX-Regeln sind 15 eingebaut. Regel 6, der Agent-Skill, ist Sache des Autors.
