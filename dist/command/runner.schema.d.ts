@@ -94,6 +94,11 @@ export declare function enumValuesOf(schema: Obj, field: string): PossibleValue[
  */
 export declare function acceptsValue(schema: Obj, field: string, value: unknown): boolean;
 /**
+ * An allow-list: only a layer that keeps the form of the value is looked through, and an array
+ * to its element. Behind any other, such as a pipe, a transform or a kind nobody listed, the value
+ * may take another form, so it has no fields to cut. A transform on a field changes nothing: the
+ * object stands, and its keys are cut.
+ *
  * @param output - the schema of the answer of a read
  * @returns the fields of an object answer, or of each item of a list answer, with their texts
  */

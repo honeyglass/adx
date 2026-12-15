@@ -249,13 +249,35 @@ export function acceptsValue(schema: Obj, field: string, value: unknown) {
 }
 
 /**
+ * An allow-list: only a layer that keeps the form of the value is looked through, and an array
+ * to its element. Behind any other, such as a pipe, a transform or a kind nobody listed, the value
+ * may take another form, so it has no fields to cut. A transform on a field changes nothing: the
+ * object stands, and its keys are cut.
+ *
  * @param output - the schema of the answer of a read
  * @returns the fields of an object answer, or of each item of a list answer, with their texts
  */
 export function answerFieldsOf(output: z.core.$ZodType): PossibleValue[] {
   const base = baseOf(output);
-  const item = base instanceof z.ZodArray ? baseOf(base.element) : base;
-  if (item instanceof z.ZodObject === false) return [];
+  const along =
+    base instanceof z.ZodArray
+      ? [...layersOf(output), ...layersOf(base.element)]
+      : layersOf(output);
+  const item = along.at(-1);
+  const kept = along
+    .slice(0, -1)
+    .every(
+      layer =>
+        layer === base ||
+        layer instanceof z.ZodOptional ||
+        layer instanceof z.ZodNullable ||
+        layer instanceof z.ZodReadonly ||
+        layer instanceof z.ZodDefault ||
+        layer instanceof z.ZodPrefault ||
+        layer instanceof z.ZodCatch ||
+        layer instanceof z.ZodNonOptional,
+    );
+  if (kept === false || item instanceof z.ZodObject === false) return [];
   return fieldsOf(item).map(({ field, description }) => ({
     value: field,
     ...(description === undefined ? {} : { description }),
@@ -305,8 +327,9 @@ export function resultOf(spec: Spec, kind: Kind): z.ZodType {
           : layer instanceof z.ZodNullable
             ? z.nullable(inner)
             : inner;
-    const meta = z.globalRegistry.get(layer);
-    return meta === undefined ? kept : kept.meta(meta);
+    // the cut form is no longer the schema of that id, so the id stays behind
+    const { id, ...meta } = z.globalRegistry.get(layer) ?? {};
+    return Object.keys(meta).length === 0 ? kept : kept.meta(meta);
   }, partialOf(object));
 }
 
@@ -353,13 +376,14 @@ export function listingOf(item: Obj): Obj {
   });
 }
 
-// Each key optional, in a clone: .partial() throws on an object with a refinement. Zod keeps a
-// description per instance, so the clone takes the object's own.
+// Each key optional, in a clone: .partial() throws on an object with a refinement. Zod keeps the
+// metadata per instance, so the clone takes the object's own, but its id: the cut form is no
+// longer the schema of that id.
 function partialOf(object: Obj): Obj {
   const shape = Object.entries(object.shape).map(([key, schema]) => [key, z.optional(schema)]);
   const cut = object.clone({ ...object.def, shape: Object.fromEntries(shape) });
-  const meta = z.globalRegistry.get(object);
-  return meta === undefined ? cut : cut.meta(meta);
+  const { id, ...meta } = z.globalRegistry.get(object) ?? {};
+  return Object.keys(meta).length === 0 ? cut : cut.meta(meta);
 }
 
 /**

@@ -334,10 +334,77 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
     // built before deepEqual, which narrows answer to the type of the expected value
     const schema = z.fromJSONSchema(answer);
     assert.deepEqual(answer, { ...AROUND, properties: { ...AROUND.properties, result } }, name);
-    // word has no field to cut, so its answer is a refusal, which fits too
+    // word has no field to cut and range no field code, so their answers are refusals, which fit too
     const { stdout } = await run(codes, [name, '--fields', 'code']);
     assert.ok(schema.safeParse(JSON.parse(stdout)).success, `${name} --fields code`);
   }
+});
+
+test('a read whose output may change the value has no fields to cut, and a cut keeps no id', async () => {
+  const Person = z.object({ first: z.string(), last: z.string() });
+  const joined = (p: { first: string; last: string }) => ({ name: `${p.first} ${p.last}` });
+  const people = tool({
+    name: 'people',
+    version: '0.1.0',
+    description: 'names people',
+    commands: {
+      named: read({
+        description: 'names one person',
+        output: Person.transform(joined),
+        run: () => ({ first: 'Ada', last: 'Lovelace' }),
+      }),
+      piped: read({
+        description: 'names one person, checked',
+        output: Person.transform(joined).pipe(z.object({ name: z.string() })),
+        run: () => ({ first: 'Ada', last: 'Lovelace' }),
+      }),
+      shouted: read({
+        description: 'shouts one name',
+        output: z.object({ name: z.string().transform(s => s.toUpperCase()), age: z.number() }),
+        run: () => ({ name: 'Ada', age: 36 }),
+      }),
+      pair: read({
+        description: 'shows one pair',
+        output: z.object({ a: z.string(), b: z.string() }).meta({ id: 'Pair' }),
+        run: () => ({ a: 'x', b: 'y' }),
+      }),
+    },
+  });
+  const Shown = z.object({ answer: z.record(z.string(), z.unknown()) });
+  const answerOfSchema = async (name: string) =>
+    answerIn((await run(people, ['schema', name])).stdout, Shown).result?.answer;
+  const answerOf = async (...argv: string[]) =>
+    answerIn((await run(people, argv)).stdout, z.unknown());
+  // the transform may answer any value, so --fields offers none and refuses a name
+  assert.deepEqual((await answerOf('named', '--fields')).result, { option: 'fields', values: [] });
+  assert.deepEqual(
+    (await answerOf('named', '--fields', 'first')).issues?.map(i => [i.code, i.path]),
+    [['NOT_IN_LIST', 'fields']],
+  );
+  assert.deepEqual((await answerOf('named')).result, { name: 'Ada Lovelace' });
+  const around = (result: unknown) => ({ ...AROUND, properties: { ...AROUND.properties, result } });
+  assert.deepEqual(await answerOfSchema('named'), around({}));
+  const name = {
+    type: 'object',
+    properties: { name: { type: 'string' } },
+    required: ['name'],
+    additionalProperties: false,
+  };
+  assert.deepEqual(await answerOfSchema('piped'), around(name));
+  // a transform on one field keeps the object, so its keys are cut
+  const shouted = {
+    type: 'object',
+    properties: { name: {}, age: { type: 'number' } },
+    additionalProperties: false,
+  };
+  assert.deepEqual(await answerOfSchema('shouted'), around(shouted));
+  // the cut form is no longer the schema of that id, so it stands inline
+  const pair = {
+    type: 'object',
+    properties: { a: { type: 'string' }, b: { type: 'string' } },
+    additionalProperties: false,
+  };
+  assert.deepEqual(await answerOfSchema('pair'), around(pair));
 });
 
 test('schema of an effect shows the answer of either run: what plan answers, and what apply adds as optional', async () => {
