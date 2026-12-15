@@ -266,9 +266,7 @@ export function resultOf(spec, kind) {
         }
         // a clone keeps the catchall and the checks of output, so the answer takes what output takes
         const shape = { ...output.shape, ...partialOf(applied).shape };
-        const joined = output.clone({ ...output.def, shape });
-        const { id, ...meta } = z.globalRegistry.get(output) ?? {};
-        return Object.keys(meta).length === 0 ? joined : joined.meta(meta);
+        return withMetaOf(output.clone({ ...output.def, shape }), output);
     }
     const output = kind === 'read' ? spec.output : undefined;
     if (output === undefined)
@@ -291,9 +289,7 @@ export function resultOf(spec, kind) {
                 : layer instanceof z.ZodNullable
                     ? z.nullable(inner)
                     : inner;
-        // the cut form is no longer the schema of that id, so the id stays behind
-        const { id, ...meta } = z.globalRegistry.get(layer) ?? {};
-        return Object.keys(meta).length === 0 ? kept : kept.meta(meta);
+        return withMetaOf(kept, layer);
     }, partialOf(object));
 }
 /**
@@ -307,14 +303,16 @@ export function listingOf(item) {
         total: z.number().optional(),
     });
 }
-// Each key optional, in a clone: .partial() throws on an object with a refinement. Zod keeps the
-// metadata per instance, so the clone takes the object's own, but its id: the cut form is no
-// longer the schema of that id.
+// Each key optional, in a clone: .partial() throws on an object with a refinement.
 function partialOf(object) {
     const shape = Object.entries(object.shape).map(([key, schema]) => [key, z.optional(schema)]);
-    const cut = object.clone({ ...object.def, shape: Object.fromEntries(shape) });
-    const { id, ...meta } = z.globalRegistry.get(object) ?? {};
-    return Object.keys(meta).length === 0 ? cut : cut.meta(meta);
+    return withMetaOf(object.clone({ ...object.def, shape: Object.fromEntries(shape) }), object);
+}
+// Zod keeps the metadata per instance, so a schema built again takes it from the one it stands
+// for; the cut form is no longer the schema of that id, so the id stays behind.
+function withMetaOf(schema, source) {
+    const { id, ...meta } = z.globalRegistry.get(source) ?? {};
+    return Object.keys(meta).length === 0 ? schema : schema.meta(meta);
 }
 /**
  * A field of adx is read only as an own property, and the input keeps every other key as it
