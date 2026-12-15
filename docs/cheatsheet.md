@@ -25,6 +25,7 @@ export const hello = tool({
       description: 'greets one person',
       input: z.object({ name: z.string().describe('who to greet') }),
       example: { name: 'Ada' },
+      output: z.object({ greeting: z.string() }),
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
     }),
   },
@@ -336,6 +337,7 @@ const edit = effect({
   input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
+  output: Written,
   replace: false,
   plan: ({ name, lang }, { files }) =>
     files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),

@@ -92,6 +92,7 @@ export const hello = tool({
       description: 'greets one person',
       input: z.object({ name: z.string().describe('who to greet') }),
       example: { name: 'Ada' },
+      output: z.object({ greeting: z.string() }),
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
     }),
   },
@@ -161,7 +162,7 @@ Der Rest dieser Anleitung schreibt `hello` für `node hello.ts`. [Wie wird ein T
 1. `read` hat einen Befehl gemacht, der nur liest, und der Schlüssel `greet` in `commands` ist das Wort, das ihn aufruft. Seine Eingabe ist ein Zod-Schema. `.describe()` gibt jedem Feld den Text, den `schema` und `--help` ausgeben.
 2. `run` bekommt die geprüfte Eingabe. Ihr Typ, `{ name: string }`, kommt aus dem Schema. Du schreibst ihn nie. Schreibst du `({ nmae })`, lehnt der Compiler es ab.
 3. adx hat aus dem Feld `name` die Option `--name` gemacht. Ein Feld ohne `.optional()` oder `.default()` ist Pflicht. Dieselbe Eingabe geht auch als Ganzes hinein, als `--input '{"name":"Ada"}'`.
-4. Deine Funktion hat einen Wert zurückgegeben. adx hat ihn geschrieben: Text am Terminal, ein JSON-Dokument in der Pipe. Dein Code schreibt nie selbst auf stdout.
+4. `output` ist das Schema der Antwort. Deine Funktion hat einen Wert zurückgegeben, und adx hat ihn an `output` geprüft und geschrieben: Text am Terminal, ein JSON-Dokument in der Pipe. Dein Code schreibt nie selbst auf stdout.
 5. Der fehlerhafte Aufruf hat deine Funktion nie erreicht. adx hat jedes Argument gelesen, jeden Fehler gesammelt und alle zusammen mit Exit-Code 1 beantwortet.
 6. `example` ist eine gültige Eingabe, typisiert durch dasselbe Schema. adx prüft sie beim Start, gibt sie in `hello schema greet` aus, und das Testkit nutzt sie als Aufruf, der gelingen muss.
 7. `import.meta.main` ist nur wahr, wenn Node diese Datei startet. So kann ein Test `hello` importieren, ohne es auszuführen.
@@ -184,6 +185,7 @@ const greet = read({
     lang: z.enum(['en', 'de', 'eo']).default('en').describe('the language code'),
   }),
   example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
   run: ({ name, lang }) => ({ greeting: `${hellos[lang]}, ${name}!` }),
   text: result => result.greeting,
 });
@@ -411,6 +413,7 @@ const language = read({
   input: z.object({ lang: id().describe('the language code') }),
   example: { lang: 'de' },
   values: { lang: detailOf(languages) },
+  output: Language,
   run: ({ lang }, { refuse }) => byCode(lang) ?? refuse(noLanguage.at('lang')),
 });
 ```
@@ -461,6 +464,7 @@ const add = effect({
   }),
   example: { name: 'ada', lang: 'de' },
   values: { name: existing(friendNames) },
+  output: Written,
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
 });
 ```
@@ -713,6 +717,7 @@ const edit = effect({
   input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
+  output: Written,
   replace: false,
   plan: ({ name, lang }, { files }) =>
     files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
@@ -1362,6 +1367,7 @@ const add = effect({
   description: 'stores one note',
   input: NoteIn,
   example,
+  output: Written,
   plan: (note, { files }) => files.write(note.file, render(note)),
 });
 ```
@@ -1380,6 +1386,7 @@ const append = effect({
     text: multiline().describe('the text to add, Markdown'),
   }),
   example: { file: 'ideas/q3.md', text: '- ship gift cards' },
+  output: Written,
   replace: false,
   plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
 });
@@ -1415,6 +1422,7 @@ const take = effect({
     file: outFile(home, { label: 'note' }).describe('where the note goes'),
   }),
   example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
+  output: Written,
   plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
 });
 ```
@@ -1634,6 +1642,7 @@ const greetAll = read({
   description: 'greets several people',
   input: z.object({ people: z.array(Person).describe('the people to greet') }),
   example: { people: [{ name: 'Ada', lang: 'de' }] },
+  output: z.object({ greetings: z.array(z.string()) }),
   check: ({ people }) =>
     people.flatMap((person, i) =>
       people.findIndex(p => p.name === person.name) < i

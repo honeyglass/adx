@@ -1,6 +1,6 @@
 // Guide, "Stored data that changes its format": a version for one kind of stored data.
 import { z } from 'zod';
-import { effect, envDir, id, read, root, stored, tool } from '@honeyglass/adx';
+import { effect, envDir, id, read, root, stored, tool, Written } from '@honeyglass/adx';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 
@@ -25,6 +25,7 @@ const show = read({
   input: z.object({ name: id().describe("the friend's short name") }),
   example: { name: 'ada' },
   values: { name: friends },
+  output: FriendV2,
   run: ({ name }) => friendFile(name).json(LIMIT, Friend),
   text: friend => `${friend.name}: ${friend.langs.join(', ')}`,
 });
@@ -37,6 +38,7 @@ const learn = effect({
   }),
   example: { name: 'ada', lang: 'eo' },
   values: { name: friends },
+  output: Written,
   replace: false,
   plan: ({ name, lang }, { files }) =>
     files.update(friendFile(name), LIMIT, old => {

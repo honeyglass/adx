@@ -1,6 +1,6 @@
 // Guide, "A command that changes something": the first friends add.
 import { z } from 'zod';
-import { effect, envDir, existing, id, root, tool } from '@honeyglass/adx';
+import { effect, envDir, existing, id, root, tool, Written } from '@honeyglass/adx';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 
@@ -18,6 +18,7 @@ const add = effect({
   }),
   example: { name: 'ada', lang: 'de' },
   values: { name: existing(friendNames) },
+  output: Written,
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
 });
 

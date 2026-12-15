@@ -30,6 +30,7 @@ const greet = read({
   }),
   example: { name: 'Ada' },
   values: { lang: languageValues },
+  output: z.object({ greeting: z.string() }),
   check: ({ name }) => (name.trim() === '' ? [blankName.at('name')] : []),
   run: ({ name, lang, style }, { refuse }) => {
     const l = byCode(lang);

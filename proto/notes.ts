@@ -11,6 +11,7 @@ import {
   remote,
   root,
   tool,
+  Written,
 } from '@honeyglass/adx';
 
 const home = root('home', envDir('NOTES_HOME', '~/notes'), { description: 'holds the notes' });
@@ -50,6 +51,7 @@ const add = effect({
   description: 'stores one note',
   input: NoteIn,
   example,
+  output: Written,
   plan: (note, { files }) => files.write(note.file, render(note)),
 });
 
@@ -61,6 +63,7 @@ const append = effect({
     text: multiline().describe('the text to add, Markdown'),
   }),
   example: { file: 'ideas/q3.md', text: '- ship gift cards' },
+  output: Written,
   replace: false,
   plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
 });
@@ -70,6 +73,7 @@ const addIndexed = effect({
   description: 'stores one note and updates the index',
   input: NoteIn,
   example,
+  output: z.object({ note: Written, index: Written }),
   plan: async (note, { files }) => {
     const index = home.file('index.md', { at: home, label: 'index' });
     return {
@@ -102,6 +106,7 @@ const take = effect({
     file: outFile(home, { label: 'note' }).describe('where the note goes'),
   }),
   example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
+  output: Written,
   plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
 });
 
@@ -113,6 +118,7 @@ const clip = effect({
     file: outFile(home, { label: 'note' }).describe('where the note goes'),
   }),
   example: { url: 'https://jobs.example.com/1', file: 'jobs/1.md' },
+  output: Written,
   plan: async ({ url, file }, { files }) =>
     files.write(file, await web.get(url, 'text', { at: 'url' })),
 });

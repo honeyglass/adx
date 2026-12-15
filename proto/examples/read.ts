@@ -11,6 +11,7 @@ const greet = read({
     lang: z.enum(['en', 'de', 'eo']).default('en').describe('the language code'),
   }),
   example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
   run: ({ name, lang }) => ({ greeting: `${hellos[lang]}, ${name}!` }),
   text: result => result.greeting,
 });

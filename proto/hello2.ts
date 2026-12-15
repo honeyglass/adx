@@ -12,6 +12,7 @@ import {
   read,
   root,
   tool,
+  Written,
 } from '@honeyglass/adx';
 import { RefusalError } from '@honeyglass/utils/ts';
 
@@ -51,6 +52,7 @@ const greet = read({
   }),
   example: { name: 'Ada' },
   values: { lang: languageValues },
+  output: z.object({ greeting: z.string() }),
   check: ({ name }) => (name.trim() === '' ? [blankName.at('name')] : []),
   run: ({ name, lang, style }, { refuse }) => {
     const l = byCode(lang);
@@ -95,6 +97,7 @@ const language = read({
   input: z.object({ lang: id().describe('the language code') }),
   example: { lang: 'de' },
   values: { lang: detailOf(languages) },
+  output: Language,
   run: ({ lang }, { refuse }) => byCode(lang) ?? refuse(noLanguage.at('lang')),
 });
 
@@ -106,6 +109,7 @@ const add = effect({
   }),
   example: { name: 'ada', lang: 'de' },
   values: { name: existing(friendNames), lang: languageValues },
+  output: Written,
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
   next: (_, friend) => [greet.step({ lang: friend.lang })],
 });
@@ -114,6 +118,7 @@ const add = effect({
 const noFriends = code('NO_FRIENDS', 'fix', 'Add a friend first');
 const count = read({
   description: 'counts the friends',
+  output: z.object({ friends: z.number() }),
   run: async (_, { refuse }) => {
     const names = await friendNames();
     return names.length === 0

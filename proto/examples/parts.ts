@@ -16,6 +16,7 @@ const greetAll = read({
   description: 'greets several people',
   input: z.object({ people: z.array(Person).describe('the people to greet') }),
   example: { people: [{ name: 'Ada', lang: 'de' }] },
+  output: z.object({ greetings: z.array(z.string()) }),
   check: ({ people }) =>
     people.flatMap((person, i) =>
       people.findIndex(p => p.name === person.name) < i

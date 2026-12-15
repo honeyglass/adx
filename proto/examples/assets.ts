@@ -1,4 +1,5 @@
 // Guide, chapter "A file the person names anywhere": a directory the tool ships, at a fixed path.
+import { z } from 'zod';
 import { read, root, tool } from '@honeyglass/adx';
 
 const LIMIT = 65_536; // no template of ours is larger than 64 KiB
@@ -10,6 +11,7 @@ const assets = root('assets', new URL('../assets', import.meta.url), {
 
 const template = read({
   description: 'shows the template of a note',
+  output: z.object({ text: z.string() }),
   run: async () => ({
     text: await assets.file('note.md', { at: assets, label: 'template' }).text(LIMIT),
   }),

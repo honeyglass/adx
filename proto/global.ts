@@ -13,6 +13,7 @@ const noProject = code('NO_PROJECT', 'fix', 'Pass --project');
 // Default: the global field is required and typed.
 const labels = read({
   description: 'lists the labels of a project',
+  output: z.object({ project: z.string(), upper: z.string() }),
   run: ({ project }) => ({ project, upper: project.toUpperCase() }),
 });
 labels.step({ project: 'checkout-web' });
@@ -21,6 +22,7 @@ labels.step({ project: 'checkout-web' });
 const whoami = read({
   description: 'names the signed-in user',
   global: false,
+  output: z.object({ user: z.string() }),
   run: () => ({ user: 'ada' }),
 });
 whoami.invoke({});
@@ -29,6 +31,7 @@ const renumber = read({
   description: 'gives a project its next number',
   global: false,
   input: z.object({ project: z.number() }),
+  output: z.object({ next: z.number() }),
   run: ({ project }) => ({ next: project + 1 }),
 });
 renumber.step({ project: 7 });
@@ -38,12 +41,14 @@ renumber.invoke({ project: 7 });
 const projects = read({
   description: 'lists the projects, or the one given',
   global: { project: 'optional' },
+  output: z.object({ only: z.string() }),
   run: ({ project }) => ({ only: project ?? 'all' }),
 });
 projects.invoke({});
 read({
   description: 'x',
   global: { project: 'optional' },
+  output: z.object({ project: z.string() }),
   run: ({ project }, { refuse }) =>
     project === undefined ? refuse(noProject.at('project')) : { project },
 });

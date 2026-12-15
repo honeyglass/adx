@@ -1,6 +1,17 @@
 // Guide, chapter "Running a program": a program the tool declares, run in a fresh directory.
 import { z } from 'zod';
-import { code, cwd, effect, inFile, outFile, program, root, runDir, tool } from '@honeyglass/adx';
+import {
+  code,
+  cwd,
+  effect,
+  inFile,
+  outFile,
+  program,
+  root,
+  runDir,
+  tool,
+  Written,
+} from '@honeyglass/adx';
 
 const LIMIT = 20_000_000; // no document of ours is larger than 20 MB
 
@@ -46,6 +57,7 @@ export const pdf = effect({
     out: outFile(here, { label: 'PDF' }),
   }),
   example: { docx: 'cv.docx', out: 'cv.pdf' },
+  output: Written,
   plan: async ({ docx, out }, { files }) => {
     const converted = await soffice.run({
       at: 'docx',

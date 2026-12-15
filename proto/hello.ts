@@ -10,6 +10,7 @@ export const hello = tool({
       description: 'greets one person',
       input: z.object({ name: z.string().describe('who to greet') }),
       example: { name: 'Ada' },
+      output: z.object({ greeting: z.string() }),
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
     }),
   },

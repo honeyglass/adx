@@ -44,6 +44,7 @@ const schedule = effect({
     milestone: milestones,
     sprint: sprints,
   },
+  output: z.object({ project: z.string(), team: z.string(), milestone: z.string() }),
   plan: ({ project, team, milestone }) => ({ project, team, milestone }),
 });
 

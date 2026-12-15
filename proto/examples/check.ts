@@ -15,6 +15,7 @@ import {
   root,
   schema,
   tool,
+  Written,
 } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
 
@@ -67,6 +68,7 @@ const describe = effect({
   }),
   example: { name: 'ada', about: { team: 'billing' } },
   values: { name: friends },
+  output: Written,
   replace: false,
   plan: async ({ name, about }, { files, refuse }) => {
     const friend = await friendFile(name).json(LIMIT, Friend);
@@ -86,6 +88,7 @@ const card = effect({
   }),
   example: { name: 'ada', card: { text: 'Happy birthday!' } },
   values: { name: friends },
+  output: Written,
   plan: async ({ name, card }, { files, refuse }) => {
     const friend = await friendFile(name).json(LIMIT, Friend);
     const said = check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
@@ -103,6 +106,7 @@ const show = read({
   }),
   example: { kind: 'colleague', name: 'ada' },
   values: { name: friendValues },
+  output: Friend,
   run: ({ name }) => friendFile(name).json(LIMIT, Friend),
 });
 
@@ -116,6 +120,7 @@ const greet = read({
   }),
   example: { kind: 'colleague', name: 'ada' },
   values: { name: friends },
+  output: z.object({ greeting: z.string() }),
   run: async ({ kind, name }, { refuse }) => {
     const friend = await friendFile(name).json(LIMIT, Friend);
     if (friend.kind !== kind) return refuse(wrongKind.at('name', `${name} is a ${friend.kind}`));
@@ -128,6 +133,7 @@ const add = effect({
   input: Friend,
   example: { name: 'ada', kind: 'colleague' },
   values: { name: existing(friendNames) },
+  output: Written,
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
   next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 });

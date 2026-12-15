@@ -66,6 +66,7 @@ const finding = read({
   }),
   example: { dir: '.', id: 'f-7c2e91' },
   values: { id: detailOf(findings) },
+  output: Finding,
   run: async ({ dir, id }, { refuse }) => {
     const all = await findAll(dir, []);
     return all.find(f => f.id === id) ?? refuse(noFinding.at('id'));

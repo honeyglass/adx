@@ -1,6 +1,6 @@
 // Guide, chapter "The data directory" and "Files" in the reference: update, changes, modes.
 import { z } from 'zod';
-import { effect, envDir, existing, id, outFile, read, root, tool } from '@honeyglass/adx';
+import { effect, envDir, existing, id, outFile, read, root, tool, Written } from '@honeyglass/adx';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 
@@ -26,6 +26,7 @@ const add = effect({
   input: Friend,
   example: { name: 'ada', lang: 'de' },
   values: { name: existing(friendNames) },
+  output: Written,
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
 });
 
@@ -35,6 +36,7 @@ const edit = effect({
   input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
+  output: Written,
   replace: false,
   plan: ({ name, lang }, { files }) =>
     files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
@@ -46,6 +48,7 @@ const show = read({
   input: z.object({ name: id().describe("the friend's short name") }),
   example: { name: 'ada' },
   values: { name: friends },
+  output: Friend,
   run: ({ name }) => friendFile(name).json(LIMIT, Friend),
 });
 
@@ -55,6 +58,7 @@ const change = effect({
   input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
+  output: Written,
   replace: false,
   plan: async ({ name, lang }, { files }) => {
     const written = await files.update(friendFile(name), LIMIT, old =>
@@ -71,6 +75,7 @@ const exportNames = effect({
   description: 'writes the names of all friends for others to read',
   input: z.object({ file: outFile(home, { label: 'list' }).describe('where the list goes') }),
   example: { file: 'public/friends.txt' },
+  output: Written,
   replace: 'always',
   plan: async ({ file }, { files }) => {
     const names = (await friendNames()).join('\n');

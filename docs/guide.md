@@ -92,6 +92,7 @@ export const hello = tool({
       description: 'greets one person',
       input: z.object({ name: z.string().describe('who to greet') }),
       example: { name: 'Ada' },
+      output: z.object({ greeting: z.string() }),
       run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
     }),
   },
@@ -161,7 +162,7 @@ The rest of this guide writes `hello` for `node hello.ts`. [How is a tool shippe
 1. `read` made a command that only reads, and the key `greet` in `commands` is the word that calls it. Its input is a Zod schema. `.describe()` gives each field the text that `schema` and `--help` print.
 2. `run` receives the parsed input. Its type, `{ name: string }`, comes from the schema. You never write it. Write `({ nmae })` and the compiler refuses it.
 3. adx made the option `--name` from the field `name`. A field without `.optional()` or `.default()` is required. The same input also goes in whole as `--input '{"name":"Ada"}'`.
-4. Your function returned a value. adx wrote it: text at a terminal, one JSON document when piped. Your code never writes to stdout itself.
+4. `output` is the schema of the answer. Your function returned a value, and adx checked it against `output` and wrote it: text at a terminal, one JSON document when piped. Your code never writes to stdout itself.
 5. The bad call never reached your function. adx read every argument, collected every mistake, and answered them together with exit code 1.
 6. `example` is a valid input, typed by the same schema. adx checks it at startup, prints it in `hello schema greet`, and the test kit uses it as a call that must succeed.
 7. `import.meta.main` is true only when Node starts this file, so a test can import `hello` without running it.
@@ -184,6 +185,7 @@ const greet = read({
     lang: z.enum(['en', 'de', 'eo']).default('en').describe('the language code'),
   }),
   example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
   run: ({ name, lang }) => ({ greeting: `${hellos[lang]}, ${name}!` }),
   text: result => result.greeting,
 });
@@ -411,6 +413,7 @@ const language = read({
   input: z.object({ lang: id().describe('the language code') }),
   example: { lang: 'de' },
   values: { lang: detailOf(languages) },
+  output: Language,
   run: ({ lang }, { refuse }) => byCode(lang) ?? refuse(noLanguage.at('lang')),
 });
 ```
@@ -461,6 +464,7 @@ const add = effect({
   }),
   example: { name: 'ada', lang: 'de' },
   values: { name: existing(friendNames) },
+  output: Written,
   plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
 });
 ```
@@ -713,6 +717,7 @@ const edit = effect({
   input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
+  output: Written,
   replace: false,
   plan: ({ name, lang }, { files }) =>
     files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
@@ -1362,6 +1367,7 @@ const add = effect({
   description: 'stores one note',
   input: NoteIn,
   example,
+  output: Written,
   plan: (note, { files }) => files.write(note.file, render(note)),
 });
 ```
@@ -1380,6 +1386,7 @@ const append = effect({
     text: multiline().describe('the text to add, Markdown'),
   }),
   example: { file: 'ideas/q3.md', text: '- ship gift cards' },
+  output: Written,
   replace: false,
   plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
 });
@@ -1415,6 +1422,7 @@ const take = effect({
     file: outFile(home, { label: 'note' }).describe('where the note goes'),
   }),
   example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
+  output: Written,
   plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
 });
 ```
@@ -1634,6 +1642,7 @@ const greetAll = read({
   description: 'greets several people',
   input: z.object({ people: z.array(Person).describe('the people to greet') }),
   example: { people: [{ name: 'Ada', lang: 'de' }] },
+  output: z.object({ greetings: z.array(z.string()) }),
   check: ({ people }) =>
     people.flatMap((person, i) =>
       people.findIndex(p => p.name === person.name) < i
