@@ -425,7 +425,19 @@ test('schema of an effect shows the answer of either run: what plan answers, and
     name: 'desk',
     version: '0.1.0',
     description: 'files',
-    commands: { note, file: effect({ ...filing, applied }) },
+    commands: {
+      note,
+      file: effect({ ...filing, applied }),
+      // a loose output takes other keys, and the answer of either run keeps them
+      loose: effect({
+        description: 'files a name',
+        output: z.looseObject({ name: z.string() }).describe('the filed name'),
+        applied: z.object({ id: z.string() }),
+        plan: () => ({ name: 'Pay', extra: 1 }),
+        apply: () => ({ id: 'T-2' }),
+        verify: () => note.step(),
+      }),
+    },
   });
   // a command stands in one tool, so the tool without applied has no note
   const undeclared = tool({
@@ -452,6 +464,20 @@ test('schema of an effect shows the answer of either run: what plan answers, and
   for (const argv of [['file', '--dry-run'], ['file']]) {
     const { stdout } = await run(declared, argv);
     assert.ok(schema.safeParse(JSON.parse(stdout)).success, argv.join(' '));
+  }
+  const looseAnswer = await answerOfSchema(declared, 'loose');
+  const looseSchema = z.fromJSONSchema(looseAnswer);
+  const loose = {
+    type: 'object',
+    description: 'the filed name',
+    properties: { name: { type: 'string' }, id: { type: 'string' } },
+    required: ['name'],
+    additionalProperties: {},
+  };
+  assert.deepEqual(looseAnswer, { ...AROUND, properties: { ...AROUND.properties, result: loose } });
+  for (const argv of [['loose', '--dry-run'], ['loose']]) {
+    const { stdout } = await run(declared, argv);
+    assert.ok(looseSchema.safeParse(JSON.parse(stdout)).success, argv.join(' '));
   }
   assert.deepEqual(await answerOfSchema(undeclared, 'file'), AROUND);
 });

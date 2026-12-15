@@ -264,7 +264,11 @@ export function resultOf(spec, kind) {
         if (output === undefined || isObject(output) === false || applied === undefined) {
             return z.unknown();
         }
-        return z.object({ ...output.shape, ...partialOf(applied).shape });
+        // a clone keeps the catchall and the checks of output, so the answer takes what output takes
+        const shape = { ...output.shape, ...partialOf(applied).shape };
+        const joined = output.clone({ ...output.def, shape });
+        const { id, ...meta } = z.globalRegistry.get(output) ?? {};
+        return Object.keys(meta).length === 0 ? joined : joined.meta(meta);
     }
     const output = kind === 'read' ? spec.output : undefined;
     if (output === undefined)

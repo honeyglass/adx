@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { read, tool } from '../../index.ts';
+import { effect, read, tool } from '../../index.ts';
 import { failuresIn } from '../../kit/answer.schema.ts';
 import { checksOf } from '../../kit/checks.ts';
+import { run } from '../../kit/run.ts';
 import { ruleLines } from '../../kit/rules.ts';
 import type { Outcome } from '../../kit/rules.ts';
 
@@ -75,6 +76,30 @@ test('an answer schema the kit cannot read, or an answer that is no object, fail
     { below: ['extra'], message: 'answer declares no field extra' },
     { below: ['more'], message: 'answer declares no field more' },
   ]);
+});
+
+test('the kit finds nothing in either run of an effect whose loose output answers another key', async () => {
+  const look = read({ description: 'looks at the names', run: () => ({ names: 1 }) });
+  const filed = effect({
+    description: 'files a name',
+    output: z.looseObject({ name: z.string() }),
+    applied: z.object({ id: z.string() }),
+    plan: () => ({ name: 'Pay', extra: 1 }),
+    apply: () => ({ id: 'T-2' }),
+    verify: () => look.step(),
+  });
+  const desk = tool({
+    name: 'desk',
+    version: '0.1.0',
+    description: 'x',
+    commands: { look, filed },
+  });
+  const Shown = z.object({ result: z.object({ answer: z.record(z.string(), z.unknown()) }) });
+  const shown = Shown.parse(JSON.parse((await run(desk, ['schema', 'filed'])).stdout));
+  for (const argv of [['filed', '--dry-run'], ['filed']]) {
+    const answer: unknown = JSON.parse((await run(desk, argv)).stdout);
+    assert.deepEqual(failuresIn(shown.result.answer, answer), [], argv.join(' '));
+  }
 });
 
 // The kit names the calls it made in its findings; a call adx named with a character that does not
