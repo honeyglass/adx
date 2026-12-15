@@ -39,6 +39,7 @@ project.effect({
   description: 'x',
   input,
   values: { team: () => toValues(['web']), milestone: milestones },
+  output: z.object({}),
   plan: () => ({}),
 });
 project.effect({
@@ -49,6 +50,7 @@ project.effect({
     milestone: ({ project }) =>
       project === undefined ? requires('project', 'tema') : toValues([]),
   },
+  output: z.object({}),
   plan: () => ({}),
 });
 // A source that reads a field the command does not have does not compile where it is used.
@@ -59,6 +61,7 @@ effect({
   input,
   // @ts-expect-error region is no field of this command
   values: { milestone: other },
+  output: z.object({}),
   plan: () => ({}),
 });
 
@@ -67,6 +70,7 @@ project.effect({
   description: 'x',
   input: z.object({ name: z.string() }),
   values: { name: existing(({ project }) => (project === undefined ? [] : [`${project}-ada`])) },
+  output: z.object({}),
   plan: () => ({}),
 });
 // @ts-expect-error existing answers names, not possible values
@@ -84,6 +88,7 @@ read({
   description: 'x',
   input: z.object({ code: z.string() }),
   values: { code: detailOf(languages) },
+  output: z.object({ code: z.string() }),
   run: ({ code }) => ({ code }),
 });
 read({
@@ -91,8 +96,9 @@ read({
   input: z.object({ code: z.string() }),
   // @ts-expect-error kode is no field of this command
   values: { kode: keyOf(languages) },
+  output: z.object({ code: z.string() }),
   run: ({ code }) => ({ code }),
 });
-const greet = read({ description: 'x', run: () => ({}) });
+const greet = read({ description: 'x', output: z.object({}), run: () => ({}) });
 // @ts-expect-error a read is no list
 keyOf(greet);
