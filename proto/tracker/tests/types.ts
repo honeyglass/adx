@@ -66,8 +66,8 @@ effect({
 effect({
   description: 'x',
   output: z.object({ project: z.string() }),
-  replace: false,
   applied: z.object({ ticket: Ticket }),
+  replace: false,
   plan: ({ project }) => ({ project }),
   // @ts-expect-error apply must answer what applied declares
   apply: () => ({ ticket: 1 }),

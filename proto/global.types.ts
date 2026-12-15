@@ -48,7 +48,11 @@ read({
 });
 
 // The tool's table takes only commands built for its global.
-const version = plain({ description: 'x', run: () => ({ version: '1.2.0' }) });
+const version = plain({
+  description: 'x',
+  output: z.object({ version: z.string() }),
+  run: () => ({ version: '1.2.0' }),
+});
 tool({
   name: 'tracker',
   version: '1.2.0',
