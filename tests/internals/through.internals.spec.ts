@@ -213,6 +213,7 @@ test('a wrong value of a field of adx is refused at the field, before anything r
   const cases = [
     [add, 'add', { name: 'c', dryRun: 'yes' }, 'dryRun'],
     [add, 'add', { name: 'c', dryRun: null }, 'dryRun'],
+    [add, 'add', { name: 'c', dryRun: undefined }, 'dryRun'],
     [add, 'add', { name: 'c', replace: 1 }, 'replace'],
     [add, 'add', { name: 'c', home: 1 }, 'home'],
     [pages, 'pages', { page: 2 }, 'page'],
