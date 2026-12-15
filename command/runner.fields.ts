@@ -2,7 +2,8 @@
  * --fields of a list and of a read with `output`: the fields of the answer the caller wants,
  * each whole.
  *
- * namesOf: the names a --fields value holds, and an issue for each the answer does not have.
+ * namesIn: the names a --fields value holds, split at its commas.
+ * namesOf: the names, and an issue for each the answer does not have.
  * picked: the answer with only those fields, of an object or of each item of an array.
  * pickedItems, itemsOf: the page of a list with each item cut so, and the items of a page.
  *
@@ -16,19 +17,26 @@ import type { PossibleValue } from '#core';
 
 /**
  * @param value - the value of --fields, names joined by commas
+ * @returns the names, each trimmed, without the empty ones
+ */
+export function namesIn(value: string) {
+  return value
+    .split(',')
+    .map(name => name.trim())
+    .filter(name => name !== '');
+}
+
+/**
+ * @param names - the names the caller gave
  * @param fields - the fields of the answer
  * @param call - the words of the command, and the call that lists the fields
  * @returns the names, and a NOT_IN_LIST issue for each name no field has
  */
 export function namesOf(
-  value: string,
+  names: readonly string[],
   fields: readonly PossibleValue[],
   call: { command: string; lists: string },
 ) {
-  const names = value
-    .split(',')
-    .map(name => name.trim())
-    .filter(name => name !== '');
   const known = new Set(fields.map(field => field.value));
   const issues = names
     .filter(name => known.has(name) === false)

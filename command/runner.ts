@@ -53,7 +53,7 @@ import type { Answered } from './answered.ts';
 import { argumentsOf, optionName } from './argv.ts';
 import type { Option, Read } from './argv.ts';
 import { oneLine } from './escape.ts';
-import { itemsOf, namesOf, picked, pickedItems } from './runner.fields.ts';
+import { itemsOf, namesIn, namesOf, picked, pickedItems } from './runner.fields.ts';
 import { helpFacts, helpOf } from './runner.help.ts';
 import type { AdxOption, Help } from './runner.help.ts';
 import {
@@ -554,7 +554,7 @@ export class Runner implements Sourced {
     if (read.listed === 'fields') return listedAnswer('fields', { values: fields });
     if (typeof read.adx.fields !== 'string') return { input, run };
     const lists = `${this.#call()} --fields`;
-    const named = namesOf(read.adx.fields, fields, { command: this.name, lists });
+    const named = namesOf(namesIn(read.adx.fields), fields, { command: this.name, lists });
     const [wrong, ...more] = this.#shown(named.issues);
     if (wrong !== undefined) return refused([wrong, ...more]);
     if (named.names.length === 0) {

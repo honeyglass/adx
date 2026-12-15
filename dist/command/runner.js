@@ -22,7 +22,7 @@ import { declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf,
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
-import { itemsOf, namesOf, picked, pickedItems } from "./runner.fields.js";
+import { itemsOf, namesIn, namesOf, picked, pickedItems } from "./runner.fields.js";
 import { helpFacts, helpOf } from "./runner.help.js";
 import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, parsedBy, sharedWithGlobal, } from "./runner.schema.js";
 import { jsonInput } from "./runner.json.js";
@@ -426,7 +426,7 @@ export class Runner {
         if (typeof read.adx.fields !== 'string')
             return { input, run };
         const lists = `${this.#call()} --fields`;
-        const named = namesOf(read.adx.fields, fields, { command: this.name, lists });
+        const named = namesOf(namesIn(read.adx.fields), fields, { command: this.name, lists });
         const [wrong, ...more] = this.#shown(named.issues);
         if (wrong !== undefined)
             return refused([wrong, ...more]);
