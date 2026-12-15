@@ -180,7 +180,7 @@ What every way needs:
 
 What MCP adds:
 
-- The same program speaks MCP over stdio when an MCP client starts it, with one tool per command, made from the command table. A tool is named by the words of its command joined by `_`: the author writes the key `mergeQueue`, the command line shows `pulls merge-queue`, and the tool is `pulls_mergeQueue`, as a field `dueDate` is the option `--due-date` today.
+- The same program speaks MCP over stdio when an MCP client starts it with the option `--mcp`, with one tool per command, made from the command table. `--mcp` belongs to the whole program, as `--version` does, and stands alone; at a terminal it refuses and says how to add the tool to an MCP client. The tool called alone names it. A tool is named by the words of its command joined by `_`: the author writes the key `mergeQueue`, the command line shows `pulls merge-queue`, and the tool is `pulls_mergeQueue`, as a field `dueDate` is the option `--due-date` today.
 - The start answer travels as the instructions of the server.
 - The skill of a tool can travel with it ([skills extension](https://modelcontextprotocol.io/extensions/skills/overview)).
 
