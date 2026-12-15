@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
 import { RefusalError } from '@honeyglass/utils/ts';
-import { code, effect, failed, read, tool } from '@honeyglass/adx';
+import { code, effect, failed, list, read, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -80,6 +80,116 @@ test('a read without output that answers a long list or a large document is a DE
   assert.deepEqual(await ask(51, 1), [false, 'bug', ['DECLARATION']]);
   assert.deepEqual(await ask(1, 9_000), [false, 'bug', ['DECLARATION']]);
   assert.equal((await typed.invoke({})).ok, true);
+});
+
+test('a result outside its schema is a DECLARATION bug, and one that fits leaves as its schema parsed it', async () => {
+  const said = {
+    fit: { greeting: 'Hello' },
+    extra: { greeting: 'Hello', extra: 1 },
+    deep: { greeting: 'Hello', note: { text: 'x', extra: 1 } },
+    short: { greeting: 'Hi' },
+  };
+  const greet = read({
+    description: 'greets as asked',
+    input: z.object({ say: z.enum(['fit', 'extra', 'deep', 'short']) }),
+    example: { say: 'fit' },
+    output: z.object({
+      greeting: z.string().min(3),
+      note: z.object({ text: z.string() }).optional(),
+    }),
+    run: ({ say }) => said[say],
+  });
+  const counted = read({
+    description: 'counts',
+    output: z.object({
+      count: z.string().transform(s => s.length),
+      seen: z.boolean().default(false),
+    }),
+    run: () => ({ count: 'abc' }),
+  });
+  const extra = { code: 'a', extra: 1 };
+  const codes = list({
+    description: 'lists the codes',
+    item: z.object({ code: z.string() }),
+    key: 'code',
+    fields: [],
+    run: () => ({ items: [extra] }),
+  });
+  const applies: string[] = [];
+  const file = effect({
+    description: 'files a name',
+    input: z.object({ name: z.string(), wrong: z.enum(['plan', 'apply']).optional() }),
+    example: { name: 'a' },
+    output: z.object({ name: z.string() }),
+    applied: z.object({ id: z.string() }),
+    plan: ({ name, wrong }) => (wrong === 'plan' ? { name, extra: 1 } : { name }),
+    apply: ({ name, wrong }) => {
+      applies.push(name);
+      return wrong === 'apply' ? { id: name, extra: 1 } : { id: name };
+    },
+    verify: () => greet.step(),
+  });
+  const checked = tool({
+    name: 'checked',
+    version: '0.1.0',
+    description: 'checks results',
+    commands: { greet, counted, codes, file },
+  });
+  const refusal = async (...argv: string[]) => {
+    const { exitCode, stdout } = await run(checked, argv);
+    const { action, issues, state } = answerIn(stdout, z.unknown());
+    return [exitCode, action, issues?.map(i => i.code), state, issues?.map(i => i.message)];
+  };
+  const unchanged = 'Nothing was changed.';
+  const outside = 'checked greet answered a result outside its output';
+  const refused: [string, string][] = [
+    ['extra', `${outside}, at extra: output declares no field extra`],
+    ['deep', `${outside}, at note.extra: output declares no field extra`],
+    ['short', `${outside}, at greeting: Too small: expected string to have >=3 characters`],
+  ];
+  for (const [say, message] of refused) {
+    assert.deepEqual(await refusal('greet', '--say', say), [
+      2,
+      'bug',
+      ['DECLARATION'],
+      unchanged,
+      [message],
+    ]);
+  }
+  const fit = await run(checked, ['greet', '--say', 'fit']);
+  assert.deepEqual(
+    [fit.exitCode, answerIn(fit.stdout, z.unknown()).result],
+    [0, { greeting: 'Hello' }],
+  );
+  const count = await run(checked, ['counted']);
+  assert.deepEqual(answerIn(count.stdout, z.unknown()).result, { count: 3, seen: false });
+  assert.deepEqual(await refusal('codes'), [
+    2,
+    'bug',
+    ['DECLARATION'],
+    unchanged,
+    [
+      'checked codes answered a result outside its item, at items.0.extra: item declares no field extra',
+    ],
+  ]);
+  assert.deepEqual(await refusal('file', '--name', 'a', '--wrong', 'plan'), [
+    2,
+    'bug',
+    ['DECLARATION'],
+    unchanged,
+    ['checked file answered a result outside its output, at extra: output declares no field extra'],
+  ]);
+  assert.deepEqual(applies, []);
+  assert.deepEqual(await refusal('file', '--name', 'b', '--wrong', 'apply'), [
+    2,
+    'bug',
+    ['DECLARATION'],
+    'The call stopped at an error; what it changed before is not known.',
+    [
+      'checked file answered a result outside its applied, at extra: applied declares no field extra',
+    ],
+  ]);
+  assert.deepEqual(applies, ['b']);
 });
 
 const taken = code('NAME_TAKEN', 'fix', 'Pick another name');

@@ -154,6 +154,26 @@ read({
   // @ts-expect-error name is missing from the answer
   run: () => ({ code: 'de' }),
 });
+// The answer leaves as output parsed it: run answers its input form, next reads its output form.
+const Counted = z.object({
+  count: z.string().transform(s => s.length),
+  seen: z.boolean().default(false),
+});
+read({
+  description: 'x',
+  output: Counted,
+  run: () => ({ count: 'abc' }),
+  next: result => {
+    const count: number = result.count;
+    return count > 0 ? [] : [];
+  },
+});
+read({
+  description: 'x',
+  output: Counted,
+  // @ts-expect-error run answers the input form of output, in which count is a string
+  run: () => ({ count: 3 }),
+});
 const sent = effect({
   description: 'x',
   plan: () => ({ planned: 1 }),

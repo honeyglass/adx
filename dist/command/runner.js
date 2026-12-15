@@ -11,8 +11,10 @@
  * schema of its answer included; and the input as a step carries it.
  *
  * adx checks in layers: the arguments, then the schema, then each path of a file against the
- * disk, then each value against its list, then `check`, then the handler. Each layer collects
- * all its issues, and a later layer runs only when the earlier ones passed. From the schema on, a
+ * disk, then each value against its list, then `check`, then the handler, then its result against
+ * the schema the command declares for it, before any part of adx reads the result. Each layer
+ * collects all its issues, and a later layer runs only when the earlier ones passed. From the
+ * schema on, a
  * refusal is thrown, as one the handler throws, so the tool answers them alike, with the commands
  * that help.
  *
@@ -25,7 +27,7 @@ import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
 import { itemsOf, namesIn, namesOf, picked, pickedItems } from "./runner.fields.js";
 import { helpFacts, helpOf } from "./runner.help.js";
-import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, optionsIn, parsedBy, resultOf, sharedWithGlobal, } from "./runner.schema.js";
+import { acceptsValue, answerFieldsOf, checkedResult, enumValuesOf, fieldsOf, inputOf, knownOf, listingOf, optionsIn, parsedBy, resultOf, sharedWithGlobal, } from "./runner.schema.js";
 import { jsonInput } from "./runner.json.js";
 import { largeness } from "./large.js";
 import { PAGE_SIZE, RUN_OPTIONS } from "./limits.js";
@@ -308,15 +310,30 @@ export class Runner {
         if (this.kind === 'effect')
             return this.#effect(input, run, writer);
         const page = { cursor: run.page ?? '', size: this.pageSize() };
-        const result = thrownIfRefused(await this.spec.run?.(input, { refuse, page }));
-        const ran = { result, input };
+        const answered = thrownIfRefused(await this.spec.run?.(input, { refuse, page }));
         if (this.kind === 'list')
-            return this.#page(result, run, ran);
+            return this.#page(answered, run, input);
+        const result = this.#checked(this.spec.output, answered, 'output', NOTHING_CHANGED);
+        const ran = { result, input };
         this.#bounded(result);
         if (run.fields === undefined)
             return { answer: { ok: true, result }, ...this.#text(), ran };
         // The author's text reads the whole answer; a cut one prints in adx's own form.
         return { answer: { ok: true, result: picked(result, run.fields) }, ran };
+    }
+    // A result outside the schema its command declares is the command's bug, named at each place it
+    // fails; a command that declares none answers any value.
+    #checked(schema, value, property, state) {
+        if (schema === undefined)
+            return value;
+        const { data, failures } = checkedResult(schema, value, property);
+        const [failed, ...more] = failures.map(({ below, message }) => {
+            const at = below.length === 0 ? '' : `, at ${below.join('.')}`;
+            return declaration.issue(`${this.#call()} answered a result outside its ${property}${at}: ${message}`);
+        });
+        if (failed !== undefined)
+            throw refusedWith([failed, ...more], state);
+        return data;
     }
     // Without output nobody can cut the answer with --fields, so a long list or a large document
     // is the read's bug; a startup check cannot see the size of an answer.
@@ -490,7 +507,8 @@ export class Runner {
      */
     async #effect(input, run, writer) {
         const ctx = { refuse, ...(writer === undefined ? {} : { files: writer.files }) };
-        const planned = thrownIfRefused(await this.spec.plan?.(input, ctx));
+        const answered = thrownIfRefused(await this.spec.plan?.(input, ctx));
+        const planned = this.#checked(this.spec.output, answered, 'output', NOTHING_CHANGED);
         const message = '--replace is no option of a call whose plan writes no file';
         const [unknown, ...more] = this.#shown([unknownOption.at('replace', message)]);
         if (run.replace && (writer?.writes ?? 0) === 0 && unknown !== undefined) {
@@ -516,7 +534,10 @@ export class Runner {
     async #applied(input, planned) {
         const act = this.places[0]?.act ?? UNPLACED;
         const ctx = { act, planned, refuse };
-        const { data, error } = await $try(async () => thrownIfRefused(await this.spec.apply?.(input, ctx)));
+        const { data, error } = await $try(async () => {
+            const answered = thrownIfRefused(await this.spec.apply?.(input, ctx));
+            return this.#checked(this.spec.applied, answered, 'applied', UNKNOWN_STATE);
+        });
         if (error === null)
             return data;
         const verify = error instanceof RefusalError ? this.spec.verify?.(input) : undefined;
@@ -573,7 +594,11 @@ export class Runner {
     // A list answers its outline, or the fields --fields names; the author's text reads the whole
     // items, so a cut page prints in adx's own form. Each item keeps to its line, so a line break
     // in its text never shows as a second item.
-    #page(result, run, ran) {
+    #page(answered, run, input) {
+        const { item } = this.spec;
+        const listing = item === undefined ? undefined : listingOf(item);
+        const result = this.#checked(listing, answered, 'item', NOTHING_CHANGED);
+        const ran = { result, input };
         const answer = { ok: true, result: pickedItems(result, run.fields ?? this.#outline()) };
         const text = this.spec.text;
         if (run.fields !== undefined || text === undefined)

@@ -16,9 +16,10 @@ import type { ResolvedSpec } from './tool.ts';
  * under a name of adx or without the form of a code, and per name of the tool, a root, a stored
  * kind or a variable without its form, or a root named like an option of adx, per root without
  * a `description`, per place of an input or of `schemas` whose kind of schema the walks for
- * unknown keys and line breaks cannot look into, per path field of an input without its
- * `label`, and per root whose `readOnly` is no boolean and per file to write into a root that
- * only reads, and per file field whose remote the tool does not list or is not public.
+ * unknown keys and line breaks cannot look into, per such place of an `output`, `item` or
+ * `applied`, per path field of an input without its `label`, and per root whose `readOnly` is
+ * no boolean and per file to write into a root that only reads, and per file field whose remote
+ * the tool does not list or is not public.
  *
  * @param spec - what the call reads of the tool
  * @param network - the parser of the call, which reads each URL as its requests would

@@ -113,7 +113,7 @@ Jede gibt den Befehl zurück, einen Wert. Schreib ihn in die Tabelle, oder halte
 
 ### Eigenschaften einer Art
 
-- `read`: `output` (das Schema der Antwort). Damit nimmt der Befehl `--fields`, und `schema` zeigt die Antwort. Ein `read`, das mit einer langen Liste (mehr als 50 Einträge) oder einem großen Dokument (mehr als 8 KiB) antwortet, braucht es, sonst bei diesem Aufruf ein `DECLARATION`-Bug.
+- `read`: `output` (das Schema der Antwort). Damit nimmt der Befehl `--fields`, und `schema` zeigt die Antwort. adx parst jede Antwort damit, also ist ein Schlüssel, den es nicht deklariert, ein `DECLARATION`-Bug, und ein Default oder eine Transformation wirkt. Ein `read`, das mit einer langen Liste (mehr als 50 Einträge) oder einem großen Dokument (mehr als 8 KiB) antwortet, braucht es, sonst bei diesem Aufruf ein `DECLARATION`-Bug.
 - `list`: `item` (Schema eines Eintrags), `key` (das Feld, das einen Eintrag benennt), `fields` (weitere Felder der Kurzform), `pageSize`.
 - `effect`: `plan` (prüft und plant), `output` (das Schema dessen, was `plan` antwortet, der Probelauf), `apply` (sendet), `applied` (das Schema dessen, was `apply` hinzufügt, ein Objekt), `verify` (der Aufruf, der zeigt, ob ein Senden gewirkt hat), `replace: false` (der Befehl nimmt kein `--replace`), `replace: 'always'` (der Befehl nimmt keines, und jedes seiner `files.write` ersetzt ohne es). `Written` ist das Schema dessen, was `files.write` antwortet, für das `output` eines Effekts, der eine Datei schreibt.
 

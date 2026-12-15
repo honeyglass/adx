@@ -18,4 +18,4 @@ export type Obj = z.ZodObject;
 export type Empty = z.ZodObject<{}>;
 type Plain<T> = string extends keyof T ? unknown : T;
 export type In<S extends Obj> = Plain<z.output<S>>;
-export type Given<S extends Obj> = Plain<z.input<S>>;
+export type Given<S extends Schema> = Plain<z.input<S>>;

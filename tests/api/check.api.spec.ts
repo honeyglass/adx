@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { check, code, effect, tool } from '@honeyglass/adx';
+import { check, code, effect, read, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -173,6 +173,26 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
   assert.deepEqual(
     started.issues?.map(i => i.code),
     ['DECLARATION'],
+  );
+  // in the output of a read, at startup, before any answer reaches it
+  const show = read({
+    description: 'shows the tags',
+    output: z.object({ tags: z.map(z.string(), z.string()) }),
+    run: () => ({ tags: new Map<string, string>() }),
+  });
+  const mapped = tool({ name: 'mapped', version: '0.1.0', description: 'x', commands: { show } });
+  const shown = await run(mapped, []);
+  assert.deepEqual(
+    [shown.exitCode, answerIn(shown.stdout, z.unknown()).issues?.map(i => [i.code, i.message])],
+    [
+      2,
+      [
+        [
+          'DECLARATION',
+          'mapped show answers a map at tags of its output, which adx cannot check for unknown keys',
+        ],
+      ],
+    ],
   );
   // in a check of the handler, where the call runs, whose state adx then cannot know
   const peek = effect({

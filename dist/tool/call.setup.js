@@ -40,9 +40,10 @@ import { ADX_CODES, knows } from "./schema.js";
  * under a name of adx or without the form of a code, and per name of the tool, a root, a stored
  * kind or a variable without its form, or a root named like an option of adx, per root without
  * a `description`, per place of an input or of `schemas` whose kind of schema the walks for
- * unknown keys and line breaks cannot look into, per path field of an input without its
- * `label`, and per root whose `readOnly` is no boolean and per file to write into a root that
- * only reads, and per file field whose remote the tool does not list or is not public.
+ * unknown keys and line breaks cannot look into, per such place of an `output`, `item` or
+ * `applied`, per path field of an input without its `label`, and per root whose `readOnly` is
+ * no boolean and per file to write into a root that only reads, and per file field whose remote
+ * the tool does not list or is not public.
  *
  * @param spec - what the call reads of the tool
  * @param network - the parser of the call, which reads each URL as its requests would
@@ -130,20 +131,26 @@ function unnamedPathIssues(spec) {
         .filter(({ schema }) => isUnnamed(schema))
         .map(({ below }) => declaration.issue(`${spec.name} ${runner.name} has a path field at ${below.join('.') || 'its top'} without label`)));
 }
-// The input of each command and each schema is walked for unknown keys and line breaks, so a kind
-// the walk cannot look into is refused here, before any value reaches it.
+// The input of each command and each schema is walked for unknown keys and line breaks, and the
+// schema of each result for unknown keys, so a kind the walk cannot look into is refused here,
+// before any value reaches it.
 function schemaKindIssues(spec) {
+    const runners = [...runnersIn(spec.commands)];
     const schemas = [
-        ...[...runnersIn(spec.commands)].map(runner => ({
-            about: `${spec.name} ${runner.name}`,
-            schema: runner.input,
-        })),
+        ...runners.map(runner => ({ about: `${spec.name} ${runner.name}`, schema: runner.input })),
         ...Object.entries(spec.schemas).map(([name, schema]) => ({
             about: `the schema ${name}`,
             schema,
         })),
     ];
-    return schemas.flatMap(({ about, schema }) => unknownKindsIn(schema).map(({ below, kind }) => declaration.issue(`${about} takes a ${kind} at ${below.join('.') || 'its top'}, which adx cannot check for unknown keys and line breaks`)));
+    const taken = schemas.flatMap(({ about, schema }) => unknownKindsIn(schema).map(({ below, kind }) => declaration.issue(`${about} takes a ${kind} at ${below.join('.') || 'its top'}, which adx cannot check for unknown keys and line breaks`)));
+    const answered = runners.flatMap(runner => ['output', 'item', 'applied'].flatMap(property => {
+        const schema = runner.spec[property];
+        if (schema === undefined)
+            return [];
+        return unknownKindsIn(schema).map(({ below, kind }) => declaration.issue(`${spec.name} ${runner.name} answers a ${kind} at ${below.join('.') || 'its top'} of its ${property}, which adx cannot check for unknown keys`));
+    }));
+    return [...taken, ...answered];
 }
 /** The options a root option would hide: those adx gives a command, and the tool's own. */
 const TAKEN = new Set([...ADX_OPTIONS, VERSION_OPTION]);

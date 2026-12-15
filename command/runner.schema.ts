@@ -11,6 +11,7 @@
  * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
  * resultOf, listingOf: the result an answer may hold, with the keys --fields may cut optional,
  * and the page of a list around its item.
+ * checkedResult: the result of a handler parsed by its declared schema, or each place it fails.
  * optionsIn: the options of adx a call without a command line gives as fields of its input.
  *
  * Of command/, only this file imports Zod; types.ts and kinds.ts name a schema by core's names.
@@ -307,6 +308,37 @@ export function resultOf(spec: Spec, kind: Kind): z.ZodType {
     const meta = z.globalRegistry.get(layer);
     return meta === undefined ? kept : kept.meta(meta);
   }, partialOf(object));
+}
+
+/**
+ * A key the schema does not declare is a failure, at any depth: a loose object drops it, which
+ * unknownKeysIn names, and a strict one reports it as unrecognized_keys, never both. The words of
+ * the failure are the result's own, so they name the property that declares the schema.
+ *
+ * @param schema - the declared schema: output, the listing of an item, or applied
+ * @param value - what the handler answered
+ * @param property - the property of the spec that declares the schema
+ * @returns the value as the schema parsed it, with a default or a transform applied, and each
+ * place where the value fails it
+ * @throws a bug refusal, DECLARATION, for a kind of schema the walk does not know
+ */
+export function checkedResult(
+  schema: z.core.$ZodType,
+  value: unknown,
+  property: 'output' | 'item' | 'applied',
+): { data: unknown; failures: Failure[] } {
+  const parsed = z.safeParse(schema, value);
+  const issues = parsed.success ? [] : parsed.error.issues;
+  const undeclared = [
+    ...unknownKeysIn(schema, value).map(({ below }) => below),
+    ...issues.flatMap(issue =>
+      issue.code === 'unrecognized_keys'
+        ? issue.keys.map(key => [...issue.path.filter(part => typeof part !== 'symbol'), key])
+        : [],
+    ),
+  ].map(below => ({ below, message: `${property} declares no field ${below.at(-1)}` }));
+  const failures = issues.filter(issue => issue.code !== 'unrecognized_keys').flatMap(failuresOf);
+  return { data: parsed.success ? parsed.data : undefined, failures: [...undeclared, ...failures] };
 }
 
 /**
