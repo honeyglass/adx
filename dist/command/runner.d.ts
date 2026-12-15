@@ -107,6 +107,15 @@ export declare class Runner implements Sourced {
      */
     read(tokens: readonly Token[], before: readonly Issue[], stdin: Stdin): Promise<Answered | Ready>;
     /**
+     * A field of adx is one the command takes as an option: any other stays in the input, where
+     * the command's schema refuses it, and the command's own field of that name reaches its
+     * handler. Without a command line nothing is given alone, so the call lists no values.
+     *
+     * @param given - the input of the call, with the options of adx as fields
+     * @returns the refusal of a wrong field of adx, else the call ready for its handler
+     */
+    ready(given: Readonly<Record<string, unknown>>): Answered | Ready;
+    /**
      * invoke answers as the tool that lists the command, and as the command alone before one does.
      *
      * @param input - the input of the call

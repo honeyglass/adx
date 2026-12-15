@@ -1,11 +1,11 @@
 // A call in the process, which no public API reaches outside the kit's scratch directory, so the
 // call is made here from adx's code, around a scratch home of its own.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { effect, envDir, read, root, tool } from '../../index.ts';
+import { effect, envDir, list, read, root, tool } from '../../index.ts';
 import { runnerOf } from '#command';
 import type { Surroundings } from '#core';
 import { specOf } from '#tool';
@@ -13,12 +13,35 @@ import { scratch } from '../../node/scratch.ts';
 import { called } from '../../tool/through.ts';
 
 const home = root('home', envDir('NOTES_HOME'), { description: 'holds the notes' });
+// no call moves it, so its name is no field of adx
+const assets = root('assets', import.meta.dirname, {
+  description: 'holds the templates',
+  readOnly: true,
+});
 const noteFile = (name: string) => home.file(`notes/${name}.md`, { at: 'name', label: 'note' });
 const add = effect({
   description: 'adds a note',
-  input: z.object({ name: z.string() }),
+  input: z.object({ name: z.string(), text: z.string().default('x') }),
   example: { name: 'a' },
-  plan: ({ name }, { files }) => files.write(noteFile(name), 'x'),
+  plan: ({ name, text }, { files }) => files.write(noteFile(name), text),
+});
+const fixed = effect({
+  description: 'adds the note of the day',
+  replace: false,
+  plan: (_, { files }) => files.write(noteFile('today'), 'x'),
+});
+const pages = list({
+  description: 'lists the pages',
+  item: z.object({ name: z.string(), size: z.number() }),
+  key: 'name',
+  fields: ['size'],
+  run: (_, { page }) => ({ items: [{ name: `at ${page.cursor}`, size: 1 }] }),
+});
+const turn = read({
+  description: 'turns to a page',
+  input: z.object({ page: z.number() }),
+  example: { page: 2 },
+  run: ({ page }) => ({ turned: page }),
 });
 const count = read({
   description: 'counts the notes',
@@ -39,23 +62,19 @@ const notes = tool({
   name: 'notes',
   version: '0.1.0',
   description: 'keeps notes',
-  roots: [home],
-  commands: { add, count, broken },
+  roots: [home, assets],
+  commands: { add, count, broken, fixed, pages, turn },
 });
-const RUN = {
-  dryRun: false,
-  fields: undefined,
-  lists: undefined,
-  page: undefined,
-  replace: false,
-  directories: {},
-};
 
-function inProcess(command: object, input: unknown, around: Surroundings) {
+function inProcess(
+  command: object,
+  input: Readonly<Record<string, unknown>>,
+  around: Surroundings,
+) {
   const spec = specOf(notes);
   const runner = runnerOf(command);
   assert.ok(spec !== undefined && runner !== undefined);
-  return called(spec, { runner, input, run: RUN }, around);
+  return called(spec, { runner, input }, around);
 }
 
 test('a call in the process writes and reads the data of the home and the variables it was handed', async t => {
@@ -75,7 +94,7 @@ test('a call in the process writes and reads the data of the home and the variab
 test('a refused input is the answer, with the command that shows what the command takes', async t => {
   const made = scratch(undefined);
   t.after(() => made.remove());
-  for (const input of [{}, 'a', null]) {
+  for (const input of [{}]) {
     const { answer } = await inProcess(add, input, { ...made, env: {} });
     assert.deepEqual(
       [answer.ok, answer.action, answer.state],
@@ -120,7 +139,7 @@ test('a broken setup refuses the call before its handler runs', async t => {
   const spec = specOf(named);
   const runner = runnerOf(hidden);
   assert.ok(spec !== undefined && runner !== undefined);
-  const { answer } = await called(spec, { runner, input: {}, run: RUN }, { ...made, env: {} });
+  const { answer } = await called(spec, { runner, input: {} }, { ...made, env: {} });
   const issues = answer.issues ?? [];
   assert.deepEqual([answer.ok, answer.action], [false, 'bug']);
   assert.ok(issues.length > 0);
@@ -146,4 +165,113 @@ test('two calls at once each read the surroundings they were handed', async t =>
     answered.map(({ answer }) => answer.result),
     [{ notes: 1 }, { notes: 2 }],
   );
+});
+
+test('the dry run, replace and a moved root come as fields of the input', async t => {
+  const made = scratch(undefined);
+  t.after(() => made.remove());
+  const around = { ...made, env: {} };
+  const file = join(made.home, '.notes/notes/b.md');
+  const dry = await inProcess(add, { name: 'b', dryRun: true }, around);
+  assert.deepEqual([dry.answer.ok, dry.answer.applied], [true, false]);
+  assert.equal(existsSync(file), false);
+  const real = await inProcess(add, { name: 'b', dryRun: false }, around);
+  assert.deepEqual([real.answer.ok, real.answer.applied], [true, true]);
+  assert.equal(existsSync(file), true);
+  for (const input of [
+    { name: 'b', text: 'y' },
+    { name: 'b', text: 'y', replace: false },
+  ]) {
+    assert.equal((await inProcess(add, input, around)).answer.ok, false);
+  }
+  const replaced = await inProcess(add, { name: 'b', text: 'y', replace: true }, around);
+  assert.deepEqual([replaced.answer.ok, replaced.answer.applied], [true, true]);
+  assert.equal(readFileSync(file, 'utf8'), 'y');
+  const moved = join(made.directory, 'moved');
+  mkdirSync(moved);
+  const counted = await inProcess(count, { home: moved }, around);
+  assert.deepEqual(counted.answer.result, { notes: 0 });
+});
+
+test('a list takes fields as an array of names and page as its cursor', async t => {
+  const made = scratch(undefined);
+  t.after(() => made.remove());
+  const around = { ...made, env: {} };
+  const first = await inProcess(pages, {}, around);
+  assert.deepEqual(first.answer.result, { items: [{ name: 'at ', size: 1 }] });
+  const cut = await inProcess(pages, { page: 'c2', fields: ['name'] }, around);
+  assert.deepEqual(cut.answer.result, { items: [{ name: 'at c2' }] });
+  const { answer } = await inProcess(pages, { fields: ['nmae'] }, around);
+  assert.deepEqual([answer.ok, answer.action], [false, 'fix']);
+  const issues = (answer.issues ?? []).map(issue => [issue.code, issue.path]);
+  assert.deepEqual(issues, [['NOT_IN_LIST', 'fields']]);
+});
+
+test('a wrong value of a field of adx is refused at the field, before anything runs', async t => {
+  const made = scratch(undefined);
+  t.after(() => made.remove());
+  const cases = [
+    [add, 'add', { name: 'c', dryRun: 'yes' }, 'dryRun'],
+    [add, 'add', { name: 'c', dryRun: null }, 'dryRun'],
+    [add, 'add', { name: 'c', replace: 1 }, 'replace'],
+    [add, 'add', { name: 'c', home: 1 }, 'home'],
+    [pages, 'pages', { page: 2 }, 'page'],
+    [pages, 'pages', { fields: 'name' }, 'fields'],
+    [pages, 'pages', { fields: [] }, 'fields'],
+  ] as const;
+  for (const [command, words, input, field] of cases) {
+    const { answer } = await inProcess(command, input, { ...made, env: {} });
+    assert.deepEqual(
+      [answer.ok, answer.action, answer.state],
+      [false, 'fix', 'Nothing was changed.'],
+    );
+    const issues = answer.issues ?? [];
+    assert.ok(issues.length > 0);
+    for (const issue of issues) {
+      assert.deepEqual(
+        [issue.code, issue.path, issue.command],
+        ['INVALID_INPUT', field, `notes schema ${words}`],
+      );
+    }
+  }
+  assert.equal(existsSync(join(made.home, '.notes/notes/c.md')), false);
+});
+
+test('a field of adx the command does not take is an unknown field of its input', async t => {
+  const made = scratch(undefined);
+  t.after(() => made.remove());
+  const around = { ...made, env: {} };
+  const cases = [
+    [count, { dryRun: true }, 'dryRun'],
+    [count, { dryRun: false }, 'dryRun'],
+    [count, { replace: true }, 'replace'],
+    [count, { fields: ['notes'] }, 'fields'],
+    [count, { assets: '/tmp' }, 'assets'],
+    [count, { input: '{}' }, 'input'],
+    [count, { output: 'json' }, 'output'],
+    [count, { help: true }, 'help'],
+    [fixed, { replace: true }, 'replace'],
+  ] as const;
+  for (const [command, input, field] of cases) {
+    const { answer } = await inProcess(command, input, around);
+    assert.deepEqual([answer.ok, answer.action], [false, 'fix']);
+    const issues = answer.issues ?? [];
+    assert.ok(issues.length > 0);
+    for (const issue of issues)
+      assert.deepEqual([issue.code, issue.path], ['INVALID_INPUT', field]);
+  }
+  const input = JSON.parse('{"name":"d","__proto__":{"dryRun":true}}');
+  const { answer } = await inProcess(add, input, around);
+  assert.equal(answer.ok, false);
+  const issues = answer.issues ?? [];
+  assert.ok(issues.length > 0);
+  assert.ok(issues.every(issue => issue.code === 'INVALID_INPUT'));
+  assert.equal(existsSync(join(made.home, '.notes/notes/d.md')), false);
+});
+
+test('a field of the command that has the name of an option it does not take reaches its handler', async t => {
+  const made = scratch(undefined);
+  t.after(() => made.remove());
+  const { answer } = await inProcess(turn, { page: 2 }, { ...made, env: {} });
+  assert.deepEqual(answer.result, { turned: 2 });
 });

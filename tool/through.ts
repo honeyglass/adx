@@ -5,8 +5,8 @@
  * through: the answer of the handler with the steps after a success, or the refusal with the
  * command that helps each issue, all within the roots of the call.
  * invoked: the same for invoke, in scratch directories with the seed and the variables of a test.
- * called: the same for a call inside the process, with the setup checked and every error
- * answered, so it never rejects.
+ * called: the same for a call inside the process, whose input holds the options of adx as
+ * fields, with the setup checked and every error answered, so it never rejects.
  *
  * The call runs on a line of the tool's remotes, and among the programs the tool declares. While
  * it answers a refusal, every remote is blocked, so a source a carried field asks sends no
@@ -98,13 +98,13 @@ export function invoked(spec: ResolvedSpec, call: Call & { scene: Scene }) {
  * The answer of one call inside the process, which checks the setup first, as call() does.
  *
  * @param spec - what the call reads of the tool
- * @param call - the command, the input as its caller gave it, and what the run is asked for
+ * @param call - the command, and its input, which holds the options of adx as fields
  * @param around - the surroundings of the person, which the way into the tool hands in
  * @returns the answer, and for a bug the error for stderr; it never rejects
  */
 export async function called(
   spec: ResolvedSpec,
-  call: Call,
+  call: { runner: Runner; input: Readonly<Record<string, unknown>> },
   around: Surroundings,
 ): Promise<Answered> {
   const { data, error } = await $try(() => checkedThrough(spec, call, around));
@@ -112,11 +112,17 @@ export async function called(
   return answerOfError(error);
 }
 
-// The setup first, so a mistake in it shows on every call, as call() has it.
-async function checkedThrough(spec: ResolvedSpec, call: Call, around: Surroundings) {
+// The setup first, so a mistake in it shows on every call, as call() has it; then the fields of
+// adx, as the command line reads its options.
+async function checkedThrough(
+  spec: ResolvedSpec,
+  call: { runner: Runner; input: Readonly<Record<string, unknown>> },
+  around: Surroundings,
+) {
   const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
   if (wrong !== undefined) return refused([wrong, ...more]);
-  return through(spec, call, around);
+  const read = call.runner.ready(call.input);
+  return 'answer' in read ? read : through(spec, { runner: call.runner, ...read }, around);
 }
 
 // The $try here answers a refusal of adx only, which the schema, a list, `check`, a handler and

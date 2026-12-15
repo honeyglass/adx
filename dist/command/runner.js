@@ -5,9 +5,10 @@
  * Place, Through, Scene: where a tool lists a command, how that tool answers a call of it, and the
  * samples of an invoke in a test.
  * SHARED_OPTIONS: the options adx gives some command, and to which, for `schema`.
- * Runner: read, a call from its tokens; answered, its handler run, or the values of an option
- * given alone; through, for invoke; what a step and the sources read of the command; what
- * `schema` shows of it; and the input as a step carries it.
+ * Runner: read, a call from its tokens; ready, a call from an input that holds the options of
+ * adx as fields; answered, its handler run, or the values of an option given alone; through, for
+ * invoke; what a step and the sources read of the command; what `schema` shows of it; and the
+ * input as a step carries it.
  *
  * adx checks in layers: the arguments, then the schema, then each path of a file against the
  * disk, then each value against its list, then `check`, then the handler. Each layer collects
@@ -24,7 +25,7 @@ import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
 import { itemsOf, namesIn, namesOf, picked, pickedItems } from "./runner.fields.js";
 import { helpFacts, helpOf } from "./runner.help.js";
-import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, parsedBy, sharedWithGlobal, } from "./runner.schema.js";
+import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, optionsIn, parsedBy, sharedWithGlobal, } from "./runner.schema.js";
 import { jsonInput } from "./runner.json.js";
 import { largeness } from "./large.js";
 import { PAGE_SIZE, RUN_OPTIONS } from "./limits.js";
@@ -221,6 +222,38 @@ export class Runner {
         if (this.#hasFields())
             return this.#withFields(json.input, read, run);
         return { input: json.input, run };
+    }
+    /**
+     * A field of adx is one the command takes as an option: any other stays in the input, where
+     * the command's schema refuses it, and the command's own field of that name reaches its
+     * handler. Without a command line nothing is given alone, so the call lists no values.
+     *
+     * @param given - the input of the call, with the options of adx as fields
+     * @returns the refusal of a wrong field of adx, else the call ready for its handler
+     */
+    ready(given) {
+        const options = this.#adxOptions().map(({ option }) => option.slice(2));
+        const roots = movable(this.#roots()).map(({ name }) => name);
+        const adx = optionsIn(given, { options, roots });
+        const [wrong, ...more] = this.#shown(adx.issues);
+        if (wrong !== undefined)
+            return refused([wrong, ...more]);
+        const run = {
+            dryRun: adx.options.dryRun ?? false,
+            fields: undefined,
+            lists: undefined,
+            page: adx.options.page,
+            replace: adx.options.replace ?? false,
+            directories: adx.directories,
+        };
+        if (adx.options.fields === undefined)
+            return { input: adx.input, run };
+        const lists = `${this.#call()} --fields`;
+        const named = namesOf(adx.options.fields, this.#answerFields(), { command: this.name, lists });
+        const [unknown, ...others] = this.#shown(named.issues);
+        if (unknown !== undefined)
+            return refused([unknown, ...others]);
+        return { input: adx.input, run: { ...run, fields: named.names } };
     }
     /**
      * invoke answers as the tool that lists the command, and as the command alone before one does.

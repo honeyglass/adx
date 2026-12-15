@@ -9,6 +9,7 @@
  * enumValuesOf: the values of an enum field, which lists them as a source does.
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
  * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
+ * optionsIn: the options of adx a call without a command line gives as fields of its input.
  *
  * Of command/, only this file imports Zod; types.ts and kinds.ts name a schema by core's names.
  * It decides what Zod leaves open: which option a field becomes, by an allow-list of types, that
@@ -30,6 +31,7 @@ import {
 } from '#core';
 import type { Failure, Issue, OptionType, Path } from '#core';
 import type { PossibleValue } from '#core';
+import { optionName } from './argv.ts';
 import type { Obj, Spec } from './types.ts';
 
 export type FieldOf = {
@@ -253,4 +255,50 @@ export function answerFieldsOf(output: z.core.$ZodType): PossibleValue[] {
     value: field,
     ...(description === undefined ? {} : { description }),
   }));
+}
+
+/**
+ * A field of adx is read only as an own property, and the input keeps every other key as it
+ * came, so `__proto__` stays a key its schema refuses. A field holding undefined was given, and
+ * fails: no field of adx is optional by its value, and `fields` names at least one field, since
+ * a call without a command line has no listing of them.
+ *
+ * @param given - the input of the call, with the options of adx as fields
+ * @param taken - the options the command is given, without the dashes, and the roots a call
+ * can move
+ * @returns the input without them, the options, the directory of each root, and an INVALID_INPUT
+ * issue at each field of adx whose value is wrong
+ */
+export function optionsIn(
+  given: Readonly<Record<string, unknown>>,
+  taken: { options: readonly string[]; roots: readonly string[] },
+): {
+  input: Record<string, unknown>;
+  options: { dryRun?: boolean; replace?: boolean; page?: string; fields?: string[] };
+  directories: Record<string, string>;
+  issues: Issue[];
+} {
+  const options = z.object({
+    dryRun: z.boolean().exactOptional(),
+    replace: z.boolean().exactOptional(),
+    page: z.string().exactOptional(),
+    fields: z.array(z.string()).min(1).exactOptional(),
+  });
+  const adx = Object.keys(options.shape).filter(field => taken.options.includes(optionName(field)));
+  const names = [...adx, ...taken.roots];
+  const input = Object.fromEntries(
+    Object.entries(given).filter(([key]) => names.includes(key) === false),
+  );
+  const picked = names.filter(name => Object.hasOwn(given, name)).map(name => [name, given[name]]);
+  // Only the names taken are picked, so every key beyond the four options is a root.
+  const parsed = options.catchall(z.string()).safeParse(Object.fromEntries(picked));
+  if (parsed.success === false) {
+    // The first key of each path is a name of `taken`, so a part below it fails that field.
+    const issues = parsed.error.issues.map(({ path, message }) =>
+      invalidInput.at([String(path[0])], message),
+    );
+    return { input, options: {}, directories: {}, issues };
+  }
+  const { dryRun, replace, page, fields, ...directories } = parsed.data;
+  return { input, options: { dryRun, replace, page, fields }, directories, issues: [] };
 }
