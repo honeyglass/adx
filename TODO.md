@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 71 -->
+<!-- last item number: 72 -->
 
 ## Next
 
@@ -100,6 +100,8 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #56 Test the rendered content of a site through its ARIA tree: build the foundations here in adx, against the built docs site of #31, then move them into a package of their own, in a repository not yet decided, and use that package in honeyglass/blog, which gets content tests through ARIA too, so the same test code serves several content sites; it starts once the docs plan is completely through (the person, 2026-12-11) (added 2026-12-11)
       after:#31
       '~/src/github.com/honeyglass/blog'
+- [ ] #72 Make the tests of proto/ run in a check: `proto/examples/hello.test.ts` and `program.test.ts` fail at main, since the seed `proto/examples/tests/seed` they name does not exist, and the tests of tracker and ship pass only when run from their own directory; `pnpm test` runs none of them, so nothing noticed (the plan of #60 stage II, 2026-12-15) (added 2026-12-15)
+      'proto/examples/hello.test.ts', 'proto/examples/program.test.ts', 'package.json'
 
 ## Install and packaging
 
