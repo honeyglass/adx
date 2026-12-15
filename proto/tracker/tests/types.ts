@@ -1,4 +1,4 @@
-// What must NOT compile in tracker.
+// What must and must not compile in tracker.
 import { z } from 'zod';
 import { after, code, hint, step } from '@honeyglass/adx';
 import { api, effect, read } from '../core/tracker.ts';
