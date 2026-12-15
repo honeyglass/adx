@@ -144,7 +144,7 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 ## MCP and code mode
 
-- [ ] #59 Let a call run inside the process for real: a command and an input object in, the answer out, with the person's data and environment; `invoke` runs in a scratch home for a test, and `main()` only reads the arguments and prints; every further way into a tool enters here (added 2026-12-13)
+- [x] #59 Let a call run inside the process for real: a command and an input object in, the answer out, with the person's data and environment; `invoke` runs in a scratch home for a test, and `main()` only reads the arguments and prints; every further way into a tool enters here (added 2026-12-13, done 2026-12-15)
       Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
       'tool/through.ts', 'tool/call.ts', 'tool/scene.ts', 'docs/mcp-and-code-mode.md'
 

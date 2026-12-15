@@ -7,7 +7,8 @@ and gives each command the words that call it, the sources of its fields, the ro
 the send of `apply`. One call routes the arguments to `schema`, adx's own command, to a command, to
 the start answer of the tool called alone, to a group, or to `--version`. It answers in the form
 `--output` forces, else as text at a terminal and as JSON in a pipe. `main()` runs one call as a
-program and loads `node/` only then.
+program and loads `node/` only then. A call inside the process takes a command and its input object
+in place of the arguments, and answers in the surroundings its caller hands in.
 
 tool/ combines features: it imports `#core` and the features. The root's `index.ts` passes `tool`
 on to the authors of tools.
