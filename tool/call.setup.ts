@@ -217,7 +217,9 @@ function nameIssues(spec: ResolvedSpec) {
   // refuses such a field.
   const taken = spec.roots
     .filter(root => TAKEN.has(root.name) || TAKEN.has(optionName(root.name)))
-    .map(root => declaration.issue(`the root ${root.name} has the name of an option of adx`));
+    .map(root =>
+      declaration.issue(`the root ${root.name} has the name of an option of adx, or of its field`),
+    );
   // `schema` says what each root holds, as it says what each command does.
   const unsaid = spec.roots
     .filter(root => descriptionOf(root) === undefined)
