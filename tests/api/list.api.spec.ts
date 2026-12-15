@@ -57,6 +57,7 @@ const language = read({
   description: 'shows one language in full',
   input: z.object({ code: z.string(), script: Script }),
   values: { code: detailOf(languages) },
+  output: z.union([Language, z.object({})]),
   run: ({ code }) => LANGUAGES.find(l => l.code === code) ?? {},
 });
 
@@ -217,6 +218,7 @@ test('a page whose items do not show the key names no command for one item', asy
     description: 'shows one',
     input: z.object({ id: z.string() }),
     values: { id: detailOf(keyless) },
+    output: z.object({ id: z.string() }),
     run: ({ id }) => ({ id }),
   });
   const tooled = tool({
@@ -255,6 +257,7 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
     description: 'shows one finding in full',
     input: z.object({ dir: dir(gomod, { label: 'directory' }), id: z.string() }),
     values: { id: detailOf(findings) },
+    output: z.object({ id: z.string() }),
     run: ({ id }) => ({ id }),
   });
   const lintkit = tool({
@@ -291,6 +294,7 @@ test('a list with no item names no command for one item', async () => {
     description: 'shows one',
     input: z.object({ id: z.string() }),
     values: { id: detailOf(empty) },
+    output: z.object({ id: z.string() }),
     run: ({ id }) => ({ id }),
   });
   const tooled = tool({ name: 'x', version: '0.1.0', description: 'x', commands: { empty, show } });
@@ -410,6 +414,7 @@ test('a global field rides along in the following page and the detail command, a
     description: 'shows one ticket',
     input: z.object({ id: z.string() }),
     values: { id: detailOf(all) },
+    output: z.object({ id: z.string() }),
     run: ({ id }) => ({ id }),
   });
   // its own project never passed the checks of the global one, so the detail command lacks it
@@ -427,6 +432,7 @@ test('a global field rides along in the following page and the detail command, a
     description: 'restores one ticket',
     input: z.object({ id: z.string() }),
     values: { id: detailOf(archived) },
+    output: z.object({ id: z.string() }),
     plan: ({ id }) => ({ id }),
   });
   const tracker = tool({
@@ -465,6 +471,7 @@ test('a list whose outline hides a field needs exactly one command for one item'
       description: 'shows one',
       input: z.object({ id: z.string() }),
       values: { id: detailOf(of) },
+      output: z.object({ id: z.string() }),
       run: ({ id }) => ({ id }),
     });
   const none = hiding();

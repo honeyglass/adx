@@ -10,15 +10,18 @@ const project = global({
   example: { project: 'web' },
 });
 
+const AddInput = z.object({
+  name: z.string().describe("the friend's short name"),
+  lang: z.string().default('en').describe('the language code'),
+  tags: z.array(z.string()).optional(),
+  people: z.array(z.object({ name: z.string() })).optional(),
+});
+
 const add = project.effect({
   description: 'remembers a friend',
-  input: z.object({
-    name: z.string().describe("the friend's short name"),
-    lang: z.string().default('en').describe('the language code'),
-    tags: z.array(z.string()).optional(),
-    people: z.array(z.object({ name: z.string() })).optional(),
-  }),
+  input: AddInput,
   example: { name: 'ada' },
+  output: z.object({ project: z.string(), ...AddInput.shape }),
   plan: friend => friend,
 });
 
@@ -28,7 +31,10 @@ const tracker = tool({
   description: 'x',
   global: project,
   commands: {
-    friends: { add, count: project.read({ description: 'counts friends', run: () => 0 }) },
+    friends: {
+      add,
+      count: project.read({ description: 'counts friends', output: z.number(), run: () => 0 }),
+    },
   },
 });
 

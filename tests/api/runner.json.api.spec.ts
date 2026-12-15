@@ -17,12 +17,14 @@ const greet = read({
 const tagged = read({
   description: 'keeps tags',
   input: z.object({ tags: z.record(z.string(), z.string()) }),
+  output: z.object({ tags: z.record(z.string(), z.string()) }),
   run: ({ tags }) => ({ tags }),
 });
 
 const strict = read({
   description: 'greets, and takes no other field',
   input: z.strictObject({ name: z.string() }),
+  output: z.object({ name: z.string() }),
   run: ({ name }) => ({ name }),
 });
 
@@ -74,12 +76,13 @@ test('--json is no option of adx, so a field and a root may take the name json',
     description: 'answers its field json',
     input: z.object({ json: z.string() }),
     example: { json: 'a' },
+    output: z.object({ json: z.string() }),
     run: ({ json }) => ({ json }),
   });
   const named = tool({ name: 'named', version: '0', description: 'x', commands: { echo } });
   const field = answerIn((await run(named, ['echo', '--json', 'a'])).stdout, z.unknown());
   assert.deepEqual(field.result, { json: 'a' });
-  const look = read({ description: 'answers nothing', run: () => ({}) });
+  const look = read({ description: 'answers nothing', output: z.object({}), run: () => ({}) });
   const data = root('json', envDir('ROOTED_JSON'), { description: 'holds the data' });
   const rooted = tool({
     name: 'rooted',

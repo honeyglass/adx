@@ -187,7 +187,11 @@ test('schema alone names the options adx gives each kind of command, and the lim
 test("schema lists the tool's own codes after adx's, and one made the same way twice once", async () => {
   const noTicket = code('TICKET_NOT_FOUND', 'fix', 'Use a key the list command answers');
   code('TICKET_NOT_FOUND', 'fix', 'Use a key the list command answers');
-  const show = read({ description: 'x', run: () => ({ ticket: noTicket.issue().code }) });
+  const show = read({
+    description: 'x',
+    output: z.object({ ticket: z.string() }),
+    run: () => ({ ticket: noTicket.issue().code }),
+  });
   const tracker = tool({ name: 'tracker', version: '0.1.0', description: 'x', commands: { show } });
   const { stdout } = await run(tracker, ['schema']);
   const names = (answerIn(stdout, Overview).result?.codes ?? []).map(c => c.code);
@@ -506,9 +510,15 @@ test('schema of a command names the global fields it takes', async () => {
       show: project.read({
         description: 'shows',
         input: z.object({ id: z.string() }),
+        output: z.object({}),
         run: () => ({}),
       }),
-      whoami: project.read({ description: 'names you', global: false, run: () => ({}) }),
+      whoami: project.read({
+        description: 'names you',
+        global: false,
+        output: z.object({}),
+        run: () => ({}),
+      }),
     },
   });
   const Global = z.object({
@@ -647,6 +657,7 @@ test('a tool code at a part keeps its own command, not the schema it lies in', a
   const checked = read({
     description: 'greets several people',
     input: z.object({ people: z.array(Person) }),
+    output: z.object({}),
     check: ({ people }) => (people.length > 1 ? [twice.at(['people', 1, 'name'])] : []),
     run: () => ({}),
   });
@@ -668,6 +679,7 @@ function spec() {
   const greet = read({
     description: 'greets',
     input: z.object({ name: z.string() }),
+    output: z.object({}),
     run: () => ({}),
   });
   return { name: 'hello', version: '0.1.0', description: 'greets people', commands: { greet } };
