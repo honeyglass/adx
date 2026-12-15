@@ -477,7 +477,7 @@ commands: {
 },
 ```
 
-- `files.write` stages one file and answers `{ file, bytes, replaces }`. That is also the answer of the command.
+- `files.write` stages one file and answers `{ file, bytes, replaces }`. That is also the answer of the command, so its `output` is `Written`, the schema adx exports for that answer.
 - `existing` is the source for a new name. A new name has no list of valid values, but a list of names that already exist. `existing` answers those when `--name` comes without a value. It refuses nothing.
 - The group makes the call `hello friends add`, and `hello friends` alone lists its commands.
 

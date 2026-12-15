@@ -477,7 +477,7 @@ commands: {
 },
 ```
 
-- `files.write` merkt eine Datei vor und antwortet `{ file, bytes, replaces }`. Das ist auch die Antwort des Befehls.
+- `files.write` merkt eine Datei vor und antwortet `{ file, bytes, replaces }`. Das ist auch die Antwort des Befehls, daher ist sein `output` `Written`, das Schema, das adx für diese Antwort exportiert.
 - `existing` ist die Quelle für einen neuen Namen. Ein neuer Name hat keine Liste gültiger Werte, aber eine Liste der schon vorhandenen Namen. `existing` antwortet mit diesen, wenn `--name` ohne Wert kommt. Es lehnt nichts ab.
 - Die Gruppe macht den Aufruf `hello friends add`, und `hello friends` allein listet ihre Befehle.
 
