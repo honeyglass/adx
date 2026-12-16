@@ -7,3 +7,7 @@ pnpm-lock.yaml
 # written by pnpm run build (tsc, then dist/package.json), and checked by pnpm test against a
 # fresh build
 dist/
+
+# the bytes a tool wrote: hello writes a friend as JSON.stringify gives it, and its test adds the
+# same friend with other bytes
+proto/tests/seed/friends/ada.json
