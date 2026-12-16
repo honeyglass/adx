@@ -106,7 +106,7 @@ export function keysIn(text: string | undefined) {
   return parsed.success ? Object.keys(parsed.data) : [];
 }
 
-/** @returns the fields `--fields` alone lists, or undefined for an answer that lists none */
+/** @returns the fields `--fields` alone lists, or undefined for an answer that is no such list */
 export function fieldsIn(answer: Answer | undefined) {
   return answer?.ok === true
     ? resultOf(answer, Listed)?.values.map(({ value }) => value)

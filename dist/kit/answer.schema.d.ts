@@ -106,7 +106,7 @@ export declare const resultOf: <S extends z.ZodType>(answer: Answer | undefined,
 export declare function fingerprintsIn(text: string | undefined): Record<string, Record<string, string>>;
 /** @returns the keys of the object a --input value holds, none for any other text */
 export declare function keysIn(text: string | undefined): string[];
-/** @returns the fields `--fields` alone lists, or undefined for an answer that lists none */
+/** @returns the fields `--fields` alone lists, or undefined for an answer that is no such list */
 export declare function fieldsIn(answer: Answer | undefined): string[] | undefined;
 /**
  * The objects are the items of a page, the entries of an array, or the result itself, so the

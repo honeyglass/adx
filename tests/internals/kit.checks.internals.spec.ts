@@ -12,6 +12,7 @@ import type { Outcome } from '../../kit/rules.ts';
 
 const IDLE = fileURLToPath(new URL('../fixtures/idle.program.ts', import.meta.url));
 const LOOKALIKE = fileURLToPath(new URL('../fixtures/lookalike.program.ts', import.meta.url));
+const FIELDLESS = fileURLToPath(new URL('../fixtures/fieldless.program.ts', import.meta.url));
 const STRAY = fileURLToPath(new URL('../fixtures/stray.program.ts', import.meta.url));
 
 // Each check reads the calls of the checks before it, so all run, in their order.
@@ -70,6 +71,13 @@ test('a read that answers a field beside the one it named is a finding of --fiel
   assert.deepEqual(outcomes.get('--fields')?.failed?.findings, [
     "stray show --input '{}' --fields greeting answered extra beside the field it named",
     "stray many --input '{}' --fields greeting answered extra, more beside the field it named",
+  ]);
+});
+
+test('a read whose --fields alone answers no list of fields is a finding of --fields', async t => {
+  const outcomes = await outcomesOf(t, ['node', FIELDLESS]);
+  assert.deepEqual(outcomes.get('--fields')?.failed?.findings, [
+    'fieldless show --fields lists no fields: UNKNOWN_OPTION show has no option --fields',
   ]);
 });
 
