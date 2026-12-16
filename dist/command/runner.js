@@ -200,9 +200,11 @@ export class Runner {
     async read(tokens, before, stdin) {
         const fields = fieldsOf(this.input);
         const listable = this.#listable(fields);
+        // the options of adx alone: an effect may have an input field fields
+        const cuts = this.#adxOptions().some(({ option }) => option === '--fields');
         const read = argumentsOf(tokens, this.#optionsOf(fields), {
             command: this.name,
-            listable: new Set([...(this.kind === 'effect' ? [] : ['fields']), ...listable.keys()]),
+            listable: new Set([...(cuts ? ['fields'] : []), ...listable.keys()]),
         });
         const json = typeof read.adx.input === 'string'
             ? await jsonInput(read.given, read.adx.input, read.adx.help === true ? undefined : stdin)
@@ -219,7 +221,7 @@ export class Runner {
         const lists = read.listed === undefined ? undefined : listable.get(read.listed);
         if (lists !== undefined)
             return { input: json.input, run: { ...run, lists } };
-        if (this.kind !== 'effect')
+        if (cuts)
             return this.#withFields(json.input, read, run);
         return { input: json.input, run };
     }

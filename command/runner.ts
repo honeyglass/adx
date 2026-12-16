@@ -331,9 +331,11 @@ export class Runner implements Sourced {
   ): Promise<Answered | Ready> {
     const fields = fieldsOf(this.input);
     const listable = this.#listable(fields);
+    // the options of adx alone: an effect may have an input field fields
+    const cuts = this.#adxOptions().some(({ option }) => option === '--fields');
     const read = argumentsOf(tokens, this.#optionsOf(fields), {
       command: this.name,
-      listable: new Set([...(this.kind === 'effect' ? [] : ['fields']), ...listable.keys()]),
+      listable: new Set([...(cuts ? ['fields'] : []), ...listable.keys()]),
     });
     const json =
       typeof read.adx.input === 'string'
@@ -347,7 +349,7 @@ export class Runner implements Sourced {
     if (beside !== undefined) return refused([beside, ...others]);
     const lists = read.listed === undefined ? undefined : listable.get(read.listed);
     if (lists !== undefined) return { input: json.input, run: { ...run, lists } };
-    if (this.kind !== 'effect') return this.#withFields(json.input, read, run);
+    if (cuts) return this.#withFields(json.input, read, run);
     return { input: json.input, run };
   }
 
