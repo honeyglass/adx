@@ -194,7 +194,7 @@ export declare class Runner implements Sourced {
     /**
      * The answer of the command, not the answers of an option given alone or of --help.
      *
-     * @returns the schema of that answer, with the result as --fields may cut it
+     * @returns the schema of that answer, with the result whole or as --fields may cut it
      */
     answer(): Schema;
     /** @returns the fields of an item that the outline of a list leaves out */

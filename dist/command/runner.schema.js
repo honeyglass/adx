@@ -9,8 +9,8 @@
  * enumValuesOf: the values of an enum field, which lists them as a source does.
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
  * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
- * resultOf, listingOf: the result an answer may hold, with the keys --fields may cut optional,
- * and the page of a list around its item.
+ * resultOf, listingOf: the result an answer may hold, whole or as --fields may cut it, and the
+ * page of a list around its item.
  * optionsIn: the options of adx a call without a command line gives as fields of its input.
  *
  * Of command/, only this file imports Zod; types.ts and kinds.ts name a schema by core's names.
@@ -231,7 +231,8 @@ export function answerFieldsOf(output) {
     }));
 }
 /**
- * --fields and the outline of a list cut keys away, so each key of an object the result holds is
+ * --fields and the outline of a list cut keys away, so a result they may reach is the whole object
+ * or a cut of it: a choice of the object as declared and of the same object with each key
  * optional. A read is cut exactly where answerFieldsOf finds the fields --fields offers, at the
  * result or at the element of an array; where it finds none, `output` stands whole. Of the layers
  * around the result and the element only optional and nullable come back, since readonly,
@@ -245,8 +246,9 @@ export function answerFieldsOf(output) {
  * that declares not what each of its runs answers, which adx refuses at startup
  */
 export function resultOf(spec, kind) {
-    if (kind === 'list' && spec.item !== undefined)
-        return listingOf(partialOf(spec.item));
+    if (kind === 'list' && spec.item !== undefined) {
+        return listingOf(z.union([spec.item, partialOf(spec.item)]));
+    }
     if (kind === 'effect' && spec.apply === undefined)
         return spec.output ?? z.never();
     if (kind === 'effect') {
@@ -279,7 +281,7 @@ export function resultOf(spec, kind) {
                     ? z.nullable(inner)
                     : inner;
         return withMetaOf(kept, layer);
-    }, partialOf(object));
+    }, z.union([object, partialOf(object)]));
 }
 /**
  * @param item - the schema of one item of a list

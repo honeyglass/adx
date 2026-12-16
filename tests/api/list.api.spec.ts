@@ -377,7 +377,9 @@ test('schema of a list shows its listing and options; help names the cursor', as
   const shown = Shown.parse((await answerOf('schema', 'languages')).result);
   const Around = z.object({ properties: z.object({ result: z.unknown() }) });
   // prettier-ignore
-  assert.deepEqual(Around.parse(shown.answer).properties.result, { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { code: { type: 'string', description: 'the language code' }, name: { type: 'string' }, hello: { type: 'string' }, formal: { type: 'string' } }, additionalProperties: false } }, nextCursor: { type: 'string' }, total: { type: 'number' } }, required: ['items'], additionalProperties: false });
+  const item = { type: 'object', properties: { code: { type: 'string', description: 'the language code' }, name: { type: 'string' }, hello: { type: 'string' }, formal: { type: 'string' } }, additionalProperties: false };
+  // prettier-ignore
+  assert.deepEqual(Around.parse(shown.answer).properties.result, { type: 'object', properties: { items: { type: 'array', items: { anyOf: [{ ...item, required: ['code', 'name', 'hello'] }, item] } }, nextCursor: { type: 'string' }, total: { type: 'number' } }, required: ['items'], additionalProperties: false });
   const schema = z.fromJSONSchema(shown.answer);
   for (const argv of [['languages'], ['languages', '--fields', 'hello']]) {
     const { stdout } = await run(hello, argv);

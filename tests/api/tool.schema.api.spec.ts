@@ -92,6 +92,11 @@ const AROUND = {
   required: ['ok'], additionalProperties: false,
 };
 
+// The whole object with the fields it always has, or a cut of it.
+const wholeOrCut = (object: Record<string, unknown>, required: string[]) => ({
+  anyOf: [{ ...object, required }, object],
+});
+
 test('schema alone names every command with its input, the schemas, the stored kinds with their versions, the actions and the codes', async () => {
   const { exitCode, stdout } = await run(hello, ['schema']);
   const schema = answerIn(stdout, Overview).result;
@@ -227,12 +232,14 @@ test('schema of a command shows its input as JSON Schema, what it takes and its 
     example: z.unknown(),
     answer: z.object({
       properties: z.object({
-        result: z.object({ properties: z.record(z.string(), z.unknown()) }),
+        result: z.object({
+          anyOf: z.array(z.object({ properties: z.record(z.string(), z.unknown()) })),
+        }),
       }),
     }),
   });
   const shown = Shown.parse(result);
-  const keys = Object.keys(shown.answer.properties.result.properties);
+  const keys = Object.keys(shown.answer.properties.result.anyOf[0]?.properties ?? {});
   assert.deepEqual(
     [shown.command, shown.input.required, shown.lists, keys, shown.example],
     ['hello greet', ['name'], ['lang'], ['greeting'], { name: 'Ada' }],
@@ -255,7 +262,10 @@ test('schema of a command shows the schema of its whole answer, the result as --
   const answer = await answerOfSchema('greet');
   // built before deepEqual, which narrows answer to the type of the expected value
   const schema = z.fromJSONSchema(answer);
-  assert.deepEqual(answer, { ...AROUND, properties: { ...AROUND.properties, result: greeting } });
+  assert.deepEqual(answer, {
+    ...AROUND,
+    properties: { ...AROUND.properties, result: wholeOrCut(greeting, ['greeting']) },
+  });
   const calls = [
     ['greet', '--name', 'Ada'],
     ['greet', '--name', 'Ada', '--fields', 'greeting'],
@@ -317,6 +327,15 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
         output: z.array(z.object({ code: z.string() }).describe('one code')).describe('every code'),
         run: () => [{ code: 'a' }],
       }),
+      partly: read({
+        description: 'shows one code with what it may lack',
+        output: z.object({
+          code: z.string(),
+          note: z.string().optional(),
+          tone: z.string().default('plain'),
+        }),
+        run: () => ({ code: 'a' }),
+      }),
     },
   });
   const Shown = z.object({ answer: z.record(z.string(), z.unknown()) });
@@ -338,19 +357,30 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
   const described = {
     type: 'array',
     description: 'every code',
-    items: { ...found, description: 'one code' },
+    items: wholeOrCut({ ...found, description: 'one code' }, ['code']),
+  };
+  // a default always answers, an optional field may be missing
+  const partly = {
+    type: 'object',
+    properties: {
+      code: { type: 'string' },
+      note: { type: 'string' },
+      tone: { default: 'plain', type: 'string' },
+    },
+    additionalProperties: false,
   };
   const results: [string, unknown][] = [
-    ['codes', { type: 'array', items: item }],
-    ['maybe', { anyOf: [found, { type: 'null' }] }],
-    ['range', range],
-    ['fixed', item],
-    ['some', { type: 'array', items: found }],
+    ['codes', { type: 'array', items: wholeOrCut(item, ['code', 'name']) }],
+    ['maybe', { anyOf: [wholeOrCut(found, ['code']), { type: 'null' }] }],
+    ['range', wholeOrCut(range, ['from', 'to'])],
+    ['fixed', wholeOrCut(item, ['code', 'name'])],
+    ['some', { type: 'array', items: wholeOrCut(found, ['code']) }],
     ['word', { type: 'string' }],
     // a default and a catch keep the form of the value, so the object is cut
-    ['defaulted', found],
-    ['caught', found],
+    ['defaulted', wholeOrCut(found, ['code'])],
+    ['caught', wholeOrCut(found, ['code'])],
     ['described', described],
+    ['partly', wholeOrCut(partly, ['code', 'tone'])],
   ];
   for (const [name, result] of results) {
     const answer =
@@ -364,7 +394,7 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
   }
 });
 
-test('a read is cut by the side of its output that comes out: a pipe into an object has its fields, a transform has none, and a cut keeps no id', async () => {
+test('a read is cut by the side of its output that comes out: a pipe into an object has its fields, a transform has none, and of a cut only the whole form keeps its id', async () => {
   const Person = z.object({ first: z.string(), last: z.string() });
   const joined = (p: { first: string; last: string }) => ({ name: `${p.first} ${p.last}` });
   const people = tool({
@@ -439,8 +469,11 @@ test('a read is cut by the side of its output that comes out: a pipe into an obj
   assert.deepEqual((await answerOf('crowd', '--fields', 'name')).result, [
     { name: 'Ada Lovelace' },
   ]);
-  assert.deepEqual(await answerOfSchema('piped'), around(cut));
-  assert.deepEqual(await answerOfSchema('crowd'), around({ type: 'array', items: cut }));
+  assert.deepEqual(await answerOfSchema('piped'), around(wholeOrCut(cut, ['name'])));
+  assert.deepEqual(
+    await answerOfSchema('crowd'),
+    around({ type: 'array', items: wholeOrCut(cut, ['name']) }),
+  );
   // a pipe that ends in a transform may answer any value again
   assert.deepEqual((await answerOf('back', '--fields')).result, { option: 'fields', values: [] });
   assert.deepEqual(await answerOfSchema('back'), around({}));
@@ -450,14 +483,17 @@ test('a read is cut by the side of its output that comes out: a pipe into an obj
     properties: { name: {}, age: { type: 'number' } },
     additionalProperties: false,
   };
-  assert.deepEqual(await answerOfSchema('shouted'), around(shouted));
-  // the cut form is no longer the schema of that id, so it stands inline
+  assert.deepEqual(await answerOfSchema('shouted'), around(wholeOrCut(shouted, ['name', 'age'])));
   const pair = {
     type: 'object',
     properties: { a: { type: 'string' }, b: { type: 'string' } },
     additionalProperties: false,
   };
-  assert.deepEqual(await answerOfSchema('pair'), around(pair));
+  // the whole form is the schema of that id; the cut form is not, so it stands inline
+  assert.deepEqual(await answerOfSchema('pair'), {
+    ...around({ anyOf: [{ $ref: '#/$defs/Pair' }, pair] }),
+    $defs: { Pair: { ...pair, required: ['a', 'b'] } },
+  });
 });
 
 test('schema of an effect shows the answer of either run: what plan answers, and what apply adds as optional', async () => {

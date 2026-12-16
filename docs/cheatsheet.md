@@ -656,7 +656,7 @@ Exit codes and actions:
 adx builds in 15 rules. Rule 6 is the author's.
 
 1. Raw JSON input: `--input` fills the same schema as the options, also together with them.
-2. Schema at run time: `tool schema` prints the schema adx checks with, and the actions, codes (adx's and the tool's), roots, remotes, programs, registered schemas and the version of each stored kind. `tool schema <command>` shows the answer as `answer`, and the kit checks every answer against it.
+2. Schema at run time: `tool schema` prints the schema adx checks with, and the actions, codes (adx's and the tool's), roots, remotes, programs, registered schemas and the version of each stored kind. `tool schema <command>` shows the answer as `answer`: a result a cut may reach stands there as `anyOf` of the whole object, whose `required` names the fields it always has, and the cut one. The kit checks every answer against it.
 3. JSON when piped: only adx writes to stdout.
 4. Input hardening: `id()`, `dir`, `inFile`, `outFile`, every path stays in its root.
 5. Dry runs: `--dry-run` runs only `plan`. `act.send` exists only in `apply`. The real run answers the plan and what `apply` adds. Replacing needs `--replace`, or `replace: 'always'` on a command for derived files, and shows `changes`.

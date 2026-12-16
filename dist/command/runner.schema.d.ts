@@ -9,8 +9,8 @@
  * enumValuesOf: the values of an enum field, which lists them as a source does.
  * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
  * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
- * resultOf, listingOf: the result an answer may hold, with the keys --fields may cut optional,
- * and the page of a list around its item.
+ * resultOf, listingOf: the result an answer may hold, whole or as --fields may cut it, and the
+ * page of a list around its item.
  * optionsIn: the options of adx a call without a command line gives as fields of its input.
  *
  * Of command/, only this file imports Zod; types.ts and kinds.ts name a schema by core's names.
@@ -103,7 +103,8 @@ export declare function acceptsValue(schema: Obj, field: string, value: unknown)
  */
 export declare function answerFieldsOf(output: z.core.$ZodType): PossibleValue[];
 /**
- * --fields and the outline of a list cut keys away, so each key of an object the result holds is
+ * --fields and the outline of a list cut keys away, so a result they may reach is the whole object
+ * or a cut of it: a choice of the object as declared and of the same object with each key
  * optional. A read is cut exactly where answerFieldsOf finds the fields --fields offers, at the
  * result or at the element of an array; where it finds none, `output` stands whole. Of the layers
  * around the result and the element only optional and nullable come back, since readonly,
@@ -121,7 +122,7 @@ export declare function resultOf(spec: Spec, kind: Kind): z.ZodType;
  * @param item - the schema of one item of a list
  * @returns the schema of one page of the list
  */
-export declare function listingOf(item: Obj): Obj;
+export declare function listingOf(item: z.ZodType): Obj;
 /**
  * A field of adx is read only as an own property, and the input keeps every other key as it
  * came, so `__proto__` stays a key its schema refuses. A field holding undefined was given, and

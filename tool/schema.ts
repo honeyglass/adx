@@ -123,9 +123,8 @@ export const namesSchema = (spec: ResolvedSpec, tokens: readonly Token[]) =>
  * asks the caller, adx's own codes followed by every other code made in the process, and the
  * limits a call meets. `schema <command>` shows the input as JSON Schema with what --help shows,
  * and of a list its listing: its key, the fields of its outline and its page size,
- * then the schema of its whole answer, each key of the result optional where --fields or the
- * outline of a list may cut it, not the answers of an option alone or of --help; `schema <name>`
- * shows the schema of that name.
+ * then the schema of its whole answer, with the result whole or as --fields may cut it, not the
+ * answers of an option alone or of --help; `schema <name>` shows the schema of that name.
  *
  * @param spec - what the call reads of the tool
  * @param tokens - every token of the call
