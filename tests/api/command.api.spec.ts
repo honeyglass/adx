@@ -278,7 +278,7 @@ test('at a terminal, an effect prints its text and whether it applied', async ()
   );
 });
 
-test('invoked alone, an effect whose plan answers no object beside apply or whose apply has no applied, a read without output, or a list without item is a DECLARATION bug, and apply never runs', async () => {
+test('invoked alone, an effect whose plan answers no object beside apply or whose apply has no applied, a read without output, or a list without item is a DECLARATION bug, and apply never runs, and each message names the command by what it does', async () => {
   sent.length = 0;
   // @ts-expect-error an effect with apply declares applied, as a tool without types gives it
   const unapplied = effect({
@@ -293,12 +293,15 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
   });
   // @ts-expect-error a read declares output, as a tool without types gives it
   const bare = read({ description: 'shows nothing declared', run: () => ({ id: 'a' }) });
-  // a command no tool lists has no name, so each message has a gap where the name would stand
-  const object = 'the plan of  answered no object, so apply cannot add to it';
+  const object =
+    'the plan of the command that plans no object answered no object, so apply cannot add to it';
   const effects = {
     text: [odd(z.string(), 'str'), object],
     list: [odd(z.array(z.string()), ['a']), object],
-    unapplied: [unapplied, ' has no applied, the schema of what it answers'],
+    unapplied: [
+      unapplied,
+      'the command that sends a name has no applied, the schema of what it answers',
+    ],
   } as const;
   for (const [name, [command, message]] of Object.entries(effects)) {
     for (const dryRun of [true, false]) {
@@ -313,7 +316,16 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
   const invoked = await bare.invoke({});
   assert.deepEqual(
     [invoked.ok, invoked.action, invoked.issues?.map(i => [i.code, i.message])],
-    [false, 'bug', [['DECLARATION', ' has no output, the schema of what it answers']]],
+    [
+      false,
+      'bug',
+      [
+        [
+          'DECLARATION',
+          'the command that shows nothing declared has no output, the schema of what it answers',
+        ],
+      ],
+    ],
   );
   const rows = list({
     description: 'lists rows declared nowhere',
@@ -325,7 +337,36 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
   const listed = await rows.invoke({});
   assert.deepEqual(
     [listed.ok, listed.action, listed.issues?.map(i => [i.code, i.message])],
-    [false, 'bug', [['DECLARATION', ' has no item, the schema of what it answers']]],
+    [
+      false,
+      'bug',
+      [
+        [
+          'DECLARATION',
+          'the command that lists rows declared nowhere has no item, the schema of what it answers',
+        ],
+      ],
+    ],
+  );
+  const more = { id: 'a', extra: 1 };
+  const stray = read({
+    description: 'shows a stray field',
+    output: z.object({ id: z.string() }),
+    run: () => more,
+  });
+  const strayed = await stray.invoke({});
+  assert.deepEqual(
+    [strayed.ok, strayed.action, strayed.issues?.map(i => [i.code, i.message])],
+    [
+      false,
+      'bug',
+      [
+        [
+          'DECLARATION',
+          'the command that shows a stray field answered a result outside its output, at extra: output declares no field extra',
+        ],
+      ],
+    ],
   );
   assert.deepEqual(sent, []);
 });

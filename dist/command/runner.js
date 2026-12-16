@@ -321,12 +321,10 @@ export class Runner {
         return { answer: { ok: true, result: picked(result, run.fields) }, ran };
     }
     // A result outside the schema its command declares is the command's bug, named at each place it
-    // fails; so is a result of a command that declares none, which no value fits.
+    // fails.
     #checked(schema, value, property, state) {
-        if (schema === undefined) {
-            const message = `${this.#call()} has no ${property}, the schema of what it answers`;
-            throw refusedWith([declaration.issue(message)], state);
-        }
+        if (schema === undefined)
+            throw this.#undeclared(property, state);
         const { data, failures } = checkedBy(schema, value, property);
         const [failed, ...more] = failures.map(({ below, message }) => {
             const at = below.length === 0 ? '' : `, at ${below.join('.')}`;
@@ -335,6 +333,11 @@ export class Runner {
         if (failed !== undefined)
             throw refusedWith([failed, ...more], state);
         return data;
+    }
+    // No value fits a result nobody declared, so its answer is the command's bug.
+    #undeclared(property, state) {
+        const message = `${this.#call()} has no ${property}, the schema of what it answers`;
+        return refusedWith([declaration.issue(message)], state);
     }
     /**
      * An issue can stand at a root by its name, so a field of that name would make its path say
@@ -498,12 +501,11 @@ export class Runner {
             return refused([unknown, ...more]);
         }
         if (this.spec.apply !== undefined && isRecord(planned) === false) {
-            const message = `the plan of ${this.name} answered no object, so apply cannot add to it`;
+            const message = `the plan of ${this.#call()} answered no object, so apply cannot add to it`;
             return refused([declaration.issue(message)]);
         }
         if (this.spec.apply !== undefined && this.spec.applied === undefined) {
-            const message = `${this.#call()} has no applied, the schema of what it answers`;
-            return refused([declaration.issue(message)]);
+            throw this.#undeclared('applied', NOTHING_CHANGED);
         }
         if (run.dryRun === false)
             await writer?.commit();
@@ -658,7 +660,9 @@ export class Runner {
     }
     #call() {
         const place = this.places[0];
-        return place === undefined ? this.name : `${place.tool} ${place.words}`;
+        return place === undefined
+            ? `the command that ${this.spec.description}`
+            : `${place.tool} ${place.words}`;
     }
 }
 // A call that lists values runs nothing else, so an option of a run beside it is refused.

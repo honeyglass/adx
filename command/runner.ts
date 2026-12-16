@@ -442,17 +442,14 @@ export class Runner implements Sourced {
   }
 
   // A result outside the schema its command declares is the command's bug, named at each place it
-  // fails; so is a result of a command that declares none, which no value fits.
+  // fails.
   #checked(
     schema: Schema | undefined,
     value: unknown,
     property: 'output' | 'item' | 'applied',
     state: string,
   ) {
-    if (schema === undefined) {
-      const message = `${this.#call()} has no ${property}, the schema of what it answers`;
-      throw refusedWith([declaration.issue(message)], state);
-    }
+    if (schema === undefined) throw this.#undeclared(property, state);
     const { data, failures } = checkedBy(schema, value, property);
     const [failed, ...more] = failures.map(({ below, message }) => {
       const at = below.length === 0 ? '' : `, at ${below.join('.')}`;
@@ -462,6 +459,12 @@ export class Runner implements Sourced {
     });
     if (failed !== undefined) throw refusedWith([failed, ...more], state);
     return data;
+  }
+
+  // No value fits a result nobody declared, so its answer is the command's bug.
+  #undeclared(property: 'output' | 'item' | 'applied', state: string) {
+    const message = `${this.#call()} has no ${property}, the schema of what it answers`;
+    return refusedWith([declaration.issue(message)], state);
   }
 
   /**
@@ -636,12 +639,11 @@ export class Runner implements Sourced {
       return refused([unknown, ...more]);
     }
     if (this.spec.apply !== undefined && isRecord(planned) === false) {
-      const message = `the plan of ${this.name} answered no object, so apply cannot add to it`;
+      const message = `the plan of ${this.#call()} answered no object, so apply cannot add to it`;
       return refused([declaration.issue(message)]);
     }
     if (this.spec.apply !== undefined && this.spec.applied === undefined) {
-      const message = `${this.#call()} has no applied, the schema of what it answers`;
-      return refused([declaration.issue(message)]);
+      throw this.#undeclared('applied', NOTHING_CHANGED);
     }
     if (run.dryRun === false) await writer?.commit();
     if (run.dryRun) {
@@ -810,7 +812,9 @@ export class Runner implements Sourced {
 
   #call() {
     const place = this.places[0];
-    return place === undefined ? this.name : `${place.tool} ${place.words}`;
+    return place === undefined
+      ? `the command that ${this.spec.description}`
+      : `${place.tool} ${place.words}`;
   }
 }
 
