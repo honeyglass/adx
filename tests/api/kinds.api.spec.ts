@@ -238,15 +238,35 @@ test('an effect whose applied, or whose output beside apply, takes other fields 
     output: z.looseObject({ name: z.string() }),
     plan: () => ({ name: 'a' }),
   });
+  // a catchall takes other fields as a loose object does
+  const caught = effect({
+    description: 'files a caught name',
+    output: z.object({ name: z.string() }).catchall(z.string()),
+    applied: z.strictObject({ id: z.string() }),
+    plan: () => ({ name: 'a' }),
+    apply: () => ({ id: 'b' }),
+    verify: () => look.step(),
+  });
+  // both mistakes at once: no applied, and a loose output beside apply
+  // @ts-expect-error an effect with apply declares applied, as a tool without types gives it
+  const unapplied = effect({
+    description: 'files a name without applied',
+    output: z.looseObject({ name: z.string() }),
+    plan: () => ({ name: 'a' }),
+    apply: () => ({ id: 'b' }),
+    verify: () => look.step(),
+  });
   const open = tool({
     name: 'open',
     version: '0.1.0',
     description: 'files',
-    commands: { look, loose, typed, strict, wide, drafted },
+    commands: { look, loose, typed, strict, wide, drafted, caught, unapplied },
   });
   const { exitCode, stdout } = await run(open, []);
   const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.message]);
   const other = 'declares other fields in applied, which join those of output into one answer';
+  const beside =
+    'declares other fields in output beside apply, which join those of applied into one answer';
   assert.deepEqual(
     [exitCode, issues],
     [
@@ -254,10 +274,10 @@ test('an effect whose applied, or whose output beside apply, takes other fields 
       [
         ['DECLARATION', `open loose ${other}`],
         ['DECLARATION', `open typed ${other}`],
-        [
-          'DECLARATION',
-          'open wide declares other fields in output beside apply, which join those of applied into one answer',
-        ],
+        ['DECLARATION', `open wide ${beside}`],
+        ['DECLARATION', `open caught ${beside}`],
+        ['DECLARATION', 'open unapplied has apply and no applied, the schema of what apply adds'],
+        ['DECLARATION', `open unapplied ${beside}`],
       ],
     ],
   );

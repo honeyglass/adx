@@ -259,10 +259,18 @@ function appliedIssues(spec) {
         .flatMap(runner => {
         const name = `${spec.name} ${runner.name}`;
         const { output, applied, apply } = runner.spec;
+        // a key output does not name could be one of applied with another type: the dry run would
+        // answer it so, and only the real run replaces it
+        const loose = output !== undefined && isObject(output) && takesOtherKeys(output);
+        const wide = apply !== undefined && loose
+            ? [
+                `${name} declares other fields in output beside apply, which join those of applied into one answer`,
+            ]
+            : [];
         if (applied === undefined) {
             return apply === undefined
                 ? []
-                : [`${name} has apply and no applied, the schema of what apply adds`];
+                : [`${name} has apply and no applied, the schema of what apply adds`, ...wide];
         }
         // the real answer is { ...planned, ...applied }, so a key applied does not name could replace
         // a checked field of output, which the check of a key in both cannot see
@@ -281,13 +289,6 @@ function appliedIssues(spec) {
                 `${name} has applied, and its output is no z.object(), which apply's fields join`,
             ];
         }
-        // a key output does not name could be one of applied with another type: the dry run would
-        // answer it so, and only the real run replaces it
-        const wide = takesOtherKeys(output)
-            ? [
-                `${name} declares other fields in output beside apply, which join those of applied into one answer`,
-            ]
-            : [];
         const both = keysOf(output).filter(key => keysOf(applied).includes(key));
         return [
             ...open,
