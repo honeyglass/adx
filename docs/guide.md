@@ -2013,7 +2013,7 @@ Four more checks run when the tool has their subject:
 - **The skill.** If the tool names a `skill`, the `SKILL.md` that `samples.skillFile` names must exist and start with a frontmatter that has `name` and `description`.
 - **Stored data.** Each schema of a `stored` kind must match the fingerprint checked in for its version.
 - **`--replace`.** An effect that lists `--replace` and stages no `files.write` in any probe fails, with the fix: add `replace: false`.
-- **`--fields`.** A `read` or a `list` that answers a field beside the one `--fields` names fails. The kit calls each with its example and the first field `--fields` lists.
+- **`--fields`.** A `read` or a `list` that answers a field beside the one `--fields` names, or whose `--fields` alone lists no fields, fails. The kit calls each with its example and the first field `--fields` lists.
 
 The same engine runs as a command, for CI or for a tool built by someone else on adx:
 

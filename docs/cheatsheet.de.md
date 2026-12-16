@@ -467,7 +467,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 - Das Testkit zerlegt jeden genannten Befehl (in `next` oder in einem Problem) mit `unbash` und prüft, dass adx ihn kennt.
 - Nennt das Tool einen `skill`, nennt der Test die `SKILL.md` des Repositorys in `samples.skillFile`. Das Testkit kopiert sie in ein Scratch-Home nach `.claude/skills/<name>/SKILL.md`, findet sie dort über ihren Namen und prüft: Sie existiert und hat ein Frontmatter mit `name` und `description`. Mehr liest es nicht. Ohne `skillFile` fällt die Prüfung durch.
 - Ein Effekt, der `--replace` listet und nie ein `files.write` vormerkt, schlägt fehl: `replace: false` ergänzen.
-- Ein `read` oder eine Liste, die neben dem Feld, das `--fields` nennt, ein weiteres beantwortet, schlägt fehl.
+- Ein `read` oder eine Liste, die neben dem Feld, das `--fields` nennt, ein weiteres beantwortet oder deren `--fields` allein keine Felder listet, schlägt fehl.
 - `adxcheck report` und `adxcheck run`: dieselbe Prüfung als Befehl, eine Zeile pro Regel. Optionen: `--env NAME=value`, `--seed ROOT=directory`, `--skill-file <path>`, dann `--` und die Befehlszeile des Tools. Unter dem Kit geht eine Anfrage über eine Remote von adx nur an einen Mock, den das Kit gestartet hat, nie an eine andere URL, auch nicht an Loopback; ein Aufruf, der eine stellt, ist "not probed". Ohne Skill meldet der Bericht "none named", nicht "met". Eine nicht erfüllte Regel ist `RULE_NOT_MET`, Aktion `fix`.
 - `adxcheck(args, tty)`: ein Aufruf des Befehls `adxcheck` im Prozess des Tests. Antwortet mit `{ exitCode, stdout, stderr }`; `tty`: Text mit `true`, JSON mit `false`.
 

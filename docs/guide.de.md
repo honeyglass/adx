@@ -2013,7 +2013,7 @@ Vier weitere Prüfungen laufen, wenn das Tool ihren Gegenstand hat:
 - **Der Skill.** Nennt das Tool einen `skill`, muss die `SKILL.md` existieren, die `samples.skillFile` nennt, und mit einem Frontmatter beginnen, das `name` und `description` hat.
 - **Gespeicherte Daten.** Jedes Schema einer `stored`-Datenart muss zum Fingerabdruck passen, der für seine Version eingecheckt ist.
 - **`--replace`.** Ein Effekt, der `--replace` listet und in keiner Prüfung ein `files.write` vormerkt, schlägt fehl, mit der Lösung: `replace: false` ergänzen.
-- **`--fields`.** Ein `read` oder eine `list`, die neben dem Feld, das `--fields` nennt, ein weiteres beantwortet, schlägt fehl. Das Kit ruft jeden Befehl mit seinem Beispiel und dem ersten Feld auf, das `--fields` listet.
+- **`--fields`.** Ein `read` oder eine `list`, die neben dem Feld, das `--fields` nennt, ein weiteres beantwortet oder deren `--fields` allein keine Felder listet, schlägt fehl. Das Kit ruft jeden Befehl mit seinem Beispiel und dem ersten Feld auf, das `--fields` listet.
 
 Dieselbe Prüfung läuft als Befehl, für CI oder für ein Tool, das jemand anderes auf adx gebaut hat:
 
