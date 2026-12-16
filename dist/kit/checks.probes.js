@@ -4,14 +4,14 @@
  * Probe, PROBES: a probe, its name, what to do when it fails, and the findings of its calls; all
  * of them, in the order they run.
  *
- * The probes that call come first. One of them checks that a read or a list answers only the field
- * `--fields` names. The last ones read every call made before them: each answer fits the answer
- * schema of its command, each answer is one JSON document, each exit code fits its answer, and each
- * named command runs. The valid calls come from the examples `schema` shows, so the mocks and the seed
- * must answer them. A call that the kit's closed network refused, since no mock stands for its
- * remote, breaks no rule: the probe that made it is not probed in full, and says so, as does a
- * probe that cannot see what it needs, such as the sends of a remote without a mock, or the hint
- * of a code no call raised.
+ * The probes that call come first. One of them checks that a read or a list answers only the
+ * field `--fields` names. The last ones read every call made before them: each answer fits the
+ * answer schema of its command, each answer is one JSON document, each exit code fits its
+ * answer, and each named command runs. The valid calls come from the examples `schema` shows,
+ * so the mocks and the seed must answer them. A call that the kit's closed network refused,
+ * since no mock stands for its remote, breaks no rule: the probe that made it is not probed in
+ * full, and says so, as does a probe that cannot see what it needs, such as the sends of a
+ * remote without a mock, or the hint of a code no call raised.
  *
  * @example for (const probe of PROBES) findings.push(...(await probe.findings(probing, known)));
  */
