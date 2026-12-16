@@ -6,7 +6,8 @@
  * Failure, failuresOf, unknownKeysIn: one issue of a parse, and each key an object of the schema
  * drops, as the places and messages of INVALID_INPUT issues.
  * checkedBy: a value parsed by a schema, or each place it fails, a key the schema does not declare
- * in the words of the property that declares it.
+ * in the words of the property that declares it; for a union, each place of the option with the
+ * fewest issues.
  * MULTILINE, brokenLinesIn, ID, isId: the marks of multiline() and id(), each plain string of a
  * value that holds a line break or another control character, and whether a field is an id().
  * unknownKindsIn: each place of a schema whose kind the walks cannot look into.
@@ -119,7 +120,7 @@ export function checkedBy(
   property: string,
 ): { data: unknown; failures: Failure[] } {
   const parsed = z.safeParse(schema, value);
-  const issues = parsed.success ? [] : parsed.error.issues;
+  const issues = parsed.success ? [] : parsed.error.issues.flatMap(nearestIssues);
   const undeclared = [
     ...unknownKeysIn(schema, value).map(({ below }) => below),
     ...issues.flatMap(issue =>
@@ -130,6 +131,16 @@ export function checkedBy(
   ].map(below => ({ below, message: `${property} declares no field ${below.at(-1)}` }));
   const failures = issues.filter(issue => issue.code !== 'unrecognized_keys').flatMap(failuresOf);
   return { data: parsed.success ? parsed.data : undefined, failures: [...undeclared, ...failures] };
+}
+
+// A union no option of which takes the value says only that; the option that fails with the
+// fewest issues says where.
+function nearestIssues(issue: z.core.$ZodIssue): z.core.$ZodIssue[] {
+  if (issue.code !== 'invalid_union' || issue.errors.length === 0) return [issue];
+  const nearest = issue.errors.reduce((best, entry) => (entry.length < best.length ? entry : best));
+  return nearest.flatMap(inner =>
+    nearestIssues({ ...inner, path: [...issue.path, ...inner.path] }),
+  );
 }
 
 /**

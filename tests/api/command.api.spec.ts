@@ -370,3 +370,23 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
   );
   assert.deepEqual(sent, []);
 });
+
+test('a result that fits no option of a union names where the nearest option fails', async () => {
+  const more = { a: 5 };
+  const either = read({
+    description: 'shows either form',
+    output: z.union([z.object({ a: z.string() }), z.object({ b: z.number(), c: z.number() })]),
+    // @ts-expect-error a number where the first option takes a text
+    run: () => more,
+  });
+  const invoked = await either.invoke({});
+  assert.deepEqual(
+    invoked.issues?.map(i => [i.code, i.message]),
+    [
+      [
+        'DECLARATION',
+        'the command that shows either form answered a result outside its output, at a: Invalid input: expected string, received number',
+      ],
+    ],
+  );
+});

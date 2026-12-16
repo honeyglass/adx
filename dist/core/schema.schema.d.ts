@@ -6,7 +6,8 @@
  * Failure, failuresOf, unknownKeysIn: one issue of a parse, and each key an object of the schema
  * drops, as the places and messages of INVALID_INPUT issues.
  * checkedBy: a value parsed by a schema, or each place it fails, a key the schema does not declare
- * in the words of the property that declares it.
+ * in the words of the property that declares it; for a union, each place of the option with the
+ * fewest issues.
  * MULTILINE, brokenLinesIn, ID, isId: the marks of multiline() and id(), each plain string of a
  * value that holds a line break or another control character, and whether a field is an id().
  * unknownKindsIn: each place of a schema whose kind the walks cannot look into.
