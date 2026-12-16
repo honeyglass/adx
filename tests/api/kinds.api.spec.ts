@@ -193,7 +193,7 @@ test('an effect with applied and no apply, beside an output that is no object, o
   );
 });
 
-test('an effect whose applied takes other fields is a DECLARATION error at startup, a strict applied is not', async () => {
+test('an effect whose applied, or whose output beside apply, takes other fields is a DECLARATION error at startup; a strict applied, and a loose output without apply, are not', async () => {
   const look = read({
     description: 'shows what was filed',
     output: z.object({ filed: z.number() }),
@@ -224,11 +224,25 @@ test('an effect whose applied takes other fields is a DECLARATION error at start
     apply: () => ({ id: 'b' }),
     verify: () => look.step(),
   });
+  // a loose output beside apply: plan could answer a field of applied with another type
+  const wide = effect({
+    description: 'files a wide name',
+    output: z.looseObject({ name: z.string() }),
+    applied: z.object({ id: z.string() }),
+    plan: () => ({ name: 'a' }),
+    apply: () => ({ id: 'b' }),
+    verify: () => look.step(),
+  });
+  const drafted = effect({
+    description: 'drafts a name',
+    output: z.looseObject({ name: z.string() }),
+    plan: () => ({ name: 'a' }),
+  });
   const open = tool({
     name: 'open',
     version: '0.1.0',
     description: 'files',
-    commands: { look, loose, typed, strict },
+    commands: { look, loose, typed, strict, wide, drafted },
   });
   const { exitCode, stdout } = await run(open, []);
   const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.message]);
@@ -240,6 +254,10 @@ test('an effect whose applied takes other fields is a DECLARATION error at start
       [
         ['DECLARATION', `open loose ${other}`],
         ['DECLARATION', `open typed ${other}`],
+        [
+          'DECLARATION',
+          'open wide declares other fields in output beside apply, which join those of applied into one answer',
+        ],
       ],
     ],
   );

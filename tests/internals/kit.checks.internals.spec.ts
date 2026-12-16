@@ -123,24 +123,16 @@ test('an answer schema the kit cannot read, or an answer that is no object, fail
 });
 
 test('the kit finds nothing in either run of an effect whose loose output answers another key', async () => {
-  const look = read({
-    description: 'looks at the names',
-    output: z.object({ names: z.number() }),
-    run: () => ({ names: 1 }),
-  });
   const filed = effect({
     description: 'files a name',
     output: z.looseObject({ name: z.string() }),
-    applied: z.object({ id: z.string() }),
     plan: () => ({ name: 'Pay', extra: 1 }),
-    apply: () => ({ id: 'T-2' }),
-    verify: () => look.step(),
   });
   const desk = tool({
     name: 'desk',
     version: '0.1.0',
     description: 'x',
-    commands: { look, filed },
+    commands: { filed },
   });
   const Shown = z.object({ result: z.object({ answer: z.record(z.string(), z.unknown()) }) });
   const shown = Shown.parse(JSON.parse((await run(desk, ['schema', 'filed'])).stdout));

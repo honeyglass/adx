@@ -456,10 +456,7 @@ test('schema of an effect shows the answer of either run: what plan answers, and
       loose: effect({
         description: 'files a name',
         output: z.looseObject({ name: z.string() }).describe('the filed name'),
-        applied: z.object({ id: z.string() }),
         plan: () => ({ name: 'Pay', extra: 1 }),
-        apply: () => ({ id: 'T-2' }),
-        verify: () => note.step(),
       }),
     },
   });
@@ -487,7 +484,7 @@ test('schema of an effect shows the answer of either run: what plan answers, and
   const loose = {
     type: 'object',
     description: 'the filed name',
-    properties: { name: { type: 'string' }, id: { type: 'string' } },
+    properties: { name: { type: 'string' } },
     required: ['name'],
     additionalProperties: {},
   };

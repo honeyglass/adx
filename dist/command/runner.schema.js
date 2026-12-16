@@ -264,7 +264,7 @@ export function resultOf(spec, kind) {
         if (output === undefined || isObject(output) === false || applied === undefined) {
             return z.never();
         }
-        // a clone keeps the catchall and the checks of output, so the answer takes what output takes
+        // a clone keeps the checks of output, so the answer takes what output takes
         const shape = { ...output.shape, ...partialOf(applied).shape };
         return withMetaOf(output.clone({ ...output.def, shape }), output);
     }
