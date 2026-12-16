@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 72 -->
+<!-- last item number: 76 -->
 
 ## Next
 
@@ -42,8 +42,15 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 - [ ] #70 Let `--fields` cut the answer of a read whose `output` ends in a pipe into a second object, such as `z.object({ first, last }).transform(…).pipe(z.object({ name }))`: since #60 a layer of `output` that may change the value (a pipe, a transform) has no fields to cut, so `--fields` offers none there and `answer` shows `output` whole (the person, 2026-12-15), where before the option offered the fields of the side that goes in; what is left is to read the side that comes out, where it is an object again, for the option and for the cut of the answer schema alike (added 2026-12-15)
       after:#60
       'core/schema.schema.ts', 'command/runner.schema.ts'
-- [ ] #71 Close the dry run of an effect whose `output` takes other fields: its plan may answer a field that `applied` names, with another type, such as `id: 5` beside `applied: z.object({ id: z.string() })`; adx answers exit 0, and `answer` refuses that dry run (`result.id: expected string, received number`), while the real run fits, since `apply` replaces the field; either refuse an `output` that takes other fields beside `apply` at startup, as #60 does for `applied`, or check a planned field against `applied` at the run; the person decides which (the re-review of #60 stage I, 2026-12-15) (added 2026-12-15)
+- [x] #71 Close the dry run of an effect whose `output` takes other fields: its plan may answer a field that `applied` names, with another type, such as `id: 5` beside `applied: z.object({ id: z.string() })`; adx answers exit 0, and `answer` refuses that dry run (`result.id: expected string, received number`), while the real run fits, since `apply` replaces the field; either refuse an `output` that takes other fields beside `apply` at startup, as #60 does for `applied`, or check a planned field against `applied` at the run; the person decides which (the re-review of #60 stage I, 2026-12-15) (added 2026-12-15, done 2026-12-16)
       'tool/call.setup.ts', 'command/runner.ts', 'command/runner.schema.ts'
+- [ ] #73 Weigh one schema for the answer of an effect instead of two: today `output` declares what `plan` answers and `applied` what `apply` adds, and the real run answers `{ ...planned, ...applied }`; the person dislikes two properties for one answer and asks whether `output` can declare the whole answer of the real run; adx must still know, without running `apply`, which fields only the real run has, to check the dry run and to show them optional in `schema`, so a unified form needs another mark of those fields (on the field, or a list of names) or checks the dry run more weakly; a change of decision 2 of #60 stage I, with a plan of its own; if `applied` stays, its compiler message changes too: an effect with `apply` and no `applied` reads "required in type '{ applied: never; apply: object; }'", which sounds as if `applied` must be empty, and a message type as `Free` uses would read "not assignable to type '{ readonly 'an effect with apply declares applied': never; }'" at `apply` (tested in #60 stage III; `applied: Obj` moved the error to "not assignable to type 'undefined'"), so the type cases move from `effect({` to `apply:` (the person, 2026-12-16) (added 2026-12-16)
+      after:#60
+      'command/kinds.ts', 'command/types.ts', 'tool/call.setup.ts', 'command/runner.schema.ts'
+- [ ] #74 Give a command no tool lists a name in its messages: such a command has no name, so its messages read with a gap, as "the plan of  answered no object" with two spaces, and since #60 stage III " has no output, the schema of what it answers" with a leading space (seen with `invoke` on such a command; the plan and the pre-flight of #60 stage III, 2026-12-16) (added 2026-12-16)
+      'command/runner.ts'
+- [ ] #75 Decide what the handler of an `output` without fields may answer in the types: for `output: z.object({})` its run may answer any value, even `5`, since the given type of an object without fields is `unknown` (`core/command.schema.ts:19`), while the run-time check refuses it; the twin on the input side of #60 stage III, open point 6, which kept `ResultOf` reading such a result as `{}` (the pre-flight of #60 stage III, 2026-12-16) (added 2026-12-16)
+      'core/command.schema.ts', 'command/types.ts'
 
 ## Design reviews
 
@@ -155,7 +162,7 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
       'tool/through.ts', 'tool/call.ts', 'tool/scene.ts', 'docs/mcp-and-code-mode.md'
 
-- [ ] #60 Give every answer a schema, the stage that is left: the type checker requires the schema of the result of every `read` and `effect`, and what it makes obsolete goes, the fallback to any value and the limits on a large output (stage III); until then 14 commands of the tests keep no schema, since each tests a behavior that exists only without one, and stage III removes them with that behavior; stages I and II are in: the shape around the result is one schema, `schema <command>` shows `answer`, an `effect` declares `output` and `applied`, adx checks every result against its declared schema, the kit probes every answer against `answer`, and every other `read` and `effect` of the repository declares its schema; MCP needs it as `outputSchema`, and a typed client for its types (added 2026-12-13)
+- [x] #60 Give every answer a schema, the stage that is left: the type checker requires the schema of the result of every `read` and `effect`, and what it makes obsolete goes, the fallback to any value and the limits on a large output (stage III); until then 14 commands of the tests keep no schema, since each tests a behavior that exists only without one, and stage III removes them with that behavior; stages I and II are in: the shape around the result is one schema, `schema <command>` shows `answer`, an `effect` declares `output` and `applied`, adx checks every result against its declared schema, the kit probes every answer against `answer`, and every other `read` and `effect` of the repository declares its schema; MCP needs it as `outputSchema`, and a typed client for its types (added 2026-12-13, done 2026-12-16)
       Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
       Plan: '~/.claude/notes/adx-mcp-code-mode/2026-12-15-answer-schema.md' Later stages
       Plan: '~/.claude/notes/adx-mcp-code-mode/2026-12-15-answer-schema-stage-2.md' Decisions of the person
@@ -195,6 +202,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #68 Decide whether adx may ask the person through the host for the action `ask`, where an MCP client supports it, and whether a real run must name a proof its dry run gave, so the guard holds in a loop of a script (added 2026-12-13)
       Plan: '~/.claude/notes/adx-mcp-code-mode/adx-changes.md'
+
+- [ ] #76 Let an agent learn which fields a result always has: since #60 stage III `output` and `item` left `schema <command>`, and `answer` shows each field of the result optional, since `--fields` and the outline of a list may cut it; MCP's `outputSchema` (#64) will carry the same cut form, so weigh a mark of the fields a result always has beside the cut form (decision 9 of #60 stage III, 2026-12-16) (added 2026-12-16)
+      'tool/schema.ts', 'command/runner.schema.ts'
 
 ## Research
 
