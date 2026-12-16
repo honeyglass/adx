@@ -215,17 +215,26 @@ test('a code made twice with another action or hint, named like one of adx, or w
 test('schema of a command shows its input as JSON Schema, what it takes and its example', async () => {
   const { exitCode, result } = await answerOf(hello, 'schema', 'greet');
   assert.equal(exitCode, 0);
-  const Shown = z.object({
+  // strict, so a key beside these fails, such as a schema of the result outside answer
+  const Shown = z.strictObject({
     command: z.string(),
+    description: z.string(),
     input: z.object({ required: z.array(z.string()) }),
+    fields: z.unknown(),
     options: z.array(z.object({ option: z.string() })),
     lists: z.array(z.string()),
-    output: z.object({ required: z.array(z.string()) }),
+    global: z.unknown(),
     example: z.unknown(),
+    answer: z.object({
+      properties: z.object({
+        result: z.object({ properties: z.record(z.string(), z.unknown()) }),
+      }),
+    }),
   });
   const shown = Shown.parse(result);
+  const keys = Object.keys(shown.answer.properties.result.properties);
   assert.deepEqual(
-    [shown.command, shown.input.required, shown.lists, shown.output.required, shown.example],
+    [shown.command, shown.input.required, shown.lists, keys, shown.example],
     ['hello greet', ['name'], ['lang'], ['greeting'], { name: 'Ada' }],
   );
   assert.deepEqual(

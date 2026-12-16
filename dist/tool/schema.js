@@ -163,15 +163,11 @@ function codesOf() {
 }
 function commandSchemaOf(runner) {
     const { command, description, ...facts } = runner.schemaFacts();
-    const output = runner.output();
-    const item = runner.item();
     return {
         command,
         description,
         input: jsonSchemaOf(runner.input, 'input'),
         ...facts,
-        ...(item === undefined ? {} : { item: jsonSchemaOf(item, 'output') }),
-        ...(output === undefined ? {} : { output: jsonSchemaOf(output, 'output') }),
         answer: jsonSchemaOf(runner.answer(), 'output'),
     };
 }

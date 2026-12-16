@@ -191,16 +191,12 @@ export declare class Runner implements Sourced {
             description: string;
         }[];
     };
-    /** @returns the schema of the answer of a read, which --fields cuts */
-    output(): Schema | undefined;
     /**
      * The answer of the command, not the answers of an option given alone or of --help.
      *
      * @returns the schema of that answer, with the result as --fields may cut it
      */
     answer(): Schema;
-    /** @returns the schema of one item, which only a list declares */
-    item(): Obj | undefined;
     /** @returns the fields of an item that the outline of a list leaves out */
     hidden(): string[];
     /** The size of every page of a list: its own, or 50. */

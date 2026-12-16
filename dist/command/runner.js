@@ -403,10 +403,6 @@ export class Runner {
             ...(this.spec.replace === 'always' ? { replace: 'always' } : {}),
         };
     }
-    /** @returns the schema of the answer of a read, which --fields cuts */
-    output() {
-        return this.kind === 'read' ? this.spec.output : undefined;
-    }
     /**
      * The answer of the command, not the answers of an option given alone or of --help.
      *
@@ -414,10 +410,6 @@ export class Runner {
      */
     answer() {
         return answerSchema(resultOf(this.spec, this.kind));
-    }
-    /** @returns the schema of one item, which only a list declares */
-    item() {
-        return this.kind === 'list' ? this.spec.item : undefined;
     }
     /** @returns the fields of an item that the outline of a list leaves out */
     hidden() {
@@ -575,7 +567,8 @@ export class Runner {
     }
     // The fields of an item of a list, or of the answer of a read.
     #answerFields() {
-        const schema = this.item() ?? this.output();
+        const read = this.kind === 'read' ? this.spec.output : undefined;
+        const schema = this.kind === 'list' ? this.spec.item : read;
         return schema === undefined ? [] : answerFieldsOf(schema);
     }
     // The key stands first, once, then the further fields the list names in `fields`.

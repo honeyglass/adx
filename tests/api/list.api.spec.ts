@@ -361,15 +361,20 @@ test('at a terminal, a list prints each whole item on a line by its text; a cut 
   assert.match(cut.stdout, /^items {7}\[\{"hello":"Marhaba"\},\{"hello":"Hallo"\}\]\n/);
 });
 
-test('schema of a list shows its item, listing and options; help names the cursor', async () => {
-  const Shown = z.object({
-    item: z.object({ properties: z.record(z.string(), z.unknown()) }),
+test('schema of a list shows its listing and options; help names the cursor', async () => {
+  // strict, so a key beside these fails, such as a schema of the item outside answer
+  const Shown = z.strictObject({
+    command: z.string(),
+    description: z.string(),
+    input: z.unknown(),
+    fields: z.unknown(),
+    lists: z.unknown(),
+    global: z.unknown(),
     listing: z.strictObject({ key: z.string(), fields: z.array(z.string()), pageSize: z.number() }),
     options: z.array(z.object({ option: z.string() }).catchall(z.unknown())),
     answer: z.record(z.string(), z.unknown()),
   });
   const shown = Shown.parse((await answerOf('schema', 'languages')).result);
-  assert.deepEqual(Object.keys(shown.item.properties), ['code', 'name', 'hello', 'formal']);
   const Around = z.object({ properties: z.object({ result: z.unknown() }) });
   // prettier-ignore
   assert.deepEqual(Around.parse(shown.answer).properties.result, { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { code: { type: 'string', description: 'the language code' }, name: { type: 'string' }, hello: { type: 'string' }, formal: { type: 'string' } }, additionalProperties: false } }, nextCursor: { type: 'string' }, total: { type: 'number' } }, required: ['items'], additionalProperties: false });
