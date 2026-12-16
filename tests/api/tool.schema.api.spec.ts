@@ -364,7 +364,7 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
   }
 });
 
-test('a read whose output may change the value has no fields to cut, and a cut keeps no id', async () => {
+test('a read is cut by the side of its output that comes out: a pipe into an object has its fields, a transform has none, and a cut keeps no id', async () => {
   const Person = z.object({ first: z.string(), last: z.string() });
   const joined = (p: { first: string; last: string }) => ({ name: `${p.first} ${p.last}` });
   const people = tool({
@@ -381,6 +381,23 @@ test('a read whose output may change the value has no fields to cut, and a cut k
         description: 'names one person, checked',
         output: Person.transform(joined).pipe(z.object({ name: z.string() })),
         run: () => ({ first: 'Ada', last: 'Lovelace' }),
+      }),
+      crowd: read({
+        description: 'names every person, checked',
+        output: z.array(Person.transform(joined).pipe(z.object({ name: z.string() }))),
+        run: () => [{ first: 'Ada', last: 'Lovelace' }],
+      }),
+      early: read({
+        description: 'names one person, read first',
+        output: z.preprocess(value => value, z.object({ name: z.string() })),
+        run: () => ({ name: 'Ada Lovelace' }),
+      }),
+      back: read({
+        description: 'names one person as a text',
+        output: z
+          .object({ name: z.string() })
+          .pipe(z.object({ name: z.string() }).transform(p => p.name)),
+        run: () => ({ name: 'Ada Lovelace' }),
       }),
       shouted: read({
         description: 'shouts one name',
@@ -408,13 +425,25 @@ test('a read whose output may change the value has no fields to cut, and a cut k
   assert.deepEqual((await answerOf('named')).result, { name: 'Ada Lovelace' });
   const around = (result: unknown) => ({ ...AROUND, properties: { ...AROUND.properties, result } });
   assert.deepEqual(await answerOfSchema('named'), around({}));
-  const name = {
+  // the side a pipe gives out is an object again, so its fields are cut
+  const fields = { option: 'fields', values: [{ value: 'name' }] };
+  const cut = {
     type: 'object',
     properties: { name: { type: 'string' } },
-    required: ['name'],
     additionalProperties: false,
   };
-  assert.deepEqual(await answerOfSchema('piped'), around(name));
+  for (const name of ['piped', 'crowd', 'early']) {
+    assert.deepEqual((await answerOf(name, '--fields')).result, fields, name);
+  }
+  assert.deepEqual((await answerOf('piped', '--fields', 'name')).result, { name: 'Ada Lovelace' });
+  assert.deepEqual((await answerOf('crowd', '--fields', 'name')).result, [
+    { name: 'Ada Lovelace' },
+  ]);
+  assert.deepEqual(await answerOfSchema('piped'), around(cut));
+  assert.deepEqual(await answerOfSchema('crowd'), around({ type: 'array', items: cut }));
+  // a pipe that ends in a transform may answer any value again
+  assert.deepEqual((await answerOf('back', '--fields')).result, { option: 'fields', values: [] });
+  assert.deepEqual(await answerOfSchema('back'), around({}));
   // a transform on one field keeps the object, so its keys are cut
   const shouted = {
     type: 'object',

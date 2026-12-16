@@ -93,10 +93,10 @@ export declare function enumValuesOf(schema: Obj, field: string): PossibleValue[
  */
 export declare function acceptsValue(schema: Obj, field: string, value: unknown): boolean;
 /**
- * An allow-list: only a layer that keeps the form of the value is looked through, and an array
- * to its element. Behind any other, such as a pipe, a transform or a kind nobody listed, the value
- * may take another form, so it has no fields to cut. A transform on a field changes nothing: the
- * object stands, and its keys are cut.
+ * An allow-list: a layer that keeps the form of the value is looked through, a pipe to the side
+ * that comes out, and an array to its element. Behind any other, such as a transform or a kind
+ * nobody listed, the value may take another form, so it has no fields to cut. A transform on a
+ * field changes nothing: the object stands, and its keys are cut.
  *
  * @param output - the schema of the answer of a read
  * @returns the fields of an object answer, or of each item of a list answer, with their texts
@@ -107,8 +107,9 @@ export declare function answerFieldsOf(output: z.core.$ZodType): PossibleValue[]
  * optional. A read is cut exactly where answerFieldsOf finds the fields --fields offers, at the
  * result or at the element of an array; where it finds none, `output` stands whole. Of the layers
  * around the result and the element only optional and nullable come back, since readonly,
- * default, prefault and catch add no value to an output; each description stays. A dry run lacks
- * what `apply` adds, so the keys of `applied` are optional beside those of `output`.
+ * default, prefault and catch add no value to an output, and a pipe, whose side that comes out is
+ * the one `answer` prints; each description stays. A dry run lacks what `apply` adds, so the keys
+ * of `applied` are optional beside those of `output`.
  *
  * @param spec - the spec of the command
  * @param kind - its kind

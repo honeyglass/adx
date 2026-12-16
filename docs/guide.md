@@ -2074,7 +2074,7 @@ Routing and help come from adx's own command table, which the `commands` of your
 - `--output text` or `--output json`, on every command: forces the form. Otherwise text at a terminal, JSON when piped.
 - `--dry-run`, on every `effect`: runs `plan` only and answers `"applied": false`.
 - `--replace`, on an `effect` without `replace: false` or `replace: 'always'`: allows `files.write` to replace an existing file.
-- `--fields a,b`, on a `list` and on a `read`: the named fields, each whole. Alone, it lists the fields. An `output` that may change the whole value, such as one with `.transform()` or `.pipe()`, has no fields to cut; a transform on one field does not stop the cut.
+- `--fields a,b`, on a `list` and on a `read`: the named fields, each whole. Alone, it lists the fields. An `output` that may change the whole value, such as one that ends in `.transform()`, has no fields to cut; one that ends in a `.pipe()` into an object is cut by the fields of that object, and a transform on one field does not stop the cut.
 - `--page <cursor>`, on a `list`: the page the previous answer named.
 - `--home <directory>`, on every command of a tool with such a root, and on the tool called alone: moves the root. The option has the name of the root. A group called alone, `schema` and `--version` refuse it with `UNKNOWN_OPTION`, since it changes nothing there.
 - `--<option>` alone, for a field with a list: lists its values, or names the command that does.

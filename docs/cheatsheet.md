@@ -629,7 +629,7 @@ What else adx gives every tool:
 - `--output text` or `--output json`: forces the form.
 - `--dry-run`: on every effect.
 - `--replace`: on every effect, except with `replace: false` or `replace: 'always'`. Allows `files.write` to replace a file.
-- `--fields`: on every list and on every `read`. An `output` with `.transform()` or `.pipe()` on the whole value has no fields to cut.
+- `--fields`: on every list and on every `read`. An `output` that ends in `.transform()` on the whole value has no fields to cut; one that ends in a `.pipe()` into an object has the fields of that object.
 - `--home`: on every command of a tool with such a root, and on the tool called alone.
 - `--help` and `--version`. The help comes from the command table. There is no help text to write.
 - `hello friends` (a group alone): lists its commands.

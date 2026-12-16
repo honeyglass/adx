@@ -2074,7 +2074,7 @@ Routing und Hilfe kommen aus der Befehlstabelle von adx, die die `commands` dein
 - `--output text` oder `--output json`, an jedem Befehl: erzwingt die Form. Sonst Text am Terminal, JSON in der Pipe.
 - `--dry-run`, an jedem `effect`: führt nur `plan` aus und antwortet `"applied": false`.
 - `--replace`, an einem `effect` ohne `replace: false` oder `replace: 'always'`: erlaubt `files.write`, eine vorhandene Datei zu ersetzen.
-- `--fields a,b`, an einer `list` und an einem `read`: die genannten Felder, jedes ganz. Allein listet es die Felder. Ein `output`, das den ganzen Wert ändern kann, etwa eines mit `.transform()` oder `.pipe()`, hat keine Felder zum Kürzen; eine Transformation an einem Feld hält das Kürzen nicht auf.
+- `--fields a,b`, an einer `list` und an einem `read`: die genannten Felder, jedes ganz. Allein listet es die Felder. Ein `output`, das den ganzen Wert ändern kann, etwa eines, das mit `.transform()` endet, hat keine Felder zum Kürzen; eines, das mit einem `.pipe()` in ein Objekt endet, wird nach den Feldern dieses Objekts gekürzt, und eine Transformation an einem Feld hält das Kürzen nicht auf.
 - `--page <cursor>`, an einer `list`: die Seite, die die vorige Antwort genannt hat.
 - `--home <directory>`, an jedem Befehl eines Tools mit einem solchen Root und am allein aufgerufenen Tool: verschiebt den Root. Die Option heißt wie der Root. Eine allein aufgerufene Gruppe, `schema` und `--version` lehnen sie mit `UNKNOWN_OPTION` ab, da sie dort nichts ändert.
 - `--<option>` allein, für ein Feld mit einer Liste: listet seine Werte oder nennt den Befehl, der das tut.

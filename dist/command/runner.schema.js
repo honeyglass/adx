@@ -210,31 +210,20 @@ export function acceptsValue(schema, field, value) {
     return z.safeParse(shape, value).success;
 }
 /**
- * An allow-list: only a layer that keeps the form of the value is looked through, and an array
- * to its element. Behind any other, such as a pipe, a transform or a kind nobody listed, the value
- * may take another form, so it has no fields to cut. A transform on a field changes nothing: the
- * object stands, and its keys are cut.
+ * An allow-list: a layer that keeps the form of the value is looked through, a pipe to the side
+ * that comes out, and an array to its element. Behind any other, such as a transform or a kind
+ * nobody listed, the value may take another form, so it has no fields to cut. A transform on a
+ * field changes nothing: the object stands, and its keys are cut.
  *
  * @param output - the schema of the answer of a read
  * @returns the fields of an object answer, or of each item of a list answer, with their texts
  */
 export function answerFieldsOf(output) {
-    const base = baseOf(output);
-    const along = base instanceof z.ZodArray
-        ? [...layersOf(output), ...layersOf(base.element)]
-        : layersOf(output);
+    const layers = outputLayersOf(output);
+    const base = layers.at(-1);
+    const along = base instanceof z.ZodArray ? [...layers, ...outputLayersOf(base.element)] : layers;
     const item = along.at(-1);
-    const kept = along
-        .slice(0, -1)
-        .every(layer => layer === base ||
-        layer instanceof z.ZodOptional ||
-        layer instanceof z.ZodNullable ||
-        layer instanceof z.ZodReadonly ||
-        layer instanceof z.ZodDefault ||
-        layer instanceof z.ZodPrefault ||
-        layer instanceof z.ZodCatch ||
-        layer instanceof z.ZodNonOptional);
-    if (kept === false || item instanceof z.ZodObject === false)
+    if (item instanceof z.ZodObject === false)
         return [];
     return fieldsOf(item).map(({ field, description }) => ({
         value: field,
@@ -246,8 +235,9 @@ export function answerFieldsOf(output) {
  * optional. A read is cut exactly where answerFieldsOf finds the fields --fields offers, at the
  * result or at the element of an array; where it finds none, `output` stands whole. Of the layers
  * around the result and the element only optional and nullable come back, since readonly,
- * default, prefault and catch add no value to an output; each description stays. A dry run lacks
- * what `apply` adds, so the keys of `applied` are optional beside those of `output`.
+ * default, prefault and catch add no value to an output, and a pipe, whose side that comes out is
+ * the one `answer` prints; each description stays. A dry run lacks what `apply` adds, so the keys
+ * of `applied` are optional beside those of `output`.
  *
  * @param spec - the spec of the command
  * @param kind - its kind
@@ -274,10 +264,9 @@ export function resultOf(spec, kind) {
     if (answerFieldsOf(output).length === 0)
         return output;
     // the layers answerFieldsOf passes, outermost first: those of the result, then of the element
-    const base = baseOf(output);
-    const along = base instanceof z.ZodArray
-        ? [...layersOf(output), ...layersOf(base.element)]
-        : layersOf(output);
+    const layers = outputLayersOf(output);
+    const base = layers.at(-1);
+    const along = base instanceof z.ZodArray ? [...layers, ...outputLayersOf(base.element)] : layers;
     const object = along.at(-1);
     if (object instanceof z.ZodObject === false)
         return output;
@@ -302,6 +291,25 @@ export function listingOf(item) {
         nextCursor: z.string().optional(),
         total: z.number().optional(),
     });
+}
+/** @returns the schema and each layer below it on the side that comes out, the outermost first */
+function outputLayersOf(schema) {
+    const inner = outputInnerOf(schema);
+    return inner === undefined ? [schema] : [schema, ...outputLayersOf(inner)];
+}
+// A pipe answers what its side that comes out makes, a preprocess included; a transform has no
+// layer below it, so the value it answers may take any form.
+function outputInnerOf(schema) {
+    if (schema instanceof z.ZodOptional ||
+        schema instanceof z.ZodNullable ||
+        schema instanceof z.ZodReadonly ||
+        schema instanceof z.ZodDefault ||
+        schema instanceof z.ZodPrefault ||
+        schema instanceof z.ZodCatch ||
+        schema instanceof z.ZodNonOptional) {
+        return schema.unwrap();
+    }
+    return schema instanceof z.ZodPipe ? schema.out : undefined;
 }
 // Each key optional, in a clone: .partial() throws on an object with a refinement.
 function partialOf(object) {
