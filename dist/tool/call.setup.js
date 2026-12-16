@@ -253,46 +253,44 @@ function verifyIssues(spec) {
         .map(runner => declaration.issue(`${spec.name} ${runner.name} has apply and no verify, the call that shows what it left`));
 }
 // applied declares what apply adds, and its fields join those of plan's object into one answer,
-// so a field stands in one of the two.
+// so a field stands in one of the two. Each check stands alone, so one start names every mistake.
 function appliedIssues(spec) {
     return [...runnersIn(spec.commands)]
         .flatMap(runner => {
         const name = `${spec.name} ${runner.name}`;
         const { output, applied, apply } = runner.spec;
-        // a key output does not name could be one of applied with another type: the dry run would
-        // answer it so, and only the real run replaces it
-        const loose = output !== undefined && isObject(output) && takesOtherKeys(output);
-        const wide = apply !== undefined && loose
-            ? [
-                `${name} declares other fields in output beside apply, which join those of applied into one answer`,
-            ]
-            : [];
-        if (applied === undefined) {
-            return apply === undefined
-                ? []
-                : [`${name} has apply and no applied, the schema of what apply adds`, ...wide];
-        }
+        const paired = applied !== undefined && apply !== undefined;
+        const object = output !== undefined && isObject(output) ? output : undefined;
         // the real answer is { ...planned, ...applied }, so a key applied does not name could replace
         // a checked field of output, which the check of a key in both cannot see
-        const open = takesOtherKeys(applied)
-            ? [`${name} declares other fields in applied, which join those of output into one answer`]
+        const open = applied !== undefined && takesOtherKeys(applied);
+        // an effect without output, possible without types, gets its one issue from outputIssues
+        const unjoinable = paired && output !== undefined && object === undefined;
+        // a key output does not name could be one of applied with another type: the dry run would
+        // answer it so, and only the real run replaces it
+        const wide = apply !== undefined && object !== undefined && takesOtherKeys(object);
+        const appliedKeys = applied === undefined ? [] : keysOf(applied);
+        const both = paired && object !== undefined
+            ? keysOf(object).filter(key => appliedKeys.includes(key))
             : [];
-        if (apply === undefined) {
-            return [...open, `${name} has applied and no apply, whose answer applied declares`];
-        }
-        // Spec.output is optional for a list; outputIssues names a missing one
-        if (output === undefined)
-            return open;
-        if (isObject(output) === false) {
-            return [
-                ...open,
-                `${name} has applied, and its output is no z.object(), which apply's fields join`,
-            ];
-        }
-        const both = keysOf(output).filter(key => keysOf(applied).includes(key));
         return [
-            ...open,
-            ...wide,
+            ...(open
+                ? [`${name} declares other fields in applied, which join those of output into one answer`]
+                : []),
+            ...(applied !== undefined && apply === undefined
+                ? [`${name} has applied and no apply, whose answer applied declares`]
+                : []),
+            ...(applied === undefined && apply !== undefined
+                ? [`${name} has apply and no applied, the schema of what apply adds`]
+                : []),
+            ...(unjoinable
+                ? [`${name} has applied, and its output is no z.object(), which apply's fields join`]
+                : []),
+            ...(wide
+                ? [
+                    `${name} declares other fields in output beside apply, which join those of applied into one answer`,
+                ]
+                : []),
             ...both.map(key => `${name} declares ${key} in output and in applied, which join into one answer`),
         ];
     })
