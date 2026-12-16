@@ -9,7 +9,7 @@
  *
  * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
-import type { Given, Schema } from '#core';
+import type { Checked, Schema } from '#core';
 import { CommandValue, ListValue } from './command.ts';
 import type { Command, ListCommand } from './command.ts';
 import type {
@@ -28,16 +28,15 @@ import type {
 
 /** The three kinds of command: read, list and effect. */
 export interface Kinds<G extends Obj> {
-  /** With `output`, `run` answers the input form of the schema, and its answer is the output form. */
+  /** `run` answers the input form of `output`, and its answer is the output form. */
   read<
     I extends Obj = Empty,
     S extends Schema = Schema,
-    O extends (Schema extends S ? unknown : Given<S>) = Schema extends S ? unknown : Given<S>,
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: ReadSpec<I, G, O, U, S, L>,
-  ): Command<I, ResultOf<S, O>, G, U, ResultOf<S, O>, L>;
+    spec: ReadSpec<I, G, U, S, L>,
+  ): Command<I, ResultOf<S>, G, U, ResultOf<S>, L>;
   list<
     I extends Obj = Empty,
     T extends Obj = Empty,
@@ -46,26 +45,17 @@ export interface Kinds<G extends Obj> {
   >(
     spec: ListSpec<I, G, T, U, L>,
   ): ListCommand<I, T, G, U, L>;
-  /** With `output`, `plan` answers the input form of the schema; with `applied`, `apply` too. */
+  /** `plan` answers the input form of `output`, and `apply` that of `applied`, declared together. */
   effect<
     I extends Obj = Empty,
     SO extends Schema = Schema,
-    O extends (Schema extends SO ? unknown : Given<SO>) = Schema extends SO ? unknown : Given<SO>,
-    SA extends Obj = Obj,
-    A extends (object | void) & (Obj extends SA ? unknown : Given<SA>) = void &
-      (Obj extends SA ? unknown : Given<SA>),
+    SA extends Obj = never,
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: EffectSpec<I, G, O, A, U, SO, SA, L>,
-  ): Command<
-    I,
-    Either<ResultOf<SO, O>, ResultOf<SA, A>>,
-    G,
-    U,
-    Merged<ResultOf<SO, O>, ResultOf<SA, A>>,
-    L
-  >;
+    spec: EffectSpec<I, G, U, SO, SA, L> &
+      ({ applied?: never; apply?: never } | { applied: SA; apply: object }),
+  ): Command<I, Either<ResultOf<SO>, Checked<SA>>, G, U, Merged<ResultOf<SO>, Checked<SA>>, L>;
 }
 
 /**
@@ -81,12 +71,11 @@ export class Makers<G extends Obj> implements Kinds<G> {
   readonly read = <
     I extends Obj = Empty,
     S extends Schema = Schema,
-    O extends (Schema extends S ? unknown : Given<S>) = Schema extends S ? unknown : Given<S>,
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: ReadSpec<I, G, O, U, S, L>,
-  ) => new CommandValue<I, ResultOf<S, O>, G, U, ResultOf<S, O>, L>('read', spec, this.#global);
+    spec: ReadSpec<I, G, U, S, L>,
+  ) => new CommandValue<I, ResultOf<S>, G, U, ResultOf<S>, L>('read', spec, this.#global);
 
   readonly list = <
     I extends Obj = Empty,
@@ -100,21 +89,19 @@ export class Makers<G extends Obj> implements Kinds<G> {
   readonly effect = <
     I extends Obj = Empty,
     SO extends Schema = Schema,
-    O extends (Schema extends SO ? unknown : Given<SO>) = Schema extends SO ? unknown : Given<SO>,
-    SA extends Obj = Obj,
-    A extends (object | void) & (Obj extends SA ? unknown : Given<SA>) = void &
-      (Obj extends SA ? unknown : Given<SA>),
+    SA extends Obj = never,
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: EffectSpec<I, G, O, A, U, SO, SA, L>,
+    spec: EffectSpec<I, G, U, SO, SA, L> &
+      ({ applied?: never; apply?: never } | { applied: SA; apply: object }),
   ) =>
     new CommandValue<
       I,
-      Either<ResultOf<SO, O>, ResultOf<SA, A>>,
+      Either<ResultOf<SO>, Checked<SA>>,
       G,
       U,
-      Merged<ResultOf<SO, O>, ResultOf<SA, A>>,
+      Merged<ResultOf<SO>, Checked<SA>>,
       L
     >('effect', spec, this.#global);
 }

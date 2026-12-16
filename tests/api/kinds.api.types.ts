@@ -118,7 +118,7 @@ list({
 });
 read({
   description: 'x',
-  // @ts-expect-error a read with output has --fields from adx
+  // @ts-expect-error a read has --fields from adx
   input: z.object({ fields: z.string() }),
   output: Item,
   run: () => ({ code: 'de', name: 'German' }),
@@ -142,17 +142,12 @@ global({
   input: z.object({ page: z.number() }),
   example: { page: 2 },
 });
-// An effect has no --page, no command has --version, and a read without output has no --fields.
+// An effect has no --page, and no command has --version.
 effect({
   description: 'x',
   input: z.object({ page: z.number(), version: z.string() }),
   output: z.object({ page: z.number(), version: z.string() }),
   plan: ({ page, version }) => ({ page, version }),
-});
-read({
-  description: 'x',
-  input: z.object({ fields: z.string() }),
-  run: ({ fields }) => ({ fields }),
 });
 
 // A list's key and fields name fields of its item.
@@ -165,7 +160,36 @@ list({
   run: () => ({ items: [] }),
 });
 
-// With output, run answers what the schema declares, and the real run of an effect adds apply.
+// A command declares the schema of its answer, and an effect declares `apply` and `applied` together.
+// @ts-expect-error a read declares output
+read({ description: 'x', run: () => ({ n: 1 }) });
+// @ts-expect-error an effect declares output
+effect({ description: 'x', plan: () => ({ n: 1 }) });
+// @ts-expect-error an effect with apply declares applied
+effect({
+  description: 'x',
+  output: z.object({ n: z.number() }),
+  plan: () => ({ n: 1 }),
+  apply: () => ({ id: 'a' }),
+});
+// @ts-expect-error an effect with applied has apply
+effect({
+  description: 'x',
+  output: z.object({ n: z.number() }),
+  applied: z.object({ id: z.string() }),
+  plan: () => ({ n: 1 }),
+});
+// A spec built apart keeps the rule: the literal is gone, the pairing is not.
+const apart = {
+  description: 'x',
+  output: z.object({ n: z.number() }),
+  plan: () => ({ n: 1 }),
+  apply: () => ({ id: 'a' }),
+};
+// @ts-expect-error an effect with apply declares applied
+effect(apart);
+
+// run answers what output declares, and the real run of an effect adds apply.
 read({
   description: 'x',
   output: Item,

@@ -43,12 +43,13 @@ effect({
   // @ts-expect-error a dry run answers the plan only, so ticket may be missing
   text: result => result.ticket.id,
 });
+// @ts-expect-error an effect with apply declares applied
 effect({
   description: 'x',
+  output: z.object({ project: z.string() }),
   replace: false,
   plan: ({ project }) => ({ project }),
-  // @ts-expect-error apply returns an object, which adx merges into the plan
-  apply: () => 5,
+  apply: async () => ({}),
   verify: () => tickets.step(),
 });
 read({
@@ -78,25 +79,9 @@ effect({
   output: z.object({}),
   // @ts-expect-error applied is the schema of an object
   applied: z.string(),
+  replace: false,
   plan: () => ({}),
-});
-// What compiles: an effect without applied keeps the type of its apply, as nothing or an interface.
-interface Sent {
-  id: string;
-}
-const sent = async (): Promise<Sent> => ({ id: 'CW-112' });
-effect({
-  description: 'x',
-  replace: false,
-  plan: ({ project }) => ({ project }),
-  apply: async () => {},
-  verify: () => tickets.step(),
-});
-effect({
-  description: 'x',
-  replace: false,
-  plan: ({ project }) => ({ project }),
-  apply: async () => sent(),
+  apply: async () => ({}),
   verify: () => tickets.step(),
 });
 const answer = await create.invoke({ project: 'checkout-web', title: 'x' }, { dryRun: true });

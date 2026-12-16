@@ -5,7 +5,7 @@
  * Field, All, Maybe: the fields of a Zod object, and what a handler gets.
  * GlobalUse, Fields: how one command takes the global fields.
  * Merged, Either: the answer of the real run of an effect, and of either run.
- * ResultOf: a result as its schema parsed it, or the handler's own where none is declared.
+ * ResultOf: a result as its schema parsed it.
  * Always, Free: the options adx gives a command, and an input that names none of them.
  * Values, Shared: the sources a command names for its fields, and the global input with its own.
  * Refuse, ReadSpec, ListSpec, EffectSpec: what read(), list() and effect() take.
@@ -32,12 +32,8 @@ type GlobalField<G extends Obj, U> = [U] extends [false] ? never : Field<G>;
 export type All<I extends Obj, G extends Obj, U> = In<I> & Use<In<G>, U>;
 export type Fields<I extends Obj, G extends Obj, U> = Field<I> | GlobalField<G, U>;
 type Out<O, I extends Obj, G extends Obj, U> = Maybe<O | Refused<Fields<I, G, U>>>;
-/**
- * A handler answers the input form of its schema, and adx answers what the schema makes of it, so
- * a default or a transform applies. Without a schema, the bare Schema or Obj a kind defaults to,
- * the handler's own type holds.
- */
-export type ResultOf<S extends Schema, O> = Obj extends S ? O : Checked<S>;
+/** A result as its schema parsed it; an object without fields has none to read. */
+export type ResultOf<S extends Schema> = [Checked<S>] extends [Record<string, never>] ? {} : Checked<S>;
 /** The answer of a real run: everything `plan` answered, plus what `apply` returns. */
 export type Merged<O, A> = [A] extends [void] ? O : O & A;
 /** The answer of either run: a dry run lacks what `apply` adds. */
@@ -74,16 +70,13 @@ interface Common<I extends Obj, G extends Obj, U, R, Taken extends string, L ext
     check?: (input: All<I, G, U>) => Issue<Fields<I, G, U>>[];
     next?: (result: R, input: All<I, G, U>) => Step[];
 }
-export interface ReadSpec<I extends Obj, G extends Obj, O, U = {}, S extends Schema = Schema, L extends Field<I> = never> extends Common<I, G, U, ResultOf<S, O>, Always | (Schema extends S ? never : 'fields'), L> {
-    /**
-     * The schema of the answer. With it the command takes `--fields`, and `schema` shows the answer.
-     * A read that answers a long list or a large document needs it.
-     */
-    output?: S;
+export interface ReadSpec<I extends Obj, G extends Obj, U = {}, S extends Schema = Schema, L extends Field<I> = never> extends Common<I, G, U, ResultOf<S>, Always | 'fields', L> {
+    /** The schema of the answer; `schema` shows the answer. */
+    output: S;
     run: (input: All<I, G, U>, ctx: {
         refuse: Refuse<Fields<I, G, U>>;
-    }) => Out<O, I, G, U>;
-    text?: (result: ResultOf<S, O>) => string;
+    }) => Out<Given<S>, I, G, U>;
+    text?: (result: ResultOf<S>) => string;
 }
 export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L extends Field<I> = never> extends Common<I, G, U, Listing<In<T>>, Always | 'page' | 'fields', L> {
     item: T;
@@ -96,9 +89,9 @@ export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L
     }) => Out<Listing<Given<T>>, I, G, U>;
     text?: (item: In<T>) => string;
 }
-export interface EffectSpec<I extends Obj, G extends Obj, O, A extends object | void, U = {}, SO extends Schema = Schema, SA extends Obj = Obj, L extends Field<I> = never> extends Common<I, G, U, Merged<ResultOf<SO, O>, ResultOf<SA, A>>, Always, L> {
+export interface EffectSpec<I extends Obj, G extends Obj, U = {}, SO extends Schema = Schema, SA extends Obj = never, L extends Field<I> = never> extends Common<I, G, U, Merged<ResultOf<SO>, Checked<SA>>, Always, L> {
     /** The schema of what `plan` answers, the answer of the dry run. `plan` must answer it. */
-    output?: SO;
+    output: SO;
     /**
      * The schema of what `apply` adds, an object. `apply` must answer it, and `schema` shows the
      * answer of either run, with its keys optional.
@@ -115,19 +108,19 @@ export interface EffectSpec<I extends Obj, G extends Obj, O, A extends object | 
     plan: (input: All<I, G, U>, ctx: {
         files: FileWriter;
         refuse: Refuse<Fields<I, G, U>>;
-    }) => Out<O, I, G, U>;
+    }) => Out<Given<SO>, I, G, U>;
     /**
      * Only for a send or another effect that is no file. It returns what the real run adds;
      * adx answers `{ ...planned, ...applied }`.
      */
     apply?: (input: All<I, G, U>, ctx: {
         act: Act;
-        planned: ResultOf<SO, O>;
+        planned: ResultOf<SO>;
         refuse: Refuse<Fields<I, G, U>>;
-    }) => Out<A, I, G, U>;
+    }) => Out<Given<SA>, I, G, U>;
     /** The call that shows whether a send took effect. adx refuses to start when `apply` stands without it. */
     verify?: (input: All<I, G, U>) => Step;
-    text?: (result: Either<ResultOf<SO, O>, ResultOf<SA, A>>) => string;
+    text?: (result: Either<ResultOf<SO>, Checked<SA>>) => string;
 }
 /** The refuse of any handler, as a method, so the refuse of each typed spec fits it. */
 type LooseRefuse = {

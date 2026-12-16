@@ -280,6 +280,7 @@ test('at a terminal, an effect prints its text and whether it applied', async ()
 
 test('invoked alone, a plan that answers no object beside apply, an apply without applied, a read without output or a list without item is a DECLARATION bug before apply runs', async () => {
   sent.length = 0;
+  // @ts-expect-error an effect with apply declares applied, as a tool without types gives it
   const unapplied = effect({
     description: 'sends a name',
     output: z.object({ name: z.string() }),
@@ -290,6 +291,7 @@ test('invoked alone, a plan that answers no object beside apply, an apply withou
     },
     verify: () => note.step(),
   });
+  // @ts-expect-error a read declares output, as a tool without types gives it
   const bare = read({ description: 'shows nothing declared', run: () => ({ id: 'a' }) });
   const effects = {
     text: odd(z.string(), 'str'),

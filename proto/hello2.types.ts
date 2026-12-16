@@ -99,6 +99,8 @@ read({
   output: z.object({ greeting: z.string() }),
   run: ({ name }) => ({ greeting: name }),
 });
+// @ts-expect-error a read declares output
+read({ description: 'x', run: () => ({ n: 1 }) });
 // @ts-expect-error invoke with a misspelled field
 void greet.invoke({ nmae: 'Ada' });
 
@@ -183,7 +185,7 @@ list({
 });
 read({
   description: 'x',
-  // @ts-expect-error a read with output has --fields from adx
+  // @ts-expect-error a read has --fields from adx
   input: z.object({ fields: z.string() }),
   example: { fields: 'name' },
   output: Language,
@@ -205,13 +207,6 @@ effect({
   output: z.object({ name: z.string(), page: z.number(), version: z.string() }),
   replace: false,
   plan: ({ name, page, version }) => ({ name, page, version }),
-});
-// A read without output has no --fields.
-read({
-  description: 'x',
-  input: z.object({ fields: z.string() }),
-  example: { fields: 'name' },
-  run: ({ fields }) => ({ fields }),
 });
 
 // @ts-expect-error oneOf was renamed detailOf

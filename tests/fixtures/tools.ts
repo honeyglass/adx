@@ -105,12 +105,17 @@ export const hello = tool({
   commands: { greet, whoami, friends: { add, list: friends } },
 });
 
-const small = (name: string, run: () => unknown, more: object = {}) =>
+const small = <S extends z.ZodType>(
+  name: string,
+  output: S,
+  run: () => z.input<S>,
+  more: object = {},
+) =>
   tool({
     name: 'hello',
     version: '0.1.0',
     description: 'x',
-    commands: { [name]: read({ description: 'answers', run, ...more }) },
+    commands: { [name]: read({ description: 'answers', output, run, ...more }) },
   });
 
 export const skilled = tool({
@@ -122,18 +127,13 @@ export const skilled = tool({
 });
 
 // A forgotten debug line on stdout.
-export const noisy = small(
-  'chatty',
-  () => {
-    console.log('debug');
-    return { done: true };
-  },
-  { output: z.object({ done: z.boolean() }) },
-);
+export const noisy = small('chatty', z.object({ done: z.boolean() }), () => {
+  console.log('debug');
+  return { done: true };
+});
 
 // A step to a command no tool has, written by hand.
-export const unlisted = small('lost', () => ({}), {
-  output: z.object({}),
+export const unlisted = small('lost', z.object({}), () => ({}), {
   next: () => [{ description: 'goes nowhere', command: 'hello nowhere' }],
 });
 
@@ -153,13 +153,9 @@ export const unwritten = tool({
 });
 
 // A bug in a handler.
-export const broken = small(
-  'crash',
-  () => {
-    throw new TypeError('boom');
-  },
-  { output: z.object({}) },
-);
+export const broken = small('crash', z.object({}), () => {
+  throw new TypeError('boom');
+});
 
 // A plan that writes around adx, into the working directory, so a dry run changes a file.
 export const leaky = tool({
@@ -221,16 +217,15 @@ export const sending = tool({
 });
 
 // An input that keeps fields it does not name.
-export const loose = small('keep', () => ({}), {
+export const loose = small('keep', z.object({}), () => ({}), {
   input: z.looseObject({ name: z.string() }),
   example: { name: 'Ada' },
-  output: z.object({}),
 });
 
 const shelf = (name: string) => [{ value: `${name}-1` }];
 
 // A field whose option alone breaks, though it lists once the other field is known.
-export const listless = small('pick', () => ({}), {
+export const listless = small('pick', z.object({}), () => ({}), {
   input: z.object({ shelf: z.string(), book: z.string() }),
   example: { shelf: 'a', book: 'a-1' },
   values: {
@@ -245,7 +240,6 @@ export const listless = small('pick', () => ({}), {
       throw failed('Nothing was listed.', cause);
     },
   },
-  output: z.object({}),
 });
 
 const languages = list({
@@ -279,10 +273,9 @@ export const commandless = tool({
 });
 
 // A text field adx does not keep to one line.
-export const templated = small('echo', () => ({}), {
+export const templated = small('echo', z.object({}), () => ({}), {
   input: z.object({ word: z.templateLiteral([z.string()]) }),
   example: { word: 'hi' },
-  output: z.object({}),
 });
 
 // A start answer that is refused.
@@ -307,9 +300,8 @@ export const unprintable = tool({
 });
 
 // A command with a required field and no example.
-export const unexampled = small('greet', () => ({}), {
+export const unexampled = small('greet', z.object({}), () => ({}), {
   input: z.object({ name: z.string() }),
-  output: z.object({}),
 });
 
 // A step that still needs a field, and gives another one a value it does not take.

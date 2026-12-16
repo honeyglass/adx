@@ -110,6 +110,7 @@ test('a list that names no page size gets a page of 50', async () => {
 });
 
 test('an effect with applied and no apply, beside an output that is no object, or with a key in both, or a command without output or item, or an apply without applied, is a DECLARATION error at startup', async () => {
+  // @ts-expect-error an effect with applied has apply, as a tool without types gives it
   const set = effect({
     description: 'sets one id',
     output: z.object({ id: z.string() }),
@@ -132,8 +133,11 @@ test('an effect with applied and no apply, beside an output that is no object, o
     apply: () => ({ id: 'b', url: 'https://example.com/b' }),
     verify: () => set.step(),
   });
+  // @ts-expect-error a read declares output, as a tool without types gives it
   const bare = read({ description: 'shows nothing declared', run: () => ({ id: 'a' }) });
+  // @ts-expect-error an effect declares output, as a tool without types gives it
   const blank = effect({ description: 'plans nothing declared', plan: () => ({ id: 'a' }) });
+  // @ts-expect-error an effect with apply declares applied, as a tool without types gives it
   const sent = effect({
     description: 'sends an id',
     output: z.object({ name: z.string() }),
@@ -142,6 +146,7 @@ test('an effect with applied and no apply, beside an output that is no object, o
     verify: () => set.step(),
   });
   // applied and apply beside no output: the one issue is the missing output
+  // @ts-expect-error an effect declares output, as a tool without types gives it
   const added = effect({
     description: 'adds an id to nothing declared',
     applied: z.object({ id: z.string() }),

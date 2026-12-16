@@ -46,7 +46,7 @@ const answerOf = async (...argv: string[]) => {
   return { exitCode, ...answerIn(stdout, z.unknown()) };
 };
 
-test('without --fields a read with output answers everything', async () => {
+test('without --fields a read answers everything', async () => {
   assert.deepEqual((await answerOf('language', '--code', 'de')).result, GERMAN);
 });
 

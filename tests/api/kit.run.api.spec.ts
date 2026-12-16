@@ -15,7 +15,7 @@ const refusal = (kind: Refusal['kind']): Refusal => ({
   state: 'Nothing was greeted.',
 });
 
-const answering = (output: z.ZodType, run: () => unknown) =>
+const answering = <S extends z.ZodType>(output: S, run: () => z.input<S>) =>
   read({ description: 'answers', input: z.object({}), example: {}, output, run });
 
 const throwing = (error: Error) =>
@@ -46,6 +46,7 @@ const hello = tool({
     broken: throwing(new RefusalError(refusal('bug'))),
     shut: throwing(new RefusalError(refusal('blocked'))),
     returned: answering(z.object({}), () =>
+      // @ts-expect-error a refusal of any field, as a tool without types returns it
       failed('Nothing was greeted.', new RefusalError(refusal('retry'))),
     ),
     unsaid: throwing(failed('', new TypeError('boom'))),
