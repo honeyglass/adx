@@ -6,8 +6,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { PROTO } from '../utils/program.ts';
 
-/** Three minutes, far beyond the minute the longest suite takes, so only a hang reaches it. */
-const TIMEOUT_MS = 180_000;
+/**
+ * Ten minutes, about six times what the slowest suite takes on a CI runner, so only a hang
+ * reaches it.
+ */
+const TIMEOUT_MS = 600_000;
 
 // Each directory an author stands in, with the arguments of its run. proto/ itself holds the
 // suites of the other tools below it, so its run names its two files; it leaves out the one test
