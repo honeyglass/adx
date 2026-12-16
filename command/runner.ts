@@ -709,8 +709,8 @@ export class Runner implements Sourced {
 
   // The fields of an item of a list, or of the answer of a read.
   #answerFields() {
-    const read = this.kind === 'read' ? this.spec.output : undefined;
-    const schema = this.kind === 'list' ? this.spec.item : read;
+    const output = this.kind === 'read' ? this.spec.output : undefined;
+    const schema = this.kind === 'list' ? this.spec.item : output;
     return schema === undefined ? [] : answerFieldsOf(schema);
   }
 
