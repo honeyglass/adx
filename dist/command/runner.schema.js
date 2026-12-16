@@ -251,18 +251,18 @@ export function answerFieldsOf(output) {
  *
  * @param spec - the spec of the command
  * @param kind - its kind
- * @returns the schema of the result an answer of the command may hold; any value for a read
- * without `output`, and for an effect that declares not what each of its runs answers
+ * @returns the schema of the result an answer of the command may hold; no value for a command
+ * that declares not what each of its runs answers, which adx refuses at startup
  */
 export function resultOf(spec, kind) {
     if (kind === 'list' && spec.item !== undefined)
         return listingOf(partialOf(spec.item));
     if (kind === 'effect' && spec.apply === undefined)
-        return spec.output ?? z.unknown();
+        return spec.output ?? z.never();
     if (kind === 'effect') {
         const { output, applied } = spec;
         if (output === undefined || isObject(output) === false || applied === undefined) {
-            return z.unknown();
+            return z.never();
         }
         // a clone keeps the catchall and the checks of output, so the answer takes what output takes
         const shape = { ...output.shape, ...partialOf(applied).shape };
@@ -270,7 +270,7 @@ export function resultOf(spec, kind) {
     }
     const output = kind === 'read' ? spec.output : undefined;
     if (output === undefined)
-        return z.unknown();
+        return z.never();
     if (answerFieldsOf(output).length === 0)
         return output;
     // the layers answerFieldsOf passes, outermost first: those of the result, then of the element

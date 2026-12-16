@@ -1,6 +1,5 @@
 /**
- * --fields of a list and of a read with `output`: the fields of the answer the caller wants,
- * each whole.
+ * --fields of a list and of a read: the fields of the answer the caller wants, each whole.
  *
  * namesIn: the names a --fields value holds, split at its commas.
  * namesOf: the names, and an issue for each the answer does not have.

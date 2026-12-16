@@ -69,18 +69,19 @@ import type { ResolvedSpec } from './tool.ts';
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
  * pages or detail command do not fit, per effect with `apply` and no `verify`, per effect with
  * `applied` and no `apply` or beside an `output` that is no z.object(), per key an effect
- * declares in both `output` and `applied`, per effect whose `applied` takes other keys, per id()
- * field without a source, per place where an example fails the input of its command, per remote
- * whose own URL or token cannot work, per program whose declaration lacks a part or has one without
- * its form, per stored kind whose versions do not run from the newest down or whose format has a
- * field `version`, for a skill whose name has not the form of one, per code made in two ways,
+ * declares in both `output` and `applied`, per effect whose `applied` takes other keys, per effect
+ * with `apply` and no `applied`, per read or effect without `output`, per list without `item`, per
+ * id() field without a source, per place where an example fails the input of its command, per
+ * remote whose own URL or token cannot work, per program whose declaration lacks a part or has one
+ * without its form, per stored kind whose versions do not run from the newest down or whose format
+ * has a field `version`, for a skill whose name has not the form of one, per code made in two ways,
  * under a name of adx or without the form of a code, and per name of the tool, a root, a stored
- * kind or a variable without its form, or a root named like an option of adx, per root without
- * a `description`, per place of an input or of `schemas` whose kind of schema the walks for
- * unknown keys and line breaks cannot look into, per such place of an `output`, `item` or
- * `applied`, per path field of an input without its `label`, and per root whose `readOnly` is
- * no boolean and per file to write into a root that only reads, and per file field whose remote
- * the tool does not list or is not public.
+ * kind or a variable without its form, or a root named like an option of adx, per root without a
+ * `description`, per place of an input or of `schemas` whose kind of schema the walks for unknown
+ * keys and line breaks cannot look into, per such place of an `output`, `item` or `applied`, per
+ * path field of an input without its `label`, and per root whose `readOnly` is no boolean and per
+ * file to write into a root that only reads, and per file field whose remote the tool does not list
+ * or is not public.
  *
  * @param spec - what the call reads of the tool
  * @param network - the parser of the call, which reads each URL as its requests would
@@ -98,6 +99,7 @@ export function setupIssues(spec: ResolvedSpec, network: Network, disk: Disk): I
     ...listIssues(spec),
     ...verifyIssues(spec),
     ...appliedIssues(spec),
+    ...outputIssues(spec),
     ...idIssues(spec),
     ...spec.remotes.flatMap(one => remote.setupIssuesOf(one, network)),
     ...spec.programs.flatMap(program.setupIssuesOf),
@@ -343,7 +345,11 @@ function appliedIssues(spec: ResolvedSpec) {
     .flatMap(runner => {
       const name = `${spec.name} ${runner.name}`;
       const { output, applied, apply } = runner.spec;
-      if (applied === undefined) return [];
+      if (applied === undefined) {
+        return apply === undefined
+          ? []
+          : [`${name} has apply and no applied, the schema of what apply adds`];
+      }
       // the real answer is { ...planned, ...applied }, so a key applied does not name could replace
       // a checked field of output, which the check of a key in both cannot see
       const open = takesOtherKeys(applied)
@@ -352,6 +358,7 @@ function appliedIssues(spec: ResolvedSpec) {
       if (apply === undefined) {
         return [...open, `${name} has applied and no apply, whose answer applied declares`];
       }
+      // Spec.output is optional for a list; outputIssues names a missing one
       if (output === undefined) return open;
       if (isObject(output) === false) {
         return [
@@ -368,6 +375,22 @@ function appliedIssues(spec: ResolvedSpec) {
       ];
     })
     .map(message => declaration.issue(message));
+}
+
+// adx checks each answer against the schema its command declares, so a command without one
+// would let any value through.
+function outputIssues(spec: ResolvedSpec) {
+  return [...runnersIn(spec.commands)].flatMap(runner => {
+    const name = `${spec.name} ${runner.name}`;
+    if (runner.kind === 'list') {
+      return runner.spec.item === undefined
+        ? [declaration.issue(`${name} has no item, the schema of each item`)]
+        : [];
+    }
+    return runner.spec.output === undefined
+      ? [declaration.issue(`${name} has no output, the schema of its answer`)]
+      : [];
+  });
 }
 
 // A page of no whole number of items never ends. An outline that hides a field needs the one

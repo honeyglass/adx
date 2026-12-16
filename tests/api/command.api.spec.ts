@@ -57,34 +57,6 @@ test('invoke answers a refusal and a bug, and never rejects', async () => {
   );
 });
 
-test('a read without output that answers a long list or a large document is a DECLARATION bug at that call', async () => {
-  const sized = read({
-    description: 'answers as much as asked',
-    input: z.object({ items: z.number(), bytes: z.number() }),
-    example: { items: 1, bytes: 1 },
-    run: ({ items, bytes }) => ({
-      items: Array.from({ length: items }, (_, i) => i),
-      text: 'x'.repeat(bytes),
-    }),
-  });
-  const typed = read({
-    description: 'answers a long list it declares',
-    output: z.object({ items: z.array(z.number()) }),
-    run: () => ({ items: Array.from({ length: 60 }, (_, i) => i) }),
-  });
-  // invoke runs a command of the tool that lists it
-  tool({ name: 'sized', version: '0.1.0', description: 'x', commands: { sized, typed } });
-  const ask = async (items: number, bytes: number) => {
-    const invoked = await sized.invoke({ items, bytes });
-    return [invoked.ok, invoked.action, invoked.issues?.map(i => i.code)];
-  };
-  // fifty items and 8192 bytes are no long list and no large document yet
-  assert.deepEqual(await ask(50, 7_000), [true, undefined, undefined]);
-  assert.deepEqual(await ask(51, 1), [false, 'bug', ['DECLARATION']]);
-  assert.deepEqual(await ask(1, 9_000), [false, 'bug', ['DECLARATION']]);
-  assert.equal((await typed.invoke({})).ok, true);
-});
-
 test('a result outside its schema is a DECLARATION bug, and one that fits leaves as its schema parsed it', async () => {
   const said = {
     fit: { greeting: 'Hello' },
@@ -235,9 +207,11 @@ const note = effect({
   text: result => `noted ${result.word}`,
 });
 
-const odd = (planned: unknown) =>
+const odd = <S extends z.ZodType>(output: S, planned: z.input<S>) =>
   effect({
     description: 'plans no object',
+    output,
+    applied: z.object({ id: z.number() }),
     plan: () => planned,
     apply: () => {
       sent.push('odd');
@@ -250,7 +224,7 @@ const hello = tool({
   name: 'hello',
   version: '0.1.0',
   description: 'greets people',
-  commands: { friends: { add }, note, text: odd('str'), list: odd(['a']) },
+  commands: { friends: { add }, note },
 });
 
 const REAL_RUN = { description: 'remembers a friend', command: 'hello friends add --name ada' };
@@ -304,12 +278,35 @@ test('at a terminal, an effect prints its text and whether it applied', async ()
   );
 });
 
-test('with apply, a plan that answers no object is a DECLARATION error before apply runs', async () => {
+test('invoked alone, a plan that answers no object beside apply, an apply without applied, or a read without output is a DECLARATION bug before apply runs', async () => {
   sent.length = 0;
-  for (const argv of [['text'], ['text', '--dry-run'], ['list']]) {
-    const { exitCode, stdout } = await run(hello, argv);
-    const issues = answerIn(stdout, z.unknown()).issues?.map(i => i.code);
-    assert.deepEqual([argv, exitCode, issues], [argv, 2, ['DECLARATION']]);
+  const unapplied = effect({
+    description: 'sends a name',
+    output: z.object({ name: z.string() }),
+    plan: () => ({ name: 'A' }),
+    apply: () => {
+      sent.push('unapplied');
+      return { id: 1 };
+    },
+    verify: () => note.step(),
+  });
+  const bare = read({ description: 'shows nothing declared', run: () => ({ id: 'a' }) });
+  const effects = {
+    text: odd(z.string(), 'str'),
+    list: odd(z.array(z.string()), ['a']),
+    unapplied,
+  };
+  for (const [name, command] of Object.entries(effects)) {
+    for (const dryRun of [true, false]) {
+      const invoked = await command.invoke({}, { dryRun });
+      const said = [invoked.ok, invoked.action, invoked.issues?.map(i => i.code)];
+      assert.deepEqual([name, dryRun, ...said], [name, dryRun, false, 'bug', ['DECLARATION']]);
+    }
   }
+  const invoked = await bare.invoke({});
+  assert.deepEqual(
+    [invoked.ok, invoked.action, invoked.issues?.map(i => i.code)],
+    [false, 'bug', ['DECLARATION']],
+  );
   assert.deepEqual(sent, []);
 });

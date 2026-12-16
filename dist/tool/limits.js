@@ -10,7 +10,7 @@
  *
  * @example if (SKILL_NAME.test(spec.skill) === false) return [declaration.issue(message)];
  */
-import { LARGE_OUTPUT, LONG_LIST, PAGE_SIZE } from '#command';
+import { PAGE_SIZE } from '#command';
 import { STDIN_LIMIT } from '#core';
 import { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES } from '#files';
 import { PAUSE_MS, REDIRECTS, RESPONSE_BYTES, RETRIES, TIMEOUT_MS } from '#remote';
@@ -42,18 +42,6 @@ export const LIMITS = [
         most: PAGE_SIZE,
         unit: 'items',
         description: 'one page of a list that names no page size of its own',
-    },
-    {
-        limit: 'array',
-        most: LONG_LIST,
-        unit: 'entries',
-        description: 'one array in the answer of a read without an output schema; more is a DECLARATION bug',
-    },
-    {
-        limit: 'output',
-        most: LARGE_OUTPUT,
-        unit: 'bytes',
-        description: 'the output of a read without an output schema; more is a DECLARATION bug',
     },
     {
         limit: 'changes',

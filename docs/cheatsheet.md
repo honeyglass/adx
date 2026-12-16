@@ -114,7 +114,7 @@ Each returns the command, a value. Write it into the table, or keep it in a `con
 
 ### Properties of one kind
 
-- `read`: `output` (the schema of the answer). With it the command takes `--fields`, and `schema` shows the answer. adx parses each answer with it, so a key it does not declare is a `DECLARATION` bug, and a default or a transform applies. A `read` that answers a long list (more than 50 entries) or a large document (more than 8 KiB) needs it, else a `DECLARATION` bug at that call.
+- `read`: `output` (the schema of the answer), on every `read`. The command takes `--fields`, and `schema` shows the answer. adx parses each answer with it, so a key it does not declare is a `DECLARATION` bug, and a default or a transform applies.
 - `list`: `item` (the schema of an item), `key` (the field that names an item), `fields` (the further fields of the outline), `pageSize`.
 - `effect`: `plan` (checks and plans), `output` (the schema of what `plan` answers, the dry run), `apply` (sends), `applied` (the schema of what `apply` adds, an object), `verify` (the call that shows whether a send took effect), `replace: false` (the command takes no `--replace`), `replace: 'always'` (the command takes none, and each of its `files.write` replaces without it). `Written` is the schema of what `files.write` answers, for the `output` of an effect that writes a file.
 
@@ -172,7 +172,7 @@ apply: async ({ project, title, body, label }, { act }) => {
 ```
 
 - `act.send(label, request, schema)`: sends. `act` exists only in `apply`, and `apply` never runs on a dry run.
-- `apply` returns only what the real run adds. The answer is `{ ...planned, ...applied }`. `applied` declares its schema, and `apply` must answer it. A field stands in `output` or in `applied`, never in both, and `applied` names every field `apply` adds: one that takes other fields is refused at startup.
+- `apply` returns only what the real run adds. The answer is `{ ...planned, ...applied }`. `applied` declares its schema, every effect with `apply` has it, and `apply` must answer it. A field stands in `output` or in `applied`, never in both, and `applied` names every field `apply` adds: one that takes other fields is refused at startup.
 - The dry run answers what `plan` returns. Both runs have the same fields, and the real one adds those of `apply`. `output` declares the schema of the dry run, and `schema` shows the answer of either run, with the keys of `applied` optional.
 - Every effect has `--dry-run`. It cannot be switched off.
 
@@ -629,7 +629,7 @@ What else adx gives every tool:
 - `--output text` or `--output json`: forces the form.
 - `--dry-run`: on every effect.
 - `--replace`: on every effect, except with `replace: false` or `replace: 'always'`. Allows `files.write` to replace a file.
-- `--fields`: on every list and on every `read` with `output`. An `output` with `.transform()` or `.pipe()` on the whole value has no fields to cut.
+- `--fields`: on every list and on every `read`. An `output` with `.transform()` or `.pipe()` on the whole value has no fields to cut.
 - `--home`: on every command of a tool with such a root, and on the tool called alone.
 - `--help` and `--version`. The help comes from the command table. There is no help text to write.
 - `hello friends` (a group alone): lists its commands.
@@ -680,7 +680,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 - All mistakes of a call come back in one answer.
 - Options and `--input` fill one object. A field given by both is refused (`REPEATED_OPTION`).
 - A field `dueDate` is the option `--due-date`. A boolean field is an option of type `boolean`, without a value.
-- A field takes no name of an option adx gives its command: `input`, `output` and `help` on every command, `page` on a list, `fields` on a list and on a `read` with `output`. `dry-run` and `replace`, options of an effect, are taken on every command too. A clash does not compile. `version` is free.
+- A field takes no name of an option adx gives its command: `input`, `output` and `help` on every command, `page` on a list, `fields` on a list and on a `read`. `dry-run` and `replace`, options of an effect, are taken on every command too. A clash does not compile. `version` is free.
 - Routing and help come from adx's own command table, which the `commands` of the tool fill.
 - adx assumes no directory layout. A command is a value, and the table takes it from wherever it lies.
 - The agent skill is not part of the toolkit. The tool never reads it, never embeds it and never prints it. It only names the skill, and the start answer shows the name.

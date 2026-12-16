@@ -931,7 +931,7 @@ export const show = read({
 
 - A path is an array of segments, and adx encodes each one. A value can never add a `/` or a `?` to the URL.
 - `on` maps a status to the value `get` answers for it. With `{ 404: undefined }` the answer is a ticket or `undefined`. Any other status can stand there too, such as a 409. Without `on`, a 404 is a failure like any other.
-- `output` is the schema of the answer. A ticket can be long, so the command declares it: the caller can then cut the answer with `--fields`, and `schema` shows the schema. `run` answers what `output` declares; adx parses each answer with it before it answers, so a key it does not declare is a `DECLARATION` bug, and a default or a transform of it applies. A `read` without `output` answers short: an array of more than 50 entries, or more than 8 KiB, is a `DECLARATION` bug at that call.
+- `output` is the schema of the answer, and every `read` declares one: the caller can cut the answer with `--fields`, and `schema` shows it. `run` answers what `output` declares; adx parses each answer with it before it answers, so a key it does not declare is a `DECLARATION` bug, and a default or a transform of it applies.
 
 **The command that files a ticket**, in `tickets/create.ts`. It sends, so it has `apply` beside `plan`:
 
@@ -966,8 +966,8 @@ export const create = effect({
 ```
 
 - The labels belong to a project, so their source needs the project first and says so with `requires`. The source stands in `values`, and adx types its input from the command: `project` is a string or `undefined`, and `requires('projekt')` does not compile.
-- `plan` answers what will be sent. That is the answer of the dry run. `output` is its schema, and `plan` must answer what it declares.
-- `apply` returns only what the real run adds. adx answers `{ ...planned, ...applied }`: everything the dry run answered, plus `ticket`. So an agent that read the dry run can read the real answer with the same code. `applied` is the schema of what `apply` adds, and `apply` must answer what it declares. A field stands in `output` or in `applied`, never in both, and `applied` names every field it adds: the real answer is `{ ...planned, ...applied }`, so a field it does not name could replace a checked field of `output`. `schema` shows the answer of either run, with the keys of `applied` optional.
+- `plan` answers what will be sent. That is the answer of the dry run. `output` is its schema, every `effect` declares one, and `plan` must answer what it declares.
+- `apply` returns only what the real run adds. adx answers `{ ...planned, ...applied }`: everything the dry run answered, plus `ticket`. So an agent that read the dry run can read the real answer with the same code. `applied` is the schema of what `apply` adds, every `effect` with `apply` declares it, and `apply` must answer what it declares. A field stands in `output` or in `applied`, never in both, and `applied` names every field it adds: the real answer is `{ ...planned, ...applied }`, so a field it does not name could replace a checked field of `output`. `schema` shows the answer of either run, with the keys of `applied` optional.
 - `act` exists only in the `ctx` of `apply`, and adx never calls `apply` on a dry run. `act` only sends. Files are staged in `plan`, so no refusal for a file can come after a send.
 - `next` gets the merged result, so `ticket` is there without a check.
 - `verify` is the step adx names when it cannot know what a failed call left. adx refuses to start when a command has `apply` and no `verify`.
@@ -2060,7 +2060,7 @@ A mock is a value of a test, so a command line has none. A request through an ad
 
 - `tool`: name, version, what the tool does (`description`), the name of the skill or `null`, the commands, and the first steps.
 - `tool <group>`: the commands of the group.
-- `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four actions, every code with its action and hint, adx's own and then the tool's, the roots with what each holds, its default location, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their version, the limits a call meets, such as the size of the input from stdin, of the output and of a page, and the timeout of one try of a request, the tries and the pause between them.
+- `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four actions, every code with its action and hint, adx's own and then the tool's, the roots with what each holds, its default location, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their version, the limits a call meets, such as the size of the input from stdin and of a page, and the timeout of one try of a request, the tries and the pause between them.
 - `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the `listing` of a list with its key, the fields of its outline and its page size, the fields of a `read` with `output`, `replace: 'always'` of an effect that replaces a derived file, the example, the schema of its whole answer as `answer`, each key of the result optional where `--fields` or the outline of a list may cut it; it describes the answer of the command, not the answers of an option alone or of `--help`.
 - `tool schema <name>`: one registered schema as JSON Schema.
 - `tool <command> --help`: the same facts as text for people.
@@ -2074,7 +2074,7 @@ Routing and help come from adx's own command table, which the `commands` of your
 - `--output text` or `--output json`, on every command: forces the form. Otherwise text at a terminal, JSON when piped.
 - `--dry-run`, on every `effect`: runs `plan` only and answers `"applied": false`.
 - `--replace`, on an `effect` without `replace: false` or `replace: 'always'`: allows `files.write` to replace an existing file.
-- `--fields a,b`, on a `list` and on a `read` with `output`: the named fields, each whole. Alone, it lists the fields. An `output` that may change the whole value, such as one with `.transform()` or `.pipe()`, has no fields to cut; a transform on one field does not stop the cut.
+- `--fields a,b`, on a `list` and on a `read`: the named fields, each whole. Alone, it lists the fields. An `output` that may change the whole value, such as one with `.transform()` or `.pipe()`, has no fields to cut; a transform on one field does not stop the cut.
 - `--page <cursor>`, on a `list`: the page the previous answer named.
 - `--home <directory>`, on every command of a tool with such a root, and on the tool called alone: moves the root. The option has the name of the root. A group called alone, `schema` and `--version` refuse it with `UNKNOWN_OPTION`, since it changes nothing there.
 - `--<option>` alone, for a field with a list: lists its values, or names the command that does.
@@ -2092,7 +2092,7 @@ adx uses no CLI framework. It reads the arguments with Node's `util.parseArgs` i
 - An option may come again only for an array field, such as `--label bug --label payments`.
 - Options and `--input` fill one object. A field given by both is refused with `REPEATED_OPTION`.
 - Objects and arrays of objects go in through `--input` only.
-- A field must not take the name of an option adx gives its command. `input`, `output` and `help` are taken on every command, `page` on a `list`, and `fields` on a `list` and on a `read` with `output`. So an `effect` may name a field `page`. `dry-run` and `replace` are options of an `effect` only, but their names are taken on every command too. `version` is free on every command, since `--version` belongs to the tool called alone. A clash does not compile: the compiler reports it at the command's `input`. A global field reaches every kind of command, so it takes none of these names.
+- A field must not take the name of an option adx gives its command. `input`, `output` and `help` are taken on every command, `page` on a `list`, and `fields` on a `list` and on a `read`. So an `effect` may name a field `page`. `dry-run` and `replace` are options of an `effect` only, but their names are taken on every command too. `version` is free on every command, since `--version` belongs to the tool called alone. A clash does not compile: the compiler reports it at the command's `input`. A global field reaches every kind of command, so it takes none of these names.
 - A field must not take the name of a root either, such as `home`. That is a `DECLARATION` error at startup. Rename the field, or the root.
 
 **Commands adx names**
@@ -2260,7 +2260,6 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for version 1.
 - **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.
 - **A boolean option only sets true.** A boolean field with the default `true` is switched off through `--input` only.
-- **`schema` shows any value as the result of a `read` without `output`, and of an `effect` without `output` or with `apply` and without `applied`.** Their answer type is inferred from your code.
 - **The skill is not checked against the tool.** The kit checks that the file is a skill. It does not notice a command or a code the skill names and the tool no longer has.
 - **Node does not check types.** `node hello.ts` runs code with type errors. The safety exists only where `tsc --noEmit` runs: in the editor, a pre-commit hook and CI.
 - **Start time.** Node, a `.ts` file and Zod take about 65 ms before adx loads. An agent that calls a tool 40 times in a task waits about 2.6 s for that alone.

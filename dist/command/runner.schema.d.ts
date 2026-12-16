@@ -112,8 +112,8 @@ export declare function answerFieldsOf(output: z.core.$ZodType): PossibleValue[]
  *
  * @param spec - the spec of the command
  * @param kind - its kind
- * @returns the schema of the result an answer of the command may hold; any value for a read
- * without `output`, and for an effect that declares not what each of its runs answers
+ * @returns the schema of the result an answer of the command may hold; no value for a command
+ * that declares not what each of its runs answers, which adx refuses at startup
  */
 export declare function resultOf(spec: Spec, kind: Kind): z.ZodType;
 /**

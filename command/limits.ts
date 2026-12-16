@@ -2,7 +2,6 @@
  * The constants of command/.
  *
  * PAGE_SIZE: the size of the page a list gets when it names none.
- * LONG_LIST, LARGE_OUTPUT: when an answer is a long list or a large output.
  * GAP: the spaces between the column of a text answer and the text beside it.
  * OUTPUT_OPTION, OUTPUT_FORMS: the option --output, and the forms it takes.
  * FROM_STDIN, PROTO: the value of --input that reads stdin, and the one key its object refuses.
@@ -14,12 +13,6 @@
 
 /** Fifty items: up to 50 a list is no long list yet, so one page holds it whole. */
 export const PAGE_SIZE = 50;
-
-/** More entries than fifty in one array of an answer make a long list. */
-export const LONG_LIST = 50;
-
-/** More bytes than 8 KiB make a large output. */
-export const LARGE_OUTPUT = 8192;
 
 /**
  * Two spaces after the longest label, command or option, so the text beside each starts in one

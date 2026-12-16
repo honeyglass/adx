@@ -11,7 +11,7 @@
  * Runner, runnerOf, Ready, Run: what runs a command, the call ready for its handler, and its run.
  * ADX_OPTIONS, SHARED_OPTIONS: the options adx gives, by name and as `schema` lists them.
  * optionName: the option of a field, its name in kebab case.
- * PAGE_SIZE, LONG_LIST, LARGE_OUTPUT, largeness: the page size, and a long list or a large answer.
+ * PAGE_SIZE: the size of the page a list gets when it names none.
  * escaped, oneLine: text escaped for a terminal.
  * After, after, followsOf: the steps after a command, given at the tool.
  * unknownCommand, optionBeforeCommand, ...: the codes command/ raises, which `schema` lists.
@@ -30,9 +30,8 @@ export type { Form } from './output.ts';
 export type { Global } from './global.ts';
 export { effect, list, read } from './kinds.ts';
 export { commandsIn, commandWords, listed, rootValues, route, unchangedBy } from './route.ts';
-export { LARGE_OUTPUT, LONG_LIST, PAGE_SIZE } from './limits.ts';
+export { PAGE_SIZE } from './limits.ts';
 export { escaped, oneLine } from './escape.ts';
-export { largeness } from './large.ts';
 export { invalidJson, missingInput, optionBeforeCommand, repeatedOption, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, } from './issues.ts';
 export { ADX_OPTIONS, SHARED_OPTIONS } from './runner.ts';
 export type { Ready, Run, Runner, Scene } from './runner.ts';

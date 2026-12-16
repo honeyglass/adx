@@ -114,7 +114,7 @@ Jede gibt den Befehl zurück, einen Wert. Schreib ihn in die Tabelle, oder halte
 
 ### Eigenschaften einer Art
 
-- `read`: `output` (das Schema der Antwort). Damit nimmt der Befehl `--fields`, und `schema` zeigt die Antwort. adx parst jede Antwort damit, also ist ein Schlüssel, den es nicht deklariert, ein `DECLARATION`-Bug, und ein Default oder eine Transformation wirkt. Ein `read`, das mit einer langen Liste (mehr als 50 Einträge) oder einem großen Dokument (mehr als 8 KiB) antwortet, braucht es, sonst bei diesem Aufruf ein `DECLARATION`-Bug.
+- `read`: `output` (das Schema der Antwort), an jedem `read`. Der Befehl nimmt `--fields`, und `schema` zeigt die Antwort. adx parst jede Antwort damit, also ist ein Schlüssel, den es nicht deklariert, ein `DECLARATION`-Bug, und ein Default oder eine Transformation wirkt.
 - `list`: `item` (Schema eines Eintrags), `key` (das Feld, das einen Eintrag benennt), `fields` (weitere Felder der Kurzform), `pageSize`.
 - `effect`: `plan` (prüft und plant), `output` (das Schema dessen, was `plan` antwortet, der Probelauf), `apply` (sendet), `applied` (das Schema dessen, was `apply` hinzufügt, ein Objekt), `verify` (der Aufruf, der zeigt, ob ein Senden gewirkt hat), `replace: false` (der Befehl nimmt kein `--replace`), `replace: 'always'` (der Befehl nimmt keines, und jedes seiner `files.write` ersetzt ohne es). `Written` ist das Schema dessen, was `files.write` antwortet, für das `output` eines Effekts, der eine Datei schreibt.
 
@@ -172,7 +172,7 @@ apply: async ({ project, title, body, label }, { act }) => {
 ```
 
 - `act.send(label, request, schema)`: sendet. `act` gibt es nur in `apply`, und `apply` läuft im Probelauf nie.
-- `apply` gibt nur zurück, was der echte Lauf hinzufügt. Die Antwort ist `{ ...planned, ...applied }`. `applied` deklariert ihr Schema, und `apply` muss es antworten. Ein Feld steht in `output` oder in `applied`, nie in beiden, und `applied` nennt jedes Feld, das `apply` hinzufügt: Eines, das weitere Felder nimmt, wird beim Start abgelehnt.
+- `apply` gibt nur zurück, was der echte Lauf hinzufügt. Die Antwort ist `{ ...planned, ...applied }`. `applied` deklariert ihr Schema, jeder Effekt mit `apply` hat es, und `apply` muss es antworten. Ein Feld steht in `output` oder in `applied`, nie in beiden, und `applied` nennt jedes Feld, das `apply` hinzufügt: Eines, das weitere Felder nimmt, wird beim Start abgelehnt.
 - Der Probelauf antwortet mit dem, was `plan` zurückgibt. Beide Läufe haben dieselben Felder, der echte dazu die von `apply`. `output` deklariert das Schema des Probelaufs, und `schema` zeigt die Antwort beider Läufe, mit den Schlüsseln von `applied` optional.
 - `--dry-run` hat jeder Effekt. Es lässt sich nicht abschalten.
 
@@ -629,7 +629,7 @@ Was adx jedem Tool noch gibt:
 - `--output text` oder `--output json`: erzwingt die Form.
 - `--dry-run`: an jedem Effekt.
 - `--replace`: an jedem Effekt, außer mit `replace: false` oder `replace: 'always'`. Erlaubt `files.write`, eine Datei zu ersetzen.
-- `--fields`: an jeder Liste und an jedem `read` mit `output`. Ein `output` mit `.transform()` oder `.pipe()` am ganzen Wert hat keine Felder zum Kürzen.
+- `--fields`: an jeder Liste und an jedem `read`. Ein `output` mit `.transform()` oder `.pipe()` am ganzen Wert hat keine Felder zum Kürzen.
 - `--home`: an jedem Befehl eines Tools mit einem solchen Root und am allein aufgerufenen Tool.
 - `--help` und `--version`. Die Hilfe kommt aus der Befehlstabelle, einen Hilfetext schreibst du nicht.
 - `hello friends` (eine Gruppe allein): listet ihre Befehle.
@@ -680,7 +680,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Alle Fehler eines Aufrufs kommen in einer Antwort.
 - Optionen und `--input` füllen ein Objekt. Ein Feld, das beide geben, wird abgelehnt (`REPEATED_OPTION`).
 - Ein Feld `dueDate` ist die Option `--due-date`. Ein boolesches Feld ist eine Option vom Typ `boolean`, ohne Wert.
-- Ein Feld nimmt keinen Namen einer Option, die adx seinem Befehl gibt: `input`, `output` und `help` an jedem Befehl, `page` an einer Liste, `fields` an einer Liste und an einem `read` mit `output`. `dry-run` und `replace`, Optionen eines Effekts, sind auch an jedem Befehl vergeben. Ein Zusammenstoß kompiliert nicht. `version` ist frei.
+- Ein Feld nimmt keinen Namen einer Option, die adx seinem Befehl gibt: `input`, `output` und `help` an jedem Befehl, `page` an einer Liste, `fields` an einer Liste und an einem `read`. `dry-run` und `replace`, Optionen eines Effekts, sind auch an jedem Befehl vergeben. Ein Zusammenstoß kompiliert nicht. `version` ist frei.
 - Routing und Hilfe kommen aus der Befehlstabelle von adx, die `commands` des Tools füllt.
 - adx setzt keinen Verzeichnisaufbau voraus. Ein Befehl ist ein Wert, und die Tabelle nimmt ihn, wo immer er liegt.
 - Der Agent-Skill gehört nicht zum Toolkit. Das Tool liest ihn nie, bettet ihn nie ein und gibt ihn nie aus. Es nennt nur den Skill, die Startantwort zeigt den Namen.

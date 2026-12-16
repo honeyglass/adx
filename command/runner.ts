@@ -76,7 +76,6 @@ import {
 } from './runner.schema.ts';
 import type { FieldOf } from './runner.schema.ts';
 import { jsonInput } from './runner.json.ts';
-import { largeness } from './large.ts';
 import { PAGE_SIZE, RUN_OPTIONS } from './limits.ts';
 import { listedAnswer } from './listed.ts';
 import type { Obj, Shared, Spec } from './types.ts';
@@ -130,8 +129,8 @@ export type Place = {
   act: Act;
 };
 
-/** What decides whether a command takes an option of adx: its kind, `replace`, and --fields. */
-type Taker = { kind: Kind; replace: Spec['replace']; fields: boolean };
+/** What decides whether a command takes an option of adx: its kind and `replace`. */
+type Taker = { kind: Kind; replace: Spec['replace'] };
 
 /**
  * Each option adx gives some command, in words for `schema`, and in a check for the command; a
@@ -196,8 +195,8 @@ const SHARED: readonly (AdxOption & {
     option: '--fields',
     type: 'string',
     description: 'the fields of the output, each whole; alone, it lists them',
-    for: 'every list, and every read with output',
-    given: ({ fields }) => fields,
+    for: 'every list and every read',
+    given: ({ kind }) => kind !== 'effect',
     everywhere: false,
   },
 ];
@@ -334,7 +333,7 @@ export class Runner implements Sourced {
     const listable = this.#listable(fields);
     const read = argumentsOf(tokens, this.#optionsOf(fields), {
       command: this.name,
-      listable: new Set([...(this.#hasFields() ? ['fields'] : []), ...listable.keys()]),
+      listable: new Set([...(this.kind === 'effect' ? [] : ['fields']), ...listable.keys()]),
     });
     const json =
       typeof read.adx.input === 'string'
@@ -348,7 +347,7 @@ export class Runner implements Sourced {
     if (beside !== undefined) return refused([beside, ...others]);
     const lists = read.listed === undefined ? undefined : listable.get(read.listed);
     if (lists !== undefined) return { input: json.input, run: { ...run, lists } };
-    if (this.#hasFields()) return this.#withFields(json.input, read, run);
+    if (this.kind !== 'effect') return this.#withFields(json.input, read, run);
     return { input: json.input, run };
   }
 
@@ -435,21 +434,23 @@ export class Runner implements Sourced {
     if (this.kind === 'list') return this.#page(answered, run, input);
     const result = this.#checked(this.spec.output, answered, 'output', NOTHING_CHANGED);
     const ran = { result, input };
-    this.#bounded(result);
     if (run.fields === undefined) return { answer: { ok: true, result }, ...this.#text(), ran };
     // The author's text reads the whole answer; a cut one prints in adx's own form.
     return { answer: { ok: true, result: picked(result, run.fields) }, ran };
   }
 
   // A result outside the schema its command declares is the command's bug, named at each place it
-  // fails; a command that declares none answers any value.
+  // fails; so is a result of a command that declares none, which no value fits.
   #checked(
     schema: Schema | undefined,
     value: unknown,
     property: 'output' | 'item' | 'applied',
     state: string,
   ) {
-    if (schema === undefined) return value;
+    if (schema === undefined) {
+      const message = `${this.#call()} has no ${property}, the schema of what it answers`;
+      throw refusedWith([declaration.issue(message)], state);
+    }
     const { data, failures } = checkedBy(schema, value, property);
     const [failed, ...more] = failures.map(({ below, message }) => {
       const at = below.length === 0 ? '' : `, at ${below.join('.')}`;
@@ -459,16 +460,6 @@ export class Runner implements Sourced {
     });
     if (failed !== undefined) throw refusedWith([failed, ...more], state);
     return data;
-  }
-
-  // Without output nobody can cut the answer with --fields, so a long list or a large document
-  // is the read's bug; a startup check cannot see the size of an answer.
-  #bounded(result: unknown) {
-    if (this.spec.output !== undefined) return;
-    const said = largeness(result, `${JSON.stringify({ ok: true, result })}\n`);
-    if (said.length === 0) return;
-    const message = `${this.#call()} answers ${said.join(' ')} and has no output, by which a caller cuts it with --fields`;
-    throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
   }
 
   /**
@@ -550,7 +541,7 @@ export class Runner implements Sourced {
     };
   }
 
-  /** @returns the schema of the answer of a read, with `output`, which --fields cuts */
+  /** @returns the schema of the answer of a read, which --fields cuts */
   output() {
     return this.kind === 'read' ? this.spec.output : undefined;
   }
@@ -636,11 +627,12 @@ export class Runner implements Sourced {
   /**
    * A plan answers the dry run; the real run answers `{ ...planned, ...applied }`, so it holds
    * every field the dry run holds (rule 5). With apply, a plan that answers no object leaves no
-   * place for apply's fields, so both runs refuse it before apply can send anything. The files the
-   * plan staged are written after it, before apply, and never on a dry run; --replace is known
-   * only to a plan that stages a write, since it changes nothing on any other (rule 15). A refusal
-   * out of apply keeps `verify` beside it, the call that shows what apply left, which the tool names
-   * when a request may have taken effect.
+   * place for apply's fields, and an apply without applied answers what nobody declared, so both
+   * runs refuse either before apply can send anything. The files the plan staged are written
+   * after it, before apply, and never on a dry run; --replace is known only to a plan that stages
+   * a write, since it changes nothing on any other (rule 15). A refusal out of apply keeps
+   * `verify` beside it, the call that shows what apply left, which the tool names when a request
+   * may have taken effect.
    */
   async #effect(input: unknown, run: Run, writer: Writer | undefined): Promise<Answered> {
     const ctx = { refuse, ...(writer === undefined ? {} : { files: writer.files }) };
@@ -655,6 +647,10 @@ export class Runner implements Sourced {
       const message = `the plan of ${this.name} answered no object, so apply cannot add to it`;
       return refused([declaration.issue(message)]);
     }
+    if (this.spec.apply !== undefined && this.spec.applied === undefined) {
+      const message = `${this.#call()} has no applied, the schema of what it answers`;
+      return refused([declaration.issue(message)]);
+    }
     if (run.dryRun === false) await writer?.commit();
     if (run.dryRun) {
       const ran = { result: planned, input };
@@ -667,8 +663,10 @@ export class Runner implements Sourced {
     return { answer: { ok: true, applied: true, result }, ...this.#text(), ran: { result, input } };
   }
 
-  // Only a refusal gets the verify; any other error, a bug, flies on as it came.
+  // An effect without apply adds nothing, so it has no applied to check. Only a refusal gets the
+  // verify; any other error, a bug, flies on as it came.
   async #applied(input: unknown, planned: unknown) {
+    if (this.spec.apply === undefined) return undefined;
     const act = this.places[0]?.act ?? UNPLACED;
     const ctx = { act, planned, refuse };
     const { data, error } = await $try(async () => {
@@ -712,19 +710,14 @@ export class Runner implements Sourced {
   }
 
   #taker(): Taker {
-    return { kind: this.kind, replace: this.spec.replace, fields: this.#hasFields() };
+    return { kind: this.kind, replace: this.spec.replace };
   }
 
   #roots() {
     return this.places[0]?.roots ?? [];
   }
 
-  // A list and a read with output take --fields.
-  #hasFields() {
-    return this.kind === 'list' || this.output() !== undefined;
-  }
-
-  // The fields of an item of a list, or of the answer of a read with output.
+  // The fields of an item of a list, or of the answer of a read.
   #answerFields() {
     const schema = this.item() ?? this.output();
     return schema === undefined ? [] : answerFieldsOf(schema);

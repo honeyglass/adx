@@ -27,8 +27,6 @@ const all = read({
   run: () => [GERMAN, { code: 'eo', name: 'Esperanto' }],
 });
 
-const plain = read({ description: 'answers without output', run: () => GERMAN });
-
 const greeting = read({
   description: 'shows a greeting',
   output: z.object({ name: z.string(), tags: z.array(z.string()) }),
@@ -40,7 +38,7 @@ const hello = tool({
   name: 'hello',
   version: '0.1.0',
   description: 'greets people',
-  commands: { language, all, plain, greeting },
+  commands: { language, all, greeting },
 });
 
 const answerOf = async (...argv: string[]) => {
@@ -84,14 +82,6 @@ test('a field the answer does not have is refused with the call that lists them'
   assert.deepEqual(
     issues?.map(i => [i.code, i.path, i.command]),
     [['NOT_IN_LIST', 'fields', 'hello language --fields']],
-  );
-});
-
-test('a read without output refuses --fields as an unknown option', async () => {
-  const { issues } = await answerOf('plain', '--fields', 'code');
-  assert.deepEqual(
-    issues?.map(i => [i.code, i.path]),
-    [['UNKNOWN_OPTION', 'fields']],
   );
 });
 

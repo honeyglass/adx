@@ -109,9 +109,10 @@ test('a list that names no page size gets a page of 50', async () => {
   assert.equal(stdout, '{"ok":true,"result":{"items":[],"total":50}}\n');
 });
 
-test('an effect with applied and no apply, beside an output that is no object, or with a key in both, is a DECLARATION error at startup', async () => {
+test('an effect with applied and no apply, beside an output that is no object, or with a key in both, or a command without output or item, or an apply without applied, is a DECLARATION error at startup', async () => {
   const set = effect({
     description: 'sets one id',
+    output: z.object({ id: z.string() }),
     applied: z.object({ id: z.string() }),
     plan: () => ({ id: 'a' }),
   });
@@ -131,11 +132,27 @@ test('an effect with applied and no apply, beside an output that is no object, o
     apply: () => ({ id: 'b', url: 'https://example.com/b' }),
     verify: () => set.step(),
   });
+  const bare = read({ description: 'shows nothing declared', run: () => ({ id: 'a' }) });
+  const blank = effect({ description: 'plans nothing declared', plan: () => ({ id: 'a' }) });
+  const sent = effect({
+    description: 'sends an id',
+    output: z.object({ name: z.string() }),
+    plan: () => ({ name: 'A' }),
+    apply: () => ({ id: 'b' }),
+    verify: () => set.step(),
+  });
+  const rows = list({
+    description: 'lists rows declared nowhere',
+    // @ts-expect-error without item, the key names no field of it
+    key: 'id',
+    fields: [],
+    run: () => ({ items: [], total: 0 }),
+  });
   const kept = tool({
     name: 'kept',
     version: '0.1.0',
     description: 'keeps',
-    commands: { set, put, twice },
+    commands: { set, put, twice, bare, blank, sent, rows },
   });
   const { exitCode, stdout } = await run(kept, []);
   const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.message]);
@@ -153,6 +170,10 @@ test('an effect with applied and no apply, beside an output that is no object, o
           'DECLARATION',
           'kept twice declares id in output and in applied, which join into one answer',
         ],
+        ['DECLARATION', 'kept sent has apply and no applied, the schema of what apply adds'],
+        ['DECLARATION', 'kept bare has no output, the schema of its answer'],
+        ['DECLARATION', 'kept blank has no output, the schema of its answer'],
+        ['DECLARATION', 'kept rows has no item, the schema of each item'],
       ],
     ],
   );
@@ -175,6 +196,7 @@ test('an effect whose applied takes other fields is a DECLARATION error at start
   });
   const typed = effect({
     description: 'files a tag',
+    output: z.object({ tag: z.string() }),
     applied: z.object({ id: z.string() }).catchall(z.string()),
     plan: () => ({ tag: 'a' }),
     apply: () => ({ id: 'b' }),

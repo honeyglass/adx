@@ -48,12 +48,14 @@ const greetAll = read({
     tags: z.record(z.string(), z.string()).optional(),
     extra: z.looseObject({ id: z.string() }).optional(),
   }),
+  output: z.object({ greeted: z.number() }),
   run: ({ people }) => ({ greeted: people.length }),
 });
 
 const setProfile = effect({
   description: 'sets a profile',
   input: z.object({ name: z.string() }),
+  output: z.object({ name: z.string() }),
   plan: ({ name }) => ({ name }),
 });
 
@@ -162,7 +164,7 @@ test('schema alone names the options adx gives each kind of command, and the lim
       ['--dry-run', 'boolean', 'every effect'],
       ['--replace', 'boolean', 'every effect without replace: false or always'],
       ['--page', 'string', 'every list'],
-      ['--fields', 'string', 'every list, and every read with output'],
+      ['--fields', 'string', 'every list and every read'],
     ],
   );
   assert.deepEqual(
@@ -170,8 +172,6 @@ test('schema alone names the options adx gives each kind of command, and the lim
     [
       ['stdin', 1_048_576, 'characters'],
       ['page', 50, 'items'],
-      ['array', 50, 'entries'],
-      ['output', 8192, 'bytes'],
       ['changes', 20, 'entries'],
       ['changes file', 1_048_576, 'bytes'],
       ['name', 255, 'bytes'],
@@ -247,8 +247,6 @@ test('schema of a command shows the schema of its whole answer, the result as --
   // built before deepEqual, which narrows answer to the type of the expected value
   const schema = z.fromJSONSchema(answer);
   assert.deepEqual(answer, { ...AROUND, properties: { ...AROUND.properties, result: greeting } });
-  assert.deepEqual(await answerOfSchema('greet-all'), AROUND);
-  assert.deepEqual(await answerOfSchema('profile', 'set'), AROUND);
   const calls = [
     ['greet', '--name', 'Ada'],
     ['greet', '--name', 'Ada', '--fields', 'greeting'],
@@ -456,13 +454,6 @@ test('schema of an effect shows the answer of either run: what plan answers, and
       }),
     },
   });
-  // a command stands in one tool, so the tool without applied has no note
-  const undeclared = tool({
-    name: 'desk',
-    version: '0.1.0',
-    description: 'files',
-    commands: { file: effect(filing) },
-  });
   const Shown = z.object({ answer: z.record(z.string(), z.unknown()) });
   const answerOfSchema = async (kit: Parameters<typeof run>[0], name: string) =>
     answerIn((await run(kit, ['schema', name])).stdout, Shown).result?.answer ?? {};
@@ -496,7 +487,6 @@ test('schema of an effect shows the answer of either run: what plan answers, and
     const { stdout } = await run(declared, argv);
     assert.ok(looseSchema.safeParse(JSON.parse(stdout)).success, argv.join(' '));
   }
-  assert.deepEqual(await answerOfSchema(undeclared, 'file'), AROUND);
 });
 
 test('schema of a command names the global fields it takes', async () => {

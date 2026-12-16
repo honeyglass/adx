@@ -1,8 +1,8 @@
 /**
  * The size of a text in the bytes of UTF-8, as stdout carries it.
  *
- * byteLength: that size, for the test kit's checks of an answer's size.
+ * byteLength: that size, for the test kit's count of what a call wrote beside its answer.
  *
- * @example if (byteLength(out) > LARGE_OUTPUT) return [`${line} answers ${byteLength(out)} bytes`];
+ * @example const bytes = node.byteLength(beside);
  */
 export const byteLength = (text: string) => Buffer.byteLength(text, 'utf8');
