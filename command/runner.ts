@@ -441,8 +441,8 @@ export class Runner implements Sourced {
     return { answer: { ok: true, result: picked(result, run.fields) }, ran };
   }
 
-  // A result outside the schema its command declares is the command's bug, named at each place it
-  // fails.
+  // A result outside the schema its command declares is the command's bug,
+  // named at each place it fails.
   #checked(
     schema: Schema | undefined,
     value: unknown,
@@ -640,7 +640,7 @@ export class Runner implements Sourced {
     }
     if (this.spec.apply !== undefined && isRecord(planned) === false) {
       const message = `the plan of ${this.#call()} answered no object, so apply cannot add to it`;
-      return refused([declaration.issue(message)]);
+      throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
     }
     if (this.spec.apply !== undefined && this.spec.applied === undefined) {
       throw this.#undeclared('applied', NOTHING_CHANGED);
