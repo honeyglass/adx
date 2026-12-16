@@ -46,7 +46,7 @@ const hello = tool({
     broken: throwing(new RefusalError(refusal('bug'))),
     shut: throwing(new RefusalError(refusal('blocked'))),
     returned: answering(z.object({}), () =>
-      // @ts-expect-error a refusal of any field, as a tool without types returns it
+      // @ts-expect-error answering takes no refusal, as a tool without types returns it
       failed('Nothing was greeted.', new RefusalError(refusal('retry'))),
     ),
     unsaid: throwing(failed('', new TypeError('boom'))),
