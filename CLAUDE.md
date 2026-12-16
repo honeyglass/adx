@@ -1,15 +1,14 @@
 # adx
 
 A TypeScript toolkit for command-line tools that AI agents drive, with the Agent DX rules built in.
-The repository holds its guide, its design notes, type-only examples, and the code with its
-tests.
+The repository holds its guide, its design notes, examples, and the code with its tests.
 
 ## Directories
 
 - docs/: the user guide (`guide.md`, and `guide.de.md`, its German translation), the cheat sheet
   (`cheatsheet.md`, and `cheatsheet.de.md`, its German translation), and `mcp-and-code-mode.md`,
   the study of MCP and code mode.
-- proto/: the type-only examples. `@honeyglass/adx` resolves to dist/, the build, through the
+- proto/: the examples. `@honeyglass/adx` resolves to dist/, the build, through the
   exports of package.json, and the example files use it as an author would.
 - tsconfig.json: names the code at the root; `pnpm run build` builds it, with each file it
   imports, into dist/, which is checked in, so a tool installs adx from GitHub with no build step.

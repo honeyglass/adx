@@ -16,7 +16,7 @@ const SUITES: [directory: string, argv: string[]][] = [
   [
     '.',
     [
-      '--test-skip-pattern=the real program sets the page',
+      '--test-skip-pattern=^the real program sets the page$',
       'examples/hello.test.ts',
       'examples/program.test.ts',
     ],
@@ -37,7 +37,7 @@ for (const [directory, argv] of SUITES) {
       killSignal: 'SIGKILL',
     });
     assert.equal(ran.signal, null, `the suite of proto/${directory} did not end`);
-    assert.equal(ran.status, 0, ran.stdout);
+    assert.equal(ran.status, 0, ran.error?.message ?? ran.stdout + ran.stderr);
   });
 }
 
