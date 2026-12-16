@@ -389,4 +389,47 @@ test('a result that fits no option of a union names where the nearest option fai
       ],
     ],
   );
+  // a union inside the nearest option is read again, a discriminated union no key of which
+  // matches keeps Zod's own issue, and of two options with as many issues the first says where
+  const inner = z.union([z.object({ e: z.string(), f: z.string() }), z.object({ d: z.string() })]);
+  const cases: [z.ZodType, unknown, string][] = [
+    [
+      z.union([z.object({ a: inner }), z.object({ b: z.number(), c: z.number() })]),
+      { a: { d: 5 } },
+      'at a.d: Invalid input: expected string, received number',
+    ],
+    [
+      z.discriminatedUnion('k', [z.object({ k: z.literal('x') }), z.object({ k: z.literal('y') })]),
+      { k: 'z' },
+      "at k: Invalid discriminator value. Expected 'x' | 'y'",
+    ],
+    [
+      z.union([z.object({ a: z.string() }), z.object({ b: z.string() })]),
+      { c: 1 },
+      'at a: Invalid input: expected string, received undefined',
+    ],
+  ];
+  for (const [output, result, place] of cases) {
+    const shown = read({ description: 'shows either form', output, run: () => result });
+    assert.deepEqual(
+      (await shown.invoke({})).issues?.map(i => i.message),
+      [`the command that shows either form answered a result outside its output, ${place}`],
+      place,
+    );
+  }
+});
+
+test('an input that fits no option of a union names where the nearest option fails', async () => {
+  const pick = read({
+    description: 'picks either form',
+    input: z.object({ x: z.union([z.object({ a: z.string() }), z.number()]) }),
+    output: z.object({}),
+    run: () => ({}),
+  });
+  // @ts-expect-error a number where the first option takes a text
+  const invoked = await pick.invoke({ x: { a: 5 } });
+  assert.deepEqual(
+    invoked.issues?.map(i => [i.code, i.path, i.message]),
+    [['INVALID_INPUT', 'x.a', 'Invalid input: expected string, received number']],
+  );
 });

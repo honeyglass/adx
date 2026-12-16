@@ -250,7 +250,7 @@ test('schema of a command shows its input as JSON Schema, what it takes and its 
   );
 });
 
-test('schema of a command shows the schema of its whole answer, the result as --fields may cut it', async () => {
+test('schema of a command shows the schema of its whole answer, the result whole or as --fields may cut it', async () => {
   const Shown = z.object({ answer: z.record(z.string(), z.unknown()) });
   const answerOfSchema = async (...words: string[]) =>
     Shown.parse((await answerOf(hello, 'schema', ...words)).result).answer;

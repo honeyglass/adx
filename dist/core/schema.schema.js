@@ -3,11 +3,11 @@
  *
  * layersOf, baseOf, schemasIn, schemasAlong, keysOf: a schema's layers and the innermost one, the
  * schemas it holds, those a path passes inside it, and the keys an object of it names.
- * Failure, failuresOf, unknownKeysIn: one issue of a parse, and each key an object of the schema
- * drops, as the places and messages of INVALID_INPUT issues.
+ * Failure, failuresOf, unknownKeysIn: one issue of a parse, for a union each place of the option
+ * with the fewest issues, and each key an object of the schema drops, as the places and messages
+ * of INVALID_INPUT issues.
  * checkedBy: a value parsed by a schema, or each place it fails, a key the schema does not declare
- * in the words of the property that declares it; for a union, each place of the option with the
- * fewest issues.
+ * in the words of the property that declares it.
  * MULTILINE, brokenLinesIn, ID, isId: the marks of multiline() and id(), each plain string of a
  * value that holds a line break or another control character, and whether a field is an id().
  * unknownKindsIn: each place of a schema whose kind the walks cannot look into.
@@ -78,15 +78,18 @@ export function schemasAlong(root, value, below) {
 }
 /**
  * A strict object names its unknown keys in one issue; each becomes a failure at its own place.
+ * A union no option of which takes the value fails at each place of its nearest option.
  *
  * @param issue - one issue of a failed parse
  * @returns each place below the parsed value that failed, with its message
  */
 export function failuresOf(issue) {
-    const below = issue.path.filter(part => typeof part !== 'symbol');
-    if (issue.code !== 'unrecognized_keys')
-        return [{ below, message: issue.message }];
-    return issue.keys.map(key => unknownKey([...below, key]));
+    return nearestIssues(issue).flatMap(nearest => {
+        const below = nearest.path.filter(part => typeof part !== 'symbol');
+        if (nearest.code !== 'unrecognized_keys')
+            return [{ below, message: nearest.message }];
+        return nearest.keys.map(key => unknownKey([...below, key]));
+    });
 }
 /**
  * A key the schema does not declare is a failure, at any depth: a loose object drops it, which
@@ -103,6 +106,7 @@ export function failuresOf(issue) {
  */
 export function checkedBy(schema, value, property) {
     const parsed = z.safeParse(schema, value);
+    // the nearest option first, so an unknown key inside it is named in the words of the property
     const issues = parsed.success ? [] : parsed.error.issues.flatMap(nearestIssues);
     const undeclared = [
         ...unknownKeysIn(schema, value).map(({ below }) => below),

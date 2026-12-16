@@ -84,6 +84,11 @@ test('check answers one INVALID_INPUT issue per problem, at the path plus the pl
     [nested.data, nested.issues?.map(issue => [issue.code, issue.path])],
     [null, [['INVALID_INPUT', ['about', 'lead', 'relatoin']]]],
   );
+  // a part that fits no option of a union fails where the nearest option fails
+  assert.deepEqual(
+    check(Item, { team: 7 }, ['about']).issues?.map(issue => issue.path),
+    [['about', 'team']],
+  );
 });
 
 test('the issues of check name the schema the tool lists, else the command that ran', async () => {
