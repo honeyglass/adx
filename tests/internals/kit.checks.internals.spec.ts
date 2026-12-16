@@ -4,7 +4,7 @@ import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { effect, read, tool } from '../../index.ts';
-import { failuresIn } from '../../kit/answer.schema.ts';
+import { failuresIn, fieldsIn, otherFieldsIn } from '../../kit/answer.schema.ts';
 import { checksOf } from '../../kit/checks.ts';
 import { run } from '../../kit/run.ts';
 import { ruleLines } from '../../kit/rules.ts';
@@ -45,7 +45,7 @@ test('a check that finds nothing to call, or a code no call raised, leaves its r
       ['Options that list', 'not probed', 'no option that lists values'],
       ['Next steps', 'met', undefined],
       ['Nothing passes silently', 'met', undefined],
-      ['Context discipline', 'not probed', 'no read without an output schema'],
+      ['Context discipline', 'met', undefined],
     ],
   );
 });
@@ -60,7 +60,43 @@ test('an answer outside the answer schema of its command is a finding of answer 
   assert.deepEqual(outcomes.get('answer schema')?.failed?.findings, [
     "stray show --input '{}' answered outside its answer schema, at result.extra: answer declares no field extra",
     "stray many --input '{}' answered outside its answer schema, at result.extra: answer declares no field extra; at result.more: answer declares no field more",
+    "stray show --input '{}' --fields greeting answered outside its answer schema, at result.extra: answer declares no field extra",
+    "stray many --input '{}' --fields greeting answered outside its answer schema, at result.extra: answer declares no field extra; at result.more: answer declares no field more",
   ]);
+});
+
+test('a read that answers a field beside the one it named is a finding of --fields', async t => {
+  const outcomes = await outcomesOf(t, ['node', STRAY]);
+  assert.deepEqual(outcomes.get('--fields')?.failed?.findings, [
+    "stray show --input '{}' --fields greeting answered extra beside the field it named",
+    "stray many --input '{}' --fields greeting answered extra, more beside the field it named",
+  ]);
+});
+
+test('a read whose output has no fields to cut is no finding of --fields', async t => {
+  const word = read({
+    description: 'says a word',
+    example: {},
+    output: z.string(),
+    run: () => 'a',
+  });
+  const said = tool({ name: 'said', version: '0.1.0', description: 'x', commands: { word } });
+  const outcomes = await outcomesOf(t, said);
+  assert.deepEqual(outcomes.get('--fields'), {});
+});
+
+test('the keys beside a named field are read from each item, of a page or of an array', () => {
+  assert.deepEqual(otherFieldsIn({ code: 'de', name: 'German' }, 'code', false), ['name']);
+  assert.deepEqual(otherFieldsIn([{ code: 'de' }, { code: 'eo', name: 'x' }], 'code', false), [
+    'name',
+  ]);
+  assert.deepEqual(otherFieldsIn({ items: [{ code: 'de' }], total: 1 }, 'code', true), []);
+  assert.deepEqual(otherFieldsIn({ items: [{ code: 'de', name: 'x' }], total: 1 }, 'code', true), [
+    'name',
+  ]);
+  assert.deepEqual(otherFieldsIn('hello', 'code', false), []);
+  assert.deepEqual(fieldsIn({ ok: true, result: { option: 'fields', values: [] } }), []);
+  assert.equal(fieldsIn({ ok: false, action: 'fix', issues: [] }), undefined);
 });
 
 test('an answer schema the kit cannot read, or an answer that is no object, fails at the top', () => {

@@ -19,7 +19,6 @@ test('hello as a program', t => conformance(t, program('hello'), samples));
 test('quoting', t => conformance(t, tools.quoting));
 test('noisy', t => conformance(t, tools.noisy));
 test('unlisted', t => conformance(t, tools.unlisted));
-test('unbounded', t => conformance(t, tools.unbounded));
 test('unwritten', t => conformance(t, tools.unwritten));
 test('broken', t => conformance(t, tools.broken));
 test('leaky', t => conformance(t, tools.leaky));

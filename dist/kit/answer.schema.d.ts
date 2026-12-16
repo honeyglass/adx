@@ -60,10 +60,15 @@ export declare const Facts: z.ZodObject<{
     }, z.core.$strip>>;
     lists: z.ZodArray<z.ZodString>;
     example: z.ZodOptional<z.ZodUnknown>;
-    output: z.ZodOptional<z.ZodUnknown>;
     answer: z.ZodRecord<z.ZodString, z.ZodUnknown>;
 }, z.core.$strip>;
 export type Facts = z.output<typeof Facts>;
+export declare const Listed: z.ZodObject<{
+    option: z.ZodLiteral<"fields">;
+    values: z.ZodArray<z.ZodObject<{
+        value: z.ZodString;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
 /**
  * @param stdout - what a call wrote to stdout
  * @returns the answer of its last line, and what stands before that line
@@ -101,6 +106,19 @@ export declare const resultOf: <S extends z.ZodType>(answer: Answer | undefined,
 export declare function fingerprintsIn(text: string | undefined): Record<string, Record<string, string>>;
 /** @returns the keys of the object a --input value holds, none for any other text */
 export declare function keysIn(text: string | undefined): string[];
+/** @returns the fields `--fields` alone lists, or undefined for an answer that lists none */
+export declare function fieldsIn(answer: Answer | undefined): string[] | undefined;
+/**
+ * The objects are the items of a page, the entries of an array, or the result itself, so the
+ * `nextCursor` and `total` of a page are never a key beside the field.
+ *
+ * @param result - the result of an answer cut by `--fields`
+ * @param field - the field `--fields` named
+ * @param paged - whether the result is a page of a list
+ * @returns each key of the objects that is not the field, once, in the order met; none for a
+ * result that holds no object
+ */
+export declare function otherFieldsIn(result: unknown, field: string, paged: boolean): string[];
 /**
  * The answer schema comes from the tool under test, so one z.fromJSONSchema cannot read is one
  * failure at the top, never a crash of the probe. A key the schema does not declare is worded as

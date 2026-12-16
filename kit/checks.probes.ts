@@ -4,10 +4,10 @@
  * Probe, PROBES: a probe, its name, what to do when it fails, and the findings of its calls; all
  * of them, in the order they run.
  *
- * The probes that call come first. The last ones read every call made before them: each answer
- * fits the answer schema of its command, each answer is one JSON document, each exit code fits
- * its answer, each named command runs, and a read without `output` answers no long list or large
- * document. The valid calls come from the examples `schema` shows, so the mocks and the seed
+ * The probes that call come first, and a read or a list answers only the field `--fields` names.
+ * The last ones read every call made before them: each answer fits the answer schema of its
+ * command, each answer is one JSON document, each exit code fits its answer, and each named
+ * command runs. The valid calls come from the examples `schema` shows, so the mocks and the seed
  * must answer them. A call that the kit's closed network refused, since no mock stands for its
  * remote, breaks no rule: the probe that made it is not probed in full, and says so, as does a
  * probe that cannot see what it needs, such as the sends of a remote without a mock, or the hint
@@ -15,9 +15,8 @@
  *
  * @example for (const probe of PROBES) findings.push(...(await probe.findings(probing, known)));
  */
-import { largeness } from '#command';
 import { saidPart } from '#core';
-import { answerIn, failuresIn } from './answer.schema.ts';
+import { answerIn, failuresIn, fieldsIn, otherFieldsIn } from './answer.schema.ts';
 import type { Called } from './caller.ts';
 import { PROBE } from './limits.ts';
 import { firstOf } from './probing.ts';
@@ -111,6 +110,16 @@ export const PROBES: readonly Probe[] = [
     findings: replacing,
   },
   {
+    name: '--fields',
+    next: 'let adx write every answer, so --fields cuts it',
+    example: true,
+    idle: known =>
+      withExample(known).some(command => isEffect(command) === false)
+        ? undefined
+        : 'no read or list to cut',
+    findings: cutting,
+  },
+  {
     name: 'answer schema',
     next: 'let adx write every answer, and declare the schema of each result as its handler answers it',
     idle: known =>
@@ -143,18 +152,6 @@ export const PROBES: readonly Probe[] = [
     },
     calls: probing => probing.namedCalls,
     findings: async probing => probing.named,
-  },
-  {
-    name: 'large outputs',
-    next: 'give a read that answers a long list or a large document an output schema',
-    idle: known => (unbounded(known).length > 0 ? undefined : 'no read without an output schema'),
-    unprobed: (probing, known) => {
-      const calls = callsOf(probing, unbounded(known));
-      const answered = calls.some(called => answerIn(called.stdout).answer?.ok === true);
-      if (unbounded(known).length === 0 || answered) return undefined;
-      return 'no read without an output schema answered';
-    },
-    findings: large,
   },
 ];
 
@@ -290,6 +287,33 @@ async function replacing(probing: Probing, known: Known) {
   return findings;
 }
 
+// The listing call is an option alone, which `answer schema` does not read; the first field it
+// lists stands for all, since adx cuts each alike. A call with the field that does not exit 0 is
+// a finding of raw JSON input, which judges the example.
+async function cutting(probing: Probing, known: Known) {
+  const findings: string[] = [];
+  for (const command of withExample(known).filter(command => isEffect(command) === false)) {
+    const listing = await probing.ask({ argv: [...command.words, '--fields'] });
+    const listed = answerIn(listing.stdout).answer;
+    const fields = fieldsIn(listed);
+    if (fields === undefined) {
+      findings.push(`${probing.line(listing)} lists no fields: ${firstOf(listed)}`);
+      continue;
+    }
+    const [first] = fields;
+    if (first === undefined) continue;
+    const called = await probing.ask(exampleCall(command, ['--fields', first]));
+    const { answer } = answerIn(called.stdout);
+    if (called.exitCode !== 0 || answer?.ok !== true) continue;
+    const keys = otherFieldsIn(answer.result, first, isList(command));
+    if (keys.length > 0)
+      findings.push(
+        `${probing.line(called)} answered ${keys.join(', ')} beside the field it named`,
+      );
+  }
+  return findings;
+}
+
 // Each answer so far, and --output, which forces the form, also into text when piped.
 async function piped(probing: Probing) {
   const node = await import('#node');
@@ -348,25 +372,6 @@ async function exits(probing: Probing) {
     });
 }
 
-// Only the calls a probe made of a known command count: their kind tells a read without output.
-async function large(probing: Probing, known: Known) {
-  return callsOf(probing, unbounded(known)).flatMap(called => {
-    const { answer } = answerIn(called.stdout);
-    if (answer?.ok !== true) return [];
-    const said = largeness(answer.result, called.stdout);
-    return said.length === 0 ? [] : [`${probing.line(called)} answers ${said.join(' ')}`];
-  });
-}
-
-const unbounded = (known: Known) =>
-  known.commands.filter(isRead).filter(command => command.facts.output === undefined);
-
-/** @returns the calls a probe made of one of the commands */
-function callsOf(probing: Probing, commands: readonly Command[]) {
-  const named = new Set(commands.map(command => command.words.join(' ')));
-  return probing.calls.filter(called => called.command !== undefined && named.has(called.command));
-}
-
 /** A call the closed network refused shows nothing of a rule, so it breaks none. */
 const reached = (probing: Probing, called: Called) => probing.unreached(called) === undefined;
 
@@ -385,8 +390,6 @@ const takesReplace = (command: Command) =>
   command.facts.options.some(o => o.option === '--replace');
 
 const isList = (command: Command) => command.facts.options.some(o => o.option === '--page');
-
-const isRead = (command: Command) => isEffect(command) === false && isList(command) === false;
 
 /** A call with the example as its input; an effect runs for real, after its plan. */
 const exampleCall = (command: Command, options: string[] = []) => ({

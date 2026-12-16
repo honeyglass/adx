@@ -1,11 +1,11 @@
 /**
- * When an answer is a long list or a large document, as adx and its kit judge it.
+ * When an answer is a long list or a large document, as adx judges it.
  *
  * largeness: what of the two an answer is, in words, so adx refuses a read without `output` that
- * gives it, and the kit's probe "large outputs" names the same.
+ * gives it.
  *
  * The bytes are those of the text as written, counted in UTF-8 here, so command/ needs no module
- * of Node and both judges count alike.
+ * of Node.
  *
  * @example const said = largeness(result, `${JSON.stringify({ ok: true, result })}\n`);
  */

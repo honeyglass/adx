@@ -20,7 +20,7 @@ const allMet = new Map<string, Outcome>([
   ['JSON when piped', met],
   ['exit codes', met],
   ['hints that run', met],
-  ['large outputs', met],
+  ['--fields', met],
   ['agent skill', { subject: false }],
   ['stored data', { subject: false }],
 ]);
@@ -117,9 +117,9 @@ test('a rule is not probed when every check of it found nothing to call, else it
 
 test('a check that did not run leaves its rule not probed', () => {
   const outcomes = new Map(allMet);
-  outcomes.delete('large outputs');
+  outcomes.delete('--fields');
   assert.deepEqual(
     ruleLines(outcomes).find(line => line.rule === 'Context discipline'),
-    { rule: 'Context discipline', status: 'not probed', reason: 'large outputs did not run' },
+    { rule: 'Context discipline', status: 'not probed', reason: '--fields did not run' },
   );
 });

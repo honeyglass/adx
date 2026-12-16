@@ -2013,7 +2013,7 @@ Vier weitere Prüfungen laufen, wenn das Tool ihren Gegenstand hat:
 - **Der Skill.** Nennt das Tool einen `skill`, muss die `SKILL.md` existieren, die `samples.skillFile` nennt, und mit einem Frontmatter beginnen, das `name` und `description` hat.
 - **Gespeicherte Daten.** Jedes Schema einer `stored`-Datenart muss zum Fingerabdruck passen, der für seine Version eingecheckt ist.
 - **`--replace`.** Ein Effekt, der `--replace` listet und in keiner Prüfung ein `files.write` vormerkt, schlägt fehl, mit der Lösung: `replace: false` ergänzen.
-- **Große Ausgaben.** Ein `read`, das ohne `output` mit einer langen Liste oder einem großen Dokument antwortet, schlägt fehl. adx lehnt eine solche Antwort selbst als `DECLARATION`-Bug ab, nach denselben Grenzen.
+- **`--fields`.** Ein `read` oder eine `list`, die neben dem Feld, das `--fields` nennt, ein weiteres beantwortet, schlägt fehl. Das Kit ruft jeden Befehl mit seinem Beispiel und dem ersten Feld auf, das `--fields` listet.
 
 Dieselbe Prüfung läuft als Befehl, für CI oder für ein Tool, das jemand anderes auf adx gebaut hat:
 
@@ -2028,13 +2028,13 @@ Agent skill              none named
 Checks in layers         not probed   no probe tells which layer refused a call
 Errors with a hint       not probed   no probe judges whether a hint says what to change
 All or nothing           not probed   no probe makes a write fail halfway
-Exit codes 0, 1, 2       not probed   31 calls reached "tracker", which no mock stands for, so their exit codes show nothing
+Exit codes 0, 1, 2       not probed   35 calls reached "tracker", which no mock stands for, so their exit codes show nothing
 Plan before the file     not probed   no probe compares a plan with the file it writes
 Hints that run           not probed   12 calls reached "tracker", which no mock stands for; TICKET_NOT_FOUND, STILL_OPEN, PROJECT_ARCHIVED, USER_INACTIVE were never raised; 3 calls reached "tracker", which no mock stands for
 Options that list        not probed   6 calls reached "tracker", which no mock stands for
 Next steps               met
 Nothing passes silently  met
-Context discipline       not probed   no read without an output schema
+Context discipline       not probed   4 calls reached "tracker", which no mock stands for
 ```
 
 Er antwortet mit einer Zeile pro Agent-DX-Regel, in der Reihenfolge der README: als Text an einem Terminal, wie oben, und als JSON in der Pipe, wie ein Tool von adx antwortet. `report` berichtet nur und endet mit 0. `adxcheck run` lehnt stattdessen ab: Jede nicht erfüllte Regel ist eine Ablehnung mit Exit 1, `RULE_NOT_MET`, ein Problem pro nicht erfüllter Regel, dessen Meldung mit dem Aufruf beginnt, der es gezeigt hat. Der Befehl des Problems führt `adxcheck run` noch einmal aus, nie den Aufruf selbst, der das echte Tool ausführen würde. Sind alle geprüften Regeln erfüllt, antwortet `run` mit denselben Zeilen und endet mit 0. `adxcheck` allein oder mit `--help` sagt, was es nimmt. Das Kit exportiert denselben Befehl als `adxcheck(args, tty)`: ein Aufruf im Prozess des Tests, der wie `run()` des Kits mit `exitCode`, `stdout` und `stderr` antwortet.

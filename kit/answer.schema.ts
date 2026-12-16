@@ -6,6 +6,8 @@
  * `schema <command>`, as far as the probes read them.
  * fingerprintsIn: the fingerprints adx.stored.json holds, per kind and version.
  * keysIn: the fields a --input value of a named command gives.
+ * Listed, fieldsIn, otherFieldsIn: the fields `--fields` alone lists, and the keys a result cut
+ * by `--fields` holds beside the field it names.
  * failuresIn: each place where an answer fails the answer schema its command shows.
  *
  * This is the one file of kit/ that calls Zod. A text that holds no answer of this schema is
@@ -52,11 +54,15 @@ export const Facts = z.object({
   options: z.array(z.object({ option: z.string() })),
   lists: z.array(z.string()),
   example: z.unknown().optional(),
-  output: z.unknown().optional(),
   answer: z.record(z.string(), z.unknown()),
 });
 
 export type Facts = z.output<typeof Facts>;
+
+export const Listed = z.object({
+  option: z.literal('fields'),
+  values: z.array(z.object({ value: z.string() })),
+});
 
 /**
  * @param stdout - what a call wrote to stdout
@@ -98,6 +104,30 @@ export function keysIn(text: string | undefined) {
   const json = trySync$((): unknown => JSON.parse(text ?? ''));
   const parsed = Given.safeParse(json.data);
   return parsed.success ? Object.keys(parsed.data) : [];
+}
+
+/** @returns the fields `--fields` alone lists, or undefined for an answer that lists none */
+export function fieldsIn(answer: Answer | undefined) {
+  return answer?.ok === true
+    ? resultOf(answer, Listed)?.values.map(({ value }) => value)
+    : undefined;
+}
+
+/**
+ * The objects are the items of a page, the entries of an array, or the result itself, so the
+ * `nextCursor` and `total` of a page are never a key beside the field.
+ *
+ * @param result - the result of an answer cut by `--fields`
+ * @param field - the field `--fields` named
+ * @param paged - whether the result is a page of a list
+ * @returns each key of the objects that is not the field, once, in the order met; none for a
+ * result that holds no object
+ */
+export function otherFieldsIn(result: unknown, field: string, paged: boolean) {
+  const value = paged ? Given.safeParse(result).data?.items : result;
+  const objects = Array.isArray(value) ? value : [value];
+  const keys = objects.flatMap(object => Object.keys(Given.safeParse(object).data ?? {}));
+  return [...new Set(keys)].filter(key => key !== field);
 }
 
 /**

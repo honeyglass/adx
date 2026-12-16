@@ -467,7 +467,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 - The test kit splits every named command (in `next` or in an issue) with `unbash` and checks that adx knows it.
 - If the tool names a `skill`, the test names the repository's `SKILL.md` in `samples.skillFile`. The test kit copies it into a scratch home at `.claude/skills/<name>/SKILL.md`, finds it there by its name, and checks that it exists and has a frontmatter with `name` and `description`. It reads nothing more. Without `skillFile` the check fails.
 - An effect that lists `--replace` and never stages a `files.write` fails: add `replace: false`.
-- A `read` that answers a long list or a large document without `output` fails.
+- A `read` or a list that answers a field beside the one `--fields` names fails.
 - `adxcheck report` and `adxcheck run`: the same check as a command, one line per rule. Options: `--env NAME=value`, `--seed ROOT=directory`, `--skill-file <path>`, then `--` and the command line of the tool. Under the kit a request through an adx remote goes only to a mock the kit started, never to another URL, loopback included; a call that makes one is "not probed". Without a skill the report says "none named", not "met". A rule not met is `RULE_NOT_MET`, action `fix`.
 - `adxcheck(args, tty)`: one call of the command `adxcheck` in the process of the test. Answers `{ exitCode, stdout, stderr }`; `tty`: text with `true`, JSON with `false`.
 

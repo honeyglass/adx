@@ -2013,7 +2013,7 @@ Four more checks run when the tool has their subject:
 - **The skill.** If the tool names a `skill`, the `SKILL.md` that `samples.skillFile` names must exist and start with a frontmatter that has `name` and `description`.
 - **Stored data.** Each schema of a `stored` kind must match the fingerprint checked in for its version.
 - **`--replace`.** An effect that lists `--replace` and stages no `files.write` in any probe fails, with the fix: add `replace: false`.
-- **Large outputs.** A `read` that answers a long list or a large document without `output` fails. adx refuses such an answer itself as a `DECLARATION` bug, by the same limits.
+- **`--fields`.** A `read` or a `list` that answers a field beside the one `--fields` names fails. The kit calls each with its example and the first field `--fields` lists.
 
 The same engine runs as a command, for CI or for a tool built by someone else on adx:
 
@@ -2028,13 +2028,13 @@ Agent skill              none named
 Checks in layers         not probed   no probe tells which layer refused a call
 Errors with a hint       not probed   no probe judges whether a hint says what to change
 All or nothing           not probed   no probe makes a write fail halfway
-Exit codes 0, 1, 2       not probed   31 calls reached "tracker", which no mock stands for, so their exit codes show nothing
+Exit codes 0, 1, 2       not probed   35 calls reached "tracker", which no mock stands for, so their exit codes show nothing
 Plan before the file     not probed   no probe compares a plan with the file it writes
 Hints that run           not probed   12 calls reached "tracker", which no mock stands for; TICKET_NOT_FOUND, STILL_OPEN, PROJECT_ARCHIVED, USER_INACTIVE were never raised; 3 calls reached "tracker", which no mock stands for
 Options that list        not probed   6 calls reached "tracker", which no mock stands for
 Next steps               met
 Nothing passes silently  met
-Context discipline       not probed   no read without an output schema
+Context discipline       not probed   4 calls reached "tracker", which no mock stands for
 ```
 
 It answers one line per Agent DX rule, in the order of the README: text at a terminal, as above, and JSON when piped, as a tool of adx answers. `report` only reports and exits 0. `adxcheck run` refuses instead: any rule that is not met is a refusal with exit 1, `RULE_NOT_MET`, one issue per rule not met, its message beginning with the call that showed it. The command of the issue runs `adxcheck run` again, never the call itself, which would run the real tool. With every probed rule met, `run` answers the same lines and exits 0. `adxcheck` alone, or with `--help`, says what it takes. The kit exports the same command as `adxcheck(args, tty)`: one call in the process of the test, which answers `exitCode`, `stdout` and `stderr` as the kit's `run()` does.

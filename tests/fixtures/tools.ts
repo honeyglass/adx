@@ -4,7 +4,7 @@
  *
  * hello, api, routes: the tool that keeps the rules, its remote, and the routes of its mock.
  * quoting: a tool that keeps the rules and names commands in every quoting of sh.
- * noisy, unlisted, unbounded, unwritten, broken, leaky, sending, loose, listless, commandless,
+ * noisy, unlisted, unwritten, broken, leaky, sending, loose, listless, commandless,
  * templated, unstarted, unprintable, unexampled, misgiven, unquoted: a tool that breaks one rule
  * each.
  * polling: a tool whose dry run changes the time of `.git`, which keeps the rules.
@@ -136,9 +136,6 @@ export const unlisted = small('lost', () => ({}), {
   output: z.object({}),
   next: () => [{ description: 'goes nowhere', command: 'hello nowhere' }],
 });
-
-// A long list from a read without output, which adx refuses as a DECLARATION error.
-export const unbounded = small('all', () => ({ items: Array.from({ length: 60 }, (_, i) => i) }));
 
 // An effect that takes --replace and writes no file.
 export const unwritten = tool({
