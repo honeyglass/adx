@@ -278,7 +278,7 @@ test('at a terminal, an effect prints its text and whether it applied', async ()
   );
 });
 
-test('invoked alone, a plan that answers no object beside apply, an apply without applied, a read without output or a list without item is a DECLARATION bug before apply runs', async () => {
+test('invoked alone, an effect whose plan answers no object beside apply or whose apply has no applied, a read without output, or a list without item is a DECLARATION bug, and apply never runs', async () => {
   sent.length = 0;
   // @ts-expect-error an effect with apply declares applied, as a tool without types gives it
   const unapplied = effect({
@@ -293,22 +293,27 @@ test('invoked alone, a plan that answers no object beside apply, an apply withou
   });
   // @ts-expect-error a read declares output, as a tool without types gives it
   const bare = read({ description: 'shows nothing declared', run: () => ({ id: 'a' }) });
+  // a command no tool lists has no name, so each message has a gap where the name would stand
+  const object = 'the plan of  answered no object, so apply cannot add to it';
   const effects = {
-    text: odd(z.string(), 'str'),
-    list: odd(z.array(z.string()), ['a']),
-    unapplied,
-  };
-  for (const [name, command] of Object.entries(effects)) {
+    text: [odd(z.string(), 'str'), object],
+    list: [odd(z.array(z.string()), ['a']), object],
+    unapplied: [unapplied, ' has no applied, the schema of what it answers'],
+  } as const;
+  for (const [name, [command, message]] of Object.entries(effects)) {
     for (const dryRun of [true, false]) {
       const invoked = await command.invoke({}, { dryRun });
-      const said = [invoked.ok, invoked.action, invoked.issues?.map(i => i.code)];
-      assert.deepEqual([name, dryRun, ...said], [name, dryRun, false, 'bug', ['DECLARATION']]);
+      const said = [invoked.ok, invoked.action, invoked.issues?.map(i => [i.code, i.message])];
+      assert.deepEqual(
+        [name, dryRun, ...said],
+        [name, dryRun, false, 'bug', [['DECLARATION', message]]],
+      );
     }
   }
   const invoked = await bare.invoke({});
   assert.deepEqual(
-    [invoked.ok, invoked.action, invoked.issues?.map(i => i.code)],
-    [false, 'bug', ['DECLARATION']],
+    [invoked.ok, invoked.action, invoked.issues?.map(i => [i.code, i.message])],
+    [false, 'bug', [['DECLARATION', ' has no output, the schema of what it answers']]],
   );
   const rows = list({
     description: 'lists rows declared nowhere',
@@ -318,7 +323,6 @@ test('invoked alone, a plan that answers no object beside apply, an apply withou
     run: () => ({ items: [], total: 0 }),
   });
   const listed = await rows.invoke({});
-  // a command no tool lists has no name, so the message starts at its space
   assert.deepEqual(
     [listed.ok, listed.action, listed.issues?.map(i => [i.code, i.message])],
     [false, 'bug', [['DECLARATION', ' has no item, the schema of what it answers']]],
