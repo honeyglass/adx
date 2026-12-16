@@ -278,7 +278,7 @@ test('at a terminal, an effect prints its text and whether it applied', async ()
   );
 });
 
-test('invoked alone, a plan that answers no object beside apply, an apply without applied, or a read without output is a DECLARATION bug before apply runs', async () => {
+test('invoked alone, a plan that answers no object beside apply, an apply without applied, a read without output or a list without item is a DECLARATION bug before apply runs', async () => {
   sent.length = 0;
   const unapplied = effect({
     description: 'sends a name',
@@ -307,6 +307,19 @@ test('invoked alone, a plan that answers no object beside apply, an apply withou
   assert.deepEqual(
     [invoked.ok, invoked.action, invoked.issues?.map(i => i.code)],
     [false, 'bug', ['DECLARATION']],
+  );
+  const rows = list({
+    description: 'lists rows declared nowhere',
+    // @ts-expect-error without item, the key names no field of it
+    key: 'id',
+    fields: [],
+    run: () => ({ items: [], total: 0 }),
+  });
+  const listed = await rows.invoke({});
+  // a command no tool lists has no name, so the message starts at its space
+  assert.deepEqual(
+    [listed.ok, listed.action, listed.issues?.map(i => [i.code, i.message])],
+    [false, 'bug', [['DECLARATION', ' has no item, the schema of what it answers']]],
   );
   assert.deepEqual(sent, []);
 });

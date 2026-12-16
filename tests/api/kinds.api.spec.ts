@@ -141,6 +141,14 @@ test('an effect with applied and no apply, beside an output that is no object, o
     apply: () => ({ id: 'b' }),
     verify: () => set.step(),
   });
+  // applied and apply beside no output: the one issue is the missing output
+  const added = effect({
+    description: 'adds an id to nothing declared',
+    applied: z.object({ id: z.string() }),
+    plan: () => ({}),
+    apply: () => ({ id: 'b' }),
+    verify: () => set.step(),
+  });
   const rows = list({
     description: 'lists rows declared nowhere',
     // @ts-expect-error without item, the key names no field of it
@@ -152,7 +160,7 @@ test('an effect with applied and no apply, beside an output that is no object, o
     name: 'kept',
     version: '0.1.0',
     description: 'keeps',
-    commands: { set, put, twice, bare, blank, sent, rows },
+    commands: { set, put, twice, bare, blank, sent, added, rows },
   });
   const { exitCode, stdout } = await run(kept, []);
   const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.message]);
@@ -173,6 +181,7 @@ test('an effect with applied and no apply, beside an output that is no object, o
         ['DECLARATION', 'kept sent has apply and no applied, the schema of what apply adds'],
         ['DECLARATION', 'kept bare has no output, the schema of its answer'],
         ['DECLARATION', 'kept blank has no output, the schema of its answer'],
+        ['DECLARATION', 'kept added has no output, the schema of its answer'],
         ['DECLARATION', 'kept rows has no item, the schema of each item'],
       ],
     ],

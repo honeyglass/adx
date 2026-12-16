@@ -377,8 +377,8 @@ function appliedIssues(spec: ResolvedSpec) {
     .map(message => declaration.issue(message));
 }
 
-// adx checks each answer against the schema its command declares, so a command without one
-// would let any value through.
+// adx refuses every answer of a command that declares no schema of it, so without this check
+// the tool would start with a command each call of which is a bug.
 function outputIssues(spec: ResolvedSpec) {
   return [...runnersIn(spec.commands)].flatMap(runner => {
     const name = `${spec.name} ${runner.name}`;
