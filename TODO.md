@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 85 -->
+<!-- last item number: 86 -->
 
 ## Next
 
@@ -59,6 +59,8 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       'command/runner.schema.ts'
 - [ ] #81 Decide what `answer` prints for a result whose fields are all optional: since #76 it shows the whole object and the cut one as `anyOf`, and with no field required both forms are the same object, so an agent reads one choice twice, as `output: z.object({ a: z.string().optional() })` shows; printing one form there changes the shape #76 decided, so the person decides (the final review of the follow-ups of #60 stage III, 2026-12-17) (added 2026-12-17)
       'command/runner.schema.ts', 'tool/schema.ts'
+- [ ] #86 Find a way that a literal in a handler's answer compiles without `as const`: `plan: ({ id }) => ({ id, state: 'closed' })` fails today, since the literal widens to `string` against a schema that takes only `'closed'`, in a `read` too; `NoInfer` on the answer and inferring from the schema's input form were tried, and neither keeps the literal while it still refuses a wrong one (proposal 2.14 of the simplification walk-through, 2026-12-17) (added 2026-12-17)
+      'proto/tracker/tickets/close.ts', 'core/command.ts'
 
 ## Design reviews
 
