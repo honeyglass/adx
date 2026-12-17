@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 87 -->
+<!-- last item number: 88 -->
 
 ## Next
 
@@ -34,6 +34,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #39 Give a program's `timeout` an upper bound: above 2^31-1 ms `setTimeout` overflows and fires at once; the bound was the same before the rename (added 2026-12-07)
       'node/run.started.ts', 'program/declared.ts'
+
+- [ ] #88 Let an author bring an HTTP client of their own to a remote (fetch, ky, axios, RxJS), with adx's network as the default: decide between the client above adx's network, which keeps every guarantee and leaves the transport adx's, and the author's `fetch` as the transport, which hands five guarantees to the author and changes what the guide promises on the proxy of the environment and on a send that is never tried again; decide with it how the names of build and send read together (`api.patch` builds, `act.send` sends), whether adx's type `Request` keeps its name beside the WHATWG one, and whether `on` of `act.send` holds as decided on 2026-12-17; the research ends with 10 open questions (the person, 2026-12-17) (added 2026-12-17)
+      '~/.claude/notes/adx-mcp-code-mode/2026-12-17-http-client-research.md'
 
 ## Commands and input
 
