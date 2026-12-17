@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 76 -->
+<!-- last item number: 85 -->
 
 ## Next
 
@@ -49,6 +49,16 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       'command/runner.ts'
 - [x] #75 Decide what the handler of an `output` without fields may answer in the types: for `output: z.object({})` its run may answer any value, even `5`, since the given type of an object without fields is `unknown` (`core/command.schema.ts:19`), while the run-time check refuses it; the twin on the input side of #60 stage III, open point 6, which kept `ResultOf` reading such a result as `{}` (the pre-flight of #60 stage III, 2026-12-16) (added 2026-12-16, done 2026-12-17)
       'core/command.schema.ts', 'command/types.ts'
+- [ ] #77 Refuse in the types a field a handler answers that its schema does not take: with `output: z.object({ code, name })` a run that answers `({ code, name, more: 1 })` compiles, and only the run-time check of undeclared keys refuses it; an object without fields refuses it in the types since #75 (Task 4 of the follow-ups of #60 stage III, 2026-12-17) (added 2026-12-17)
+      'command/types.ts', 'core/command.schema.ts'
+- [ ] #78 Read the layers of an `output` once: `answerFieldsOf` and `resultOf` compute the same three lines, the layers, their base and `along` (`command/runner.schema.ts:260-263` and `:304-307`); a shared function needs a name, which the person agrees to (the reviews of the follow-ups of #60 stage III, 2026-12-16) (added 2026-12-17)
+      'command/runner.schema.ts'
+- [ ] #79 Word one fact once: a command without `output` reads "has no output, the schema of its answer" at startup (`tool/call.setup.ts:400`) and "has no output, the schema of what it answers" in the runner (`command/runner.ts:466`) (the plan of the follow-ups of #60 stage III, 2026-12-16) (added 2026-12-17)
+      'tool/call.setup.ts', 'command/runner.ts'
+- [ ] #80 Name a field that a transform inside a pipe of `output` returns and the object behind it does not declare: Zod drops it without a word, since a plain `z.object` strips, and adx's check of undeclared fields walks the side that goes in, so it does not see it; the answer still fits `answer`; near #64's check of undeclared keys (the plan of the follow-ups of #60 stage III, 2026-12-16) (added 2026-12-17)
+      'command/runner.schema.ts'
+- [ ] #81 Decide what `answer` prints for a result whose fields are all optional: since #76 it shows the whole object and the cut one as `anyOf`, and with no field required both forms are the same object, so an agent reads one choice twice, as `output: z.object({ a: z.string().optional() })` shows; printing one form there changes the shape #76 decided, so the person decides (the final review of the follow-ups of #60 stage III, 2026-12-17) (added 2026-12-17)
+      'command/runner.schema.ts', 'tool/schema.ts'
 
 ## Design reviews
 
@@ -107,6 +117,12 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       '~/src/github.com/honeyglass/blog'
 - [x] #72 Make the tests of proto/ run in a check: `proto/examples/hello.test.ts` and `program.test.ts` fail at main, since the seed `proto/examples/tests/seed` they name does not exist, and the tests of tracker and ship pass only when run from their own directory; `pnpm test` runs none of them, so nothing noticed (the plan of #60 stage II, 2026-12-15) (added 2026-12-15, done 2026-12-16)
       'proto/examples/hello.test.ts', 'proto/examples/program.test.ts', 'package.json'
+- [ ] #82 Keep the api stage of `pnpm test` free of Node's `NODE_TLS_REJECT_UNAUTHORIZED` warning: the test that turns the check off on purpose to show adx checks the certificate anyway prints it (`tests/api/network.api.spec.ts:300`); seen at main before the follow-ups of #60 stage III (2026-12-16) (added 2026-12-17)
+      'tests/api/network.api.spec.ts'
+- [ ] #83 Test the message of a listed command whose plan answers no object: since #74 it reads "the plan of <tool> <words> answered no object", where it read "the plan of <words>", and only the form of a command no tool lists is tested; the case is reachable through `invoke` (the final review of the follow-ups of #60 stage III, 2026-12-17) (added 2026-12-17)
+      'command/runner.ts'
+- [ ] #84 Run `proto/examples/assets.ts` in a test, or drop the read: it reads `note.md` from the root `proto/assets`, which holds no such file, and no test runs that tool (the plan of the follow-ups of #60 stage III, 2026-12-16) (added 2026-12-17)
+      'proto/examples/assets.ts'
 
 ## Install and packaging
 
@@ -153,6 +169,8 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #58 Keep the next long multi-agent session from wasting tokens, by what two sessions of the docs build of #31 found; origin: the run had rules for security, quality and checks, all made for thoroughness (a worker per package with its own context, a fresh reviewer per package, the coordinator reruns everything, the plan always current), and no limit for cost, such as a largest number of agents or a new session from a given size; the coordinator ran the rules as written, measured no tokens and never raised the cost until the person asked; and all packages ran as one order in one session, in which the scope kept growing, since the gaps each review found became new packages and nobody proposed a cut; causes: one session over 16 hours with 33 agents and an ever larger context; workers started without a set effort, so they ran at xhigh; a worker that kept its whole context for hours, up to 740,000 tokens per step; every agent result reported two or three times, as a report file, a message with a summary and an idle notice; a watch every 15 minutes instead of only on a stall; the 3000-line plan updated after every step; crossed messages that caused extra rounds; answers of subagents that landed with the coordinator and were relayed word for word; and model runs without a limit, of which one used 2.46 million tokens and four failed on a write rule nobody had tested; avoid, with no loss of quality: a cost limit named at the start, and the tokens measured on the way; one fresh session per topic and a cut after three or four packages, which the run makes itself from a hand-over file that holds the state and every decision, so the person still confirms all decisions once at the end and the run goes on alone; every agent at effort high from its start, and fresh per task; code in place of an agent wherever it works; no planner that runs all the time: the plan updated once at the end, and the coordinator's short log on the way; the watch by script only on a stall; short reports in a fixed form, the file plus one line, with the commits or snapshots, the check results, the new names and the open points; the coordinator reads itself only what changes a check, a rule or a write to GitHub, and the automatic runs prove texts and tests; a worker's open points answered before it builds; the description of an interface read whole before the first write through it, since three refused setup runs each cost a package with its review; subagents that write their answers to files; and for every model run a turn limit and a real write test first; keep: the fresh reviewers, who found real gaps the workers had missed in four of five packages; and adapt the roles scheme the runs worked by, saved word for word in 'roles-scheme.md', and its way of working by all of this, since it is an origin too; related: #57 (the person, 2026-12-11) (added 2026-12-11)
       '~/.claude/notes/adx-docs/roles-scheme.md', '~/.claude/notes/adx-docs/coordinator-decisions.md', '~/.claude/notes/adx-docs/worker-brief.md', '~/.claude/notes/adx-docs/review-brief.md'
+- [ ] #85 Say in CONTRIBUTING.md that docs/ holds both cheat sheets: its line on docs/ names "the German cheat sheet" only, while `cheatsheet.md` and `cheatsheet.de.md` stand there (the final review of the follow-ups of #60 stage III, 2026-12-17) (added 2026-12-17)
+      'CONTRIBUTING.md'
 
 ## MCP and code mode
 
