@@ -24,8 +24,8 @@ adx is in development and not on npm yet. The repository holds:
 - [mocks/](mocks/): the fakes the tests use, each `<name>.mock.ts`.
 
 - [docs/](docs/): the user guide in English and German and the German cheat sheet.
-- [proto/](proto/): type-only examples, which compile against [dist/](dist/); every `ts` block of
-  the guide stands in one of its files and compiles there.
+- [proto/](proto/): examples, which compile against [dist/](dist/) and whose tests run in
+  `pnpm test`; every `ts` block of the guide stands in one of its files and compiles there.
 
 Inside the toolkit, [core/](core/) holds what two features share, [node/](node/) is the one
 directory that imports Node or uses a name only Node's types declare, [tool/](tool/) and [kit/](kit/)
