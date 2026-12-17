@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 86 -->
+<!-- last item number: 87 -->
 
 ## Next
 
@@ -90,6 +90,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #45 Learn from the long session of the layout move (adx A1 to A9 and the oriko re-pin, 2026-12-05 to 2026-12-09, 19 compactions): read its raw transcript with the transcripts of its subagents, list what went wrong or needed the person's word, such as gaps of the layout rule that only the checks found, checks that listed forms instead of checking a property, commit messages that stated false facts, a `git stash` that took the person's waiting tests, and agent commands the CC Safety Net hook could not check, which wait for the person (written down for this work only, on the person's word of 2026-12-09, in '~/.claude/notes/honeyglass-layout/commands-brief.md': literal absolute paths, no variable for a path or a command, no `eval`, no loop over commands, script text in a file instead of a heredoc; decide then whether it becomes a rule), and turn each finding into a change of '~/.claude/rules/ecmascript/layout.md' or of another rule, so the next layout move runs with fewer stops; the same findings feed the layout skill that #37 names and the skill and `llms.txt` of #4; every rule change waits for the person (the person, 2026-12-09) (added 2026-12-09)
       '~/.claude/notes/honeyglass-layout/transcript/8e7af5a7-6929-4a36-9daa-fc44c81aa7fe.jsonl', '~/.claude/notes/honeyglass-layout/transcript/8e7af5a7-6929-4a36-9daa-fc44c81aa7fe/subagents/', '~/.claude/notes/honeyglass-layout/night-log.md', '~/.claude/notes/honeyglass-layout/commands-brief.md', '~/.claude/rules/ecmascript/layout.md'
+
+- [ ] #87 List every word of the author API of adx that names different things at different places, even where the naming rule allows it because the places are different contexts, such as `output` of a command (the schema of its answer) against `output` of `program.run` (the file the program writes), which the person renamed to `target` on 2026-12-17 since the same word irritates an author; put the list to the person with a word for each, right after the walk-through of the simpler author API, and ask whether "The same word may stand in several contexts" of '~/.claude/rules/naming.md' then still holds (the person, 2026-12-17) (added 2026-12-17)
+      '~/.claude/notes/adx-mcp-code-mode/2026-12-17-api-simplification-proposals.md', '~/.claude/rules/naming.md'
 
 ## Tests and CI
 
