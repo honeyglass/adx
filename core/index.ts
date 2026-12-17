@@ -112,7 +112,7 @@ export {
 } from './schema.schema.ts';
 export { builtFor, realRun } from './command.ts';
 export type { AnyList, Command, InvokeOptions, ListCommand, Use, UseGiven } from './command.ts';
-export type { Checked, Empty, Given, In, Obj, Schema } from './command.schema.ts';
+export type { Checked, Empty, Given, In, Obj, Schema, Unchecked } from './command.schema.ts';
 export type {
   Declared,
   Existing,

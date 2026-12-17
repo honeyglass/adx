@@ -34,6 +34,7 @@ import type {
   Schema,
   Source,
   Step,
+  Unchecked,
   Use,
 } from '#core';
 import type { Entry } from './command.ts';
@@ -105,7 +106,10 @@ export interface ReadSpec<
 > extends Common<I, G, U, ResultOf<S>, Always | 'fields', L> {
   /** The schema of the answer; `schema` shows the answer. */
   output: S;
-  run: (input: All<I, G, U>, ctx: { refuse: Refuse<Fields<I, G, U>> }) => Out<Given<S>, I, G, U>;
+  run: (
+    input: All<I, G, U>,
+    ctx: { refuse: Refuse<Fields<I, G, U>> },
+  ) => Out<Unchecked<S>, I, G, U>;
   text?: (result: ResultOf<S>) => string;
 }
 export interface ListSpec<
@@ -122,7 +126,7 @@ export interface ListSpec<
   run: (
     input: All<I, G, U>,
     ctx: { page: Page; refuse: Refuse<Fields<I, G, U>> },
-  ) => Out<Listing<Given<T>>, I, G, U>;
+  ) => Out<Listing<Unchecked<T>>, I, G, U>;
   text?: (item: In<T>) => string;
 }
 export interface EffectSpec<
@@ -151,7 +155,7 @@ export interface EffectSpec<
   plan: (
     input: All<I, G, U>,
     ctx: { files: FileWriter; refuse: Refuse<Fields<I, G, U>> },
-  ) => Out<Given<SO>, I, G, U>;
+  ) => Out<Unchecked<SO>, I, G, U>;
   /**
    * Only for a send or another effect that is no file. It returns what the real run adds;
    * adx answers `{ ...planned, ...applied }`.
@@ -159,7 +163,7 @@ export interface EffectSpec<
   apply?: (
     input: All<I, G, U>,
     ctx: { act: Act; planned: ResultOf<SO>; refuse: Refuse<Fields<I, G, U>> },
-  ) => Out<Given<SA>, I, G, U>;
+  ) => Out<Unchecked<SA>, I, G, U>;
   /** The call that shows whether a send took effect. adx refuses to start when `apply` stands without it. */
   verify?: (input: All<I, G, U>) => Step;
   text?: (result: Either<ResultOf<SO>, Checked<SA>>) => string;

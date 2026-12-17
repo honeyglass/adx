@@ -44,7 +44,7 @@ export type { Failure } from './schema.schema.ts';
 export { baseOf, brokenLinesIn, checkedBy, failuresOf, ID, isId, isObject, keysOf, layersOf, MULTILINE, nearestIssues, schemasAlong, schemasIn, takesOtherKeys, unknownKeysIn, unknownKindsIn, } from './schema.schema.ts';
 export { builtFor, realRun } from './command.ts';
 export type { AnyList, Command, InvokeOptions, ListCommand, Use, UseGiven } from './command.ts';
-export type { Checked, Empty, Given, In, Obj, Schema } from './command.schema.ts';
+export type { Checked, Empty, Given, In, Obj, Schema, Unchecked } from './command.schema.ts';
 export type { Declared, Existing, Known, Listed, ListRef, PossibleValue, Requirement, Source, Sourced, Sources, } from './command.source.ts';
 export { existingBrand, refBrand, requirementBrand } from './command.source.ts';
 export type { Act, Address, Auth, Incoming, Mock, Network, NotPublic, Outgoing, ProgramMock, Remote, RemoteMock, Request, Unreached, } from './remote.ts';

@@ -16,7 +16,7 @@
  *
  * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
-import type { Act, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Schema, Source, Step, Use } from '#core';
+import type { Act, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Schema, Source, Step, Unchecked, Use } from '#core';
 import type { Entry } from './command.ts';
 export type { Empty, Given, In, InvokeOptions, Obj, UseGiven } from '#core';
 export type Maybe<T> = T | Promise<T>;
@@ -75,7 +75,7 @@ export interface ReadSpec<I extends Obj, G extends Obj, U = {}, S extends Schema
     output: S;
     run: (input: All<I, G, U>, ctx: {
         refuse: Refuse<Fields<I, G, U>>;
-    }) => Out<Given<S>, I, G, U>;
+    }) => Out<Unchecked<S>, I, G, U>;
     text?: (result: ResultOf<S>) => string;
 }
 export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L extends Field<I> = never> extends Common<I, G, U, Listing<In<T>>, Always | 'page' | 'fields', L> {
@@ -86,7 +86,7 @@ export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L
     run: (input: All<I, G, U>, ctx: {
         page: Page;
         refuse: Refuse<Fields<I, G, U>>;
-    }) => Out<Listing<Given<T>>, I, G, U>;
+    }) => Out<Listing<Unchecked<T>>, I, G, U>;
     text?: (item: In<T>) => string;
 }
 export interface EffectSpec<I extends Obj, G extends Obj, U = {}, SO extends Schema = Schema, SA extends Obj = never, L extends Field<I> = never> extends Common<I, G, U, Merged<ResultOf<SO>, Checked<SA>>, Always, L> {
@@ -108,7 +108,7 @@ export interface EffectSpec<I extends Obj, G extends Obj, U = {}, SO extends Sch
     plan: (input: All<I, G, U>, ctx: {
         files: FileWriter;
         refuse: Refuse<Fields<I, G, U>>;
-    }) => Out<Given<SO>, I, G, U>;
+    }) => Out<Unchecked<SO>, I, G, U>;
     /**
      * Only for a send or another effect that is no file. It returns what the real run adds;
      * adx answers `{ ...planned, ...applied }`.
@@ -117,7 +117,7 @@ export interface EffectSpec<I extends Obj, G extends Obj, U = {}, SO extends Sch
         act: Act;
         planned: ResultOf<SO>;
         refuse: Refuse<Fields<I, G, U>>;
-    }) => Out<Given<SA>, I, G, U>;
+    }) => Out<Unchecked<SA>, I, G, U>;
     /** The call that shows whether a send took effect. adx refuses to start when `apply` stands without it. */
     verify?: (input: All<I, G, U>) => Step;
     text?: (result: Either<ResultOf<SO>, Checked<SA>>) => string;

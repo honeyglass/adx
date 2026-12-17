@@ -224,3 +224,40 @@ const sent = effect({
   apply: (_, { planned }) => ({ sent: planned.planned }),
 });
 export const answered: Promise<{ result?: { planned: number; sent?: number } }> = sent.invoke({});
+// A handler answers what its schema takes, also where the schema names no field or takes other fields.
+read({ description: 'x', output: z.object({}), run: () => ({}) });
+read({ description: 'x', output: z.object({}), run: async () => ({}) });
+read({
+  description: 'x',
+  output: z.looseObject({ name: z.string() }),
+  run: () => ({ name: 'a', more: 1 }),
+});
+read({ description: 'x', output: z.record(z.string(), z.number()), run: () => ({ a: 1 }) });
+project.read({
+  description: 'x',
+  output: z.object({}),
+  run: (_, { refuse }) => refuse(noProject.at('project')),
+});
+// @ts-expect-error an object without fields is no number
+read({ description: 'x', output: z.object({}), run: () => 5 });
+// @ts-expect-error an object without fields takes no field
+read({ description: 'x', output: z.object({}), run: () => ({ a: 1 }) });
+const surplus = { text: 'x' };
+// @ts-expect-error an object without fields takes no field of a variable either
+read({ description: 'x', output: z.object({}), run: () => surplus });
+// @ts-expect-error an object that takes other fields is no number
+read({ description: 'x', output: z.looseObject({ name: z.string() }), run: () => 5 });
+// @ts-expect-error an object that takes other fields still needs its own
+read({ description: 'x', output: z.looseObject({ name: z.string() }), run: () => ({ more: 1 }) });
+// @ts-expect-error a record of numbers holds no text
+read({ description: 'x', output: z.record(z.string(), z.number()), run: () => ({ a: 'x' }) });
+// @ts-expect-error a plan answers what output declares
+effect({ description: 'x', output: z.object({}), plan: () => 'done' });
+effect({
+  description: 'x',
+  output: z.object({ n: z.number() }),
+  applied: z.object({}),
+  plan: () => ({ n: 1 }),
+  // @ts-expect-error apply answers what applied declares
+  apply: () => 5,
+});
