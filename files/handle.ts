@@ -26,6 +26,7 @@ import {
   factsOf,
   inputTooLarge,
   issueAnswer,
+  nearestIssues,
   NOTHING_CHANGED,
   pathErrorOf,
   placedAnew,
@@ -205,7 +206,7 @@ export class Handle implements File {
     if (parsed.error !== null) throw invalid(`${this.name} holds no JSON`, parsed.error);
     const result = schema.safeParse(parsed.data);
     if (result.success) return result.data;
-    const [first] = result.error.issues;
+    const [first] = result.error.issues.flatMap(nearestIssues);
     const at = first?.path.join('.') ?? '';
     throw invalid(`${this.name} fails its schema at ${shown(at)}: ${first?.message}`);
   }

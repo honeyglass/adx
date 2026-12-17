@@ -18,6 +18,7 @@ import { shown, trySync$ } from '@honeyglass/utils/ts';
 import {
   aboutText,
   declaration,
+  nearestIssues,
   NOTHING_CHANGED,
   refusedWith,
   storedInvalid,
@@ -124,7 +125,7 @@ function formatOf<S extends Schema, T>(
     read: fields => {
       const result = schema.safeParse(fields);
       if (result.success) return { data: toCurrent(result.data) };
-      const [first] = result.error.issues;
+      const [first] = result.error.issues.flatMap(nearestIssues);
       return { failure: `at ${shown(first?.path.join('.') ?? '')}: ${first?.message}` };
     },
   };

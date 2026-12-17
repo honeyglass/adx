@@ -15,7 +15,7 @@
  * @example const Friend = stored('friend', 2, FriendV2).migrate(1, FriendV1, toV2);
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutText, declaration, NOTHING_CHANGED, refusedWith, storedInvalid, unlisted, } from '#core';
+import { aboutText, declaration, nearestIssues, NOTHING_CHANGED, refusedWith, storedInvalid, unlisted, } from '#core';
 import { newerVersion } from "./issues.js";
 class Kind {
     name;
@@ -85,7 +85,7 @@ function formatOf(version, schema, toCurrent) {
             const result = schema.safeParse(fields);
             if (result.success)
                 return { data: toCurrent(result.data) };
-            const [first] = result.error.issues;
+            const [first] = result.error.issues.flatMap(nearestIssues);
             return { failure: `at ${shown(first?.path.join('.') ?? '')}: ${first?.message}` };
         },
     };

@@ -248,12 +248,19 @@ const strict = read({
   output: Strict,
   run: () => odd.get(['strict'], Strict),
 });
+const Pick = z.object({ pick: z.union([z.object({ a: z.string() }), z.number()]) });
+
+const pick = read({
+  description: 'reads one pick',
+  output: Pick,
+  run: () => odd.get(['pick'], Pick),
+});
 const oddTool = tool({
   name: 'odd',
   version: '0.1.0',
   description: 'x',
   remotes: [odd],
-  commands: { counts, strict },
+  commands: { counts, strict, pick },
 });
 
 /** The message of one call of oddTool, its seconds written as N. */
@@ -278,6 +285,14 @@ test('each problem of the schema stands quoted whole, after the seconds', async 
   assert.equal(
     stricter,
     `GET /strict of the odd server responded with what its schema does not take after N seconds: $'the response: Unrecognized key: "evil\\342\\200\\256key"' and said $'{"id":"a","evil\\342\\200\\256key":1}'`,
+  );
+});
+
+test('a response that fits no option of a union names where the nearest option fails', async () => {
+  const picked = await oddMessage(['pick'], { 'GET /pick': { pick: { a: 5 } } });
+  assert.equal(
+    picked,
+    `GET /pick of the odd server responded with what its schema does not take after N seconds: 'pick.a: Invalid input: expected string, received number' and said '{"pick":{"a":5}}'`,
   );
 });
 

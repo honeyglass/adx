@@ -3,9 +3,9 @@
  *
  * layersOf, baseOf, schemasIn, schemasAlong, keysOf: a schema's layers and the innermost one, the
  * schemas it holds, those a path passes inside it, and the keys an object of it names.
- * Failure, failuresOf, unknownKeysIn: one issue of a parse, for a union each place of the option
- * with the fewest issues, and each key an object of the schema drops, as the places and messages
- * of INVALID_INPUT issues.
+ * Failure, failuresOf, nearestIssues, unknownKeysIn: one issue of a parse, for a union the issues
+ * of the option with the fewest, and each key an object of the schema drops, as the places and
+ * messages of INVALID_INPUT issues.
  * checkedBy: a value parsed by a schema, or each place it fails, a key the schema does not declare
  * in the words of the property that declares it.
  * MULTILINE, brokenLinesIn, ID, isId: the marks of multiline() and id(), each plain string of a
@@ -69,6 +69,14 @@ export declare function checkedBy(schema: z.core.$ZodType, value: unknown, prope
     data: unknown;
     failures: Failure[];
 };
+/**
+ * A union no option of which takes the value says only that; the option that fails with the
+ * fewest issues says where.
+ *
+ * @param issue - one issue of a failed parse
+ * @returns the issue alone, or for a union each issue of its nearest option, at its place
+ */
+export declare function nearestIssues(issue: z.core.$ZodIssue): z.core.$ZodIssue[];
 /**
  * A strict object is left out: Zod refuses its unknown keys itself.
  *

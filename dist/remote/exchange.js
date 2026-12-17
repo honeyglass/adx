@@ -15,7 +15,7 @@
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { atField, declaration, factsOf, Held, isRefusing, issueOf, networkFailed, NOTHING_CHANGED, quoted, refusedWith, serverRefused, saidPart, secondsPart, timeoutError, UNKNOWN_STATE, urlNotAllowed, } from '#core';
+import { atField, declaration, factsOf, Held, isRefusing, issueOf, nearestIssues, networkFailed, NOTHING_CHANGED, quoted, refusedWith, serverRefused, saidPart, secondsPart, timeoutError, UNKNOWN_STATE, urlNotAllowed, } from '#core';
 import { defer, lastValueFrom, mergeMap, once, timed, tries } from "./exchange.rxjs.js";
 import { lineNow } from "./line.js";
 import { RETRY_STATUSES, REDIRECT_STATUSES, PAUSE_MS, RESPONSE_TYPES, RETRIES } from "./limits.js";
@@ -246,6 +246,7 @@ function checked(line, { body }, schema, target, ms) {
     if (parsed.success)
         return parsed.data;
     const problems = parsed.error.issues
+        .flatMap(nearestIssues)
         .map(issue => `${issue.path.join('.') || 'the response'}: ${issue.message}`)
         .map(quoted)
         .join('; ');

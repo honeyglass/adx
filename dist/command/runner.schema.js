@@ -351,7 +351,9 @@ export function optionsIn(given, taken) {
     const parsed = schema.catchall(z.string()).safeParse(Object.fromEntries(picked));
     if (parsed.success === false) {
         // The first key of each path is a name of `taken`, so a part below it fails that field.
-        const issues = parsed.error.issues.map(({ path, message }) => invalidInput.at([String(path[0])], message));
+        const issues = parsed.error.issues
+            .flatMap(failuresOf)
+            .map(({ below, message }) => invalidInput.at([String(below[0])], message));
         return { input, options: {}, directories: {}, issues };
     }
     const { dryRun, replace, page, fields, ...directories } = parsed.data;

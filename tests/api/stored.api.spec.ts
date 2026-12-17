@@ -6,7 +6,18 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { z } from 'zod';
 import { trySync$ } from '@honeyglass/utils/ts';
-import { dir, effect, envDir, read, Refused, root, stored, tool, Written } from '@honeyglass/adx';
+import {
+  dir,
+  effect,
+  envDir,
+  issueAnswer,
+  read,
+  Refused,
+  root,
+  stored,
+  tool,
+  Written,
+} from '@honeyglass/adx';
 import type { Stored } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
@@ -92,6 +103,16 @@ test('a text adx cannot read as a version of its kind is STORED_INVALID, for the
   ];
   for (const [what, parse] of texts)
     assert.deepEqual(refusalOf(parse), ['ask', ['STORED_INVALID']], what);
+  // a value that fits no option of a union fails where the nearest option fails
+  const Pick = z.object({ pick: z.union([z.object({ a: z.string() }), z.number()]) });
+  const { error } = trySync$(() => stored('pick', 1, Pick).parse('{"pick":{"a":5}}'));
+  assert.ok(error instanceof Refused, `no refusal: ${error}`);
+  assert.deepEqual(
+    error.issues.map(issue => issueAnswer(issue).message),
+    [
+      'a stored pick of version 1 fails its schema at pick.a: Invalid input: expected string, received number',
+    ],
+  );
 });
 
 test('a step up that answers no item of the current version is a bug of the tool, DECLARATION', () => {

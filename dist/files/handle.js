@@ -17,7 +17,7 @@
  * @example const text = await home.file('notes.txt', { at: home, label: 'notes' }).text(4096);
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, actionOfIssue, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
+import { aboutFile, actionOfIssue, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, nearestIssues, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
 import { chosenRel, cleaned, found, noFile, noDirectory, notFound, openedOrThrown, readOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
 import { placeOf, shippedIssue } from "./roots.js";
@@ -130,7 +130,7 @@ export class Handle {
         const result = schema.safeParse(parsed.data);
         if (result.success)
             return result.data;
-        const [first] = result.error.issues;
+        const [first] = result.error.issues.flatMap(nearestIssues);
         const at = first?.path.join('.') ?? '';
         throw invalid(`${this.name} fails its schema at ${shown(at)}: ${first?.message}`);
     }

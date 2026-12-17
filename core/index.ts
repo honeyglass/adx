@@ -103,6 +103,7 @@ export {
   keysOf,
   layersOf,
   MULTILINE,
+  nearestIssues,
   schemasAlong,
   schemasIn,
   takesOtherKeys,

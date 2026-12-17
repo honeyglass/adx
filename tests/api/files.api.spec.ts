@@ -512,6 +512,38 @@ test('a stored file past the limit of the tool is STORED_INVALID, for the person
   assert.deepEqual([refused.action, refused.issues?.[0]?.code], ['ask', 'STORED_INVALID']);
 });
 
+test('a file that fits no option of a union fails its schema where the nearest option fails', async t => {
+  const data = await directory(t);
+  await mkdir(join(data, 'friends'));
+  await writeFile(join(data, 'friends', 'ada.json'), '{"pick":{"a":5}}');
+  const Pick = z.object({ pick: z.union([z.object({ a: z.string() }), z.number()]) });
+  const show = read({
+    description: 'shows the pick of a friend',
+    input: z.object({ name: z.string() }),
+    example: { name: 'ada' },
+    output: Pick,
+    run: ({ name }) => friendFile(name).json(LIMIT, Pick),
+  });
+  const picker = tool({
+    name: 'picker',
+    version: '0.1.0',
+    description: 'picks',
+    roots: [home],
+    commands: { show },
+  });
+  const ran = await run(picker, ['show', '--name', 'ada'], { env: { HELLO_HOME: data } });
+  assert.deepEqual(
+    answerIn(ran.stdout, z.unknown()).issues?.map(i => [i.code, i.path, i.message]),
+    [
+      [
+        'STORED_INVALID',
+        'name',
+        'The friend friends/ada.json fails its schema at pick.a: Invalid input: expected string, received number',
+      ],
+    ],
+  );
+});
+
 test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces the link, never what it leads to', async t => {
   const outside = await directory(t);
   await writeFile(join(outside, 'kept'), 'kept', { mode: 0o640 });

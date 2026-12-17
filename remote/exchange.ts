@@ -22,6 +22,7 @@ import {
   Held,
   isRefusing,
   issueOf,
+  nearestIssues,
   networkFailed,
   NOTHING_CHANGED,
   quoted,
@@ -335,6 +336,7 @@ function checked<S extends Schema>(
   const parsed = schema.safeParse(json.data);
   if (parsed.success) return parsed.data;
   const problems = parsed.error.issues
+    .flatMap(nearestIssues)
     .map(issue => `${issue.path.join('.') || 'the response'}: ${issue.message}`)
     .map(quoted)
     .join('; ');
