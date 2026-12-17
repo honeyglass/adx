@@ -8,8 +8,8 @@
  *
  * A key of an object whose keys are any string names no field, so In and Given of such an object
  * are unknown, not every string. Unchecked takes no such step: a handler's answer stands in no
- * intersection, so it keeps the type Zod gives it. An effect without `applied` has no schema of what
- * `apply` adds, and `effect()` refuses that pair itself.
+ * intersection, so it keeps the type Zod gives it. An effect without `applied` has no schema of
+ * what `apply` adds, and `effect()` refuses that pair itself.
  *
  * @example export type All<I extends Obj, G extends Obj, U> = In<I> & Use<In<G>, U>;
  */
