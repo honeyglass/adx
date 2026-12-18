@@ -78,7 +78,7 @@ export interface Target {
   ): Promise<Record<string, unknown>>;
 }
 
-/** An option of adx, without its dashes, such as `replace`, or `page` with its cursor. */
+/** An option of adx, without its dashes, such as `replace`, or `cursor` with its value. */
 export type StepOption = { option: string; value?: string };
 
 /**

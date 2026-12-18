@@ -394,7 +394,7 @@ const isEffect = (command: Command) => command.facts.options.some(o => o.option 
 const takesReplace = (command: Command) =>
   command.facts.options.some(o => o.option === '--replace');
 
-const isList = (command: Command) => command.facts.options.some(o => o.option === '--page');
+const isList = (command: Command) => command.facts.options.some(o => o.option === '--cursor');
 
 /** A call with the example as its input; an effect runs for real, after its plan. */
 const exampleCall = (command: Command, options: string[] = []) => ({

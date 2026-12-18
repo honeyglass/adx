@@ -571,8 +571,8 @@ Felder und Seiten einer Liste:
 ```console
 $ hello languages --fields code,formal | jq -c '.result.items[0]'
 {"code":"ar","formal":"As-salamu alaykum"}
-$ hello languages --page 10 | jq -c '.next[0].command'
-"hello languages --page 20"
+$ hello languages --cursor 10 | jq -c '.next[0].command'
+"hello languages --cursor 20"
 ```
 
 Probelauf:
@@ -698,7 +698,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 13. Optionen, die listen: jede Quelle in `values` beantwortet auch die leere Option.
 14. Nächste Schritte: `start`, `next`, `after`, Schritte nur aus Befehlen, `requires` abgeleitet.
 15. Nichts geht still durch: adx prüft jedes Argument selbst.
-16. Sparsame Antworten: `fields`, `--fields`, `--page`, der Schritt zum `detailOf`-Befehl, `output` an einem `read`.
+16. Sparsame Antworten: `fields`, `--fields`, `--cursor`, der Schritt zum `detailOf`-Befehl, `output` an einem `read`.
 
 ## Wie adx gebaut ist
 
@@ -708,7 +708,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Alle Fehler eines Aufrufs kommen in einer Antwort.
 - Optionen und `--input` füllen ein Objekt. Ein Feld, das beide geben, wird abgelehnt (`REPEATED_OPTION`).
 - Ein Feld `dueDate` ist die Option `--due-date`. Ein boolesches Feld ist eine Option vom Typ `boolean`, ohne Wert.
-- Ein Feld nimmt keinen Namen einer Option, die adx seinem Befehl gibt: `input`, `output` und `help` an jedem Befehl, `page` an einer Liste, `fields` an einer Liste und an einem `read`. `dry-run` und `replace`, Optionen eines Effekts, sind auch an jedem Befehl vergeben. Ein Zusammenstoß kompiliert nicht. `version` ist frei.
+- Ein Feld nimmt keinen Namen einer Option, die adx seinem Befehl gibt: `input`, `output` und `help` an jedem Befehl, `cursor` an einer Liste, `fields` an einer Liste und an einem `read`. `dry-run` und `replace`, Optionen eines Effekts, sind auch an jedem Befehl vergeben. Ein Zusammenstoß kompiliert nicht. `version` ist frei.
 - Routing und Hilfe kommen aus der Befehlstabelle von adx, die `commands` des Tools füllt.
 - adx setzt keinen Verzeichnisaufbau voraus. Ein Befehl ist ein Wert, und die Tabelle nimmt ihn, wo immer er liegt.
 - Der Agent-Skill gehört nicht zum Toolkit. Das Tool liest ihn nie, bettet ihn nie ein und gibt ihn nie aus. Es nennt nur den Skill, die Startantwort und `schema` zeigen den Namen.

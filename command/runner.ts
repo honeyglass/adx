@@ -86,14 +86,14 @@ export type Kind = 'read' | 'list' | 'effect';
 
 /**
  * `fields` holds the names --fields gave, if any; `lists` the field whose option came alone;
- * `page` the cursor --page gave; `replace` whether the call said --replace; `directories` the directory
- * each root option gave, by the name of its root.
+ * `cursor` the cursor --cursor gave; `replace` whether the call said --replace; `directories` the
+ * directory each root option gave, by the name of its root.
  */
 export type Run = {
   dryRun: boolean;
   fields: readonly string[] | undefined;
   lists: string | undefined;
-  page: string | undefined;
+  cursor: string | undefined;
   replace: boolean;
   directories: Readonly<Record<string, string>>;
 };
@@ -184,10 +184,10 @@ const SHARED: readonly (AdxOption & {
     everywhere: true,
   },
   {
-    option: '--page',
+    option: '--cursor',
     type: 'string',
     valueName: 'cursor',
-    description: 'the page the previous answer named',
+    description: 'the nextCursor of the previous answer',
     for: 'every list',
     given: ({ kind }) => kind === 'list',
     everywhere: false,
@@ -373,7 +373,7 @@ export class Runner implements Sourced {
       dryRun: read.options.dryRun ?? false,
       fields: undefined,
       lists: undefined,
-      page: read.options.page,
+      cursor: read.options.cursor,
       replace: read.options.replace ?? false,
       directories: read.directories,
     };
@@ -433,7 +433,7 @@ export class Runner implements Sourced {
     const [issue, ...more] = this.spec.check?.(input) ?? [];
     if (issue !== undefined) throw refusedWith([issue, ...more], NOTHING_CHANGED);
     if (this.kind === 'effect') return this.#effect(input, run, writer);
-    const page = { cursor: run.page ?? '', size: this.pageSize() };
+    const page = { cursor: run.cursor ?? '', size: this.pageSize() };
     const answered = thrownIfRefused(await this.spec.run?.(input, { refuse, page }));
     if (this.kind === 'list') return this.#page(answered, run, input);
     const result = this.#checked(this.spec.output, answered, 'output', NOTHING_CHANGED);
@@ -588,7 +588,7 @@ export class Runner implements Sourced {
       dryRun: read.adx['dry-run'] === true,
       fields: undefined,
       lists: undefined,
-      page: typeof read.adx.page === 'string' ? read.adx.page : undefined,
+      cursor: typeof read.adx.cursor === 'string' ? read.adx.cursor : undefined,
       replace: read.adx.replace === true,
       directories: Object.fromEntries(named.map(({ name }) => [name, `${read.adx[name]}`])),
     };

@@ -111,12 +111,13 @@ tool({ name: 't', version: '1', description: 'x' });
 // A field named like an option adx gives the command does not compile.
 list({
   description: 'x',
-  // @ts-expect-error a list has --page from adx
-  input: z.object({ page: z.number() }),
-  item: Item,
-  key: 'code',
-  fields: ['name'],
-  run: () => ({ items: [] }),
+  // @ts-expect-error adx gives a list the option --cursor
+  input: z.object({ cursor: z.string() }),
+  example: { cursor: 'a' },
+  item: z.object({ id: z.string() }),
+  key: 'id',
+  fields: [],
+  run: () => ({ items: [], total: 0 }),
 });
 read({
   description: 'x',
@@ -140,16 +141,16 @@ read({
   run: ({ help }) => ({ help }),
 });
 global({
-  // @ts-expect-error a global field reaches every list, which has --page from adx
-  input: z.object({ page: z.number() }),
-  example: { page: 2 },
+  // @ts-expect-error a global field reaches every list, which has --cursor from adx
+  input: z.object({ cursor: z.string() }),
+  example: { cursor: 'a' },
 });
-// An effect has no --page, and no command has --version.
+// An effect has no --cursor, and no command has --version.
 effect({
   description: 'x',
-  input: z.object({ page: z.number(), version: z.string() }),
-  output: z.object({ page: z.number(), version: z.string() }),
-  plan: ({ page, version }) => ({ page, version }),
+  input: z.object({ cursor: z.string(), version: z.string() }),
+  output: z.object({ cursor: z.string(), version: z.string() }),
+  plan: ({ cursor, version }) => ({ cursor, version }),
 });
 
 // A list's key and fields name fields of its item.

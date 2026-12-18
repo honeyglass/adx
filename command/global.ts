@@ -30,7 +30,7 @@ export class Shares<G extends Obj> extends Makers<G> implements Global<G> {
 
 /** A global field goes to every kind of command, so it takes no name of an option of any kind. */
 export function global<G extends Obj>(spec: {
-  input: G & Free<G, Always | 'page' | 'fields'>;
+  input: G & Free<G, Always | 'cursor' | 'fields'>;
   example: Given<G>;
   /**
    * Every source but `keyOf` and `detailOf`: a list is made before the global input, so no tool

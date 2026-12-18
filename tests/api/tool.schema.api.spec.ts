@@ -219,7 +219,7 @@ test('schema alone names the options adx gives each kind of command, and the lim
       ['--help', 'boolean', 'every command'],
       ['--dry-run', 'boolean', 'every effect'],
       ['--replace', 'boolean', 'every effect without replace: false or always'],
-      ['--page', 'string', 'every list'],
+      ['--cursor', 'string', 'every list'],
       ['--fields', 'string', 'every list and every read'],
     ],
   );

@@ -4,14 +4,14 @@ import type { Obj, Shared, Spec } from './types.ts';
 export type Kind = 'read' | 'list' | 'effect';
 /**
  * `fields` holds the names --fields gave, if any; `lists` the field whose option came alone;
- * `page` the cursor --page gave; `replace` whether the call said --replace; `directories` the directory
- * each root option gave, by the name of its root.
+ * `cursor` the cursor --cursor gave; `replace` whether the call said --replace; `directories` the
+ * directory each root option gave, by the name of its root.
  */
 export type Run = {
     dryRun: boolean;
     fields: readonly string[] | undefined;
     lists: string | undefined;
-    page: string | undefined;
+    cursor: string | undefined;
     replace: boolean;
     directories: Readonly<Record<string, string>>;
 };

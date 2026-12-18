@@ -436,7 +436,7 @@ $ hello languages | jq -c '.result.items[0], .result.total'
 {"code":"ar","name":"Arabic"}
 42
 $ hello languages | jq -c '.next[]'
-{"description":"the following page","command":"hello languages --page 10"}
+{"description":"the following page","command":"hello languages --cursor 10"}
 {"description":"shows one language in full","command":"hello language","requires":["lang"]}
 ```
 
@@ -468,7 +468,7 @@ $ hello languages --fields | jq -c '[.result.values[].value]'
 ["code","name","hello","formal"]
 ```
 
-`--page` nimmt den Cursor, den die vorige Antwort genannt hat. Ein Handler, der auf seinem eigenen Server blättert, liest `page.cursor` und `page.size` und gibt `{ items, nextCursor, total }` zurück. Ein fehlendes `nextCursor` beendet die Liste. Der [Tracker](#eine-remote-api-einbinden) macht das so.
+`--cursor` nimmt den `nextCursor` der vorigen Antwort. Sein Wert ist keine Seitenzahl: Die Liste oder ihr Server hat ihn gewählt, also gibt ein Agent ihn weiter, wie er kam. Ein Handler, der auf seinem eigenen Server blättert, liest `page.cursor` und `page.size` und gibt `{ items, nextCursor, total }` zurück. Ein fehlendes `nextCursor` beendet die Liste. Der [Tracker](#eine-remote-api-einbinden) macht das so.
 
 ### Ein Befehl, der etwas ändert
 
@@ -1067,7 +1067,7 @@ $ tracker ticket list --project checkout-web | jq -c '.result.items[0], .result.
 {"id":"CW-131","title":"Coupon field accepts expired codes","state":"open"}
 73
 $ tracker ticket list --project checkout-web | jq -r '.next[].command'
-tracker ticket list --project checkout-web --page eyJvIjo1MH0
+tracker ticket list --project checkout-web --cursor eyJvIjo1MH0
 tracker ticket show --project checkout-web
 ```
 
@@ -2136,7 +2136,7 @@ Routing und Hilfe kommen aus der Befehlstabelle von adx, die die `commands` dein
 - `--dry-run`, an jedem `effect`: führt nur `plan` aus und antwortet `"code": "PLANNED"`.
 - `--replace`, an einem `effect` ohne `replace: false` oder `replace: 'always'`: erlaubt `files.write`, eine vorhandene Datei zu ersetzen.
 - `--fields a,b`, an einer `list` und an einem `read`: die genannten Felder, jedes ganz. Allein listet es die Felder. Ein `output`, das den ganzen Wert ändern kann, etwa eines, das mit `.transform()` endet, hat keine Felder zum Kürzen; eines, das mit einem `.pipe()` in ein Objekt endet, wird nach den Feldern dieses Objekts gekürzt, und eine Transformation an einem Feld hält das Kürzen nicht auf.
-- `--page <cursor>`, an einer `list`: die Seite, die die vorige Antwort genannt hat.
+- `--cursor <cursor>`, an einer `list`: der `nextCursor` der vorigen Antwort.
 - `--home <directory>`, an jedem Befehl eines Tools mit einem solchen Root und am allein aufgerufenen Tool: verschiebt den Root. Die Option heißt wie der Root. Eine allein aufgerufene Gruppe, `schema` und `--version` lehnen sie mit `UNKNOWN_OPTION` ab, da sie dort nichts ändert.
 - `--<option>` allein, für ein Feld mit einer Liste: listet seine Werte oder nennt den Befehl, der das tut.
 
@@ -2153,7 +2153,7 @@ adx nutzt kein CLI-Framework. Es liest die Argumente mit `util.parseArgs` von No
 - Eine Option darf nur für ein Array-Feld mehrfach kommen, etwa `--label bug --label payments`.
 - Optionen und `--input` füllen ein Objekt. Ein Feld, das beide geben, wird mit `REPEATED_OPTION` abgelehnt.
 - Objekte und Arrays von Objekten gehen nur über `--input` hinein.
-- Ein Feld darf nicht wie eine Option heißen, die adx seinem Befehl gibt. `input`, `output` und `help` sind an jedem Befehl vergeben, `page` an einem `list`, und `fields` an einem `list` und an einem `read`. Ein `effect` darf also ein Feld `page` nennen. `dry-run` und `replace` sind Optionen nur eines `effect`, aber ihre Namen sind auch an jedem Befehl vergeben. `version` ist an jedem Befehl frei, denn `--version` gehört zum Tool allein. Ein Zusammenstoß kompiliert nicht: Der Compiler meldet ihn am `input` des Befehls. Ein globales Feld erreicht jede Art von Befehl, also nimmt es keinen dieser Namen.
+- Ein Feld darf nicht wie eine Option heißen, die adx seinem Befehl gibt. `input`, `output` und `help` sind an jedem Befehl vergeben, `cursor` an einem `list`, und `fields` an einem `list` und an einem `read`. Ein `effect` darf also ein Feld `cursor` nennen. `dry-run` und `replace` sind Optionen nur eines `effect`, aber ihre Namen sind auch an jedem Befehl vergeben. `version` ist an jedem Befehl frei, denn `--version` gehört zum Tool allein. Ein Zusammenstoß kompiliert nicht: Der Compiler meldet ihn am `input` des Befehls. Ein globales Feld erreicht jede Art von Befehl, also nimmt es keinen dieser Namen.
 - Ein Feld darf auch nicht wie ein Root heißen, etwa `home`. Das ist ein `DECLARATION`-Fehler beim Start. Benenne das Feld um, oder den Root.
 
 **Befehle, die adx nennt**
