@@ -4,6 +4,7 @@
  * Answer, answerIn: one answer of adx, and the answer the last line of stdout holds.
  * Started, Overview, Facts: the results of the start answer, of `schema`, and of
  * `schema <command>`, as far as the probes read them.
+ * isField: whether an entry of the options of `schema <command>` is a field of the input.
  * fingerprintsIn: the fingerprints adx.stored.json holds, per kind and version.
  * keysIn: the fields a --input value of a named command gives.
  * Listed, fieldsIn, otherFieldsIn: the fields `--fields` alone lists, and the keys a result cut
@@ -42,22 +43,27 @@ export const Overview = z.object({
 });
 
 export const Facts = z.object({
-  fields: z.array(
+  options: z.array(
     z.object({
-      field: z.string(),
       option: z.string().optional(),
+      field: z.string().optional(),
       type: z.string(),
       required: z.boolean().optional(),
       repeats: z.boolean().optional(),
+      lists: z.boolean().optional(),
     }),
   ),
-  options: z.array(z.object({ option: z.string() })),
-  lists: z.array(z.string()),
   example: z.unknown().optional(),
   answer: z.record(z.string(), z.unknown()),
 });
 
 export type Facts = z.output<typeof Facts>;
+
+type Entry = Facts['options'][number];
+
+/** An entry of the options is a field of the input when it names one. */
+export const isField = (entry: Entry): entry is Entry & { field: string } =>
+  entry.field !== undefined;
 
 export const Listed = z.object({
   option: z.literal('fields'),

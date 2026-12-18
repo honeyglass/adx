@@ -254,10 +254,13 @@ test('schema of a command shows its input as JSON Schema, what it takes and its 
     command: z.string(),
     description: z.string(),
     input: z.object({ required: z.array(z.string()) }),
-    fields: z.unknown(),
-    options: z.array(z.object({ option: z.string() })),
-    lists: z.array(z.string()),
-    global: z.unknown(),
+    options: z.array(
+      z.object({
+        option: z.string().optional(),
+        field: z.string().optional(),
+        lists: z.boolean().optional(),
+      }),
+    ),
     example: z.unknown(),
     answer: z.object({
       properties: z.object({
@@ -274,13 +277,14 @@ test('schema of a command shows its input as JSON Schema, what it takes and its 
   });
   const shown = Shown.parse(result);
   const keys = Object.keys(shown.answer.properties.result.anyOf[0].anyOf[0]?.properties ?? {});
+  const lists = shown.options.filter(o => o.lists === true).map(o => o.field);
   assert.deepEqual(
-    [shown.command, shown.input.required, shown.lists, keys, shown.example],
+    [shown.command, shown.input.required, lists, keys, shown.example],
     ['hello greet', ['name'], ['lang'], ['greeting'], { name: 'Ada' }],
   );
   assert.deepEqual(
     shown.options.map(o => o.option),
-    ['--input', '--output', '--help', '--fields'],
+    ['--name', '--lang', '--input', '--output', '--help', '--fields'],
   );
 });
 
@@ -620,6 +624,7 @@ test('schema of a command names the global fields it takes', async () => {
       show: project.read({
         description: 'shows',
         input: z.object({ id: z.string() }),
+        values: { id: () => [{ value: 'a1' }] },
         output: z.object({}),
         run: () => ({}),
       }),
@@ -631,15 +636,27 @@ test('schema of a command names the global fields it takes', async () => {
       }),
     },
   });
-  const Global = z.object({
-    global: z.array(z.string()),
-    input: z.object({ required: z.array(z.string()) }),
-  });
-  const show = Global.parse((await answerOf(tracker, 'schema', 'show')).result);
-  assert.deepEqual([show.global, show.input.required], [['project'], ['project', 'id']]);
-  const Whoami = z.object({ global: z.array(z.string()), input: z.unknown() });
+  const Options = z.object({ options: z.array(z.record(z.string(), z.unknown())) });
+  const Show = Options.extend({ input: z.object({ required: z.array(z.string()) }) });
+  const shown = (await answerOf(tracker, 'schema', 'show')).result;
+  const show = Show.parse(shown);
+  // a global field and a field with a source, each marked on its own entry
+  assert.deepEqual(
+    show.options.filter(option => 'field' in option),
+    [
+      { option: '--project', field: 'project', type: 'string', required: true, global: true },
+      { option: '--id', field: 'id', type: 'string', required: true, lists: true },
+    ],
+  );
+  assert.deepEqual(show.input.required, ['project', 'id']);
+  const keys = Object.keys(z.record(z.string(), z.unknown()).parse(shown));
+  for (const gone of ['fields', 'lists', 'global']) assert.equal(keys.includes(gone), false, gone);
+  const Whoami = Options.extend({ input: z.unknown() });
   const whoami = Whoami.parse((await answerOf(tracker, 'schema', 'whoami')).result);
-  assert.deepEqual(whoami.global, []);
+  assert.deepEqual(
+    whoami.options.filter(option => 'field' in option),
+    [],
+  );
   assert.deepEqual(whoami.input, {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'object',

@@ -62,21 +62,23 @@ export declare const Overview: z.ZodObject<{
     }, z.core.$strip>>>;
 }, z.core.$strip>;
 export declare const Facts: z.ZodObject<{
-    fields: z.ZodArray<z.ZodObject<{
-        field: z.ZodString;
+    options: z.ZodArray<z.ZodObject<{
         option: z.ZodOptional<z.ZodString>;
+        field: z.ZodOptional<z.ZodString>;
         type: z.ZodString;
         required: z.ZodOptional<z.ZodBoolean>;
         repeats: z.ZodOptional<z.ZodBoolean>;
+        lists: z.ZodOptional<z.ZodBoolean>;
     }, z.core.$strip>>;
-    options: z.ZodArray<z.ZodObject<{
-        option: z.ZodString;
-    }, z.core.$strip>>;
-    lists: z.ZodArray<z.ZodString>;
     example: z.ZodOptional<z.ZodUnknown>;
     answer: z.ZodRecord<z.ZodString, z.ZodUnknown>;
 }, z.core.$strip>;
 export type Facts = z.output<typeof Facts>;
+type Entry = Facts['options'][number];
+/** An entry of the options is a field of the input when it names one. */
+export declare const isField: (entry: Entry) => entry is Entry & {
+    field: string;
+};
 export declare const Listed: z.ZodObject<{
     option: z.ZodLiteral<"fields">;
     values: z.ZodArray<z.ZodObject<{
@@ -148,3 +150,4 @@ export declare function otherFieldsIn(result: unknown, field: string, paged: boo
  * cannot be read
  */
 export declare function failuresIn(schema: Record<string, unknown>, answer: unknown): Failure[];
+export {};

@@ -373,9 +373,6 @@ test('schema of a list shows its listing and options; help names the cursor', as
     command: z.string(),
     description: z.string(),
     input: z.unknown(),
-    fields: z.unknown(),
-    lists: z.unknown(),
-    global: z.unknown(),
     listing: z.strictObject({ key: z.string(), fields: z.array(z.string()), pageSize: z.number() }),
     options: z.array(z.object({ option: z.string() }).catchall(z.unknown())),
     answer: z.record(z.string(), z.unknown()),
@@ -394,7 +391,7 @@ test('schema of a list shows its listing and options; help names the cursor', as
   assert.deepEqual(shown.listing, { key: 'code', fields: ['code', 'name'], pageSize: 2 });
   assert.deepEqual(
     shown.options.map(o => o.option),
-    ['--input', '--output', '--help', '--page', '--fields'],
+    ['--script', '--input', '--output', '--help', '--page', '--fields'],
   );
   assert.deepEqual(
     shown.options.find(o => o.option === '--page'),

@@ -16,7 +16,7 @@
  * @example for (const probe of PROBES) findings.push(...(await probe.findings(probing, known)));
  */
 import { exitCodeOf, saidPart } from '#core';
-import { answerIn, failuresIn, fieldsIn, otherFieldsIn } from './answer.schema.ts';
+import { answerIn, failuresIn, fieldsIn, isField, otherFieldsIn } from './answer.schema.ts';
 import type { Called } from './caller.ts';
 import { PROBE } from './limits.ts';
 import { firstOf } from './probing.ts';
@@ -74,7 +74,7 @@ export const PROBES: readonly Probe[] = [
     name: 'options that list',
     next: 'give each field whose option lists values a source that answers them',
     idle: known =>
-      known.commands.some(command => command.facts.lists.length > 0)
+      known.commands.some(command => command.facts.options.some(o => o.lists === true))
         ? undefined
         : 'no option that lists values',
     findings: listing,
@@ -84,7 +84,7 @@ export const PROBES: readonly Probe[] = [
     next: 'give each issue at a field with a list the command that lists its values',
     example: true,
     idle: known =>
-      withExample(known).some(command => command.facts.lists.length > 0)
+      withExample(known).some(command => command.facts.options.some(o => o.lists === true))
         ? undefined
         : 'no field with a list',
     findings: outside,
@@ -94,7 +94,9 @@ export const PROBES: readonly Probe[] = [
     next: 'keep every string field a string adx checks, such as z.string(), id() or a path',
     example: true,
     idle: known =>
-      withExample(known).some(command => command.facts.fields.some(f => f.type === 'string'))
+      withExample(known).some(command =>
+        command.facts.options.filter(isField).some(f => f.type === 'string'),
+      )
         ? undefined
         : 'no string field to probe',
     findings: hardening,
@@ -221,11 +223,11 @@ async function refusedWith(probing: Probing, argv: string[], codes: readonly str
 async function listing(probing: Probing, known: Known) {
   const findings: string[] = [];
   for (const command of known.commands) {
-    for (const field of command.facts.fields) {
+    for (const field of command.facts.options.filter(isField)) {
       if (field.option === undefined || field.type === 'boolean') continue;
       const called = await probing.ask({ argv: [...command.words, field.option] });
       const issues = answerIn(called.stdout).answer?.issues ?? [];
-      const listed = command.facts.lists.includes(field.field);
+      const listed = field.lists === true;
       const missing = issues.every(issue => issue.code === 'MISSING_VALUE');
       const line = probing.line(called);
       if (listed && called.exitCode !== 0 && missing === false && reached(probing, called))
@@ -240,7 +242,7 @@ async function listing(probing: Probing, known: Known) {
 async function outside(probing: Probing, known: Known) {
   const findings: string[] = [];
   for (const command of withExample(known)) {
-    for (const field of command.facts.fields.filter(f => command.facts.lists.includes(f.field))) {
+    for (const field of command.facts.options.filter(isField).filter(f => f.lists === true)) {
       const value = field.repeats === true ? [PROBE] : PROBE;
       const called = await probing.ask(
         inputCall(command, { ...command.example, [field.field]: value }),
@@ -260,7 +262,7 @@ async function outside(probing: Probing, known: Known) {
 async function hardening(probing: Probing, known: Known) {
   const findings: string[] = [];
   for (const command of withExample(known)) {
-    for (const field of command.facts.fields.filter(f => f.type === 'string')) {
+    for (const field of command.facts.options.filter(isField).filter(f => f.type === 'string')) {
       const text = `${PROBE}\u0007`;
       const value = field.repeats === true ? [text] : text;
       const called = await probing.ask(

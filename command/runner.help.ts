@@ -29,7 +29,8 @@ export type Help = {
   /** The words of the call, the tool's name first. */
   command: string;
   description: string;
-  fields: readonly FieldOf[];
+  /** `global` for a field of the global input, `lists` for one whose option alone lists values. */
+  fields: readonly (FieldOf & { global: boolean; lists: boolean })[];
   options: readonly AdxOption[];
   example: unknown;
 };
@@ -38,26 +39,31 @@ export function helpOf(help: Help): Answered {
   return { answer: successAnswer(helpFacts(help)), text: () => textOf(help) };
 }
 
+// The fields of the input stand first among the options, then the options of adx.
 export function helpFacts(help: Help) {
   return {
     command: help.command,
     description: help.description,
-    fields: help.fields.map(fieldFacts),
-    options: help.options.map(({ option, type, description }) => ({ option, type, description })),
+    options: [
+      ...help.fields.map(fieldFacts),
+      ...help.options.map(({ option, type, description }) => ({ option, type, description })),
+    ],
     ...(help.example === undefined ? {} : { example: help.example }),
   };
 }
 
 // A field of --input only has no option.
-function fieldFacts(field: FieldOf) {
+function fieldFacts(field: Help['fields'][number]) {
   return {
-    field: field.field,
     ...(field.type === 'json' ? {} : { option: optionOf(field.field) }),
+    field: field.field,
     type: field.type,
     ...(field.description === undefined ? {} : { description: field.description }),
     ...(field.required ? { required: true } : {}),
     ...(field.default === undefined ? {} : { default: field.default }),
     ...(field.repeats ? { repeats: true } : {}),
+    ...(field.global ? { global: true } : {}),
+    ...(field.lists ? { lists: true } : {}),
   };
 }
 

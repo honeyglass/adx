@@ -17,7 +17,7 @@
 import { factsOf, invalidInput, kitMark, noMockLead, noProgramLead, NOTHING_CHANGED, quoted, refusedWith, wordsOf, } from '#core';
 import { lineOf } from '#steps';
 import { ADX_CODES } from '#tool';
-import { answerIn, Facts, keysIn, Overview, resultOf, Started } from "./answer.schema.js";
+import { answerIn, Facts, isField, keysIn, Overview, resultOf, Started } from "./answer.schema.js";
 import { UNFIT_INPUT_CODES, UNKNOWN_CALL_CODES } from "./limits.js";
 /** adx's own codes, so the codes `schema` lists beside them are the tool's. */
 const ADX_NAMES = new Set(ADX_CODES.map(made => factsOf(made).code));
@@ -212,7 +212,7 @@ function givenIn(argv, commands) {
         const value = inline ?? rest[at + 1];
         if (option === '--input')
             keysIn(value).forEach(field => given.add(field));
-        const field = command.facts.fields.find(known => known.option === option);
+        const field = command.facts.options.filter(isField).find(known => known.option === option);
         const valued = value !== undefined && (inline !== undefined || value.startsWith('--') === false);
         if (field !== undefined && valued)
             given.add(field.field);
@@ -222,7 +222,7 @@ function givenIn(argv, commands) {
 // A call with the example must succeed; a command without one is called with {} only when it
 // has no required field.
 function commandOf(words, facts) {
-    const required = facts.fields.some(field => field.required === true);
+    const required = facts.options.filter(isField).some(field => field.required === true);
     const example = isRecord(facts.example) ? facts.example : required ? undefined : {};
     return { words, facts, example };
 }
