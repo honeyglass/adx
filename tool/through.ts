@@ -38,7 +38,6 @@ import {
   schemaPlaceOf,
   stepsOf,
   UNKNOWN_STATE,
-  UNSEEN_STATE,
   verifyOf,
   withNext,
   withSteps,
@@ -207,7 +206,7 @@ function leftBy(refused: Refused, writer: Writer, line: Line) {
 }
 
 // A dry run names the same call for real, with the --replace it was given. The state says what
-// the call left; a real run whose apply ran with nothing adx saw left says that adx cannot know.
+// the call left; with nothing adx saw left, it is the state the runner answered.
 async function succeeded(
   spec: ResolvedSpec,
   call: Call,
@@ -238,8 +237,7 @@ async function succeeded(
         ];
   const next = await Promise.all(steps.map(step => stepAnswer(step, context)));
   const left = leftText(writer, line);
-  const unseen = answered.answer.code === 'APPLIED' && call.runner.spec.apply !== undefined;
-  const state = left !== '' ? left : unseen ? UNSEEN_STATE : NOTHING_CHANGED;
+  const state = left !== '' ? left : answered.answer.state;
   return { ...answered, answer: { ...answered.answer, state, next } };
 }
 

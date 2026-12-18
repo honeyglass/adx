@@ -36,6 +36,7 @@ import {
   shownPathOf,
   successAnswer,
   UNKNOWN_STATE,
+  UNSEEN_STATE,
   withNext,
   withVerify,
 } from '#core';
@@ -630,7 +631,9 @@ export class Runner implements Sourced {
    * plan staged are written after it, before apply, and never on a dry run; --replace is known
    * only to a plan that stages a write, since it changes nothing on any other (rule 15). A refusal
    * out of apply keeps apply.verify beside it, the call that shows what apply left, which the tool
-   * names when a request may have taken effect.
+   * names when a request may have taken effect. A real run whose apply ran says that what it
+   * changed beside files and requests is not known, listed or not; the tool that lists it puts
+   * the files written and the requests sent it saw in that place.
    */
   async #effect(input: unknown, run: Run, writer: Writer | undefined): Promise<Answered> {
     const { plan, apply } = this.spec;
@@ -658,7 +661,8 @@ export class Runner implements Sourced {
     const result = isRecord(planned)
       ? { ...planned, ...(isRecord(applied) ? applied : {}) }
       : planned;
-    const answer = successAnswer(result, { code: 'APPLIED' });
+    const state = apply === undefined ? NOTHING_CHANGED : UNSEEN_STATE;
+    const answer = successAnswer(result, { code: 'APPLIED', state });
     return { answer, ...this.#text(), ran: { result, input } };
   }
 

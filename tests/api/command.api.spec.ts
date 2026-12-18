@@ -281,7 +281,7 @@ test('a dry run answers the plan, applies nothing, and names the same call for r
   assert.deepEqual(sent, []);
 });
 
-test('the real run answers the plan plus what apply returns', async () => {
+test('the real run answers the plan plus what apply returns, listed or invoked alone', async () => {
   sent.length = 0;
   const { stdout } = await run(hello, ['friends', 'add', '--name', 'ada']);
   // its apply ran, and adx saw no file written and no request sent
@@ -291,6 +291,31 @@ test('the real run answers the plan plus what apply returns', async () => {
     `{"ok":true,"code":"APPLIED","action":"none","state":"${UNSEEN}",` +
       '"result":{"name":"ada","id":"ada-1"},"issues":[],"next":[]}\n',
   );
+  assert.deepEqual(sent, ['ada']);
+  const alone = effect({
+    description: 'remembers a friend',
+    input: z.object({ name: z.string() }),
+    example: { name: 'ada' },
+    plan: { output: z.object({ name: z.string() }), run: ({ name }) => ({ name }) },
+    apply: {
+      output: z.object({ id: z.string() }),
+      run: ({ name }) => {
+        sent.push(name);
+        return { id: `${name}-1` };
+      },
+      verify: () => note.step(),
+    },
+  });
+  sent.length = 0;
+  assert.deepEqual(await alone.invoke({ name: 'ada' }), {
+    ok: true,
+    code: 'APPLIED',
+    action: 'none',
+    state: UNSEEN,
+    result: { name: 'ada', id: 'ada-1' },
+    issues: [],
+    next: [],
+  });
   assert.deepEqual(sent, ['ada']);
 });
 
