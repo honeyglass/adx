@@ -12,8 +12,7 @@ test('a taken name needs --replace', async () => {
   const friend = { name: 'ada', lang: 'en' };
   const refused = await add.invoke(friend, samples);
   assert.equal(refused.issues?.[0]?.code, 'ALREADY_EXISTS');
-  const options = { ...samples, replace: true };
-  const replaced = await add.invoke(friend, options);
+  const replaced = await add.invoke({ ...friend, replace: true }, samples);
   assert.equal(replaced.result?.replaces, true);
 });
 

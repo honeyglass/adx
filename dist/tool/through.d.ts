@@ -1,4 +1,4 @@
-import type { Answered, Run, Runner, Scene } from '#command';
+import type { Answered, Run, Runner } from '#command';
 import type { Surroundings } from '#core';
 import type { ResolvedSpec } from './tool.ts';
 type Call = {
@@ -28,10 +28,6 @@ type Call = {
  * @throws any error that is no refusal of adx, as it came
  */
 export declare function through(spec: ResolvedSpec, call: Call, around: Surroundings): Promise<Answered>;
-/** @param call - the command, its input, its run, and the samples of the test that invokes it */
-export declare function invoked(spec: ResolvedSpec, call: Call & {
-    scene: Scene;
-}): Promise<Answered>;
 /**
  * The answer of one call inside the process, which checks the setup first, as call() does.
  *
@@ -42,6 +38,6 @@ export declare function invoked(spec: ResolvedSpec, call: Call & {
  */
 export declare function called(spec: ResolvedSpec, call: {
     runner: Runner;
-    input: Readonly<Record<string, unknown>>;
+    input: unknown;
 }, around: Surroundings): Promise<Answered>;
 export {};

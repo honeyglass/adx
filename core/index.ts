@@ -117,7 +117,16 @@ export {
   unknownKindsIn,
 } from './schema.schema.ts';
 export { builtFor, realRun } from './command.ts';
-export type { AnyList, Command, InvokeOptions, ListCommand, Use, UseGiven } from './command.ts';
+export type {
+  AdxFields,
+  AnyList,
+  Command,
+  ListCommand,
+  Samples,
+  TakenBy,
+  Use,
+  UseGiven,
+} from './command.ts';
 export type { Checked, Empty, Given, In, Obj, Schema, Unchecked } from './command.schema.ts';
 export type {
   Declared,

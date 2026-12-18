@@ -1,8 +1,8 @@
 /**
  * One whole call of a tool in the process of the test, from the arguments to the exit code.
  *
- * Samples, RunOptions, run: what run() takes as the tool and as the surroundings, and
- * run() itself.
+ * Samples: what only the test knows of a tool's surroundings, the type of core/, passed on.
+ * RunOptions, run: what run() takes as the surroundings, and run() itself.
  *
  * run() and main() go through the same call, so the answer, the text form and the exit code are
  * the program's; only the surroundings come from the options: stdin, the variables, the mocks of
@@ -12,27 +12,11 @@
  * @example const { exitCode, stdout } = await run(hello, ['greet', '--name', 'Ada'], { tty: true });
  */
 import { RefusalError } from '@honeyglass/utils/ts';
-import type { Mock, Program, Ran } from '#core';
+import type { Program, Ran, Samples } from '#core';
 import { call, inScratch, specOf } from '#tool';
 import type { Tool } from '#tool';
 
-/** What only the test knows of a tool's surroundings, for run() and for conformance. */
-export interface Samples<N extends string = string> {
-  /** The mocks that answer in place of the servers of their remotes, and of the programs. */
-  mocks?: Mock[];
-  /** The variables of the call; none of the process reaches it. */
-  env?: Record<string, string>;
-  /**
-   * One directory of files per root, by the root's name, copied into the directory of that root. A
-   * root without one starts empty; a name that is no root of the tool is refused.
-   */
-  seed?: { readonly [K in N]?: string };
-  /**
-   * The repository's SKILL.md, relative to the test's working directory. Only the check "agent skill"
-   * reads it, for a tool that names a `skill`.
-   */
-  skillFile?: string;
-}
+export type { Samples } from '#core';
 
 /** What run() reads of the surroundings of a call. */
 export interface RunOptions<N extends string = string> extends Samples<N> {

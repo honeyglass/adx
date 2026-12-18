@@ -176,7 +176,7 @@ MCP came closer to adx with its revision of 2026-07-28 ([changelog](https://mode
 
 What every way needs:
 
-- A real call inside the process: a command and an input object in, the answer out. adx has this call. No way uses it yet: the command line reads its arguments first, and `invoke` of the test kit runs in a scratch home.
+- A real call inside the process: a command and an input object in, the answer out. adx has this call. No way into a tool uses it yet: the command line reads its arguments first, and `invoke` of the test kit uses it in a scratch home.
 - A schema for every answer, the answer of an `effect` included. adx has this: `schema <command>` shows it as `answer`, and adx checks each answer against it; a tool with a command that declares no schema of its result does not start.
 - A step as data beside its command line, for `next` and for the steps of an issue.
 - A refusal whose text stands alone. adx has this: the text form of a refusal prints each issue with its hint and its steps.

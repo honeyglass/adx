@@ -127,7 +127,8 @@ export declare function listingOf(item: z.ZodType): Obj;
  * A field of adx is read only as an own property, and the input keeps every other key as it
  * came, so `__proto__` stays a key its schema refuses. A field holding undefined was given, and
  * fails: no field of adx is optional by its value, and `fields` names at least one field, since
- * a call without a command line has no listing of them.
+ * a call without a command line has no listing of them. A value that is no object holds no field
+ * of adx, so it stays the input as it came, and its schema refuses it.
  *
  * @param given - the input of the call, with the options of adx as fields
  * @param taken - the options the command is given, without the dashes, and the roots a call
@@ -135,11 +136,11 @@ export declare function listingOf(item: z.ZodType): Obj;
  * @returns the input without them, the options, the directory of each root, and an INVALID_INPUT
  * issue at each field of adx whose value is wrong
  */
-export declare function optionsIn(given: Readonly<Record<string, unknown>>, taken: {
+export declare function optionsIn(given: unknown, taken: {
     options: readonly string[];
     roots: readonly string[];
 }): {
-    input: Record<string, unknown>;
+    input: unknown;
     options: {
         dryRun?: boolean;
         replace?: boolean;

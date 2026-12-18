@@ -14,9 +14,8 @@
  * @example const ran = await inScratch(spec, { seed: { home: 'seed' } }, around => call(spec, around));
  */
 import { $try } from '@honeyglass/utils/ts';
-import type { Scene } from '#command';
 import { actionOfIssue, invalidInput, NOTHING_CHANGED, Refused } from '#core';
-import type { Disk, Issue, Program, Root, Surroundings } from '#core';
+import type { Disk, Issue, Program, Root, Samples, Surroundings } from '#core';
 import { seedDirectories } from '#files';
 import type { ResolvedSpec } from './tool.ts';
 
@@ -30,7 +29,7 @@ import type { ResolvedSpec } from './tool.ts';
  */
 export async function inScratch<T>(
   spec: ResolvedSpec,
-  scene: Scene & { cwd?: string; programs?: readonly Program[] },
+  scene: Samples & { cwd?: string; programs?: readonly Program[] },
   work: (around: Surroundings) => Promise<T>,
 ): Promise<T> {
   const seed = scene.seed ?? {};

@@ -55,7 +55,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/ship.ts'], 
 test('a frozen environment stops a promotion', async () => {
   const frozen = mock(api, { ...routes, [`GET ${staging}`]: { ...env, frozen: true } });
   const input = { app: 'shop-web', release: 'r214', env: 'staging' };
-  const answer = await promote.invoke(input, { ...samples, mocks: [frozen], dryRun: true });
+  const answer = await promote.invoke({ ...input, dryRun: true }, { ...samples, mocks: [frozen] });
   assert.equal(answer.action, 'ask');
   assert.equal(answer.issues?.[0]?.code, 'ENV_FROZEN');
   // the after of cli/next.ts: releases/ refuses, and the command lies in env/
@@ -66,7 +66,7 @@ test('a taken draft name needs --replace', async () => {
   const input = { app: 'shop-web', name: 'spring', text: '- gift cards at checkout' };
   const refused = await draft.invoke(input, samples);
   assert.equal(refused.issues?.[0]?.code, 'ALREADY_EXISTS');
-  const replaced = await draft.invoke(input, { ...samples, replace: true });
+  const replaced = await draft.invoke({ ...input, replace: true }, samples);
   assert.equal(replaced.result?.replaces, true);
 });
 

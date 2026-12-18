@@ -4,9 +4,8 @@
  *
  * through: the answer of the handler with the steps after a success, or the refusal with the
  * steps that help each issue, all within the roots of the call.
- * invoked: the same for invoke, in scratch directories with the seed and the variables of a test.
- * called: the same for a call inside the process, whose input holds the options of adx as
- * fields, with the setup checked and every error answered, so it never rejects.
+ * called: the same for a call inside the process and for invoke, whose input holds the options of
+ * adx as fields, with the setup checked and every error answered, so it never rejects.
  *
  * The call runs on a line of the tool's remotes, and among the programs the tool declares. While
  * it answers a refusal, every remote is blocked, so a source a carried field asks sends no
@@ -33,7 +32,6 @@ import { schema, stepAnswer } from '#steps';
 import { sources } from '#values';
 import { setupIssues } from "./call.setup.js";
 import { detailsOf } from "./detail.js";
-import { inScratch } from "./scene.js";
 import { knows } from "./schema.js";
 /**
  * The answer of one call: the steps after a success, or a step for each issue of a refusal.
@@ -66,10 +64,6 @@ export async function through(spec, call, around) {
     const runs = new Runs(spec, around, fields);
     const work = () => line.run(() => runs.run(() => answeredIn(spec, call, roots, line)));
     return within(roots, () => listing(around.scope, spec, work));
-}
-/** @param call - the command, its input, its run, and the samples of the test that invokes it */
-export function invoked(spec, call) {
-    return inScratch(spec, call.scene, around => through(spec, call, around));
 }
 /**
  * The answer of one call inside the process, which checks the setup first, as call() does.

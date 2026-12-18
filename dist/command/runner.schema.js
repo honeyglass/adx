@@ -332,7 +332,8 @@ function withMetaOf(schema, source) {
  * A field of adx is read only as an own property, and the input keeps every other key as it
  * came, so `__proto__` stays a key its schema refuses. A field holding undefined was given, and
  * fails: no field of adx is optional by its value, and `fields` names at least one field, since
- * a call without a command line has no listing of them.
+ * a call without a command line has no listing of them. A value that is no object holds no field
+ * of adx, so it stays the input as it came, and its schema refuses it.
  *
  * @param given - the input of the call, with the options of adx as fields
  * @param taken - the options the command is given, without the dashes, and the roots a call
@@ -341,6 +342,8 @@ function withMetaOf(schema, source) {
  * issue at each field of adx whose value is wrong
  */
 export function optionsIn(given, taken) {
+    if (isRecord(given) === false)
+        return { input: given, options: {}, directories: {}, issues: [] };
     const schema = z.object({
         dryRun: z.boolean().exactOptional(),
         replace: z.boolean().exactOptional(),
@@ -363,3 +366,4 @@ export function optionsIn(given, taken) {
     const { dryRun, replace, cursor, fields, ...directories } = parsed.data;
     return { input, options: { dryRun, replace, cursor, fields }, directories, issues: [] };
 }
+const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;

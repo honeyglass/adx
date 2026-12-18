@@ -43,8 +43,7 @@ test('a busy server is a retry', async () => {
     'GET /projects': [{ name: 'checkout-web' }],
     [`GET ${projectPath}/tickets`]: reply(503),
   });
-  const options = { ...samples, mocks: [busy] };
-  const answer = await tickets.invoke({ project: 'checkout-web' }, options);
+  const answer = await tickets.invoke({ project: 'checkout-web' }, { ...samples, mocks: [busy] });
   assert.equal(answer.action, 'retry');
   assert.equal(answer.issues?.[0]?.code, 'SERVER_BUSY');
   assert.equal(answer.state, 'Nothing was changed.');
@@ -52,7 +51,7 @@ test('a busy server is a retry', async () => {
 
 test('the real run answers the plan and the ticket', async () => {
   const input = { project: 'checkout-web', title: 'Totals round twice' };
-  const dry = await create.invoke(input, { ...samples, dryRun: true });
+  const dry = await create.invoke({ ...input, dryRun: true }, samples);
   assert.equal(dry.result?.ticket, undefined);
   const real = await create.invoke(input, samples);
   assert.equal(real.result?.title, dry.result?.title);

@@ -1969,8 +1969,7 @@ test('a busy server is a retry', async () => {
     'GET /projects': [{ name: 'checkout-web' }],
     [`GET ${projectPath}/tickets`]: reply(503),
   });
-  const options = { ...samples, mocks: [busy] };
-  const answer = await tickets.invoke({ project: 'checkout-web' }, options);
+  const answer = await tickets.invoke({ project: 'checkout-web' }, { ...samples, mocks: [busy] });
   assert.equal(answer.action, 'retry');
   assert.equal(answer.issues?.[0]?.code, 'SERVER_BUSY');
   assert.equal(answer.state, 'Nothing was changed.');
@@ -1992,8 +1991,10 @@ const samples = {
 ```ts
 test('a run that fails says what the program said', async () => {
   const broken = mock(soffice, exit(1, 'Error: source file could not be loaded'));
-  const options = { ...samples, mocks: [broken] };
-  const answer = await pdf.invoke({ docx: 'cv.docx', out: 'cv.pdf' }, options);
+  const answer = await pdf.invoke(
+    { docx: 'cv.docx', out: 'cv.pdf' },
+    { ...samples, mocks: [broken] },
+  );
   assert.equal(answer.issues?.[0]?.code, 'CONVERSION_FAILED');
   assert.equal(answer.issues?.[0]?.path, 'docx');
 });
@@ -2037,7 +2038,7 @@ $ node --test
 
 **Named commands.** The kit splits every command the tool names, in a `next` step or in an issue, into shell words with `unbash`. It then checks that adx knows each call: the command, every option and every value. A step without `requires` must run as it stands.
 
-**`invoke`** runs one command without argv or stdout, and answers the same object the tool prints. It is a method of the command handle, so its input is typed: `tickets.invoke({ projekt: 'checkout-web' })` does not compile. A command runs as part of its tool, so the test file imports the tool as well. Use it for the cases that only you know, such as a busy server. Its options take the samples, and `dryRun` and `replace` for the two options of an effect. A command does not know the roots of its tool as a type, so a name in its `seed` that is no root compiles; the answer refuses it.
+**`invoke`** runs one command without argv or stdout, and answers the same object the tool prints. It is a method of the command handle, so its input is typed: `tickets.invoke({ projekt: 'checkout-web' })` does not compile. A command runs as part of its tool, so the test file imports the tool as well. Use it for the cases that only you know, such as a busy server. Its second argument takes the samples. An option of adx is a field of the input, as on every way without a command line: `dryRun` and `replace` for an `effect`, `fields` for a `read` and a `list`, `cursor` for a `list`; the field of an option its kind lacks does not compile. Like every call, `invoke` checks the setup of the tool first, so a mistake in it answers `DECLARATION`. A command does not know the roots of its tool as a type, so a name in its `seed` that is no root compiles; the answer refuses it.
 
 **A tool with a data directory** names a `seed`: one directory per root, by the root's name, with the files the tool should find there, such as `{ home: 'tests/seed/home', files: 'tests/seed/files' }`. The kit copies each into the directory of its root in the scratch directory of every probe; the seed of a marker or `cwd` root goes into the working directory the kit makes. A root without a seed starts empty. A name that is no root of the tool does not compile in the samples of a tool, except where [Known limits](#8-known-limits) says, and is refused before a probe runs, for a command line too. A call that moves a root the kit seeded, by its variable or its option, refuses the seed as `INVALID_INPUT` at `seed.<root>`: the kit fills no directory the test names. This tool also names a `skill`, so the samples name its `SKILL.md` as `skillFile`:
 
@@ -2050,8 +2051,7 @@ test('a taken name needs --replace', async () => {
   const friend = { name: 'ada', lang: 'en' };
   const refused = await add.invoke(friend, samples);
   assert.equal(refused.issues?.[0]?.code, 'ALREADY_EXISTS');
-  const options = { ...samples, replace: true };
-  const replaced = await add.invoke(friend, options);
+  const replaced = await add.invoke({ ...friend, replace: true }, samples);
   assert.equal(replaced.result?.replaces, true);
 });
 ```

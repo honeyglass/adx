@@ -1,5 +1,4 @@
-import type { Scene } from '#command';
-import type { Issue, Program, Surroundings } from '#core';
+import type { Issue, Program, Samples, Surroundings } from '#core';
 import type { ResolvedSpec } from './tool.ts';
 /**
  * @param spec - what the call reads of the tool
@@ -9,7 +8,7 @@ import type { ResolvedSpec } from './tool.ts';
  * @throws a refusal INVALID_INPUT at `seed` for a seed of a root the tool does not have, before a
  * directory is made, and for one whose directory lies outside the scratch directory, before a seed is copied
  */
-export declare function inScratch<T>(spec: ResolvedSpec, scene: Scene & {
+export declare function inScratch<T>(spec: ResolvedSpec, scene: Samples & {
     cwd?: string;
     programs?: readonly Program[];
 }, work: (around: Surroundings) => Promise<T>): Promise<T>;

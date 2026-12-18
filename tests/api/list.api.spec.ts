@@ -152,6 +152,16 @@ test('--cursor asks for the page a previous answer named, and the last page name
     { code: 'en', name: 'English' },
     { code: 'eo', name: 'Esperanto' },
   ]);
+  // invoke takes the cursor, and the fields, as fields of its input
+  const invoked = await languages.invoke({ cursor: '2', fields: ['code', 'hello'] });
+  assert.deepEqual(invoked.result, {
+    items: [
+      { code: 'en', hello: 'Hello' },
+      { code: 'eo', hello: 'Saluton' },
+    ],
+    nextCursor: '4',
+    total: 5,
+  });
   assert.equal(second.next?.[0]?.command, 'hello languages --cursor 4');
   const last = await answerOf('languages', '--cursor', '4');
   assert.deepEqual(Items.parse(last.result), { items: [{ code: 'fr', name: 'French' }], total: 5 });

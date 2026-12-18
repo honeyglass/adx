@@ -14,8 +14,10 @@ test('docs keeps the agent rules', t => conformance(t, docs, samples));
 
 test('a run that fails says what the program said', async () => {
   const broken = mock(soffice, exit(1, 'Error: source file could not be loaded'));
-  const options = { ...samples, mocks: [broken] };
-  const answer = await pdf.invoke({ docx: 'cv.docx', out: 'cv.pdf' }, options);
+  const answer = await pdf.invoke(
+    { docx: 'cv.docx', out: 'cv.pdf' },
+    { ...samples, mocks: [broken] },
+  );
   assert.equal(answer.issues?.[0]?.code, 'CONVERSION_FAILED');
   assert.equal(answer.issues?.[0]?.path, 'docx');
 });
