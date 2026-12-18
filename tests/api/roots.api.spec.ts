@@ -1541,21 +1541,22 @@ test('root.file() and root.list() without label are a DECLARATION error at the c
     undefined,
     'the list cvs of the root home has no label',
   ]);
-  // a read that fails stands at the root without at, as with { at: home }: a missing file, a
-  // directory in place of the file, and an entry of a list that is a directory
+  // a read that fails stands at the root without at, and answers the same issues as with
+  // { at: home }: a missing file, a directory in place of the file, and an entry of a list that
+  // is a directory
   for (const [command, code] of [
     ['open', 'FILE_NOT_FOUND'],
     ['peek', 'NOT_A_FILE'],
     ['each', 'NOT_A_FILE'],
   ]) {
-    for (const form of [command, `${command}-at`]) {
-      const answer = await answerOf([form]);
-      assert.deepEqual(
-        answer.issues?.map(issue => [issue.code, issue.path]),
-        [[code, 'home']],
-        form,
-      );
-    }
+    const without = (await answerOf([command])).issues;
+    const placed = (await answerOf([`${command}-at`])).issues;
+    assert.deepEqual(
+      without?.map(issue => [issue.code, issue.path]),
+      [[code, 'home']],
+      command,
+    );
+    assert.deepEqual(without, placed, command);
   }
 });
 
