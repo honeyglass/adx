@@ -18,13 +18,13 @@ import { GAP } from "./limits.js";
  * its text: the option, then the values on one line, each line break in a value escaped
  */
 export function listedAnswer(option, listed) {
-    const [label, listing] = 'values' in listed
+    const [label, entries] = 'values' in listed
         ? ['values', listed.values]
         : ['existing', listed.existing.map(value => ({ value }))];
-    const words = listing.map(({ value }) => value);
+    const words = entries.map(({ value }) => value);
     const width = Math.max('option'.length, label.length) + GAP;
     return {
-        answer: successAnswer({ option, [label]: listing }),
+        answer: successAnswer({ option, [label]: entries }),
         text: () => `${'option'.padEnd(width)}${option}\n${label.padEnd(width)}${oneLine(words.join(', '))}\n`,
     };
 }
