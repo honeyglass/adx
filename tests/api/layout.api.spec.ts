@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import {
   decisionsOf,
+  diagnosticsOf,
   importsIn,
   nodeNamesOf,
   programOf,
@@ -2438,4 +2439,22 @@ test('names a tsconfig.json it cannot read', () => {
   rmSync(root, { recursive: true });
   assert.equal(found.issues.length, 1);
   assert.match(found.issues[0] ?? '', /^Cannot read file '.*tsconfig\.json'/);
+});
+
+test('diagnosticsOf refuses a file with no tsconfig.json above it, and one whose tsconfig.json has errors', () => {
+  const alone = tree({ 'case.types.ts': 'export {};\n' });
+  const broken = tree({
+    'tsconfig.json': JSON.stringify({ compilerOptions: { module: 'nowhere' } }),
+    'case.types.ts': 'export {};\n',
+  });
+  assert.throws(
+    () => diagnosticsOf(join(alone, 'case.types.ts')),
+    /^Error: no tsconfig\.json stands above .*case\.types\.ts$/,
+  );
+  assert.throws(
+    () => diagnosticsOf(join(broken, 'case.types.ts')),
+    /^Error: the tsconfig\.json above .*case\.types\.ts has errors: .*module/,
+  );
+  rmSync(alone, { recursive: true });
+  rmSync(broken, { recursive: true });
 });

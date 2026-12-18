@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { code, Issue, read, step, tool } from '@honeyglass/adx';
+import { code, envDir, Issue, read, root, step, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 import { diagnosticsOf } from '../utils/source.ts';
@@ -56,5 +56,32 @@ test('a tool without types that raises an issue without a message answers a DECL
   assert.deepEqual(
     answer.issues.map(issue => [issue.code, issue.message]),
     [['DECLARATION', 'the code NO_FRIENDS raised an issue without a message']],
+  );
+});
+
+test('a tool without types that raises at a field, a path or a root without a message answers the DECLARATION at no place', async () => {
+  const noFriends = code('NO_FRIENDS', 'fix', 'Add a friend first');
+  const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
+  const count = read({
+    description: 'counts',
+    output: z.object({}),
+    run: (_, { refuse }) =>
+      refuse(
+        // @ts-expect-error a tool without types raises at a field without a message
+        noFriends.at('name'),
+        // @ts-expect-error and below a field
+        noFriends.at(['people', 1, 'name']),
+        // @ts-expect-error and at a root
+        noFriends.at(home),
+      ),
+  });
+  const hello = tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { count } });
+  const { exitCode, stdout } = await run(hello, ['count']);
+  const answer = answerIn(stdout, z.unknown());
+  const unsaid = ['DECLARATION', false, 'the code NO_FRIENDS raised an issue without a message'];
+  assert.deepEqual([exitCode, answer.action], [2, 'bug']);
+  assert.deepEqual(
+    answer.issues.map(issue => [issue.code, 'path' in issue, issue.message]),
+    [unsaid, unsaid, unsaid],
   );
 });
