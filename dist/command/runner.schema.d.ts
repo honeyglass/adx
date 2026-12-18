@@ -51,7 +51,7 @@ export declare function fieldsOf(schema: Obj): FieldOf[];
  * A key the schema does not name is refused at any depth, never dropped, and so is a line break
  * in a plain string.
  *
- * One INVALID_INPUT issue stands per problem, placed in the schema, and one NOT_IN_LIST issue per
+ * One INVALID_INPUT issue stands per problem, with its schema place, and one NOT_IN_LIST issue per
  * value an enum field does not list.
  *
  * @param schema - the input schema of the command

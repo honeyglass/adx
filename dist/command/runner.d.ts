@@ -137,7 +137,7 @@ export declare class Runner implements Sourced {
      * page (rule 16). What `next`, `after` and the text of a list read is the whole page.
      *
      * The sources come from the tool that lists the command, so a command no tool lists checks no
-     * value against a list. An INVALID_INPUT issue placed in the input gets its command from the
+     * value against a list. An INVALID_INPUT issue with a schema place gets its command from the
      * tool, which knows the schemas it may lie in.
      *
      * @param value - the input of the call, from its options and --input, or from invoke

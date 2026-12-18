@@ -9,13 +9,13 @@
  * check() refuses no value: the handler reports the issues with refuse(), beside issues of other
  * checks, so one answer names them all. A schema of a kind the check cannot look into, such as a
  * map, is a DECLARATION error it throws, since no value could pass it checked; a schema the tool
- * lists is refused at startup already. The issues are placed in the checked schema, so the tool
- * that answers them names the schema the tool registers, or the schema of the command that ran.
- * With `as`, that schema stands in for the checked one; what is checked does not change.
+ * lists is refused at startup already. The issues carry their schema place in the checked schema,
+ * so the tool that answers them names the schema the tool registers, or the schema of the command
+ * that ran. With `as`, that schema stands in for the checked one; what is checked does not change.
  *
  * @example const said = check(ABOUT[friend.kind], about, ['about']);
  */
-import { brokenLinesIn, failuresOf, invalidInput, placed, unknownKeysIn } from '#core';
+import { brokenLinesIn, failuresOf, invalidInput, unknownKeysIn, withSchemaPlace } from '#core';
 import type { Checked, Issue, Path, Schema } from '#core';
 
 /**
@@ -41,7 +41,7 @@ export function check<S extends Schema, const P extends string>(
   const [field, ...within] = path;
   const place = { root: schema, value, named: options?.as ?? schema };
   const [first, ...rest] = failures.map(({ below, message }) =>
-    placed(invalidInput.at([field, ...within, ...below], message), { ...place, below }),
+    withSchemaPlace(invalidInput.at([field, ...within, ...below], message), { ...place, below }),
   );
   if (first !== undefined) return { data: null, issues: [first, ...rest] };
   if (parsed.success) return { data: parsed.data, issues: null };

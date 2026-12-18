@@ -12,7 +12,8 @@
  * rootOf, inDirectory: the root the issue stands at, and its message ended with the directory of
  * that root.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
- * SchemaPlace, placed, placeOf: where an INVALID_INPUT issue stands in the schema that failed.
+ * SchemaPlace, withSchemaPlace, schemaPlaceOf: where an INVALID_INPUT issue stands in the schema
+ * that failed.
  * partsOf: what the issue holds beside its code and path, for the answer that writes it.
  *
  * The parts stay in a table beside the issue, not in private fields: an Issue then has only the
@@ -61,7 +62,7 @@ export type Parts = {
     hint: string;
     /** The steps the issue names, in the order they were given. */
     steps?: readonly Step[];
-    place?: SchemaPlace;
+    schemaPlace?: SchemaPlace;
     /** The field whose source refused with the issue, set only on a copy made for that refusal. */
     raisedBy?: string;
     /** The root the issue stands at; its path is the name of the root. */
@@ -132,10 +133,10 @@ export declare const inDirectory: (issue: Issue, directory: string) => Issue<str
  * The tool names the command of such an issue, since only it knows its schemas.
  *
  * @param issue - an INVALID_INPUT issue
- * @param place - where it stands in the schema that failed
- * @returns the issue with its place
+ * @param schemaPlace - where it stands in the schema that failed
+ * @returns the issue with its schema place
  */
-export declare const placed: <P extends string>(issue: Issue<P>, place: SchemaPlace) => Issue<P>;
+export declare const withSchemaPlace: <P extends string>(issue: Issue<P>, schemaPlace: SchemaPlace) => Issue<P>;
 /**
  * The mark stands on a copy made for the one refusal of the source, never on the issue the author
  * made: the same object raised by a handler, or in another call, keeps the list of its field.
@@ -148,7 +149,7 @@ export declare const raisedFrom: <P extends string>(issue: Issue<P>, field: stri
 /** @returns the field whose source raised the issue, or undefined for one no source raised */
 export declare const raisedBy: (issue: Issue) => string | undefined;
 /** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */
-export declare const placeOf: (issue: Issue) => SchemaPlace | undefined;
+export declare const schemaPlaceOf: (issue: Issue) => SchemaPlace | undefined;
 /** @returns the steps the issue names, in the order they were given, which the answer writes out */
 export declare const stepsOf: (issue: Issue) => readonly Step[];
 /** The action of the code that raised the issue. */
