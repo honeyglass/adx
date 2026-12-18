@@ -561,6 +561,15 @@ test('invoke reads only env, seed and mocks of its samples: a working directory 
     ],
   );
   assert.equal(existsSync(join(directory, 'a.txt')), false);
+  // with a mock the call writes: into its scratch working directory, from what the mock left
+  const mocked: RunOptions = { ...beside, mocks: [mock(converter, { 'out.txt': bytes('a PDF') })] };
+  const written = await go.invoke({ out: 'a.txt' }, mocked);
+  // the mock left 5 bytes, where the real program would have copied the 2 bytes of CV
+  assert.deepEqual(
+    [written.code, written.result],
+    ['APPLIED', { file: 'a.txt', bytes: 5, replaces: false }],
+  );
+  assert.equal(existsSync(join(directory, 'a.txt')), false);
 });
 
 test('a mock plays the program: the files it leaves, and the three ways a run fails', async () => {
