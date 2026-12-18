@@ -41,7 +41,7 @@ const run = (where: string) =>
   programs.run({
     args: [['hang'], [where]],
     inputs: [],
-    output: 'none.txt',
+    target: 'none.txt',
     limit: 100,
     env: {},
     ms: 60_000,

@@ -1,7 +1,7 @@
 /**
  * How a run ended, as the bytes it answers or the refusal it throws.
  *
- * outputOf: the bytes of `output`, or the refusal of a run that left none.
+ * targetOf: the bytes of `target`, or the refusal of a run that left none.
  * missing, failing: the refusal of a program at none of its paths, and of one that failed.
  *
  * A message holds its fixed parts first, the words of `label`, the exit code or the signal, the
@@ -11,7 +11,7 @@
  * can catch holds no path of the directory of the run: the port names every path relative to it, and a
  * system error is said anew by its step and code, the original kept apart for the answer of a bug.
  *
- * @example return outputOf(declared, { at, output, secrets }, await port.run(call));
+ * @example return targetOf(declared, { at, target, secrets }, await port.run(call));
  */
 import { NOTHING_CHANGED, quoted, refusedWith, saidAnew, saidPart, secondsPart, systemRefused, } from '#core';
 import { bug } from "./runs.js";
@@ -24,7 +24,7 @@ import { bug } from "./runs.js";
  * SYSTEM_REFUSED for a step the system refused, DECLARATION for a place outside the directory of
  * the run or below another, which names the mock of the test when the place is one of its files
  */
-export function outputOf(declared, asked, result) {
+export function targetOf(declared, asked, result) {
     if ('exit' in result === false)
         throw broken(declared, asked.at, result);
     const { label, timeout, bytes } = declared;
@@ -38,14 +38,14 @@ export function outputOf(declared, asked, result) {
         : `${label} was ended by ${result.signal}${secondsPart(result.ms)}`;
     if (result.signal !== null || result.exit !== 0)
         throw failing(declared, asked.at, ended + said);
-    if (result.output === 'none') {
-        throw failing(declared, asked.at, `${ended} and left no file ${asked.output}${said}`);
+    if (result.target === 'none') {
+        throw failing(declared, asked.at, `${ended} and left no file ${asked.target}${said}`);
     }
-    if (result.output === 'large') {
-        const left = `left a file ${asked.output} of more than ${bytes} bytes`;
+    if (result.target === 'large') {
+        const left = `left a file ${asked.target} of more than ${bytes} bytes`;
         throw failing(declared, asked.at, `${ended} and ${left}${said}`);
     }
-    return result.output;
+    return result.target;
 }
 /** @returns the refusal `missing` of a program that lies at none of its paths */
 export const missing = (declared, at) => refused(declared.codes.missing, at, `${declared.label} is not installed: no program lies at ${declared.paths.join(', ')}`);

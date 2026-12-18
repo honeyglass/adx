@@ -15,7 +15,7 @@
  * and what the program wrote comes back with every path of the directory named relative to it.
  * So no value above the port can hand a handler a path: what one stands for lies in a table here.
  *
- * @example const result = await around.programs.run({ args, inputs, output: 'cv.pdf', limit, env, ms, keep, play: { file } });
+ * @example const result = await around.programs.run({ args, inputs, target: 'cv.pdf', limit, env, ms, keep, play: { file } });
  */
 class Place {
 }

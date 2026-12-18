@@ -1,9 +1,9 @@
 import type { Program } from '#core';
 /**
  * @param program - the program a handler runs
- * @param options - `at`, `args`, `inputs`, `output` and `env`, as the handler gave them
- * @returns the bytes of the file `output`
- * @throws the refusal of the run, as outputOf and missing say; a bug refusal, DECLARATION, for a
+ * @param options - `at`, `args`, `inputs`, `target` and `env`, as the handler gave them
+ * @returns the bytes of the file `target`
+ * @throws the refusal of the run, as targetOf and missing say; a bug refusal, DECLARATION, for a
  * program the tool does not list, a part that is missing or wrong, or a program the test kit
  * keeps closed
  */

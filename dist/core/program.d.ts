@@ -15,7 +15,7 @@
  * and what the program wrote comes back with every path of the directory named relative to it.
  * So no value above the port can hand a handler a path: what one stands for lies in a table here.
  *
- * @example const result = await around.programs.run({ args, inputs, output: 'cv.pdf', limit, env, ms, keep, play: { file } });
+ * @example const result = await around.programs.run({ args, inputs, target: 'cv.pdf', limit, env, ms, keep, play: { file } });
  */
 /** Brands on the type level only, which no value has. */
 declare const insideRun: unique symbol;
@@ -51,7 +51,7 @@ export type InsideKeys<P> = {
 };
 export interface Program {
     /**
-     * Runs the program in a fresh directory and answers the bytes of `output`. Every part is required:
+     * Runs the program in a fresh directory and answers the bytes of `target`. Every part is required:
      * `at` is the field of the call every refusal of the run stands at, `inputs` the files adx
      * writes and the directories it links in before the start, and only the variables of `env` reach
      * the program.
@@ -60,7 +60,7 @@ export interface Program {
         at: string;
         args: readonly Arg[];
         inputs: P & InsideKeys<P>;
-        output: T & Inside<T>;
+        target: T & Inside<T>;
         env: Readonly<Record<string, Arg>>;
     }): Promise<Uint8Array>;
     /** A directory beside the program, relative to the directory its file really lies in. */
@@ -127,14 +127,14 @@ export type Play = {
     readonly late: true;
 };
 /**
- * `limit` is the most bytes read back of `output`, `ms` the longest the program runs, `keep` the
+ * `limit` is the most bytes read back of `target`, `ms` the longest the program runs, `keep` the
  * most bytes kept of each of its streams. Each argument and each value of `env` is a list of
  * parts the adapter joins.
  */
 export type RunCall = {
     readonly args: readonly (readonly RunPart[])[];
     readonly inputs: readonly Laid[];
-    readonly output: string;
+    readonly target: string;
     readonly limit: number;
     readonly env: Readonly<Record<string, readonly RunPart[]>>;
     readonly ms: number;
@@ -142,7 +142,7 @@ export type RunCall = {
     readonly play: Play;
 };
 /**
- * `output` is the bytes of the file at `output` of the call, `none` when no regular file stands
+ * `target` is the bytes of the file at `target` of the call, `none` when no regular file stands
  * there inside the directory, `large` for one past the limit. `out` and `err` name each path of
  * the directory relative to it.
  */
@@ -153,7 +153,7 @@ export type RunEnded = {
     readonly ms: number;
     readonly out: string;
     readonly err: string;
-    readonly output: Uint8Array | 'none' | 'large';
+    readonly target: Uint8Array | 'none' | 'large';
 };
 /**
  * A run that did not come to its end. `unstarted`: the system did not start the program, with

@@ -32,7 +32,7 @@ export const convert = effect({
         at: 'out',
         args: ['copy', 'in.txt', 'out.txt', ['--profile=', runDir('profile')]],
         inputs: { 'in.txt': new TextEncoder().encode(text) },
-        output: 'out.txt',
+        target: 'out.txt',
         env: { WORK: [runDir()] },
       });
       return files.write(out, copied);

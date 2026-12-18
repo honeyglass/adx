@@ -12,7 +12,7 @@ const [mark = ''] = process.argv.slice(2);
 await programs.run({
   args: [['away'], [process.execPath], [mark], ['']],
   inputs: [],
-  output: 'none.txt',
+  target: 'none.txt',
   limit: 100,
   env: {},
   ms: 10_000,

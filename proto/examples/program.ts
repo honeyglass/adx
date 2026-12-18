@@ -75,7 +75,7 @@ export const pdf = effect({
           fonts: assets.dir('fonts'),
           office: soffice.dir('../Resources/fonts'),
         },
-        output: 'cv.pdf',
+        target: 'cv.pdf',
         env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
       });
       return files.write(out, converted);

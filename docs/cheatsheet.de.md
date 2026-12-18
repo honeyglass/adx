@@ -402,11 +402,11 @@ const ticket = await api.get(path, Ticket, { on: { 404: undefined } });
 - `paths`: absolute Orte, der Reihe nach. Der erste, an dem eine Datei liegt, die das System ausführen kann, ist das Programm. adx sieht nirgends sonst nach, auch nicht in `PATH`; ein bloßer Name ist `DECLARATION`.
 - `timeout`, `bytes`: der längste Lauf in Millisekunden, nach dem adx das Programm mit jedem Kind in seiner Prozessgruppe anhält und der Lauf endet, und die größte Datei, die adx zurückliest. Ganze Zahlen ab 1.
 - `codes: { missing, failed, timeout }`: drei Codes des Tools. adx meldet sie, wenn das Programm an keinem seiner Pfade liegt, wenn es mit einem Fehler, einem Signal, ohne Datei oder mit einer größeren endet, und wenn adx es anhält. adx baut die Meldung: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", zuerst stderr, die letzten 20 Zeilen.
-- `soffice.run({ at, args, inputs, output, env })`: führt das Programm in einem frischen Verzeichnis aus und antwortet mit den Bytes von `output`. Jeder Teil ist Pflicht. `at` ist ein oberstes Feld des Befehls, an dem jede Ablehnung des Laufs steht.
+- `soffice.run({ at, args, inputs, target, env })`: führt das Programm in einem frischen Verzeichnis aus und antwortet mit den Bytes von `target`. Jeder Teil ist Pflicht. `at` ist ein oberstes Feld des Befehls, an dem jede Ablehnung des Laufs steht.
 - `inputs`: Bytes, die adx schreibt, oder ein Verzeichnis, das adx verlinkt: `assets.dir('fonts')` eines Roots, der nur liest, oder `soffice.dir('../Resources/fonts')` neben dem Programm. Ein Verzeichnis eines Roots, der Schreiben annimmt, kompiliert nicht.
 - `env`: die einzigen Variablen, die das Programm bekommt, auch nicht `PATH`.
 - `runDir('profile')`, `runDir()`: ein Ort im Verzeichnis des Laufs, und das Verzeichnis. Ein Teil eines Arguments oder eines Werts von `env`, geschrieben `['file://', runDir('profile')]`; adx fügt die Teile zusammen und schreibt den Pfad selbst. Der Wert enthält nichts, was ein Handler lesen kann.
-- Ein Ort (`output`, ein Schlüssel von `inputs`, `runDir(...)`) ist ein relativer Pfad aus Namen: kein `.`, `..`, leerer Teil oder NUL. Ein Literal, das keiner ist, kompiliert nicht; jeder andere Text ist `DECLARATION` beim Lauf. Kein Schlüssel von `inputs` liegt unter einem anderen (`a` und `a/b`), in keiner Reihenfolge.
+- Ein Ort (`target`, ein Schlüssel von `inputs`, `runDir(...)`) ist ein relativer Pfad aus Namen: kein `.`, `..`, leerer Teil oder NUL. Ein Literal, das keiner ist, kompiliert nicht; jeder andere Text ist `DECLARATION` beim Lauf. Kein Schlüssel von `inputs` liegt unter einem anderen (`a` und `a/b`), in keiner Reihenfolge.
 - Gib einen Ort als Teil an, nicht als Text: adx streicht jeden Text aus `env` aus einer Meldung, und `'.'` würde jeden Punkt streichen.
 - adx legt das Verzeichnis nur an einem Pfad aus Buchstaben, Ziffern, `.`, `_`, `~`, `-` und `/` an, also braucht es in einer URL keine Maskierung; jedes andere Temp-Verzeichnis ist `SYSTEM_REFUSED`, Aktion `ask`.
 - Das Verzeichnis wird auf jedem Weg hinaus entfernt, auch bei einer Unterbrechung, welche Rechte das Programm darin auch gesetzt hat. Ein Tool, das selbst auf das Signal hört, hört es einmal und läuft weiter; jedes andere bekommt es erneut und endet. `run` ist für ein Programm, das außerhalb seines Verzeichnisses nichts hinterlässt, also startet es auch in einem Probelauf. Es ist keine Sandbox.
@@ -427,7 +427,7 @@ const converted = await soffice.run({
     fonts: assets.dir('fonts'),
     office: soffice.dir('../Resources/fonts'),
   },
-  output: 'cv.pdf',
+  target: 'cv.pdf',
   env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
 });
 return files.write(out, converted);
@@ -472,7 +472,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 - `conformance`: prüft jeden Befehl gegen die 15 eingebauten Regeln, im Prozess oder als echtes Programm.
 - `mock(api, routes)`, `reply(503)`: ein Server für den Test, als Tabelle von Routen. `reply(302, undefined, { location })` leitet weiter; Header-Namen zählen in jeder Schreibweise. Ein Mock eines öffentlichen Remotes nennt die ganze URL: `'GET https://jobs.example.com/1': 'text'`.
-- `mock(soffice, { 'cv.pdf': PDF })`: ein Programm für den Test, als die Dateien, die es hinterlässt. adx spielt das Programm: Verzeichnis, `inputs`, die Dateien anstelle des Starts, `output` zurück. Eine Datei, die ein Mock hinterlässt, ist ein Ort wie ein Schlüssel von `inputs`. `exit(1, 'no such file')` (ein Code von 0 bis 255), `'missing'`, `'timeout'`: die drei Arten, wie ein Lauf scheitert. Unter dem Kit läuft nur ein Mock; ein Programm ohne Mock ist ein `DECLARATION`-Fehler und "not probed". Ein Mock erreicht auch ein Tool, das als Programm läuft.
+- `mock(soffice, { 'cv.pdf': PDF })`: ein Programm für den Test, als die Dateien, die es hinterlässt. adx spielt das Programm: Verzeichnis, `inputs`, die Dateien anstelle des Starts, `target` zurück. Eine Datei, die ein Mock hinterlässt, ist ein Ort wie ein Schlüssel von `inputs`. `exit(1, 'no such file')` (ein Code von 0 bis 255), `'missing'`, `'timeout'`: die drei Arten, wie ein Lauf scheitert. Unter dem Kit läuft nur ein Mock; ein Programm ohne Mock ist ein `DECLARATION`-Fehler und "not probed". Ein Mock erreicht auch ein Tool, das als Programm läuft.
 - `samples`: `env`, `mocks`, `seed`, `skillFile`. Das, was nur du weißt. `seed: { home: 'tests/seed/home' }`: ein Verzeichnis pro Root, nach seinem Namen; ein Root ohne beginnt leer, ein anderer Name wird beim Start abgelehnt und kompiliert in den Samples eines Tools nicht.
 - `tickets.invoke(input, samples)`: ein Befehl ohne argv, mit typisierter Eingabe. Eine Option von adx ist ein Feld der Eingabe: `dryRun`, `replace`, `fields`, `cursor`, jede, wo die Art sie hat. Der Aufbau des Tools wird zuerst geprüft.
 - `run(tool, argv, options)`: ein ganzer Aufruf im Prozess des Tests. Antwortet mit `{ exitCode, stdout, stderr }`. Optionen: die Samples, `cwd`, `stdin` (ein Text oder `null`), `tty` (Text mit `true`, JSON mit `false`), `programs` (die deklarierten Programme, die wirklich laufen).

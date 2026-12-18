@@ -38,7 +38,7 @@ const text = (bytes: string) => new TextEncoder().encode(bytes);
 const call = (args: Call['args'], more: Partial<Call> = {}): Call => ({
   args,
   inputs: [],
-  output: 'out.txt',
+  target: 'out.txt',
   limit: 1_000,
   env: {},
   ms: 10_000,
@@ -71,8 +71,8 @@ test('a run writes its files, starts the program in a fresh directory and reads 
   );
   assert.ok('exit' in ran);
   assert.deepEqual([ran.exit, ran.signal, ran.late], [0, null, false]);
-  assert.ok(ran.output instanceof Uint8Array);
-  assert.equal(new TextDecoder().decode(ran.output), 'a CV');
+  assert.ok(ran.target instanceof Uint8Array);
+  assert.equal(new TextDecoder().decode(ran.target), 'a CV');
 });
 
 test('the program is found only at an absolute path that is a file to run, never by a name', () => {
@@ -104,8 +104,8 @@ test('only the variables of the call reach the program, and it runs in the direc
 test('adx writes the directory of the run into an argument, and the result holds it nowhere', async () => {
   const args = [['echo'], ['file://', { inside: 'profile' }, '|', { inside: '' }], ['out.txt']];
   const ran = await programs.run(call(args, { limit: 10_000 }));
-  assert.ok('exit' in ran && ran.output instanceof Uint8Array);
-  const written = new TextDecoder().decode(ran.output);
+  assert.ok('exit' in ran && ran.target instanceof Uint8Array);
+  const written = new TextDecoder().decode(ran.target);
   assert.match(
     written,
     new RegExp(`^file://${TEMP}/adx-run-[A-Za-z0-9]+/profile\\|${TEMP}/adx-run-[A-Za-z0-9]+$`),
@@ -125,7 +125,7 @@ test('a place that is no place inside the directory of the run is refused, and n
     assert.deepEqual(ran, { outside: inside }, inside);
   }
   for (const rel of ['', '../x', '/etc/passwd', 'a/../../x']) {
-    const taken = await programs.run(call([['say'], ['x'], ['y'], ['0']], { output: rel }));
+    const taken = await programs.run(call([['say'], ['x'], ['y'], ['0']], { target: rel }));
     assert.deepEqual(taken, { outside: rel }, rel);
     const answered = await programs.run(
       call([['hang'], [mark]], { inputs: [{ path: rel, bytes: text('x') }] }),
@@ -160,10 +160,10 @@ test('nothing is written or read through a directory the call linked in or a lin
   );
   assert.deepEqual(empty, { below: 'own', above: 'own', mock: true });
   // the program leaves `out` as a link to /etc and `linked.txt` as a link to /etc/hosts
-  for (const output of ['out/hosts', 'linked.txt']) {
-    const ran = await programs.run(call([['links']], { output }));
+  for (const target of ['out/hosts', 'linked.txt']) {
+    const ran = await programs.run(call([['links']], { target }));
     assert.ok('exit' in ran);
-    assert.equal(ran.output, 'none', output);
+    assert.equal(ran.target, 'none', target);
   }
 });
 
@@ -192,8 +192,8 @@ test('no place of inputs or of a mock lies below another, whatever the order', a
     { path: 'input/in.txt', bytes: text('x') },
   ];
   const copied = await programs.run(call([['copy'], ['in.txt'], ['out.txt']], { inputs: beside }));
-  assert.ok('exit' in copied && copied.output instanceof Uint8Array);
-  assert.equal(new TextDecoder().decode(copied.output), 'CV');
+  assert.ok('exit' in copied && copied.target instanceof Uint8Array);
+  assert.equal(new TextDecoder().decode(copied.target), 'CV');
   // a place that is none is said as that, before it is weighed against the others
   const none = await programs.run(
     call([['say'], ['x'], ['y'], ['0']], { inputs: [file, { path: 'a/../b', bytes: text('x') }] }),
@@ -203,12 +203,12 @@ test('no place of inputs or of a mock lies below another, whatever the order', a
   const anew = await programs.run(
     call([], {
       inputs: [file],
-      output: 'a',
+      target: 'a',
       play: { leaves: [{ path: 'a', bytes: text('new') }] },
     }),
   );
-  assert.ok('exit' in anew && anew.output instanceof Uint8Array);
-  assert.equal(new TextDecoder().decode(anew.output), 'new');
+  assert.ok('exit' in anew && anew.target instanceof Uint8Array);
+  assert.equal(new TextDecoder().decode(anew.target), 'new');
   // and a place outside the directory that a mock names is the mock's
   const outside = await programs.run(
     call([], { play: { leaves: [{ path: '../x', bytes: text('x') }] } }),
@@ -230,9 +230,9 @@ test('a file past the limit is not read, and a missing one is none', async () =>
   const exact = await programs.run(call([['copy'], ['in.txt'], ['out.txt']], { inputs, limit: 5 }));
   const none = await programs.run(call([['say'], ['plain'], ['wrong'], ['7']]));
   assert.ok('exit' in large && 'exit' in exact && 'exit' in none);
-  assert.equal(large.output, 'large');
-  assert.ok(exact.output instanceof Uint8Array);
-  assert.deepEqual([none.exit, none.out, none.err, none.output], [7, 'plain\n', 'wrong\n', 'none']);
+  assert.equal(large.target, 'large');
+  assert.ok(exact.target instanceof Uint8Array);
+  assert.deepEqual([none.exit, none.out, none.err, none.target], [7, 'plain\n', 'wrong\n', 'none']);
 });
 
 test('a program that ends by a signal names it, and one that cannot start says the code', async () => {
@@ -257,7 +257,7 @@ test('the removal of the directory of a run changes no directory a link in it le
   // the scratch directory can go again, whatever the checks below say
   chmodSync(fonts, 0o700);
   chmodSync(below, 0o700);
-  assert.ok('exit' in ran && ran.output instanceof Uint8Array);
+  assert.ok('exit' in ran && ran.target instanceof Uint8Array);
   assert.deepEqual(modes, [0o500, 0o500]);
 });
 
@@ -265,7 +265,7 @@ test('a run past its time is stopped with every child in its group, and its dire
   const mark = join(scratch(t), 'mark');
   const ran = await programs.run(call([['hang'], [mark]], { ms: 300 }));
   assert.ok('exit' in ran);
-  assert.deepEqual([ran.exit, ran.signal, ran.late, ran.output], [null, 'SIGKILL', true, 'none']);
+  assert.deepEqual([ran.exit, ran.signal, ran.late, ran.target], [null, 'SIGKILL', true, 'none']);
   const [directory = '', leader, child] = readFileSync(mark, 'utf8').trim().split(' ');
   assert.equal(ran.out, `${leader} ${child}\n`);
   await until(() => alive(Number(leader)) === false && alive(Number(child)) === false);
@@ -308,7 +308,7 @@ test('a run leaves nothing in the temp directory, whichever way it ends', async 
   for (const [way, given, left] of ways) {
     const ran = await programs.run(given);
     assert.deepEqual(readdirSync(temp), [], way);
-    assert.equal('exit' in ran && ran.output instanceof Uint8Array, left, way);
+    assert.equal('exit' in ran && ran.target instanceof Uint8Array, left, way);
   }
 });
 
@@ -386,10 +386,10 @@ test('a mock plays the program: files left, an exit code with its text, a run st
   const failed = await programs.run(call([], { play: { exit: 3, said: 'no filter' } }));
   const late = await programs.run(call([], { ms: 120_000, play: { late: true } }));
   assert.ok('exit' in left && 'exit' in lacking && 'exit' in failed && 'exit' in late);
-  assert.ok(left.output instanceof Uint8Array);
-  assert.equal(new TextDecoder().decode(left.output), 'a PDF');
-  assert.equal(lacking.output, 'none');
-  assert.deepEqual([failed.exit, failed.err, failed.output], [3, 'no filter', 'none']);
+  assert.ok(left.target instanceof Uint8Array);
+  assert.equal(new TextDecoder().decode(left.target), 'a PDF');
+  assert.equal(lacking.target, 'none');
+  assert.deepEqual([failed.exit, failed.err, failed.target], [3, 'no filter', 'none']);
   assert.deepEqual([late.exit, late.late, late.ms], [null, true, 120_000]);
 });
 
