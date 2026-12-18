@@ -6,7 +6,7 @@
  * @example pnpm run typecheck
  */
 import { z } from 'zod';
-import { after, code, effect, global, hint, read, schema, step } from '@honeyglass/adx';
+import { after, code, effect, global, hint, read, schema, step, tool } from '@honeyglass/adx';
 import type { Step } from '@honeyglass/adx';
 
 const unknownRecipe = code('UNKNOWN_RECIPE', 'fix', 'Use a recipe the book has');
@@ -63,6 +63,24 @@ read({
 });
 // @ts-expect-error an issue takes no step written by hand either
 noFriends.issue('No formal greeting').next({ description: 'x', command: 'hello greet' });
+effect({
+  description: 'x',
+  input: z.object({ book: z.string() }),
+  output: z.object({}),
+  applied: z.object({}),
+  plan: () => ({}),
+  apply: () => ({}),
+  // @ts-expect-error verify takes no step written by hand either
+  verify: () => ({ description: 'shows the book', command: 'hello show' }),
+});
+tool({
+  name: 'hello',
+  version: '0.1.0',
+  description: 'x',
+  commands: { show },
+  // @ts-expect-error start takes no step written by hand either
+  start: () => [{ description: 'shows the book', command: 'hello show' }],
+});
 // @ts-expect-error nmae is no field of show
 show.step().requires('nmae');
 

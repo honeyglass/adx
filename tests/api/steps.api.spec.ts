@@ -596,7 +596,7 @@ test('a step to schema with a name schema does not know is a DECLARATION error',
   );
 });
 
-test('a step no function of adx made is a DECLARATION error, from next and from an issue', async () => {
+test('a step no function of adx made is a DECLARATION error, from next, from an issue and from start', async () => {
   const byHand: unknown = { description: 'greets one person', command: 'hello greet' };
   const loose = read({
     description: 'answers',
@@ -617,19 +617,27 @@ test('a step no function of adx made is a DECLARATION error, from next and from 
     version: '0.1.0',
     description: 'x',
     commands: { loose, refused },
+    // @ts-expect-error a tool without types passes a step by hand
+    start: () => [byHand],
   });
-  for (const command of ['loose', 'refused']) {
-    const { exitCode, stdout } = await run(broken, [command]);
+  const calls: [string[], string][] = [
+    [['loose'], 'hello loose'],
+    [['refused'], 'hello refused'],
+    [[], 'hello'],
+  ];
+  for (const [argv, place] of calls) {
+    const { exitCode, stdout } = await run(broken, argv);
     const answer = answerIn(stdout, z.unknown());
-    assert.deepEqual([exitCode, answer.action], [2, 'bug']);
+    assert.deepEqual([exitCode, answer.action], [2, 'bug'], place);
     assert.deepEqual(
       answer.issues.map(issue => [issue.code, issue.message]),
       [
         [
           'DECLARATION',
-          `a step of hello ${command} was not made by command.step(), schema.step() or step()`,
+          `a step of ${place} was not made by command.step(), schema.step() or step()`,
         ],
       ],
+      place,
     );
   }
 });

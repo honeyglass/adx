@@ -26,7 +26,7 @@ export async function started(
   spec: ResolvedSpec,
   directories: readonly Moved[],
 ): Promise<Answered> {
-  const commands = commandsIn(spec.commands, []);
+  const commands = commandsIn(spec.commands, [spec.name]);
   const steps = (await spec.start?.()) ?? [everySchema];
   const next = await Promise.all(
     steps.map(step =>
@@ -40,12 +40,8 @@ export async function started(
       }),
     ),
   );
-  const named = commands.map(({ command, description }) => ({
-    command: `${spec.name} ${command}`,
-    description,
-  }));
-  const result = { ...infoOf(spec), commands: named };
-  const rows = named.map(({ command, description }): [string, string] => [command, description]);
+  const result = { ...infoOf(spec), commands };
+  const rows = commands.map(({ command, description }): [string, string] => [command, description]);
   const text = () =>
     `${spec.name} ${spec.version}: ${spec.description}\n\nCommands:\n${columns(rows)}`;
   return { answer: successAnswer(result, { next }), text };

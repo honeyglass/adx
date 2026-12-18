@@ -83,7 +83,7 @@ export {
 } from './limits.ts';
 export { nameIssue } from './names.ts';
 export { wordsOf } from './words.ts';
-export { quoted, shows } from './words.quote.ts';
+export { quoted } from './words.quote.ts';
 export { lineOf, optionWords } from './words.line.ts';
 export { saidPart, secondsPart } from './refused.said.ts';
 export {

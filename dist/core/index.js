@@ -11,7 +11,7 @@ export { atField, atRoot, inDirectory, Issue, actionOfIssue, placed, placeOf, ra
 export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, STDIN_LIMIT, UNKNOWN_STATE, UNSEEN_STATE, } from "./limits.js";
 export { nameIssue } from "./names.js";
 export { wordsOf } from "./words.js";
-export { quoted, shows } from "./words.quote.js";
+export { quoted } from "./words.quote.js";
 export { lineOf, optionWords } from "./words.line.js";
 export { saidPart, secondsPart } from "./refused.said.js";
 export { aboutFile, aboutText, placedAnew, Refused, refuse, refusedWith, verifyOf, withVerify, } from "./refused.js";

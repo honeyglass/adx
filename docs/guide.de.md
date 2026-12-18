@@ -382,7 +382,7 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].m
 - `issueAnswer(issue)` antwortet ein Problem so, wie die Antwort es schreibt, `{ code, path, message, hint, next }`, für ein Tool, das Probleme in einer erfolgreichen Antwort zeigt, etwa die Funde eines Linters.
 
 > [!WARNING]
-> `issueAnswer(issue)` schreibt einen Schritt für die Person und einen Schritt, der seine Zeile hält, so, wie sie dastehen. Ein Problem, dessen Schritt einen Befehl nennt, etwa `language.step()`, oder `schema`, wird als `DECLARATION`-Bug abgelehnt: Nur ein Aufruf des Tools schreibt diese Zeile.
+> `issueAnswer(issue)` schreibt einen Schritt für die Person so, wie er dasteht. Ein Problem, dessen Schritt einen Befehl nennt, etwa `language.step()`, oder `schema`, wird als `DECLARATION`-Bug abgelehnt: Nur ein Aufruf des Tools schreibt diese Zeile.
 
 Wird ein Code an einem Feld mit einer Quelle ausgelöst, gibt adx dem Problem für dich einen Schritt in seinem `next`: den Aufruf, der die Werte des Feldes listet. Das tut es für ein Problem am Feld selbst und an einem Eintrag eines Feldes, das eine Liste hält, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen: Die Liste hilft dort nicht. [Befehle, die adx nennt](#6-was-jedes-tool-bekommt) sagt, was ein solcher Befehl mitträgt.
 
@@ -600,7 +600,7 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 
 - adx leitet `requires` ab: die Pflichtfelder von `greet`, die der Schritt offen lässt.
 - `.requires('style')` schreibst du nur für ein optionales Feld, das der Schritt noch braucht. Es nimmt Felder des Zielbefehls: `.requires('nmae')` kompiliert nicht.
-- adx setzt jeden Wert für die Shell in Anführungszeichen. Einen Schritt macht `command.step(input)`, `schema.step(name)` oder `step(text)`, also gibt es den Befehl, und seine Optionen passen zu seinen Feldern; ob der Aufruf gelingt, entscheidet sich, wenn er läuft.
+- adx setzt jeden Wert für die Shell in Anführungszeichen. Einen Schritt macht `command.step(input)`, `schema.step(name)` oder `step(text)`, also gibt es den Befehl, und seine Optionen passen zu seinen Feldern; ob der Aufruf gelingt, entscheidet sich, wenn er läuft. In einem Tool ohne Typen ist ein Schritt von Hand ein `DECLARATION`-Fehler.
 - `next` läuft nur nach einem echten Lauf. Ein Probelauf antwortet mit dem Schritt, der denselben Aufruf echt ausführt.
 
 Lass die Schritte den Tatsachen der Antwort folgen, und gib keinen zurück, wenn nichts folgt. Ein Schritt für die Person, etwa ein Upload von Hand, ist `step('upload the file in the web console')`: Er hat eine `description` und kein `command`.

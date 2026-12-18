@@ -41,7 +41,7 @@ export type { Action } from './answer.action.ts';
 export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, STDIN_LIMIT, UNKNOWN_STATE, UNSEEN_STATE, } from './limits.ts';
 export { nameIssue } from './names.ts';
 export { wordsOf } from './words.ts';
-export { quoted, shows } from './words.quote.ts';
+export { quoted } from './words.quote.ts';
 export { lineOf, optionWords } from './words.line.ts';
 export { saidPart, secondsPart } from './refused.said.ts';
 export { aboutFile, aboutText, placedAnew, Refused, refuse, refusedWith, verifyOf, withVerify, } from './refused.ts';

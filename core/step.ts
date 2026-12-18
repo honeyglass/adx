@@ -164,8 +164,11 @@ export function commandStep<I, L extends string>(
   });
 }
 
-/** A step that needs no parts of a command: to `schema`, to a call of adx's own, or for the person. */
-class Said implements Step {
+/**
+ * A step that holds only its description, and no parts of a command: one to `schema`, to a call of
+ * adx's own, or for the person. The table holds what it was made of.
+ */
+class Described implements Step {
   readonly description: string;
   declare readonly [made]: true;
 
@@ -188,7 +191,7 @@ export const partsOfStep = (step: Step) => {
 };
 
 /** A step for the person: it has a description and no command. */
-export const step = (description: string): Step => new Said(description, { kind: 'person' });
+export const step = (description: string): Step => new Described(description, { kind: 'person' });
 
 /**
  * @param description - what the step does
@@ -196,7 +199,7 @@ export const step = (description: string): Step => new Said(description, { kind:
  * @returns the step to `schema` with that name
  */
 export const schemaStep = (description: string, name: string): Step =>
-  new Said(description, { kind: 'schema', name });
+  new Described(description, { kind: 'schema', name });
 
 /** @returns the name a step to `schema` shows, '' for every command, undefined for any other step */
 export const schemaNameOf = (step: Step) => {
@@ -206,7 +209,7 @@ export const schemaNameOf = (step: Step) => {
 
 /** A step to a call of adx's own, by its words, the program first: `['hello', 'schema', 'greet']`. */
 export const callStep = (description: string, words: readonly string[]): Step =>
-  new Said(description, { kind: 'call', words: [...words] });
+  new Described(description, { kind: 'call', words: [...words] });
 
 /** @returns the words of a step callStep made, or undefined for any other step */
 export const wordsOfStep = (step: Step): readonly string[] | undefined => {

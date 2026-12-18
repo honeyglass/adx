@@ -38,8 +38,8 @@ export function missingIssues(
     );
     if (own.error !== null && isHeld(own.error) === false) throw own.error;
     if (own.data?.kind === 'requires') return firstNeeded(command, issue, field, own.data.fields);
-    const step = listStep(command, field, known.given);
-    return step === undefined ? issue : issue.next(step);
+    const listed = listStep(command, field, known.given);
+    return listed === undefined ? issue : issue.next(listed);
   });
   return Promise.all(each);
 }
