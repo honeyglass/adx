@@ -59,11 +59,10 @@ export const Facts = z.object({
 
 export type Facts = z.output<typeof Facts>;
 
-type Entry = Facts['options'][number];
-
 /** An entry of the options is a field of the input when it names one. */
-export const isField = (entry: Entry): entry is Entry & { field: string } =>
-  entry.field !== undefined;
+export const isField = (
+  entry: Facts['options'][number],
+): entry is Facts['options'][number] & { field: string } => entry.field !== undefined;
 
 export const Listed = z.object({
   option: z.literal('fields'),

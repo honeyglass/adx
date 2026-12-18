@@ -38,7 +38,7 @@ const tracker = tool({
   },
 });
 
-test('--help answers the fields among the options of adx, and the example, and runs nothing', async () => {
+test('--help answers the fields and the options of adx in one list options, and the example, and runs nothing', async () => {
   const { exitCode, stdout } = await run(tracker, ['friends', 'add', '--help']);
   assert.equal(exitCode, 0);
   const expected = {

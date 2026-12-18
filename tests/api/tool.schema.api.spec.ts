@@ -664,6 +664,37 @@ test('schema of a command names the global fields it takes', async () => {
   });
 });
 
+test('schema of a command marks a global field with a source as global and listing on one entry', async () => {
+  const project = global({
+    input: z.object({ project: z.string() }),
+    example: { project: 'web' },
+    values: { project: () => [{ value: 'web' }] },
+  });
+  const tracker = tool({
+    name: 'tracker',
+    version: '0.1.0',
+    description: 'tracks',
+    global: project,
+    commands: {
+      show: project.read({ description: 'shows', output: z.object({}), run: () => ({}) }),
+    },
+  });
+  const { result } = await answerOf(tracker, 'schema', 'show');
+  const Options = z.object({ options: z.array(z.unknown()) });
+  // as text, so the order of the keys of the entry counts too
+  assert.equal(
+    JSON.stringify(Options.parse(result).options[0]),
+    JSON.stringify({
+      option: '--project',
+      field: 'project',
+      type: 'string',
+      required: true,
+      global: true,
+      lists: true,
+    }),
+  );
+});
+
 test('schema of a registered schema prints it as JSON Schema; it wins over a group of its word', async () => {
   const person = await answerOf(hello, 'schema', 'person');
   assert.equal(person.exitCode, 0);
