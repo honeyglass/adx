@@ -74,7 +74,9 @@ export const PROBES: readonly Probe[] = [
     name: 'options that list',
     next: 'give each field whose option lists values a source that answers them',
     idle: known =>
-      known.commands.some(command => command.facts.options.some(o => o.lists === true))
+      known.commands.some(command =>
+        command.facts.options.filter(isField).some(f => f.lists === true),
+      )
         ? undefined
         : 'no option that lists values',
     findings: listing,
@@ -84,7 +86,9 @@ export const PROBES: readonly Probe[] = [
     next: 'give each issue at a field with a list the command that lists its values',
     example: true,
     idle: known =>
-      withExample(known).some(command => command.facts.options.some(o => o.lists === true))
+      withExample(known).some(command =>
+        command.facts.options.filter(isField).some(f => f.lists === true),
+      )
         ? undefined
         : 'no field with a list',
     findings: outside,

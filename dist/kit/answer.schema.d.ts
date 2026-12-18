@@ -74,9 +74,8 @@ export declare const Facts: z.ZodObject<{
     answer: z.ZodRecord<z.ZodString, z.ZodUnknown>;
 }, z.core.$strip>;
 export type Facts = z.output<typeof Facts>;
-type Entry = Facts['options'][number];
 /** An entry of the options is a field of the input when it names one. */
-export declare const isField: (entry: Entry) => entry is Entry & {
+export declare const isField: (entry: Facts["options"][number]) => entry is Facts["options"][number] & {
     field: string;
 };
 export declare const Listed: z.ZodObject<{
@@ -150,4 +149,3 @@ export declare function otherFieldsIn(result: unknown, field: string, paged: boo
  * cannot be read
  */
 export declare function failuresIn(schema: Record<string, unknown>, answer: unknown): Failure[];
-export {};
