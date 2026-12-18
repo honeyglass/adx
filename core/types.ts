@@ -1,5 +1,6 @@
 /**
- * The internal types of core/: what one call gets from its surroundings, and what it leaves.
+ * What one call gets from its surroundings and what it leaves, and two shapes every feature meets:
+ * a value or the promise of one, and an object of keys.
  *
  * Token: one word of the arguments, as util.parseArgs reads it in its lenient mode.
  * Piped, Stdin: what is piped in, and its read.
