@@ -285,7 +285,7 @@ test("an after for a code gives every issue of the code its steps, behind the is
   const handler = await answerOf(hello, 'apply', '--cv', 'jane', '--block', 'nobody');
   assert.equal(handler.exitCode, 1);
   assert.deepEqual(
-    handler.issues?.map(i => [i.code, i.path, commandsOf(i)]),
+    handler.issues.map(i => [i.code, i.path, commandsOf(i)]),
     [['UNKNOWN_BLOCK', 'block', ['hello show --cv jane --block']]],
   );
   // move names a step of its own, and the after of UNKNOWN_BLOCK follows it
@@ -536,7 +536,7 @@ test('a skill whose name has not the form Claude Code gives one is a DECLARATION
     });
   for (const skill of ['SKILL.md', '../x', 'a/b', 'Hello', '-x', '', 'a'.repeat(65)]) {
     const { exitCode, issues } = await answerOf(named(skill), 'greet');
-    assert.deepEqual([exitCode, issues?.map(i => i.code)], [2, ['DECLARATION']], skill);
+    assert.deepEqual([exitCode, issues.map(i => i.code)], [2, ['DECLARATION']], skill);
   }
   for (const skill of ['cookbook', '9-lives', 'a'.repeat(64)]) {
     assert.equal((await answerOf(named(skill), 'greet')).exitCode, 0, skill);
@@ -594,7 +594,7 @@ test('an after for a command or a code that names a command the tool does not li
   });
   const declared = await answerOf(followed, 'greet');
   assert.deepEqual(
-    [declared.exitCode, declared.issues?.map(i => i.message)],
+    [declared.exitCode, declared.issues.map(i => i.message)],
     [
       2,
       [
@@ -608,7 +608,7 @@ test('an after for a command or a code that names a command the tool does not li
   );
   const stepped = tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { named } });
   const answered = await answerOf(stepped, 'named');
-  assert.deepEqual([answered.exitCode, answered.issues?.map(i => i.code)], [2, ['DECLARATION']]);
+  assert.deepEqual([answered.exitCode, answered.issues.map(i => i.code)], [2, ['DECLARATION']]);
 });
 
 test('an after for a command whose function answers no list of steps is a DECLARATION error when the call writes its steps', async () => {
@@ -623,7 +623,7 @@ test('an after for a command whose function answers no list of steps is a DECLAR
   });
   const answer = await answerOf(unlisted, 'greet');
   assert.deepEqual(
-    [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.message])],
+    [answer.exitCode, answer.action, answer.issues.map(i => [i.code, i.message])],
     [2, 'bug', [['DECLARATION', 'an after for hello greet answers no list of steps']]],
   );
 });
@@ -724,7 +724,7 @@ test('a step to schema with a name schema does not know is a DECLARATION error',
   });
   const refused = await answerOf(typo, 'typo');
   assert.deepEqual(
-    [refused.exitCode, refused.issues?.map(i => i.message)],
+    [refused.exitCode, refused.issues.map(i => i.message)],
     [2, ['a step names hello schema persn, and schema knows no persn']],
   );
 });

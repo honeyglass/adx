@@ -43,8 +43,8 @@ test('a data directory that is empty or missing is refused', async t => {
   const env = { HELLO_HOME: '' };
   const empty = await program(DATADIRECTORY, ['friends', 'add', '--name'], { home, env });
   assert.equal(empty.exitCode, 1);
-  assert.equal(answerIn(empty.stdout, z.unknown()).issues?.[0]?.code, 'ROOT_NOT_FOUND');
+  assert.equal(answerIn(empty.stdout, z.unknown()).issues[0]?.code, 'ROOT_NOT_FOUND');
   const missing = await hello(home, 'friends', 'add', '--name', '--home', join(home, 'nope'));
   assert.equal(missing.exitCode, 1);
-  assert.equal(answerIn(missing.stdout, z.unknown()).issues?.[0]?.code, 'ROOT_NOT_FOUND');
+  assert.equal(answerIn(missing.stdout, z.unknown()).issues[0]?.code, 'ROOT_NOT_FOUND');
 });

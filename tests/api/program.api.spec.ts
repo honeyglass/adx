@@ -682,7 +682,7 @@ test('the tool as a program runs the real program, and refuses a temp directory 
     });
   const refused = call(odd);
   const answered = answerIn(refused.stdout, z.unknown());
-  const [issue] = answered.issues ?? [];
+  const [issue] = answered.issues;
   assert.deepEqual([refused.status, answered.action], [1, 'ask']);
   assert.deepEqual([issue?.code, issue?.path], ['SYSTEM_REFUSED', 'out']);
   assert.match(

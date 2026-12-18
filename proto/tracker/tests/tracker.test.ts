@@ -45,7 +45,7 @@ test('a busy server is a retry', async () => {
   });
   const answer = await tickets.invoke({ project: 'checkout-web' }, { ...samples, mocks: [busy] });
   assert.equal(answer.action, 'retry');
-  assert.equal(answer.issues?.[0]?.code, 'SERVER_BUSY');
+  assert.equal(answer.issues[0]?.code, 'SERVER_BUSY');
   assert.equal(answer.state, 'Nothing was changed.');
 });
 

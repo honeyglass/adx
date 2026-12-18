@@ -62,7 +62,7 @@ test('every kind of command takes the global fields beside its own', async () =>
 
 test('a global field is required unless the command makes it optional', async () => {
   assert.deepEqual(
-    (await answerOf('labels')).issues?.map(i => [i.code, i.path]),
+    (await answerOf('labels')).issues.map(i => [i.code, i.path]),
     [['INVALID_INPUT', 'project']],
   );
   assert.deepEqual((await answerOf('projects')).result, { items: [{ key: 'all' }] });
@@ -74,7 +74,7 @@ test('a global field is required unless the command makes it optional', async ()
 test('a command with global: false refuses the global option', async () => {
   assert.deepEqual((await answerOf('whoami')).result, { user: 'ada' });
   assert.deepEqual(
-    (await answerOf('whoami', '--project', 'web')).issues?.map(i => [i.code, i.path]),
+    (await answerOf('whoami', '--project', 'web')).issues.map(i => [i.code, i.path]),
     [['UNKNOWN_OPTION', 'project']],
   );
 });
@@ -113,7 +113,7 @@ test('a field of a command that the global input also has is a DECLARATION error
   });
   const { exitCode, stdout } = await run(twice, ['show', '--project', 'web']);
   assert.deepEqual(
-    [exitCode, answerIn(stdout, z.unknown()).issues?.map(i => i.code)],
+    [exitCode, answerIn(stdout, z.unknown()).issues.map(i => i.code)],
     [2, ['DECLARATION']],
   );
 });

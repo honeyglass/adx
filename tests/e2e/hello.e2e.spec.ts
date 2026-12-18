@@ -35,7 +35,7 @@ test('refuses both mistakes of one call at once', async t => {
   assert.equal(answer.ok, false);
   assert.equal(answer.action, 'fix');
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    answer.issues.map(i => [i.code, i.path, i.next[0]?.command]),
     [
       ['UNKNOWN_OPTION', 'nmae', 'hello schema greet'],
       ['UNEXPECTED_ARGUMENT', 'again', 'hello schema greet'],

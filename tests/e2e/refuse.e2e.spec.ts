@@ -15,7 +15,7 @@ test('refuses a formal greeting in a language without one', async t => {
   const argv = ['greet', '--name', 'Ada', '--lang', 'eo', '--style', 'formal'];
   const { exitCode, stdout } = await hello(home, ...argv);
   const answer = answerIn(stdout, z.unknown());
-  const issue = answer.issues?.[0];
+  const issue = answer.issues[0];
   assert.equal(exitCode, 1);
   assert.equal(answer.action, 'fix');
   assert.deepEqual([issue?.code, issue?.path], ['NO_FORMAL_GREETING', 'style']);

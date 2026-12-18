@@ -207,7 +207,7 @@ test('a cursor paged never named is refused at --cursor, with the first page', a
   const { exitCode, issues } = await answerOf(...argv);
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    issues?.map(i => [i.code, i.path, i.message, i.next[0]?.command]),
+    issues.map(i => [i.code, i.path, i.message, i.next[0]?.command]),
     [
       [
         'NOT_IN_LIST',
@@ -371,7 +371,7 @@ test('a field an item does not have is refused with the call that lists them', a
   const { exitCode, issues } = await answerOf('languages', '--fields', 'code,nmae');
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    issues.map(i => [i.code, i.path, i.next[0]?.command]),
     [['NOT_IN_LIST', 'fields', 'hello languages --fields']],
   );
 });
@@ -379,7 +379,7 @@ test('a field an item does not have is refused with the call that lists them', a
 test('a read refuses --cursor, and a call that lists values refuses it beside', async () => {
   const onRead = await answerOf('language', '--code', 'de', '--cursor', '2');
   assert.deepEqual(
-    onRead.issues?.map(i => [i.code, i.path]),
+    onRead.issues.map(i => [i.code, i.path]),
     [['UNKNOWN_OPTION', 'cursor']],
   );
   for (const argv of [
@@ -390,7 +390,7 @@ test('a read refuses --cursor, and a call that lists values refuses it beside', 
   ]) {
     const beside = await answerOf(...argv);
     assert.deepEqual(
-      [argv, beside.exitCode, beside.issues?.map(i => [i.code, i.path])],
+      [argv, beside.exitCode, beside.issues.map(i => [i.code, i.path])],
       [argv, 1, [['UNKNOWN_OPTION', 'cursor']]],
     );
   }
@@ -542,7 +542,7 @@ test('a list whose outline hides a field needs exactly one command for one item'
     const broken = tool({ name: 'x', version: '0.1.0', description: 'x', commands });
     const { exitCode, stdout } = await run(broken, ['all']);
     assert.deepEqual(
-      [exitCode, answerIn(stdout, z.unknown()).issues?.map(i => i.code)],
+      [exitCode, answerIn(stdout, z.unknown()).issues.map(i => i.code)],
       [2, ['DECLARATION']],
     );
   }

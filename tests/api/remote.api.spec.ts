@@ -96,7 +96,7 @@ async function answerOf(argv: string[], options: Parameters<typeof run>[2] = {})
   return { exitCode, ...answerIn(stdout, z.unknown()) };
 }
 
-const codesOf = (answer: { issues?: { code: string }[] }) => answer.issues?.map(i => i.code);
+const codesOf = (answer: { issues: { code: string }[] }) => answer.issues.map(i => i.code);
 
 test('get reads through the remote with the token, and answers what passed the schema', async t => {
   const { env, seen } = await server(t, () => ({ status: 200, body: { ...item, extra: 1 } }));
@@ -138,7 +138,7 @@ test('a status named in on answers its value, and any other is refused by its ac
   assert.equal(seen.length, 3);
 });
 
-const messageOf = (answer: { issues?: { message: string }[] }) => answer.issues?.[0]?.message ?? '';
+const messageOf = (answer: { issues: { message: string }[] }) => answer.issues[0]?.message ?? '';
 
 test('a refused status says its seconds, then what the server said in quotes, never in the hint', async t => {
   const { env } = await server(t, ({ url, method }) => {
@@ -154,7 +154,7 @@ test('a refused status says its seconds, then what the server said in quotes, ne
     messageOf(said),
     /^GET \/items\/said of the shop: the server responded 500 after \d+\.\d seconds and said 'no item '\\''said'\\'''$/,
   );
-  assert.doesNotMatch(said.issues?.[0]?.hint ?? '', /no item/);
+  assert.doesNotMatch(said.issues[0]?.hint ?? '', /no item/);
   const hidden = await answerOf(['show', '--id', 'hidden'], { env });
   assert.match(messageOf(hidden), / and said \$'a\\342\\200\\256b\\033\[31m\\015\\012c'$/);
   // the line breaks that end the text, LF or CRLF, open no line
@@ -421,13 +421,13 @@ test('a response that holds no JSON, fails its schema or is too large is refused
   const notJson = await answerOf(['show', '--id', 'text'], { env });
   const large = await answerOf(['show', '--id', 'big'], { env });
   assert.deepEqual([bad.action, codesOf(bad)], ['ask', ['SERVER_REFUSED']]);
-  assert.match(bad.issues?.[0]?.message ?? '', /name/);
-  assert.match(notJson.issues?.[0]?.message ?? '', /no JSON/);
-  assert.match(large.issues?.[0]?.message ?? '', /too much/);
+  assert.match(bad.issues[0]?.message ?? '', /name/);
+  assert.match(notJson.issues[0]?.message ?? '', /no JSON/);
+  assert.match(large.issues[0]?.message ?? '', /too much/);
   // a send whose 2xx adx cannot read is refused the same way
   const weighed = await answerOf(['weigh'], { env });
   assert.deepEqual(codesOf(weighed), ['SERVER_REFUSED']);
-  assert.match(weighed.issues?.[0]?.message ?? '', /too much/);
+  assert.match(weighed.issues[0]?.message ?? '', /too much/);
 });
 
 test('a path part that would leave its place, or a URL that is no http or https, is refused unsent', async t => {
@@ -535,7 +535,7 @@ test('a token goes over https or over http to the machine itself, and any other 
   ]) {
     const answer = await showAt(SHOP_URL);
     assert.deepEqual([answer.action, codesOf(answer)], ['fix', ['URL_NOT_ALLOWED']], SHOP_URL);
-    assert.match(answer.issues?.[0]?.message ?? '', /token/, SHOP_URL);
+    assert.match(answer.issues[0]?.message ?? '', /token/, SHOP_URL);
   }
   assert.deepEqual(routes, []);
   // a remote without a token may use plain http anywhere
@@ -724,7 +724,7 @@ test('a source a refusal asks sends no request, and the issue names the call tha
   const { env, seen } = await server(t, () => ({ status: 200, body: ['top'] }));
   const answer = await answerOf(['move', '--slot'], { env });
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    answer.issues.map(i => [i.code, i.path, i.next[0]?.command]),
     [['MISSING_VALUE', 'shelf', 'shop move --shelf']],
   );
   assert.deepEqual(seen, []);
@@ -842,7 +842,7 @@ test('a remote the tool does not list, a fallback that is no URL or sends a toke
   const hearing = heard(mock(plain, { 'GET /x': {} }), route => routes.push(route));
   const invoked = await plainShow.invoke({}, { env: { PLAIN_TOKEN: 'tok' }, mocks: [hearing] });
   assert.deepEqual([invoked.action, codesOf(invoked)], ['bug', ['DECLARATION']]);
-  assert.match(invoked.issues?.[0]?.message ?? '', /token/);
+  assert.match(invoked.issues[0]?.message ?? '', /token/);
   assert.deepEqual(routes, []);
 });
 
@@ -865,7 +865,7 @@ test('under the test kit a request goes only to a mock, never to another URL, lo
   });
   const answer = answerIn((await run(far, ['reads'])).stdout, z.unknown());
   assert.deepEqual(
-    [answer.action, answer.issues?.map(i => [i.code, i.message])],
+    [answer.action, answer.issues.map(i => [i.code, i.message])],
     [
       'bug',
       [
@@ -881,7 +881,7 @@ test('under the test kit a request goes only to a mock, never to another URL, lo
   const ran = answerIn((await run(shop, ['show', '--id', 'a1'], { env })).stdout, z.unknown());
   const invoked = await show.invoke({ id: 'a1' }, { env });
   assert.deepEqual(
-    [ran.issues?.map(i => i.code), invoked.issues?.map(i => i.code), seen.length],
+    [ran.issues.map(i => i.code), invoked.issues.map(i => i.code), seen.length],
     [['DECLARATION'], ['DECLARATION'], 0],
   );
 });
@@ -893,7 +893,7 @@ test('a program the kit runs sends only to the origins of the mocks the kit star
   const kit = { ...env, ADX_MOCKS_ONLY: 'kit-7' };
   const closed = await program(SHOP, ['show', '--id', 'a1'], { home, env: kit });
   assert.deepEqual(
-    [answerIn(closed.stdout, z.unknown()).issues?.map(i => i.message), seen.length],
+    [answerIn(closed.stdout, z.unknown()).issues.map(i => i.message), seen.length],
     [
       [
         `the remote shop has no mock in this test, and the test kit sends only to its mocks, not to ${new URL(env.SHOP_URL).origin}: add a mock of shop to the samples [kit kit-7]`,
@@ -987,8 +987,8 @@ async function postingOf(
   return { ...answerIn(ran.stdout, z.unknown()), asked };
 }
 
-const placesOf = (answer: { issues?: { code: string; path?: string }[] }) =>
-  answer.issues?.map(i => [i.code, i.path]);
+const placesOf = (answer: { issues: { code: string; path?: string }[] }) =>
+  answer.issues.map(i => [i.code, i.path]);
 
 test('a public remote reads the whole URL a field named, as text or as bytes', async () => {
   const text = await postingOf(`${JOBS}/1?ref=a#apply`, { [`GET ${JOBS}/1?ref=a`]: 'Senior' });
@@ -1382,7 +1382,7 @@ test('a later hop the network refuses names the first URL and quotes its own', a
     const send = (request: Sent) =>
       Promise.resolve(request.url.startsWith(JOBS) ? leadsOn : failure);
     const answer = await scripted('1.0.0', `${JOBS}/1`, send);
-    assert.equal(answer.issues?.[0]?.path, 'address');
+    assert.equal(answer.issues[0]?.path, 'address');
     messages.push(messageOf(answer));
   }
   const quotedLed = "'https://intranet.example/a'\\''_Next:_x_'\\'''";
@@ -1440,7 +1440,7 @@ test('a name or a version that skipped the start checks is refused where user-ag
     const answer = await look.invoke({}, { mocks });
     const codes = starts.map(() => 'DECLARATION');
     assert.deepEqual([answer.action, codesOf(answer), asked], ['bug', codes, []], name);
-    const messages = answer.issues?.map(issue => issue.message) ?? [];
+    const messages = answer.issues.map(issue => issue.message) ?? [];
     for (const [at, start] of starts.entries()) {
       assert.ok(messages[at]?.startsWith(start), `${name}: ${messages[at]}`);
     }
@@ -1482,7 +1482,7 @@ test('a response in an encoding adx does not read is SERVER_REFUSED, its name qu
   const unread = { status: 200, headers: {}, body: { encoding: 'gzip, zstd' } };
   const web = await scripted('1.0.0', `${JOBS}/1`, () => Promise.resolve(unread));
   assert.deepEqual(
-    [web.issues?.[0]?.path, messageOf(web)],
+    [web.issues[0]?.path, messageOf(web)],
     [
       'address',
       "GET https://jobs.example.com/1 of the web responded in an encoding adx does not read after 0.0 seconds: 'gzip, zstd'",

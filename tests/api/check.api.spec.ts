@@ -60,7 +60,7 @@ const issuesOf = async (...argv: string[]) => {
   const answer = answerIn(stdout, z.unknown());
   return {
     exitCode,
-    issues: answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    issues: answer.issues.map(i => [i.code, i.path, i.next[0]?.command]),
     answer,
   };
 };
@@ -191,7 +191,7 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
   const keeping = tool({ name: 'keeping', version: '0.1.0', description: 'x', commands: { kept } });
   const started = answerIn((await run(keeping, [])).stdout, z.unknown());
   assert.deepEqual(
-    started.issues?.map(i => i.code),
+    started.issues.map(i => i.code),
     ['DECLARATION'],
   );
   // in the output of a read, at startup, before any answer reaches it
@@ -203,7 +203,7 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
   const mapped = tool({ name: 'mapped', version: '0.1.0', description: 'x', commands: { show } });
   const shown = await run(mapped, []);
   assert.deepEqual(
-    [shown.exitCode, answerIn(shown.stdout, z.unknown()).issues?.map(i => [i.code, i.message])],
+    [shown.exitCode, answerIn(shown.stdout, z.unknown()).issues.map(i => [i.code, i.message])],
     [
       2,
       [
@@ -231,7 +231,7 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
   const ran = await run(odd, ['peek', '--input', '{"value":{"a":"x\\ny"}}', '--dry-run']);
   const answer = answerIn(ran.stdout, z.unknown());
   assert.deepEqual(
-    [ran.exitCode, answer.issues?.map(i => i.code), answer.state],
+    [ran.exitCode, answer.issues.map(i => i.code), answer.state],
     [2, ['DECLARATION'], 'The call stopped at an error; what it changed before is not known.'],
   );
 });

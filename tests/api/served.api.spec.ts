@@ -59,7 +59,7 @@ for (const [where, callerOf] of [
     const failing = { mocks: [mock(converter, exit(2, 'no filter'))] };
     const caller: Caller = await (await callerOf(t))(failing);
     const called = await caller.session(session => session.call({ argv }));
-    const [issue] = answerIn(called.stdout, z.unknown()).issues ?? [];
+    const [issue] = answerIn(called.stdout, z.unknown()).issues;
     assert.deepEqual([called.exitCode, issue?.code, issue?.path], [1, 'CONVERSION_FAILED', 'out']);
     assert.equal(
       issue?.message,
@@ -70,7 +70,7 @@ for (const [where, callerOf] of [
   test(`${where}, a program without a mock is closed with the kit's mark`, async t => {
     const caller: Caller = await (await callerOf(t))({ mocks: [] });
     const called = await caller.session(session => session.call({ argv }));
-    const [issue] = answerIn(called.stdout, z.unknown()).issues ?? [];
+    const [issue] = answerIn(called.stdout, z.unknown()).issues;
     assert.deepEqual([called.exitCode, issue?.code], [2, 'DECLARATION']);
     assert.equal(
       issue?.message,
@@ -108,7 +108,7 @@ test('a tool reads the mock of a program only from an origin of the form the kit
     env,
     encoding: 'utf8',
   });
-  const [issue] = answerIn(called.stdout, z.unknown()).issues ?? [];
+  const [issue] = answerIn(called.stdout, z.unknown()).issues;
   assert.equal(
     issue?.message,
     'the program converter has no mock in this test, and the test kit runs only its mocks: add a mock of converter to the samples [kit kit-7]',
@@ -168,7 +168,7 @@ test('an answer for a mock that is not what its head says is no mock', async t =
     '{"exit":1.5,"said":""}\n',
     '{"exit":-1,"said":""}\n',
   ]) {
-    const [issue] = (await called(wrong)).issues ?? [];
+    const [issue] = (await called(wrong)).issues;
     assert.deepEqual(
       [issue?.code, issue?.message],
       [

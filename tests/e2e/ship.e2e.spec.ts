@@ -61,7 +61,7 @@ test('a mistyped command exits with 1', async t => {
   const call = await callWith(t, ROUTES);
   const { exitCode, stdout } = await ship(call, 'relase', 'list', '--app', 'shop-web');
   assert.equal(exitCode, 1);
-  assert.equal(answerIn(stdout, z.unknown()).issues?.[0]?.code, 'UNKNOWN_COMMAND');
+  assert.equal(answerIn(stdout, z.unknown()).issues[0]?.code, 'UNKNOWN_COMMAND');
 });
 
 test('a frozen environment stops a promotion', async t => {
@@ -71,7 +71,7 @@ test('a frozen environment stops a promotion', async t => {
   const answer = answerIn(stdout, z.unknown());
   assert.equal(exitCode, 1);
   assert.equal(answer.action, 'ask');
-  assert.equal(answer.issues?.[0]?.code, 'ENV_FROZEN');
+  assert.equal(answer.issues[0]?.code, 'ENV_FROZEN');
   // the after of cli/next.ts: releases/ refuses, and the command lies in env/
   assert.match(answer.issues[0]?.next[0]?.command ?? '', /^ship env list --app shop-web/);
 });
@@ -83,7 +83,7 @@ test('a taken draft name needs --replace', async t => {
   const text = ['--text=- gift cards at checkout'];
   const refused = await ship(call, ...draft, ...text);
   assert.equal(refused.exitCode, 1);
-  assert.equal(answerIn(refused.stdout, z.unknown()).issues?.[0]?.code, 'ALREADY_EXISTS');
+  assert.equal(answerIn(refused.stdout, z.unknown()).issues[0]?.code, 'ALREADY_EXISTS');
   const replaced = await ship(call, ...draft, ...text, '--replace');
   const Written = z.object({ replaces: z.boolean() });
   assert.equal(replaced.exitCode, 0);

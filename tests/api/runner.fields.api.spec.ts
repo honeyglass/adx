@@ -85,7 +85,7 @@ test('a field the answer does not have is refused with the call that lists them'
   const { exitCode, issues } = await answerOf('language', '--code', 'de', '--fields', 'code,nmae');
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    issues.map(i => [i.code, i.path, i.next[0]?.command]),
     [['NOT_IN_LIST', 'fields', 'hello language --fields']],
   );
 });
@@ -104,7 +104,7 @@ test('--fields comes once, with a value or alone', async () => {
   ]) {
     const { exitCode, issues } = await answerOf(...argv);
     assert.deepEqual(
-      [argv, exitCode, issues?.map(i => [i.code, i.path])],
+      [argv, exitCode, issues.map(i => [i.code, i.path])],
       [argv, 1, [['REPEATED_OPTION', 'fields']]],
     );
   }

@@ -16,7 +16,7 @@ const hello = (home: string, ...argv: string[]) => program(READ, argv, { home })
 const piped = (home: string, stdin: string | Uint8Array) =>
   program(READ, ['greet', '--input', '-'], { home, stdin });
 
-const codeOf = (stdout: string) => answerIn(stdout, z.unknown()).issues?.map(i => i.code);
+const codeOf = (stdout: string) => answerIn(stdout, z.unknown()).issues.map(i => i.code);
 
 test('takes the input through stdin with --input -', async t => {
   const home = await scratch(t);
@@ -50,7 +50,7 @@ test('takes the input from options, --input or both', async t => {
   );
   const twice = await hello(home, 'greet', '--name', 'Ada', '--input', '{"name":"Bob"}');
   assert.equal(twice.exitCode, 1);
-  assert.equal(answerIn(twice.stdout, z.unknown()).issues?.[0]?.code, 'REPEATED_OPTION');
+  assert.equal(answerIn(twice.stdout, z.unknown()).issues[0]?.code, 'REPEATED_OPTION');
 });
 
 test('lists the values of an option, and refuses one outside', async t => {
@@ -62,7 +62,7 @@ test('lists the values of an option, and refuses one outside', async t => {
     ['en', 'de', 'eo'],
   );
   const outside = await hello(home, 'greet', '--name', 'Ada', '--lang', 'xx');
-  const issue = answerIn(outside.stdout, z.unknown()).issues?.[0];
+  const issue = answerIn(outside.stdout, z.unknown()).issues[0];
   assert.equal(outside.exitCode, 1);
   assert.deepEqual(
     [issue?.code, issue?.next[0]?.command],

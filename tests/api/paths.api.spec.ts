@@ -350,7 +350,7 @@ async function directories(t: TestContext) {
 const answered = async (argv: string[], env: Record<string, string>, cwd?: string) => {
   const ran = await run(paths, argv, { env, ...(cwd === undefined ? {} : { cwd }) });
   const answer = answerIn(ran.stdout, z.unknown());
-  const [issue] = answer.issues ?? [];
+  const [issue] = answer.issues;
   return {
     exitCode: ran.exitCode,
     result: answer.result,
@@ -552,7 +552,7 @@ test('a file to write into a root that only reads, and a readOnly of no boolean,
   const ran = await run(kit, ['schema']);
   const answer = answerIn(ran.stdout, z.unknown());
   assert.equal(ran.exitCode, 2);
-  assert.deepEqual(answer.issues?.map(issue => issue.message).sort(), [
+  assert.deepEqual(answer.issues.map(issue => issue.message).sort(), [
     'kit put has a file to write at out in the root shut, which only reads',
     'the root odd has a readOnly that is no boolean',
   ]);
@@ -828,13 +828,13 @@ test('a root at a fixed path reads its real directory, takes no option and no se
     text: 'tpl',
   });
   // no call moves it, so it takes no option, and schema shows no place for it
-  assert.equal((await answer(['tpl', '--assets', top])).issues?.[0]?.code, 'UNKNOWN_OPTION');
+  assert.equal((await answer(['tpl', '--assets', top])).issues[0]?.code, 'UNKNOWN_OPTION');
   const overview = (await answer(['schema'])).result as { roots: unknown[] };
   assert.deepEqual(overview.roots, [{ root: 'assets', description: 'holds the templates' }]);
   // the kit writes into no real directory
   await assert.rejects(run(kit, ['tpl'], { seed: { assets: real } }), (error: unknown) => {
-    const issues = (error as { issues?: { code: string; path?: string[] }[] }).issues ?? [];
-    return issues.map(i => [i.code, i.path?.join('.')]).join() === 'INVALID_INPUT,seed.assets';
+    const issues = (error as { issues?: { code: string; path?: string[] }[] }).issues;
+    return issues?.map(i => [i.code, i.path?.join('.')]).join() === 'INVALID_INPUT,seed.assets';
   });
   assert.deepEqual(await readdir(real), ['note.md']);
 });
@@ -855,7 +855,7 @@ test('a fixed path that is not absolute, or that may be written, is DECLARATION,
       commands: { idle },
     });
     const ran = await run(kit, ['idle']);
-    return [ran.exitCode, answerIn(ran.stdout, z.unknown()).issues?.map(issue => issue.message)];
+    return [ran.exitCode, answerIn(ran.stdout, z.unknown()).issues.map(issue => issue.message)];
   };
   const loose = root('loose', 'assets', { description: 'x', readOnly: true });
   const open = root('open', top, { description: 'x' } as { description: string; readOnly: true });
@@ -900,7 +900,7 @@ test('a fixed path that is not absolute, or that may be written, is DECLARATION,
   ]) {
     const ran = answerIn((await run(kit, [command])).stdout, z.unknown());
     assert.deepEqual(
-      ran.issues?.map(issue => [issue.code, issue.path]),
+      ran.issues.map(issue => [issue.code, issue.path]),
       [['ROOT_NOT_FOUND', at]],
     );
   }
@@ -922,7 +922,7 @@ test('a field of several roots takes a relative path in the first and an absolut
   await symlink(mine, join(work, 'toMine'));
   const at = async (argv: string[], cwd: string) => {
     const answer = answerIn((await run(several, argv, { env, cwd })).stdout, z.unknown());
-    const [issue] = answer.issues ?? [];
+    const [issue] = answer.issues;
     return issue === undefined ? answer.result : [issue.code, issue.message];
   };
   const cases: [string, string, unknown][] = [
@@ -1006,7 +1006,7 @@ test('a field of several roots takes only roots of the tool, at startup', async 
   const ran = await run(kit, ['schema']);
   assert.equal(ran.exitCode, 2);
   assert.deepEqual(
-    answerIn(ran.stdout, z.unknown()).issues?.map(issue => [issue.code, issue.message]),
+    answerIn(ran.stdout, z.unknown()).issues.map(issue => [issue.code, issue.message]),
     [
       [
         'DECLARATION',
@@ -1093,7 +1093,7 @@ test('a `..` out of the first root of a field steps from the real place of its d
   };
   const at = async (argv: string[], cwd = join(top, 'w')) => {
     const answer = answerIn((await run(kit, argv, { env, cwd })).stdout, z.unknown());
-    const [issue] = answer.issues ?? [];
+    const [issue] = answer.issues;
     return issue === undefined ? answer.result : [issue.code, issue.path, issue.message];
   };
   const outOf = (path: string, root: string) => [
@@ -1153,7 +1153,7 @@ test('a NUL in a location is DECLARATION at startup, and in a moved directory a 
   });
   const ran = answerIn((await run(declared, ['idle'])).stdout, z.unknown());
   assert.deepEqual(
-    ran.issues?.map(issue => [issue.code, issue.message]),
+    ran.issues.map(issue => [issue.code, issue.message]),
     [['DECLARATION', `the root nul lies at ${shown('~/a\0b')}, no path`]],
   );
   const use = read({
@@ -1177,7 +1177,7 @@ test('a NUL in a location is DECLARATION at startup, and in a moved directory a 
   for (const [argv, env] of moves) {
     const answer = answerIn((await run(kit, argv, { env })).stdout, z.unknown());
     assert.deepEqual(
-      [answer.action, answer.issues?.map(issue => [issue.code, issue.path])],
+      [answer.action, answer.issues.map(issue => [issue.code, issue.path])],
       ['fix', [['INVALID_INPUT', 'moved']]],
       argv.join(' '),
     );
@@ -1227,8 +1227,8 @@ test('the kit copies no seed through a link an earlier seed brought', async t =>
   ];
   for (const [spec, seed, at] of cases) {
     await assert.rejects(run(tool(spec), ['idle'], { seed }), (error: unknown) => {
-      const issues = (error as { issues?: { code: string; path?: string[] }[] }).issues ?? [];
-      return issues.map(i => [i.code, i.path?.join('.')]).join() === `INVALID_INPUT,${at}`;
+      const issues = (error as { issues?: { code: string; path?: string[] }[] }).issues;
+      return issues?.map(i => [i.code, i.path?.join('.')]).join() === `INVALID_INPUT,${at}`;
     });
   }
   assert.deepEqual(await readdir(outside), []);
@@ -1285,7 +1285,7 @@ test('a refusal of a file or directory the tool ships is a bug of its install, a
   });
   const actionOf = async (argv: string[]) => {
     const answer = answerIn((await run(kit, argv)).stdout, z.unknown());
-    const [issue] = answer.issues ?? [];
+    const [issue] = answer.issues;
     return [answer.action, issue?.code, issue?.path, issue?.hint];
   };
   const broken =
@@ -1380,7 +1380,7 @@ async function gathered(
   const mocks = [heard(mock(web, routes), route => void asked.push(route))];
   const ran = await run(reading, argv, { env, cwd: top, mocks });
   const answer = answerIn(ran.stdout, z.unknown());
-  const issues = answer.issues?.map(issue => [issue.code, issue.path]);
+  const issues = answer.issues.map(issue => [issue.code, issue.path]);
   const next = answer.next?.map(step => step.command);
   const { exitCode, stdout } = ran;
   return { exitCode, stdout, result: answer.result, issues, next, asked, top, data };
@@ -1486,7 +1486,7 @@ test('a remote file a handler parsed itself has no place, so it is not read', as
   const ran = await run(kit, ['own'], { cwd: top, mocks });
   const answer = answerIn(ran.stdout, z.unknown());
   assert.deepEqual(
-    [answer.action, answer.issues?.map(issue => issue.code), asked],
+    [answer.action, answer.issues.map(issue => issue.code), asked],
     ['bug', ['DECLARATION'], []],
   );
 });
@@ -1520,7 +1520,7 @@ test('an inFile reads only through a public remote of the tool, at startup', asy
   const ran = await run(kit, ['schema']);
   assert.equal(ran.exitCode, 2);
   assert.deepEqual(
-    answerIn(ran.stdout, z.unknown()).issues?.map(issue => [issue.code, issue.message]),
+    answerIn(ran.stdout, z.unknown()).issues.map(issue => [issue.code, issue.message]),
     [
       [
         'DECLARATION',

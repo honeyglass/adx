@@ -223,7 +223,7 @@ test('other bytes under a taken name are refused, and --replace replaces them', 
   const answer = answerIn(refused.stdout, z.unknown());
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(
-    [answer.action, answer.state, answer.issues?.[0]?.code, answer.issues?.[0]?.hint],
+    [answer.action, answer.state, answer.issues[0]?.code, answer.issues[0]?.hint],
     ['fix', 'Nothing was changed.', 'ALREADY_EXISTS', 'add --replace to replace friends/ada.json'],
   );
   assert.equal(
@@ -247,7 +247,7 @@ test('a command without --replace refuses a taken name with "pick another name"'
   const data = await directory(t);
   await call(data, ...ADA);
   const refused = await call(data, 'friends', 'keep', '--name', 'ada', '--lang', 'en');
-  const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
+  const issue = answerIn(refused.stdout, z.unknown()).issues[0];
   // the issue stands at the field of the file, so it names the call that lists the field
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.hint, issue?.next[0]?.command],
@@ -259,7 +259,7 @@ test('a command without --replace refuses a taken name with "pick another name"'
     ],
   );
   const option = await call(data, 'friends', 'keep', '--name', 'bob', '--lang', 'en', '--replace');
-  assert.equal(answerIn(option.stdout, z.unknown()).issues?.[0]?.code, 'UNKNOWN_OPTION');
+  assert.equal(answerIn(option.stdout, z.unknown()).issues[0]?.code, 'UNKNOWN_OPTION');
 });
 
 test("replace: 'always' replaces without the option, sets its given mode again and shows in schema", async t => {
@@ -275,7 +275,7 @@ test("replace: 'always' replaces without the option, sets its given mode again a
   assert.equal(await readFile(file, 'utf8'), 'ada\nbob');
   assert.equal(await modeOf(file), 0o644);
   const option = await call(data, ...argv, '--replace');
-  assert.equal(answerIn(option.stdout, z.unknown()).issues?.[0]?.code, 'UNKNOWN_OPTION');
+  assert.equal(answerIn(option.stdout, z.unknown()).issues[0]?.code, 'UNKNOWN_OPTION');
   const schema = answerIn(
     (await call(data, 'schema', 'export')).stdout,
     z.object({ replace: z.string() }),
@@ -310,7 +310,7 @@ test('--replace is refused when the plan stages no files.write', async t => {
   ]) {
     const refused = answerIn((await call(data, ...argv)).stdout, z.unknown());
     assert.deepEqual(
-      [refused.issues?.[0]?.code, refused.issues?.[0]?.path],
+      [refused.issues[0]?.code, refused.issues[0]?.path],
       ['UNKNOWN_OPTION', 'replace'],
     );
   }
@@ -322,7 +322,7 @@ test('files.update changes a file, keeps its mode, and refuses a missing one', a
   const missing = await call(data, 'friends', 'edit', '--name', 'ada', '--lang', 'en');
   const issue = answerIn(missing.stdout, z.unknown());
   assert.deepEqual(
-    [missing.exitCode, issue.action, issue.issues?.[0]?.code],
+    [missing.exitCode, issue.action, issue.issues[0]?.code],
     [1, 'fix', 'FILE_NOT_FOUND'],
   );
   await writeFile(join(data, 'notes.txt'), 'a\n', { mode: 0o640 });
@@ -405,12 +405,12 @@ test('every staged file is written, or none: a failed write leaves nothing', asy
   const failed = await call(data, ...pair);
   const answer = answerIn(failed.stdout, z.unknown());
   assert.deepEqual(
-    [failed.exitCode, answer.action, answer.issues?.[0]?.code, answer.state],
+    [failed.exitCode, answer.action, answer.issues[0]?.code, answer.state],
     [1, 'fix', 'PATH_REFUSED', 'Nothing was changed. The temporary files were removed.'],
   );
   // the temporary file the open met is named by its target, the path the caller passed
   assert.deepEqual(
-    [answer.issues?.[0]?.path, answer.issues?.[0]?.message],
+    [answer.issues[0]?.path, answer.issues[0]?.message],
     ['second', 'open of b/two.txt failed with EACCES'],
   );
   assert.deepEqual(await readdir(data), ['b']);
@@ -465,7 +465,7 @@ test('a link that stands at the place of a directory by the commit is never take
   const ran = await run(kit, ['racy'], { env: { HELLO_HOME: data } });
   const answer = answerIn(ran.stdout, z.unknown());
   assert.deepEqual(
-    [ran.exitCode, answer.action, answer.issues?.[0]?.code],
+    [ran.exitCode, answer.action, answer.issues[0]?.code],
     [1, 'ask', 'SYSTEM_REFUSED'],
   );
   assert.deepEqual(await readdir(join(outside, 'newdir')), []);
@@ -481,7 +481,7 @@ test('a rename that fails after the first names the files moved in and those not
     ['ask', 'Moved in: x/a/b. Not moved: x/a. The temporary file was removed.'],
   );
   // the rename names its target, not the temporary file it moves; the code differs by system
-  assert.match(answer.issues?.[0]?.message ?? '', /^rename of x\/a failed with E[A-Z]+$/);
+  assert.match(answer.issues[0]?.message ?? '', /^rename of x\/a failed with E[A-Z]+$/);
   assert.deepEqual(await readdir(join(data, 'x', 'a')), ['b']);
 });
 
@@ -509,7 +509,7 @@ test('a plan that writes one file twice is a DECLARATION error, also by a name t
       const replace = existing ? ['--replace'] : [];
       const ran = await call(data, 'twice', '--first', first, '--second', second, ...replace);
       assert.deepEqual(
-        [ran.exitCode, answerIn(ran.stdout, z.unknown()).issues?.[0]?.code],
+        [ran.exitCode, answerIn(ran.stdout, z.unknown()).issues[0]?.code],
         [2, 'DECLARATION'],
         `${first} ${second} ${existing}`,
       );
@@ -532,7 +532,7 @@ test('an update keeps a byte order mark and refuses bytes that are no UTF-8', as
   assert.equal(await readFile(notes, 'utf8'), '\ufeffa\n');
   await writeFile(notes, Uint8Array.of(0x61, 0xff));
   const refused = answerIn((await call(data, 'touch')).stdout, z.unknown());
-  assert.deepEqual([refused.action, refused.issues?.[0]?.code], ['ask', 'STORED_INVALID']);
+  assert.deepEqual([refused.action, refused.issues[0]?.code], ['ask', 'STORED_INVALID']);
   assert.deepEqual([...(await readFile(notes))], [0x61, 0xff]);
 });
 
@@ -540,7 +540,7 @@ test('a stored file past the limit of the tool is STORED_INVALID, for the person
   const data = await directory(t);
   await writeFile(join(data, 'notes.txt'), 'a'.repeat(LIMIT + 1));
   const refused = answerIn((await call(data, 'note', '--line', 'b')).stdout, z.unknown());
-  assert.deepEqual([refused.action, refused.issues?.[0]?.code], ['ask', 'STORED_INVALID']);
+  assert.deepEqual([refused.action, refused.issues[0]?.code], ['ask', 'STORED_INVALID']);
 });
 
 test('a file that fits no option of a union fails its schema where the nearest option fails', async t => {
@@ -564,7 +564,7 @@ test('a file that fits no option of a union fails its schema where the nearest o
   });
   const ran = await run(picker, ['show', '--name', 'ada'], { env: { HELLO_HOME: data } });
   assert.deepEqual(
-    answerIn(ran.stdout, z.unknown()).issues?.map(i => [i.code, i.path, i.message]),
+    answerIn(ran.stdout, z.unknown()).issues.map(i => [i.code, i.path, i.message]),
     [
       [
         'STORED_INVALID',
@@ -594,7 +594,7 @@ test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces 
     const link = join(data, 'friends', 'ada.json');
     await symlink(to, link);
     const refused = answerIn((await call(data, ...ADA)).stdout, z.unknown());
-    assert.deepEqual([refused.action, refused.issues?.[0]?.code], ['fix', 'ALREADY_EXISTS'], to);
+    assert.deepEqual([refused.action, refused.issues[0]?.code], ['fix', 'ALREADY_EXISTS'], to);
     const dry = answerIn((await call(data, ...ADA, '--replace', '--dry-run')).stdout, Written);
     assert.deepEqual([dry.result?.replaces, (await lstat(link)).isSymbolicLink()], [true, true]);
     // a link holds no text adx reads, so it changes as a whole
@@ -643,7 +643,7 @@ test('an update at a link is NOT_A_FILE, and the link and what it leads to stay'
     (await call(data, 'friends', 'edit', '--name', 'ada', '--lang', 'en')).stdout,
     z.unknown(),
   );
-  assert.deepEqual([edited.action, edited.issues?.[0]?.code], ['fix', 'NOT_A_FILE']);
+  assert.deepEqual([edited.action, edited.issues[0]?.code], ['fix', 'NOT_A_FILE']);
   assert.equal((await lstat(join(data, 'friends', 'ada.json'))).isSymbolicLink(), true);
   assert.equal(await readFile(real, 'utf8'), '{"name":"ada","lang":"de"}');
 });
@@ -657,7 +657,7 @@ test('invoke takes the seed and the variables, and replace in its input', async 
   const replaced = await add.invoke({ ...friend, replace: true }, { seed: { home: seed } });
   const created = await add.invoke({ name: 'bob', lang: 'en' }, { seed: { home: seed } });
   await rm(seed, { recursive: true });
-  assert.equal(refused.issues?.[0]?.code, 'ALREADY_EXISTS');
+  assert.equal(refused.issues[0]?.code, 'ALREADY_EXISTS');
   assert.equal(Written.parse(replaced.result).replaces, true);
   assert.equal(Written.parse(created.result).replaces, false);
 });
@@ -697,7 +697,7 @@ test('every path issue of a call stands in one answer, one the system refuses to
   await chmod(join(data, 'locked'), 0o700);
   const answer = answerIn(ran.stdout, z.unknown());
   assert.deepEqual(
-    [ran.exitCode, answer.action, answer.issues?.map(i => [i.code, i.path])],
+    [ran.exitCode, answer.action, answer.issues.map(i => [i.code, i.path])],
     [
       1,
       'fix',
@@ -712,7 +712,7 @@ test('every path issue of a call stands in one answer, one the system refuses to
   const sums = ['gather', '--sums', 'a.sum', '--sums', 'b.sum', '--notes', 'missing.txt'];
   const rooted = await run(notes, sums, { env: { HELLO_HOME: data } });
   assert.deepEqual(
-    answerIn(rooted.stdout, z.unknown()).issues?.map(i => [i.code, i.path]),
+    answerIn(rooted.stdout, z.unknown()).issues.map(i => [i.code, i.path]),
     [
       ['FILE_NOT_FOUND', 'notes.0'],
       ['ROOT_NOT_FOUND', 'module'],
@@ -724,7 +724,7 @@ test('every path issue of a call stands in one answer, one the system refuses to
   });
   const bug = answerIn(strayed.stdout, z.unknown());
   assert.deepEqual(
-    [strayed.exitCode, bug.action, bug.issues?.map(i => [i.code, i.path])],
+    [strayed.exitCode, bug.action, bug.issues.map(i => [i.code, i.path])],
     [2, 'bug', [['DECLARATION', undefined]]],
   );
 });
@@ -770,7 +770,7 @@ test('a refusal of kind bug out of a use of a file or of a remote file stays a b
   const answered = async (argv: string[], options = {}) => {
     const ran = await run(breaking, argv, { env, ...options });
     const answer = answerIn(ran.stdout, z.unknown());
-    return [ran.exitCode, answer.action, answer.issues?.map(i => [i.code, i.path])];
+    return [ran.exitCode, answer.action, answer.issues.map(i => [i.code, i.path])];
   };
   assert.deepEqual(await answered(['broken', '--file', 'a.txt']), [
     2,
@@ -832,7 +832,7 @@ test('a refusal out of a use of a file answers as the same refusal thrown direct
   const answered = async (command: string) => {
     const ran = await run(refusing, [command, '--file', 'a.txt'], { env: { HELLO_HOME: data } });
     const answer = answerIn(ran.stdout, z.unknown());
-    return [ran.exitCode, answer.action, answer.issues?.map(i => [i.code, i.path])];
+    return [ran.exitCode, answer.action, answer.issues.map(i => [i.code, i.path])];
   };
   const expected = [1, 'fix', [['BROKEN_NOTE', undefined]]];
   assert.deepEqual([await answered('thrown'), await answered('changed')], [expected, expected]);

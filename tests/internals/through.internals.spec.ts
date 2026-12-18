@@ -109,7 +109,7 @@ test('a refused input is the answer, with the command that shows what the comman
       [answer.ok, answer.action, answer.state],
       [false, 'fix', 'Nothing was changed.'],
     );
-    const issues = answer.issues ?? [];
+    const issues = answer.issues;
     assert.ok(issues.length > 0);
     for (const issue of issues) {
       assert.deepEqual([issue.code, issue.next[0]?.command], ['INVALID_INPUT', 'notes schema add']);
@@ -122,7 +122,7 @@ test('an error of a handler is answered as a bug, and the call never rejects', a
   t.after(() => made.remove());
   for (const what of ['error', 'text']) {
     const { answer, err } = await inProcess(broken, { what }, { ...made, env: {} });
-    const codes = (answer.issues ?? []).map(issue => issue.code);
+    const codes = answer.issues.map(issue => issue.code);
     assert.deepEqual([answer.ok, answer.action, codes], [false, 'bug', ['INTERNAL_ERROR']]);
     if (what === 'error') assert.match(err ?? '', /boom/);
   }
@@ -150,7 +150,7 @@ test('a broken setup refuses the call before its handler runs', async t => {
   const runner = runnerOf(hidden);
   assert.ok(spec !== undefined && runner !== undefined);
   const { answer } = await called(spec, { runner, input: {} }, { ...made, env: {} });
-  const issues = answer.issues ?? [];
+  const issues = answer.issues;
   assert.deepEqual([answer.ok, answer.action], [false, 'bug']);
   assert.ok(issues.length > 0);
   assert.ok(issues.every(issue => issue.code === 'DECLARATION'));
@@ -215,12 +215,12 @@ test('a list takes fields as an array of names and its cursor as cursor, never a
   assert.deepEqual(cut.answer.result, { items: [{ name: 'at c2' }] });
   const paged = await inProcess(pages, { page: '2' }, around);
   assert.deepEqual(
-    (paged.answer.issues ?? []).map(issue => [issue.code, issue.path]),
+    paged.answer.issues.map(issue => [issue.code, issue.path]),
     [['INVALID_INPUT', 'page']],
   );
   const { answer } = await inProcess(pages, { fields: ['nmae'] }, around);
   assert.deepEqual([answer.ok, answer.action], [false, 'fix']);
-  const issues = (answer.issues ?? []).map(issue => [issue.code, issue.path]);
+  const issues = answer.issues.map(issue => [issue.code, issue.path]);
   assert.deepEqual(issues, [['NOT_IN_LIST', 'fields']]);
 });
 
@@ -243,7 +243,7 @@ test('a wrong value of a field of adx is refused at the field, before anything r
       [answer.ok, answer.action, answer.state],
       [false, 'fix', 'Nothing was changed.'],
     );
-    const issues = answer.issues ?? [];
+    const issues = answer.issues;
     assert.ok(issues.length > 0);
     for (const issue of issues) {
       assert.deepEqual(
@@ -273,7 +273,7 @@ test('a field of adx the command does not take is an unknown field of its input'
   for (const [command, input, field] of cases) {
     const { answer } = await inProcess(command, input, around);
     assert.deepEqual([answer.ok, answer.action], [false, 'fix']);
-    const issues = answer.issues ?? [];
+    const issues = answer.issues;
     assert.ok(issues.length > 0);
     for (const issue of issues)
       assert.deepEqual([issue.code, issue.path], ['INVALID_INPUT', field]);
@@ -281,7 +281,7 @@ test('a field of adx the command does not take is an unknown field of its input'
   const input = JSON.parse('{"name":"d","__proto__":{"dryRun":true}}');
   const { answer } = await inProcess(add, input, around);
   assert.equal(answer.ok, false);
-  const issues = answer.issues ?? [];
+  const issues = answer.issues;
   assert.ok(issues.length > 0);
   assert.ok(issues.every(issue => issue.code === 'INVALID_INPUT'));
   assert.equal(existsSync(join(made.home, '.notes/notes/d.md')), false);

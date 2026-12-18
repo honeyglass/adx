@@ -58,7 +58,7 @@ test('a handler answers every issue of its rule at once, and does its work only 
   const { exitCode, stdout } = await run(hello, ['greet', '--name', ' ']);
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.path]),
+    answerIn(stdout, z.unknown()).issues.map(i => [i.code, i.path]),
     [
       ['BLANK_NAME', 'name'],
       ['SHORT_NAME', 'name'],
@@ -71,7 +71,7 @@ test('the handler runs only on an input that passed the schema', async () => {
   ran.length = 0;
   const { stdout } = await run(hello, ['greet', '--times', 'x']);
   assert.deepEqual(
-    answerIn(stdout, z.unknown()).issues?.map(i => i.code),
+    answerIn(stdout, z.unknown()).issues.map(i => i.code),
     ['INVALID_INPUT', 'INVALID_INPUT'],
   );
   assert.deepEqual(ran, []);
@@ -102,7 +102,7 @@ test('a list answers what its handler returns for the page', async () => {
 test('a read and a list refuse --dry-run as an unknown option', async () => {
   for (const command of ['greet', 'languages']) {
     const { exitCode, stdout } = await run(hello, [command, '--dry-run']);
-    const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.path]);
+    const issues = answerIn(stdout, z.unknown()).issues.map(i => [i.code, i.path]);
     assert.deepEqual([command, exitCode, issues], [command, 1, [['UNKNOWN_OPTION', 'dry-run']]]);
   }
 });
@@ -292,7 +292,7 @@ test('an effect whose apply.output, or whose plan.output beside apply, takes oth
     commands: { look, loose, typed, strict, wide, drafted, caught, unapplied },
   });
   const { exitCode, stdout } = await run(open, []);
-  const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.message]);
+  const issues = answerIn(stdout, z.unknown()).issues.map(i => [i.code, i.message]);
   const other =
     'declares other fields in apply.output, which join those of plan.output into one answer';
   const beside =
