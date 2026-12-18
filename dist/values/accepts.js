@@ -71,11 +71,10 @@ async function fits(command, field, call, together, listed) {
     const kept = Object.keys(before.accepted).every(name => Object.hasOwn(after.accepted, name));
     if (kept === false || listed === undefined)
         return kept;
-    const source = command.sourceOf(listed);
-    const without = await answered(() => asked(listed, source, before.accepted));
+    const without = await answered(() => asked(command, listed, before.accepted));
     if (without === undefined)
         return true;
-    return (await answered(() => asked(listed, source, after.accepted))) !== undefined;
+    return (await answered(() => asked(command, listed, after.accepted))) !== undefined;
 }
 /**
  * A refusal of a source, such as a busy server, is an answer adx cannot check by: the value stays
@@ -106,7 +105,7 @@ async function answered(work) {
 }
 // The fields beside it reach the source only once they stand in their own lists.
 async function takes(command, field, value, accepted) {
-    const answer = await asked(field, command.sourceOf(field), accepted);
+    const answer = await asked(command, field, accepted);
     switch (answer.kind) {
         case 'values':
             return Array.isArray(value)

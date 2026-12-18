@@ -212,7 +212,7 @@ global: { project: 'optional' },
 - `keyOf(list)`: the field takes a key of that list. A list the tool does not list is a `DECLARATION` error at startup.
 - `detailOf(list)`: like `keyOf`, and this command shows one item in full.
 - `requires(['project', 'team'], source)`: around a source that always needs other fields first. adx refuses with one issue `MISSING_VALUE` per listed field that is missing, in one answer, and calls `source` only with all of them. The fields are text; another type is named once: `requires<'kind', Kind>(['kind'], source)`.
-- `requires('project')`: what a source returns when whether it needs another field depends on a value. `requires('project', 'team')` names several, and adx refuses as above.
+- `requires('project')`: what a source returns when whether it needs another field depends on a value. `requires('project', 'team')` names several, and adx refuses as above. A name that is no field of the command does not compile, and from a tool without types it is a `DECLARATION` bug, in either form.
 - `(input, { refuse }) => refuse(...issues)`: a source that refuses the call with what keeps it from listing, such as `NO_CV`. The answer has the action of the first issue. Such an issue at the source's own field names no call that lists that field.
 - `Source<{ project: string }>`: the type of a named source. It names the fields the source reads. A source written straight into `values`, or in `requires(fields, source)`, needs no type.
 

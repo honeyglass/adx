@@ -27,7 +27,7 @@ export function missingIssues(command, needed, known) {
     const each = [...needed].map(async ([field, by]) => {
         const message = `the values of ${optionText(command, by)} need ${optionText(command, field)}`;
         const issue = missingValue.at(field, message);
-        const own = await $try(() => refusing(() => asked(field, command.sourceOf(field), known.checked)));
+        const own = await $try(() => refusing(() => asked(command, field, known.checked)));
         if (own.error !== null && isHeld(own.error) === false)
             throw own.error;
         if (own.data?.kind === 'requires')

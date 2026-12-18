@@ -355,6 +355,31 @@ const wrappedneeds = read({
   run: ({ a }) => ({ a }),
 });
 
+// Each source requires a name the command does not take: none, a typo of team, and a field of
+// another command, in both forms.
+const foreignneeds = read({
+  description: 'has sources that require fields it does not take',
+  input: z.object({
+    team: z.string().optional(),
+    empty: z.string().optional(),
+    typo: z.string().optional(),
+    foreign: z.string().optional(),
+    wrappedEmpty: z.string().optional(),
+    wrappedTypo: z.string().optional(),
+    wrappedForeign: z.string().optional(),
+  }),
+  values: {
+    empty: () => untypedRequires(''),
+    typo: () => untypedRequires('taem'),
+    foreign: () => untypedRequires('mark'),
+    wrappedEmpty: untypedRequires([''], () => [{ value: 'x' }]),
+    wrappedTypo: untypedRequires(['taem'], () => [{ value: 'x' }]),
+    wrappedForeign: untypedRequires(['mark'], () => [{ value: 'x' }]),
+  },
+  output: z.object({}),
+  run: () => ({}),
+});
+
 // Each source is a call of requires in neither of its two shapes; the last returns one.
 const misshaped = read({
   description: 'has sources that requires made from arguments of no shape it takes',
@@ -406,7 +431,7 @@ const strict = tool({
   name: 'strict',
   version: '1.0.0',
   description: 'has sources that break',
-  commands: { flaky, refused, broken, selfneeds, wrappedneeds, misshaped, mark },
+  commands: { flaky, refused, broken, selfneeds, wrappedneeds, foreignneeds, misshaped, mark },
   next: [after(boom, () => [flaky.step().carry('a', 'b')])],
 });
 
@@ -1007,6 +1032,25 @@ test('a requires() that names a field the source got is a DECLARATION bug, a wra
     assert.deepEqual(
       [argv, answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.message])],
       [argv, 2, 'bug', [['DECLARATION', 'the source of a needs r, which it got']]],
+    );
+  }
+});
+
+test('a requires() that names no field of the command is a DECLARATION bug, a wrapped source too', async () => {
+  for (const [option, field, name] of [
+    ['empty', 'empty', '""'],
+    ['typo', 'typo', '"taem"'],
+    ['foreign', 'foreign', '"mark"'],
+    ['wrapped-empty', 'wrappedEmpty', '""'],
+    ['wrapped-typo', 'wrappedTypo', '"taem"'],
+    ['wrapped-foreign', 'wrappedForeign', '"mark"'],
+  ]) {
+    const argv = ['foreignneeds', `--${option}`, 'x'];
+    const answer = await answerOf(strict, ...argv);
+    const line = `the source of ${field} requires ${name}, which strict foreignneeds does not take`;
+    assert.deepEqual(
+      [argv, answer.exitCode, answer.action, answer.issues.map(i => [i.code, i.message])],
+      [argv, 2, 'bug', [['DECLARATION', line]]],
     );
   }
 });

@@ -6,6 +6,7 @@
  * CommandStep, commandStep: a step to a command, with the fields it gives, requires, carries and
  * lists.
  * Target, TargetField, OptionType: what a step reads of the command it names, and an option's type.
+ * callText: how a message names a command, by its call or, while no tool lists it, by what it does.
  * StepOption, StepParts, partsOfStep: an option of adx a step gives, and what a step to a
  * command holds.
  * schemaStep, schemaNameOf: a step to adx's own command `schema`, and the name it shows.
@@ -66,6 +67,12 @@ export interface Target {
      */
     accepts(carried: Readonly<Record<string, unknown>>, beside: Readonly<Record<string, unknown>>, listed: string | undefined): Promise<Record<string, unknown>>;
 }
+/**
+ * @param target - a command
+ * @returns how a message names the command: its call, such as `hello greet`, or what it does while
+ * no tool lists it, such as `the command that greets one person`
+ */
+export declare const callText: (target: Target) => string;
 /** An option of adx, without its dashes, such as `replace`, or `cursor` with its value. */
 export type StepOption = {
     option: string;

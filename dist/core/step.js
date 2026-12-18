@@ -2,6 +2,12 @@ import { declaration } from "./issues.js";
 import { UNKNOWN_STATE } from "./limits.js";
 import { refusedWith } from "./refused.js";
 import { lineOf } from "./words.line.js";
+/**
+ * @param target - a command
+ * @returns how a message names the command: its call, such as `hello greet`, or what it does while
+ * no tool lists it, such as `the command that greets one person`
+ */
+export const callText = (target) => target.call === undefined ? `the command that ${target.description}` : target.call.join(' ');
 // The one table that knows every step a maker of this file made.
 const originsByStep = new WeakMap();
 /** Each method answers a new step, so a step a tool keeps, such as in a hint, never changes. */

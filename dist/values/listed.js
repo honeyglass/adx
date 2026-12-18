@@ -21,7 +21,7 @@ export async function listed(command, field, called) {
     if (wrong !== undefined)
         return { issues: [wrong, ...others] };
     const known = { given: called.given, checked: accepted };
-    const answer = await asked(field, command.sourceOf(field), known.checked);
+    const answer = await asked(command, field, known.checked);
     switch (answer.kind) {
         case 'values':
             return { values: answer.values };

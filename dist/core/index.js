@@ -22,6 +22,6 @@ export { kitMark, noMockLead, publicAddressOf, timeoutError, withoutUser } from 
 export { kitOrigins, noProgramLead } from "./remote.kit.js";
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from "./program.js";
 export { issueOf, pathErrorOf } from "./refused.unmapped.js";
-export { callStep, commandStep, isStep, partsOfStep, schemaNameOf, schemaStep, staticStepAnswer, step, wordsOfStep, } from "./step.js";
+export { callStep, callText, commandStep, isStep, partsOfStep, schemaNameOf, schemaStep, staticStepAnswer, step, wordsOfStep, } from "./step.js";
 export { Written } from "./files.schema.js";
 export { movable, shownAs, shownPathOf } from "./files.js";

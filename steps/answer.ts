@@ -10,6 +10,7 @@
  * @example await stepAnswer(greet.step(), { tool: 'hello', place: 'hello add', input, global: [], directories: [], knowsSchema });
  */
 import {
+  callText,
   declaration,
   isDecimal,
   lineOf,
@@ -78,7 +79,7 @@ export async function stepAnswer(step: Step, context: Context): Promise<NextStep
 async function commandAnswer(parts: StepParts, context: Context): Promise<NextStep> {
   const { target } = parts;
   if (target.call === undefined) {
-    const message = `a step names the command that ${target.description}, and no tool lists it`;
+    const message = `a step names ${callText(target)}, and no tool lists it`;
     throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
   }
   const all = target.fields();
