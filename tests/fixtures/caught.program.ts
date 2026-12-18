@@ -16,7 +16,7 @@ const run = (name: string) =>
   programs.run({
     args: [['hang'], [`${mark}.${name}`]],
     inputs: [],
-    output: 'none.txt',
+    target: 'none.txt',
     limit: 100,
     env: {},
     ms: 60_000,

@@ -402,11 +402,11 @@ const ticket = await api.get(path, Ticket, { on: { 404: undefined } });
 - `paths`: absolute places, in order. The first that is a file the system can run is the program. adx looks nowhere else, not in `PATH`; a bare name is `DECLARATION`.
 - `timeout`, `bytes`: the longest run in milliseconds, after which adx stops the program with every child in its process group and the run ends, and the largest file adx reads back. Whole numbers from 1 on.
 - `codes: { missing, failed, timeout }`: three codes of the tool. adx raises them when the program lies at none of its paths, when it ends with an error, a signal, no file or a larger one, and when adx stops it. adx builds the message: "LibreOffice ended with exit code 1 after 0.4 seconds and said '...'", stderr first, its last 20 lines.
-- `soffice.run({ at, args, inputs, output, env })`: runs the program in a fresh directory and answers the bytes of `output`. Every part is required. `at` is a top field of the command, where every refusal of the run stands.
+- `soffice.run({ at, args, inputs, target, env })`: runs the program in a fresh directory and answers the bytes of `target`. Every part is required. `at` is a top field of the command, where every refusal of the run stands.
 - `inputs`: bytes, which adx writes, or a directory, which adx links in: `assets.dir('fonts')` of a root that only reads, or `soffice.dir('../Resources/fonts')` beside the program. A directory of a root that takes writes does not compile.
 - `env`: the only variables the program gets, not even `PATH`.
 - `runDir('profile')`, `runDir()`: a place inside the directory of the run, and the directory. A part of an argument or of a value of `env`, written `['file://', runDir('profile')]`; adx joins the parts and writes the path itself. The value holds nothing a handler can read.
-- A place (`output`, a key of `inputs`, `runDir(...)`) is a relative path of names: no `.`, `..`, empty part or NUL. A literal that is none does not compile; any other text is `DECLARATION` at the run. No key of `inputs` lies below another (`a` and `a/b`), in any order.
+- A place (`target`, a key of `inputs`, `runDir(...)`) is a relative path of names: no `.`, `..`, empty part or NUL. A literal that is none does not compile; any other text is `DECLARATION` at the run. No key of `inputs` lies below another (`a` and `a/b`), in any order.
 - Pass a place as a part, not as text: adx strikes every text of `env` out of a message, and `'.'` would strike every dot.
 - adx makes the directory only at a path of letters, digits, `.`, `_`, `~`, `-` and `/`, so it needs no escape in a URL; any other temp directory is `SYSTEM_REFUSED`, action `ask`.
 - The directory is removed on every way out, an interrupt included, whatever modes the program set in it. A tool that listens for the signal itself hears it once and goes on; any other gets it again and ends. `run` is for a program that leaves nothing behind outside its directory, so it starts on a dry run too. It is no sandbox.
@@ -427,7 +427,7 @@ const converted = await soffice.run({
     fonts: assets.dir('fonts'),
     office: soffice.dir('../Resources/fonts'),
   },
-  output: 'cv.pdf',
+  target: 'cv.pdf',
   env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
 });
 return files.write(out, converted);
@@ -472,7 +472,7 @@ test('the program keeps them too', t => conformance(t, ['node', 'bin/tracker.ts'
 
 - `conformance`: checks every command against the 15 built-in rules, in-process or as a real program.
 - `mock(api, routes)`, `reply(503)`: a server for the test, as a table of routes. `reply(302, undefined, { location })` leads on; header names count in any case. A mock of a public remote names the whole URL: `'GET https://jobs.example.com/1': 'text'`.
-- `mock(soffice, { 'cv.pdf': PDF })`: a program for the test, as the files it leaves. adx plays the program: directory, `inputs`, the files in place of the start, `output` back. A file a mock leaves is a place like a key of `inputs`. `exit(1, 'no such file')` (a code from 0 to 255), `'missing'`, `'timeout'`: the three ways a run fails. Under the kit only a mock runs; a program without one is a `DECLARATION` bug and "not probed". A mock reaches a tool run as a program too.
+- `mock(soffice, { 'cv.pdf': PDF })`: a program for the test, as the files it leaves. adx plays the program: directory, `inputs`, the files in place of the start, `target` back. A file a mock leaves is a place like a key of `inputs`. `exit(1, 'no such file')` (a code from 0 to 255), `'missing'`, `'timeout'`: the three ways a run fails. Under the kit only a mock runs; a program without one is a `DECLARATION` bug and "not probed". A mock reaches a tool run as a program too.
 - `samples`: `env`, `mocks`, `seed`, `skillFile`. What only you know. `seed: { home: 'tests/seed/home' }`: one directory per root, by its name; a root without one starts empty, another name is refused at the start, and in the samples of a tool does not compile.
 - `tickets.invoke(input, samples)`: one command without argv, with typed input. An option of adx is a field of the input: `dryRun`, `replace`, `fields`, `cursor`, each where the kind has it. The setup of the tool is checked first.
 - `run(tool, argv, options)`: one whole call in the process of the test. Answers `{ exitCode, stdout, stderr }`. Options: the samples, `cwd`, `stdin` (a text or `null`), `tty` (text with `true`, JSON with `false`), `programs` (the declared programs that really run).

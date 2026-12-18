@@ -141,7 +141,7 @@ async function refusal(job: () => Promise<Uint8Array>, options?: RunOptions) {
 }
 
 /** A run with every part, of which a test names what it changes. */
-const base = { at: 'out', args: [], inputs: {}, output: 'out.txt', env: {} } as const;
+const base = { at: 'out', args: [], inputs: {}, target: 'out.txt', env: {} } as const;
 
 /** `run` as a tool without types calls it, for what the types refuse and the run must too. */
 const loosely = (of: Program, options: unknown) =>
@@ -179,7 +179,7 @@ test('the program is looked for at its paths, in order, and nowhere else', async
 
 test('only the variables of env reach the program, and a place in a value is its path', async () => {
   const [where, vars] = [join(OUTSIDE, 'where'), join(OUTSIDE, 'vars')];
-  // the program says its directory in a file outside: `output` holds no more than its 100 bytes,
+  // the program says its directory in a file outside: `target` holds no more than its 100 bytes,
   // and the path of a temp directory may be longer
   await answer(() =>
     converter.run({
@@ -261,7 +261,7 @@ test('a place that is none inside the directory of the run is a bug, and nothing
     const cases = [
       () => converter.run({ ...hang, args: ['hang', mark, [runDir(path)]] }),
       () => converter.run({ ...hang, env: { WORK: [runDir(path)] } }),
-      () => converter.run({ ...hang, output: path }),
+      () => converter.run({ ...hang, target: path }),
       () => converter.run({ ...hang, inputs: { [path]: bytes('x') } }),
     ];
     for (const job of cases) {
@@ -440,6 +440,14 @@ test('a run names a field of the command, a program of the tool, and every part'
     await messageOf(() => loosely(converter, withoutEnv)),
     'a run of converter has no env, an object',
   );
+  // without target a run names no file, also when it gives output, the word of before
+  const { target, ...withoutTarget } = base;
+  for (const options of [withoutTarget, { ...withoutTarget, output: target }]) {
+    assert.equal(
+      await messageOf(() => loosely(converter, options)),
+      'a run of converter has no target, the file it reads back',
+    );
+  }
   const { at: _at, ...withoutAt } = base;
   assert.match(
     await messageOf(() => loosely(converter, withoutAt)),

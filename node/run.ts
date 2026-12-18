@@ -12,7 +12,7 @@
  * Left when the process itself is killed hard: the directory, and the program, which leads its own
  * group and runs to its own end.
  *
- * @example const result = await programs.run({ args, inputs, output: 'cv.pdf', limit, env, ms, keep, play: { file } });
+ * @example const result = await programs.run({ args, inputs, target: 'cv.pdf', limit, env, ms, keep, play: { file } });
  */
 import {
   accessSync,
@@ -133,7 +133,7 @@ async function ranIn(directory: string, call: RunCall): Promise<RunResult> {
   // Before anything is written or started: every place of the call is one inside the directory,
   // and no place of `inputs` lies below another, whatever the order they come in.
   const places = call.inputs.map(entry => entry.path);
-  const outside = [call.output, ...places].find(
+  const outside = [call.target, ...places].find(
     path => placeIn(directory, path, false) === undefined,
   );
   if (outside !== undefined) return { outside };
@@ -145,13 +145,13 @@ async function ranIn(directory: string, call: RunCall): Promise<RunResult> {
   }
   const played = await playedIn(directory, { args, env }, call);
   if ('exit' in played === false) return played;
-  const output = outputFrom(directory, call.output, call.limit);
-  if (output instanceof Uint8Array === false && typeof output !== 'string') return output;
+  const target = targetFrom(directory, call.target, call.limit);
+  if (target instanceof Uint8Array === false && typeof target !== 'string') return target;
   return {
     ...played,
     out: named(played.out, directory),
     err: named(played.err, directory),
-    output,
+    target,
   };
 }
 
@@ -220,11 +220,11 @@ function laid(directory: string, entry: Laid, flag: 'w' | 'wx'): RunBroken | und
   return done.data ? undefined : { outside: path };
 }
 
-function outputFrom(
+function targetFrom(
   directory: string,
   path: string,
   limit: number,
-): RunEnded['output'] | RunBroken {
+): RunEnded['target'] | RunBroken {
   const absolute = placeIn(directory, path, false);
   if (absolute === undefined) return { outside: path };
   const read = trySync$(() => {

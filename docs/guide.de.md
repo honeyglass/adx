@@ -1632,17 +1632,17 @@ const converted = await soffice.run({
     fonts: assets.dir('fonts'),
     office: soffice.dir('../Resources/fonts'),
   },
-  output: 'cv.pdf',
+  target: 'cv.pdf',
   env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
 });
 return files.write(out, converted);
 ```
 
-adx legt ein frisches Verzeichnis an, schreibt `inputs` hinein, startet das Programm dort, liest `output` zurück und entfernt das Verzeichnis. Jeder Teil ist Pflicht: Ein Lauf ohne Dateien schreibt `inputs: {}`, eine geschlossene Umgebung `env: {}`.
+adx legt ein frisches Verzeichnis an, schreibt `inputs` hinein, startet das Programm dort, liest `target` zurück und entfernt das Verzeichnis. Jeder Teil ist Pflicht: Ein Lauf ohne Dateien schreibt `inputs: {}`, eine geschlossene Umgebung `env: {}`.
 
 - `at` ist das Feld des Aufrufs, zu dem der Lauf gehört. Jede Ablehnung des Laufs steht dort. Es ist ein oberstes Feld des Befehls, sonst `DECLARATION`.
 - `inputs` enthält, was das Programm in seinem Verzeichnis findet, nach seinem Ort dort. Bytes werden geschrieben. Ein Verzeichnis wird verlinkt, nicht kopiert: `assets.dir('fonts')` ist ein Verzeichnis eines Roots, `soffice.dir('../Resources/fonts')` ein Verzeichnis neben dem Programm, relativ zu dem Verzeichnis, in dem seine Datei wirklich liegt.
-- `output` ist die eine Datei, die adx zurückliest, bis zu `bytes`. Sie muss eine normale Datei im Verzeichnis sein. Ein Link an ihrer Stelle zählt als keine Datei.
+- `target` ist die eine Datei, die adx zurückliest, bis zu `bytes`. Sie muss eine normale Datei im Verzeichnis sein. Ein Link an ihrer Stelle zählt als keine Datei.
 - `env` enthält die einzigen Variablen, die das Programm bekommt. Es sieht keine Variable der Person, auch nicht `PATH`: Ein Programm, das eine braucht, bekommt sie hier, als fester Text.
 - `args` sind die Argumente. Jedes ist ein Text oder eine Liste von Teilen, die adx zusammenfügt.
 
@@ -1650,7 +1650,7 @@ adx legt ein frisches Verzeichnis an, schreibt `inputs` hinein, startet das Prog
 
 Ein Wert von `env` nimmt dieselben Teile. Gib einen Ort als Teil an, nie als Text: `FONTCONFIG_PATH: [runDir()]`, nicht `FONTCONFIG_PATH: '.'`. adx streicht jeden Text aus `env` aus einer Meldung, wie es ein Token streicht, und ein Text so kurz wie `.` würde jeden Punkt in dem streichen, was das Programm gesagt hat.
 
-Ein Ort ist ein relativer Pfad aus Namen. `output`, jeder Schlüssel von `inputs` und jedes `runDir(...)` bestehen dieselbe Prüfung: kein `.` oder `..`, kein leerer Teil, nicht absolut, kein NUL. Ein Literal, das sie nicht besteht, kompiliert nicht. Ein Text, der zur Laufzeit entsteht, wird dort abgelehnt, wo adx seinen Pfad baut, als `DECLARATION`-Fehler. Kein Schlüssel von `inputs` liegt unter einem anderen, etwa `a` und `a/b`: adx prüft die Schlüssel zusammen, bevor es einen schreibt, also ändert die Reihenfolge nichts.
+Ein Ort ist ein relativer Pfad aus Namen. `target`, jeder Schlüssel von `inputs` und jedes `runDir(...)` bestehen dieselbe Prüfung: kein `.` oder `..`, kein leerer Teil, nicht absolut, kein NUL. Ein Literal, das sie nicht besteht, kompiliert nicht. Ein Text, der zur Laufzeit entsteht, wird dort abgelehnt, wo adx seinen Pfad baut, als `DECLARATION`-Fehler. Kein Schlüssel von `inputs` liegt unter einem anderen, etwa `a` und `a/b`: adx prüft die Schlüssel zusammen, bevor es einen schreibt, also ändert die Reihenfolge nichts.
 
 ```ts
 // @ts-expect-error a place inside the directory of a run has no way up
@@ -1661,7 +1661,7 @@ runDir('../profile');
 
 ```ts
 // @ts-expect-error a run links in no directory of a root that takes writes
-void soffice.run({ at: 'docx', args: [], inputs: { f: home.dir('x') }, output: 'cv.pdf', env: {} });
+void soffice.run({ at: 'docx', args: [], inputs: { f: home.dir('x') }, target: 'cv.pdf', env: {} });
 ```
 
 Das ist kein Schloss. adx kann ein Programm nicht einsperren: Ein Programm kann durch einen Link schreiben und überall sonst, wo der Benutzer schreiben darf. `run` ist für ein Programm, das außerhalb seines Verzeichnisses nichts hinterlässt. Darum startet es auch in einem Probelauf, hier in `plan`, und der Probelauf antwortet mit den Bytes, die der echte Lauf schreibt.
@@ -1684,7 +1684,7 @@ $ docs pdf --docx cv.docx --out cv.pdf | jq '.action, .issues[0]'
 | Das Programm liegt an keinem seiner Pfade | `missing` | `LibreOffice is not installed: no program lies at /Applications/…/soffice, /usr/bin/soffice` |
 | Es endete mit einem Fehler | `failed` | `LibreOffice ended with exit code 1 after 0.4 seconds and said '…'` |
 | Ein Signal beendete es | `failed` | `LibreOffice was ended by SIGSEGV after 0.4 seconds and said '…'` |
-| Es hinterließ keine Datei `output` | `failed` | `LibreOffice ended with exit code 0 after 3.2 seconds and left no file cv.pdf and said nothing` |
+| Es hinterließ keine Datei `target` | `failed` | `LibreOffice ended with exit code 0 after 3.2 seconds and left no file cv.pdf and said nothing` |
 | Es hinterließ eine größere Datei als `bytes` | `failed` | `… and left a file cv.pdf of more than 20000000 bytes and said nothing` |
 | Das System startete es nicht | `failed` | `LibreOffice did not start: spawn failed with EACCES` |
 | Es lief länger als `timeout` | `timeout` | `LibreOffice did not end within 120000 milliseconds and was stopped and said '…'` |
@@ -1981,7 +1981,7 @@ test('a busy server is a retry', async () => {
 
 Ein Mock eines öffentlichen Remotes nennt in jeder Route die ganze URL, etwa `'GET https://jobs.example.com/1'`: ein Text antwortet als er selbst, Bytes als Bytes. `reply` nimmt als drittes Argument die Header seiner Serverantwort, so kann ein Mock weiterleiten: `reply(302, undefined, { location: '/2' })`. Es schreibt jeden Namen klein, wie das Netz, also leitet auch `Location` weiter. adx prüft die URL jedes Sprungs an ihrem Text; ein Hostname wird nur im echten Netz aufgelöst.
 
-**Auch ein Programm hat einen Mock.** `mock(soffice, { 'cv.pdf': PDF })` nennt die Dateien, die das Programm hinterlässt, als Bytes nach ihrem Ort im Verzeichnis des Laufs. adx spielt das Programm: Es legt das Verzeichnis an, schreibt `inputs`, legt die Dateien anstelle des Starts hin und liest `output` zurück. Ein falsches `inputs` oder ein Mock, dem `output` fehlt, scheitert im Test also wie in echt. Eine Datei, die ein Mock hinterlässt, ist ein Ort wie ein Schlüssel von `inputs`: Ein Literal, das keinen nennt, kompiliert nicht, und keiner liegt unter einem anderen oder unter einem Schlüssel von `inputs`. Ein Verzeichnis von `soffice.dir(...)` ist unter einem Mock ein leeres Verzeichnis, denn der Mock steht für das ganze Programm, das dort, wo der Test läuft, nicht installiert sein muss. Die drei Arten, wie ein Lauf scheitert, sind ebenfalls Daten: `exit(1, 'no such file')`, ein Import neben `reply`, spielt einen Lauf, der mit diesem Code endete, einer ganzen Zahl von 0 bis 255, und das nach stderr schrieb; `'missing'` ein Programm an keinem seiner Pfade; `'timeout'` einen Lauf, den adx angehalten hat, ohne zu warten.
+**Auch ein Programm hat einen Mock.** `mock(soffice, { 'cv.pdf': PDF })` nennt die Dateien, die das Programm hinterlässt, als Bytes nach ihrem Ort im Verzeichnis des Laufs. adx spielt das Programm: Es legt das Verzeichnis an, schreibt `inputs`, legt die Dateien anstelle des Starts hin und liest `target` zurück. Ein falsches `inputs` oder ein Mock, dem `target` fehlt, scheitert im Test also wie in echt. Eine Datei, die ein Mock hinterlässt, ist ein Ort wie ein Schlüssel von `inputs`: Ein Literal, das keinen nennt, kompiliert nicht, und keiner liegt unter einem anderen oder unter einem Schlüssel von `inputs`. Ein Verzeichnis von `soffice.dir(...)` ist unter einem Mock ein leeres Verzeichnis, denn der Mock steht für das ganze Programm, das dort, wo der Test läuft, nicht installiert sein muss. Die drei Arten, wie ein Lauf scheitert, sind ebenfalls Daten: `exit(1, 'no such file')`, ein Import neben `reply`, spielt einen Lauf, der mit diesem Code endete, einer ganzen Zahl von 0 bis 255, und das nach stderr schrieb; `'missing'` ein Programm an keinem seiner Pfade; `'timeout'` einen Lauf, den adx angehalten hat, ohne zu warten.
 
 ```ts
 const PDF = new TextEncoder().encode('%PDF-1.7');

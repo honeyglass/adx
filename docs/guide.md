@@ -1632,17 +1632,17 @@ const converted = await soffice.run({
     fonts: assets.dir('fonts'),
     office: soffice.dir('../Resources/fonts'),
   },
-  output: 'cv.pdf',
+  target: 'cv.pdf',
   env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
 });
 return files.write(out, converted);
 ```
 
-adx makes a fresh directory, writes `inputs` into it, starts the program there, reads `output` back and removes the directory. Every part is required, so a run without files reads `inputs: {}` and a closed environment `env: {}`.
+adx makes a fresh directory, writes `inputs` into it, starts the program there, reads `target` back and removes the directory. Every part is required, so a run without files reads `inputs: {}` and a closed environment `env: {}`.
 
 - `at` is the field of the call the run belongs to. Every refusal of the run stands there. It is a top field of the command, else `DECLARATION`.
 - `inputs` holds what the program finds in its directory, by its place there. Bytes are written. A directory is linked in, not copied: `assets.dir('fonts')` is a directory of a root, `soffice.dir('../Resources/fonts')` a directory beside the program, relative to the directory its file really lies in.
-- `output` is the one file adx reads back, up to `bytes`. It must be a regular file inside the directory. A link there counts as no file.
+- `target` is the one file adx reads back, up to `bytes`. It must be a regular file inside the directory. A link there counts as no file.
 - `env` holds the only variables the program gets. It sees no variable of the person, not even `PATH`: a program that needs one gets it here, as fixed text.
 - `args` are the arguments. Each is a text, or a list of parts that adx joins.
 
@@ -1650,7 +1650,7 @@ adx makes a fresh directory, writes `inputs` into it, starts the program there, 
 
 A value of `env` takes the same parts. Pass a place as a part, never as text: `FONTCONFIG_PATH: [runDir()]`, not `FONTCONFIG_PATH: '.'`. adx strikes every text of `env` out of a message, as it strikes a token, and a text as short as `.` would strike every dot of what the program said.
 
-A place is a relative path of names. `output`, each key of `inputs` and each `runDir(...)` pass the same check: no `.` or `..`, no empty part, not absolute, no NUL. A literal that fails it does not compile. A text built at run time is refused where adx builds its path, as a `DECLARATION` bug. No key of `inputs` lies below another, such as `a` and `a/b`: adx checks the keys together before it writes one, so the order changes nothing.
+A place is a relative path of names. `target`, each key of `inputs` and each `runDir(...)` pass the same check: no `.` or `..`, no empty part, not absolute, no NUL. A literal that fails it does not compile. A text built at run time is refused where adx builds its path, as a `DECLARATION` bug. No key of `inputs` lies below another, such as `a` and `a/b`: adx checks the keys together before it writes one, so the order changes nothing.
 
 ```ts
 // @ts-expect-error a place inside the directory of a run has no way up
@@ -1661,7 +1661,7 @@ runDir('../profile');
 
 ```ts
 // @ts-expect-error a run links in no directory of a root that takes writes
-void soffice.run({ at: 'docx', args: [], inputs: { f: home.dir('x') }, output: 'cv.pdf', env: {} });
+void soffice.run({ at: 'docx', args: [], inputs: { f: home.dir('x') }, target: 'cv.pdf', env: {} });
 ```
 
 This is no lock. adx cannot shut a program in: a program can write through a link, and anywhere else the user may write. `run` is for a program that leaves nothing behind outside its directory. That is why it starts on a dry run too, here in `plan`, so the dry run answers the bytes the real run writes.
@@ -1684,7 +1684,7 @@ $ docs pdf --docx cv.docx --out cv.pdf | jq '.action, .issues[0]'
 | The program lies at none of its paths | `missing` | `LibreOffice is not installed: no program lies at /Applications/…/soffice, /usr/bin/soffice` |
 | It ended with an error | `failed` | `LibreOffice ended with exit code 1 after 0.4 seconds and said '…'` |
 | A signal ended it | `failed` | `LibreOffice was ended by SIGSEGV after 0.4 seconds and said '…'` |
-| It left no file `output` | `failed` | `LibreOffice ended with exit code 0 after 3.2 seconds and left no file cv.pdf and said nothing` |
+| It left no file `target` | `failed` | `LibreOffice ended with exit code 0 after 3.2 seconds and left no file cv.pdf and said nothing` |
 | It left a larger file than `bytes` | `failed` | `… and left a file cv.pdf of more than 20000000 bytes and said nothing` |
 | The system did not start it | `failed` | `LibreOffice did not start: spawn failed with EACCES` |
 | It ran longer than `timeout` | `timeout` | `LibreOffice did not end within 120000 milliseconds and was stopped and said '…'` |
@@ -1981,7 +1981,7 @@ test('a busy server is a retry', async () => {
 
 A mock of a public remote names the whole URL in each route, such as `'GET https://jobs.example.com/1'`: a text answers as itself, bytes as bytes. `reply` takes the headers of its response as a third argument, so a mock can lead on: `reply(302, undefined, { location: '/2' })`. It writes each name in lower case, as the network does, so `Location` leads on too. adx checks the URL of every hop by its text; a host name is resolved only on the real network.
 
-**A program has a mock too.** `mock(soffice, { 'cv.pdf': PDF })` names the files the program leaves, as bytes by their place in the directory of the run. adx plays the program: it makes the directory, writes `inputs`, lays the files in place of the start and reads `output` back. So a wrong `inputs`, or a mock that lacks `output`, fails in the test as it would for real. A file a mock leaves is a place like a key of `inputs`: a literal that names none does not compile, and none lies below another or below a key of `inputs`. A directory of `soffice.dir(...)` is an empty directory under a mock, since the mock stands for the whole program, which need not be installed where the test runs. The three ways a run fails are data as well: `exit(1, 'no such file')`, an import beside `reply`, plays a run that ended with that code, a whole number from 0 to 255, and wrote that to stderr; `'missing'` a program at none of its paths; `'timeout'` a run adx stopped, without waiting.
+**A program has a mock too.** `mock(soffice, { 'cv.pdf': PDF })` names the files the program leaves, as bytes by their place in the directory of the run. adx plays the program: it makes the directory, writes `inputs`, lays the files in place of the start and reads `target` back. So a wrong `inputs`, or a mock that lacks `target`, fails in the test as it would for real. A file a mock leaves is a place like a key of `inputs`: a literal that names none does not compile, and none lies below another or below a key of `inputs`. A directory of `soffice.dir(...)` is an empty directory under a mock, since the mock stands for the whole program, which need not be installed where the test runs. The three ways a run fails are data as well: `exit(1, 'no such file')`, an import beside `reply`, plays a run that ended with that code, a whole number from 0 to 255, and wrote that to stderr; `'missing'` a program at none of its paths; `'timeout'` a run adx stopped, without waiting.
 
 ```ts
 const PDF = new TextEncoder().encode('%PDF-1.7');

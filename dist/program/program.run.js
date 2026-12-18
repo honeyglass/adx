@@ -11,22 +11,22 @@
  * mock in place of the start, and a directory beside the program is an empty directory, since a mock
  * stands for the whole program, which need not be installed.
  *
- * @example const pdf = await ran(soffice, { at: 'out', args, inputs, output: 'cv.pdf', env: {} });
+ * @example const pdf = await ran(soffice, { at: 'out', args, inputs, target: 'cv.pdf', env: {} });
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { linkOf, nameIssue, NOTHING_CHANGED, quoted, refusedWith, saidAnew, systemRefused, UNKNOWN_STATE, } from '#core';
 import { hearerOf, playOf } from "./mock.js";
 import { OUTPUT_BYTES } from "./limits.js";
 import { lineOf } from "./line.js";
-import { failing, missing, outputOf } from "./program.outcome.js";
+import { failing, missing, targetOf } from "./program.outcome.js";
 import { partsOf, shownArgs, textsOf } from "./parts.js";
 import { bug, runsNow } from "./runs.js";
 import { servedPlay } from "./served.js";
 /**
  * @param program - the program a handler runs
- * @param options - `at`, `args`, `inputs`, `output` and `env`, as the handler gave them
- * @returns the bytes of the file `output`
- * @throws the refusal of the run, as outputOf and missing say; a bug refusal, DECLARATION, for a
+ * @param options - `at`, `args`, `inputs`, `target` and `env`, as the handler gave them
+ * @returns the bytes of the file `target`
+ * @throws the refusal of the run, as targetOf and missing say; a bug refusal, DECLARATION, for a
  * program the tool does not list, a part that is missing or wrong, or a program the test kit
  * keeps closed
  */
@@ -41,7 +41,7 @@ export async function ran(program, options) {
     const result = await runs.around.programs.run({
         args: given.args,
         inputs: given.inputs.map(([path, value]) => laidOf(declared.name, path, value, given.at, mocked)),
-        output: given.output,
+        target: given.target,
         limit: declared.bytes,
         env: given.env,
         ms: declared.timeout,
@@ -49,7 +49,7 @@ export async function ran(program, options) {
         play,
     });
     const secrets = Object.values(given.env).flatMap(textsOf);
-    return outputOf(declared, { at: given.at, output: given.output, secrets }, result);
+    return targetOf(declared, { at: given.at, target: given.target, secrets }, result);
 }
 // The program at the first of its paths, or what its mock plays; a mock hears the run.
 async function playFor(runs, way, declared, given) {
@@ -78,13 +78,13 @@ async function playFor(runs, way, declared, given) {
 function givenOf(runs, name, options) {
     const given = isRecord(options) ? options : {};
     const at = runs.standsAt(given.at, name);
-    const { args, inputs, output, env } = given;
+    const { args, inputs, target, env } = given;
     if (Array.isArray(args) === false)
         throw bug(`a run of ${name} has no args, a list`);
     if (isRecord(inputs) === false)
         throw bug(`a run of ${name} has no inputs, an object`);
-    if (typeof output !== 'string')
-        throw bug(`a run of ${name} has no output, the file it reads back`);
+    if (typeof target !== 'string')
+        throw bug(`a run of ${name} has no target, the file it reads back`);
     if (isRecord(env) === false)
         throw bug(`a run of ${name} has no env, an object`);
     const variables = Object.entries(env).map(([variable, value]) => {
@@ -97,7 +97,7 @@ function givenOf(runs, name, options) {
         at,
         args: args.map((arg, index) => partsIn(name, `argument ${index + 1}`, arg)),
         env: Object.fromEntries(variables),
-        output,
+        target,
         inputs: Object.entries(inputs),
     };
 }
