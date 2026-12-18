@@ -53,14 +53,14 @@ $ node hello.ts greet --nmae Ada again | jq
       "path": "nmae",
       "message": "greet has no option --nmae (its value was Ada)",
       "hint": "Use an option the command lists",
-      "command": "hello schema greet"
+      "next": [{ "description": "shows what greet takes", "command": "hello schema greet" }]
     },
     {
       "code": "UNEXPECTED_ARGUMENT",
       "path": "again",
       "message": "greet takes no argument after its options",
       "hint": "Remove the argument, or pass it as the value of an option",
-      "command": "hello schema greet"
+      "next": [{ "description": "shows what greet takes", "command": "hello schema greet" }]
     }
   ],
   "next": []
@@ -178,7 +178,7 @@ What every way needs:
 
 - A real call inside the process: a command and an input object in, the answer out. adx has this call. No way uses it yet: the command line reads its arguments first, and `invoke` of the test kit runs in a scratch home.
 - A schema for every answer, the answer of an `effect` included. adx has this: `schema <command>` shows it as `answer`, and adx checks each answer against it; a tool with a command that declares no schema of its result does not start.
-- A step as data beside its command line, for `next` and for the command of an issue.
+- A step as data beside its command line, for `next` and for the steps of an issue.
 - A refusal whose text stands alone.
 - The options of adx, such as the dry run, as fields of the input. adx has this: the call inside the process takes `dryRun`, `replace`, `fields`, `page` and a moved root so.
 

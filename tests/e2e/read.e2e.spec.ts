@@ -64,7 +64,10 @@ test('lists the values of an option, and refuses one outside', async t => {
   const outside = await hello(home, 'greet', '--name', 'Ada', '--lang', 'xx');
   const issue = answerIn(outside.stdout, z.unknown()).issues?.[0];
   assert.equal(outside.exitCode, 1);
-  assert.deepEqual([issue?.code, issue?.command], ['NOT_IN_LIST', 'hello greet --name Ada --lang']);
+  assert.deepEqual(
+    [issue?.code, issue?.next[0]?.command],
+    ['NOT_IN_LIST', 'hello greet --name Ada --lang'],
+  );
 });
 
 test('shows the input it accepts as JSON Schema', async t => {

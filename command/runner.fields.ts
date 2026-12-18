@@ -42,7 +42,7 @@ export function namesOf(
     .map(name =>
       notInList
         .at('fields', `${call.command} answers no field ${name}`)
-        .command({ description: 'lists the fields of the answer', command: call.lists }),
+        .next({ description: 'lists the fields of the answer', command: call.lists }),
     );
   return { names, issues };
 }

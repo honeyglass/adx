@@ -10,7 +10,7 @@
  * step takes the fields of the call that its command has under the same name, as values from the
  * call, but never the listed field itself.
  *
- * @example issue.command(listStep(command, 'lang', known.given));
+ * @example issue.next(listStep(command, 'lang', known.given));
  */
 import { commandStep, partsOfStep, raisedBy } from '#core';
 import type { Issue, Known, Sourced, Step } from '#core';

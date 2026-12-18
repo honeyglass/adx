@@ -12,6 +12,13 @@
 import { z } from 'zod';
 import type { Schema } from './command.schema.ts';
 
+// One shape for a step, in next and in the next of an issue.
+const step = z.strictObject({
+  description: z.string(),
+  command: z.string().optional(),
+  requires: z.array(z.string()).optional(),
+});
+
 /**
  * @param result - the schema of the result of one command
  * @returns the schema of the answer, every key required: a result that is none is null
@@ -29,15 +36,9 @@ export function answerSchema<S extends Schema>(result: S) {
         path: z.string().optional(),
         message: z.string(),
         hint: z.string(),
-        command: z.string().optional(),
+        next: z.array(step),
       }),
     ),
-    next: z.array(
-      z.strictObject({
-        description: z.string(),
-        command: z.string().optional(),
-        requires: z.array(z.string()).optional(),
-      }),
-    ),
+    next: z.array(step),
   });
 }

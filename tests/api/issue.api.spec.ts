@@ -56,17 +56,18 @@ test('an issue placed below a field answers what an issue made there answers', a
     path: 'profile.blocks.nobody',
     message: 'the profile has no block nobody',
     hint: 'Pass a block id the profile has',
+    next: [],
   });
   const [made] = await issuesOf('--place', 'made');
   // no list step below a field with a source, either way: the list says what the field or one item
   // may be, nothing deeper
-  assert.deepEqual([made?.path, made?.command], ['profile.blocks.nobody', undefined]);
+  assert.deepEqual([made?.path, made?.next], ['profile.blocks.nobody', []]);
 });
 
 test('an issue placed at one item of a field with a source names the call that lists the field', async () => {
   const [placed] = await issuesOf('--label', 'bug', '--place', 'item');
   assert.equal(placed?.path, 'label.0');
-  assert.match(placed?.command ?? '', /^blocks show .*--label$/);
+  assert.match(placed?.next[0]?.command ?? '', /^blocks show .*--label$/);
 });
 
 test('an issue at a root placed at a field stands at the field alone, its message without the directory', async () => {
@@ -75,17 +76,18 @@ test('an issue at a root placed at a field stands at the field alone, its messag
 });
 
 test('issueAnswer answers an issue as the answer writes it, its path with dots', () => {
-  const found = blockIssue().command({ description: 'lists the blocks', command: 'blocks list' });
+  const found = blockIssue().next({ description: 'lists the blocks', command: 'blocks list' });
   assert.deepEqual(issueAnswer(atField(found, ['profile', 'blocks', 'nobody'])), {
     code: 'UNKNOWN_BLOCK',
     path: 'profile.blocks.nobody',
     message: 'the profile has no block nobody',
     hint: 'Pass a block id the profile has',
-    command: 'blocks list',
+    next: [{ description: 'lists the blocks', command: 'blocks list' }],
   });
   assert.deepEqual(issueAnswer(unknownBlock.issue()), {
     code: 'UNKNOWN_BLOCK',
     message: 'Pass a block id the profile has',
     hint: 'Pass a block id the profile has',
+    next: [],
   });
 });

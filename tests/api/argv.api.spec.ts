@@ -46,14 +46,14 @@ test('an unknown option names its value, and each mistake names the call that sh
       path: 'nmae',
       message: 'echo has no option --nmae (its value was Ada)',
       hint: 'Use an option the command lists',
-      command: 'hello schema echo',
+      next: [{ description: 'shows what echo takes', command: 'hello schema echo' }],
     },
     {
       code: 'UNEXPECTED_ARGUMENT',
       path: 'again',
       message: 'echo takes no argument after its options',
       hint: 'Remove the argument, or pass it as the value of an option',
-      command: 'hello schema echo',
+      next: [{ description: 'shows what echo takes', command: 'hello schema echo' }],
     },
   ]);
 });
@@ -95,7 +95,7 @@ test('a boolean takes no value', async () => {
       path: 'strict',
       message: '--strict is a boolean option and takes no value',
       hint: 'Give the boolean option without a value',
-      command: 'hello schema echo',
+      next: [{ description: 'shows what echo takes', command: 'hello schema echo' }],
     },
   ]);
   assert.deepEqual((await issuesOf('echo', '--name', 'Ada', '--strict', 'yes')).issues, [

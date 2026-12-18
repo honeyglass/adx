@@ -42,5 +42,5 @@ export async function listed(command: Sourced, field: string, called: Known): Pr
 function withoutValue(command: Sourced, field: string, known: Known): Issue {
   const issue = missingValue.at(field, `${optionText(command, field)} came without a value`);
   const step = listStep(command, field, known.given);
-  return step === undefined ? issue : issue.command(step);
+  return step === undefined ? issue : issue.next(step);
 }

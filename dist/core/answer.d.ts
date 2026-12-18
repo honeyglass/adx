@@ -18,7 +18,7 @@ export declare function successAnswer<Output>(result: Output, parts?: {
 }): Answer<Output>;
 /**
  * @param refused - the refusal of a call
- * @param issues - its issues as the answer names them, the refusal's own by default
+ * @param issues - its issues as the answer writes them, the refusal's own by default
  * @returns the answer of the refusal
  */
-export declare function refusalAnswer(refused: Refused, issues?: readonly import("./issue.ts").Issue<string>[]): Answer<never>;
+export declare function refusalAnswer(refused: Refused, issues?: readonly Answer<unknown>['issues'][number][]): Answer<never>;

@@ -136,7 +136,7 @@ test('run refuses one issue per rule not met, with the call in its message, and 
   const answer = answerIn(stdout, z.unknown());
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    [answer.action, answer.issues?.map(i => [i.code, i.command])],
+    [answer.action, answer.issues?.map(i => [i.code, i.next[0]?.command])],
     ['fix', [['RULE_NOT_MET', 'adxcheck run -- node tests/fixtures/leaky.program.ts']]],
   );
   // the call stands quoted as adx quotes a command, so it runs as shown

@@ -77,14 +77,14 @@ $ node hello.ts greet --nmae Ada again | jq
       "path": "nmae",
       "message": "greet has no option --nmae (its value was Ada)",
       "hint": "Use an option the command lists",
-      "command": "hello schema greet"
+      "next": [{ "description": "shows what greet takes", "command": "hello schema greet" }]
     },
     {
       "code": "UNEXPECTED_ARGUMENT",
       "path": "again",
       "message": "greet takes no argument after its options",
       "hint": "Remove the argument, or pass it as the value of an option",
-      "command": "hello schema greet"
+      "next": [{ "description": "shows what greet takes", "command": "hello schema greet" }]
     }
   ],
   "next": []

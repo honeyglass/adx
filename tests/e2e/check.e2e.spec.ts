@@ -23,7 +23,7 @@ test('names the schema to write, and refuses a part that fails it', async t => {
   const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(
-    [issue?.code, issue?.path, issue?.command],
+    [issue?.code, issue?.path, issue?.next[0]?.command],
     ['INVALID_INPUT', 'about.team', 'hello schema colleague'],
   );
 });
@@ -36,7 +36,7 @@ test('checks a card against the schema of its kind, and names the listed card', 
   const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(
-    [issue?.code, issue?.path, issue?.command],
+    [issue?.code, issue?.path, issue?.next[0]?.command],
     ['INVALID_INPUT', 'card.text', 'hello schema card'],
   );
 });
@@ -48,7 +48,7 @@ test('a hint carries the kind of the refused call and lists the friends of that 
   const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(
-    [issue?.code, issue?.path, issue?.command],
+    [issue?.code, issue?.path, issue?.next[0]?.command],
     ['WRONG_KIND', 'name', 'hello friends show --kind colleague --name'],
   );
 });

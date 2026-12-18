@@ -52,7 +52,11 @@ const hello = tool({
 const issuesOf = async (...argv: string[]) => {
   const { exitCode, stdout } = await run(hello, argv);
   const answer = answerIn(stdout, z.unknown());
-  return { exitCode, issues: answer.issues?.map(i => [i.code, i.path, i.command]), answer };
+  return {
+    exitCode,
+    issues: answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    answer,
+  };
 };
 
 test('check answers the checked value, with its defaults, and no issues', () => {

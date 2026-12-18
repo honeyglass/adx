@@ -18,7 +18,7 @@ const refusal = {
       path: 'fields',
       message: 'show has no option --fields',
       hint: 'Use an option the command lists',
-      command: 'fieldless schema show',
+      next: [{ description: 'shows what show takes', command: 'fieldless schema show' }],
     },
   ],
   next: [],

@@ -68,7 +68,7 @@ const greet = read({
       return refuse(
         noFormal
           .at('style', `${l.name} has no formal greeting`)
-          .command(language.step({ lang: l.code })),
+          .next(language.step({ lang: l.code })),
       );
     const word = style === 'formal' ? l.formal : l.hello;
     return { greeting: `${word}, ${name}!` };
@@ -122,7 +122,7 @@ const count = read({
   run: async (_, { refuse }) => {
     const names = await friendNames();
     return names.length === 0
-      ? refuse(noFriends.issue().command(add.step()))
+      ? refuse(noFriends.issue().next(add.step()))
       : { friends: names.length };
   },
 });

@@ -46,7 +46,7 @@ const greet = read({
   check: ({ name }) => (name === '' ? [blankName.at('name')] : []),
   run: ({ name, lang, style }, { refuse }) => {
     if (style === 'formal') return refuse(noFormal.at('lang', `${lang} has no formal greeting`));
-    if (style === 'loud') return refuse(noShout.at('lang').command(wave.step({ name })));
+    if (style === 'loud') return refuse(noShout.at('lang').next(wave.step({ name })));
     if (style === 'quiet') return refuse(noWhisper.at('lang'));
     return { greeting: `${lang} ${name}` };
   },
@@ -288,7 +288,7 @@ const answerOf = async (made: typeof hello, ...argv: string[]) => {
 
 const issuesOf = async (made: typeof hello, ...argv: string[]) => {
   const answer = await answerOf(made, ...argv);
-  return answer.issues?.map(i => [i.code, i.path, i.command]);
+  return answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]);
 };
 
 test('an option without its value lists the values of its source, as JSON and as text', async () => {
@@ -317,7 +317,7 @@ test('an enum is a fixed list: alone it lists its values, and a value outside is
   const outside = await answerOf(hello, 'greet', '--name', 'Ada', '--style', 'shy');
   assert.equal(outside.exitCode, 1);
   assert.deepEqual(
-    outside.issues?.map(i => [i.code, i.path, i.command]),
+    outside.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
     [['NOT_IN_LIST', 'style', 'hello greet --name Ada --style']],
   );
 });
@@ -326,7 +326,7 @@ test('a value outside the list of its source is refused with the call that lists
   const outside = await answerOf(hello, 'greet', '--name', 'Ada', '--lang', 'xx');
   assert.deepEqual([outside.exitCode, outside.action, outside.next], [1, 'fix', []]);
   assert.deepEqual(
-    outside.issues?.map(i => [i.code, i.path, i.command]),
+    outside.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
     [['NOT_IN_LIST', 'lang', 'hello greet --name Ada --lang']],
   );
   assert.deepEqual((await answerOf(hello, 'greet', '--name', 'Ada', '--lang', 'de')).result, {
@@ -356,7 +356,7 @@ test('values are checked after the schema and before check', async () => {
 test('invoke refuses a value outside the list as the tool does', async () => {
   const answer = await greet.invoke({ name: 'Ada', lang: 'xx' });
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.command]),
+    answer.issues?.map(i => [i.code, i.next[0]?.command]),
     [['NOT_IN_LIST', 'hello greet --name Ada --lang']],
   );
 });
@@ -421,7 +421,7 @@ test('a source that needs another field refuses with MISSING_VALUE at it, before
     [1, 'fix', 'Nothing was changed.'],
   );
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.path, i.command]),
+    answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
     [['MISSING_VALUE', 'region', undefined]],
   );
   const listed = await answerOf(hello, 'visit', '--region', 'north', '--city');
@@ -434,7 +434,7 @@ test('a source that needs another field refuses with MISSING_VALUE at it, before
 test('every field a source needs is one issue; a field whose own list needs another names no command', async () => {
   const answer = await answerOf(tracker, 'schedule', '--milestone');
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.path, i.command]),
+    answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
     [
       ['MISSING_VALUE', 'project', 'tracker schedule --project'],
       ['MISSING_VALUE', 'team', undefined],
@@ -528,7 +528,7 @@ test('carry takes a value only when it stands in the list, is no existing name, 
 test('a source that refuses while a refusal carries its field leaves the value out, and the refusal stands', async () => {
   const answer = await answerOf(strict, 'refused', '--a', 'x');
   assert.deepEqual(
-    [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.command])],
+    [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.next[0]?.command])],
     [1, 'fix', [['BOOM', 'strict flaky']]],
   );
   // an error that is no refusal is a bug of the source, and flies on
@@ -722,7 +722,11 @@ test('a listing counts against a carried value only when it takes the call witho
 test('a source refuses the call with refuse, with the action of its first issue, alone and when it checks a value', async () => {
   const answered = async (...argv: string[]) => {
     const answer = await answerOf(bookTool, ...argv);
-    return [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.path, i.command])];
+    return [
+      answer.exitCode,
+      answer.action,
+      answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    ];
   };
   const grill = ['show', '--book', 'grill', '--menu', 'brunch', '--recipe'];
   assert.deepEqual(await answered(...grill), [
@@ -752,7 +756,11 @@ test('a source refuses the call with refuse, with the action of its first issue,
 test('a thrown refusal of a source answers as a returned one, with the action its author wrote', async () => {
   const answered = async (...argv: string[]) => {
     const answer = await answerOf(bookTool, ...argv);
-    return [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.path, i.command])];
+    return [
+      answer.exitCode,
+      answer.action,
+      answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    ];
   };
   assert.deepEqual(await answered('show', '--book', 'thrown', '--recipe'), [
     1,

@@ -84,7 +84,7 @@ const Overview = z.object({
 // prettier-ignore
 const STEP = { type: 'object', properties: { description: { type: 'string' }, command: { type: 'string' }, requires: { type: 'array', items: { type: 'string' } } }, required: ['description'], additionalProperties: false };
 // prettier-ignore
-const ISSUE = { type: 'object', properties: { code: { type: 'string' }, path: { type: 'string' }, message: { type: 'string' }, hint: { type: 'string' }, command: { type: 'string' } }, required: ['code', 'message', 'hint'], additionalProperties: false };
+const ISSUE = { type: 'object', properties: { code: { type: 'string' }, path: { type: 'string' }, message: { type: 'string' }, hint: { type: 'string' }, next: { type: 'array', items: STEP } }, required: ['code', 'message', 'hint', 'next'], additionalProperties: false };
 // prettier-ignore
 const AROUND = {
   $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object',
@@ -677,13 +677,13 @@ test('schema refuses a name it does not know, and any option', async () => {
   ]) {
     const unknown = await answerOf(hello, ...argv);
     assert.deepEqual(
-      [unknown.exitCode, unknown.issues?.map(i => [i.code, i.command])],
+      [unknown.exitCode, unknown.issues?.map(i => [i.code, i.next[0]?.command])],
       [1, [['UNKNOWN_COMMAND', 'hello schema']]],
     );
   }
   const option = await answerOf(hello, 'schema', 'greet', '--input', '{}');
   assert.deepEqual(
-    [option.exitCode, option.issues?.map(i => [i.code, i.path, i.command])],
+    [option.exitCode, option.issues?.map(i => [i.code, i.path, i.next[0]?.command])],
     [1, [['UNKNOWN_OPTION', 'input', 'hello schema']]],
   );
 });
@@ -705,7 +705,7 @@ test('an INVALID_INPUT issue names the innermost schema its part lies in, else t
   for (const [json, path, command] of cases) {
     const refused = await answerOf(hello, 'greet-all', '--input', json ?? '');
     assert.deepEqual(
-      [json, refused.exitCode, refused.issues?.map(i => [i.code, i.path, i.command])],
+      [json, refused.exitCode, refused.issues?.map(i => [i.code, i.path, i.next[0]?.command])],
       [json, 1, [['INVALID_INPUT', path, command]]],
     );
   }
@@ -721,7 +721,7 @@ test('an unknown key is refused at any depth, at its path; a record and a loose 
   for (const [json, path, command] of cases) {
     const refused = await answerOf(hello, 'greet-all', '--input', json ?? '');
     assert.deepEqual(
-      [json, refused.exitCode, refused.issues?.map(i => [i.code, i.path, i.command])],
+      [json, refused.exitCode, refused.issues?.map(i => [i.code, i.path, i.next[0]?.command])],
       [json, 1, [['INVALID_INPUT', path, command]]],
     );
   }
@@ -774,7 +774,7 @@ test('a tool code at a part keeps its own command, not the schema it lies in', a
     '{"people":[{"name":"a"},{"name":"b"}]}',
   );
   assert.deepEqual(
-    refused.issues?.map(i => [i.code, i.path, i.command]),
+    refused.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
     [['NAME_TWICE', 'people.1.name', undefined]],
   );
 });

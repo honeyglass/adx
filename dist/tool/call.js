@@ -108,11 +108,11 @@ function inMoved(issue, tool, moved) {
     if (step === undefined || namesAlone(issue, tool) === false)
         return issue;
     if (moved === undefined)
-        return issue.command({ description: step.description });
+        return issue.next({ description: step.description });
     if (moved.length === 0)
         return issue;
     const words = moved.flatMap(({ option, directory }) => optionWords(option, directory));
-    return issue.command({ description: step.description, command: lineOf([tool, ...words]) });
+    return issue.next({ description: step.description, command: lineOf([tool, ...words]) });
 }
 // Help, --fields alone and a mistake in the arguments end the call before its handler.
 async function commandAnswered(spec, routed, around) {

@@ -66,9 +66,9 @@ const listing = (tool) => ({
     description: 'lists the forms of the answer',
     command: `${tool} --${OUTPUT_OPTION}`,
 });
-const outside = (value, tool) => notInListAt([OUTPUT_OPTION], value).command(listing(tool));
+const outside = (value, tool) => notInListAt([OUTPUT_OPTION], value).next(listing(tool));
 // A call that lists the forms asks nothing else, as an option of a field that lists its values.
 const alone = (tool) => missingValue
     .at(OUTPUT_OPTION, `--${OUTPUT_OPTION} came without a value, and the call asks more than its forms`)
-    .command(listing(tool));
+    .next(listing(tool));
 const isForm = (value) => OUTPUT_FORMS.some(form => form.value === value);

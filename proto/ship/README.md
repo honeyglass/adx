@@ -354,7 +354,7 @@ and then `release promote --env staging`, which still needs the release.
 ### Hints across features
 
 A refusal can name a command that helps. When that command lies in the handler's own feature, the
-issue carries it with `.command(step)`. `ENV_FROZEN` is raised by `release promote` in
+issue carries it in its `next`, with `.next(step)`. `ENV_FROZEN` is raised by `release promote` in
 `releases/` and by `env var set` in `env/`, and its code lies in `core/issues.ts`. The command that
 helps is `env list`, which shows which environments are frozen. `core/` imports no feature, and
 `releases/` may not import `env/`. So the command stands in `cli/hints.ts`, the list that
@@ -369,7 +369,7 @@ export const hints = [
 
 `hint` takes a code and a function that answers one step to a command. adx adds that command to
 every issue of the code, so a frozen `release promote` answers `ship env list --app shop-web`. A
-`.command(step)` at the issue would win over it, and the hint wins over the command adx derives
+`.next(step)` at the issue would win over it, and the hint wins over the command adx derives
 from the source of the field, here the list of values of `env`.
 
 ## Tests
@@ -392,7 +392,7 @@ holds the draft `spring` of `shop-web`.
 The two command tests call `.invoke(input, options)` with `app` in the input:
 
 - `promote` on a frozen staging, as a dry run, answers action `ask` with `ENV_FROZEN`, and the
-  command of the issue is the hint from `cli/hints.ts`.
+  step of the issue, in its `next`, is the hint from `cli/hints.ts`.
 - `draft` with the taken name `spring` is refused with `ALREADY_EXISTS`, and with `replace: true`
   answers `replaces: true`.
 
@@ -422,7 +422,7 @@ ship has no test that checks the rule, as `tests/api/layout.api.spec.ts` does fo
 ## Open points
 
 - A `verify` across features has no place. `after` moves a `next` to `cli/next.ts`, and `hint`
-  moves the command of an issue to `cli/hints.ts`. The `verify` of an effect stands in
+  moves the steps of an issue, in its `next`, to `cli/hints.ts`. The `verify` of an effect stands in
   the handler, so it names a command of its own feature only.
 - `replace: false` stands on every sending effect: `env var set`, `env domain add`,
   `release create`, `release promote` and `rollback`. Only `release notes draft`, which writes a

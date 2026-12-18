@@ -60,7 +60,7 @@ test('a field of --input the schema does not name is refused once, never dropped
   for (const command of ['greet', 'strict']) {
     const answer = await answerOf(command, '--input', '{"name":"Ada","nmae":"Bob"}');
     assert.deepEqual(
-      answer.issues?.map(i => [i.code, i.path, i.command]),
+      answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
       [['INVALID_INPUT', 'nmae', `hello schema ${command}`]],
     );
   }

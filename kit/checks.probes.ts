@@ -248,7 +248,7 @@ async function outside(probing: Probing, known: Known) {
       const issues = (answerIn(called.stdout).answer?.issues ?? []).filter(issue =>
         atField(issue.path, field.field),
       );
-      const bare = issues.filter(issue => issue.command === undefined);
+      const bare = issues.filter(issue => issue.next.every(step => step.command === undefined));
       if (bare.length > 0)
         findings.push(`${probing.line(called)} names no command for ${messages(bare)}`);
     }

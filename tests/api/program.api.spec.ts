@@ -230,7 +230,7 @@ test('what runDir answers gives no path, and a refusal a handler catches holds n
   assert.ok(caught instanceof Refused);
   const readable = [
     inspect(caught, { showHidden: true, depth: 9 }),
-    JSON.stringify(caught.issues.map(issueAnswer)),
+    JSON.stringify(caught.issues.map(issue => issueAnswer(issue))),
   ].join('\n');
   assert.equal(readable.includes('adx-run-'), false);
   assert.equal(readable.includes(TEMP), false);

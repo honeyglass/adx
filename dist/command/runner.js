@@ -20,7 +20,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema, checkedBy, declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, successAnswer, UNKNOWN_STATE, withCommand, withVerify, } from '#core';
+import { answerSchema, checkedBy, declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, successAnswer, UNKNOWN_STATE, withNext, withVerify, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
@@ -647,7 +647,7 @@ export class Runner {
         const listed = issues.map(issue => {
             const listing = issue.code === NOT_IN_LIST;
             const step = listing ? sources?.listStep(this, issue, given) : undefined;
-            return step === undefined ? issue : withCommand(issue, step);
+            return step === undefined ? issue : withNext(issue, step);
         });
         return this.#shown(listed);
     }
@@ -657,7 +657,7 @@ export class Runner {
         const step = this.schemaStep();
         if (step === undefined)
             return [...issues];
-        return issues.map(issue => (placeOf(issue) === undefined ? withCommand(issue, step) : issue));
+        return issues.map(issue => (placeOf(issue) === undefined ? withNext(issue, step) : issue));
     }
     #call() {
         const place = this.places[0];

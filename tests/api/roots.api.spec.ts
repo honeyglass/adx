@@ -802,7 +802,12 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
     assert.deepEqual(
       [
         refused.exitCode,
-        refused.issues?.map(issue => [issue.code, issue.path, issue.message, issue.command]),
+        refused.issues?.map(issue => [
+          issue.code,
+          issue.path,
+          issue.message,
+          issue.next[0]?.command,
+        ]),
       ],
       [1, [unchanged(place, data)]],
     );
@@ -810,7 +815,7 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
   // Each option is one issue that names its value, as a command answers an option it lacks.
   const twice = await called(['friends', '--home', data, `--home=${empty}`]);
   assert.deepEqual(
-    twice.issues?.map(issue => [issue.code, issue.path, issue.message, issue.command]),
+    twice.issues?.map(issue => [issue.code, issue.path, issue.message, issue.next[0]?.command]),
     [unchanged('hello friends', data), unchanged('hello friends', empty)],
   );
   // The directory is the value of --home, never a command word, also before a command.
@@ -847,7 +852,7 @@ const lone = tool({
 const loneIssues = async (argv: string[], env: Record<string, string> = {}) => {
   const ran = await run(lone, argv, { env });
   const answer = answerIn(ran.stdout, z.unknown());
-  return [ran.exitCode, answer.issues?.map(i => [i.code, i.path, i.message, i.command])];
+  return [ran.exitCode, answer.issues?.map(i => [i.code, i.path, i.message, i.next[0]?.command])];
 };
 
 test('a step to the tool alone keeps the directory the call moved, by option or by variable', async t => {
@@ -1540,7 +1545,7 @@ test('a root the call cannot find stands at the root, without its directory, wha
   const ran = async (argv: string[]) => {
     const answer = answerIn((await run(cvs, argv, { cwd: data })).stdout, z.unknown());
     const [issue] = answer.issues ?? [];
-    return [issue?.code, issue?.path, issue?.message, issue?.command];
+    return [issue?.code, issue?.path, issue?.message, issue?.next[0]?.command];
   };
   assert.deepEqual(await ran(['mod-file']), [...gone, undefined]);
   assert.deepEqual(await ran(['mod-list']), [...gone, undefined]);

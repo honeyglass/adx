@@ -8,33 +8,39 @@ export class Issue {
             this.path = path;
         partsByIssue.set(this, parts);
     }
-    command(step) {
+    /** One step; the last one given wins. */
+    next(step) {
         return new Issue(this.code, this.path, { ...partsOf(this), step });
     }
 }
 /**
+ * Without the steps, the step the issue holds stands as it is: its description, and its command
+ * when it has a line.
+ *
  * @param issue - an issue of a refusal
- * @returns its code, its path with dots, its message and hint, and the command of its step
+ * @param next - its steps as the answer writes them, written out for the call
+ * @returns its code, its path with dots, its message and hint, and its steps
  */
-export function issueAnswer(issue) {
+export function issueAnswer(issue, next) {
     const { message, hint, step } = partsOf(issue);
     return {
         code: issue.code,
         ...(issue.path === undefined ? {} : { path: issue.path.join('.') }),
         message,
         hint,
-        ...(step?.command === undefined ? {} : { command: step.command }),
+        next: next ?? (step === undefined ? [] : [stepAnswerOf(step)]),
     };
 }
+const stepAnswerOf = ({ description, command }) => command === undefined ? { description } : { description, command };
 /**
- * A command the issue already names, such as the list call of its field, says more than one
+ * A step the issue already names, such as the list call of its field, says more than one
  * adx names for every issue, so it stays.
  *
  * @param issue - an issue of a refusal
- * @param step - the step to the command it gets when it names none
- * @returns the issue with a command
+ * @param step - the step it gets when it names none
+ * @returns the issue with a step
  */
-export const withCommand = (issue, step) => partsOf(issue).step === undefined ? issue.command(step) : issue;
+export const withNext = (issue, step) => partsOf(issue).step === undefined ? issue.next(step) : issue;
 /**
  * For an issue whose next move depends on the call, such as a field to give first.
  *

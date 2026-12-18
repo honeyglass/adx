@@ -229,7 +229,7 @@ function withSkillFile(outcomes: Map<string, Outcome>, samples: Samples) {
 // the tool.
 function issueOf({ rule, reason, finding, next }: RuleLine, again: string, ruleNotMet: Code) {
   const issue = withHint(ruleNotMet.issue(`${rule}: ${finding ?? reason ?? ''}`), next ?? '');
-  return issue.command({ description: 'checks the tool again', command: again });
+  return issue.next({ description: 'checks the tool again', command: again });
 }
 
 // The names stand in one column, as wide as the longest needs, and the statuses in another.

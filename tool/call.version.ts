@@ -59,6 +59,6 @@ export function besideVersion(
   return tokens.flatMap((token, index) => {
     if (token.kind === 'positional' || rooted(token) === false) return [];
     const value = values.has(index + 1) ? tokens[index + 1] : undefined;
-    return [unchangedBy(token, value, `${tool} --version`).command(version)];
+    return [unchangedBy(token, value, `${tool} --version`).next(version)];
   });
 }

@@ -47,7 +47,7 @@ The agent learns one mistake of two, and no fix. adx answers both in one refusal
   "path": "nmae",
   "message": "greet has no option --nmae (its value was Ada)",
   "hint": "Use an option the command lists",
-  "command": "hello schema greet"
+  "next": [{ "description": "shows what greet takes", "command": "hello schema greet" }]
 }
 ```
 
@@ -239,7 +239,7 @@ A fixed list is a `z.enum`, as `lang` above. There is nothing else to write:
 $ hello greet --lang
 option  lang
 values  en, de, eo
-$ hello greet --name Ada --lang xx | jq -c '.issues[0] | {code, command}'
+$ hello greet --name Ada --lang xx | jq -c '.issues[0] | {code, command: .next[0].command}'
 {"code":"NOT_IN_LIST","command":"hello greet --name Ada --lang"}
 ```
 
@@ -512,7 +512,7 @@ A call that writes other content to the same name is refused, because the file n
 ```console
 $ hello friends add --name ada --lang en | jq -c '.issues[0] | {code, hint}'
 {"code":"ALREADY_EXISTS","hint":"add --replace to replace friends/ada.json"}
-$ hello friends add --name ada --lang en | jq -r '.issues[0].command'
+$ hello friends add --name ada --lang en | jq -r '.issues[0].next[0].command'
 hello friends add --name ada --lang en --replace --dry-run
 ```
 
@@ -556,14 +556,14 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 
 Let the steps follow the facts of the answer, and return none when nothing follows. A step for the person, such as an upload by hand, is `step('upload the file in the web console')`: it has a `description` and no `command`.
 
-An issue can carry a step too. `.command()` adds a command that helps. Here the issue of `greet` points at the language:
+An issue can carry a step too, in its `next`. `.next()` adds a step that helps. Here the issue of `greet` points at the language:
 
 ```ts
-.command(language.step({ lang: l.code })),
+.next(language.step({ lang: l.code })),
 ```
 
 ```console
-$ hello greet --name Ada --lang eo --style formal | jq -r '.issues[0].command'
+$ hello greet --name Ada --lang eo --style formal | jq -r '.issues[0].next[0].command'
 hello language --lang eo
 ```
 
@@ -673,7 +673,7 @@ The tool called alone takes the option too, since its first steps read the direc
 ```console
 $ hello --home /tmp/h | jq -r '.next[0].command'
 hello greet --home /tmp/h
-$ hello friends --home /tmp/h | jq -c '.issues[0] | {code, command}'
+$ hello friends --home /tmp/h | jq -c '.issues[0] | {code, command: .next[0].command}'
 {"code":"UNKNOWN_OPTION","command":"hello friends"}
 ```
 
@@ -1032,7 +1032,7 @@ $ tracker ticket show --project checkout-web --id CW-131 --fields title,state | 
 **A key that does not exist.** Your code only refused with `TICKET_NOT_FOUND` at `id`. Because `id` has a source, adx adds the list command, with the project of the call:
 
 ```console
-$ tracker ticket show --project checkout-web --id CW-999 | jq -c '.issues[0] | {code, command}'
+$ tracker ticket show --project checkout-web --id CW-999 | jq -c '.issues[0] | {code, command: .next[0].command}'
 {"code":"TICKET_NOT_FOUND","command":"tracker ticket list --project checkout-web"}
 ```
 
@@ -1041,7 +1041,7 @@ $ tracker ticket show --project checkout-web --id CW-999 | jq -c '.issues[0] | {
 **Labels need the project first.** The label source returned `requires('project')`. adx refuses with one issue `MISSING_VALUE` at the missing field, and its `command` lists the values:
 
 ```console
-$ tracker ticket create --label | jq -c '.issues[] | {code, path, command}'
+$ tracker ticket create --label | jq -c '.issues[] | {code, path, command: .next[0].command}'
 {"code":"MISSING_VALUE","path":"project","command":"tracker ticket create --project"}
 $ tracker ticket create --project checkout-web --label | jq -c '[.result.values[].value]'
 ["bug","checkout","design","payments"]
@@ -1072,7 +1072,7 @@ $ tracker ticket list --project checkout-web | jq -c '{action, state, code: .iss
 $ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.action, .state'
 retry
 Sent without a response, may have taken effect: the new ticket.
-$ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.issues[0].command'
+$ tracker ticket create --project checkout-web --title 'Totals round twice' | jq -r '.issues[0].next[0].command'
 tracker ticket list --project checkout-web
 ```
 
@@ -1138,14 +1138,14 @@ verify: ({ id }) => show.step({ id }),
 adx answers all missing fields at once, one issue per field. The agent saves one call per field:
 
 ```console
-$ tracker ticket schedule --milestone | jq -c '.issues[] | {path, command}'
+$ tracker ticket schedule --milestone | jq -c '.issues[] | {path, command: .next[0].command}'
 {"path":"project","command":"tracker ticket schedule --project"}
 {"path":"team","command":null}
 $ tracker ticket schedule --milestone | jq -r '.issues[1].hint'
 Give --project first: the values of --team depend on it
 ```
 
-adx asks the source of each missing field what that source needs in turn. The teams need the project, which is missing too. So the second issue has no `command`: adx names a command only when it runs as it stands. Once the project is given, the issue for `team` names `tracker ticket schedule --project checkout-web --team`.
+adx asks the source of each missing field what that source needs in turn. The teams need the project, which is missing too. So the step of the second issue has no `command`: adx names a command only when it runs as it stands. Once the project is given, the issue for `team` names `tracker ticket schedule --project checkout-web --team`.
 
 Name only what is surely missing. Whether a second field is needed can depend on the value of the first: if only some projects had teams, the source would return `requires('project')` first. `requires` takes fields the source reads: `requires('tema')` does not compile, and the compiler reports it at the source.
 
@@ -1202,7 +1202,7 @@ $ tracker whoami | jq -c '.next[0]'
 - An `after` for a command the tool does not list is a `DECLARATION` error at startup.
 - In a larger tool the list of `next` gets a file of its own in `cli/`.
 
-**A hint across directories.** The command of an issue has the same limit. `.command(step)` stands in the handler, so it names a command of the handler's own directory. `tracker` needs no more than that. A larger tool does. Say a tool that releases apps refuses a frozen environment with one code, `ENV_FROZEN`, from two features. The code lies in `core/`, and the command that helps, the list of environments, lies in the feature `env/`. Neither `core/` nor the other feature may import it. So the command stands at the tool, with `hint`, in a list of its own in `cli/`:
+**A hint across directories.** The steps of an issue, in its `next`, have the same limit. `.next(step)` stands in the handler, so it names a command of the handler's own directory. `tracker` needs no more than that. A larger tool does. Say a tool that releases apps refuses a frozen environment with one code, `ENV_FROZEN`, from two features. The code lies in `core/`, and the command that helps, the list of environments, lies in the feature `env/`. Neither `core/` nor the other feature may import it. So the command stands at the tool, with `hint`, in a list of its own in `cli/`:
 
 ```ts
 export const hints = [
@@ -1214,7 +1214,7 @@ export const hints = [
 The tool takes the list as `hints`, beside `next`.
 
 - `hint` takes a code and a function that answers one step to a command. adx adds that command to every issue of the code.
-- A `.command(step)` at the issue wins over the hint. The hint wins over the command adx derives from the source of the field.
+- A `.next(step)` at the issue wins over the hint. The hint wins over the command adx derives from the source of the field.
 - The function gets nothing, so adx calls it at startup. A hint for a command the tool does not list is a `DECLARATION` error, and so is a second hint for one code.
 - A step from `step()` does not compile here: the `command` of an issue is a command.
 
@@ -1678,7 +1678,7 @@ $ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada
 - The answer writes the path with dots. An index is a number in the list and in the path.
 - The first part is checked like a flat path: `.at(['persons', 2, 'name'])` does not compile, in `check` and in `refuse`.
 - The flat form stays. `.at('people')` is the issue at the field itself.
-- When the field has a source, an issue at one item of a field that holds a list, such as `labels.1`, gets the command that lists the values, since the list says what each item may be. An issue at a deeper part gets no command from that source: the list does not help with it. A `hint` for its code, or a `.command()` at the issue, still names one.
+- When the field has a source, an issue at one item of a field that holds a list, such as `labels.1`, gets the command that lists the values, since the list says what each item may be. An issue at a deeper part gets no command from that source: the list does not help with it. A `hint` for its code, or a `.next()` at the issue, still names one.
 
 **A registered schema in `schema`.** `hello schema` lists the registered schemas beside the commands, and `hello schema person` prints one as JSON Schema:
 
@@ -1689,10 +1689,10 @@ $ hello schema person | jq -c '.result.schema.required'
 ["name"]
 ```
 
-**A part that fails its schema.** adx refuses it with `INVALID_INPUT`, at the same kind of path. The part lies inside a registered schema, so the command of the issue shows that schema, not the whole input of the command:
+**A part that fails its schema.** adx refuses it with `INVALID_INPUT`, at the same kind of path. The part lies inside a registered schema, so the step of the issue, in its `next`, shows that schema, not the whole input of the command:
 
 ```console
-$ hello greet-all --input '{"people":[{"name":"Ada","lang":"xx"}]}' | jq -c '.issues[0] | {code, path, command}'
+$ hello greet-all --input '{"people":[{"name":"Ada","lang":"xx"}]}' | jq -c '.issues[0] | {code, path, command: .next[0].command}'
 {"code":"INVALID_INPUT","path":"people.0.lang","command":"hello schema person"}
 ```
 
@@ -1725,14 +1725,14 @@ plan: async ({ name, about }, { files, refuse }) => {
 ```
 
 ```console
-$ hello friends describe --name ada --input '{"about":{"team":7}}' | jq -c '.issues[0] | {code, path, command}'
+$ hello friends describe --name ada --input '{"about":{"team":7}}' | jq -c '.issues[0] | {code, path, command: .next[0].command}'
 {"code":"INVALID_INPUT","path":"about.team","command":"hello schema colleague"}
 ```
 
 - `check(schema, value, path)` answers `{ data, issues }`: the checked value with `issues: null`, or `data: null` with at least one issue.
 - Every issue has the code `INVALID_INPUT`, as the issues of adx's own check have. It stands at the path you give, plus the place inside the part.
 - The path is a list that starts with a field of the command, as for `.at()`.
-- The tool lists `colleague` and `relative` in `schemas`, so the command of the issue shows that schema. For a schema the tool does not list, the command shows the input of the command that ran.
+- The tool lists `colleague` and `relative` in `schemas`, so the step of the issue, in its `next`, shows that schema. For a schema the tool does not list, the step shows the input of the command that ran.
 - `check` refuses nothing. The handler returns `refuse(...)`, and one `refuse` takes the issues of several checks.
 
 A checked schema the tool does not list can name a listed one, with a fourth argument. `friends card` checks a card against the schema the kind of the friend takes: a colleague gets 80 characters, a relative 400. The tool lists no card per kind, but it lists `card`, which shows both:
@@ -2038,7 +2038,7 @@ Nothing passes silently  met
 Context discipline       not probed   4 calls reached "tracker", which no mock stands for
 ```
 
-It answers one line per Agent DX rule, in the order of the README: text at a terminal, as above, and JSON when piped, as a tool of adx answers. `report` only reports and exits 0. `adxcheck run` refuses instead: any rule that is not met is a refusal with exit 1, `RULE_NOT_MET`, one issue per rule not met, its message beginning with the call that showed it. The command of the issue runs `adxcheck run` again, never the call itself, which would run the real tool. With every probed rule met, `run` answers the same lines and exits 0. `adxcheck` alone, or with `--help`, says what it takes. The kit exports the same command as `adxcheck(args, tty)`: one call in the process of the test, which answers `exitCode`, `stdout` and `stderr` as the kit's `run()` does.
+It answers one line per Agent DX rule, in the order of the README: text at a terminal, as above, and JSON when piped, as a tool of adx answers. `report` only reports and exits 0. `adxcheck run` refuses instead: any rule that is not met is a refusal with exit 1, `RULE_NOT_MET`, one issue per rule not met, its message beginning with the call that showed it. The step of the issue, in its `next`, runs `adxcheck run` again, never the call itself, which would run the real tool. With every probed rule met, `run` answers the same lines and exits 0. `adxcheck` alone, or with `--help`, says what it takes. The kit exports the same command as `adxcheck(args, tty)`: one call in the process of the test, which answers `exitCode`, `stdout` and `stderr` as the kit's `run()` does.
 
 - `--env NAME=value`, once per variable: the variables of the program. It sees no other variable of yours.
 - `--seed ROOT=directory`, once per root: the files the directory of that root holds in every probe, as `seed` in the samples. A root the program does not have is refused before a probe runs.
@@ -2100,7 +2100,7 @@ adx uses no CLI framework. It reads the arguments with Node's `util.parseArgs` i
 
 Every command in a step or in an issue is complete, so an agent can run it word for word:
 
-- A step you write carries the fields you gave it. As the command of an issue, it also carries the fields it takes from the refused call with `.carry`. With `.lists` it names the option of one field without a value.
+- A step you write carries the fields you gave it. As a step of an issue, in its `next`, it also carries the fields it takes from the refused call with `.carry`. With `.lists` it names the option of one field without a value.
 - A command adx derives carries the fields of the call that the named command has under the same name, a global field of it only when the call takes that global field too. Derived commands are the list of a field's values, the following page and the detail command of a list.
 - Every named command carries the global fields that the call and the target both take, and the data directory when it is not the default one.
 - Every value is quoted for the shell. A character shows as itself only when it is a letter, a combining mark, a number, a mark of punctuation, a symbol or the plain space, by its Unicode category, and no character Unicode marks as one to ignore, such as the Hangul fillers, which show as nothing. So a decomposed ü, the vowel signs of Devanagari and `½` stand as they are: `--file 'Jürgen.png'` (u and U+0308, as macOS writes it). A value with any other character, such as a line break, ESC, a zero-width space or U+202E, which turns the rest of a line around, stands in `$'...'` with that character's bytes: `--name $'bidi\342\200\256evil'`. The same holds for the data directory. bash, zsh and ksh read `$'...'`; not every shell does, dash among them.
@@ -2126,12 +2126,12 @@ Every command in a step or in an issue is complete, so an agent can run it word 
   "action": "fix",
   "state": "Nothing was changed.",
   "result": null,
-  "issues": [{ "code": "...", "path": "...", "message": "...", "hint": "...", "command": "..." }],
+  "issues": [{ "code": "...", "path": "...", "message": "...", "hint": "...", "next": [{ "description": "...", "command": "..." }] }],
   "next": []
 }
 ```
 
-Every answer has these seven keys. `code` is `OK` for a command that reads, `PLANNED` for a dry run, `APPLIED` for a real run and `REFUSED` for a refusal. `action` says who acts next, and is `none` after a success. `state` says in one sentence what the call changed: the files it wrote and the requests it sent, or `Nothing was changed.`; after a real run whose `apply` ran with no file written and no request sent, it says that what it changed beside files and requests is not known. A refusal has `result: null` and its problems in `issues`; a success has `issues: []`. The real run of an effect answers everything its dry run answered, plus what `apply` returned. The `path` of an issue is a field, or a place below it written with dots, such as `people.2.name`, or the name of a root. An issue from `.issue()` has no `path`, and `command` stands only where a command helps. Exit codes: 0 success, 1 a refusal with action `fix`, `ask` or `retry`, 2 action `bug`. adx checks the result of every handler against its schema before it answers; a result outside it is a `DECLARATION` bug, exit code 2.
+Every answer has these seven keys. `code` is `OK` for a command that reads, `PLANNED` for a dry run, `APPLIED` for a real run and `REFUSED` for a refusal. `action` says who acts next, and is `none` after a success. `state` says in one sentence what the call changed: the files it wrote and the requests it sent, or `Nothing was changed.`; after a real run whose `apply` ran with no file written and no request sent, it says that what it changed beside files and requests is not known. A refusal has `result: null` and its problems in `issues`; a success has `issues: []`. The real run of an effect answers everything its dry run answered, plus what `apply` returned. The `path` of an issue is a field, or a place below it written with dots, such as `people.2.name`, or the name of a root. An issue from `.issue()` has no `path`, and the `next` of an issue is `[]` where no step helps. Exit codes: 0 success, 1 a refusal with action `fix`, `ask` or `retry`, 2 action `bug`. adx checks the result of every handler against its schema before it answers; a result outside it is a `DECLARATION` bug, exit code 2.
 
 **Files**
 
@@ -2254,9 +2254,9 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A hard link is read like any file.** adx finds the directory of a root by its real path and follows no symbolic link below it, but it cannot see a hard link. A hard link inside a root to a file outside it is read, by every read of its `File`, by `files.update` and by a `files.write` to it: the write compares its bytes with the other file, its `changes` show the other file's paths or lines, and without a `mode` of its own the new file takes the other file's mode. A write replaces the link and leaves the other file as it is.
 - **A value can change the look of the text form.** At a terminal adx escapes every control character but the line break and the tab. A line break in a value or a message can make the text look like a block of its own, such as `Next:`, and characters that reverse the direction of a line pass unescaped. The JSON answer is not affected. A command adx names and the quoted response of a server are not affected either: they write such a character as its bytes.
 - **Some characters still pass as they are.** U+2800 BRAILLE PATTERN BLANK is a symbol that shows as blank space, and U+16FE4 KHITAN SMALL SCRIPT FILLER is a mark that shows as nothing. No property closes either without closing letters or vowel signs, so a command adx names writes them as themselves, and a value with one can look like another one. NUL has no form: no argument holds it, so a value with NUL, which only `--input` can give, cannot stand in a command that runs. A combining mark that starts a value, or follows a character written escaped, lies on the quote or the escape before it, as in `'́a'` (U+0301 before an a). Script joiners and selectors, such as U+2D7F TIFINAGH CONSONANT JOINER, change how the next or the previous glyph is drawn, and stacked marks draw on one cell; neither hides or reorders text. Outside a named command and the quoted response of a server, such as in a value or a message at a terminal, a character that does not show passes as the entry above says.
-- **Two commands that name each other need a type.** If one command names a second in `next` or in `.command()`, and the second names the first, the compiler stops with "implicitly has type 'any'". Writing `(): Step[] =>` on one of the two functions fixes it, but the message does not say so.
+- **Two commands that name each other need a type.** If one command names a second in `next` or in `.next()`, and the second names the first, the compiler stops with "implicitly has type 'any'". Writing `(): Step[] =>` on one of the two functions fixes it, but the message does not say so.
 - **Two files that need each other while they load break on the import order.** `detailOf(tickets)` and `keyOf(tickets)` read the list when their file loads. If the file of the list imports that file in turn, the file that loads first decides whether the list exists in time. A command named inside a function, such as `next`, `verify` or `run`, is read only when the function runs. The list needs no import of its detail command: adx derives that step.
-- **A `verify` names a command of its own directory.** `after` moves a `next` across directories to the tool, and `hint` moves the command of an issue there. The `verify` of an effect stands in the handler. Under a rule that features do not import each other, it cannot name a command of another feature.
+- **A `verify` names a command of its own directory.** `after` moves a `next` across directories to the tool, and `hint` moves the steps of an issue, in its `next`, there. The `verify` of an effect stands in the handler. Under a rule that features do not import each other, it cannot name a command of another feature.
 - **The compiler does not know what adx checked.** adx has already refused an unknown `lang`, but `byCode(lang)` still returns a language or `undefined`, so the code needs a branch for the compiler alone.
 - **Two input types to keep apart.** `example: { dir: '.' }` is a string, while `run` gets a `Dir`. A field with a default is optional in `example` and present in `run`.
 - **The types miss a wrong root in a seed held in a variable.** `seed: { hoem: 'tests/seed' }` does not compile, and neither does a variable that names no root of the tool. A variable that names one root and a wrong one, such as `const seed = { home: 'a', hoem: 'b' }`, passes the compiler; the kit refuses it at the start of the test, as `INVALID_INPUT` at `seed.hoem`.

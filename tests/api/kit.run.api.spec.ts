@@ -27,7 +27,7 @@ const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
 
 const atPart = noFormal
   .at(['people', 1, 'lang'], 'Esperanto has no formal greeting')
-  .command({ description: 'shows the input', command: 'hello schema greet' });
+  .next({ description: 'shows the input', command: 'hello schema greet' });
 
 const hello = tool({
   name: 'hello',
@@ -153,6 +153,10 @@ test('a refusal a handler throws or returns is answered by its action', async ()
       { ...expected, state: 'Nothing was greeted.', ok: false },
     );
   }
+  const broken = answerIn((await run(hello, ['broken'])).stdout, z.unknown());
+  assert.deepEqual(broken.issues, [
+    { code: 'INTERNAL_ERROR', message: 'the greeting failed', hint: 'tell the person', next: [] },
+  ]);
 });
 
 test('a refusal without a state says what it left is not known, in JSON and as text', async () => {
@@ -162,20 +166,19 @@ test('a refusal without a state says what it left is not known, in JSON and as t
   assert.equal(stdout.split('\n')[0], `refused (bug): ${state}`);
 });
 
-test('an issue below a field answers its path with dots and the command it was given', async () => {
-  const answer = answerIn((await run(hello, ['part'])).stdout, z.unknown());
-  assert.deepEqual(answer.issues, [
-    {
-      code: 'NO_FORMAL_GREETING',
-      path: 'people.1.lang',
-      message: 'Esperanto has no formal greeting',
-      hint: 'Greet casually',
-      command: 'hello schema greet',
-    },
-  ]);
-  const { stdout } = await run(hello, ['part'], { tty: true });
+test('an issue answers its path with dots and its step whole, in next', async () => {
+  const { stdout } = await run(hello, ['part']);
+  const [issue] = answerIn(stdout, z.unknown()).issues;
+  assert.deepEqual(issue, {
+    code: 'NO_FORMAL_GREETING',
+    path: 'people.1.lang',
+    message: 'Esperanto has no formal greeting',
+    hint: 'Greet casually',
+    next: [{ description: 'shows the input', command: 'hello schema greet' }],
+  });
+  const { stdout: text } = await run(hello, ['part'], { tty: true });
   assert.equal(
-    stdout,
+    text,
     [
       'refused (fix): Nothing was greeted.',
       '',

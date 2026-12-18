@@ -181,11 +181,11 @@ function optionIssues(tokens, every, roots) {
         const issue = roots.includes(pathOf(token))
             ? unchangedBy(token, value, `${every.command}`)
             : unknownOption.at(pathOf(token), `schema takes no option ${rawOf(token)}`);
-        return [issue.command(every)];
+        return [issue.next(every)];
     });
 }
 const unknownName = (name, every) => unknownCommand
     .issue(`${every.command} knows no ${name}: it shows a command or a schema`)
-    .command(every);
+    .next(every);
 const rawOf = (token) => (token.kind === 'option' ? token.rawName : '--');
 const pathOf = (token) => (token.kind === 'option' ? token.name : '--');
