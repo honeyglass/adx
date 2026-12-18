@@ -641,7 +641,7 @@ Without `start`, the start answer names the commands and the step to `schema`.
 A tool built on adx holds no guide text and no free help text. An agent learns it from four answers, all made from your declarations:
 
 - The tool alone names its commands and the first steps (`start`).
-- `hello schema` names every command, every code with its action and hint, and what each action asks the caller to do.
+- `hello schema` names the tool as the start answer does, with its name, version, description and skill, then every command, every code with its action and hint, and what each action asks the caller to do.
 - Every success names its next steps.
 - Every refusal names the fix, and a command that helps.
 
@@ -682,7 +682,7 @@ $ hello | jq -c '.result | {name, skill}'
 {"name":"hello","skill":"hello"}
 ```
 
-Without `skill`, the start answer shows `"skill": null`, and nothing is checked. With it, the test names the repository's `SKILL.md` in `samples.skillFile`, relative to the test's working directory; a test that names none fails the check. The test kit copies the file into a scratch home at `.claude/skills/<name>/SKILL.md`, finds it there by its name, reads its start and checks two facts: the file exists, and it is a skill, which means it starts with a frontmatter that has `name` and `description`:
+Without `skill`, the start answer and `schema` show `"skill": null`, and nothing is checked. With it, the test names the repository's `SKILL.md` in `samples.skillFile`, relative to the test's working directory; a test that names none fails the check. The test kit copies the file into a scratch home at `.claude/skills/<name>/SKILL.md`, finds it there by its name, reads its start and checks two facts: the file exists, and it is a skill, which means it starts with a frontmatter that has `name` and `description`:
 
 ```markdown
 ---

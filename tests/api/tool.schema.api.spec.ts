@@ -97,7 +97,7 @@ const wholeOrCut = (object: Record<string, unknown>, required: string[]) => ({
   anyOf: [{ ...object, required }, object],
 });
 
-test('schema alone names every command with its input, the schemas, the stored kinds with their versions, the actions and the codes', async () => {
+test('schema alone names the tool as the start answer does, every command with its input, the schemas, the stored kinds with their versions, the actions and the codes', async () => {
   const { exitCode, stdout } = await run(hello, ['schema']);
   const schema = answerIn(stdout, Overview).result;
   assert.equal(exitCode, 0);
@@ -158,6 +158,28 @@ test('schema alone names every command with its input, the schemas, the stored k
       ['DECLARATION', 'bug'],
     ],
   );
+  const { result } = await answerOf(hello, 'schema');
+  assert.deepEqual(Object.keys(result ?? {}).slice(0, 5), [
+    'name',
+    'version',
+    'description',
+    'skill',
+    'commands',
+  ]);
+  const started = (await answerOf(hello)).result;
+  const Named = z.object({
+    name: z.string(),
+    version: z.string(),
+    description: z.string(),
+    skill: z.string().nullable(),
+  });
+  assert.deepEqual(Named.parse(result), Named.parse(started));
+  assert.deepEqual(Named.parse(result), {
+    name: 'hello',
+    version: '0.1.0',
+    description: 'greets people',
+    skill: null,
+  });
 });
 
 test('schema lists none first among the actions, with exit code 0', async () => {

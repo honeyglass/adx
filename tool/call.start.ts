@@ -14,7 +14,7 @@ import type { Answered } from '#command';
 import { successAnswer } from '#core';
 import type { Moved } from '#files';
 import { everySchema, stepAnswer } from '#steps';
-import { knows } from './schema.ts';
+import { infoOf, knows } from './schema.ts';
 import { columns } from './text.ts';
 import type { ResolvedSpec } from './tool.ts';
 
@@ -43,13 +43,7 @@ export async function started(
     command: `${spec.name} ${command}`,
     description,
   }));
-  const result = {
-    name: spec.name,
-    version: spec.version,
-    description: spec.description,
-    skill: spec.skill ?? null,
-    commands: named,
-  };
+  const result = { ...infoOf(spec), commands: named };
   const rows = named.map(({ command, description }): [string, string] => [command, description]);
   const text = () =>
     `${spec.name} ${spec.version}: ${spec.description}\n\nCommands:\n${columns(rows)}`;

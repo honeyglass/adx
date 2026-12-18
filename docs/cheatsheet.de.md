@@ -50,7 +50,7 @@ adx braucht Node 24.2 oder neuer.
 - `--name` als Option, die ganze Eingabe als `--input`, oder beides in einem Aufruf.
 - Alle Fehler eines Aufrufs in einer Antwort, jeder mit Hinweis.
 - `hello schema greet`: die genaue Eingabe und die Antwort als JSON Schema.
-- `hello schema`: jeder Code, was jede Aktion von Ablehnung verlangt, die Optionen, die adx jeder Art von Befehl gibt, und die Grenzen, an die ein Aufruf stößt.
+- `hello schema`: Name, Version, Beschreibung und Skill des Tools, wie die Startantwort sie zeigt, jeder Code, was jede Aktion von Ablehnung verlangt, die Optionen, die adx jeder Art von Befehl gibt, und die Grenzen, an die ein Aufruf stößt.
 - `hello` allein: die Befehle und der erste Schritt.
 - Exit-Codes 0, 1 und 2.
 - Ein Tippfehler in einem Feldnamen kompiliert nicht.
@@ -711,7 +711,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Ein Feld nimmt keinen Namen einer Option, die adx seinem Befehl gibt: `input`, `output` und `help` an jedem Befehl, `page` an einer Liste, `fields` an einer Liste und an einem `read`. `dry-run` und `replace`, Optionen eines Effekts, sind auch an jedem Befehl vergeben. Ein Zusammenstoß kompiliert nicht. `version` ist frei.
 - Routing und Hilfe kommen aus der Befehlstabelle von adx, die `commands` des Tools füllt.
 - adx setzt keinen Verzeichnisaufbau voraus. Ein Befehl ist ein Wert, und die Tabelle nimmt ihn, wo immer er liegt.
-- Der Agent-Skill gehört nicht zum Toolkit. Das Tool liest ihn nie, bettet ihn nie ein und gibt ihn nie aus. Es nennt nur den Skill, die Startantwort zeigt den Namen.
+- Der Agent-Skill gehört nicht zum Toolkit. Das Tool liest ihn nie, bettet ihn nie ein und gibt ihn nie aus. Es nennt nur den Skill, die Startantwort und `schema` zeigen den Namen.
 - Die Codes und Aktionen von adx stehen einmal in adx. Jedes Tool gibt sie mit `tool schema` aus.
 - Kein Anleitungstext und kein freier Hilfetext im Tool. Die ersten Schritte kommen aus `next` der Startantwort und aus den Hinweisen der Ablehnungen.
 - `api` lässt seine Wiederholungen intern auf RxJS laufen und gibt jeder Anfrage ein Zeitlimit. Der Autor sieht davon nichts.
