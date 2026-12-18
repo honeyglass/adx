@@ -29,8 +29,8 @@ import {
   isObject,
   layersOf,
   notInListAt,
-  placed,
   unknownKeysIn,
+  withSchemaPlace,
 } from '#core';
 import type { Failure, Issue, OptionType, Path } from '#core';
 import type { PossibleValue } from '#core';
@@ -129,7 +129,7 @@ function typeOf(base: z.core.$ZodType): OptionType {
  * A key the schema does not name is refused at any depth, never dropped, and so is a line break
  * in a plain string.
  *
- * One INVALID_INPUT issue stands per problem, placed in the schema, and one NOT_IN_LIST issue per
+ * One INVALID_INPUT issue stands per problem, with its schema place, and one NOT_IN_LIST issue per
  * value an enum field does not list.
  *
  * @param schema - the input schema of the command
@@ -197,8 +197,8 @@ export function enumValuesOf(schema: Obj, field: string): PossibleValue[] | unde
 
 /**
  * A value an enum field does not list is a value outside its list, as for a source of `values`
- * (rule 13). Every other issue is INVALID_INPUT, placed in the input, so the tool names the schema
- * its part lies in.
+ * (rule 13). Every other issue is INVALID_INPUT, with its schema place in the input, so the tool
+ * names the schema its part lies in.
  */
 function zodIssues(schema: Obj, issue: z.core.$ZodIssue, value: unknown): Issue[] {
   const listed = listedPath(schema, issue.path);
@@ -209,7 +209,7 @@ function zodIssues(schema: Obj, issue: z.core.$ZodIssue, value: unknown): Issue[
 }
 
 const placedIn = (schema: Obj, value: unknown, { below, message }: Failure) =>
-  placed(schemaIssue(below, message), { root: schema, value, below });
+  withSchemaPlace(schemaIssue(below, message), { root: schema, value, below });
 
 // The path of an enum field, or of one value of a field that holds a list of an enum.
 function listedPath(schema: Obj, path: readonly PropertyKey[]): Path<string> | undefined {

@@ -104,10 +104,10 @@ export const inDirectory = (issue, directory) => new Issue(issue.code, issue.pat
  * The tool names the command of such an issue, since only it knows its schemas.
  *
  * @param issue - an INVALID_INPUT issue
- * @param place - where it stands in the schema that failed
- * @returns the issue with its place
+ * @param schemaPlace - where it stands in the schema that failed
+ * @returns the issue with its schema place
  */
-export const placed = (issue, place) => new Issue(issue.code, issue.path, { ...partsOf(issue), place });
+export const withSchemaPlace = (issue, schemaPlace) => new Issue(issue.code, issue.path, { ...partsOf(issue), schemaPlace });
 /**
  * The mark stands on a copy made for the one refusal of the source, never on the issue the author
  * made: the same object raised by a handler, or in another call, keeps the list of its field.
@@ -120,7 +120,7 @@ export const raisedFrom = (issue, field) => new Issue(issue.code, issue.path, { 
 /** @returns the field whose source raised the issue, or undefined for one no source raised */
 export const raisedBy = (issue) => partsOf(issue).raisedBy;
 /** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */
-export const placeOf = (issue) => partsOf(issue).place;
+export const schemaPlaceOf = (issue) => partsOf(issue).schemaPlace;
 /** @returns the steps the issue names, in the order they were given, which the answer writes out */
 export const stepsOf = (issue) => partsOf(issue).steps ?? [];
 /** The action of the code that raised the issue. */

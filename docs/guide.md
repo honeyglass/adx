@@ -373,7 +373,7 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].m
 ```
 
 - The field is checked. A refusal at `'styl'` does not compile, and the compiler reports it on the line of the typo.
-- The second argument of `.at()` is the message: it says what is wrong in this call, and the hint of the code says what to do. A refusal without a message does not compile, and from a tool without types it answers a `DECLARATION` bug in place of the issue.
+- The second argument of `.at()` is the message: it says what is wrong in this call, and the hint of the code says what to do. A refusal without a message does not compile, and from a tool without types it answers a `DECLARATION` bug in place of the issue. A place that is no field, path or root does not compile either, and from a tool without types it answers a `DECLARATION` bug too.
 - adx refused an unknown `lang` before `run`, since `lang` has a source. The compiler cannot know that, so the code throws in the branch adx has ruled out. It throws a `RefusalError` of kind `bug` from `@honeyglass/utils/ts`, never a bare `Error`, so the answer says who acts next: exit 2, action `bug`.
 - A refusal that concerns no field, such as an account that is switched off, uses `.issue(message)` in place of `.at()`. It has no `path`. The [tracker](#wrapping-a-remote-api) shows one.
 - A refusal of a directory that no field names, such as a data directory that holds no friend, stands at its root: `.at(home, 'The data directory holds no friend')`. Its `path` is the name of the root, `home`. A handler gets no path of a root, so adx ends the message with the directory of the call: "The data directory holds no friend, in /Users/ada/.hello".

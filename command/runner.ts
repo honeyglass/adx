@@ -30,10 +30,10 @@ import {
   NOTHING_CHANGED,
   movable,
   notInList,
-  placeOf,
   Refused,
   refuse,
   refusedWith,
+  schemaPlaceOf,
   shownPathOf,
   successAnswer,
   UNKNOWN_STATE,
@@ -412,7 +412,7 @@ export class Runner implements Sourced {
    * page (rule 16). What `next`, `after` and the text of a list read is the whole page.
    *
    * The sources come from the tool that lists the command, so a command no tool lists checks no
-   * value against a list. An INVALID_INPUT issue placed in the input gets its command from the
+   * value against a list. An INVALID_INPUT issue with a schema place gets its command from the
    * tool, which knows the schemas it may lie in.
    *
    * @param value - the input of the call, from its options and --input, or from invoke
@@ -817,12 +817,14 @@ export class Runner implements Sourced {
     return this.#shown(listed);
   }
 
-  // Each of adx's own issues names the call that shows what the command takes, but one placed in
-  // the input, whose command the tool names.
+  // Each of adx's own issues names the call that shows what the command takes, but one with a
+  // schema place, whose command the tool names.
   #shown(issues: readonly Issue[]) {
     const step = this.schemaStep();
     if (step === undefined) return [...issues];
-    return issues.map(issue => (placeOf(issue) === undefined ? withNext(issue, step) : issue));
+    return issues.map(issue =>
+      schemaPlaceOf(issue) === undefined ? withNext(issue, step) : issue,
+    );
   }
 
   #call() {

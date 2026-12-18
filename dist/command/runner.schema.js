@@ -21,7 +21,7 @@
  * @example const parsed = parsedBy(inputOf(spec, global), { name: 'Ada' });
  */
 import { z } from 'zod';
-import { baseOf, brokenLinesIn, failuresOf, invalidInput, isObject, layersOf, notInListAt, placed, unknownKeysIn, } from '#core';
+import { baseOf, brokenLinesIn, failuresOf, invalidInput, isObject, layersOf, notInListAt, unknownKeysIn, withSchemaPlace, } from '#core';
 import { optionName } from "./argv.js";
 const EMPTY = z.object({});
 /**
@@ -98,7 +98,7 @@ function typeOf(base) {
  * A key the schema does not name is refused at any depth, never dropped, and so is a line break
  * in a plain string.
  *
- * One INVALID_INPUT issue stands per problem, placed in the schema, and one NOT_IN_LIST issue per
+ * One INVALID_INPUT issue stands per problem, with its schema place, and one NOT_IN_LIST issue per
  * value an enum field does not list.
  *
  * @param schema - the input schema of the command
@@ -165,8 +165,8 @@ export function enumValuesOf(schema, field) {
 }
 /**
  * A value an enum field does not list is a value outside its list, as for a source of `values`
- * (rule 13). Every other issue is INVALID_INPUT, placed in the input, so the tool names the schema
- * its part lies in.
+ * (rule 13). Every other issue is INVALID_INPUT, with its schema place in the input, so the tool
+ * names the schema its part lies in.
  */
 function zodIssues(schema, issue, value) {
     const listed = listedPath(schema, issue.path);
@@ -175,7 +175,7 @@ function zodIssues(schema, issue, value) {
     }
     return failuresOf(issue).map(failure => placedIn(schema, value, failure));
 }
-const placedIn = (schema, value, { below, message }) => placed(schemaIssue(below, message), { root: schema, value, below });
+const placedIn = (schema, value, { below, message }) => withSchemaPlace(schemaIssue(below, message), { root: schema, value, below });
 // The path of an enum field, or of one value of a field that holds a list of an enum.
 function listedPath(schema, path) {
     const [field, index, ...below] = path;

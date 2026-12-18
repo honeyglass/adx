@@ -58,15 +58,15 @@ export {
   isPath,
   Issue,
   actionOfIssue,
-  placed,
-  placeOf,
   raisedBy,
   raisedFrom,
   rootOf,
+  schemaPlaceOf,
   stepsOf,
   withNext,
   withSteps,
   withHint,
+  withSchemaPlace,
   asBug,
 } from './issue.ts';
 export type { Action } from './answer.action.ts';

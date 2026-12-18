@@ -12,7 +12,8 @@
  * rootOf, inDirectory: the root the issue stands at, and its message ended with the directory of
  * that root.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
- * SchemaPlace, placed, placeOf: where an INVALID_INPUT issue stands in the schema that failed.
+ * SchemaPlace, withSchemaPlace, schemaPlaceOf: where an INVALID_INPUT issue stands in the schema
+ * that failed.
  * partsOf: what the issue holds beside its code and path, for the answer that writes it.
  *
  * The parts stay in a table beside the issue, not in private fields: an Issue then has only the
@@ -84,7 +85,7 @@ export type Parts = {
   hint: string;
   /** The steps the issue names, in the order they were given. */
   steps?: readonly Step[];
-  place?: SchemaPlace;
+  schemaPlace?: SchemaPlace;
   /** The field whose source refused with the issue, set only on a copy made for that refusal. */
   raisedBy?: string;
   /** The root the issue stands at; its path is the name of the root. */
@@ -189,11 +190,11 @@ export const inDirectory = (issue: Issue, directory: string) =>
  * The tool names the command of such an issue, since only it knows its schemas.
  *
  * @param issue - an INVALID_INPUT issue
- * @param place - where it stands in the schema that failed
- * @returns the issue with its place
+ * @param schemaPlace - where it stands in the schema that failed
+ * @returns the issue with its schema place
  */
-export const placed = <P extends string>(issue: Issue<P>, place: SchemaPlace) =>
-  new Issue<P>(issue.code, issue.path, { ...partsOf(issue), place });
+export const withSchemaPlace = <P extends string>(issue: Issue<P>, schemaPlace: SchemaPlace) =>
+  new Issue<P>(issue.code, issue.path, { ...partsOf(issue), schemaPlace });
 
 /**
  * The mark stands on a copy made for the one refusal of the source, never on the issue the author
@@ -210,7 +211,7 @@ export const raisedFrom = <P extends string>(issue: Issue<P>, field: string) =>
 export const raisedBy = (issue: Issue) => partsOf(issue).raisedBy;
 
 /** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */
-export const placeOf = (issue: Issue) => partsOf(issue).place;
+export const schemaPlaceOf = (issue: Issue) => partsOf(issue).schemaPlace;
 
 /** @returns the steps the issue names, in the order they were given, which the answer writes out */
 export const stepsOf = (issue: Issue): readonly Step[] => partsOf(issue).steps ?? [];

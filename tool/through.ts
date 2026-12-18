@@ -32,11 +32,11 @@ import {
   issueAnswer,
   listing,
   NOTHING_CHANGED,
-  placeOf,
   Refused,
   refusedOf,
   refusedWith,
   refusing,
+  schemaPlaceOf,
   stepsOf,
   UNKNOWN_STATE,
   UNSEEN_STATE,
@@ -320,7 +320,7 @@ function derivedStep(
 
 // An INVALID_INPUT issue inside a schema of the tool shows that schema, else the command that ran.
 function schemaStepOf(spec: ResolvedSpec, runner: Runner, issue: Issue) {
-  const place = placeOf(issue);
+  const place = schemaPlaceOf(issue);
   if (place === undefined) return undefined;
   const name = schemaNameAt(spec.schemas, place);
   return name === undefined ? runner.schemaStep() : schema.step(name);

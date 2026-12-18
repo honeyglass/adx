@@ -23,7 +23,7 @@
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
 import { followsOf, refused, runnerOf, stepsOfAfter } from '#command';
-import { answerOfError, answerOfRefused, commandStep, Issue, issueAnswer, listing, NOTHING_CHANGED, placeOf, Refused, refusedOf, refusedWith, refusing, stepsOf, UNKNOWN_STATE, UNSEEN_STATE, verifyOf, withNext, } from '#core';
+import { answerOfError, answerOfRefused, commandStep, Issue, issueAnswer, listing, NOTHING_CHANGED, Refused, refusedOf, refusedWith, refusing, schemaPlaceOf, stepsOf, UNKNOWN_STATE, UNSEEN_STATE, verifyOf, withNext, } from '#core';
 import { Located, staging, within } from '#files';
 import { firstPage, listSteps } from '#list';
 import { Runs } from '#program';
@@ -249,7 +249,7 @@ function derivedStep(spec, call, issue, context) {
 }
 // An INVALID_INPUT issue inside a schema of the tool shows that schema, else the command that ran.
 function schemaStepOf(spec, runner, issue) {
-    const place = placeOf(issue);
+    const place = schemaPlaceOf(issue);
     if (place === undefined)
         return undefined;
     const name = schemaNameAt(spec.schemas, place);
