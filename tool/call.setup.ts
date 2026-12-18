@@ -15,6 +15,7 @@
  */
 import {
   ADX_OPTIONS,
+  aftersMade,
   declarationIssues,
   followsOf,
   isWord,
@@ -66,7 +67,9 @@ import type { ResolvedSpec } from './tool.ts';
  * One DECLARATION issue per mistake of the setup that the compiler cannot see.
  *
  * The mistakes: in the command table, per command an `after`, a keyOf or a detailOf names that
- * the tool does not list, per `after` for a code whose function answers no list of steps, per
+ * the tool does not list, per `after` of the tool that it does not list in `next`, per `after`
+ * for a code made in the process, listed or not, whose function answers no list of steps or a
+ * step no function of adx made, per
  * step of an `after` for a code that names a command the tool does not list, no command, or a
  * name `schema` does not know, for a command or a group named
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
@@ -94,6 +97,7 @@ export function setupIssues(spec: ResolvedSpec, network: Network, disk: Disk): I
   return [
     ...declarationIssues(spec.commands),
     ...afterIssues(spec),
+    ...unlistedAfterIssues(spec),
     ...refIssues(spec),
     ...schemaIssues(spec),
     ...schemaNameIssues(spec),
@@ -464,6 +468,37 @@ function afterIssues(spec: ResolvedSpec) {
     return answered.map(step => codeStepIssue(spec, first, step));
   });
   return [...commands, ...steps.filter(issue => issue !== undefined)];
+}
+
+// An after does nothing until its tool lists it in next. One for commands belongs to the tool that
+// lists a command it follows, and is named by the first such command, so the line is this tool's
+// even when an earlier command of the list stands in another tool. One for a code belongs to the
+// tool that lists a command one of its steps names, and is named by its first code; one whose
+// steps name no command belongs to no tool adx can tell. The start of every tool reads each after
+// for a code, so one that answers no list, or a value no maker made, refuses every tool of the
+// process, as a throw of its function does through the one $try of the call.
+function unlistedAfterIssues(spec: ResolvedSpec) {
+  const listed = [...runnersIn(spec.commands)];
+  const own = (target: object | undefined) => listed.some(runner => runner === target);
+  const unlisted = (about: string) =>
+    declaration.issue(`an after for ${about} is made, and ${spec.name} does not list it in next`);
+  return aftersMade()
+    .filter(made => spec.next.includes(made) === false)
+    .flatMap(made => followsOf(made) ?? [])
+    .flatMap(follows => {
+      const [code] = follows.codes;
+      if (code === undefined) {
+        const runner = follows.commands.map(command => runnerOf(command)).find(own);
+        return runner === undefined ? [] : [unlisted(`${spec.name} ${runner.name}`)];
+      }
+      const steps = stepsOfAfter(follows, spec.name);
+      if (steps instanceof Issue) return [steps];
+      const unmade = steps
+        .filter(step => isStep(step) === false)
+        .flatMap(step => codeStepIssue(spec, code, step) ?? []);
+      const names = steps.some(step => isStep(step) && own(partsOfStep(step)?.target));
+      return names ? [...unmade, unlisted(code)] : unmade;
+    });
 }
 
 // The issues of a code need a command: a step from step() names none. An after for several codes

@@ -18,6 +18,8 @@ type Follows = {
 };
 /** @returns the commands or the codes and the function of an after, or undefined for any other value */
 export declare const followsOf: (value: object) => Follows | undefined;
+/** Every after after() made in the process, in the order it made them; nothing empties it. */
+export declare const aftersMade: () => readonly object[];
 /**
  * The one check of what the function of an after answers, for the start and for the call: a
  * function given where the types do not look may answer one step alone. Each step of the list is

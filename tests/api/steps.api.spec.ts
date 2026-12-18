@@ -553,7 +553,6 @@ test('an after for a command or a code that names a command the tool does not li
     next: () => [stray.step()],
   });
   const twice = code('TWICE', 'fix', 'x');
-  const byHand: unknown = { description: 'greets one person', command: 'hello greet' };
   // the function of an after for a code gets nothing, so its steps are checked before the call runs
   const followed = tool({
     name: 'hello',
@@ -566,8 +565,6 @@ test('an after for a command or a code that names a command the tool does not li
       after(noFriends, () => [step('ask the person')]),
       after(twice, () => [schema.step('persn')]),
       after([twice, noFriends], () => [step('ask the person')]),
-      // @ts-expect-error a tool without types passes a step by hand
-      after(twice, () => [byHand]),
     ],
   });
   const declared = await answerOf(followed, 'greet');
@@ -581,30 +578,12 @@ test('an after for a command or a code that names a command the tool does not li
         'the after for NO_FRIENDS names no command',
         'the after for TWICE names hello schema persn, and schema knows no persn',
         'the after for TWICE names no command',
-        'a step of the after for TWICE was not made by command.step(), schema.step() or step()',
       ],
     ],
   );
   const stepped = tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { named } });
   const answered = await answerOf(stepped, 'named');
   assert.deepEqual([answered.exitCode, answered.issues?.map(i => i.code)], [2, ['DECLARATION']]);
-});
-
-test('an after for a code whose function answers no list of steps is a DECLARATION error at the start', async () => {
-  const listed = greetOne();
-  const unlisted = tool({
-    name: 'hello',
-    version: '0.1.0',
-    description: 'x',
-    commands: { greet: listed },
-    // @ts-expect-error a tool without types answers one step, not a list
-    next: [after(noFriends, () => listed.step())],
-  });
-  const answer = await answerOf(unlisted, 'greet');
-  assert.deepEqual(
-    [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.message])],
-    [2, 'bug', [['DECLARATION', 'the after for NO_FRIENDS answers no list of steps']]],
-  );
 });
 
 test('an after for a command whose function answers no list of steps is a DECLARATION error when the call writes its steps', async () => {
@@ -622,6 +601,57 @@ test('an after for a command whose function answers no list of steps is a DECLAR
     [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.message])],
     [2, 'bug', [['DECLARATION', 'an after for hello greet answers no list of steps']]],
   );
+});
+
+test('an after that is made and not listed in next is a DECLARATION error on every call', async () => {
+  const greet = read({ description: 'greets', output: z.object({}), run: () => ({}) });
+  const count = read({ description: 'counts', output: z.object({}), run: () => ({}) });
+  const none = code('NONE_YET', 'fix', 'Add one first');
+  after(greet, () => [count.step()]);
+  after(none, () => [count.step()]);
+  // the after is named by the first command this tool lists, not by one of another tool
+  const elsewhere = read({ description: 'is elsewhere', output: z.object({}), run: () => ({}) });
+  tool({ name: 'other', version: '0.1.0', description: 'x', commands: { there: elsewhere } });
+  after([elsewhere, count], () => []);
+  const forgetful = tool({
+    name: 'forgetful',
+    version: '0.1.0',
+    description: 'x',
+    commands: { greet, count },
+  });
+  const { exitCode, stdout } = await run(forgetful, ['count']);
+  const answer = answerIn(stdout, z.unknown());
+  assert.deepEqual([exitCode, answer.action], [2, 'bug']);
+  assert.deepEqual(
+    answer.issues.map(issue => issue.message),
+    [
+      'an after for forgetful greet is made, and forgetful does not list it in next',
+      'an after for NONE_YET is made, and forgetful does not list it in next',
+      'an after for forgetful count is made, and forgetful does not list it in next',
+    ],
+  );
+});
+
+test('a tool is not refused for the after of another tool in the same process', async () => {
+  const a = read({ description: 'a', output: z.object({}), run: () => ({}) });
+  const b = read({ description: 'b', output: z.object({}), run: () => ({}) });
+  const empty = code('EMPTY', 'fix', 'Fill it first');
+  const first = tool({
+    name: 'first',
+    version: '0.1.0',
+    description: 'x',
+    commands: { a },
+    next: [after(a, () => [a.step()])],
+  });
+  const second = tool({
+    name: 'second',
+    version: '0.1.0',
+    description: 'x',
+    commands: { b },
+    next: [after(b, () => [b.step()]), after(empty, () => [b.step()])],
+  });
+  assert.equal((await run(first, ['a'])).exitCode, 0);
+  assert.equal((await run(second, ['b'])).exitCode, 0);
 });
 
 test('a step to schema with a name schema does not know is a DECLARATION error', async () => {
