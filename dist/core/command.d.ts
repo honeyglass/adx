@@ -2,7 +2,7 @@
  * A command as a value, so every feature can name one.
  *
  * Used, UseGiven: how one command takes the global fields.
- * Samples: what invoke takes beside the input, what only the test knows of the surroundings.
+ * Samples: what only the test knows of the surroundings; invoke takes its env, mocks and seed.
  * AdxFields: the options of adx an input may hold as fields, which invoke takes.
  * TakenBy: the options of adx each kind takes beside those every command takes.
  * Command, ListCommand, AnyList: a command and a list as values, and any list, as keyOf takes it.
@@ -73,7 +73,7 @@ export interface Command<Input extends Obj, Output, GlobalInput extends Obj = Em
     step<Gives extends keyof (Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>) = never>(input?: Pick<Partial<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>>, Gives>): CommandStep<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>, Exclude<Lists, Gives>>;
     invoke(input: Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>> & {
         readonly [Key in Taken]?: AdxFields[Key];
-    }, samples?: Samples): Promise<Answer<Output>>;
+    }, samples?: Pick<Samples, 'env' | 'mocks' | 'seed'>): Promise<Answer<Output>>;
 }
 export interface ListCommand<Input extends Obj, ItemSchema extends Obj, GlobalInput extends Obj = Empty, Use = {}, Lists extends string = never> extends Command<Input, Listing<In<ItemSchema>>, GlobalInput, Use, Listing<In<ItemSchema>>, Lists, TakenBy['list']> {
     readonly item: ItemSchema;

@@ -88,9 +88,12 @@ export class CommandValue<
       UseGiven<Given<GlobalInput>, Use, Given<Input>> & {
         readonly [Key in Taken]?: AdxFields[Key];
       },
-    samples?: Samples,
+    samples?: Pick<Samples, 'env' | 'mocks' | 'seed'>,
   ): Promise<Answer<Output>>;
-  async invoke(input: unknown, samples: Samples = {}): Promise<Answer<unknown>> {
+  async invoke(
+    input: unknown,
+    samples: Pick<Samples, 'env' | 'mocks' | 'seed'> = {},
+  ): Promise<Answer<unknown>> {
     const { data, error } = await $try(() => this.#runner.through(input, samples));
     return error === null ? data.answer : answerOfError(error).answer;
   }

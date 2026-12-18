@@ -128,6 +128,8 @@ read({ description: 'x', output: z.object({}), run: () => ({}) });
 read({ description: 'x', run: () => ({ n: 1 }) });
 // @ts-expect-error invoke with a misspelled field
 void greet.invoke({ nmae: 'Ada' });
+// @ts-expect-error invoke reads env, mocks and seed of the samples; only the kit reads skillFile
+void greet.invoke({ name: 'Ada' }, { skillFile: 'SKILL.md' });
 
 // the old names and shapes are gone
 effect({
