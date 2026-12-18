@@ -71,7 +71,7 @@ export class CommandValue<
       dryRun: options.dryRun ?? false,
       fields: undefined,
       lists: undefined,
-      page: undefined,
+      cursor: undefined,
       replace: options.replace ?? false,
       directories: {},
     };

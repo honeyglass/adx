@@ -118,7 +118,7 @@ export interface ListSpec<
   T extends Obj,
   U = {},
   L extends Field<I> = never,
-> extends Common<I, G, U, Listing<In<T>>, Always | 'page' | 'fields', L> {
+> extends Common<I, G, U, Listing<In<T>>, Always | 'cursor' | 'fields', L> {
   item: T;
   key: Field<T>;
   fields: Field<T>[];

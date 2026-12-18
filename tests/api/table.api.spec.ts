@@ -148,7 +148,7 @@ test('a tool name, root, stored kind or variable without its form, or a root nam
       name,
       { name },
     ]),
-    ...['../../up', 'a b', 'input', 'dry-run', 'dryRun', 'fields', 'page', 'version', 'help'].map(
+    ...['../../up', 'a b', 'input', 'dry-run', 'dryRun', 'fields', 'cursor', 'version', 'help'].map(
       (name): [string, Parts] => [
         name,
         { roots: [root(name, envDir('UP_HOME'), { description: 'holds the files of the test' })] },
@@ -252,11 +252,11 @@ test('a field named like an option adx gives the command is a DECLARATION error'
       },
     });
   const clashes = await answerOf(
-    fields(z.object({ page: z.string(), dryRun: z.boolean() })),
+    fields(z.object({ cursor: z.string(), dryRun: z.boolean() })),
     'each',
   );
   assert.equal(clashes.exitCode, 2);
-  // page clashes only on the list, dry-run on both
+  // cursor clashes only on the list, dry-run on both
   assert.equal(clashes.issues?.length, 3);
   const free = await answerOf(
     fields(z.object({ version: z.string() })),

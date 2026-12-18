@@ -40,11 +40,11 @@ const pages = list({
   run: (_, { page }) => ({ items: [{ name: `at ${page.cursor}`, size: 1 }] }),
 });
 const turn = read({
-  description: 'turns to a page',
-  input: z.object({ page: z.number() }),
-  example: { page: 2 },
+  description: 'moves a cursor',
+  input: z.object({ cursor: z.number() }),
+  example: { cursor: 2 },
   output: z.object({ turned: z.number() }),
-  run: ({ page }) => ({ turned: page }),
+  run: ({ cursor }) => ({ turned: cursor }),
 });
 const count = read({
   description: 'counts the notes',
@@ -199,14 +199,21 @@ test('the dry run, replace and a moved root come as fields of the input', async 
   assert.deepEqual(counted.answer.result, { notes: 0 });
 });
 
-test('a list takes fields as an array of names and page as its cursor', async t => {
+test('a list takes fields as an array of names and its cursor as cursor, never as page', async t => {
   const made = scratch(undefined);
   t.after(() => made.remove());
   const around = { ...made, env: {} };
   const first = await inProcess(pages, {}, around);
   assert.deepEqual(first.answer.result, { items: [{ name: 'at ', size: 1 }] });
-  const cut = await inProcess(pages, { page: 'c2', fields: ['name'] }, around);
+  const second = await inProcess(pages, { cursor: '2' }, around);
+  assert.deepEqual(second.answer.result, { items: [{ name: 'at 2', size: 1 }] });
+  const cut = await inProcess(pages, { cursor: 'c2', fields: ['name'] }, around);
   assert.deepEqual(cut.answer.result, { items: [{ name: 'at c2' }] });
+  const paged = await inProcess(pages, { page: '2' }, around);
+  assert.deepEqual(
+    (paged.answer.issues ?? []).map(issue => [issue.code, issue.path]),
+    [['INVALID_INPUT', 'page']],
+  );
   const { answer } = await inProcess(pages, { fields: ['nmae'] }, around);
   assert.deepEqual([answer.ok, answer.action], [false, 'fix']);
   const issues = (answer.issues ?? []).map(issue => [issue.code, issue.path]);
@@ -222,7 +229,7 @@ test('a wrong value of a field of adx is refused at the field, before anything r
     [add, 'add', { name: 'c', dryRun: undefined }, 'dryRun'],
     [add, 'add', { name: 'c', replace: 1 }, 'replace'],
     [add, 'add', { name: 'c', home: 1 }, 'home'],
-    [pages, 'pages', { page: 2 }, 'page'],
+    [pages, 'pages', { cursor: 2 }, 'cursor'],
     [pages, 'pages', { fields: 'name' }, 'fields'],
     [pages, 'pages', { fields: [] }, 'fields'],
   ] as const;
@@ -279,6 +286,6 @@ test('a field of adx the command does not take is an unknown field of its input'
 test('a field of the command that has the name of an option it does not take reaches its handler', async t => {
   const made = scratch(undefined);
   t.after(() => made.remove());
-  const { answer } = await inProcess(turn, { page: 2 }, { ...made, env: {} });
+  const { answer } = await inProcess(turn, { cursor: 2 }, { ...made, env: {} });
   assert.deepEqual(answer.result, { turned: 2 });
 });

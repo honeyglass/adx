@@ -39,7 +39,7 @@ export const firstPage = (call) => commandStep(call.target, {}, {
     description: 'the first page',
 });
 function pageStep(call, cursor) {
-    const options = [...fieldsOf(call), { option: 'page', value: cursor }];
+    const options = [...fieldsOf(call), { option: 'cursor', value: cursor }];
     return commandStep(call.target, {}, {
         fromCall: call.given,
         options,

@@ -337,7 +337,7 @@ export const quotedNames = (names) => names.map(name => JSON.stringify(name)).jo
 const withExample = (known) => known.commands.filter(command => command.example !== undefined);
 const isEffect = (command) => command.facts.options.some(o => o.option === '--dry-run');
 const takesReplace = (command) => command.facts.options.some(o => o.option === '--replace');
-const isList = (command) => command.facts.options.some(o => o.option === '--page');
+const isList = (command) => command.facts.options.some(o => o.option === '--cursor');
 /** A call with the example as its input; an effect runs for real, after its plan. */
 const exampleCall = (command, options = []) => ({
     argv: [...command.words, '--input', JSON.stringify(command.example), ...options],

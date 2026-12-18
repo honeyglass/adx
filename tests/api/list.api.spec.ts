@@ -111,7 +111,7 @@ test('paged cuts one page out of an array, names the following one, and counts a
   assert.deepEqual(paged([], { cursor: '', size: 50 }), { items: [], total: 0 });
 });
 
-test('paged refuses a cursor it never names, at --page', () => {
+test('paged refuses a cursor it never names, at --cursor', () => {
   for (const cursor of ['abc', '-2', '0', '02', '1.5', ' 2', '2 ']) {
     assert.throws(
       () => paged(['a', 'b'], { cursor, size: 1 }),
@@ -119,7 +119,7 @@ test('paged refuses a cursor it never names, at --page', () => {
         error instanceof Refused &&
         error.kind === 'fix' &&
         error.issues.map(issue => [issue.code, issue.path?.join('.')]).join() ===
-          'NOT_IN_LIST,page',
+          'NOT_IN_LIST,cursor',
       cursor,
     );
   }
@@ -140,20 +140,20 @@ test('a list answers the outline: the key first, then the fields it names in fie
 test('the steps of a list: the following page, the command for one item, then its own', async () => {
   const { next } = await answerOf('languages');
   assert.deepEqual(next, [
-    { description: 'the following page', command: 'hello languages --page 2' },
+    { description: 'the following page', command: 'hello languages --cursor 2' },
     { description: 'shows one language in full', command: 'hello language', requires: ['code'] },
     { description: 'greet in one of them' },
   ]);
 });
 
-test('--page asks for the page a previous answer named, and the last page names none', async () => {
-  const second = await answerOf('languages', '--page', '2');
+test('--cursor asks for the page a previous answer named, and the last page names none', async () => {
+  const second = await answerOf('languages', '--cursor', '2');
   assert.deepEqual(Items.parse(second.result).items, [
     { code: 'en', name: 'English' },
     { code: 'eo', name: 'Esperanto' },
   ]);
-  assert.equal(second.next?.[0]?.command, 'hello languages --page 4');
-  const last = await answerOf('languages', '--page', '4');
+  assert.equal(second.next?.[0]?.command, 'hello languages --cursor 4');
+  const last = await answerOf('languages', '--cursor', '4');
   assert.deepEqual(Items.parse(last.result), { items: [{ code: 'fr', name: 'French' }], total: 5 });
   assert.deepEqual(
     last.next?.map(step => step.description),
@@ -166,7 +166,7 @@ test('the following page and the detail command carry the fields of the call', a
   assert.deepEqual(
     next?.map(step => step.command),
     [
-      'hello languages --script latin --fields code,formal --page 2',
+      'hello languages --script latin --fields code,formal --cursor 2',
       'hello language --script latin',
       undefined,
     ],
@@ -182,23 +182,40 @@ test('a server cursor passes through to the handler and into the step', async ()
     total: 73,
   });
   assert.deepEqual(first.next, [
-    { description: 'the following page', command: 'hello tickets --page eyJvIjo1MH0' },
+    { description: 'the following page', command: 'hello tickets --cursor eyJvIjo1MH0' },
   ]);
-  const second = await answerOf('tickets', '--page', 'eyJvIjo1MH0');
+  const second = await answerOf('tickets', '--cursor', 'eyJvIjo1MH0');
   assert.deepEqual(second.next, []);
-  const dashed = await answerOf('tickets', '--page=-x');
+  const dashed = await answerOf('tickets', '--cursor=-x');
   assert.equal(dashed.exitCode, 0);
   assert.deepEqual(cursors, ['', 'eyJvIjo1MH0', '-x']);
 });
 
-test('a cursor paged never named is refused at --page, with the first page', async () => {
-  const argv = ['languages', '--script', 'latin', '--fields', 'code', '--page', 'abc'];
+test('a cursor paged never named is refused at --cursor, with the first page', async () => {
+  const argv = ['languages', '--script', 'latin', '--fields', 'code', '--cursor', 'abc'];
   const { exitCode, issues } = await answerOf(...argv);
   assert.equal(exitCode, 1);
   assert.deepEqual(
     issues?.map(i => [i.code, i.path, i.next[0]?.command]),
-    [['NOT_IN_LIST', 'page', 'hello languages --script latin --fields code']],
+    [['NOT_IN_LIST', 'cursor', 'hello languages --script latin --fields code']],
   );
+});
+
+test('a list may have a field page of its own, since adx gives it --cursor', async () => {
+  const blocks = list({
+    description: 'lists the blocks of a page',
+    input: z.object({ page: z.number() }),
+    example: { page: 1 },
+    item: z.object({ id: z.string() }),
+    key: 'id',
+    fields: [],
+    run: ({ page }, ctx) => paged([{ id: `p${page}` }, { id: 'b' }], ctx.page),
+    pageSize: 1,
+  });
+  const cv = tool({ name: 'cv', version: '0.1.0', description: 'x', commands: { blocks } });
+  const first = answerIn((await run(cv, ['blocks', '--page', '3'])).stdout, z.unknown());
+  assert.deepEqual(first.result, { items: [{ id: 'p3' }], nextCursor: '1', total: 2 });
+  assert.equal(first.next[0]?.command, 'cv blocks --page 3 --cursor 1');
 });
 
 test('a page whose items do not show the key names no command for one item', async () => {
@@ -276,7 +293,10 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
       [argv, answerIn(stdout, z.unknown()).next?.map(step => step.command)],
       [
         argv,
-        ['lintkit check --dir internal/billing --page 1', 'lintkit finding --dir internal/billing'],
+        [
+          'lintkit check --dir internal/billing --cursor 1',
+          'lintkit finding --dir internal/billing',
+        ],
       ],
     );
   }
@@ -334,22 +354,22 @@ test('a field an item does not have is refused with the call that lists them', a
   );
 });
 
-test('a read refuses --page, and a call that lists values refuses it beside', async () => {
-  const onRead = await answerOf('language', '--code', 'de', '--page', '2');
+test('a read refuses --cursor, and a call that lists values refuses it beside', async () => {
+  const onRead = await answerOf('language', '--code', 'de', '--cursor', '2');
   assert.deepEqual(
     onRead.issues?.map(i => [i.code, i.path]),
-    [['UNKNOWN_OPTION', 'page']],
+    [['UNKNOWN_OPTION', 'cursor']],
   );
   for (const argv of [
-    ['languages', '--script', '--page', '2'],
-    ['languages', '--fields', '--page', '2'],
-    ['languages', '--page', '2', '--fields'],
-    ['languages', '--fields', '', '--page', '2'],
+    ['languages', '--script', '--cursor', '2'],
+    ['languages', '--fields', '--cursor', '2'],
+    ['languages', '--cursor', '2', '--fields'],
+    ['languages', '--fields', '', '--cursor', '2'],
   ]) {
     const beside = await answerOf(...argv);
     assert.deepEqual(
       [argv, beside.exitCode, beside.issues?.map(i => [i.code, i.path])],
-      [argv, 1, [['UNKNOWN_OPTION', 'page']]],
+      [argv, 1, [['UNKNOWN_OPTION', 'cursor']]],
     );
   }
 });
@@ -391,14 +411,14 @@ test('schema of a list shows its listing and options; help names the cursor', as
   assert.deepEqual(shown.listing, { key: 'code', fields: ['code', 'name'], pageSize: 2 });
   assert.deepEqual(
     shown.options.map(o => o.option),
-    ['--script', '--input', '--output', '--help', '--page', '--fields'],
+    ['--script', '--input', '--output', '--help', '--cursor', '--fields'],
   );
   assert.deepEqual(
-    shown.options.find(o => o.option === '--page'),
-    { option: '--page', type: 'string', description: 'the page the previous answer named' },
+    shown.options.find(o => o.option === '--cursor'),
+    { option: '--cursor', type: 'string', description: 'the nextCursor of the previous answer' },
   );
   const help = await run(hello, ['languages', '--help'], { tty: true });
-  assert.match(help.stdout, /\n {4}--page <cursor> +the page the previous answer named\n/);
+  assert.match(help.stdout, /\n {2,}--cursor <cursor> +the nextCursor of the previous answer\n/);
   const sized = Shown.parse((await answerOf('schema', 'tickets')).result);
   assert.deepEqual([sized.listing.fields, sized.listing.pageSize], [['id'], 50]);
 });
@@ -455,13 +475,13 @@ test('a global field rides along in the following page and the detail command, a
   const { stdout } = await run(tracker, ['ticket', 'list', '--project', 'web']);
   assert.deepEqual(
     answerIn(stdout, z.unknown()).next?.map(step => step.command),
-    ['tracker ticket list --project web --page 1', 'tracker ticket show --project web'],
+    ['tracker ticket list --project web --cursor 1', 'tracker ticket show --project web'],
   );
   const old = await run(tracker, ['ticket', 'archived', '--project', 'old']);
   assert.deepEqual(
     answerIn(old.stdout, z.unknown()).next?.map(step => [step.command, step.requires]),
     [
-      ['tracker ticket archived --project old --page 1', undefined],
+      ['tracker ticket archived --project old --cursor 1', undefined],
       ['tracker ticket restore', ['project', 'id']],
     ],
   );

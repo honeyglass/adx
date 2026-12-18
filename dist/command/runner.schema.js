@@ -340,7 +340,7 @@ export function optionsIn(given, taken) {
     const schema = z.object({
         dryRun: z.boolean().exactOptional(),
         replace: z.boolean().exactOptional(),
-        page: z.string().exactOptional(),
+        cursor: z.string().exactOptional(),
         fields: z.array(z.string()).min(1).exactOptional(),
     });
     const keys = Object.keys(schema.shape).filter(key => taken.options.includes(optionName(key)));
@@ -356,6 +356,6 @@ export function optionsIn(given, taken) {
             .map(({ below, message }) => invalidInput.at([String(below[0])], message));
         return { input, options: {}, directories: {}, issues };
     }
-    const { dryRun, replace, page, fields, ...directories } = parsed.data;
-    return { input, options: { dryRun, replace, page, fields }, directories, issues: [] };
+    const { dryRun, replace, cursor, fields, ...directories } = parsed.data;
+    return { input, options: { dryRun, replace, cursor, fields }, directories, issues: [] };
 }

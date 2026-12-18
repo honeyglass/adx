@@ -31,7 +31,7 @@ export const FROM_STDIN = '-';
  */
 export const PROTO = '__proto__';
 /** The options of a run, which a call that lists values does not take. */
-export const RUN_OPTIONS = ['dry-run', 'replace', 'fields', 'page'];
+export const RUN_OPTIONS = ['dry-run', 'replace', 'fields', 'cursor'];
 /**
  * A key is one word a shell passes as it is, and that util.parseArgs reads as a positional:
  * letters, digits and `-`, not first.

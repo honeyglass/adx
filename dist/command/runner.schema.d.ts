@@ -143,7 +143,7 @@ export declare function optionsIn(given: Readonly<Record<string, unknown>>, take
     options: {
         dryRun?: boolean;
         replace?: boolean;
-        page?: string;
+        cursor?: string;
         fields?: string[];
     };
     directories: Record<string, string>;

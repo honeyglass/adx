@@ -70,9 +70,9 @@ tool({
 });
 // A global field goes to every kind of command, so it takes no name of an option adx gives one.
 global({
-  // @ts-expect-error a list has --page from adx, and a global field reaches every list
-  input: z.object({ page: z.number() }),
-  example: { page: 2 },
+  // @ts-expect-error a list has --cursor from adx, and a global field reaches every list
+  input: z.object({ cursor: z.string() }),
+  example: { cursor: 'a' },
 });
 // @ts-expect-error a tool lists its commands
 tool({ name: 'tracker', version: '1.2.0', description: 'x' });

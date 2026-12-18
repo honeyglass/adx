@@ -78,10 +78,10 @@ const SHARED = [
         everywhere: true,
     },
     {
-        option: '--page',
+        option: '--cursor',
         type: 'string',
         valueName: 'cursor',
-        description: 'the page the previous answer named',
+        description: 'the nextCursor of the previous answer',
         for: 'every list',
         given: ({ kind }) => kind === 'list',
         everywhere: false,
@@ -245,7 +245,7 @@ export class Runner {
             dryRun: read.options.dryRun ?? false,
             fields: undefined,
             lists: undefined,
-            page: read.options.page,
+            cursor: read.options.cursor,
             replace: read.options.replace ?? false,
             directories: read.directories,
         };
@@ -310,7 +310,7 @@ export class Runner {
             throw refusedWith([issue, ...more], NOTHING_CHANGED);
         if (this.kind === 'effect')
             return this.#effect(input, run, writer);
-        const page = { cursor: run.page ?? '', size: this.pageSize() };
+        const page = { cursor: run.cursor ?? '', size: this.pageSize() };
         const answered = thrownIfRefused(await this.spec.run?.(input, { refuse, page }));
         if (this.kind === 'list')
             return this.#page(answered, run, input);
@@ -445,7 +445,7 @@ export class Runner {
             dryRun: read.adx['dry-run'] === true,
             fields: undefined,
             lists: undefined,
-            page: typeof read.adx.page === 'string' ? read.adx.page : undefined,
+            cursor: typeof read.adx.cursor === 'string' ? read.adx.cursor : undefined,
             replace: read.adx.replace === true,
             directories: Object.fromEntries(named.map(({ name }) => [name, `${read.adx[name]}`])),
         };

@@ -58,7 +58,7 @@ export interface Target {
      */
     accepts(carried: Readonly<Record<string, unknown>>, beside: Readonly<Record<string, unknown>>, listed: string | undefined): Promise<Record<string, unknown>>;
 }
-/** An option of adx, without its dashes, such as `replace`, or `page` with its cursor. */
+/** An option of adx, without its dashes, such as `replace`, or `cursor` with its value. */
 export type StepOption = {
     option: string;
     value?: string;

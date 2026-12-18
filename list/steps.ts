@@ -64,7 +64,7 @@ export const firstPage = (call: Call) =>
   );
 
 function pageStep(call: Call, cursor: string) {
-  const options = [...fieldsOf(call), { option: 'page', value: cursor }];
+  const options = [...fieldsOf(call), { option: 'cursor', value: cursor }];
   return commandStep(
     call.target,
     {},

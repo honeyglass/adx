@@ -218,13 +218,13 @@ function stepsAfter(spec, runner, ran) {
 }
 // The step an issue names wins, then the schema an INVALID_INPUT issue lies in, then the tool's
 // hint for its code, then the first page for the cursor of a list, then the source of the field the
-// issue stands at. A list has no field `page`: adx gives it the option. The list of a field's
+// issue stands at. A list has no field `cursor`: adx gives it the option. The list of a field's
 // values helps only an issue at the field or at one item of it, never at a deeper part such as
 // cv.pages, since the list says what the field or each item may be.
 function helped(spec, call, issues, context) {
     const { runner } = call;
     return Promise.all(issues.map(async (issue) => {
-        const cursor = runner.kind === 'list' && issue.path?.length === 1 && issue.path[0] === 'page';
+        const cursor = runner.kind === 'list' && issue.path?.length === 1 && issue.path[0] === 'cursor';
         const step = stepOf(issue) ??
             schemaStepOf(spec, runner, issue) ??
             hintFor(spec.hints, issue.code) ??

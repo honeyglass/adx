@@ -166,7 +166,7 @@ Where a mark needs a reason:
 - 10 over MCP: no exit code. A refusal is marked as an error and names its action.
 - 13 over MCP: there is no option without a value. A refusal lists the values, and an app that can ask the person offers them as a choice. In code mode a script reads a list through its command.
 - 14 in code mode: the model reads no answer between two calls.
-- 16 in code mode: the script picks what reaches the model, and the outline, `fields` and `page` still bound what one call puts into the script.
+- 16 in code mode: the script picks what reaches the model, and the outline, `fields` and `cursor` still bound what one call puts into the script.
 
 ## What adx needs for it
 
@@ -180,7 +180,7 @@ What every way needs:
 - A schema for every answer, the answer of an `effect` included. adx has this: `schema <command>` shows it as `answer`, and adx checks each answer against it; a tool with a command that declares no schema of its result does not start.
 - A step as data beside its command line, for `next` and for the steps of an issue.
 - A refusal whose text stands alone. adx has this: the text form of a refusal prints each issue with its hint and its steps.
-- The options of adx, such as the dry run, as fields of the input. adx has this: the call inside the process takes `dryRun`, `replace`, `fields`, `page` and a moved root so.
+- The options of adx, such as the dry run, as fields of the input. adx has this: the call inside the process takes `dryRun`, `replace`, `fields`, `cursor` and a moved root so.
 
 What MCP adds:
 

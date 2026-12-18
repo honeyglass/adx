@@ -571,8 +571,8 @@ Fields and pages of a list:
 ```console
 $ hello languages --fields code,formal | jq -c '.result.items[0]'
 {"code":"ar","formal":"As-salamu alaykum"}
-$ hello languages --page 10 | jq -c '.next[0].command'
-"hello languages --page 20"
+$ hello languages --cursor 10 | jq -c '.next[0].command'
+"hello languages --cursor 20"
 ```
 
 A dry run:
@@ -698,7 +698,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 13. Options that list: every source in `values` also answers the empty option.
 14. Next steps: `start`, `next`, `after`, steps only from commands, `requires` derived.
 15. Nothing passes silently: adx checks every argument itself.
-16. Context discipline: `fields`, `--fields`, `--page`, the step to the `detailOf` command, `output` on a `read`.
+16. Context discipline: `fields`, `--fields`, `--cursor`, the step to the `detailOf` command, `output` on a `read`.
 
 ## How adx is built
 
@@ -708,7 +708,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 - All mistakes of a call come back in one answer.
 - Options and `--input` fill one object. A field given by both is refused (`REPEATED_OPTION`).
 - A field `dueDate` is the option `--due-date`. A boolean field is an option of type `boolean`, without a value.
-- A field takes no name of an option adx gives its command: `input`, `output` and `help` on every command, `page` on a list, `fields` on a list and on a `read`. `dry-run` and `replace`, options of an effect, are taken on every command too. A clash does not compile. `version` is free.
+- A field takes no name of an option adx gives its command: `input`, `output` and `help` on every command, `cursor` on a list, `fields` on a list and on a `read`. `dry-run` and `replace`, options of an effect, are taken on every command too. A clash does not compile. `version` is free.
 - Routing and help come from adx's own command table, which the `commands` of the tool fill.
 - adx assumes no directory layout. A command is a value, and the table takes it from wherever it lies.
 - The agent skill is not part of the toolkit. The tool never reads it, never embeds it and never prints it. It only names the skill, and the start answer and `schema` show the name.

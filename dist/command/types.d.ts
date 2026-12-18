@@ -78,7 +78,7 @@ export interface ReadSpec<I extends Obj, G extends Obj, U = {}, S extends Schema
     }) => Out<Unchecked<S>, I, G, U>;
     text?: (result: ResultOf<S>) => string;
 }
-export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L extends Field<I> = never> extends Common<I, G, U, Listing<In<T>>, Always | 'page' | 'fields', L> {
+export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L extends Field<I> = never> extends Common<I, G, U, Listing<In<T>>, Always | 'cursor' | 'fields', L> {
     item: T;
     key: Field<T>;
     fields: Field<T>[];

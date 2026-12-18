@@ -175,9 +175,9 @@ noFriends.at();
 // A field named like an option adx gives the command does not compile.
 list({
   description: 'x',
-  // @ts-expect-error a list has --page from adx
-  input: z.object({ page: z.number() }),
-  example: { page: 2 },
+  // @ts-expect-error a list has --cursor from adx
+  input: z.object({ cursor: z.string() }),
+  example: { cursor: 'a' },
   item: Language,
   key: 'code',
   fields: ['name'],
@@ -199,14 +199,14 @@ read({
   output: z.object({ help: z.string() }),
   run: ({ help }) => ({ help }),
 });
-// An effect has no --page, and no command has --version: both names are free there.
+// An effect has no --cursor, and no command has --version: both names are free there.
 effect({
   description: 'x',
-  input: z.object({ name: id(), page: z.number(), version: z.string() }),
-  example: { name: 'ada', page: 2, version: '3' },
-  output: z.object({ name: z.string(), page: z.number(), version: z.string() }),
+  input: z.object({ name: id(), cursor: z.string(), version: z.string() }),
+  example: { name: 'ada', cursor: 'a', version: '3' },
+  output: z.object({ name: z.string(), cursor: z.string(), version: z.string() }),
   replace: false,
-  plan: ({ name, page, version }) => ({ name, page, version }),
+  plan: ({ name, cursor, version }) => ({ name, cursor, version }),
 });
 
 // @ts-expect-error oneOf was renamed detailOf

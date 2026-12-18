@@ -436,7 +436,7 @@ $ hello languages | jq -c '.result.items[0], .result.total'
 {"code":"ar","name":"Arabic"}
 42
 $ hello languages | jq -c '.next[]'
-{"description":"the following page","command":"hello languages --page 10"}
+{"description":"the following page","command":"hello languages --cursor 10"}
 {"description":"shows one language in full","command":"hello language","requires":["lang"]}
 ```
 
@@ -468,7 +468,7 @@ $ hello languages --fields | jq -c '[.result.values[].value]'
 ["code","name","hello","formal"]
 ```
 
-`--page` takes the cursor the previous answer named. A handler that pages on its own server reads `page.cursor` and `page.size` and returns `{ items, nextCursor, total }`. A missing `nextCursor` ends the list. The [tracker](#wrapping-a-remote-api) does that.
+`--cursor` takes the `nextCursor` of the previous answer. Its value is no page number: the list or its server chose it, so an agent passes it on as it came. A handler that pages on its own server reads `page.cursor` and `page.size` and returns `{ items, nextCursor, total }`. A missing `nextCursor` ends the list. The [tracker](#wrapping-a-remote-api) does that.
 
 ### A command that changes something
 
@@ -1067,7 +1067,7 @@ $ tracker ticket list --project checkout-web | jq -c '.result.items[0], .result.
 {"id":"CW-131","title":"Coupon field accepts expired codes","state":"open"}
 73
 $ tracker ticket list --project checkout-web | jq -r '.next[].command'
-tracker ticket list --project checkout-web --page eyJvIjo1MH0
+tracker ticket list --project checkout-web --cursor eyJvIjo1MH0
 tracker ticket show --project checkout-web
 ```
 
@@ -2136,7 +2136,7 @@ Routing and help come from adx's own command table, which the `commands` of your
 - `--dry-run`, on every `effect`: runs `plan` only and answers `"code": "PLANNED"`.
 - `--replace`, on an `effect` without `replace: false` or `replace: 'always'`: allows `files.write` to replace an existing file.
 - `--fields a,b`, on a `list` and on a `read`: the named fields, each whole. Alone, it lists the fields. An `output` that may change the whole value, such as one that ends in `.transform()`, has no fields to cut; one that ends in a `.pipe()` into an object is cut by the fields of that object, and a transform on one field does not stop the cut.
-- `--page <cursor>`, on a `list`: the page the previous answer named.
+- `--cursor <cursor>`, on a `list`: the `nextCursor` of the previous answer.
 - `--home <directory>`, on every command of a tool with such a root, and on the tool called alone: moves the root. The option has the name of the root. A group called alone, `schema` and `--version` refuse it with `UNKNOWN_OPTION`, since it changes nothing there.
 - `--<option>` alone, for a field with a list: lists its values, or names the command that does.
 
@@ -2153,7 +2153,7 @@ adx uses no CLI framework. It reads the arguments with Node's `util.parseArgs` i
 - An option may come again only for an array field, such as `--label bug --label payments`.
 - Options and `--input` fill one object. A field given by both is refused with `REPEATED_OPTION`.
 - Objects and arrays of objects go in through `--input` only.
-- A field must not take the name of an option adx gives its command. `input`, `output` and `help` are taken on every command, `page` on a `list`, and `fields` on a `list` and on a `read`. So an `effect` may name a field `page`. `dry-run` and `replace` are options of an `effect` only, but their names are taken on every command too. `version` is free on every command, since `--version` belongs to the tool called alone. A clash does not compile: the compiler reports it at the command's `input`. A global field reaches every kind of command, so it takes none of these names.
+- A field must not take the name of an option adx gives its command. `input`, `output` and `help` are taken on every command, `cursor` on a `list`, and `fields` on a `list` and on a `read`. So an `effect` may name a field `cursor`. `dry-run` and `replace` are options of an `effect` only, but their names are taken on every command too. `version` is free on every command, since `--version` belongs to the tool called alone. A clash does not compile: the compiler reports it at the command's `input`. A global field reaches every kind of command, so it takes none of these names.
 - A field must not take the name of a root either, such as `home`. That is a `DECLARATION` error at startup. Rename the field, or the root.
 
 **Commands adx names**
