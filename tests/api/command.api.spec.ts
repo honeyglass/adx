@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
 import { RefusalError } from '@honeyglass/utils/ts';
-import { code, effect, failed, list, read, tool } from '@honeyglass/adx';
+import { code, effect, failed, list, read, step, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -37,7 +37,40 @@ const crash = read({
 
 tool({ name: 'hello', version: '0.1.0', description: 'greets', commands: { greet, busy, crash } });
 
-test('invoke answers the object the tool prints', async () => {
+const remember = effect({
+  description: 'remembers one person',
+  input: z.object({ name: z.string() }),
+  example: { name: 'Ada' },
+  plan: { output: z.object({ name: z.string() }), run: ({ name }) => ({ name }) },
+  apply: {
+    output: z.object({ id: z.string() }),
+    run: ({ name }) => ({ id: `${name}-1` }),
+    verify: () => step('look the person up'),
+  },
+});
+
+const unnamed = code('NO_NAME', 'fix', 'Pass the name of a person');
+
+const welcome = read({
+  description: 'welcomes one person in a language',
+  input: z.object({ name: z.string(), lang: z.string() }),
+  example: { name: 'Ada', lang: 'de' },
+  values: { lang: () => [{ value: 'de' }, { value: 'en' }] },
+  output: z.object({ welcome: z.string() }),
+  run: ({ name, lang }, { refuse }) =>
+    name === 'nobody'
+      ? refuse(unnamed.at('name', 'nobody is no name').next(remember.step({ name: 'Ada' })))
+      : { welcome: `${lang}: ${name}` },
+});
+
+const ways = tool({
+  name: 'ways',
+  version: '0.1.0',
+  description: 'welcomes people',
+  commands: { welcome, remember },
+});
+
+test('invoke answers the object the tool prints: a success, a dry run, a real run, a value outside its list, a refusal with a step', async () => {
   assert.deepEqual(await greet.invoke({ name: 'Ada' }), {
     ok: true,
     code: 'OK',
@@ -47,6 +80,40 @@ test('invoke answers the object the tool prints', async () => {
     issues: [],
     next: [],
   });
+  // each call: its words, its invoke, and its code, the codes of its issues and every step line
+  const calls = [
+    [
+      ['welcome', '--name', 'Ada', '--lang', 'de'],
+      () => welcome.invoke({ name: 'Ada', lang: 'de' }),
+      ['OK', [], []],
+    ],
+    [
+      ['remember', '--name', 'Ada', '--dry-run'],
+      () => remember.invoke({ name: 'Ada', dryRun: true }),
+      ['PLANNED', [], ['ways remember --name Ada']],
+    ],
+    [['remember', '--name', 'Ada'], () => remember.invoke({ name: 'Ada' }), ['APPLIED', [], []]],
+    [
+      ['welcome', '--name', 'Ada', '--lang', 'xx'],
+      () => welcome.invoke({ name: 'Ada', lang: 'xx' }),
+      ['REFUSED', ['NOT_IN_LIST'], ['ways welcome --name Ada --lang']],
+    ],
+    [
+      ['welcome', '--name', 'nobody', '--lang', 'de'],
+      () => welcome.invoke({ name: 'nobody', lang: 'de' }),
+      ['REFUSED', ['NO_NAME'], ['ways remember --name Ada']],
+    ],
+  ] as const;
+  for (const [argv, invoked, said] of calls) {
+    const { stdout } = await run(ways, [...argv]);
+    const answer = await invoked();
+    const steps = [...answer.next, ...answer.issues.flatMap(issue => issue.next)];
+    assert.deepEqual(
+      [answer.code, answer.issues.map(issue => issue.code), steps.map(one => one.command)],
+      said,
+    );
+    assert.deepEqual(JSON.parse(stdout), answer, argv.join(' '));
+  }
 });
 
 test('invoke answers a refusal and a bug, and never rejects', async () => {

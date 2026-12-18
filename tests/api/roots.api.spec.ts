@@ -466,7 +466,7 @@ test('a link or a file on the way of a path is NOT_A_DIRECTORY, for a read, a li
   await writeFile(join(data, 'plain'), '');
   const env = { HELLO_HOME: data };
   for (const way of ['inside', 'out', 'ghost', 'a/ghost', 'loop', 'plain']) {
-    // a file of root.file() stands at its field, the directory of a list at the root (93, 97)
+    // a file of root.file() stands at its field, the directory of a list at the root
     const cases: [string[], string][] = [
       [['show', '--file', `${way}/ada.json`], 'file'],
       [['has', '--path', `${way}/ada.json`], 'path'],

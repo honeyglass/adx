@@ -27,6 +27,49 @@ const LANGUAGES = [
 ];
 const byCode = (lang: string) => LANGUAGES.find(l => l.code === lang);
 
+// The 38 more of the guide's 42, so the program answers what the guide shows.
+const MORE_LANGUAGES = [
+  { code: 'es', name: 'Spanish', hello: 'Hola', formal: 'Buenos días' },
+  { code: 'et', name: 'Estonian', hello: 'Tere' },
+  { code: 'eu', name: 'Basque', hello: 'Kaixo' },
+  { code: 'fa', name: 'Persian', hello: 'Salam' },
+  { code: 'fi', name: 'Finnish', hello: 'Hei', formal: 'Hyvää päivää' },
+  { code: 'fr', name: 'French', hello: 'Salut', formal: 'Bonjour' },
+  { code: 'ga', name: 'Irish', hello: 'Dia duit' },
+  { code: 'he', name: 'Hebrew', hello: 'Shalom' },
+  { code: 'hi', name: 'Hindi', hello: 'Namaste' },
+  { code: 'hr', name: 'Croatian', hello: 'Bok', formal: 'Dobar dan' },
+  { code: 'hu', name: 'Hungarian', hello: 'Szia', formal: 'Jó napot' },
+  { code: 'hy', name: 'Armenian', hello: 'Barev', formal: 'Barev dzez' },
+  { code: 'id', name: 'Indonesian', hello: 'Halo' },
+  { code: 'is', name: 'Icelandic', hello: 'Halló' },
+  { code: 'it', name: 'Italian', hello: 'Ciao', formal: 'Buongiorno' },
+  { code: 'ja', name: 'Japanese', hello: 'Konnichiwa' },
+  { code: 'ka', name: 'Georgian', hello: 'Gamarjoba' },
+  { code: 'ko', name: 'Korean', hello: 'Annyeong', formal: 'Annyeonghaseyo' },
+  { code: 'lt', name: 'Lithuanian', hello: 'Labas', formal: 'Laba diena' },
+  { code: 'lv', name: 'Latvian', hello: 'Sveiki', formal: 'Labdien' },
+  { code: 'mk', name: 'Macedonian', hello: 'Zdravo' },
+  { code: 'nl', name: 'Dutch', hello: 'Hallo', formal: 'Goedendag' },
+  { code: 'no', name: 'Norwegian', hello: 'Hei', formal: 'God dag' },
+  { code: 'pl', name: 'Polish', hello: 'Cześć', formal: 'Dzień dobry' },
+  { code: 'pt', name: 'Portuguese', hello: 'Olá', formal: 'Bom dia' },
+  { code: 'ro', name: 'Romanian', hello: 'Salut', formal: 'Bună ziua' },
+  { code: 'ru', name: 'Russian', hello: 'Privet', formal: 'Zdravstvuyte' },
+  { code: 'sk', name: 'Slovak', hello: 'Ahoj', formal: 'Dobrý deň' },
+  { code: 'sl', name: 'Slovenian', hello: 'Živijo', formal: 'Dober dan' },
+  { code: 'sq', name: 'Albanian', hello: 'Përshëndetje' },
+  { code: 'sr', name: 'Serbian', hello: 'Zdravo', formal: 'Dobar dan' },
+  { code: 'sv', name: 'Swedish', hello: 'Hej', formal: 'God dag' },
+  { code: 'sw', name: 'Swahili', hello: 'Jambo' },
+  { code: 'th', name: 'Thai', hello: 'Sawasdee' },
+  { code: 'tr', name: 'Turkish', hello: 'Merhaba' },
+  { code: 'uk', name: 'Ukrainian', hello: 'Pryvit', formal: 'Dobryi den' },
+  { code: 'vi', name: 'Vietnamese', hello: 'Xin chào' },
+  { code: 'zh', name: 'Chinese', hello: 'Ni hao', formal: 'Nin hao' },
+];
+LANGUAGES.push(...MORE_LANGUAGES);
+
 const languageValues = () => LANGUAGES.map(l => ({ value: l.code, description: l.name }));
 
 const friendFile = (name: string) =>
