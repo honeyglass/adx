@@ -14,22 +14,22 @@ import { CommandValue, ListValue } from './command.ts';
 import type { Command, ListCommand } from './command.ts';
 import type { EffectSpec, Either, Empty, Exampled, Field, GlobalUse, ListSpec, Merged, Obj, ReadSpec, ResultOf, Shared, TakenBy } from './types.ts';
 /** The three kinds of command: read, list and effect. */
-export interface Kinds<G extends Obj> {
+export interface Kinds<GlobalInput extends Obj> {
     /** `run` answers the input form of `output`, and its answer is the output form. */
-    read<I extends Obj = Empty, S extends Schema = Schema, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ReadSpec<I, G, U, S, L> & Exampled<I>): Command<I, ResultOf<S>, G, U, ResultOf<S>, L, TakenBy['read']>;
-    list<I extends Obj = Empty, T extends Obj = Empty, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ListSpec<I, G, T, U, L> & Exampled<I>): ListCommand<I, T, G, U, L>;
+    read<Input extends Obj = Empty, OutputSchema extends Schema = Schema, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: ReadSpec<Input, GlobalInput, Use, OutputSchema, Lists> & Exampled<Input>): Command<Input, ResultOf<OutputSchema>, GlobalInput, Use, ResultOf<OutputSchema>, Lists, TakenBy['read']>;
+    list<Input extends Obj = Empty, ItemSchema extends Obj = Empty, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: ListSpec<Input, GlobalInput, ItemSchema, Use, Lists> & Exampled<Input>): ListCommand<Input, ItemSchema, GlobalInput, Use, Lists>;
     /** `plan.run` answers the input form of `plan.output`, and `apply.run` that of `apply.output`. */
-    effect<I extends Obj = Empty, SO extends Schema = Schema, SA extends Schema = never, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: EffectSpec<I, G, U, SO, SA, L> & Exampled<I>): Command<I, Either<ResultOf<SO>, Checked<SA>>, G, U, Merged<ResultOf<SO>, Checked<SA>>, L, TakenBy['effect']>;
+    effect<Input extends Obj = Empty, PlanOutputSchema extends Schema = Schema, ApplyOutputSchema extends Schema = never, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: EffectSpec<Input, GlobalInput, Use, PlanOutputSchema, ApplyOutputSchema, Lists> & Exampled<Input>): Command<Input, Either<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, GlobalInput, Use, Merged<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, Lists, TakenBy['effect']>;
 }
 /**
  * Each kind is a property, not a method, so `const { read } = project` keeps its global input.
  */
-export declare class Makers<G extends Obj> implements Kinds<G> {
+export declare class Makers<GlobalInput extends Obj> implements Kinds<GlobalInput> {
     #private;
     constructor(global: Shared | undefined);
-    readonly read: <I extends Obj = Empty, S extends Schema = Schema, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ReadSpec<I, G, U, S, L> & Exampled<I>) => CommandValue<I, ResultOf<S>, G, U, ResultOf<S>, L, "fields">;
-    readonly list: <I extends Obj = Empty, T extends Obj = Empty, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: ListSpec<I, G, T, U, L> & Exampled<I>) => ListValue<I, T, G, U, L>;
-    readonly effect: <I extends Obj = Empty, SO extends Schema = Schema, SA extends Schema = never, const U extends GlobalUse<G> = {}, L extends Field<I> = never>(spec: EffectSpec<I, G, U, SO, SA, L> & Exampled<I>) => CommandValue<I, Either<ResultOf<SO>, Checked<SA>>, G, U, Merged<ResultOf<SO>, Checked<SA>>, L, "replace" | "dryRun">;
+    readonly read: <Input extends Obj = Empty, OutputSchema extends Schema = Schema, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: ReadSpec<Input, GlobalInput, Use, OutputSchema, Lists> & Exampled<Input>) => CommandValue<Input, ResultOf<OutputSchema>, GlobalInput, Use, ResultOf<OutputSchema>, Lists, "fields">;
+    readonly list: <Input extends Obj = Empty, ItemSchema extends Obj = Empty, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: ListSpec<Input, GlobalInput, ItemSchema, Use, Lists> & Exampled<Input>) => ListValue<Input, ItemSchema, GlobalInput, Use, Lists>;
+    readonly effect: <Input extends Obj = Empty, PlanOutputSchema extends Schema = Schema, ApplyOutputSchema extends Schema = never, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: EffectSpec<Input, GlobalInput, Use, PlanOutputSchema, ApplyOutputSchema, Lists> & Exampled<Input>) => CommandValue<Input, Either<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, GlobalInput, Use, Merged<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, Lists, "replace" | "dryRun">;
 }
 /** For a tool without global input. A tool with one takes the three from its `global(...)`. */
 export declare const read: Kinds<Empty>['read'];

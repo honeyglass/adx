@@ -4,41 +4,41 @@ import { Runner } from './runner.ts';
 import type { Kind } from './runner.ts';
 import type { AdxFields, All, Empty, Given, In, Obj, Shared, Spec, TakenBy, UseGiven } from './types.ts';
 export type { Command, ListCommand } from '#core';
-export interface Entry<G extends Obj> {
-    readonly [builtFor]: (global: G) => G;
+export interface Entry<GlobalInput extends Obj> {
+    readonly [builtFor]: (global: GlobalInput) => GlobalInput;
 }
 /** @returns the runner of a command, or undefined for a group or any other value */
 export declare const runnerOf: (entry: object) => Runner | undefined;
 /** The value read() and effect() make; its runner stays in the table beside it. */
-export declare class CommandValue<I extends Obj, O, G extends Obj = Empty, U = {}, R = O, L extends string = never, Taken extends keyof AdxFields = never> implements Command<I, O, G, U, R, L, Taken> {
+export declare class CommandValue<Input extends Obj, Output, GlobalInput extends Obj = Empty, Use = {}, Result = Output, Lists extends string = never, Taken extends keyof AdxFields = never> implements Command<Input, Output, GlobalInput, Use, Result, Lists, Taken> {
     #private;
-    readonly [builtFor]: (global: G) => G;
-    readonly [realRun]?: R;
+    readonly [builtFor]: (global: GlobalInput) => GlobalInput;
+    readonly [realRun]?: Result;
     constructor(kind: Kind, spec: Spec, global: Shared | undefined);
     /** The words that call the command, such as `ticket list`. The tool that lists it sets them. */
     get name(): string;
     /** A field the step gives a value is not one it can list, so `.lists` of it does not compile. */
-    step<K extends keyof (Given<I> & UseGiven<Given<G>, U, Given<I>>) = never>(input?: Pick<Partial<Given<I> & UseGiven<Given<G>, U, Given<I>>>, K>): CommandStep<Given<I> & UseGiven<Given<G>, U, Given<I>>, Exclude<L, K>>;
+    step<Gives extends keyof (Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>) = never>(input?: Pick<Partial<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>>, Gives>): CommandStep<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>, Exclude<Lists, Gives>>;
     /**
      * Answers as the tool prints it: a refusal and a bug resolve as an answer, never reject. The
      * options of adx the command takes are fields of the input, as on every way without a command
      * line.
      */
-    invoke(input: Given<I> & UseGiven<Given<G>, U, Given<I>> & {
+    invoke(input: Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>> & {
         readonly [Key in Taken]?: AdxFields[Key];
-    }, samples?: Samples): Promise<Answer<O>>;
+    }, samples?: Samples): Promise<Answer<Output>>;
 }
 /** Any command, whatever it takes and answers. */
 export type AnyCommand = Command<any, any, any, any, any>;
 /** The answer of the real run of a command, which `next` and `after` get. */
-export type RealOf<C> = C extends Command<any, any, any, any, infer R> ? R : never;
+export type RealOf<From> = From extends Command<any, any, any, any, infer Result> ? Result : never;
 /** The input the handler of a command gets, with the global fields it takes. */
-export type InputOf<C> = C extends Command<infer I, any, infer G, infer U, any> ? All<I, G, U> : never;
+export type InputOf<From> = From extends Command<infer Input, any, infer GlobalInput, infer Use, any> ? All<Input, GlobalInput, Use> : never;
 /** The global input a command was made for. */
-export type GlobalOf<C> = C extends Entry<infer G extends Obj> ? G : never;
-export declare class ListValue<I extends Obj, T extends Obj, G extends Obj = Empty, U = {}, L extends string = never> extends CommandValue<I, Listing<In<T>>, G, U, Listing<In<T>>, L, TakenBy['list']> implements ListCommand<I, T, G, U, L> {
-    readonly item: T;
+export type GlobalOf<From> = From extends Entry<infer GlobalInput extends Obj> ? GlobalInput : never;
+export declare class ListValue<Input extends Obj, ItemSchema extends Obj, GlobalInput extends Obj = Empty, Use = {}, Lists extends string = never> extends CommandValue<Input, Listing<In<ItemSchema>>, GlobalInput, Use, Listing<In<ItemSchema>>, Lists, TakenBy['list']> implements ListCommand<Input, ItemSchema, GlobalInput, Use, Lists> {
+    readonly item: ItemSchema;
     constructor(spec: Spec & {
-        item: T;
+        item: ItemSchema;
     }, global: Shared | undefined);
 }

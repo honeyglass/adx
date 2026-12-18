@@ -22,35 +22,37 @@
 import type { Act, AdxFields, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Schema, Source, Step, TakenBy, Unchecked, Used } from '#core';
 import type { Entry } from './command.ts';
 export type { AdxFields, Empty, Given, In, Obj, TakenBy, UseGiven } from '#core';
-export type Maybe<T> = T | Promise<T>;
-export type Field<S extends Obj> = string extends keyof Checked<S> ? never : keyof Checked<S> & string;
+export type Maybe<Value> = Value | Promise<Value>;
+export type Field<AnySchema extends Obj> = string extends keyof Checked<AnySchema> ? never : keyof Checked<AnySchema> & string;
 /**
  * How one command uses the tool's global fields: all of them as declared (the default),
  * none (`false`, such as `whoami`), or some made optional (`{ project: 'optional' }`).
  */
-export type GlobalUse<G extends Obj> = false | {
-    readonly [K in Field<G>]?: 'optional';
+export type GlobalUse<GlobalInput extends Obj> = false | {
+    readonly [Key in Field<GlobalInput>]?: 'optional';
 };
-type GlobalField<G extends Obj, U> = [U] extends [false] ? never : Field<G>;
-export type All<I extends Obj, G extends Obj, U> = In<I> & Used<In<G>, U>;
-export type Fields<I extends Obj, G extends Obj, U> = Field<I> | GlobalField<G, U>;
-type Out<O, I extends Obj, G extends Obj, U> = Maybe<O | Refused<Fields<I, G, U>>>;
+type GlobalField<GlobalInput extends Obj, Use> = [Use] extends [false] ? never : Field<GlobalInput>;
+export type All<Input extends Obj, GlobalInput extends Obj, Use> = In<Input> & Used<In<GlobalInput>, Use>;
+export type Fields<Input extends Obj, GlobalInput extends Obj, Use> = Field<Input> | GlobalField<GlobalInput, Use>;
+type Out<Returned, Input extends Obj, GlobalInput extends Obj, Use> = Maybe<Returned | Refused<Fields<Input, GlobalInput, Use>>>;
 /** A result as its schema parsed it; an object without fields has none to read. */
-export type ResultOf<S extends Schema> = [Checked<S>] extends [Record<string, never>] ? {} : Checked<S>;
+export type ResultOf<AnySchema extends Schema> = [Checked<AnySchema>] extends [
+    Record<string, never>
+] ? {} : Checked<AnySchema>;
 /** The answer of a real run: everything `plan` answered, plus what `apply` returns. */
-export type Merged<O, A> = [A] extends [void] ? O : O & A;
+export type Merged<Planned, Added> = [Added] extends [void] ? Planned : Planned & Added;
 /** The answer of either run: a dry run lacks what `apply` adds. */
-export type Either<O, A> = [A] extends [void] ? O : O & Partial<A>;
+export type Either<Planned, Added> = [Added] extends [void] ? Planned : Planned & Partial<Added>;
 /** The options of adx that every command takes. A field of that name would be the same option. */
 export type Always = 'input' | 'output' | 'help' | 'dryRun' | 'replace';
 /** An input compiles only when no field has the name of an option adx gives the command. */
-export type Free<S extends Obj, Taken extends string> = [Extract<keyof Checked<S>, Taken>] extends [
-    never
-] ? unknown : {
-    readonly 'adx gives the command an option of this name': Extract<keyof Checked<S>, Taken>;
+export type Free<Input extends Obj, Taken extends string> = [
+    Extract<keyof Checked<Input>, Taken>
+] extends [never] ? unknown : {
+    readonly 'adx gives the command an option of this name': Extract<keyof Checked<Input>, Taken>;
 };
-export type Values<S extends Obj, G extends Obj = Empty, K extends Field<S> = Field<S>> = {
-    [F in K]?: Source<In<S> & In<G>> | Existing<In<S> & In<G>> | ListRef;
+export type Values<Input extends Obj, GlobalInput extends Obj = Empty, Lists extends Field<Input> = Field<Input>> = {
+    [Key in Lists]?: Source<In<Input> & In<GlobalInput>> | Existing<In<Input> & In<GlobalInput>> | ListRef;
 };
 /** The sources of `values` as adx reads them, whatever input their command types. */
 type SourceTable = {
@@ -62,38 +64,38 @@ export type Shared = {
     readonly values: SourceTable;
     readonly example: unknown;
 };
-export type Refuse<F extends string> = (...issues: [Issue<F>, ...Issue<F>[]]) => Refused<F>;
-interface Common<I extends Obj, G extends Obj, U, R, Taken extends keyof AdxFields, L extends Field<I>> {
+export type Refuse<At extends string> = (...issues: [Issue<At>, ...Issue<At>[]]) => Refused<At>;
+interface Common<Input extends Obj, GlobalInput extends Obj, Use, Result, Taken extends keyof AdxFields, Lists extends Field<Input>> {
     description: string;
-    input?: I & Free<I, Always | Taken>;
-    example?: Given<I>;
+    input?: Input & Free<Input, Always | Taken>;
+    example?: Given<Input>;
     /** Leave out to take every global field as declared. */
-    global?: U;
-    values?: Values<I, G, L>;
-    next?: (result: R, input: All<I, G, U>) => Step[];
+    global?: Use;
+    values?: Values<Input, GlobalInput, Lists>;
+    next?: (result: Result, input: All<Input, GlobalInput, Use>) => Step[];
 }
 /** A command whose own input has a required field names one valid input: the kit probes with it. */
 export type Exampled<Input extends Obj> = {} extends Given<Input> ? unknown : {
     example: Given<Input>;
 };
-export interface ReadSpec<I extends Obj, G extends Obj, U = {}, S extends Schema = Schema, L extends Field<I> = never> extends Common<I, G, U, ResultOf<S>, TakenBy['read'], L> {
+export interface ReadSpec<Input extends Obj, GlobalInput extends Obj, Use = {}, OutputSchema extends Schema = Schema, Lists extends Field<Input> = never> extends Common<Input, GlobalInput, Use, ResultOf<OutputSchema>, TakenBy['read'], Lists> {
     /** The schema of the answer; `schema` shows the answer. */
-    output: S;
-    run: (input: All<I, G, U>, ctx: {
-        refuse: Refuse<Fields<I, G, U>>;
-    }) => Out<Unchecked<S>, I, G, U>;
-    text?: (result: ResultOf<S>) => string;
+    output: OutputSchema;
+    run: (input: All<Input, GlobalInput, Use>, ctx: {
+        refuse: Refuse<Fields<Input, GlobalInput, Use>>;
+    }) => Out<Unchecked<OutputSchema>, Input, GlobalInput, Use>;
+    text?: (result: ResultOf<OutputSchema>) => string;
 }
-export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L extends Field<I> = never> extends Common<I, G, U, Listing<In<T>>, TakenBy['list'], L> {
-    item: T;
-    key: Field<T>;
-    fields: Field<T>[];
+export interface ListSpec<Input extends Obj, GlobalInput extends Obj, ItemSchema extends Obj, Use = {}, Lists extends Field<Input> = never> extends Common<Input, GlobalInput, Use, Listing<In<ItemSchema>>, TakenBy['list'], Lists> {
+    item: ItemSchema;
+    key: Field<ItemSchema>;
+    fields: Field<ItemSchema>[];
     pageSize?: number;
-    run: (input: All<I, G, U>, ctx: {
+    run: (input: All<Input, GlobalInput, Use>, ctx: {
         page: Page;
-        refuse: Refuse<Fields<I, G, U>>;
-    }) => Out<Listing<Unchecked<T>>, I, G, U>;
-    text?: (item: In<T>) => string;
+        refuse: Refuse<Fields<Input, GlobalInput, Use>>;
+    }) => Out<Listing<Unchecked<ItemSchema>>, Input, GlobalInput, Use>;
+    text?: (item: In<ItemSchema>) => string;
 }
 /** The dry run of an effect: the schema of its answer, and the handler that plans it. */
 export interface PlanSpec<Input extends Obj, GlobalInput extends Obj, Use, PlanOutputSchema extends Schema> {
@@ -149,7 +151,7 @@ export type Joinable<PlanOutputSchema extends Schema, ApplyOutputSchema extends 
 } : {
     readonly "apply's output is no z.object(), whose fields join plan's": never;
 };
-export interface EffectSpec<I extends Obj, G extends Obj, U = {}, SO extends Schema = Schema, SA extends Schema = never, L extends Field<I> = never> extends Common<I, G, U, Merged<ResultOf<SO>, Checked<SA>>, TakenBy['effect'], L> {
+export interface EffectSpec<Input extends Obj, GlobalInput extends Obj, Use = {}, PlanOutputSchema extends Schema = Schema, ApplyOutputSchema extends Schema = never, Lists extends Field<Input> = never> extends Common<Input, GlobalInput, Use, Merged<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, TakenBy['effect'], Lists> {
     /**
      * Every effect takes `--replace`. `false` switches the option off, and `schema` does not list it.
      * `'always'` switches it off too, and is for a command that writes derived files, ones the tool
@@ -158,13 +160,13 @@ export interface EffectSpec<I extends Obj, G extends Obj, U = {}, SO extends Sch
      */
     replace?: false | 'always';
     /** The dry run: what it answers, and the handler that plans it. */
-    plan: PlanSpec<I, G, U, SO>;
+    plan: PlanSpec<Input, GlobalInput, Use, PlanOutputSchema>;
     /**
      * Only for a send: what it adds, the handler, and the call that shows whether it took effect.
      * `schema` shows the answer of either run, with the fields of `apply.output` optional.
      */
-    apply?: ApplySpec<I, G, U, SO, SA>;
-    text?: (result: Either<ResultOf<SO>, Checked<SA>>) => string;
+    apply?: ApplySpec<Input, GlobalInput, Use, PlanOutputSchema, ApplyOutputSchema>;
+    text?: (result: Either<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>) => string;
 }
 /** The refuse of any handler, as a method, so the refuse of each typed spec fits it. */
 type LooseRefuse = {
@@ -209,6 +211,6 @@ export interface Spec {
     next?(result: unknown, input: unknown): readonly Step[];
 }
 /** The command table: a key is one word of the call, and a nested table is a group. */
-export interface Commands<G extends Obj> {
-    readonly [word: string]: Entry<G> | Commands<G>;
+export interface Commands<GlobalInput extends Obj> {
+    readonly [word: string]: Entry<GlobalInput> | Commands<GlobalInput>;
 }

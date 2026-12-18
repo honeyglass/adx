@@ -11,7 +11,7 @@
  * intersection, so it keeps the type Zod gives it. An effect without `apply.output` has no schema
  * of what `apply` adds, and `effect()` refuses an `apply` without it itself.
  *
- * @example export type All<I extends Obj, G extends Obj, U> = In<I> & Used<In<G>, U>;
+ * @example export type All<Input extends Obj, GlobalInput extends Obj, Use> = In<Input> & Used<In<GlobalInput>, Use>;
  */
 import type { z } from 'zod';
 

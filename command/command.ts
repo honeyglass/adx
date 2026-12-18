@@ -33,8 +33,8 @@ import type {
 
 export type { Command, ListCommand } from '#core';
 
-export interface Entry<G extends Obj> {
-  readonly [builtFor]: (global: G) => G;
+export interface Entry<GlobalInput extends Obj> {
+  readonly [builtFor]: (global: GlobalInput) => GlobalInput;
 }
 
 const runners = new WeakMap<object, Runner>();
@@ -44,16 +44,16 @@ export const runnerOf = (entry: object) => runners.get(entry);
 
 /** The value read() and effect() make; its runner stays in the table beside it. */
 export class CommandValue<
-  I extends Obj,
-  O,
-  G extends Obj = Empty,
-  U = {},
-  R = O,
-  L extends string = never,
+  Input extends Obj,
+  Output,
+  GlobalInput extends Obj = Empty,
+  Use = {},
+  Result = Output,
+  Lists extends string = never,
   Taken extends keyof AdxFields = never,
-> implements Command<I, O, G, U, R, L, Taken> {
-  declare readonly [builtFor]: (global: G) => G;
-  declare readonly [realRun]?: R;
+> implements Command<Input, Output, GlobalInput, Use, Result, Lists, Taken> {
+  declare readonly [builtFor]: (global: GlobalInput) => GlobalInput;
+  declare readonly [realRun]?: Result;
   readonly #runner: Runner;
 
   constructor(kind: Kind, spec: Spec, global: Shared | undefined) {
@@ -67,9 +67,14 @@ export class CommandValue<
   }
 
   /** A field the step gives a value is not one it can list, so `.lists` of it does not compile. */
-  step<K extends keyof (Given<I> & UseGiven<Given<G>, U, Given<I>>) = never>(
-    input?: Pick<Partial<Given<I> & UseGiven<Given<G>, U, Given<I>>>, K>,
-  ): CommandStep<Given<I> & UseGiven<Given<G>, U, Given<I>>, Exclude<L, K>> {
+  step<
+    Gives extends keyof (Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>) = never,
+  >(
+    input?: Pick<Partial<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>>, Gives>,
+  ): CommandStep<
+    Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>,
+    Exclude<Lists, Gives>
+  > {
     return commandStep(this.#runner, { ...input });
   }
 
@@ -79,10 +84,12 @@ export class CommandValue<
    * line.
    */
   invoke(
-    input: Given<I> &
-      UseGiven<Given<G>, U, Given<I>> & { readonly [Key in Taken]?: AdxFields[Key] },
+    input: Given<Input> &
+      UseGiven<Given<GlobalInput>, Use, Given<Input>> & {
+        readonly [Key in Taken]?: AdxFields[Key];
+      },
     samples?: Samples,
-  ): Promise<Answer<O>>;
+  ): Promise<Answer<Output>>;
   async invoke(input: unknown, samples: Samples = {}): Promise<Answer<unknown>> {
     const { data, error } = await $try(() => this.#runner.through(input, samples));
     return error === null ? data.answer : answerOfError(error).answer;
@@ -92,26 +99,37 @@ export class CommandValue<
 /** Any command, whatever it takes and answers. */
 export type AnyCommand = Command<any, any, any, any, any>;
 /** The answer of the real run of a command, which `next` and `after` get. */
-export type RealOf<C> = C extends Command<any, any, any, any, infer R> ? R : never;
+export type RealOf<From> = From extends Command<any, any, any, any, infer Result> ? Result : never;
 /** The input the handler of a command gets, with the global fields it takes. */
-export type InputOf<C> =
-  C extends Command<infer I, any, infer G, infer U, any> ? All<I, G, U> : never;
+export type InputOf<From> =
+  From extends Command<infer Input, any, infer GlobalInput, infer Use, any>
+    ? All<Input, GlobalInput, Use>
+    : never;
 /** The global input a command was made for. */
-export type GlobalOf<C> = C extends Entry<infer G extends Obj> ? G : never;
+export type GlobalOf<From> =
+  From extends Entry<infer GlobalInput extends Obj> ? GlobalInput : never;
 
 export class ListValue<
-  I extends Obj,
-  T extends Obj,
-  G extends Obj = Empty,
-  U = {},
-  L extends string = never,
+  Input extends Obj,
+  ItemSchema extends Obj,
+  GlobalInput extends Obj = Empty,
+  Use = {},
+  Lists extends string = never,
 >
-  extends CommandValue<I, Listing<In<T>>, G, U, Listing<In<T>>, L, TakenBy['list']>
-  implements ListCommand<I, T, G, U, L>
+  extends CommandValue<
+    Input,
+    Listing<In<ItemSchema>>,
+    GlobalInput,
+    Use,
+    Listing<In<ItemSchema>>,
+    Lists,
+    TakenBy['list']
+  >
+  implements ListCommand<Input, ItemSchema, GlobalInput, Use, Lists>
 {
-  readonly item: T;
+  readonly item: ItemSchema;
 
-  constructor(spec: Spec & { item: T }, global: Shared | undefined) {
+  constructor(spec: Spec & { item: ItemSchema }, global: Shared | undefined) {
     super('list', spec, global);
     this.item = spec.item;
   }
