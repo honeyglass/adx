@@ -7,9 +7,11 @@ the fields it still needs, or a step for the person, which has a description and
 hint of the tool names the command that helps with one code. A step to `schema` points at adx's
 own command.
 
-steps/ writes what needs the call: the line of a step to a command or to `schema`, and the check
-that a line written by hand calls the tool that answers. A step for the person, and a line by
-hand once checked, are written by `#core`, which writes them the same way where no call is known.
+A step is made only by `command.step()`, `schema.step()` or `step()`, so the command it names
+exists and its options fit its fields; a value no maker made is a `DECLARATION` error. steps/
+writes what needs the call: the line of a step to a command or to `schema`. A step for the person,
+and a step to a call of adx's own, are written by `#core`, which writes them the same way where no
+call is known.
 
 steps/ imports only `#core`.
 

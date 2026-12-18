@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { code, Issue } from '@honeyglass/adx';
+import { code, Issue, step } from '@honeyglass/adx';
 
 const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
 
@@ -22,9 +22,7 @@ test('an issue that concerns no field has no path', () => {
 });
 
 test('a step given to an issue keeps its code and path', () => {
-  const issue = noFormal
-    .at('style')
-    .next({ description: 'greets casually', command: 'hello greet' });
+  const issue = noFormal.at('style').next(step('greet casually'));
   assert.equal(issue.code, 'NO_FORMAL_GREETING');
   assert.deepEqual(issue.path, ['style']);
 });

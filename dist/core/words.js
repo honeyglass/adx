@@ -3,9 +3,9 @@
  *
  * wordsOf: the words of one plain call, or undefined for a line that is no plain call.
  *
- * The test kit reads a command a tool names with wordsOf, and the answer checks a step written by
- * hand. This file decides; words.unbash.ts only reads the line, so a swap of unbash touches that
- * file only. A plain call is one simple command, run in the foreground, whose words are text and
+ * The test kit reads a command a tool names with wordsOf, also one of a program not built on adx.
+ * This file decides; words.unbash.ts only reads the line, so a swap of unbash touches that file
+ * only. A plain call is one simple command, run in the foreground, whose words are text and
  * quotes of text and nothing else: no pipe, list, redirect, assignment, expansion, glob, brace or
  * comment, outside quotes no sign but those adx writes bare, so neither a `~` nor zsh's `=` or
  * `x#y`, and nothing before or after the command but spaces and tabs. The agent that runs any

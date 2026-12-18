@@ -14,11 +14,11 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { formOf, listed, refused, route } from '#command';
-import { answerOfError, answerOfRefused, exitCodeOf, internalError, listing, movable, refusedWith, stepOf, UNKNOWN_STATE, } from '#core';
+import { answerOfError, answerOfRefused, callStep, exitCodeOf, internalError, listing, movable, refusedWith, step, stepOf, UNKNOWN_STATE, wordsOfStep, } from '#core';
 import { Located, rootOptions, within } from '#files';
 import { Runs } from '#program';
 import { Line } from '#remote';
-import { lineOf, optionWords } from '#steps';
+import { optionWords } from '#steps';
 import { helpAnswer, namesSchema, schemaAnswer } from "./schema.js";
 import { setupIssues } from "./call.setup.js";
 import { started } from "./call.start.js";
@@ -102,17 +102,21 @@ function inDirectories(spec, around, issues, directories) {
     const moved = roots !== undefined && failed.length === 0 ? roots.moved() : undefined;
     return [...issues.map(issue => inMoved(issue, spec.name, moved)), ...failed];
 }
-const namesAlone = (issue, tool) => stepOf(issue)?.command === tool;
+const namesAlone = (issue, tool) => {
+    const named = stepOf(issue);
+    const words = named === undefined ? undefined : wordsOfStep(named);
+    return words?.length === 1 && words[0] === tool;
+};
 function inMoved(issue, tool, moved) {
-    const step = stepOf(issue);
-    if (step === undefined || namesAlone(issue, tool) === false)
+    const named = stepOf(issue);
+    if (named === undefined || namesAlone(issue, tool) === false)
         return issue;
     if (moved === undefined)
-        return issue.next({ description: step.description });
+        return issue.next(step(named.description));
     if (moved.length === 0)
         return issue;
     const words = moved.flatMap(({ option, directory }) => optionWords(option, directory));
-    return issue.next({ description: step.description, command: lineOf([tool, ...words]) });
+    return issue.next(callStep(named.description, [tool, ...words]));
 }
 // Help, --fields alone and a mistake in the arguments end the call before its handler.
 async function commandAnswered(spec, routed, around) {

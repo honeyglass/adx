@@ -52,6 +52,17 @@ export const steps: Step[] = [
 ];
 // @ts-expect-error books is no field of show
 show.step({ books: 'baking' });
+
+// Only command.step(), schema.step() and step() make a step.
+read({
+  description: 'x',
+  output: z.object({}),
+  run: () => ({}),
+  // @ts-expect-error a step is made by command.step(), schema.step() or step(), not by hand
+  next: () => [{ description: 'greets one person', command: 'hello greet --lang de' }],
+});
+// @ts-expect-error an issue takes no step written by hand either
+noFriends.issue('No formal greeting').next({ description: 'x', command: 'hello greet' });
 // @ts-expect-error nmae is no field of show
 show.step().requires('nmae');
 

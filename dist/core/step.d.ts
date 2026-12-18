@@ -1,28 +1,36 @@
 /**
  * A next move: a step for the person, or a step to a command that the answer writes out later.
  *
- * Step: what every step has, what it does and, for a command, the command.
+ * Step, isStep: what every step has, what it does, and whether a maker of this file made a value.
+ * step: a step for the person, such as an upload by hand: it has a description and no command.
  * CommandStep, commandStep: a step to a command, with the fields it gives, requires, carries and
  * lists.
  * Target, TargetField, OptionType: what a step reads of the command it names, and an option's type.
  * StepOption, StepParts, partsOfStep: an option of adx a step gives, and what a step to a
  * command holds.
  * schemaStep, schemaNameOf: a step to adx's own command `schema`, and the name it shows.
+ * callStep, wordsOfStep: a step to a call of adx's own, such as `hello --version`, and its words.
  * staticStepAnswer: a static step, whose line needs no call, written as the answer writes it.
  *
- * A step is made before its command line can be known: the tool that lists the command, the
- * global fields of the call and the fields a refusal carries come from the call that answers it.
- * So a step keeps its parts in a table beside it, and the answer writes the line. The step then
- * has only the members an author reads, as an Issue has. A step to `schema` keeps its name in a
- * table the same way, since only the call knows the tool. A static step, one for the person or one
- * that holds its line, needs no call: the answer writes it as it stands.
+ * Only the makers of this file make a step, so the command a step names exists and its options
+ * fit its fields. A step is made before its command line can be known: the tool that lists the
+ * command, the global fields of the call and the fields a refusal carries come from the call that
+ * answers it. So a step keeps what it was made of in a table beside it, and the answer writes the
+ * line. The step then has only the members an author reads, as an Issue has. A step to `schema`
+ * keeps its name in the table the same way, since only the call knows the tool. A static step, one
+ * for the person or one to a call of adx's own, needs no call: the answer writes it as it stands.
+ * A value the table does not know was made by no maker, such as a step written by hand in a tool
+ * without types.
  *
  * @example const step = commandStep(runner, { lang: 'de' }).requires('style');
  */
 import type { NextStep } from './answer.ts';
+declare const made: unique symbol;
+/** A next move. Only command.step(), schema.step() and step() make one. */
 export interface Step {
     readonly description: string;
-    readonly command?: string;
+    /** On the type only, so a step written by hand does not compile; no value has it. */
+    readonly [made]: true;
 }
 /**
  * `L` names the fields the step can list: those with a source in the `values` of the command.
@@ -86,24 +94,32 @@ export type StepParts = {
  * @returns the step, which requires, carries and lists nothing yet
  */
 export declare function commandStep<I, L extends string>(target: Target, given: Readonly<Record<string, unknown>>, parts?: Partial<Pick<StepParts, 'options' | 'description' | 'fromCall'>>): CommandStep<I, L>;
+/** @returns whether a maker of this file made the value */
+export declare const isStep: (value: unknown) => value is Step;
 /** @returns the parts of a step to a command, or undefined for any other step */
 export declare const partsOfStep: (step: Step) => StepParts | undefined;
+/** A step for the person: it has a description and no command. */
+export declare const step: (description: string) => Step;
 /**
  * @param description - what the step does
  * @param name - a schema or a command by its words, '' for every command
  * @returns the step to `schema` with that name
  */
-export declare function schemaStep(description: string, name: string): Step;
+export declare const schemaStep: (description: string, name: string) => Step;
 /** @returns the name a step to `schema` shows, '' for every command, undefined for any other step */
 export declare const schemaNameOf: (step: Step) => string | undefined;
+/** A step to a call of adx's own, by its words, the program first: `['hello', 'schema', 'greet']`. */
+export declare const callStep: (description: string, words: readonly string[]) => Step;
+/** @returns the words of a step callStep made, or undefined for any other step */
+export declare const wordsOfStep: (step: Step) => readonly string[] | undefined;
 /**
- * A line written by hand goes out only as one plain call, so a value pasted into it never runs as
- * a second command; one with a character that does not show goes out written again from its
- * words, as adx writes a line.
+ * The line of a call of adx's own is written from its words, so each value stands as one word.
  *
- * @param step - a static step: one for the person, or one that holds its line
+ * @param step - a static step: one for the person, or one to a call of adx's own
+ * @param place - where the step stands, as the message of a value no maker made names it
  * @returns the step as the answer writes it
  * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, whose line only a
- * call of the tool writes, and for a line that is no plain call
+ * call of the tool writes, and for a value no maker of this file made
  */
-export declare function staticStepAnswer(step: Step): NextStep;
+export declare function staticStepAnswer(step: Step, place: string): NextStep;
+export {};

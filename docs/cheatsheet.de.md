@@ -272,7 +272,7 @@ Schichten: Argumente, Schema, jeder Wert gegen seine Liste, `check`, Handler.
 - `requires` leitet adx ab: Pflichtfelder, die der Schritt offen lässt.
 - `.requires('style')`: nur für ein optionales Feld, das der Schritt noch braucht.
 - `step('upload the file')`: ein Schritt für die Person, ohne Befehl.
-- `{ description, command }`: ein Schritt von Hand; sein Befehl muss ein schlichter Aufruf des Tools sein, sonst ein `DECLARATION`-Fehler.
+- Nur `command.step()`, `schema.step()` und `step()` machen einen Schritt: einer von Hand, `{ description, command }`, kompiliert nicht.
 - Ein Wert mit einem Zeichen, das sich nicht zeigt, etwa einem Zeilenumbruch oder U+202E, steht in einem Befehl als seine Bytes in `$'...'`, auch das Datenverzeichnis. Ein Buchstabe, ein kombinierendes Zeichen, eine Zahl, ein Satzzeichen, ein Symbol und das einfache Leerzeichen zeigen sich als sie selbst, sodass `'Jürgen.png'` (u und U+0308, wie macOS es schreibt) sein zerlegtes ü behält.
 - `schema.step('person')`: ein Schritt zu adx' eigenem Befehl `schema`, für ein angemeldetes Schema oder einen Befehl. Ein Name, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler: beim Start in einem `hint`, sonst wenn ein Aufruf den Schritt schreibt.
 - Folgt nichts, gibt `next` keinen Schritt zurück.

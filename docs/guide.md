@@ -600,7 +600,7 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 
 - adx derives `requires`: the required fields of `greet` that the step leaves open.
 - You write `.requires('style')` only for an optional field the step still needs. It takes fields of the target command: `.requires('nmae')` does not compile.
-- adx quotes every value for the shell. A step you write by hand, `{ description, command }`, must be one plain call of the tool, as the test kit reads one: no pipe, `;`, expansion or `~`, else a `DECLARATION` error when the answer writes it. A step by hand with a character that does not show goes out written again by adx, as the next list says.
+- adx quotes every value for the shell. A step is made by `command.step(input)`, `schema.step(name)` or `step(text)`, so the command exists and its options fit its fields; whether the call succeeds is decided when it runs.
 - `next` runs only after a real run. A dry run answers the step that runs the same call for real.
 
 Let the steps follow the facts of the answer, and return none when nothing follows. A step for the person, such as an upload by hand, is `step('upload the file in the web console')`: it has a `description` and no `command`.

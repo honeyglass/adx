@@ -1,10 +1,9 @@
 import { declaration } from "./issues.js";
 import { UNKNOWN_STATE } from "./limits.js";
 import { refusedWith } from "./refused.js";
-import { wordsOf } from "./words.js";
 import { lineOf } from "./words.line.js";
-import { quoted, shows } from "./words.quote.js";
-const partsByStep = new WeakMap();
+// The one table that knows every step a maker of this file made.
+const originsByStep = new WeakMap();
 /** Each method answers a new step, so a step a tool keeps, such as in a hint, never changes. */
 class Planned {
     description;
@@ -12,7 +11,7 @@ class Planned {
     constructor(parts) {
         this.description = parts.description;
         this.#parts = parts;
-        partsByStep.set(this, parts);
+        originsByStep.set(this, { kind: 'command', parts });
     }
     requires(...fields) {
         return new Planned({ ...this.#parts, required: [...this.#parts.required, ...fields] });
@@ -43,45 +42,62 @@ export function commandStep(target, given, parts = {}) {
         options: parts.options ?? [],
     });
 }
+/** A step that needs no parts of a command: to `schema`, to a call of adx's own, or for the person. */
+class Said {
+    description;
+    constructor(description, origin) {
+        this.description = description;
+        originsByStep.set(this, origin);
+    }
+}
+/** @returns whether a maker of this file made the value */
+export const isStep = (value) => typeof value === 'object' && value !== null && originsByStep.has(value);
+const originOf = (step) => originsByStep.get(step);
 /** @returns the parts of a step to a command, or undefined for any other step */
-export const partsOfStep = (step) => partsByStep.get(step);
-const namesBySchemaStep = new WeakMap();
+export const partsOfStep = (step) => {
+    const origin = originOf(step);
+    return origin?.kind === 'command' ? origin.parts : undefined;
+};
+/** A step for the person: it has a description and no command. */
+export const step = (description) => new Said(description, { kind: 'person' });
 /**
  * @param description - what the step does
  * @param name - a schema or a command by its words, '' for every command
  * @returns the step to `schema` with that name
  */
-export function schemaStep(description, name) {
-    const step = { description };
-    namesBySchemaStep.set(step, name);
-    return step;
-}
+export const schemaStep = (description, name) => new Said(description, { kind: 'schema', name });
 /** @returns the name a step to `schema` shows, '' for every command, undefined for any other step */
-export const schemaNameOf = (step) => namesBySchemaStep.get(step);
+export const schemaNameOf = (step) => {
+    const origin = originOf(step);
+    return origin?.kind === 'schema' ? origin.name : undefined;
+};
+/** A step to a call of adx's own, by its words, the program first: `['hello', 'schema', 'greet']`. */
+export const callStep = (description, words) => new Said(description, { kind: 'call', words: [...words] });
+/** @returns the words of a step callStep made, or undefined for any other step */
+export const wordsOfStep = (step) => {
+    const origin = originOf(step);
+    return origin?.kind === 'call' ? origin.words : undefined;
+};
 /**
- * A line written by hand goes out only as one plain call, so a value pasted into it never runs as
- * a second command; one with a character that does not show goes out written again from its
- * words, as adx writes a line.
+ * The line of a call of adx's own is written from its words, so each value stands as one word.
  *
- * @param step - a static step: one for the person, or one that holds its line
+ * @param step - a static step: one for the person, or one to a call of adx's own
+ * @param place - where the step stands, as the message of a value no maker made names it
  * @returns the step as the answer writes it
  * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, whose line only a
- * call of the tool writes, and for a line that is no plain call
+ * call of the tool writes, and for a value no maker of this file made
  */
-export function staticStepAnswer(step) {
-    if (partsOfStep(step) !== undefined || schemaNameOf(step) !== undefined) {
+export function staticStepAnswer(step, place) {
+    const origin = isStep(step) ? originOf(step) : undefined;
+    if (origin === undefined) {
+        const message = `a step of ${place} was not made by command.step(), schema.step() or step()`;
+        throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
+    }
+    if (origin.kind === 'command' || origin.kind === 'schema') {
         const message = `a step names the command that ${step.description}, and only a call of the tool writes its line`;
         throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
     }
-    if (step.command === undefined)
+    if (origin.kind === 'person')
         return { description: step.description };
-    const words = wordsOf(step.command);
-    if (words === undefined) {
-        const message = `a step names the command ${quoted(step.command)}, which is no plain call`;
-        throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
-    }
-    return {
-        description: step.description,
-        command: shows(step.command) ? step.command : lineOf(words),
-    };
+    return { description: step.description, command: lineOf(origin.words) };
 }

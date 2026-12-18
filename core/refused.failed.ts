@@ -14,7 +14,7 @@
  *
  * @example throw failed('The migration ran up to step 3.', error);
  */
-import { causeText, readRefusal, RefusalError } from '@honeyglass/utils/ts';
+import { causeText, readRefusal, RefusalError, trySync$ } from '@honeyglass/utils/ts';
 import { refusalAnswer } from './answer.ts';
 import type { AnswerIssue } from './answer.ts';
 import { firstIn } from './refused.cause.ts';
@@ -45,15 +45,23 @@ export function answerOfError(error: unknown) {
 }
 
 /**
+ * An issue holds a step that only a call writes, or a value no maker of a step made, where no call
+ * writes it, such as in the refusal of a command no tool lists: writing the issue refuses with a
+ * DECLARATION, which the answer carries instead. Its issue holds no step, so it writes, and no
+ * caller sees a throw.
+ *
  * @param refused - a refusal of adx
  * @param issues - its issues as the answer writes them, the refusal's own by default
  * @returns the answer, and for a bug the error chain as text for stderr
  */
 export function answerOfRefused(refused: Refused, issues?: readonly AnswerIssue[]) {
+  const written = trySync$(() => refusalAnswer(refused, issues));
+  if (written.error instanceof Refused) return answerOfRefused(written.error);
+  if (written.error !== null) throw written.error;
   const original = firstIn(refused, link => originals.get(link));
   const kept = original === undefined ? '' : `\nCaused by: ${causeText(original)}`;
   const err = refused.kind === 'bug' ? `${causeText(refused)}${kept}\n` : '';
-  return { answer: refusalAnswer(refused, issues), err };
+  return { answer: written.data, err };
 }
 
 /**

@@ -3,10 +3,8 @@
  * rule, each broken in one place.
  *
  * hello, api, routes: the tool that keeps the rules, its remote, and the routes of its mock.
- * quoting: a tool that keeps the rules and names commands in every quoting of sh.
- * noisy, unlisted, unwritten, broken, leaky, sending, loose, listless, commandless,
- * templated, unstarted, unprintable, unexampled, misgiven, unquoted: a tool that breaks one rule
- * each.
+ * noisy, unwritten, broken, leaky, sending, loose, listless, commandless, templated,
+ * unstarted, unprintable, unexampled, misgiven: a tool that breaks one rule each.
  * polling: a tool whose dry run changes the time of `.git`, which keeps the rules.
  * fixed: a remote with a fixed URL, whose mock no program can reach.
  * skilled: a tool that names its skill, which keeps the rules when its test names a skill file.
@@ -130,11 +128,6 @@ export const skilled = tool({
 export const noisy = small('chatty', z.object({ done: z.boolean() }), () => {
   console.log('debug');
   return { done: true };
-});
-
-// A step to a command no tool has, written by hand.
-export const unlisted = small('lost', z.object({}), () => ({}), {
-  next: () => [{ description: 'goes nowhere', command: 'hello nowhere' }],
 });
 
 // An effect that takes --replace and writes no file.
@@ -321,41 +314,6 @@ export const misgiven = (() => {
   });
   return tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { pick, point } });
 })();
-
-/** The values of exact, which the named commands below write in other quotings, or bare. */
-const exactly = (steps: string[]) =>
-  tool({
-    name: 'hello',
-    version: '0.1.0',
-    description: 'x',
-    commands: {
-      exact: read({
-        description: 'takes one of three values',
-        input: z.object({ value: z.enum(['C:\\path\\x', 'a#b~c', 'a|b']) }),
-        example: { value: 'a#b~c' },
-        output: z.object({}),
-        run: () => ({}),
-      }),
-      say: read({
-        description: 'names commands',
-        output: z.object({}),
-        run: () => ({}),
-        next: () => steps.map(command => ({ description: 'takes the value', command })),
-      }),
-    },
-  });
-
-export const quoting = exactly([
-  'hello exact --value "C:\\path\\x"',
-  'hello exact --value C:\\\\path\\\\x',
-  "hello exact --value 'C:\\path\\x'",
-  "hello ex\\\nact --value 'a#b~c'",
-  'hello exact --value "a#b~c"',
-]);
-
-// A value exact takes, left unquoted, so the shell reads its | as a pipe: no plain call, which
-// adx refuses as a DECLARATION error where it writes the step.
-export const unquoted = exactly(['hello exact --value a|b']);
 
 export const fixed = remote('fixed', {
   label: 'the fixed server',

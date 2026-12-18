@@ -596,51 +596,78 @@ test('a step to schema with a name schema does not know is a DECLARATION error',
   );
 });
 
-test('a step written by hand must be one plain call of the tool, else it is a DECLARATION error', async () => {
-  const handed = read({
-    description: 'names a step by hand',
-    input: z.object({ line: z.string() }),
+test('a step no function of adx made is a DECLARATION error, from next and from an issue', async () => {
+  const byHand: unknown = { description: 'greets one person', command: 'hello greet' };
+  const loose = read({
+    description: 'answers',
     output: z.object({}),
     run: () => ({}),
-    next: (_, { line }) => [{ description: 'greets', command: line }],
+    // @ts-expect-error a tool without types passes a step by hand
+    next: () => [byHand],
   });
   const own = code('OWN_STEP', 'fix', 'Greet first');
   const refused = read({
     description: 'refuses with a step by hand',
-    input: z.object({ line: z.string() }),
     output: z.object({}),
-    run: ({ line }, { refuse }) =>
-      refuse(own.issue('x').next({ description: 'greets', command: line })),
+    // @ts-expect-error a tool without types passes a step by hand
+    run: (_, { refuse }) => refuse(own.issue('x').next(byHand)),
   });
-  const made = tool({
+  const broken = tool({
     name: 'hello',
     version: '0.1.0',
     description: 'x',
-    commands: { handed, refused, greet: greetOne() },
+    commands: { loose, refused },
   });
-  const plain = ['hello greet --name ada', "hello greet --name 'bob b' --lang de", 'hello "greet"'];
-  for (const line of plain) {
-    const next = await answerOf(made, 'handed', '--line', line);
-    const issued = await answerOf(made, 'refused', '--line', line);
-    assert.deepEqual([commandsOf(next), issued.issues[0]?.next[0]?.command], [[line], line], line);
+  for (const command of ['loose', 'refused']) {
+    const { exitCode, stdout } = await run(broken, [command]);
+    const answer = answerIn(stdout, z.unknown());
+    assert.deepEqual([exitCode, answer.action], [2, 'bug']);
+    assert.deepEqual(
+      answer.issues.map(issue => [issue.code, issue.message]),
+      [
+        [
+          'DECLARATION',
+          `a step of hello ${command} was not made by command.step(), schema.step() or step()`,
+        ],
+      ],
+    );
   }
-  const lines = [
-    'hello greet --name x; rm -rf ~',
-    'hello greet --name $(id)',
-    'hello greet --name ~ada',
-    'hello greet --name =ls',
-    'rm -rf ~',
-    'hellox greet',
-    '',
-  ];
-  for (const line of lines) {
-    for (const command of ['handed', 'refused']) {
-      const answer = await answerOf(made, command, `--line=${line}`);
-      assert.deepEqual(
-        [answer.exitCode, answer.issues?.map(i => i.code)],
-        [2, ['DECLARATION']],
-        line,
-      );
-    }
-  }
+});
+
+test('invoke of a command no tool lists answers a step it cannot write as a DECLARATION error, and never rejects', async () => {
+  const own = code('OWN_STEP', 'fix', 'Greet first');
+  const byHand: unknown = { description: 'greets one person', command: 'hello greet' };
+  const refusing = (made: unknown) =>
+    read({
+      description: 'refuses with a step',
+      output: z.object({}),
+      // @ts-expect-error a tool without types passes a step by hand
+      run: (_, { refuse }) => refuse(own.issue('x').next(made)),
+    });
+  const answers = [await refusing(greet.step()).invoke({}), await refusing(byHand).invoke({})];
+  assert.deepEqual(
+    answers.map(answer => [answer.action, answer.issues.map(i => [i.code, i.message, i.next])]),
+    [
+      [
+        'bug',
+        [
+          [
+            'DECLARATION',
+            'a step names the command that greets one person, and only a call of the tool writes its line',
+            [],
+          ],
+        ],
+      ],
+      [
+        'bug',
+        [
+          [
+            'DECLARATION',
+            'a step of the issue OWN_STEP was not made by command.step(), schema.step() or step()',
+            [],
+          ],
+        ],
+      ],
+    ],
+  );
 });

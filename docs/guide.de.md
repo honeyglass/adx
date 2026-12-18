@@ -600,7 +600,7 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 
 - adx leitet `requires` ab: die Pflichtfelder von `greet`, die der Schritt offen lässt.
 - `.requires('style')` schreibst du nur für ein optionales Feld, das der Schritt noch braucht. Es nimmt Felder des Zielbefehls: `.requires('nmae')` kompiliert nicht.
-- adx setzt jeden Wert für die Shell in Anführungszeichen. Ein Schritt, den du von Hand schreibst, `{ description, command }`, muss ein schlichter Aufruf des Tools sein, wie das Testkit einen liest: keine Pipe, kein `;`, keine Expansion und kein `~`, sonst ein `DECLARATION`-Fehler, wenn die Antwort ihn schreibt. Ein Schritt von Hand mit einem Zeichen, das sich nicht zeigt, geht von adx neu geschrieben hinaus, wie die nächste Liste sagt.
+- adx setzt jeden Wert für die Shell in Anführungszeichen. Einen Schritt macht `command.step(input)`, `schema.step(name)` oder `step(text)`, also gibt es den Befehl, und seine Optionen passen zu seinen Feldern; ob der Aufruf gelingt, entscheidet sich, wenn er läuft.
 - `next` läuft nur nach einem echten Lauf. Ein Probelauf antwortet mit dem Schritt, der denselben Aufruf echt ausführt.
 
 Lass die Schritte den Tatsachen der Antwort folgen, und gib keinen zurück, wenn nichts folgt. Ein Schritt für die Person, etwa ein Upload von Hand, ist `step('upload the file in the web console')`: Er hat eine `description` und kein `command`.

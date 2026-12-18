@@ -12,7 +12,7 @@
  * @example const answer = picked(result, ['code', 'formal']);
  */
 import { notInList } from '#core';
-import type { PossibleValue } from '#core';
+import type { PossibleValue, Step } from '#core';
 
 /**
  * @param value - the value of --fields, names joined by commas
@@ -28,22 +28,22 @@ export function namesIn(value: string) {
 /**
  * @param names - the names the caller gave
  * @param fields - the fields of the answer
- * @param call - the words of the command, and the call that lists the fields
+ * @param call - the words of the command, and the step to the call that lists the fields, none
+ * while no tool lists the command
  * @returns the names, and a NOT_IN_LIST issue for each name no field has
  */
 export function namesOf(
   names: readonly string[],
   fields: readonly PossibleValue[],
-  call: { command: string; lists: string },
+  call: { command: string; lists: Step | undefined },
 ) {
   const known = new Set(fields.map(field => field.value));
   const issues = names
     .filter(name => known.has(name) === false)
-    .map(name =>
-      notInList
-        .at('fields', `${call.command} answers no field ${name}`)
-        .next({ description: 'lists the fields of the answer', command: call.lists }),
-    );
+    .map(name => {
+      const issue = notInList.at('fields', `${call.command} answers no field ${name}`);
+      return call.lists === undefined ? issue : issue.next(call.lists);
+    });
   return { names, issues };
 }
 

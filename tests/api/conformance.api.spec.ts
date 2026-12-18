@@ -52,9 +52,9 @@ test('conformance passes a tool that keeps the rules, and fails each broken rule
   assert.deepEqual(failedProbes(t), {
     hello: [],
     'hello as a program': [],
-    quoting: [],
+    'quoting as a program': [],
     noisy: ['JSON when piped'],
-    unlisted: ['hints that run'],
+    'unlisted as a program': ['hints that run'],
     unwritten: ['--replace'],
     broken: ['raw JSON input', 'exit codes'],
     leaky: ['dry runs'],
@@ -70,8 +70,8 @@ test('conformance passes a tool that keeps the rules, and fails each broken rule
     unprintable: ['schema at run time', 'exit codes'],
     unexampled: ['raw JSON input'],
     misgiven: ['hints that run'],
-    // adx refuses the step that is no plain call, so every call that reaches it is a bug
-    unquoted: ['raw JSON input', 'exit codes'],
+    // the kit reads the line of each step, and one that is no plain call does not run
+    'unquoted as a program': ['hints that run'],
     skilled: [],
     'skilled without a skill file': ['agent skill'],
     'skilled with a bare file': ['agent skill'],

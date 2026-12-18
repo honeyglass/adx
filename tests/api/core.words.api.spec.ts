@@ -1,11 +1,10 @@
 // The kit reads a command a tool names with wordsOf, and a refused line is "no plain call of one
 // program" in conformance. No public call hands the kit a line by itself, so this test takes
-// wordsOf and lineOf from #core, with which adx reads and writes the command of a step, and from
-// #steps stepAnswer, which writes out a step written by hand for the call.
+// wordsOf and lineOf from #core, with which the kit reads and adx writes the command of a step,
+// and from #steps stepAnswer, which writes out a step to a call of adx for the call.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { $try } from '@honeyglass/utils/ts';
-import { Issue, issueAnswer, lineOf, optionWords, Refused, wordsOf } from '#core';
+import { callStep, Issue, issueAnswer, lineOf, optionWords, wordsOf } from '#core';
 import { stepAnswer } from '#steps';
 
 test('a line that runs more or other than one call of a program is no plain call', () => {
@@ -156,40 +155,20 @@ test("a word in $'...' is a plain call only in the form adx writes", () => {
   for (const line of lines) assert.equal(wordsOf(line), undefined, JSON.stringify(line));
 });
 
-test('a step written by hand goes out as written, or written again when a character does not show, through stepAnswer and through issueAnswer alone', async () => {
+test('a step to a call of adx goes out written from its words, a character that does not show as its bytes, through stepAnswer and through issueAnswer alone', async () => {
   const context = {
     tool: 'hello',
+    place: 'hello greet',
     input: {},
     global: [],
     directories: [],
     knowsSchema: () => false,
   };
-  const shown = { description: 'greets', command: 'hello greet --name "Ada"' };
-  assert.equal((await stepAnswer(shown, context)).command, 'hello greet --name "Ada"');
-  const hidden = { description: 'greets', command: "hello greet --name 'bidi\u202eevil'" };
-  assert.equal(
-    (await stepAnswer(hidden, context)).command,
-    "hello greet --name $'bidi\\342\\200\\256evil'",
-  );
-  assert.deepEqual(issueAnswer(new Issue().next(shown)).next, [shown]);
-  assert.deepEqual(issueAnswer(new Issue().next(hidden)).next, [
-    { description: 'greets', command: "hello greet --name $'bidi\\342\\200\\256evil'" },
-  ]);
-});
-
-test('a refused step written by hand names its command quoted', async () => {
-  const context = {
-    tool: 'hello',
-    input: {},
-    global: [],
-    directories: [],
-    knowsSchema: () => false,
+  const called = callStep('greets', ['hello', 'greet', '--name', "Ada O'Hara", 'bidi\u202eevil']);
+  const written = {
+    description: 'greets',
+    command: "hello greet --name 'Ada O'\\''Hara' $'bidi\\342\\200\\256evil'",
   };
-  const step = { description: 'greets', command: 'hello greet | a\u202eb' };
-  const { error } = await $try(stepAnswer(step, context));
-  assert.ok(error instanceof Refused);
-  assert.match(
-    issueAnswer(error.issues[0] ?? new Issue()).message,
-    /a step names the command \$'hello greet \| a\\342\\200\\256b', which is no plain call of hello/,
-  );
+  assert.deepEqual(await stepAnswer(called, context), written);
+  assert.deepEqual(issueAnswer(new Issue().next(called)).next, [written]);
 });

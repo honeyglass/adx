@@ -32,6 +32,7 @@ export async function started(
     steps.map(step =>
       stepAnswer(step, {
         tool: spec.name,
+        place: spec.name,
         input: {},
         global: [],
         directories,

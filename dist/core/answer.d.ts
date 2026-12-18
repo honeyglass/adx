@@ -11,12 +11,13 @@ export type AnswerIssue = Answer<unknown>['issues'][number];
 export type NextStep = Answer<unknown>['next'][number];
 /**
  * Without the steps, the step the issue holds is written as it stands: a step for the person, or
- * one that holds its line. Only a call writes the line of a step to a command or to `schema`.
+ * one to a call of adx's own. Only a call writes the line of a step to a command or to `schema`.
  *
  * @param issue - an issue of a refusal
  * @param next - its steps as the answer writes them, written out for the call
  * @returns its code, its path with dots, its message and hint, and its steps
- * @throws a bug refusal, DECLARATION, without the steps, for a step whose line only a call writes
+ * @throws a bug refusal, DECLARATION, without the steps, for a step whose line only a call writes,
+ * and for a value no maker of a step made
  */
 export declare function issueAnswer(issue: Issue, next?: AnswerIssue['next']): AnswerIssue;
 export type ExitCode = 0 | 1 | 2;
