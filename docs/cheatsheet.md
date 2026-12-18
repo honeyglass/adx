@@ -106,7 +106,6 @@ Each returns the command, a value. Write it into the table, or keep it in a `con
 - `input`: the Zod schema of the input. Every field is also an option.
 - `example`: a valid input. adx checks it at startup, and the test calls it.
 - `values`: where the values of a field come from.
-- `check`: rules across several fields. Answers all issues at once.
 - `next`: the steps after a success. Gets the answer and the input.
 - `text`: the text of the result at a terminal.
 - `global`: how the command uses the global fields (see below).
@@ -226,7 +225,7 @@ Every `id()` field needs a source. Otherwise the tool does not start.
 - `.next(step)`: gives the issue a step that helps, in its `next`; each call adds one behind the others.
 - `schemas: { person: Person }` in the tool: `schema` lists the schema, `schema person` prints it, and an `INVALID_INPUT` issue inside it names that call.
 - `check(schema, value, path)`: checks a part in the handler, such as one whose schema stored data picks. It answers `{ data, issues }`. The issues have the code `INVALID_INPUT` and stand at the path, a list as for `.at`. For a schema in `schemas`, the step in their `next` is `schema <name>`. A fourth argument `{ as: Item }` names a schema of `schemas` whose step the issues show in place of the checked one.
-- `refuse(...)` from `ctx`: refuses. The handler returns the result.
+- `refuse(...)` from `ctx`: refuses, with every issue at once. The handler returns the result. A rule the schema cannot say, or one across several fields, stands in the handler.
 - `failed(state, cause)`: thrown in `apply`, with a sentence on the state.
 
 ```ts
@@ -242,12 +241,12 @@ return user.active ? user : refuse(inactive.issue(`${user.login} is deactivated`
 ```
 
 ```ts
-check: ({ people }) =>
-  people.flatMap((person, i) =>
-    people.findIndex(p => p.name === person.name) < i
-      ? [twice.at(['people', i, 'name'], `${person.name} is named twice`)]
-      : [],
-  ),
+const [first, ...rest] = people.flatMap((person, i) =>
+  people.findIndex(p => p.name === person.name) < i
+    ? [twice.at(['people', i, 'name'], `${person.name} is named twice`)]
+    : [],
+);
+if (first !== undefined) return refuse(first, ...rest);
 ```
 
 ```ts
@@ -263,7 +262,7 @@ if (said.issues !== null) return refuse(...said.issues);
 const said = check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
 ```
 
-Layers: the arguments, the schema, each value against its list, `check`, the handler.
+Layers: the arguments, the schema, each value against its list, the handler.
 
 ### Steps
 
@@ -689,7 +688,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 4. Input hardening: `id()`, `dir`, `inFile`, `outFile`, every path stays in its root.
 5. Dry runs: `--dry-run` runs only `plan`. `act.send` exists only in `apply`. The real run answers the plan and what `apply` adds. Replacing needs `--replace`, or `replace: 'always'` on a command for derived files, and shows `changes`.
 6. Agent skill: not built in. The author writes the skill. adx only checks that a named skill file exists and has a frontmatter.
-7. Checks in layers: the arguments, the schema, the lists, `check`, the handler.
+7. Checks in layers: the arguments, the schema, the lists, the handler.
 8. Errors with a hint: `code()` requires the hint, `.at()` the field and the message.
 9. All or nothing: all files go through `write` and `update` in `plan`. adx writes them at the end.
 10. Exit codes 0, 1, 2: adx sets them from the action of the code.

@@ -838,9 +838,8 @@ test('a tool code at a part keeps its own command, not the schema it lies in', a
     description: 'greets several people',
     input: z.object({ people: z.array(Person) }),
     output: z.object({}),
-    check: ({ people }) =>
-      people.length > 1 ? [twice.at(['people', 1, 'name'], 'A person is named twice')] : [],
-    run: () => ({}),
+    run: ({ people }, { refuse }) =>
+      people.length > 1 ? refuse(twice.at(['people', 1, 'name'], 'A person is named twice')) : {},
   });
   const tooled = tool({ ...spec(), schemas: { person: Person }, commands: { checked } });
   const refused = await answerOf(

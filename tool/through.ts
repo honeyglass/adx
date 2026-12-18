@@ -132,7 +132,7 @@ async function checkedThrough(
   return 'answer' in read ? read : through(spec, { runner: call.runner, ...read }, around);
 }
 
-// The $try here answers a refusal of adx only, which the schema, a list, `check`, a handler and
+// The $try here answers a refusal of adx only, which the schema, a list, a handler and
 // failed() throw or return, of any kind. Any other error is thrown again as it came, on the line
 // after the $try: a bug flies on to the one catch of the call, in main(), in invoke or in called.
 async function answeredIn(spec: ResolvedSpec, call: Call, roots: Located, line: Line) {

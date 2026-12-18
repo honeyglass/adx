@@ -17,15 +17,15 @@ const greetAll = read({
   input: z.object({ people: z.array(Person).describe('the people to greet') }),
   example: { people: [{ name: 'Ada', lang: 'de' }] },
   output: z.object({ greetings: z.array(z.string()) }),
-  check: ({ people }) =>
-    people.flatMap((person, i) =>
+  run: ({ people }, { refuse }) => {
+    const [first, ...rest] = people.flatMap((person, i) =>
       people.findIndex(p => p.name === person.name) < i
         ? [twice.at(['people', i, 'name'], `${person.name} is named twice`)]
         : [],
-    ),
-  run: ({ people }) => ({
-    greetings: people.map(person => `${hellos[person.lang]}, ${person.name}!`),
-  }),
+    );
+    if (first !== undefined) return refuse(first, ...rest);
+    return { greetings: people.map(person => `${hellos[person.lang]}, ${person.name}!`) };
+  },
 });
 
 export const hello = tool({

@@ -11,11 +11,11 @@
  * schema of its answer included; the text of --help; and the input as a step carries it.
  *
  * adx checks in layers: the arguments, then the schema, then each path of a file against the
- * disk, then each value against its list, then `check`, then the handler, then its result against
- * the schema the command declares for it, before any part of adx reads the result. Each layer
- * collects all its issues, and a later layer runs only when the earlier ones passed. From the
- * schema on, a refusal is thrown, as one the handler throws, so the tool answers them alike, with
- * the commands that help.
+ * disk, then each value against its list, then the handler, then its result against the schema
+ * the command declares for it, before any part of adx reads the result. Each layer collects all
+ * its issues, and a later layer runs only when the earlier ones passed. From the schema on, a
+ * refusal is thrown, as one the handler throws, so the tool answers them alike, with the
+ * commands that help.
  *
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
@@ -273,7 +273,7 @@ export class Runner {
             : place.through({ runner: this, input, run, scene });
     }
     /**
-     * The answer of the handler, once the schema, the paths, the lists and `check` passed.
+     * The answer of the handler, once the schema, the paths and the lists passed.
      *
      * A list answers its outline, the key first, or the fields --fields names, of each item of its
      * page (rule 16). What `next`, `after` and the text of a list read is the whole page.
@@ -286,7 +286,7 @@ export class Runner {
      * @param run - whether it is a dry run, the fields the answer keeps, and a field to list
      * @param writer - the writes of the call, which a tool gives; none for a command no tool lists
      * @returns the answer, or the values of the field to list; a refusal of the schema, of a path,
-     * of a list, of `check` or of the handler, and a bug, are thrown
+     * of a list or of the handler, and a bug, are thrown
      */
     async answered(value, run, writer) {
         const given = isRecord(value) ? value : {};
@@ -305,9 +305,6 @@ export class Runner {
         const [wrong, ...others] = (await sources?.outside(this, { given, checked: input })) ?? [];
         if (wrong !== undefined)
             throw refusedWith([wrong, ...others], NOTHING_CHANGED);
-        const [issue, ...more] = this.spec.check?.(input) ?? [];
-        if (issue !== undefined)
-            throw refusedWith([issue, ...more], NOTHING_CHANGED);
         if (this.kind === 'effect')
             return this.#effect(input, run, writer);
         const page = { cursor: run.cursor ?? '', size: this.pageSize() };
@@ -368,9 +365,8 @@ export class Runner {
     /**
      * The compiler checks the type of an example, not its values, such as a `.regex()`.
      *
-     * Only the input schema is checked here. A path that leaves its root, a `check` rule across
-     * fields and a value outside a source of `values` show only at a call, since they need the
-     * disk, the whole input or the sources.
+     * Only the input schema is checked here. A path that leaves its root and a value outside a
+     * source of `values` show only at a call, since they need the disk or the sources.
      *
      * @returns one DECLARATION issue per place where the example `schema` shows fails the input,
      * or one for an input that throws on the example, such as in a transform

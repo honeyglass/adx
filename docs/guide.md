@@ -336,6 +336,10 @@ const noFormal = code(
 );
 ```
 
+```ts
+const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
+```
+
 The action tells the caller what to do next:
 
 | Action  | Exit | Meaning                                  |
@@ -350,6 +354,7 @@ Every handler takes `(input, ctx)`. The input comes first, and `ctx` holds what 
 
 ```ts
 run: ({ name, lang, style }, { refuse }) => {
+  if (name.trim() === '') return refuse(blankName.at('name', 'The name holds no letter'));
   const l = byCode(lang);
   if (l === undefined)
     throw new RefusalError({
@@ -386,18 +391,9 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].m
 
 When a code is raised at a field that has a source, adx gives the issue a step in its `next` for you: the call that lists the field's values. It does so for an issue at the field itself, and at one item of a field that holds a list, since the list says what each item may be. An issue at a deeper part gets none: the list does not help with it. [Commands adx names](#6-what-every-tool-gets) says what such a command carries.
 
-For a rule the schema cannot say, or one across several fields, give the command a `check`. It returns every issue at once. All three kinds of command take it:
+A rule the schema cannot say, or one across several fields, stands in the handler too, before its work: the first line of `run` refuses a name with no letter. One `refuse` takes every issue at once, so a rule that finds several mistakes answers them all in one answer.
 
-```ts
-const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
-```
-
-```ts
-check: ({ name }) =>
-  name.trim() === '' ? [blankName.at('name', 'The name holds no letter')] : [],
-```
-
-adx checks in layers: the arguments, then the schema, then each value against its list, then your `check`, then your handler. Each layer collects all its issues, and a later layer runs only when the earlier ones passed.
+adx checks in layers: the arguments, then the schema, then each value against its list, then your handler. Each layer collects all its issues, and a later layer runs only when the earlier ones passed.
 
 Network and file system errors need no code of yours, and no `try`. adx sorts them into actions (see [Errors you did not map](#6-what-every-tool-gets)).
 
@@ -1316,7 +1312,7 @@ async function findAll(directory: Dir, only: readonly string[]) {
 
 `lint` and `RULES` come from `rules.ts`, your own module. `RULES` is the list of rule names, `as const`, and `lint` builds each finding, with an id hashed from rule, file and line. A file that is too large, or an entry that is no regular file, such as a link, makes `file.text` throw adx's own refusal, which already names the file. A `--dir` that leaves the module, or that is no directory reached through directories, is refused before `run`. You do not catch either.
 
-The list, with a rule across two fields in `check` and a step of its own in `next`:
+The list, with a rule across two fields in `run` and a step of its own in `next`:
 
 ```ts
 const noRule = code('NO_RULE', 'fix', 'Name a rule, or leave --strict out');
@@ -1335,9 +1331,11 @@ const findings = list({
   item: Finding,
   key: 'id',
   fields: ['rule', 'file', 'line'],
-  check: ({ rule, strict }) =>
-    strict && rule.length === 0 ? [noRule.at('rule', 'A strict check names no rule')] : [],
-  run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
+  run: async ({ dir, rule, strict }, { page, refuse }) => {
+    if (strict && rule.length === 0)
+      return refuse(noRule.at('rule', 'A strict check names no rule'));
+    return paged(await findAll(dir, rule), page);
+  },
   next: result => (result.items.length > 0 ? [step('fix the findings, then check again')] : []),
 });
 ```
@@ -1696,15 +1694,15 @@ const greetAll = read({
   input: z.object({ people: z.array(Person).describe('the people to greet') }),
   example: { people: [{ name: 'Ada', lang: 'de' }] },
   output: z.object({ greetings: z.array(z.string()) }),
-  check: ({ people }) =>
-    people.flatMap((person, i) =>
+  run: ({ people }, { refuse }) => {
+    const [first, ...rest] = people.flatMap((person, i) =>
       people.findIndex(p => p.name === person.name) < i
         ? [twice.at(['people', i, 'name'], `${person.name} is named twice`)]
         : [],
-    ),
-  run: ({ people }) => ({
-    greetings: people.map(person => `${hellos[person.lang]}, ${person.name}!`),
-  }),
+    );
+    if (first !== undefined) return refuse(first, ...rest);
+    return { greetings: people.map(person => `${hellos[person.lang]}, ${person.name}!`) };
+  },
 });
 ```
 
@@ -1720,7 +1718,7 @@ export const hello = tool({
 });
 ```
 
-**A name given twice.** The schema cannot say that rule, so `check` does, and it points at the second place the name stands:
+**A name given twice.** The schema cannot say that rule, so the handler does, and it points at the second place the name stands:
 
 ```console
 $ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada"}]}' | jq -c '.issues[0] | {code, path}'
@@ -1728,7 +1726,7 @@ $ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada
 ```
 
 - The answer writes the path with dots. An index is a number in the list and in the path.
-- The first part is checked like a flat path: `.at(['persons', 2, 'name'], message)` does not compile, in `check` and in `refuse`.
+- The first part is checked like a flat path: `.at(['persons', 2, 'name'], message)` does not compile.
 - The flat form stays. `.at('people', message)` is the issue at the field itself.
 - When the field has a source, an issue at one item of a field that holds a list, such as `labels.1`, gets the command that lists the values, since the list says what each item may be. An issue at a deeper part gets no command from that source: the list does not help with it. An `after` for its code, or a `.next()` at the issue, still names one.
 
@@ -2276,7 +2274,7 @@ throw sent.error;
 ## 7. FAQ
 
 **How does the type safety work?**
-Each command's types come from its Zod schema. `run`, `plan` and `check` get `z.output` of the schema: defaults filled in, paths turned into `Dir` or `File`. `example`, `step()` and `invoke()` take `z.input`: what a caller writes, so a field with a default may be left out and a path is a string. Every place that names a field takes `keyof` of that type, so a typo is a compile error. The compiler cannot see values: an `id()` field without a source, an example that fails a `.regex()`, or a route in a mock server. adx checks the first two at startup. The test kit finds the third.
+Each command's types come from its Zod schema. `run` and `plan` get `z.output` of the schema: defaults filled in, paths turned into `Dir` or `File`. `example`, `step()` and `invoke()` take `z.input`: what a caller writes, so a field with a default may be left out and a path is a string. Every place that names a field takes `keyof` of that type, so a typo is a compile error. The compiler cannot see values: an `id()` field without a source, an example that fails a `.regex()`, or a route in a mock server. adx checks the first two at startup. The test kit finds the third.
 
 **Can I print to stdout?**
 No. Return a value and let adx write it. Add `text` for the text of the result at a terminal. Progress and logs go to stderr, for example with `console.error`. While a call runs, adx sends every other write to stdout to stderr, a forgotten `console.log` too, so stdout holds one answer. `conformance` with the tool itself still fails it, since in the process of a test it lands in the answer.

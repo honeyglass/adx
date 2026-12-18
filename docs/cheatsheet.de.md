@@ -106,7 +106,6 @@ Jede gibt den Befehl zurück, einen Wert. Schreib ihn in die Tabelle, oder halte
 - `input`: das Zod-Schema der Eingabe. Jedes Feld ist auch eine Option.
 - `example`: eine gültige Eingabe. adx prüft sie beim Start, der Test ruft sie auf.
 - `values`: woher die Werte eines Feldes kommen.
-- `check`: Regeln über mehrere Felder. Antwortet mit allen Problemen auf einmal.
 - `next`: die Schritte nach einem Erfolg. Bekommt die Antwort und die Eingabe.
 - `text`: der Text des Ergebnisses am Terminal.
 - `global`: wie der Befehl die globalen Felder nutzt (siehe unten).
@@ -226,7 +225,7 @@ Jedes `id()`-Feld braucht eine Quelle. Sonst startet das Tool nicht.
 - `.next(step)`: gibt dem Problem einen Schritt, der weiterhilft, in seinem `next`; jeder Aufruf hängt einen hinter die anderen.
 - `schemas: { person: Person }` im Tool: `schema` listet das Schema, `schema person` gibt es aus, und ein `INVALID_INPUT`-Problem darin nennt diesen Aufruf.
 - `check(schema, value, path)`: prüft einen Teil im Handler, etwa einen, dessen Schema gespeicherte Daten bestimmen. Es antwortet `{ data, issues }`. Die Probleme haben den Code `INVALID_INPUT` und stehen am Pfad, einer Liste wie bei `.at`. Bei einem Schema aus `schemas` ist der Schritt in ihrem `next` `schema <name>`. Ein viertes Argument `{ as: Item }` nennt ein Schema aus `schemas`, dessen Schritt die Probleme statt des geprüften zeigen.
-- `refuse(...)` aus `ctx`: lehnt ab. Der Handler gibt das Ergebnis zurück.
+- `refuse(...)` aus `ctx`: lehnt ab, mit allen Problemen auf einmal. Der Handler gibt das Ergebnis zurück. Eine Regel, die das Schema nicht ausdrücken kann, oder eine über mehrere Felder steht im Handler.
 - `failed(state, cause)`: wird in `apply` geworfen, mit einem Satz zum Zustand.
 
 ```ts
@@ -242,12 +241,12 @@ return user.active ? user : refuse(inactive.issue(`${user.login} is deactivated`
 ```
 
 ```ts
-check: ({ people }) =>
-  people.flatMap((person, i) =>
-    people.findIndex(p => p.name === person.name) < i
-      ? [twice.at(['people', i, 'name'], `${person.name} is named twice`)]
-      : [],
-  ),
+const [first, ...rest] = people.flatMap((person, i) =>
+  people.findIndex(p => p.name === person.name) < i
+    ? [twice.at(['people', i, 'name'], `${person.name} is named twice`)]
+    : [],
+);
+if (first !== undefined) return refuse(first, ...rest);
 ```
 
 ```ts
@@ -263,7 +262,7 @@ if (said.issues !== null) return refuse(...said.issues);
 const said = check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
 ```
 
-Schichten: Argumente, Schema, jeder Wert gegen seine Liste, `check`, Handler.
+Schichten: Argumente, Schema, jeder Wert gegen seine Liste, Handler.
 
 ### Schritte
 
@@ -689,7 +688,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 4. Harte Eingaben: `id()`, `dir`, `inFile`, `outFile`, jeder Pfad bleibt in seinem Root.
 5. Probeläufe: `--dry-run` führt nur `plan` aus. `act.send` gibt es nur in `apply`. Der echte Lauf antwortet mit dem Plan und dem, was `apply` hinzufügt. Ersetzen braucht `--replace`, oder `replace: 'always'` an einem Befehl für abgeleitete Dateien, und zeigt `changes`.
 6. Agent-Skill: nicht eingebaut. Den Skill schreibt der Autor. adx prüft nur, dass eine genannte Skill-Datei existiert und ein Frontmatter hat.
-7. Prüfungen in Schichten: Argumente, Schema, Listen, `check`, Handler.
+7. Prüfungen in Schichten: Argumente, Schema, Listen, Handler.
 8. Fehler mit Hinweis: `code()` verlangt den Hinweis, `.at()` das Feld und die Meldung.
 9. Alles oder nichts: alle Dateien gehen durch `write` und `update` in `plan`. adx schreibt sie am Ende.
 10. Exit-Codes 0, 1, 2: adx setzt sie aus der Aktion des Codes.

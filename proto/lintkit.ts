@@ -53,9 +53,11 @@ const findings = list({
   item: Finding,
   key: 'id',
   fields: ['rule', 'file', 'line'],
-  check: ({ rule, strict }) =>
-    strict && rule.length === 0 ? [noRule.at('rule', 'A strict check names no rule')] : [],
-  run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
+  run: async ({ dir, rule, strict }, { page, refuse }) => {
+    if (strict && rule.length === 0)
+      return refuse(noRule.at('rule', 'A strict check names no rule'));
+    return paged(await findAll(dir, rule), page);
+  },
   next: result => (result.items.length > 0 ? [step('fix the findings, then check again')] : []),
 });
 

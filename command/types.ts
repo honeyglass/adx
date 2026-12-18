@@ -94,7 +94,6 @@ interface Common<I extends Obj, G extends Obj, U, R, Taken extends string, L ext
   /** Leave out to take every global field as declared. */
   global?: U;
   values?: Values<I, G, L>;
-  check?: (input: All<I, G, U>) => Issue<Fields<I, G, U>>[];
   next?: (result: R, input: All<I, G, U>) => Step[];
 }
 export interface ReadSpec<
@@ -190,7 +189,6 @@ export interface Spec {
   readonly fields?: readonly string[];
   readonly pageSize?: number;
   readonly replace?: false | 'always';
-  check?(input: unknown): readonly Issue[];
   run?(input: unknown, ctx: LooseRefuse & { page?: Page }): unknown;
   plan?(input: unknown, ctx: LooseRefuse & { files?: FileWriter }): unknown;
   apply?(input: unknown, ctx: LooseRefuse & { act: Act; planned: unknown }): unknown;
