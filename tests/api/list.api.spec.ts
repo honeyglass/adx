@@ -196,8 +196,15 @@ test('a cursor paged never named is refused at --cursor, with the first page', a
   const { exitCode, issues } = await answerOf(...argv);
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    issues?.map(i => [i.code, i.path, i.next[0]?.command]),
-    [['NOT_IN_LIST', 'cursor', 'hello languages --script latin --fields code']],
+    issues?.map(i => [i.code, i.path, i.message, i.next[0]?.command]),
+    [
+      [
+        'NOT_IN_LIST',
+        'cursor',
+        '"abc" is no cursor this list names',
+        'hello languages --script latin --fields code',
+      ],
+    ],
   );
 });
 
@@ -418,7 +425,7 @@ test('schema of a list shows its listing and options; help names the cursor', as
     { option: '--cursor', type: 'string', description: 'the nextCursor of the previous answer' },
   );
   const help = await run(hello, ['languages', '--help'], { tty: true });
-  assert.match(help.stdout, /\n {2,}--cursor <cursor> +the nextCursor of the previous answer\n/);
+  assert.match(help.stdout, /\n {4}--cursor <cursor> {2}the nextCursor of the previous answer\n/);
   const sized = Shown.parse((await answerOf('schema', 'tickets')).result);
   assert.deepEqual([sized.listing.fields, sized.listing.pageSize], [['id'], 50]);
 });

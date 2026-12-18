@@ -145,6 +145,11 @@ global({
   input: z.object({ cursor: z.string() }),
   example: { cursor: 'a' },
 });
+// adx gives no command --page, so a global field may take the name.
+global({
+  input: z.object({ page: z.number() }),
+  example: { page: 1 },
+});
 // An effect has no --cursor, and no command has --version.
 effect({
   description: 'x',

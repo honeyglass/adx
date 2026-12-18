@@ -1,4 +1,4 @@
-// What must not compile in hello2.ts. The typecheck reads this file, and nothing runs it.
+// What must and must not compile in hello2.ts. The typecheck reads this file, and nothing runs it.
 import { z } from 'zod';
 import {
   detailOf,

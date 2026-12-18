@@ -265,6 +265,32 @@ test('a field named like an option adx gives the command is a DECLARATION error'
     '3',
   );
   assert.deepEqual([free.exitCode, free.result], [0, {}]);
+  // a global field reaches every list, which has --cursor from adx, and no effect has it; a
+  // JavaScript caller passes what the type checker refuses
+  const project = global({
+    input: z.object({ cursor: z.string() }) as z.ZodObject,
+    example: { cursor: 'a' },
+  });
+  const each = project.list({
+    description: 'x',
+    item: Item,
+    key: 'code',
+    fields: [],
+    run: () => ({ items: [] }),
+  });
+  const change = project.effect({ description: 'x', output: z.object({}), plan: () => ({}) });
+  const globals = tool({
+    name: 'clash',
+    version: '0.1.0',
+    description: 'x',
+    global: project,
+    commands: { each, change },
+  });
+  const refused = await answerOf(globals, 'change', '--cursor', 'a');
+  assert.deepEqual(
+    [refused.exitCode, refused.issues?.map(i => [i.code, i.path, i.message])],
+    [2, [['DECLARATION', undefined, 'each has a field cursor, and adx gives it --cursor']]],
+  );
 });
 
 test('a field named like a root is a DECLARATION error, for a root from envDir or not', async () => {
