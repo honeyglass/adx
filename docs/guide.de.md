@@ -641,7 +641,7 @@ Ohne `start` nennt die Startantwort die Befehle und den Schritt zu `schema`.
 Ein Tool auf adx enthält keinen Anleitungstext und keinen freien Hilfetext. Ein Agent lernt es aus vier Antworten, die alle aus deinen Deklarationen entstehen:
 
 - Das Tool allein nennt seine Befehle und die ersten Schritte (`start`).
-- `hello schema` nennt jeden Befehl, jeden Code mit Aktion und Hinweis, und was jede Aktion vom Aufrufer verlangt.
+- `hello schema` nennt das Tool wie die Startantwort, mit Name, Version, Beschreibung und Skill, dann jeden Befehl, jeden Code mit Aktion und Hinweis, und was jede Aktion vom Aufrufer verlangt.
 - Jeder Erfolg nennt seine nächsten Schritte.
 - Jede Ablehnung nennt die Lösung und einen Befehl, der weiterhilft.
 
@@ -682,7 +682,7 @@ $ hello | jq -c '.result | {name, skill}'
 {"name":"hello","skill":"hello"}
 ```
 
-Ohne `skill` zeigt die Startantwort `"skill": null`, und nichts wird geprüft. Mit `skill` nennt der Test die `SKILL.md` des Repositorys in `samples.skillFile`, relativ zum Arbeitsverzeichnis des Tests; ein Test, der keine nennt, fällt durch die Prüfung. Das Testkit kopiert die Datei in ein Scratch-Home nach `.claude/skills/<name>/SKILL.md`, findet sie dort über ihren Namen, liest ihren Anfang und prüft zwei Tatsachen: Die Datei existiert, und sie ist ein Skill. Das heißt, sie beginnt mit einem Frontmatter, das `name` und `description` hat:
+Ohne `skill` zeigen die Startantwort und `schema` `"skill": null`, und nichts wird geprüft. Mit `skill` nennt der Test die `SKILL.md` des Repositorys in `samples.skillFile`, relativ zum Arbeitsverzeichnis des Tests; ein Test, der keine nennt, fällt durch die Prüfung. Das Testkit kopiert die Datei in ein Scratch-Home nach `.claude/skills/<name>/SKILL.md`, findet sie dort über ihren Namen, liest ihren Anfang und prüft zwei Tatsachen: Die Datei existiert, und sie ist ein Skill. Das heißt, sie beginnt mit einem Frontmatter, das `name` und `description` hat:
 
 ```markdown
 ---

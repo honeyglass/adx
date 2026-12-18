@@ -21,7 +21,8 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
     /**
      * The name of the agent skill, which lies where Claude Code looks for it:
      * `~/.claude/skills/<name>/SKILL.md`, put there by the tool's own install. The tool never opens
-     * the file; the start answer shows the name, and the test kit checks that it is a skill.
+     * the file; the start answer and `schema` show the name, and the test kit checks that it is a
+     * skill.
      */
     skill?: string;
     roots?: (Root & {

@@ -50,7 +50,7 @@ adx needs Node 24.2 or later.
 - `--name` as an option, the whole input as `--input`, or both in one call.
 - All mistakes of a call in one answer, each with a hint.
 - `hello schema greet`: the exact input and the answer as JSON Schema.
-- `hello schema`: every code, what each action of a refusal asks for, the options adx gives each kind of command, and the limits a call meets.
+- `hello schema`: the name, version, description and skill of the tool, as the start answer shows them, every code, what each action of a refusal asks for, the options adx gives each kind of command, and the limits a call meets.
 - `hello` alone: the commands and the first step.
 - Exit codes 0, 1 and 2.
 - A typo in a field name does not compile.
@@ -711,7 +711,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 - A field takes no name of an option adx gives its command: `input`, `output` and `help` on every command, `page` on a list, `fields` on a list and on a `read`. `dry-run` and `replace`, options of an effect, are taken on every command too. A clash does not compile. `version` is free.
 - Routing and help come from adx's own command table, which the `commands` of the tool fill.
 - adx assumes no directory layout. A command is a value, and the table takes it from wherever it lies.
-- The agent skill is not part of the toolkit. The tool never reads it, never embeds it and never prints it. It only names the skill, and the start answer shows the name.
+- The agent skill is not part of the toolkit. The tool never reads it, never embeds it and never prints it. It only names the skill, and the start answer and `schema` show the name.
 - adx's codes and actions stand once, in adx. Every tool prints them with `tool schema`.
 - No guide text and no free help text in the tool. The first steps come from the `next` of the start answer and from the hints of the refusals.
 - `api` runs its retries on RxJS inside, and gives each request a timeout. The author sees none of it.

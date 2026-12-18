@@ -12,7 +12,7 @@
 import { commandsIn } from '#command';
 import { successAnswer } from '#core';
 import { everySchema, stepAnswer } from '#steps';
-import { knows } from "./schema.js";
+import { infoOf, knows } from "./schema.js";
 import { columns } from "./text.js";
 /**
  * @param spec - what the call reads of the tool
@@ -32,13 +32,7 @@ export async function started(spec, directories) {
         command: `${spec.name} ${command}`,
         description,
     }));
-    const result = {
-        name: spec.name,
-        version: spec.version,
-        description: spec.description,
-        skill: spec.skill ?? null,
-        commands: named,
-    };
+    const result = { ...infoOf(spec), commands: named };
     const rows = named.map(({ command, description }) => [command, description]);
     const text = () => `${spec.name} ${spec.version}: ${spec.description}\n\nCommands:\n${columns(rows)}`;
     return { answer: successAnswer(result, { next }), text };
