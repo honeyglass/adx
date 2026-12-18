@@ -23,6 +23,7 @@ import {
   internalError,
   listing,
   movable,
+  optionWords,
   refusedWith,
   step,
   stepsOf,
@@ -35,7 +36,6 @@ import { Located, rootOptions, within } from '#files';
 import type { Moved } from '#files';
 import { Runs } from '#program';
 import { Line } from '#remote';
-import { optionWords } from '#steps';
 import { helpAnswer, namesSchema, schemaAnswer } from './schema.ts';
 import { setupIssues } from './call.setup.ts';
 import { started } from './call.start.ts';

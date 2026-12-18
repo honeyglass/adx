@@ -26,6 +26,7 @@ import {
   checkedBy,
   declaration,
   factsOf,
+  isRecord,
   issueAnswer,
   NOTHING_CHANGED,
   movable,
@@ -80,7 +81,7 @@ import {
 } from './runner.schema.ts';
 import type { FieldOf } from './runner.schema.ts';
 import { jsonInput } from './runner.json.ts';
-import { PAGE_SIZE, RUN_OPTIONS, UNDECLARED } from './limits.ts';
+import { PAGE_SIZE, RUN_OPTIONS, MISSING_SCHEMAS } from './limits.ts';
 import { listedAnswer } from './listed.ts';
 import type { Obj, Shared, Spec } from './types.ts';
 import { unknownOption } from './issues.ts';
@@ -445,10 +446,10 @@ export class Runner implements Sourced {
   #checked(
     schema: Schema | undefined,
     value: unknown,
-    property: keyof typeof UNDECLARED,
+    property: keyof typeof MISSING_SCHEMAS,
     state: string,
   ) {
-    if (schema === undefined) throw this.#undeclared(property, state);
+    if (schema === undefined) throw this.#missingSchema(property, state);
     const { data, failures } = checkedBy(schema, value, property);
     const [failed, ...more] = failures.map(({ below, message }) => {
       const at = below.length === 0 ? '' : `, at ${below.join('.')}`;
@@ -462,8 +463,8 @@ export class Runner implements Sourced {
 
   // No value fits a result nobody declared, so its answer is the command's bug; the start says
   // the same of a listed command.
-  #undeclared(property: keyof typeof UNDECLARED, state: string) {
-    const message = `${callText(this)} ${UNDECLARED[property]}`;
+  #missingSchema(property: keyof typeof MISSING_SCHEMAS, state: string) {
+    const message = `${callText(this)} ${MISSING_SCHEMAS[property]}`;
     return refusedWith([declaration.issue(message)], state);
   }
 
@@ -651,7 +652,7 @@ export class Runner implements Sourced {
       throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
     }
     if (apply !== undefined && apply?.output === undefined) {
-      throw this.#undeclared('apply.output', NOTHING_CHANGED);
+      throw this.#missingSchema('apply.output', NOTHING_CHANGED);
     }
     if (run.dryRun === false) await writer?.commit();
     if (run.dryRun) {
@@ -856,9 +857,6 @@ function thrownIfRefused(value: unknown) {
   if (value instanceof Refused) throw value;
   return value;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && Array.isArray(value) === false;
 
 const valueIn = <Value>(record: Readonly<Record<string, Value>> | undefined, key: string) =>
   record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;

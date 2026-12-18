@@ -17,7 +17,9 @@
 import {
   factsOf,
   invalidInput,
+  isRecord,
   kitMark,
+  lineOf,
   noMockLead,
   noProgramLead,
   NOTHING_CHANGED,
@@ -25,7 +27,6 @@ import {
   refusedWith,
   wordsOf,
 } from '#core';
-import { lineOf } from '#steps';
 import { ADX_CODES } from '#tool';
 import { answerIn, Facts, isField, keysIn, Overview, resultOf, Started } from './answer.schema.ts';
 import type { Answer } from './answer.schema.ts';
@@ -310,6 +311,3 @@ function groupsOf(commands: readonly string[][]) {
   const unique = new Map(groups.map(words => [words.join(' '), words]));
   return [...unique.values()].filter(words => lines.has(words.join(' ')) === false);
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && Array.isArray(value) === false;

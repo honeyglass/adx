@@ -12,6 +12,7 @@
  * @example process.stdout.write(textOf(answer));
  */
 import { escaped, oneLine } from '#command';
+import { isRecord } from '#core';
 import { COLUMN_GAP, CONTROL, GAP } from "./limits.js";
 /**
  * @param answer - the answer of the call
@@ -88,7 +89,6 @@ const indented = (text) => text
 // A text that does not end its last line gets the line break the terminal needs.
 const lineOf = (text) => (text === '' || text.endsWith('\n') ? text : `${text}\n`);
 const valueText = (value) => (typeof value === 'string' ? value : JSON.stringify(value));
-const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;
 /**
  * @param rows - the first column and the second of each row
  * @returns one indented line per row, the first column padded to the longest

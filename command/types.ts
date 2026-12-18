@@ -4,7 +4,7 @@
  * Obj, Empty, In, Given, UseGiven, AdxFields, TakenBy: the types of core/ a command names,
  * passed on.
  * Field, All, Maybe: the fields of a Zod object, and what a handler gets.
- * GlobalUse, Fields: how one command takes the global fields.
+ * GlobalUse, CommandField: how one command takes the global fields.
  * Merged, Either: the answer of the real run of an effect, and of either run.
  * ResultOf: a result as its schema parsed it.
  * Always, Free: the options adx gives a command, and an input that names none of them.
@@ -32,6 +32,7 @@ import type {
   Issue,
   Listing,
   ListRef,
+  Maybe,
   Obj,
   Page,
   Refused,
@@ -44,8 +45,7 @@ import type {
 } from '#core';
 import type { Entry } from './command.ts';
 
-export type { AdxFields, Empty, Given, In, Obj, TakenBy, UseGiven } from '#core';
-export type Maybe<Value> = Value | Promise<Value>;
+export type { AdxFields, Empty, Given, In, Maybe, Obj, TakenBy, UseGiven } from '#core';
 // A schema without named fields (the empty global) has no field, not every string.
 export type Field<AnySchema extends Obj> = string extends keyof Checked<AnySchema>
   ? never
@@ -60,10 +60,10 @@ export type GlobalUse<GlobalInput extends Obj> =
 type GlobalField<GlobalInput extends Obj, Use> = [Use] extends [false] ? never : Field<GlobalInput>;
 export type All<Input extends Obj, GlobalInput extends Obj, Use> = In<Input> &
   Used<In<GlobalInput>, Use>;
-export type Fields<Input extends Obj, GlobalInput extends Obj, Use> =
+export type CommandField<Input extends Obj, GlobalInput extends Obj, Use> =
   Field<Input> | GlobalField<GlobalInput, Use>;
 type Out<Returned, Input extends Obj, GlobalInput extends Obj, Use> = Maybe<
-  Returned | Refused<Fields<Input, GlobalInput, Use>>
+  Returned | Refused<CommandField<Input, GlobalInput, Use>>
 >;
 /** A result as its schema parsed it; an object without fields has none to read. */
 export type ResultOf<AnySchema extends Schema> = [Checked<AnySchema>] extends [
@@ -137,7 +137,7 @@ export interface ReadSpec<
   output: OutputSchema;
   run: (
     input: All<Input, GlobalInput, Use>,
-    ctx: { refuse: Refuse<Fields<Input, GlobalInput, Use>> },
+    ctx: { refuse: Refuse<CommandField<Input, GlobalInput, Use>> },
   ) => Out<Unchecked<OutputSchema>, Input, GlobalInput, Use>;
   text?: (result: ResultOf<OutputSchema>) => string;
 }
@@ -154,7 +154,7 @@ export interface ListSpec<
   pageSize?: number;
   run: (
     input: All<Input, GlobalInput, Use>,
-    ctx: { page: Page; refuse: Refuse<Fields<Input, GlobalInput, Use>> },
+    ctx: { page: Page; refuse: Refuse<CommandField<Input, GlobalInput, Use>> },
   ) => Out<Listing<Unchecked<ItemSchema>>, Input, GlobalInput, Use>;
   text?: (item: In<ItemSchema>) => string;
 }
@@ -170,7 +170,7 @@ export interface PlanSpec<
   /** Runs every check and stages every file. Its answer is the answer of the dry run. */
   run: (
     input: All<Input, GlobalInput, Use>,
-    ctx: { files: FileWriter; refuse: Refuse<Fields<Input, GlobalInput, Use>> },
+    ctx: { files: FileWriter; refuse: Refuse<CommandField<Input, GlobalInput, Use>> },
   ) => Out<Unchecked<PlanOutputSchema>, Input, GlobalInput, Use>;
 }
 /** The send of an effect: the schema of what it adds, the handler, and the call that shows it. */
@@ -189,7 +189,7 @@ export interface ApplySpec<
     ctx: {
       act: Act;
       planned: ResultOf<PlanOutputSchema>;
-      refuse: Refuse<Fields<Input, GlobalInput, Use>>;
+      refuse: Refuse<CommandField<Input, GlobalInput, Use>>;
     },
   ) => Out<Unchecked<ApplyOutputSchema>, Input, GlobalInput, Use>;
   /** The call that shows whether a send took effect. */

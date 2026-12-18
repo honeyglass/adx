@@ -15,6 +15,7 @@
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import {
+  isRecord,
   linkOf,
   nameIssue,
   NOTHING_CHANGED,
@@ -201,6 +202,3 @@ export function besideOf(program: Program, rel: unknown, at: string): string {
 
 const codeOf = (error: Error) =>
   'code' in error && typeof error.code === 'string' ? error.code : 'an error without a code';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && Array.isArray(value) === false;

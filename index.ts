@@ -37,7 +37,7 @@ export type {
   ReadSpec,
   Values,
 } from '#command';
-export { code, failed, Issue, issueAnswer, Refused, Written } from '#core';
+export { code, failed, Issue, issueAnswer, Refused, step, Written } from '#core';
 export type {
   Act,
   Action,
@@ -71,7 +71,7 @@ export { paged } from '#list';
 export { program, runDir } from '#program';
 export { bearer, envUrl, remote } from '#remote';
 export { check } from '#schemas';
-export { schema, step } from '#steps';
+export { schema } from '#steps';
 export { stored } from '#stored';
 export { tool } from '#tool';
 export type { Tool, ToolSpec } from '#tool';

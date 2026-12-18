@@ -27,6 +27,7 @@ import {
   failuresOf,
   invalidInput,
   isObject,
+  isRecord,
   layersOf,
   notInListAt,
   unknownKeysIn,
@@ -426,6 +427,3 @@ export function optionsIn(
   const { dryRun, replace, cursor, fields, ...directories } = parsed.data;
   return { input, options: { dryRun, replace, cursor, fields }, directories, issues: [] };
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && Array.isArray(value) === false;

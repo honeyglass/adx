@@ -484,6 +484,7 @@ test('a declaration that lacks a part or has one without its form is refused at 
         bytes: 1.5,
         codes: { ...codes, missing: { at: () => undefined } },
       }),
+      declare('listed', { ...whole, codes: [] }),
       {} as Program,
     ],
     commands: {},
@@ -506,6 +507,9 @@ test('a declaration that lacks a part or has one without its form is refused at 
       'limits has timeout 0, no whole number from 1 on',
       'limits has bytes 1.5, no whole number from 1 on',
       'limits has a codes.missing that is no code made by code()',
+      'listed has a codes.missing that is no code made by code()',
+      'listed has a codes.failed that is no code made by code()',
+      'listed has a codes.timeout that is no code made by code()',
       'a program of the tool was not made by program()',
     ].map(message => ['DECLARATION', message]),
   );

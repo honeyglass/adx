@@ -21,7 +21,7 @@
  * @example const parsed = parsedBy(inputOf(spec, global), { name: 'Ada' });
  */
 import { z } from 'zod';
-import { baseOf, brokenLinesIn, failuresOf, invalidInput, isObject, layersOf, notInListAt, unknownKeysIn, withSchemaPlace, } from '#core';
+import { baseOf, brokenLinesIn, failuresOf, invalidInput, isObject, isRecord, layersOf, notInListAt, unknownKeysIn, withSchemaPlace, } from '#core';
 import { optionName } from "./argv.js";
 const EMPTY = z.object({});
 /**
@@ -366,4 +366,3 @@ export function optionsIn(given, taken) {
     const { dryRun, replace, cursor, fields, ...directories } = parsed.data;
     return { input, options: { dryRun, replace, cursor, fields }, directories, issues: [] };
 }
-const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;

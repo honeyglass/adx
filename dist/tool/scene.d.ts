@@ -2,13 +2,13 @@ import type { Issue, Program, Samples, Surroundings } from '#core';
 import type { ResolvedSpec } from './tool.ts';
 /**
  * @param spec - what the call reads of the tool
- * @param scene - the variables, the seed, the working directory and the programs the test names
+ * @param samples - the variables, the seed, the working directory and the programs the test names
  * @param work - the call in these surroundings
  * @returns what the work answers; its error is thrown again once the directories are removed
  * @throws a refusal INVALID_INPUT at `seed` for a seed of a root the tool does not have, before a
  * directory is made, and for one whose directory lies outside the scratch directory, before a seed is copied
  */
-export declare function inScratch<Returned>(spec: ResolvedSpec, scene: Samples & {
+export declare function inScratch<Returned>(spec: ResolvedSpec, samples: Samples & {
     cwd?: string;
     programs?: readonly Program[];
 }, work: (around: Surroundings) => Promise<Returned>): Promise<Returned>;

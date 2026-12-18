@@ -19,7 +19,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema, callStep, callText, checkedBy, declaration, factsOf, issueAnswer, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withVerify, } from '#core';
+import { answerSchema, callStep, callText, checkedBy, declaration, factsOf, isRecord, issueAnswer, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withVerify, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
@@ -27,7 +27,7 @@ import { itemsOf, namesIn, namesOf, picked, pickedItems } from "./runner.fields.
 import { helpFacts, helpText } from "./runner.help.js";
 import { acceptsValue, answerFieldsOf, enumValuesOf, fieldsOf, inputOf, knownOf, listingOf, optionsIn, parsedBy, resultOf, sharedWithGlobal, } from "./runner.schema.js";
 import { jsonInput } from "./runner.json.js";
-import { PAGE_SIZE, RUN_OPTIONS, UNDECLARED } from "./limits.js";
+import { PAGE_SIZE, RUN_OPTIONS, MISSING_SCHEMAS } from "./limits.js";
 import { listedAnswer } from "./listed.js";
 import { unknownOption } from "./issues.js";
 /**
@@ -322,7 +322,7 @@ export class Runner {
     // named at each place it fails.
     #checked(schema, value, property, state) {
         if (schema === undefined)
-            throw this.#undeclared(property, state);
+            throw this.#missingSchema(property, state);
         const { data, failures } = checkedBy(schema, value, property);
         const [failed, ...more] = failures.map(({ below, message }) => {
             const at = below.length === 0 ? '' : `, at ${below.join('.')}`;
@@ -334,8 +334,8 @@ export class Runner {
     }
     // No value fits a result nobody declared, so its answer is the command's bug; the start says
     // the same of a listed command.
-    #undeclared(property, state) {
-        const message = `${callText(this)} ${UNDECLARED[property]}`;
+    #missingSchema(property, state) {
+        const message = `${callText(this)} ${MISSING_SCHEMAS[property]}`;
         return refusedWith([declaration.issue(message)], state);
     }
     /**
@@ -511,7 +511,7 @@ export class Runner {
             throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
         }
         if (apply !== undefined && apply?.output === undefined) {
-            throw this.#undeclared('apply.output', NOTHING_CHANGED);
+            throw this.#missingSchema('apply.output', NOTHING_CHANGED);
         }
         if (run.dryRun === false)
             await writer?.commit();
@@ -695,5 +695,4 @@ function thrownIfRefused(value) {
         throw value;
     return value;
 }
-const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;
 const valueIn = (record, key) => record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;

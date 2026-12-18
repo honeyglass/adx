@@ -1,5 +1,4 @@
-import type { Existing } from '#core';
-type Maybe<Value> = Value | Promise<Value>;
+import type { Existing, Maybe } from '#core';
 /** The function as a method, so the one of every typed existing() fits it without a cast. */
 type ExistingSource = {
     source(input: Readonly<Record<string, unknown>>): Maybe<readonly string[]>;

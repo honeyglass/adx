@@ -99,12 +99,16 @@ export async function toolCaller(tool: Tool, samples: Samples): Promise<Caller> 
   );
   const node = await import('#node');
   const closedBy = node.nonce();
-  const scene = { ...samples, env: { ...samples.env, [MOCKS_ONLY_VARIABLE]: closedBy }, mocks };
   return {
     mocked: mockedBy(samples),
     mockedPrograms: mockedPrograms(samples),
     closedBy,
-    session: work => inScratch(spec, scene, around => work(sessionIn(spec, around, heardOf))),
+    session: work =>
+      inScratch(
+        spec,
+        { ...samples, env: { ...samples.env, [MOCKS_ONLY_VARIABLE]: closedBy }, mocks },
+        around => work(sessionIn(spec, around, heardOf)),
+      ),
     watched:
       'in the process the kit watches the scratch directory and the top of the working directory of the test but .git, not the temp directory; conformance with the command line watches every directory the program gets',
   };

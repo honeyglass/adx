@@ -1,5 +1,5 @@
 import type { After, Commands, Empty, Obj, Table } from '#command';
-import type { Program, Remote, Root, Step, Stored } from '#core';
+import type { Maybe, Program, Remote, Root, Step, Stored } from '#core';
 import type { Schemas } from '#schemas';
 /** A brand on the type level only, which no value has. */
 declare const rootsOf: unique symbol;
@@ -12,7 +12,6 @@ export interface Tool<RootName extends string = string> {
     main(): Promise<void>;
     readonly [rootsOf]?: RootName;
 }
-type Maybe<Value> = Value | Promise<Value>;
 export interface ToolSpec<GlobalInput extends Obj, RootName extends string = string> {
     name: string;
     version: string;

@@ -15,7 +15,7 @@
  */
 import { placeAll } from '#command';
 import type { After, Commands, Empty, Obj, Table } from '#command';
-import type { Program, Remote, Root, Step, Stored } from '#core';
+import type { Maybe, Program, Remote, Root, Step, Stored } from '#core';
 import { rootOptions } from '#files';
 import { act } from '#remote';
 import type { Schemas } from '#schemas';
@@ -36,8 +36,6 @@ export interface Tool<RootName extends string = string> {
   main(): Promise<void>;
   readonly [rootsOf]?: RootName;
 }
-
-type Maybe<Value> = Value | Promise<Value>;
 
 export interface ToolSpec<GlobalInput extends Obj, RootName extends string = string> {
   name: string;
