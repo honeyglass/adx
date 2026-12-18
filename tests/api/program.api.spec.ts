@@ -536,6 +536,33 @@ test('under the kit a program runs only as its mock, unless the test names it', 
   assert.equal(mocked.result?.bytes, 5);
 });
 
+test('invoke reads only env, seed and mocks of its samples: a working directory or a program beside them is not read', async () => {
+  work = () =>
+    converter.run({
+      ...base,
+      args: ['copy', 'in.txt', 'out.txt'],
+      inputs: { 'in.txt': bytes('CV') },
+    });
+  const directory = join(OUTSIDE, 'invoked');
+  mkdirSync(directory);
+  // the options of run() in a variable, which the samples of invoke take as a type
+  const beside: RunOptions = { cwd: directory, programs: all };
+  const invoked = await go.invoke({ out: 'a.txt' }, beside);
+  assert.deepEqual(
+    [invoked.action, invoked.issues.map(issue => [issue.code, issue.message])],
+    [
+      'bug',
+      [
+        [
+          'DECLARATION',
+          'the program converter has no mock in this test, and the test kit runs only its mocks: add a mock of converter to the samples',
+        ],
+      ],
+    ],
+  );
+  assert.equal(existsSync(join(directory, 'a.txt')), false);
+});
+
 test('a mock plays the program: the files it leaves, and the three ways a run fails', async () => {
   const played = async (stands: Parameters<typeof mock>[1], of: Program = converter) => {
     const { code: raised, message } = await refusal(() => of.run(base), {

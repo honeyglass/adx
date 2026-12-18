@@ -185,10 +185,20 @@ void greet.invoke({ name: 'Ada', fields: ['greeting'] });
 void languages.invoke({ cursor: '2', fields: ['code'] });
 // @ts-expect-error a read takes no dryRun
 void greet.invoke({ name: 'Ada', dryRun: true });
+// @ts-expect-error a list takes no dryRun
+void languages.invoke({ dryRun: true });
+// @ts-expect-error a read takes no cursor
+void greet.invoke({ name: 'Ada', cursor: '2' });
 // @ts-expect-error an effect takes no cursor
 void add.invoke({ name: 'ada', cursor: '2' });
 // @ts-expect-error the second argument holds the samples only
 void add.invoke({ name: 'ada' }, { dryRun: true });
+// @ts-expect-error the second argument holds the samples only, no replace
+void add.invoke({ name: 'ada' }, { replace: true });
+// @ts-expect-error the second argument holds the samples only, no fields
+void greet.invoke({ name: 'Ada' }, { fields: ['greeting'] });
+// @ts-expect-error the second argument holds the samples only, no cursor
+void languages.invoke({}, { cursor: '2' });
 // @ts-expect-error dryRun is a boolean
 void add.invoke({ name: 'ada', dryRun: 'yes' });
 read({

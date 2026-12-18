@@ -306,7 +306,6 @@ test('a refusal in plan stops the call before apply', async () => {
 test('invoke runs a dry run when its input says so', async () => {
   sent.length = 0;
   const dry = await add.invoke({ name: 'ada', dryRun: true });
-  assert.deepEqual([dry.code, dry.result, dry.next], ['PLANNED', { name: 'ada' }, [REAL_RUN]]);
   assert.deepEqual(dry, {
     ok: true,
     code: 'PLANNED',

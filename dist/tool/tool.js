@@ -40,7 +40,9 @@ export function tool(spec) {
     const roots = rootOptions(resolved.roots);
     placeAll(resolved.commands, {
         name: resolved.name,
-        through: ({ runner, input, samples }) => inScratch(resolved, samples, around => called(resolved, { runner, input }, around)),
+        // An allow-list: invoke reads its variables, seed and mocks, and nothing else a value beside
+        // them holds, such as the working directory or the programs run() takes.
+        through: ({ runner, input, samples: { env, seed, mocks } }) => inScratch(resolved, { env, seed, mocks }, around => called(resolved, { runner, input }, around)),
         sources,
         roots,
         act,
