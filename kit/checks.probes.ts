@@ -368,12 +368,13 @@ async function exits(probing: Probing) {
       // what the tool wrote to stderr stands quoted, as adx quotes the other side
       if (called.exitCode === null)
         return [`${line} did not end in time${saidPart(called.stderr, [])}`];
+      // an answer read says what its exit code is; only an exit 2 that fits it, or comes with no
+      // answer, is a call that broke
+      if (answer !== undefined && called.exitCode !== exitCodeOf(answer))
+        return [`${line} exited ${called.exitCode} for action ${answer.action}`];
       if (called.exitCode === 2)
         return [`${line} broke: ${firstOf(answer)}${saidPart(called.stderr, [])}`];
-      if (answer === undefined) return [];
-      return called.exitCode === exitCodeOf(answer)
-        ? []
-        : [`${line} exited ${called.exitCode} for action ${answer.action}`];
+      return [];
     });
 }
 
