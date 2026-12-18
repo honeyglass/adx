@@ -264,7 +264,7 @@ test('a code made twice with another action or hint, named like one of adx, or w
   const home = await scratch(t);
   const { exitCode, stdout } = await program(CODES, ['schema'], { home });
   assert.deepEqual(
-    [exitCode, answerIn(stdout, z.unknown()).issues?.map(i => i.code)],
+    [exitCode, answerIn(stdout, z.unknown()).issues.map(i => i.code)],
     [2, ['DECLARATION', 'DECLARATION', 'DECLARATION', 'DECLARATION']],
   );
 });
@@ -516,7 +516,7 @@ test('a read is cut by the side of its output that comes out: a pipe into an obj
   // the transform may answer any value, so --fields offers none and refuses a name
   assert.deepEqual((await answerOf('named', '--fields')).result, { option: 'fields', values: [] });
   assert.deepEqual(
-    (await answerOf('named', '--fields', 'first')).issues?.map(i => [i.code, i.path]),
+    (await answerOf('named', '--fields', 'first')).issues.map(i => [i.code, i.path]),
     [['NOT_IN_LIST', 'fields']],
   );
   assert.deepEqual((await answerOf('named')).result, { name: 'Ada Lovelace' });
@@ -757,13 +757,13 @@ test('schema refuses a name it does not know, and any option', async () => {
   ]) {
     const unknown = await answerOf(hello, ...argv);
     assert.deepEqual(
-      [unknown.exitCode, unknown.issues?.map(i => [i.code, i.next[0]?.command])],
+      [unknown.exitCode, unknown.issues.map(i => [i.code, i.next[0]?.command])],
       [1, [['UNKNOWN_COMMAND', 'hello schema']]],
     );
   }
   const option = await answerOf(hello, 'schema', 'greet', '--input', '{}');
   assert.deepEqual(
-    [option.exitCode, option.issues?.map(i => [i.code, i.path, i.next[0]?.command])],
+    [option.exitCode, option.issues.map(i => [i.code, i.path, i.next[0]?.command])],
     [1, [['UNKNOWN_OPTION', 'input', 'hello schema']]],
   );
 });
@@ -785,7 +785,7 @@ test('an INVALID_INPUT issue names the innermost schema its part lies in, else t
   for (const [json, path, command] of cases) {
     const refused = await answerOf(hello, 'greet-all', '--input', json ?? '');
     assert.deepEqual(
-      [json, refused.exitCode, refused.issues?.map(i => [i.code, i.path, i.next[0]?.command])],
+      [json, refused.exitCode, refused.issues.map(i => [i.code, i.path, i.next[0]?.command])],
       [json, 1, [['INVALID_INPUT', path, command]]],
     );
   }
@@ -801,7 +801,7 @@ test('an unknown key is refused at any depth, at its path; a record and a loose 
   for (const [json, path, command] of cases) {
     const refused = await answerOf(hello, 'greet-all', '--input', json ?? '');
     assert.deepEqual(
-      [json, refused.exitCode, refused.issues?.map(i => [i.code, i.path, i.next[0]?.command])],
+      [json, refused.exitCode, refused.issues.map(i => [i.code, i.path, i.next[0]?.command])],
       [json, 1, [['INVALID_INPUT', path, command]]],
     );
   }
@@ -814,7 +814,7 @@ test('a name of schemas that is no word, or the word of a command, is a DECLARAT
   for (const schemas of cases) {
     const broken = tool({ ...spec(), schemas });
     const answer = await answerOf(broken, 'greet', '--name', 'Ada');
-    assert.deepEqual([answer.exitCode, answer.issues?.map(i => i.code)], [2, ['DECLARATION']]);
+    assert.deepEqual([answer.exitCode, answer.issues.map(i => i.code)], [2, ['DECLARATION']]);
   }
 });
 
@@ -827,8 +827,8 @@ test('a command or a group named schema at the top is a DECLARATION error, schem
   ];
   for (const commands of hidden) {
     const answer = await answerOf(tool({ ...spec(), commands }), 'greet', '--name', 'Ada');
-    assert.deepEqual([answer.exitCode, answer.issues?.map(i => i.code)], [2, ['DECLARATION']]);
-    assert.match(answer.issues?.[0]?.message ?? '', /schema hides it/);
+    assert.deepEqual([answer.exitCode, answer.issues.map(i => i.code)], [2, ['DECLARATION']]);
+    assert.match(answer.issues[0]?.message ?? '', /schema hides it/);
   }
   const near = tool({ ...spec(), commands: { greet: greet(), schemas: greet() } });
   assert.equal((await answerOf(near, 'schemas', '--name', 'Ada')).exitCode, 0);
@@ -855,7 +855,7 @@ test('a tool code at a part keeps its own command, not the schema it lies in', a
     '{"people":[{"name":"a"},{"name":"b"}]}',
   );
   assert.deepEqual(
-    refused.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    refused.issues.map(i => [i.code, i.path, i.next[0]?.command]),
     [['NAME_TWICE', 'people.1.name', undefined]],
   );
 });

@@ -20,7 +20,7 @@ test('names the schema to write, and refuses a part that fails it', async t => {
   );
   const about = '{"about":{"team":7}}';
   const refused = await hello(home, 'friends', 'describe', '--name', 'ada', '--input', about);
-  const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
+  const issue = answerIn(refused.stdout, z.unknown()).issues[0];
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.next[0]?.command],
@@ -33,7 +33,7 @@ test('checks a card against the schema of its kind, and names the listed card', 
   await hello(home, 'friends', 'add', '--name', 'ada', '--kind', 'colleague');
   const card = JSON.stringify({ card: { text: 'x'.repeat(90) } });
   const refused = await hello(home, 'friends', 'card', '--name', 'ada', '--input', card);
-  const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
+  const issue = answerIn(refused.stdout, z.unknown()).issues[0];
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.next[0]?.command],
@@ -45,7 +45,7 @@ test('a hint carries the kind of the refused call and lists the friends of that 
   const home = await scratch(t);
   await hello(home, 'friends', 'add', '--name', 'bob', '--kind', 'relative');
   const refused = await hello(home, 'friends', 'greet', '--kind', 'colleague', '--name', 'bob');
-  const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
+  const issue = answerIn(refused.stdout, z.unknown()).issues[0];
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.next[0]?.command],

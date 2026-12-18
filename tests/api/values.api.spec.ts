@@ -442,7 +442,7 @@ const answerOf = async (made: typeof hello, ...argv: string[]) => {
 
 const issuesOf = async (made: typeof hello, ...argv: string[]) => {
   const answer = await answerOf(made, ...argv);
-  return answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]);
+  return answer.issues.map(i => [i.code, i.path, i.next[0]?.command]);
 };
 
 test('an option without its value lists the values of its source, as JSON and as text', async () => {
@@ -471,7 +471,7 @@ test('an enum is a fixed list: alone it lists its values, and a value outside is
   const outside = await answerOf(hello, 'greet', '--name', 'Ada', '--style', 'shy');
   assert.equal(outside.exitCode, 1);
   assert.deepEqual(
-    outside.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    outside.issues.map(i => [i.code, i.path, i.next[0]?.command]),
     [['NOT_IN_LIST', 'style', 'hello greet --name Ada --style']],
   );
 });
@@ -480,7 +480,7 @@ test('a value outside the list of its source is refused with the call that lists
   const outside = await answerOf(hello, 'greet', '--name', 'Ada', '--lang', 'xx');
   assert.deepEqual([outside.exitCode, outside.action, outside.next], [1, 'fix', []]);
   assert.deepEqual(
-    outside.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    outside.issues.map(i => [i.code, i.path, i.next[0]?.command]),
     [['NOT_IN_LIST', 'lang', 'hello greet --name Ada --lang']],
   );
   assert.deepEqual((await answerOf(hello, 'greet', '--name', 'Ada', '--lang', 'de')).result, {
@@ -510,7 +510,7 @@ test('values are checked after the schema and before the handler', async () => {
 test('invoke refuses a value outside the list as the tool does', async () => {
   const answer = await greet.invoke({ name: 'Ada', lang: 'xx' });
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.next[0]?.command]),
+    answer.issues.map(i => [i.code, i.next[0]?.command]),
     [['NOT_IN_LIST', 'hello greet --name Ada --lang']],
   );
 });
@@ -578,7 +578,7 @@ test('a source that needs another field refuses with MISSING_VALUE at it, before
     [1, 'fix', 'Nothing was changed.'],
   );
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    answer.issues.map(i => [i.code, i.path, i.next[0]?.command]),
     [['MISSING_VALUE', 'region', undefined]],
   );
   const listed = await answerOf(hello, 'visit', '--region', 'north', '--city');
@@ -603,14 +603,14 @@ test('a source that needs another field refuses with MISSING_VALUE at it, before
 test('every field a source needs is one issue; a field whose own list needs another names no command', async () => {
   const answer = await answerOf(tracker, 'schedule', '--milestone');
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+    answer.issues.map(i => [i.code, i.path, i.next[0]?.command]),
     [
       ['MISSING_VALUE', 'project', 'tracker schedule --project'],
       ['MISSING_VALUE', 'team', undefined],
     ],
   );
   // the hint names the field to give first
-  assert.match(answer.issues?.[1]?.hint ?? '', /--project/);
+  assert.match(answer.issues[1]?.hint ?? '', /--project/);
   assert.deepEqual(await issuesOf(tracker, 'schedule', '--project', 'shop', '--milestone'), [
     ['MISSING_VALUE', 'team', 'tracker schedule --project shop --team'],
   ]);
@@ -689,7 +689,7 @@ test('a keyOf or detailOf of a list the tool does not list is a DECLARATION erro
     for (const argv of [['one', '--code', 'a'], ['one', '--code'], []]) {
       const answer = await answerOf(made, ...argv);
       assert.deepEqual(
-        [argv, answer.exitCode, answer.issues?.map(i => i.message)],
+        [argv, answer.exitCode, answer.issues.map(i => i.message)],
         [
           argv,
           2,
@@ -715,12 +715,12 @@ test('carry takes a value only when it stands in the list, is no existing name, 
 test('a source that refuses while a refusal carries its field leaves the value out, and the refusal stands', async () => {
   const answer = await answerOf(strict, 'refused', '--a', 'x');
   assert.deepEqual(
-    [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.next[0]?.command])],
+    [answer.exitCode, answer.action, answer.issues.map(i => [i.code, i.next[0]?.command])],
     [1, 'fix', [['BOOM', 'strict flaky']]],
   );
   // an error that is no refusal is a bug of the source, and flies on
   const bug = await answerOf(strict, 'refused', '--a', 'x', '--b', 'raw');
-  assert.deepEqual([bug.exitCode, bug.issues?.[0]?.code], [2, 'INTERNAL_ERROR']);
+  assert.deepEqual([bug.exitCode, bug.issues[0]?.code], [2, 'INTERNAL_ERROR']);
 });
 
 // A cookbook tool: the menu brunch belongs to the book baking, so the recipes of grill with brunch
@@ -923,7 +923,7 @@ test('a source refuses the call with refuse, with the action of its first issue,
     return [
       answer.exitCode,
       answer.action,
-      answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+      answer.issues.map(i => [i.code, i.path, i.next[0]?.command]),
     ];
   };
   const grill = ['show', '--book', 'grill', '--menu', 'brunch', '--recipe'];
@@ -957,7 +957,7 @@ test('a thrown refusal of a source answers as a returned one, with the action it
     return [
       answer.exitCode,
       answer.action,
-      answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+      answer.issues.map(i => [i.code, i.path, i.next[0]?.command]),
     ];
   };
   assert.deepEqual(await answered('show', '--book', 'thrown', '--recipe'), [
@@ -1015,7 +1015,7 @@ test('a source that answers neither a list nor requires() is a DECLARATION bug',
   ]) {
     const answer = await answerOf(strict, ...argv);
     assert.deepEqual(
-      [argv, answer.exitCode, answer.action, answer.issues?.map(i => i.code)],
+      [argv, answer.exitCode, answer.action, answer.issues.map(i => i.code)],
       [argv, 2, 'bug', ['DECLARATION']],
     );
   }
@@ -1030,7 +1030,7 @@ test('a requires() that names a field the source got is a DECLARATION bug, a wra
   ]) {
     const answer = await answerOf(strict, ...argv);
     assert.deepEqual(
-      [argv, answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.message])],
+      [argv, answer.exitCode, answer.action, answer.issues.map(i => [i.code, i.message])],
       [argv, 2, 'bug', [['DECLARATION', 'the source of a needs r, which it got']]],
     );
   }
@@ -1061,7 +1061,7 @@ test('requires with arguments of no shape it takes is a DECLARATION bug, in valu
     const answer = await answerOf(strict, ...argv);
     const line = `the source of ${field} answered no possible values and no requires()`;
     assert.deepEqual(
-      [argv, answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.message])],
+      [argv, answer.exitCode, answer.action, answer.issues.map(i => [i.code, i.message])],
       [argv, 2, 'bug', [['DECLARATION', line]]],
     );
   }

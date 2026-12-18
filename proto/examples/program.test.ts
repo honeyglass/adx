@@ -18,8 +18,8 @@ test('a run that fails says what the program said', async () => {
     { docx: 'cv.docx', out: 'cv.pdf' },
     { ...samples, mocks: [broken] },
   );
-  assert.equal(answer.issues?.[0]?.code, 'CONVERSION_FAILED');
-  assert.equal(answer.issues?.[0]?.path, 'docx');
+  assert.equal(answer.issues[0]?.code, 'CONVERSION_FAILED');
+  assert.equal(answer.issues[0]?.path, 'docx');
 });
 
 test('the real program sets the page', async () => {

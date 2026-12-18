@@ -200,7 +200,7 @@ test('a bug in a handler is INTERNAL_ERROR with action bug and exit code 2, name
   assert.equal(answer.ok, false);
   assert.equal(answer.action, 'bug');
   assert.deepEqual(
-    answer.issues?.map(i => i.code),
+    answer.issues.map(i => i.code),
     ['INTERNAL_ERROR'],
   );
   assert.match(stderr, /TypeError: boom/);
@@ -272,7 +272,7 @@ test('an unknown command is refused with exit code 1', async () => {
   assert.equal(exitCode, 1);
   assert.equal(answer.action, 'fix');
   assert.deepEqual(
-    answer.issues?.map(i => i.code),
+    answer.issues.map(i => i.code),
     ['UNKNOWN_COMMAND'],
   );
 });
@@ -282,7 +282,7 @@ test('an input that fails the schema is refused before the handler runs', async 
   const answer = answerIn(stdout, z.unknown());
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.path]),
+    answer.issues.map(i => [i.code, i.path]),
     [['INVALID_INPUT', 'name']],
   );
 });

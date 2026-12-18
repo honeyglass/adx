@@ -150,7 +150,7 @@ test('--help still refuses the mistakes of the call', async () => {
   const { exitCode, stdout } = await run(tracker, ['friends', 'add', '--help', '--nmae', 'x']);
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    answerIn(stdout, z.unknown()).issues?.map(i => i.code),
+    answerIn(stdout, z.unknown()).issues.map(i => i.code),
     ['UNKNOWN_OPTION'],
   );
 });

@@ -143,7 +143,7 @@ const answerOf = async (kind: Stored<unknown, never>) => {
   });
   const { exitCode, stdout } = await run(hello, ['show']);
   const answer = answerIn(stdout, z.unknown());
-  return [exitCode, answer.action, answer.issues?.map(issue => issue.code)];
+  return [exitCode, answer.action, answer.issues.map(issue => issue.code)];
 };
 
 test('a listed kind whose numbers do not run from the newest down, or whose schema has a version, is a DECLARATION error', async () => {
@@ -225,7 +225,7 @@ async function holding(t: TestContext, text: string) {
 const called = async (data: string, command: string) => {
   const { exitCode, stdout } = await run(hello, [command], { env: { HELLO_HOME: data } });
   const answer = answerIn(stdout, z.unknown());
-  const [issue] = answer.issues ?? [];
+  const [issue] = answer.issues;
   return [exitCode, answer.action, issue?.code, issue?.message.includes('friends/ada.json')];
 };
 
@@ -243,7 +243,7 @@ test('a stored file adx cannot read is refused with its path, through file.json 
   const newer = await holding(t, '{"version":3,"name":"ada","langs":[]}');
   const said = async (argv: string[]) => {
     const { stdout } = await run(hello, argv, { env: { HELLO_HOME: newer } });
-    return answerIn(stdout, z.unknown()).issues?.[0]?.message;
+    return answerIn(stdout, z.unknown()).issues[0]?.message;
   };
   assert.equal(
     await said(['show']),
@@ -298,10 +298,10 @@ test('a kind left out of stored is refused at the call, through file.json, parse
   ]) {
     const { exitCode, stdout } = await run(forgetful, [command], { env: { HELLO_HOME: data } });
     const answer = answerIn(stdout, z.unknown());
-    const codes = answer.issues?.map(issue => issue.code);
+    const codes = answer.issues.map(issue => issue.code);
     assert.deepEqual([exitCode, answer.action, codes], [2, 'bug', ['DECLARATION']], command);
     const said = `hello ${use} the stored kind friend, and does not list it in stored`;
-    assert.equal(answer.issues?.[0]?.message, said, command);
+    assert.equal(answer.issues[0]?.message, said, command);
   }
   // the listing is checked before the read, so a missing file does not hide it
   const empty = await mkdtemp(join(tmpdir(), 'adx-stored-'));
@@ -311,14 +311,14 @@ test('a kind left out of stored is refused at the call, through file.json, parse
     z.unknown(),
   );
   assert.deepEqual(
-    missing.issues?.map(issue => issue.code),
+    missing.issues.map(issue => issue.code),
     ['DECLARATION'],
   );
   // a stringify that is refused writes nothing, neither a new file nor over an old one
   const saving = await run(forgetful, ['save'], { env: { HELLO_HOME: empty } });
   const saved = answerIn(saving.stdout, z.unknown());
   assert.deepEqual(
-    [saving.exitCode, saved.action, saved.issues?.map(issue => [issue.code, issue.message])],
+    [saving.exitCode, saved.action, saved.issues.map(issue => [issue.code, issue.message])],
     [
       2,
       'bug',

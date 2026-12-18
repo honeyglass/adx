@@ -52,7 +52,7 @@ test('a text that is no JSON object is refused', async () => {
   for (const text of ['{"name":', '["Ada"]', 'null', '"Ada"']) {
     const answer = await answerOf('greet', '--input', text);
     assert.deepEqual(
-      [text, answer.exitCode, answer.issues?.map(i => [i.code, i.path])],
+      [text, answer.exitCode, answer.issues.map(i => [i.code, i.path])],
       [text, 1, [['INVALID_JSON', 'input']]],
     );
   }
@@ -62,7 +62,7 @@ test('a field of --input the schema does not name is refused once, never dropped
   for (const command of ['greet', 'strict']) {
     const answer = await answerOf(command, '--input', '{"name":"Ada","nmae":"Bob"}');
     assert.deepEqual(
-      answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
+      answer.issues.map(i => [i.code, i.path, i.next[0]?.command]),
       [['INVALID_INPUT', 'nmae', `hello schema ${command}`]],
     );
   }
@@ -71,7 +71,7 @@ test('a field of --input the schema does not name is refused once, never dropped
 test('--json is no option of adx, so a field and a root may take the name json', async () => {
   const unknown = await answerOf('greet', '--name', 'Ada', '--json', '{}');
   assert.deepEqual(
-    unknown.issues?.map(i => [i.code, i.path]),
+    unknown.issues.map(i => [i.code, i.path]),
     [['UNKNOWN_OPTION', 'json']],
   );
   const echo = read({
@@ -103,7 +103,7 @@ test('--json is no option of adx, so a field and a root may take the name json',
 test('--input without a value is refused', async () => {
   const answer = await answerOf('greet', '--input');
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.path]),
+    answer.issues.map(i => [i.code, i.path]),
     [['MISSING_VALUE', 'input']],
   );
 });
@@ -129,7 +129,7 @@ test('--input - is refused when nothing is piped in, and when stdin holds no obj
     const { exitCode, stdout } = await run(hello, ['greet', '--input', '-'], { stdin });
     const answer = answerIn(stdout, z.unknown());
     assert.deepEqual(
-      [code, exitCode, answer.issues?.map(i => [i.code, i.path])],
+      [code, exitCode, answer.issues.map(i => [i.code, i.path])],
       [code, 1, [[code, 'input']]],
     );
   }
@@ -142,7 +142,7 @@ test('--input - takes stdin up to 1048576 characters, and refuses one more', asy
   assert.equal(atLimit.exitCode, 0);
   const above = await run(hello, ['greet', '--input', '-'], { stdin: of(1_048_577) });
   assert.deepEqual(
-    answerIn(above.stdout, z.unknown()).issues?.map(i => [i.code, i.path]),
+    answerIn(above.stdout, z.unknown()).issues.map(i => [i.code, i.path]),
     [['INPUT_TOO_LARGE', 'input']],
   );
 });
@@ -164,7 +164,7 @@ test('a key __proto__ is refused at any depth of the raw input, never dropped', 
   for (const [json, path] of cases) {
     const answer = await answerOf('tagged', '--input', json ?? '');
     assert.deepEqual(
-      [json, answer.exitCode, answer.issues?.map(i => [i.code, i.path])],
+      [json, answer.exitCode, answer.issues.map(i => [i.code, i.path])],
       [json, 1, [['INVALID_INPUT', path]]],
     );
   }
@@ -172,7 +172,7 @@ test('a key __proto__ is refused at any depth of the raw input, never dropped', 
     stdin: '{"tags":{"__proto__":"x"}}',
   });
   assert.deepEqual(
-    answerIn(piped.stdout, z.unknown()).issues?.map(i => [i.code, i.path]),
+    answerIn(piped.stdout, z.unknown()).issues.map(i => [i.code, i.path]),
     [['INVALID_INPUT', 'tags.__proto__']],
   );
 });

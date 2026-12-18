@@ -35,7 +35,7 @@ test('other content under a taken name needs --replace', async t => {
   await hello(home, ...ADA);
   const en = ['friends', 'add', '--name', 'ada', '--lang', 'en'];
   const refused = await hello(home, ...en);
-  const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
+  const issue = answerIn(refused.stdout, z.unknown()).issues[0];
   assert.equal(refused.exitCode, 1);
   assert.equal(issue?.code, 'ALREADY_EXISTS');
   assert.equal(

@@ -1974,7 +1974,7 @@ test('a busy server is a retry', async () => {
   });
   const answer = await tickets.invoke({ project: 'checkout-web' }, { ...samples, mocks: [busy] });
   assert.equal(answer.action, 'retry');
-  assert.equal(answer.issues?.[0]?.code, 'SERVER_BUSY');
+  assert.equal(answer.issues[0]?.code, 'SERVER_BUSY');
   assert.equal(answer.state, 'Nothing was changed.');
 });
 ```
@@ -1998,8 +1998,8 @@ test('a run that fails says what the program said', async () => {
     { docx: 'cv.docx', out: 'cv.pdf' },
     { ...samples, mocks: [broken] },
   );
-  assert.equal(answer.issues?.[0]?.code, 'CONVERSION_FAILED');
-  assert.equal(answer.issues?.[0]?.path, 'docx');
+  assert.equal(answer.issues[0]?.code, 'CONVERSION_FAILED');
+  assert.equal(answer.issues[0]?.path, 'docx');
 });
 ```
 
@@ -2053,7 +2053,7 @@ test('hello keeps the agent rules', t => conformance(t, hello, samples));
 test('a taken name needs --replace', async () => {
   const friend = { name: 'ada', lang: 'en' };
   const refused = await add.invoke(friend, samples);
-  assert.equal(refused.issues?.[0]?.code, 'ALREADY_EXISTS');
+  assert.equal(refused.issues[0]?.code, 'ALREADY_EXISTS');
   const replaced = await add.invoke({ ...friend, replace: true }, samples);
   assert.equal(replaced.result?.replaces, true);
 });

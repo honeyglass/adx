@@ -119,12 +119,12 @@ test('invoke answers the object the tool prints: a success, a dry run, a real ru
 test('invoke answers a refusal and a bug, and never rejects', async () => {
   const refused = await busy.invoke({});
   assert.deepEqual(
-    [refused.ok, refused.action, refused.issues?.[0]?.code],
+    [refused.ok, refused.action, refused.issues[0]?.code],
     [false, 'retry', 'INTERNAL_ERROR'],
   );
   const broke = await crash.invoke({});
   assert.deepEqual(
-    [broke.ok, broke.action, broke.issues?.[0]?.code],
+    [broke.ok, broke.action, broke.issues[0]?.code],
     [false, 'bug', 'INTERNAL_ERROR'],
   );
 });
@@ -203,7 +203,7 @@ test('a result outside its schema is a DECLARATION bug, and one that fits leaves
   const refusal = async (...argv: string[]) => {
     const { exitCode, stdout } = await run(checked, argv);
     const { action, issues, state } = answerIn(stdout, z.unknown());
-    return [exitCode, action, issues?.map(i => i.code), state, issues?.map(i => i.message)];
+    return [exitCode, action, issues.map(i => i.code), state, issues.map(i => i.message)];
   };
   const unchanged = 'Nothing was changed.';
   const outside = 'checked greet answered a result outside its output';
@@ -233,7 +233,7 @@ test('a result outside its schema is a DECLARATION bug, and one that fits leaves
   ]);
   const invoked = await greet.invoke({ say: 'extra' });
   assert.deepEqual(
-    [invoked.ok, invoked.action, invoked.issues?.map(i => i.message)],
+    [invoked.ok, invoked.action, invoked.issues.map(i => i.message)],
     [false, 'bug', [`${outside}, at extra: output declares no field extra`]],
   );
   const fit = await run(checked, ['greet', '--say', 'fit']);
@@ -392,7 +392,7 @@ test('a refusal in plan stops the call before apply', async () => {
   const answer = answerIn(stdout, z.unknown());
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.path]),
+    answer.issues.map(i => [i.code, i.path]),
     [['NAME_TAKEN', 'name']],
   );
   assert.deepEqual(sent, []);
@@ -483,7 +483,7 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
   for (const [name, [command, message]] of Object.entries(effects)) {
     for (const dryRun of [true, false]) {
       const invoked = await command.invoke({ dryRun });
-      const said = [invoked.ok, invoked.action, invoked.issues?.map(i => [i.code, i.message])];
+      const said = [invoked.ok, invoked.action, invoked.issues.map(i => [i.code, i.message])];
       assert.deepEqual(
         [name, dryRun, ...said],
         [name, dryRun, false, 'bug', [['DECLARATION', message]]],
@@ -492,7 +492,7 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
   }
   const invoked = await bare.invoke({});
   assert.deepEqual(
-    [invoked.ok, invoked.action, invoked.issues?.map(i => [i.code, i.message])],
+    [invoked.ok, invoked.action, invoked.issues.map(i => [i.code, i.message])],
     [
       false,
       'bug',
@@ -513,7 +513,7 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
   });
   const listed = await rows.invoke({});
   assert.deepEqual(
-    [listed.ok, listed.action, listed.issues?.map(i => [i.code, i.message])],
+    [listed.ok, listed.action, listed.issues.map(i => [i.code, i.message])],
     [
       false,
       'bug',
@@ -533,7 +533,7 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
   });
   const strayed = await stray.invoke({});
   assert.deepEqual(
-    [strayed.ok, strayed.action, strayed.issues?.map(i => [i.code, i.message])],
+    [strayed.ok, strayed.action, strayed.issues.map(i => [i.code, i.message])],
     [
       false,
       'bug',
@@ -662,7 +662,7 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
   for (const [command, message] of alone) {
     const answered = await command.invoke({});
     assert.deepEqual(
-      [answered.action, answered.issues?.map(i => [i.code, i.message])],
+      [answered.action, answered.issues.map(i => [i.code, i.message])],
       ['bug', [['DECLARATION', message]]],
     );
   }
@@ -708,7 +708,7 @@ test('a result that fits no option of a union names where the nearest option fai
   });
   const invoked = await either.invoke({});
   assert.deepEqual(
-    invoked.issues?.map(i => [i.code, i.message]),
+    invoked.issues.map(i => [i.code, i.message]),
     [
       [
         'DECLARATION',
@@ -739,7 +739,7 @@ test('a result that fits no option of a union names where the nearest option fai
   for (const [output, result, place] of cases) {
     const shown = read({ description: 'shows either form', output, run: () => result });
     assert.deepEqual(
-      (await shown.invoke({})).issues?.map(i => i.message),
+      (await shown.invoke({})).issues.map(i => i.message),
       [`the command that shows either form answered a result outside its output, ${place}`],
       place,
     );
@@ -757,7 +757,7 @@ test('an input that fits no option of a union names where the nearest option fai
   // @ts-expect-error a number where the first option takes a text
   const invoked = await pick.invoke({ x: { a: 5 } });
   assert.deepEqual(
-    invoked.issues?.map(i => [i.code, i.path, i.message]),
+    invoked.issues.map(i => [i.code, i.path, i.message]),
     [['INVALID_INPUT', 'x.a', 'Invalid input: expected string, received number']],
   );
 });

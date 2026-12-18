@@ -57,7 +57,7 @@ test('a frozen environment stops a promotion', async () => {
   const input = { app: 'shop-web', release: 'r214', env: 'staging' };
   const answer = await promote.invoke({ ...input, dryRun: true }, { ...samples, mocks: [frozen] });
   assert.equal(answer.action, 'ask');
-  assert.equal(answer.issues?.[0]?.code, 'ENV_FROZEN');
+  assert.equal(answer.issues[0]?.code, 'ENV_FROZEN');
   // the after of cli/next.ts: releases/ refuses, and the command lies in env/
   assert.match(answer.issues[0]?.next[0]?.command ?? '', /^ship env list --app shop-web/);
 });
@@ -65,7 +65,7 @@ test('a frozen environment stops a promotion', async () => {
 test('a taken draft name needs --replace', async () => {
   const input = { app: 'shop-web', name: 'spring', text: '- gift cards at checkout' };
   const refused = await draft.invoke(input, samples);
-  assert.equal(refused.issues?.[0]?.code, 'ALREADY_EXISTS');
+  assert.equal(refused.issues[0]?.code, 'ALREADY_EXISTS');
   const replaced = await draft.invoke({ ...input, replace: true }, samples);
   assert.equal(replaced.result?.replaces, true);
 });

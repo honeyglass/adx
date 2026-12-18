@@ -11,7 +11,7 @@ test('hello keeps the agent rules', t => conformance(t, hello, samples));
 test('a taken name needs --replace', async () => {
   const friend = { name: 'ada', lang: 'en' };
   const refused = await add.invoke(friend, samples);
-  assert.equal(refused.issues?.[0]?.code, 'ALREADY_EXISTS');
+  assert.equal(refused.issues[0]?.code, 'ALREADY_EXISTS');
   const replaced = await add.invoke({ ...friend, replace: true }, samples);
   assert.equal(replaced.result?.replaces, true);
 });

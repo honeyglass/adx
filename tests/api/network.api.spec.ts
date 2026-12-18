@@ -251,7 +251,7 @@ test('a read whose name has no public address is not tried again: the lookup is 
   made.remove();
   const answer = answerIn(ran.stdout, z.unknown());
   assert.deepEqual(
-    answer.issues?.map(issue => [issue.code, issue.path]),
+    answer.issues.map(issue => [issue.code, issue.path]),
     [['URL_NOT_ALLOWED', 'address']],
   );
   assert.deepEqual(asked, ['jobs.example']);

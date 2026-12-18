@@ -142,14 +142,11 @@ test('run refuses one issue per rule not met, with the call in its message, and 
   const answer = answerIn(stdout, z.unknown());
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    [answer.action, answer.issues?.map(i => [i.code, i.next[0]?.command])],
+    [answer.action, answer.issues.map(i => [i.code, i.next[0]?.command])],
     ['fix', [['RULE_NOT_MET', 'adxcheck run -- node tests/fixtures/leaky.program.ts']]],
   );
   // the call stands quoted as adx quotes a command, so it runs as shown
-  assert.match(
-    answer.issues?.[0]?.message ?? '',
-    /^Dry runs: hello save --input '\{\}' --dry-run /,
-  );
+  assert.match(answer.issues[0]?.message ?? '', /^Dry runs: hello save --input '\{\}' --dry-run /);
 });
 
 test('run exits 0 when every probed rule is met', async t => {
@@ -173,7 +170,7 @@ test('a missing file the tool ships answers action bug, and adxcheck finds the b
   });
   const answer = answerIn(ran.stdout, z.unknown());
   assert.deepEqual(
-    [ran.status, answer.action, answer.issues?.map(issue => [issue.code, issue.path])],
+    [ran.status, answer.action, answer.issues.map(issue => [issue.code, issue.path])],
     [2, 'bug', [['FILE_NOT_FOUND', 'assets']]],
   );
   const { stdout } = await adxcheck(t, 'report', '--', ...shipless);
@@ -289,7 +286,7 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
   ] as const) {
     const { exitCode, stdout } = await adxcheck(t, ...args);
     const answer = answerIn(stdout, z.unknown());
-    assert.deepEqual([exitCode, answer.action, answer.issues?.map(i => i.code)], [1, 'fix', codes]);
+    assert.deepEqual([exitCode, answer.action, answer.issues.map(i => i.code)], [1, 'fix', codes]);
   }
 });
 

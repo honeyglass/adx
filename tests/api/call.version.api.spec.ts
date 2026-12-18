@@ -40,7 +40,7 @@ test('--version with a command is that command field, and anywhere else no optio
   assert.deepEqual(answerIn(recorded.stdout, z.unknown()).result, { version: '2.0.0' });
   const valued = await run(hello, ['--version=1']);
   assert.deepEqual(
-    answerIn(valued.stdout, z.unknown()).issues?.map(i => i.code),
+    answerIn(valued.stdout, z.unknown()).issues.map(i => i.code),
     ['OPTION_BEFORE_COMMAND'],
   );
 });
