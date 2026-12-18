@@ -1733,7 +1733,7 @@ $ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada
 
 ```console
 $ hello schema | jq -c '.result.schemas'
-["person"]
+[{"name":"person"}]
 $ hello schema person | jq -c '.result.schema.required'
 ["name"]
 ```

@@ -75,7 +75,7 @@ const answerOf = async (tool: typeof hello, ...argv: string[]) => {
 
 const Overview = z.object({
   commands: z.array(z.object({ command: z.string(), description: z.string(), input: z.unknown() })),
-  schemas: z.array(z.string()),
+  schemas: z.array(z.strictObject({ name: z.string() })),
   stored: z.array(z.object({ name: z.string(), version: z.number() })),
   actions: z.record(z.string(), z.object({ exitCode: z.number(), description: z.string() })),
   codes: z.array(z.object({ code: z.string(), action: z.string(), hint: z.string() })),
@@ -119,7 +119,12 @@ test('schema alone names every command with its input, the schemas, the stored k
     },
     required: ['name'],
   });
-  assert.deepEqual(schema?.schemas, ['person', 'team', 'profile', 'cat']);
+  assert.deepEqual(schema?.schemas, [
+    { name: 'person' },
+    { name: 'team' },
+    { name: 'profile' },
+    { name: 'cat' },
+  ]);
   assert.deepEqual(schema?.stored, [{ name: 'friend', version: 2 }]);
   assert.deepEqual(schema?.actions.ask, {
     exitCode: 1,

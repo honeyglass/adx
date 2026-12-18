@@ -21,9 +21,9 @@ test('points at the second place a name stands', async t => {
 
 test('lists its schemas, shows one, and refuses a part that fails it', async t => {
   const home = await scratch(t);
-  const Schemas = z.object({ schemas: z.array(z.string()) });
+  const Schemas = z.object({ schemas: z.array(z.strictObject({ name: z.string() })) });
   assert.deepEqual(answerIn((await hello(home, 'schema')).stdout, Schemas).result?.schemas, [
-    'person',
+    { name: 'person' },
   ]);
   const Schema = z.object({ schema: z.object({ required: z.array(z.string()) }) });
   const person = answerIn((await hello(home, 'schema', 'person')).stdout, Schema);

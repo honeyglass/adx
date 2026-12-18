@@ -43,13 +43,17 @@ export declare const Overview: z.ZodObject<{
     commands: z.ZodArray<z.ZodObject<{
         command: z.ZodString;
     }, z.core.$strip>>;
-    schemas: z.ZodArray<z.ZodString>;
+    schemas: z.ZodArray<z.ZodObject<{
+        name: z.ZodString;
+    }, z.core.$strip>>;
     roots: z.ZodArray<z.ZodObject<{
         root: z.ZodString;
         variable: z.ZodOptional<z.ZodString>;
         location: z.ZodOptional<z.ZodString>;
     }, z.core.$strip>>;
-    remotes: z.ZodDefault<z.ZodArray<z.ZodString>>;
+    remotes: z.ZodDefault<z.ZodArray<z.ZodObject<{
+        remote: z.ZodString;
+    }, z.core.$strip>>>;
     programs: z.ZodDefault<z.ZodArray<z.ZodObject<{
         program: z.ZodString;
     }, z.core.$strip>>>;
