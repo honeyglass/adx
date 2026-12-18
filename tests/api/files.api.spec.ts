@@ -209,7 +209,7 @@ test('other bytes under a taken name are refused, and --replace replaces them', 
     ['fix', 'Nothing was changed.', 'ALREADY_EXISTS', 'add --replace to replace friends/ada.json'],
   );
   assert.equal(
-    answer.issues?.[0]?.command,
+    answer.issues[0]?.next[0]?.command,
     `hello friends add --name ada --lang en --home ${data} --replace --dry-run`,
   );
   const shown = answerIn((await call(data, ...en, '--replace', '--dry-run')).stdout, Written);
@@ -232,7 +232,7 @@ test('a command without --replace refuses a taken name with "pick another name"'
   const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
   // the issue stands at the field of the file, so it names the call that lists the field
   assert.deepEqual(
-    [issue?.code, issue?.path, issue?.hint, issue?.command],
+    [issue?.code, issue?.path, issue?.hint, issue?.next[0]?.command],
     [
       'ALREADY_EXISTS',
       'name',

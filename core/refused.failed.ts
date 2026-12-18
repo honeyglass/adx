@@ -16,6 +16,7 @@
  */
 import { causeText, readRefusal, RefusalError } from '@honeyglass/utils/ts';
 import { refusalAnswer } from './answer.ts';
+import type { Answer } from './answer.ts';
 import { firstIn } from './refused.cause.ts';
 import { Issue } from './issue.ts';
 import { actionOf } from './answer.action.ts';
@@ -45,10 +46,13 @@ export function answerOfError(error: unknown) {
 
 /**
  * @param refused - a refusal of adx
- * @param issues - its issues as the answer names them, the refusal's own by default
+ * @param issues - its issues as the answer writes them, the refusal's own by default
  * @returns the answer, and for a bug the error chain as text for stderr
  */
-export function answerOfRefused(refused: Refused, issues = refused.issues) {
+export function answerOfRefused(
+  refused: Refused,
+  issues?: readonly Answer<unknown>['issues'][number][],
+) {
   const original = firstIn(refused, link => originals.get(link));
   const kept = original === undefined ? '' : `\nCaused by: ${causeText(original)}`;
   const err = refused.kind === 'bug' ? `${causeText(refused)}${kept}\n` : '';

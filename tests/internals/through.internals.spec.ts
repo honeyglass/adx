@@ -108,7 +108,7 @@ test('a refused input is the answer, with the command that shows what the comman
     const issues = answer.issues ?? [];
     assert.ok(issues.length > 0);
     for (const issue of issues) {
-      assert.deepEqual([issue.code, issue.command], ['INVALID_INPUT', 'notes schema add']);
+      assert.deepEqual([issue.code, issue.next[0]?.command], ['INVALID_INPUT', 'notes schema add']);
     }
   }
 });
@@ -236,7 +236,7 @@ test('a wrong value of a field of adx is refused at the field, before anything r
     assert.ok(issues.length > 0);
     for (const issue of issues) {
       assert.deepEqual(
-        [issue.code, issue.path, issue.command],
+        [issue.code, issue.path, issue.next[0]?.command],
         ['INVALID_INPUT', field, `notes schema ${words}`],
       );
     }

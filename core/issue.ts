@@ -4,7 +4,7 @@
  * Path: the place of an issue, a field first.
  * Issue, Parts: what a code raises, and what it holds beside its code and path.
  * issueAnswer: the issue as the answer writes it.
- * withCommand, stepOf: the issue with a command, unless it names one of its own, and its step.
+ * withNext, stepOf: the issue with a step, unless it names one of its own, and its step.
  * withHint, asBug: the issue with a hint of its own in place of its code's, and as a bug.
  * atField: the issue at a place of the input, once the field that named it is known.
  * atRoot, rootOf, inDirectory: the issue at a root, the root it stands at, and its message ended
@@ -62,36 +62,47 @@ export class Issue<P extends string = string> {
     partsByIssue.set(this, parts);
   }
 
-  command(step: Step): Issue<P> {
+  /** One step; the last one given wins. */
+  next(step: Step): Issue<P> {
     return new Issue(this.code, this.path, { ...partsOf(this), step });
   }
 }
 
 /**
+ * Without the steps, the step the issue holds stands as it is: its description, and its command
+ * when it has a line.
+ *
  * @param issue - an issue of a refusal
- * @returns its code, its path with dots, its message and hint, and the command of its step
+ * @param next - its steps as the answer writes them, written out for the call
+ * @returns its code, its path with dots, its message and hint, and its steps
  */
-export function issueAnswer(issue: Issue): Answer<unknown>['issues'][number] {
+export function issueAnswer(
+  issue: Issue,
+  next?: Answer<unknown>['issues'][number]['next'],
+): Answer<unknown>['issues'][number] {
   const { message, hint, step } = partsOf(issue);
   return {
     code: issue.code,
     ...(issue.path === undefined ? {} : { path: issue.path.join('.') }),
     message,
     hint,
-    ...(step?.command === undefined ? {} : { command: step.command }),
+    next: next ?? (step === undefined ? [] : [stepAnswerOf(step)]),
   };
 }
 
+const stepAnswerOf = ({ description, command }: Step) =>
+  command === undefined ? { description } : { description, command };
+
 /**
- * A command the issue already names, such as the list call of its field, says more than one
+ * A step the issue already names, such as the list call of its field, says more than one
  * adx names for every issue, so it stays.
  *
  * @param issue - an issue of a refusal
- * @param step - the step to the command it gets when it names none
- * @returns the issue with a command
+ * @param step - the step it gets when it names none
+ * @returns the issue with a step
  */
-export const withCommand = (issue: Issue, step: Step) =>
-  partsOf(issue).step === undefined ? issue.command(step) : issue;
+export const withNext = (issue: Issue, step: Step) =>
+  partsOf(issue).step === undefined ? issue.next(step) : issue;
 
 /**
  * For an issue whose next move depends on the call, such as a field to give first.

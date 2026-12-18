@@ -40,5 +40,5 @@ export async function listed(command, field, called) {
 function withoutValue(command, field, known) {
     const issue = missingValue.at(field, `${optionText(command, field)} came without a value`);
     const step = listStep(command, field, known.given);
-    return step === undefined ? issue : issue.command(step);
+    return step === undefined ? issue : issue.next(step);
 }

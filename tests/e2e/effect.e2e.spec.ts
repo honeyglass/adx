@@ -38,7 +38,10 @@ test('other content under a taken name needs --replace', async t => {
   const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
   assert.equal(refused.exitCode, 1);
   assert.equal(issue?.code, 'ALREADY_EXISTS');
-  assert.equal(issue?.command, 'hello friends add --name ada --lang en --replace --dry-run');
+  assert.equal(
+    issue?.next[0]?.command,
+    'hello friends add --name ada --lang en --replace --dry-run',
+  );
   const Replaced = z.object({
     replaces: z.boolean(),
     changes: z.object({ changed: z.array(z.string()) }),

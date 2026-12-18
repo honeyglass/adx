@@ -224,7 +224,7 @@ Jedes `id()`-Feld braucht eine Quelle. Sonst startet das Tool nicht.
 - `.at(home, 'message')`: ein Problem an einem Root, für ein Verzeichnis, das kein Feld nennt. Sein `path` ist der Name des Roots, und adx beendet die Meldung mit dem Verzeichnis des Aufrufs: Ein Handler bekommt keinen Pfad eines Roots.
 - `.issue('message')`: ein Problem, das kein Feld betrifft. Es hat keinen `path`.
 - `atField(issue, ['profile', 'blocks', id])`: das Problem einer reinen Funktion, gesetzt, sobald das Feld bekannt ist; sein alter Pfad wird ersetzt. `issueAnswer(issue)`: das Problem so, wie die Antwort es schreibt.
-- `.command(step)`: hängt einen Befehl an, der weiterhilft.
+- `.next(step)`: hängt einen Schritt an, der weiterhilft, im `next` des Problems.
 - `schemas: { person: Person }` im Tool: `schema` listet das Schema, `schema person` gibt es aus, und ein `INVALID_INPUT`-Problem darin nennt diesen Aufruf.
 - `check(schema, value, path)`: prüft einen Teil im Handler, etwa einen, dessen Schema gespeicherte Daten bestimmen. Es antwortet `{ data, issues }`. Die Probleme haben den Code `INVALID_INPUT` und stehen am Pfad, einer Liste wie bei `.at`. Bei einem Schema aus `schemas` ist ihr Befehl `schema <name>`. Ein viertes Argument `{ as: Item }` nennt ein Schema aus `schemas`, dessen Befehl die Probleme statt des geprüften zeigen.
 - `refuse(...)` aus `ctx`: lehnt ab. Der Handler gibt das Ergebnis zurück.
@@ -277,7 +277,7 @@ Schichten: Argumente, Schema, jeder Wert gegen seine Liste, `check`, Handler.
 - `schema.step('person')`: ein Schritt zu adx' eigenem Befehl `schema`, für ein angemeldetes Schema oder einen Befehl. Ein Name, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler: beim Start in einem `hint`, sonst wenn ein Aufruf den Schritt schreibt.
 - Folgt nichts, gibt `next` keinen Schritt zurück.
 - `after(command, next)` in `next` des Tools: Schritte nach einem Befehl, die zu einem Befehl eines anderen Verzeichnisses führen. `next` bekommt, was das `next` eines Befehls bekommt. Eine Liste von Befehlen statt eines Befehls gibt jedem dieselben Schritte, und `next` muss zu jedem von ihnen passen.
-- `hint(code, step)` in `hints` des Tools: der Befehl für jedes Problem eines Codes, wenn er in einem anderen Verzeichnis liegt. `step` bekommt nichts und antwortet mit einem Schritt zu einem Befehl. Ein `.command(step)` am Problem gewinnt.
+- `hint(code, step)` in `hints` des Tools: der Befehl für jedes Problem eines Codes, wenn er in einem anderen Verzeichnis liegt. `step` bekommt nichts und antwortet mit einem Schritt zu einem Befehl. Ein `.next(step)` am Problem gewinnt.
 - `.carry('kind')` an einem Schritt: adx nimmt dieses Feld aus dem abgelehnten Aufruf nur, wenn der Zielbefehl den Wert in einem echten Aufruf annehmen würde: Er erfüllt das Schema, er steht in der Liste der Quelle des Feldes, und bei `existing` ist der Name nicht vorhanden. adx prüft die mitgetragenen Werte zusammen, als einen Aufruf, in der Reihenfolge der Felder; ein Wert, der auf ein anderes Feld wartet, wird geprüft, sobald dieses Feld genommen ist. Ein Wert, der einen anderen aus dessen Liste schiebt, bleibt weg, und ebenso einer, mit dem die Quelle des gelisteten Feldes einen Aufruf ablehnt, den sie ohne den Wert annimmt. Kann adx das nicht prüfen, bleibt das Feld weg: bei einer Quelle, die `requires` antwortet, oder einer, die einen Remote aufruft. adx sperrt jeden Remote, während es eine Ablehnung beantwortet, also sendet eine Ablehnung nie eine Anfrage.
 - `.lists('name')` an einem Schritt: Der Schritt nennt die Option ohne Wert, also listet der Aufruf ihre Werte. Nur für ein Feld mit einer Quelle in `values` des Zielbefehls, also nicht für ein globales Feld und nicht für ein Feld, dem der Schritt einen Wert gab. Das Feld steht nicht in `requires`, und `.requires` und `.lists` für ein Feld kompilieren nicht.
 
@@ -567,7 +567,7 @@ Ersetzen:
 ```console
 $ hello friends add --name ada --lang en | jq -r '.issues[0].hint'
 add --replace to replace friends/ada.json
-$ hello friends add --name ada --lang en | jq -r '.issues[0].command'
+$ hello friends add --name ada --lang en | jq -r '.issues[0].next[0].command'
 hello friends add --name ada --lang en --replace --dry-run
 $ hello friends add --name ada --lang en --replace --dry-run | jq -c '.result.changes'
 {"added":[],"changed":["lang"],"removed":[],"more":0}
@@ -585,7 +585,7 @@ ROOT_NOT_FOUND
 Eine Quelle, die zwei Felder braucht:
 
 ```console
-$ tracker ticket schedule --milestone | jq -c '.issues[] | {code, path, command}'
+$ tracker ticket schedule --milestone | jq -c '.issues[] | {code, path, command: .next[0].command}'
 {"code":"MISSING_VALUE","path":"project","command":"tracker ticket schedule --project"}
 {"code":"MISSING_VALUE","path":"team","command":null}
 ```
@@ -621,7 +621,7 @@ Eine Ablehnung:
       "path": "nmae",
       "message": "greet has no option --nmae (its value was Ada)",
       "hint": "Use an option the command lists",
-      "command": "hello schema greet"
+      "next": [{ "description": "shows what greet takes", "command": "hello schema greet" }]
     }
   ],
   "next": []
@@ -706,4 +706,4 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Der Skill wird nicht gegen das Tool geprüft.
 - `on` gibt es nur für `get`. Den Fehler eines Sendens nimmst du mit `$try` und liest seinen Status mit `status(error)`.
 - Zwei Dateien, die einander beim Laden brauchen (`detailOf`, `keyOf`), scheitern an der Reihenfolge der Importe.
-- Ein `verify` nennt einen Befehl seines eigenen Verzeichnisses. Ein `next` lässt sich mit `after` an das Tool verlegen, und der Befehl eines Problems mit `hint`.
+- Ein `verify` nennt einen Befehl seines eigenen Verzeichnisses. Ein `next` lässt sich mit `after` an das Tool verlegen, und die Schritte eines Problems, in seinem `next`, mit `hint`.

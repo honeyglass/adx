@@ -224,7 +224,7 @@ Every `id()` field needs a source. Otherwise the tool does not start.
 - `.at(home, 'message')`: an issue at a root, for a directory no field names. Its `path` is the name of the root, and adx ends the message with the directory of the call: a handler gets no path of a root.
 - `.issue('message')`: an issue that concerns no field. It has no `path`.
 - `atField(issue, ['profile', 'blocks', id])`: the issue of a pure function, placed once the field is known; its old path is replaced. `issueAnswer(issue)`: the issue as the answer writes it.
-- `.command(step)`: adds a command that helps.
+- `.next(step)`: adds a step that helps, in the `next` of the issue.
 - `schemas: { person: Person }` in the tool: `schema` lists the schema, `schema person` prints it, and an `INVALID_INPUT` issue inside it names that call.
 - `check(schema, value, path)`: checks a part in the handler, such as one whose schema stored data picks. It answers `{ data, issues }`. The issues have the code `INVALID_INPUT` and stand at the path, a list as for `.at`. For a schema in `schemas`, their command is `schema <name>`. A fourth argument `{ as: Item }` names a schema of `schemas` whose command the issues show in place of the checked one.
 - `refuse(...)` from `ctx`: refuses. The handler returns the result.
@@ -277,7 +277,7 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 - `schema.step('person')`: a step to adx's own command `schema`, for a registered schema or a command. A name `schema` does not know is a `DECLARATION` error: at startup in a `hint`, else when a call writes the step.
 - When nothing follows, `next` returns no step.
 - `after(command, next)` in the `next` of the tool: steps after a command that lead to a command of another directory. `next` gets what the `next` of a command gets. A list of commands in place of one gives each the same steps, and `next` must fit every one of them.
-- `hint(code, step)` in the `hints` of the tool: the command for every issue of a code, when it lies in another directory. `step` gets nothing and answers one step to a command. A `.command(step)` at the issue wins.
+- `hint(code, step)` in the `hints` of the tool: the command for every issue of a code, when it lies in another directory. `step` gets nothing and answers one step to a command. A `.next(step)` at the issue wins.
 - `.carry('kind')` on a step: adx takes that field from the refused call only when the target command would accept the value in a real call: it passes the schema, it stands in the list of the field's source, and with `existing` the name does not exist yet. adx checks the carried values together, as one call, in the order of the fields; a value that waits for another field is checked once that field is taken. A value that moves another out of its list stays out, and so does one with which the source of the listed field refuses a call it takes without the value. When adx cannot check that, the field stays out: a source that answers `requires`, or one that calls a remote. adx blocks every remote while it answers a refusal, so a refusal never sends a request.
 - `.lists('name')` on a step: the step names the option without a value, so the call lists its values. Only for a field with a source in the `values` of the target command, so not for a global field, and not for a field the step gave a value. The field stays out of `requires`, and `.requires` and `.lists` of one field do not compile.
 
@@ -567,7 +567,7 @@ Replacing:
 ```console
 $ hello friends add --name ada --lang en | jq -r '.issues[0].hint'
 add --replace to replace friends/ada.json
-$ hello friends add --name ada --lang en | jq -r '.issues[0].command'
+$ hello friends add --name ada --lang en | jq -r '.issues[0].next[0].command'
 hello friends add --name ada --lang en --replace --dry-run
 $ hello friends add --name ada --lang en --replace --dry-run | jq -c '.result.changes'
 {"added":[],"changed":["lang"],"removed":[],"more":0}
@@ -585,7 +585,7 @@ ROOT_NOT_FOUND
 A source that needs two fields:
 
 ```console
-$ tracker ticket schedule --milestone | jq -c '.issues[] | {code, path, command}'
+$ tracker ticket schedule --milestone | jq -c '.issues[] | {code, path, command: .next[0].command}'
 {"code":"MISSING_VALUE","path":"project","command":"tracker ticket schedule --project"}
 {"code":"MISSING_VALUE","path":"team","command":null}
 ```
@@ -621,7 +621,7 @@ A refusal:
       "path": "nmae",
       "message": "greet has no option --nmae (its value was Ada)",
       "hint": "Use an option the command lists",
-      "command": "hello schema greet"
+      "next": [{ "description": "shows what greet takes", "command": "hello schema greet" }]
     }
   ],
   "next": []
@@ -706,4 +706,4 @@ adx builds in 15 rules. Rule 6 is the author's.
 - The skill is not checked against the tool.
 - `on` exists for `get` only. You take the error of a send with `$try` and read its status with `status(error)`.
 - Two files that need each other while they load (`detailOf`, `keyOf`) break on the import order.
-- A `verify` names a command of its own directory. A `next` can be moved to the tool with `after`, and the command of an issue with `hint`.
+- A `verify` names a command of its own directory. A `next` can be moved to the tool with `after`, and the steps of an issue, in its `next`, with `hint`.

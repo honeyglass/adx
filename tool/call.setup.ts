@@ -445,7 +445,7 @@ function schemaNameIssues(spec: ResolvedSpec) {
   });
 }
 
-// Two hints for one code would leave the command of its issues to their order.
+// Two hints for one code would leave the step of its issues to their order.
 function hintIssues(spec: ResolvedSpec) {
   const codes = spec.hints.map(codeOf);
   return codes

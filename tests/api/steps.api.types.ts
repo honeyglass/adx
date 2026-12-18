@@ -38,6 +38,11 @@ const init = effect({
   plan: () => ({}),
 });
 
+// An issue holds its step in next.
+const noFriends = code('NO_FRIENDS', 'fix', 'Add a friend first');
+// @ts-expect-error an issue has no method command: its step is given with next
+noFriends.issue('No friend is stored').command(add.step());
+
 // A step names fields of its command, gives some, and needs an optional one only by name.
 export const steps: Step[] = [
   show.step({ book: 'baking' }),

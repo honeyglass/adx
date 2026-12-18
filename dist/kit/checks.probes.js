@@ -216,7 +216,7 @@ async function outside(probing, known) {
             const value = field.repeats === true ? [PROBE] : PROBE;
             const called = await probing.ask(inputCall(command, { ...command.example, [field.field]: value }));
             const issues = (answerIn(called.stdout).answer?.issues ?? []).filter(issue => atField(issue.path, field.field));
-            const bare = issues.filter(issue => issue.command === undefined);
+            const bare = issues.filter(issue => issue.next.every(step => step.command === undefined));
             if (bare.length > 0)
                 findings.push(`${probing.line(called)} names no command for ${messages(bare)}`);
         }

@@ -98,7 +98,7 @@ const move = effect({
   input: z.object({ cv: z.string(), block: z.string() }),
   output: z.object({}),
   plan: ({ block }, { refuse }) =>
-    refuse(unknownBlock.at('block', `${block} is no block`).command(greet.step({ name: 'x' }))),
+    refuse(unknownBlock.at('block', `${block} is no block`).next(greet.step({ name: 'x' }))),
 });
 
 const broken = code('BROKEN', 'bug', 'Tell the person');
@@ -110,7 +110,7 @@ const crash = read({
   output: z.object({}),
   run: ({ which }, { refuse }) =>
     which === 'own'
-      ? refuse(broken.issue('it broke').command(show.step({ cv: 'x' })))
+      ? refuse(broken.issue('it broke').next(show.step({ cv: 'x' })))
       : refuse(lost.issue('it got lost')),
 });
 
@@ -127,6 +127,35 @@ const hello = tool({
     hint(unknownBlock, () => show.step().carry('cv', 'block').lists('block')),
     hint(lost, () => show.step()),
   ],
+});
+
+// A command stands in one tool only, so friends lists an add of its own.
+const remember = effect({
+  description: 'remembers a friend',
+  input: AddInput,
+  output: AddInput,
+  plan: friend => friend,
+});
+
+const noFriends = code('NO_FRIENDS', 'fix', 'Add a friend first');
+
+const friends = tool({
+  name: 'friends',
+  version: '0.1.0',
+  description: 'x',
+  commands: {
+    add: remember,
+    count: read({
+      description: 'counts the friends',
+      output: z.object({}),
+      run: (_, { refuse }) => refuse(noFriends.issue().next(remember.step())),
+    }),
+    wave: read({
+      description: 'x',
+      output: z.object({}),
+      run: (_, { refuse }) => refuse(noFriends.issue().next(step('wave to the friend'))),
+    }),
+  },
 });
 
 const answerOf = async (made: typeof hello, ...argv: string[]) => {
@@ -236,34 +265,34 @@ test('a hint gives every issue of its code the command that helps, unless the is
   const handler = await answerOf(hello, 'apply', '--cv', 'jane', '--block', 'nobody');
   assert.equal(handler.exitCode, 1);
   assert.deepEqual(
-    handler.issues?.map(i => [i.code, i.path, i.command]),
+    handler.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
     [['UNKNOWN_BLOCK', 'block', 'hello show --cv jane --block']],
   );
   const checked = await answerOf(hello, 'apply', '--cv', 'jane', '--block', 'x');
-  assert.equal(checked.issues?.[0]?.command, 'hello show --cv jane --block');
+  assert.equal(checked.issues[0]?.next[0]?.command, 'hello show --cv jane --block');
   const own = await answerOf(hello, 'move', '--cv', 'jane', '--block', 'nobody');
-  assert.equal(own.issues?.[0]?.command, 'hello greet --name x');
+  assert.equal(own.issues[0]?.next[0]?.command, 'hello greet --name x');
 });
 
 test('a refusal with action bug names the command of its issue, and the hint of its code', async () => {
   const own = await run(hello, ['crash', '--which', 'own']);
   const answer = answerIn(own.stdout, z.unknown());
   assert.deepEqual(
-    [own.exitCode, answer.action, answer.issues?.[0]?.command],
+    [own.exitCode, answer.action, answer.issues[0]?.next[0]?.command],
     [2, 'bug', 'hello show --cv x'],
   );
   assert.match(own.stderr, /BROKEN/);
   const hinted = await answerOf(hello, 'crash', '--which', 'hinted');
-  assert.equal(hinted.issues?.[0]?.command, 'hello show');
+  assert.equal(hinted.issues[0]?.next[0]?.command, 'hello show');
 });
 
 test('carry takes a field of the refused call only when the target accepts its value', async () => {
   const failsSchema = await answerOf(hello, 'apply', '--cv', 'Jane!', '--block', 'nobody');
-  assert.equal(failsSchema.issues?.[0]?.command, 'hello show --block');
+  assert.equal(failsSchema.issues[0]?.next[0]?.command, 'hello show --block');
   const notGiven = await answerOf(hello, 'apply', '--block', 'nobody');
-  assert.equal(notGiven.issues?.[0]?.command, 'hello show --block');
+  assert.equal(notGiven.issues[0]?.next[0]?.command, 'hello show --block');
   const invoked = await apply.invoke({ cv: 'jane', block: 'nobody' });
-  assert.equal(invoked.issues?.[0]?.command, 'hello show --cv jane --block');
+  assert.equal(invoked.issues[0]?.next[0]?.command, 'hello show --cv jane --block');
 });
 
 test('a step carries the global fields a call takes into a command that takes them', async () => {
@@ -320,7 +349,7 @@ test('a step carries the global fields a call takes into a command that takes th
     { description: 'shows a ticket', command: 'tracker ticket', requires: ['project', 'id'] },
   ]);
   const refused = await answerOf(tracker, 'labels', '--team', 'none', '--project', 'web');
-  assert.equal(refused.issues?.[0]?.command, 'tracker ticket --project web');
+  assert.equal(refused.issues[0]?.next[0]?.command, 'tracker ticket --project web');
   const renamed = await answerOf(tracker, 'rename', '--project', 'web');
   assert.deepEqual(
     renamed.next?.map(step => [step.command, step.requires]),
@@ -339,7 +368,24 @@ test('a step carries the global fields a call takes into a command that takes th
     ],
   );
   const unnamed = await answerOf(tracker, 'rename', '--project', 'none');
-  assert.equal(unnamed.issues?.[0]?.command, 'tracker ticket');
+  assert.equal(unnamed.issues[0]?.next[0]?.command, 'tracker ticket');
+});
+
+test('the step of an issue keeps requires, as the same step does in next', async () => {
+  const [issue] = answerIn((await run(friends, ['count'])).stdout, z.unknown()).issues;
+  assert.deepEqual(issue?.next, [
+    { description: 'remembers a friend', command: 'friends add', requires: ['name', 'lang'] },
+  ]);
+});
+
+test('a step for the person shows in the next of its issue, and an issue without one has []', async () => {
+  const [waved] = answerIn((await run(friends, ['wave'])).stdout, z.unknown()).issues;
+  assert.deepEqual(waved?.next, [{ description: 'wave to the friend' }]);
+  const [unknown] = answerIn(
+    (await run(friends, ['count', '--name', ' '])).stdout,
+    z.unknown(),
+  ).issues;
+  assert.equal(Array.isArray(unknown?.next), true);
 });
 
 // A command stands in one tool only, so each tool below lists commands of its own.
@@ -538,7 +584,7 @@ test('a step written by hand must be one plain call of the tool, else it is a DE
     input: z.object({ line: z.string() }),
     output: z.object({}),
     run: ({ line }, { refuse }) =>
-      refuse(own.issue('x').command({ description: 'greets', command: line })),
+      refuse(own.issue('x').next({ description: 'greets', command: line })),
   });
   const made = tool({
     name: 'hello',
@@ -550,7 +596,7 @@ test('a step written by hand must be one plain call of the tool, else it is a DE
   for (const line of plain) {
     const next = await answerOf(made, 'handed', '--line', line);
     const issued = await answerOf(made, 'refused', '--line', line);
-    assert.deepEqual([commandsOf(next), issued.issues?.[0]?.command], [[line], line], line);
+    assert.deepEqual([commandsOf(next), issued.issues[0]?.next[0]?.command], [[line], line], line);
   }
   const lines = [
     'hello greet --name x; rm -rf ~',

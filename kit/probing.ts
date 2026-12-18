@@ -216,9 +216,9 @@ export class Probing {
     const steps = (answer?.next ?? []).flatMap(({ command, requires }) =>
       command === undefined ? [] : [{ command, runs: requires === undefined }],
     );
-    const issues = (answer?.issues ?? []).flatMap(({ command }) =>
-      command === undefined ? [] : [{ command, runs: false }],
-    );
+    const issues = (answer?.issues ?? [])
+      .flatMap(issue => issue.next)
+      .flatMap(({ command }) => (command === undefined ? [] : [{ command, runs: false }]));
     for (const { command, runs } of [...steps, ...issues]) {
       if (this.#ran.has(command)) continue;
       this.#ran.add(command);

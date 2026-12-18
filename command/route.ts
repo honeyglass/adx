@@ -179,12 +179,12 @@ const beforeCommand = ({ token }: Before) =>
 const withoutCommand = ({ token, place }: Before) =>
   optionBeforeCommand
     .at(pathOf(token), `${rawOf(token)} needs a command, and ${place} names none`)
-    .command({ description: 'lists the commands', command: place });
+    .next({ description: 'lists the commands', command: place });
 
 // A group answers the same in every directory, so the option of a root changes nothing there,
 // wherever it stood among the words of the group.
 const unchanged = ({ token, taken }: Before, group: string) =>
-  unchangedBy(token, taken[1], group).command({
+  unchangedBy(token, taken[1], group).next({
     description: 'lists the commands',
     command: group,
   });
@@ -219,7 +219,7 @@ function unknownWord(tool: string, words: readonly string[], word: string) {
   const place = [tool, ...words].join(' ');
   return unknownCommand
     .issue(`${place} has no command ${word}`)
-    .command({ description: 'lists the commands', command: place });
+    .next({ description: 'lists the commands', command: place });
 }
 
 /**

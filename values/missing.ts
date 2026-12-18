@@ -39,7 +39,7 @@ export function missingIssues(
     if (own.error !== null && isHeld(own.error) === false) throw own.error;
     if (own.data?.kind === 'requires') return firstNeeded(command, issue, field, own.data.fields);
     const step = listStep(command, field, known.given);
-    return step === undefined ? issue : issue.command(step);
+    return step === undefined ? issue : issue.next(step);
   });
   return Promise.all(each);
 }
@@ -48,5 +48,5 @@ export function missingIssues(
 function firstNeeded(command: Sourced, issue: Issue, field: string, first: readonly string[]) {
   const names = first.map(name => optionText(command, name)).join(' and ');
   const hint = `Give ${names} first: the values of ${optionText(command, field)} depend on it`;
-  return withHint(issue.command({ description: `gives ${names} first` }), hint);
+  return withHint(issue.next({ description: `gives ${names} first` }), hint);
 }

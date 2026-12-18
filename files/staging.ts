@@ -207,7 +207,7 @@ class Staging implements Writer {
     const hint = takes ? `add --replace to replace ${rel}` : 'pick another name';
     const stands = entry === 'link' ? 'is a link' : 'exists and holds other bytes';
     const issue = withHint(alreadyExists.issue(`${name} ${stands}`), hint);
-    return refusedWith([takes ? issue.command(this.#call.retry()) : issue], NOTHING_CHANGED);
+    return refusedWith([takes ? issue.next(this.#call.retry()) : issue], NOTHING_CHANGED);
   }
 
   // A refusal of a file stands at its field, the one the author named or the one of the input

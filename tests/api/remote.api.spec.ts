@@ -597,7 +597,7 @@ test('a send is never tried again, and its refusal says what was sent and names 
     [1, 'retry', ['NETWORK_FAILED']],
   );
   assert.equal(answer.state, 'Sent without a response, may have taken effect: the new item.');
-  assert.equal(answer.issues?.[0]?.command, 'shop search --q pen');
+  assert.equal(answer.issues[0]?.next[0]?.command, 'shop search --q pen');
   assert.equal(seen.length, 1);
 });
 
@@ -607,10 +607,10 @@ test('a refusal in apply names the verify only after a send, else the hint of it
     env: { SHOP_URL: env.SHOP_URL, SHOP_HOSTS: env.SHOP_HOSTS },
   });
   assert.deepEqual(codesOf(unsent), ['ENV_MISSING']);
-  assert.equal(unsent.issues?.[0]?.command, undefined);
+  assert.equal(unsent.issues[0]?.next[0]?.command, undefined);
   assert.equal(unsent.state, 'Nothing was changed.');
   const hinted = await answerOf(['reserve', '--id', 'a1'], { env });
-  assert.equal(hinted.issues?.[0]?.command, 'shop pick');
+  assert.equal(hinted.issues[0]?.next[0]?.command, 'shop pick');
   assert.deepEqual(seen, []);
 });
 
@@ -633,7 +633,7 @@ test('the state after apply names the files written and each send, after the sta
   const { env: answering } = await server(t, () => ({ status: 200 }));
   const migrated = await answerOf(['migrate'], { env: answering });
   assert.equal(migrated.state, 'The migration ran up to step 3. Responded: the note.');
-  assert.equal(migrated.issues?.[0]?.command, 'shop search --q migration');
+  assert.equal(migrated.issues[0]?.next[0]?.command, 'shop search --q migration');
 });
 
 test('a success says in state what the call left: files, then requests, else nothing', async t => {
@@ -658,7 +658,7 @@ test('the status of a send is mapped by hand, and the state lists each request',
   const answer = await answerOf(['close', '--id', 'a1'], { env });
   assert.deepEqual([answer.action, codesOf(answer)], ['fix', ['STILL_OPEN']]);
   assert.equal(answer.state, 'Responded: the note. Refused: the closed item.');
-  assert.equal(answer.issues?.[0]?.command, 'shop show --id a1');
+  assert.equal(answer.issues[0]?.next[0]?.command, 'shop show --id a1');
 });
 
 test('a mock responds in place of the server, in run and in invoke', async () => {
@@ -682,7 +682,7 @@ test('while adx answers a refusal it sends no request, and a value it cannot che
   );
   const answer = await answerOf(['show', '--id', 'zz'], { env });
   assert.deepEqual(codesOf(answer), ['ITEM_NOT_FOUND']);
-  assert.equal(answer.issues?.[0]?.command, 'shop pick');
+  assert.equal(answer.issues[0]?.next[0]?.command, 'shop pick');
   assert.deepEqual(
     seen.map(one => one.url),
     ['/api/items/zz'],
@@ -693,7 +693,7 @@ test('a source a refusal asks sends no request, and the issue names the call tha
   const { env, seen } = await server(t, () => ({ status: 200, body: ['top'] }));
   const answer = await answerOf(['move', '--slot'], { env });
   assert.deepEqual(
-    answer.issues?.map(i => [i.code, i.path, i.command]),
+    answer.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
     [['MISSING_VALUE', 'shelf', 'shop move --shelf']],
   );
   assert.deepEqual(seen, []);

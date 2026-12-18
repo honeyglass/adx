@@ -240,14 +240,14 @@ function optionIssues(tokens: readonly Token[], every: Step, roots: readonly str
     const issue = roots.includes(pathOf(token))
       ? unchangedBy(token, value, `${every.command}`)
       : unknownOption.at(pathOf(token), `schema takes no option ${rawOf(token)}`);
-    return [issue.command(every)];
+    return [issue.next(every)];
   });
 }
 
 const unknownName = (name: string, every: Step) =>
   unknownCommand
     .issue(`${every.command} knows no ${name}: it shows a command or a schema`)
-    .command(every);
+    .next(every);
 
 const rawOf = (token: Token) => (token.kind === 'option' ? token.rawName : '--');
 

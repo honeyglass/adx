@@ -35,7 +35,7 @@ import {
   shownPathOf,
   successAnswer,
   UNKNOWN_STATE,
-  withCommand,
+  withNext,
   withVerify,
 } from '#core';
 import type {
@@ -799,7 +799,7 @@ export class Runner implements Sourced {
     const listed = issues.map(issue => {
       const listing = issue.code === NOT_IN_LIST;
       const step = listing ? sources?.listStep(this, issue, given) : undefined;
-      return step === undefined ? issue : withCommand(issue, step);
+      return step === undefined ? issue : withNext(issue, step);
     });
     return this.#shown(listed);
   }
@@ -809,7 +809,7 @@ export class Runner implements Sourced {
   #shown(issues: readonly Issue[]) {
     const step = this.schemaStep();
     if (step === undefined) return [...issues];
-    return issues.map(issue => (placeOf(issue) === undefined ? withCommand(issue, step) : issue));
+    return issues.map(issue => (placeOf(issue) === undefined ? withNext(issue, step) : issue));
   }
 
   #call() {

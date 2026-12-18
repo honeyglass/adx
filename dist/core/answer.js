@@ -8,7 +8,7 @@
  * action none, and the state Nothing was changed. unless the call names what it left.
  * refusalAnswer: the answer of a refusal, its problems in issues, no result and no next step; a
  * refusal without a state, such as failed('', error), states that its changes are not known.
- * The issues may come apart from the refusal, once their commands are written out.
+ * The issues may come apart from the refusal, once their steps are written out.
  *
  * These two functions are the only writers of ok, code and action, so the three always agree.
  *
@@ -41,17 +41,17 @@ export function successAnswer(result, parts = {}) {
 }
 /**
  * @param refused - the refusal of a call
- * @param issues - its issues as the answer names them, the refusal's own by default
+ * @param issues - its issues as the answer writes them, the refusal's own by default
  * @returns the answer of the refusal
  */
-export function refusalAnswer(refused, issues = refused.issues) {
+export function refusalAnswer(refused, issues = refused.issues.map(issue => issueAnswer(issue))) {
     return {
         ok: false,
         code: 'REFUSED',
         action: actionOf(refused.kind),
         state: readRefusal(refused.message)?.state ?? UNKNOWN_STATE,
         result: null,
-        issues: issues.map(issueAnswer),
+        issues: [...issues],
         next: [],
     };
 }

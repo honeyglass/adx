@@ -37,7 +37,11 @@ export declare function answerSchema<S extends Schema>(result: S): z.ZodObject<{
         path: z.ZodOptional<z.ZodString>;
         message: z.ZodString;
         hint: z.ZodString;
-        command: z.ZodOptional<z.ZodString>;
+        next: z.ZodArray<z.ZodObject<{
+            description: z.ZodString;
+            command: z.ZodOptional<z.ZodString>;
+            requires: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        }, z.core.$strict>>;
     }, z.core.$strict>>;
     next: z.ZodArray<z.ZodObject<{
         description: z.ZodString;

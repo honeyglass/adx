@@ -53,7 +53,10 @@ test('a refusal names the language that has no formal greeting', async t => {
   const argv = ['greet', '--name', 'Ada', '--lang', 'eo', '--style', 'formal'];
   const { exitCode, stdout } = await hello(home, ...argv);
   assert.equal(exitCode, 1);
-  assert.equal(answerIn(stdout, z.unknown()).issues?.[0]?.command, 'hello language --lang eo');
+  assert.equal(
+    answerIn(stdout, z.unknown()).issues[0]?.next[0]?.command,
+    'hello language --lang eo',
+  );
 });
 
 test('a data directory moved by its variable rides along in the next step', async t => {

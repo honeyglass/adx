@@ -196,7 +196,7 @@ test('a cursor paged never named is refused at --page, with the first page', asy
   const { exitCode, issues } = await answerOf(...argv);
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    issues?.map(i => [i.code, i.path, i.command]),
+    issues?.map(i => [i.code, i.path, i.next[0]?.command]),
     [['NOT_IN_LIST', 'page', 'hello languages --script latin --fields code']],
   );
 });
@@ -329,7 +329,7 @@ test('a field an item does not have is refused with the call that lists them', a
   const { exitCode, issues } = await answerOf('languages', '--fields', 'code,nmae');
   assert.equal(exitCode, 1);
   assert.deepEqual(
-    issues?.map(i => [i.code, i.path, i.command]),
+    issues?.map(i => [i.code, i.path, i.next[0]?.command]),
     [['NOT_IN_LIST', 'fields', 'hello languages --fields']],
   );
 });

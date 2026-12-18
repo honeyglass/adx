@@ -24,7 +24,7 @@ test('an issue that concerns no field has no path', () => {
 test('a command added to an issue keeps its code and path', () => {
   const issue = noFormal
     .at('style')
-    .command({ description: 'greets casually', command: 'hello greet' });
+    .next({ description: 'greets casually', command: 'hello greet' });
   assert.equal(issue.code, 'NO_FORMAL_GREETING');
   assert.deepEqual(issue.path, ['style']);
 });

@@ -71,7 +71,7 @@ function outsideOf(command, field, known, values) {
         .map(([path, item]) => {
         const issue = notInListAt(path, item);
         const step = listStepAt(command, issue, known.given);
-        return step === undefined ? issue : issue.command(step);
+        return step === undefined ? issue : issue.next(step);
     });
 }
 /**

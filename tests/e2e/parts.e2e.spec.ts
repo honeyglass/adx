@@ -33,7 +33,7 @@ test('lists its schemas, shows one, and refuses a part that fails it', async t =
   const issue = answerIn(refused.stdout, z.unknown()).issues?.[0];
   assert.equal(refused.exitCode, 1);
   assert.deepEqual(
-    [issue?.code, issue?.path, issue?.command],
+    [issue?.code, issue?.path, issue?.next[0]?.command],
     ['INVALID_INPUT', 'people.0.lang', 'hello schema person'],
   );
 });

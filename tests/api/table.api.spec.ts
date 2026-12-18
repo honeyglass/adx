@@ -87,12 +87,12 @@ test('an unknown word names the call that lists the words in its place', async (
   const top = await answerOf(hello, 'grete');
   assert.equal(top.exitCode, 1);
   assert.deepEqual(
-    top.issues?.map(i => [i.code, i.message, i.command]),
+    top.issues?.map(i => [i.code, i.message, i.next[0]?.command]),
     [['UNKNOWN_COMMAND', 'hello has no command grete', 'hello']],
   );
   const inGroup = await answerOf(hello, 'friends', 'ad', '--name', 'x');
   assert.deepEqual(
-    inGroup.issues?.map(i => [i.code, i.message, i.command]),
+    inGroup.issues?.map(i => [i.code, i.message, i.next[0]?.command]),
     [['UNKNOWN_COMMAND', 'hello friends has no command ad', 'hello friends']],
   );
 });
@@ -371,7 +371,7 @@ test('an option with no command after it names the call that lists the commands'
   ] as const) {
     const { exitCode, issues } = await answerOf(hello, ...argv);
     assert.deepEqual(
-      [exitCode, issues?.map(i => [i.code, i.message, i.command])],
+      [exitCode, issues?.map(i => [i.code, i.message, i.next[0]?.command])],
       [1, [['OPTION_BEFORE_COMMAND', `--help needs a command, and ${place} names none`, place]]],
     );
   }

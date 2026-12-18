@@ -42,10 +42,10 @@ export function answerOfError(error) {
 }
 /**
  * @param refused - a refusal of adx
- * @param issues - its issues as the answer names them, the refusal's own by default
+ * @param issues - its issues as the answer writes them, the refusal's own by default
  * @returns the answer, and for a bug the error chain as text for stderr
  */
-export function answerOfRefused(refused, issues = refused.issues) {
+export function answerOfRefused(refused, issues) {
     const original = firstIn(refused, link => originals.get(link));
     const kept = original === undefined ? '' : `\nCaused by: ${causeText(original)}`;
     const err = refused.kind === 'bug' ? `${causeText(refused)}${kept}\n` : '';

@@ -267,7 +267,7 @@ export const commandless = tool({
       run: ({ lang }, { refuse }) =>
         lang === 'en'
           ? { greeting: 'Hello' }
-          : refuse(unknownLanguage.at('lang').command(step('ask a person for the language'))),
+          : refuse(unknownLanguage.at('lang').next(step('ask a person for the language'))),
     }),
   },
 });

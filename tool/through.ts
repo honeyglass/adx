@@ -3,7 +3,7 @@
  * inside the process.
  *
  * through: the answer of the handler with the steps after a success, or the refusal with the
- * command that helps each issue, all within the roots of the call.
+ * step that helps each issue, all within the roots of the call.
  * invoked: the same for invoke, in scratch directories with the seed and the variables of a test.
  * called: the same for a call inside the process, whose input holds the options of adx as
  * fields, with the setup checked and every error answered, so it never rejects.
@@ -28,6 +28,7 @@ import {
   answerOfError,
   answerOfRefused,
   commandStep,
+  issueAnswer,
   listing,
   NOTHING_CHANGED,
   placeOf,
@@ -37,7 +38,7 @@ import {
   stepOf,
   UNSEEN_STATE,
   verifyOf,
-  withCommand,
+  withNext,
 } from '#core';
 import type { Issue, Step, Surroundings, Writer } from '#core';
 import { Located, staging, within } from '#files';
@@ -57,14 +58,14 @@ import type { ResolvedSpec } from './tool.ts';
 type Call = { runner: Runner; input: unknown; run: Run };
 
 /**
- * The answer of one call: the steps after a success, or a command for each issue of a refusal.
+ * The answer of one call: the steps after a success, or a step for each issue of a refusal.
  *
  * A directory the call moved must be there before anything runs: a missing one is refused,
  * never replaced by another.
  *
  * A success gets the steps a list derives, the following page and the command for one item,
  * then the command's own `next`, then each `after` of the tool for it, in their order; a dry run
- * gets one step instead, the same call for real. An issue keeps the command it names;
+ * gets one step instead, the same call for real. An issue keeps the step it names;
  * an INVALID_INPUT issue gets the schema it lies in, or that of the command; any other gets the
  * step of the tool's hint for its code, else, at a field with a source or one item of it, the
  * call that lists the field's values, and at the cursor of a list, the first page. Each step is
@@ -163,7 +164,7 @@ async function answeredIn(spec: ResolvedSpec, call: Call, roots: Located, line: 
   const refused = leftBy(refusedOf(error), writer, line);
   const verify = line.sent() ? verifyOf(error) : undefined;
   const placed = roots.placed(refused.issues);
-  const own = verify === undefined ? placed : placed.map(i => withCommand(i, verify));
+  const own = verify === undefined ? placed : placed.map(i => withNext(i, verify));
   const issues = await refusing(() => helped(spec, call, own, context));
   return answerOfRefused(refused, issues);
 }
@@ -268,7 +269,7 @@ function stepsAfter(spec: ResolvedSpec, runner: Runner, ran: { result: unknown; 
   return [...own, ...afters];
 }
 
-// The command an issue names wins, then the schema an INVALID_INPUT issue lies in, then the tool's
+// The step an issue names wins, then the schema an INVALID_INPUT issue lies in, then the tool's
 // hint for its code, then the first page for the cursor of a list, then the source of the field the
 // issue stands at. A list has no field `page`: adx gives it the option. The list of a field's
 // values helps only an issue at the field or at one item of it, never at a deeper part such as
@@ -284,9 +285,7 @@ function helped(spec: ResolvedSpec, call: Call, issues: readonly Issue[], contex
         hintFor(spec.hints, issue.code) ??
         (cursor ? firstPage(listCall(call, context)) : undefined) ??
         sources.listStep(runner, issue, context.input);
-      if (step === undefined) return issue;
-      const { description, command } = await stepAnswer(step, context);
-      return issue.command(command === undefined ? { description } : { description, command });
+      return issueAnswer(issue, step === undefined ? [] : [await stepAnswer(step, context)]);
     }),
   );
 }

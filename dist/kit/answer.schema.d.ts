@@ -22,7 +22,11 @@ export declare const Answer: z.ZodObject<{
         path: z.ZodOptional<z.ZodString>;
         message: z.ZodString;
         hint: z.ZodString;
-        command: z.ZodOptional<z.ZodString>;
+        next: z.ZodArray<z.ZodObject<{
+            description: z.ZodString;
+            command: z.ZodOptional<z.ZodString>;
+            requires: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        }, z.core.$strict>>;
     }, z.core.$strict>>;
     next: z.ZodArray<z.ZodObject<{
         description: z.ZodString;
@@ -90,8 +94,12 @@ export declare function answerIn(stdout: string): {
             code: string;
             message: string;
             hint: string;
+            next: {
+                description: string;
+                command?: string | undefined;
+                requires?: string[] | undefined;
+            }[];
             path?: string | undefined;
-            command?: string | undefined;
         }[];
         next: {
             description: string;

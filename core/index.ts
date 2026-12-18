@@ -61,7 +61,7 @@ export {
   raisedFrom,
   rootOf,
   stepOf,
-  withCommand,
+  withNext,
   withHint,
   asBug,
 } from './issue.ts';
