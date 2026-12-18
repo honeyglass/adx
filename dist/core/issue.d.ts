@@ -55,7 +55,7 @@ export declare class Issue<P extends string = string> {
  * @param issue - an issue of a refusal
  * @returns its code, its path with dots, its message and hint, and the command of its step
  */
-export declare function issueAnswer(issue: Issue): NonNullable<Answer<unknown>['issues']>[number];
+export declare function issueAnswer(issue: Issue): Answer<unknown>['issues'][number];
 /**
  * A command the issue already names, such as the list call of its field, says more than one
  * adx names for every issue, so it stays.

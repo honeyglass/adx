@@ -14,6 +14,7 @@ const IDLE = fileURLToPath(new URL('../fixtures/idle.program.ts', import.meta.ur
 const LOOKALIKE = fileURLToPath(new URL('../fixtures/lookalike.program.ts', import.meta.url));
 const FIELDLESS = fileURLToPath(new URL('../fixtures/fieldless.program.ts', import.meta.url));
 const STRAY = fileURLToPath(new URL('../fixtures/stray.program.ts', import.meta.url));
+const CONTRARY = fileURLToPath(new URL('../fixtures/contrary.program.ts', import.meta.url));
 
 // Each check reads the calls of the checks before it, so all run, in their order.
 async function outcomesOf(t: TestContext, target: Parameters<typeof checksOf>[1]) {
@@ -63,6 +64,13 @@ test('an answer outside the answer schema of its command is a finding of answer 
     "stray many --input '{}' answered outside its answer schema, at result.extra: answer declares no field extra; at result.more: answer declares no field more",
     "stray show --input '{}' --fields greeting answered outside its answer schema, at result.extra: answer declares no field extra",
     "stray many --input '{}' --fields greeting answered outside its answer schema, at result.extra: answer declares no field extra; at result.more: answer declares no field more",
+  ]);
+});
+
+test('an exit code that does not follow the action is a finding of exit codes, whatever ok says', async t => {
+  const outcomes = await outcomesOf(t, ['node', CONTRARY]);
+  assert.deepEqual(outcomes.get('exit codes')?.failed?.findings, [
+    "contrary show --input '{}' exited 0 for action fix",
   ]);
 });
 

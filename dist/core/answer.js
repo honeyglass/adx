@@ -10,7 +10,7 @@
  * refusal without a state, such as failed('', error), states that its changes are not known.
  * The issues may come apart from the refusal, once their commands are written out.
  *
- * These two functions are the only writers of an answer, so ok, code and action always agree.
+ * These two functions are the only writers of ok, code and action, so the three always agree.
  *
  * @example const exitCode = exitCodeOf(refusalAnswer(refusedOf(error)));
  */

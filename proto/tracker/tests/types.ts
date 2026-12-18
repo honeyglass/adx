@@ -85,7 +85,7 @@ effect({
   verify: () => tickets.step(),
 });
 const answer = await create.invoke({ project: 'checkout-web', title: 'x' }, { dryRun: true });
-// @ts-expect-error a refusal carries issues only; requires stands in a step of next
+// @ts-expect-error an answer has no key requires; requires stands in a step of next
 void answer.requires;
 
 // A step across directories: `after` gets the answer of the real run and the input of the command.

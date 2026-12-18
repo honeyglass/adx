@@ -24,7 +24,7 @@ import type { Answer, Step, StepParts, TargetField } from '#core';
 import { lineOf, optionWords } from './line.ts';
 import { schemaNameOf } from './schema.ts';
 
-export type NextStep = NonNullable<Answer<unknown>['next']>[number];
+export type NextStep = Answer<unknown>['next'][number];
 
 /**
  * `tool` names the tool that answers; `input` is the input of the call as its caller gave it;

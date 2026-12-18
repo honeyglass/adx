@@ -71,7 +71,7 @@ export class Issue<P extends string = string> {
  * @param issue - an issue of a refusal
  * @returns its code, its path with dots, its message and hint, and the command of its step
  */
-export function issueAnswer(issue: Issue): NonNullable<Answer<unknown>['issues']>[number] {
+export function issueAnswer(issue: Issue): Answer<unknown>['issues'][number] {
   const { message, hint, step } = partsOf(issue);
   return {
     code: issue.code,

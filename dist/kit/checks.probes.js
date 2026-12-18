@@ -15,7 +15,7 @@
  *
  * @example for (const probe of PROBES) findings.push(...(await probe.findings(probing, known)));
  */
-import { saidPart } from '#core';
+import { exitCodeOf, saidPart } from '#core';
 import { answerIn, failuresIn, fieldsIn, otherFieldsIn } from "./answer.schema.js";
 import { PROBE } from "./limits.js";
 import { firstOf } from "./probing.js";
@@ -324,8 +324,7 @@ async function exits(probing) {
             return [`${line} broke: ${firstOf(answer)}${saidPart(called.stderr, [])}`];
         if (answer === undefined)
             return [];
-        const expected = answer.ok ? 0 : answer.action === 'bug' ? 2 : 1;
-        return called.exitCode === expected
+        return called.exitCode === exitCodeOf(answer)
             ? []
             : [`${line} exited ${called.exitCode} for action ${answer.action}`];
     });

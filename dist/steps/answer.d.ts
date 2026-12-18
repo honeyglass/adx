@@ -1,5 +1,5 @@
 import type { Answer, Step } from '#core';
-export type NextStep = NonNullable<Answer<unknown>['next']>[number];
+export type NextStep = Answer<unknown>['next'][number];
 /**
  * `tool` names the tool that answers; `input` is the input of the call as its caller gave it;
  * `global` names the global fields its command takes, as `schema` shows them; `directories` holds
