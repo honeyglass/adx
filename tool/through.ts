@@ -229,6 +229,7 @@ async function succeeded(
             {
               fromCall: context.input,
               options: replacing ? [{ option: 'replace' }] : [],
+              description: 'the same call for real',
             },
           ),
         ]

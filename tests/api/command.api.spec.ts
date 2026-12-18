@@ -234,9 +234,12 @@ const hello = tool({
   commands: { friends: { add }, note },
 });
 
-const REAL_RUN = { description: 'remembers a friend', command: 'hello friends add --name ada' };
+const REAL_RUN = {
+  description: 'the same call for real',
+  command: 'hello friends add --name ada',
+};
 
-test('a dry run answers the plan, applies nothing, and names the call for real', async () => {
+test('a dry run answers the plan, applies nothing, and names the same call for real', async () => {
   sent.length = 0;
   const { exitCode, stdout } = await run(hello, ['friends', 'add', '--name', 'ada', '--dry-run']);
   assert.equal(exitCode, 0);
@@ -294,7 +297,7 @@ test('at a terminal, an effect prints its text and its code, PLANNED or APPLIED'
   const fields = await run(hello, ['friends', 'add', '--name', 'ada', '--dry-run'], { tty: true });
   assert.equal(
     fields.stdout,
-    'name  ada\ncode  PLANNED\n\nNext:\n  hello friends add --name ada   remembers a friend\n',
+    'name  ada\ncode  PLANNED\n\nNext:\n  hello friends add --name ada   the same call for real\n',
   );
 });
 

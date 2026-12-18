@@ -217,7 +217,10 @@ test('a dry run answers the step that runs the same call for real, and no other'
   const argv = ['friends', 'add', '--name', 'bob b', '--lang', 'de', '--dry-run'];
   const { next } = await answerOf(hello, ...argv);
   assert.deepEqual(next, [
-    { description: 'remembers a friend', command: "hello friends add --name 'bob b' --lang de" },
+    {
+      description: 'the same call for real',
+      command: "hello friends add --name 'bob b' --lang de",
+    },
   ]);
 });
 
