@@ -181,7 +181,7 @@ apply: {
 },
 ```
 
-- `act.send(label, request, schema)`: sendet. `act` gibt es nur in `apply`, und `apply` läuft im Probelauf nie.
+- `act.send(label, request, schema, { on })`: sendet. `on` ordnet einen Status zu wie bei `get`. `act` gibt es nur in `apply`, und `apply` läuft im Probelauf nie.
 - `apply.run` gibt nur zurück, was der echte Lauf hinzufügt. Der echte Lauf antwortet, was `plan.run` zurückgegeben hat und was `apply.run` zurückgegeben hat, zusammengeführt. `apply.output` deklariert den zweiten Teil, und `apply.run` muss es antworten. Ein Feld steht in `plan.output` oder in `apply.output`, nie in beiden, und `apply.output` nennt jedes Feld, das `apply.run` hinzufügt: Eines, das weitere Felder nimmt, wird abgelehnt, ebenso ein `plan.output` neben `apply`, das weitere Felder nimmt.
 - Der Probelauf antwortet mit dem, was `plan.run` zurückgibt. Beide Läufe haben dieselben Felder, der echte dazu die von `apply.output`. `plan.output` deklariert das Schema des Probelaufs, und `schema` zeigt die Antwort beider Läufe, mit den Schlüsseln von `apply.output` optional.
 - `--dry-run` hat jeder Effekt. Es lässt sich nicht abschalten.
@@ -738,7 +738,6 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Ein hartes Beenden des Tools, oder jedes andere Signal als SIGINT, SIGTERM und SIGHUP, das es beendet, etwa SIGQUIT, lässt das Verzeichnis eines laufenden Laufs zurück, das Programm, das er gestartet hat, und was dieses Programm anderswo hält. adx kann ein Programm nicht einsperren.
 - Ein Kind, das die Prozessgruppe des Programms verlässt, etwa ein Daemon, läuft nach dem Lauf weiter, und was es in das Verzeichnis des Laufs schreibt, während adx das Verzeichnis entfernt, hält das Verzeichnis: Der Lauf antwortet `SYSTEM_REFUSED`. Ein Datei-Flag wie `chflags uchg` hält das Verzeichnis eines Laufs, ebenso ein Verzeichnis, das das Programm tiefer sperrt als der längste Pfad, den das System annimmt. Ein Tool, das den Listener von adx für eine Unterbrechung selbst entfernt, etwa mit `removeAllListeners`, hinterlässt bei einer Unterbrechung, was ein hartes Beenden hinterlässt. Ein Programm, das den Pfad des Verzeichnisses in anderer Form schreibt, behält ihn in einer Meldung.
 - Der Skill wird nicht gegen das Tool geprüft.
-- `on` gibt es nur für `get`. Den Fehler eines Sendens nimmst du mit `$try` und liest seinen Status mit `status(error)`.
 - Zwei globale Eingaben in einem Tool, oder Befehle mit und ohne eine, lesen sich als `Index signature for type 'string' is missing in type 'Command<…>'`, und der Compiler kann auf einen Befehl jeder der beiden zeigen.
 - Zwei Dateien, die einander beim Laden brauchen (`detailOf`, `keyOf`), scheitern an der Reihenfolge der Importe.
 - Ein `verify` nennt einen Befehl seines eigenen Verzeichnisses. Ein `next` lässt sich mit `after` an das Tool verlegen, und die Schritte eines Problems, in seinem `next`, auch.

@@ -5,7 +5,6 @@
  * `apply`, which the tool hands every command, and the remotes of one call.
  * nameOf, variablesOf, setupIssuesOf, serverOf: the name and the variables of a remote, which
  * `schema` names, what of it the start checks, and what it is, such as whether it is public.
- * status: the HTTP status of a failed send.
  * mock, routed, reply, Json, Reply: a mock server of a test, the same for a remote of either
  * form, and a response with a status.
  * heard, mockResponse, urlVariableOf: a mock the test kit hears, what a mock responds, and the
@@ -24,4 +23,3 @@ export { PAUSE_MS, REDIRECTS, RESPONSE_BYTES, RETRIES, TIMEOUT_MS } from "./limi
 export { envMissing } from "./issues.js";
 export { Line } from "./line.js";
 export { remote } from "./remote.js";
-export { status } from "./status.js";

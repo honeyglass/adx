@@ -21,7 +21,6 @@ export { existingBrand, refBrand, requirementBrand } from "./command.source.js";
 export { kitMark, noMockLead, publicAddressOf, timeoutError, withoutUser } from "./remote.js";
 export { kitOrigins, noProgramLead } from "./remote.kit.js";
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from "./program.js";
-export { firstIn, isHttpResponse } from "./refused.cause.js";
 export { issueOf, pathErrorOf } from "./refused.unmapped.js";
 export { callStep, commandStep, isStep, partsOfStep, schemaNameOf, schemaStep, staticStepAnswer, step, wordsOfStep, } from "./step.js";
 export { Written } from "./files.schema.js";

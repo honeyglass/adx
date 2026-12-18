@@ -4,6 +4,7 @@
  * Remote, Request, Auth: a server a tool talks to, or the open web, a request that changes
  * something, its token.
  * Act, Mock, RemoteMock, ProgramMock: the send of `apply`, a mock of a test, and its two forms.
+ * On: each status mapped to the value `get` or `act.send` answers for it, which remote/ reads too.
  * Network, Address, Outgoing, Incoming, Unreached, NotPublic: the port a remote reaches a server
  * through, a URL as it reads one, a request as it leaves the program, the response of the
  * server, a request that got no whole response, and one to a name with no public address.
@@ -26,8 +27,8 @@ import { NOTHING_CHANGED } from './limits.ts';
 
 type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
-/** Maps a status to the value `get` answers for it, such as `{ 404: undefined }`. */
-type On = { readonly [status: number]: unknown };
+/** Maps a status to the value `get` or `act.send` answers for it, such as `{ 404: undefined }`. */
+export type On = { readonly [status: number]: unknown };
 
 export interface Request {
   readonly method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -68,7 +69,12 @@ export interface Remote<out Public extends boolean = boolean> {
 export interface Auth {}
 
 export interface Act {
-  send<S extends Schema>(label: string, request: Request, schema: S): Promise<Checked<S>>;
+  send<S extends Schema, const Statuses extends On = {}>(
+    label: string,
+    request: Request,
+    schema: S,
+    options?: { on?: Statuses },
+  ): Promise<Checked<S> | Statuses[keyof Statuses]>;
 }
 
 export type RemoteMock = { readonly remote: Remote };
@@ -111,8 +117,8 @@ export type Outgoing = {
  * The body: its bytes as the network read them, a text a mock gave, past the limit, or unread,
  * in an encoding adx does not read, named as the server wrote it.
  *
- * An Incoming has a status and headers, so status() and the guide's table of unmapped errors read
- * it as an HTTP response when a refusal keeps it as its cause.
+ * An Incoming has a status and headers, so the guide's table of unmapped errors reads it as an
+ * HTTP response when a refusal keeps it as its cause.
  */
 export type Incoming = {
   readonly status: number;

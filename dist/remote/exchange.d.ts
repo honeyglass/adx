@@ -1,9 +1,6 @@
-import type { Act, Checked, Remote, Request, Schema } from '#core';
+import type { Act, Checked, On, Remote, Request, Schema } from '#core';
 type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
-type On = {
-    readonly [status: number]: unknown;
-};
 type Parts = {
     remote: Remote;
     path: Path;

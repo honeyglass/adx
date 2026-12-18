@@ -2284,15 +2284,18 @@ Die Meldung einer abgelehnten Anfrage nennt die Anfrage, den Status oder den Feh
 
 adx behandelt jeden dieser Fehler intern, dort, wo er entsteht. Ein Handler schreibt darum kein `try` für das, was durch adx läuft: `api.get` antwortet mit einem Wert, `files.update` übergibt den Text, und ein Fehlschlag beendet den Aufruf mit der Ablehnung von adx.
 
-Auch dein eigener Code kann auf eine Art scheitern, die du erwartest: ein Status eines Sendens, eine Datei, die du selbst liest, ein Parser, der wirft. Nimm einen solchen Fehler als Wert, mit `$try` für ein Promise und `trySync$` für einen synchronen Aufruf, der werfen kann. Beide sind Importe aus `@honeyglass/utils/ts`. Prüfe den Fehler in der nächsten Zeile, antworte mit `refuse` und wirf weiter, was du nicht erwartet hast. `ticket close` des Trackers erwartet einen 409, solange jemand anderes am Ticket arbeitet, und lehnt mit seinem Code `STILL_OPEN` ab:
+Einen Status eines Sendens, den dein Kommando erwartet, ordnest du mit `on` zu, wie bei `get`. `ticket close` des Trackers erwartet einen 409, solange jemand anderes am Ticket arbeitet, und lehnt mit seinem Code `STILL_OPEN` ab:
 
 ```ts
-const sent = await $try(act.send('the closed ticket', request, Ticket));
-if (sent.error === null) return { ticket: sent.data };
-// The server responds 409 while someone else works on the ticket. Any other error flies on.
-if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
-throw sent.error;
+const ticket = await act.send('the closed ticket', request, Ticket, {
+  on: { 409: undefined },
+});
+return ticket === undefined ? refuse(stillOpen.issue(`${id} is still open`)) : { ticket };
 ```
+
+Ein Status, den `on` nennt, wird mit seinem Wert beantwortet, und kein Code der Liste oben steht für ihn. In `state` zählt die Anfrage trotzdem als eine, die der Server abgelehnt hat. Jeder andere Status des Sendens wird abgelehnt, wie die Liste sagt.
+
+Auch dein eigener Code kann auf eine Art scheitern, die du erwartest: eine Datei, die du selbst liest, ein Parser, der wirft. Nimm einen solchen Fehler als Wert, mit `$try` für ein Promise und `trySync$` für einen synchronen Aufruf, der werfen kann. Beide sind Importe aus `@honeyglass/utils/ts`. Prüfe den Fehler in der nächsten Zeile, antworte mit `refuse` und wirf weiter, was du nicht erwartet hast.
 
 - Schreibe keinen nativen `try`-Block und kein `.catch`.
 - Lege kein `$try` um einen Bug, etwa einen Tippfehler in deinem eigenen Code. Lass ihn fliegen.
@@ -2353,7 +2356,6 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Eine Quelle mit Namen und ohne `Source` meldet einen Tippfehler in `requires` weit weg.** Eine Quelle, die in `values` steht, und eine Quelle mit Namen und dem Typ `Source<...>` melden den Tippfehler an der Quelle. Eine Quelle mit Namen und einem eigenen Parametertyp meldet ihn an der `values`-Zeile, die die Quelle benutzt, in etwa zehn Zeilen und ohne Vorschlag. Eine Quelle mit Namen aus `requires(fields, source)` meldet einen Tippfehler in ihrer Liste ebenfalls an der `values`-Zeile, die sie benutzt, in einem Fehler, der mit dem Feld endet.
 - **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `label`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `label` oder mit einem `at`, das kein Feld und keinen Root nennt (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein fester Pfad eines Roots, der nicht absolut ist, oder eine URL, die keinen Pfad nennt, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein `after` für einen Code, dessen Schritt einen Befehl nennt, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `plan.output` neben `apply`, das kein `z.object()` ist, aber ein Objekt antwortet, etwa eine Transformation oder eine Union von Objekten, ein `output`, `item`, `plan.output` oder `apply.output` mit einer Art, die adx nicht durchlaufen kann, etwa eine Map oder ein Set, ein Befehl, der in `commands` fehlt, und eine Mock-Route, die nicht zum Pfad in `api.get` passt.
 - **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Version 1.
-- **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.
 - **Eine boolesche Option setzt nur true.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--input` abgeschaltet.
 - **Der Skill wird nicht gegen das Tool geprüft.** Das Testkit prüft, dass die Datei ein Skill ist. Es bemerkt keinen Befehl und keinen Code, den der Skill nennt und den das Tool nicht mehr hat.
 - **Node prüft keine Typen.** `node hello.ts` führt Code mit Typfehlern aus. Die Sicherheit gilt nur dort, wo `tsc --noEmit` läuft: im Editor, in einem Pre-Commit-Hook und in CI.

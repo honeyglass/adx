@@ -140,6 +140,7 @@ export type {
   Mock,
   Network,
   NotPublic,
+  On,
   Outgoing,
   ProgramMock,
   Remote,
@@ -168,7 +169,6 @@ export type {
   RunPart,
   RunResult,
 } from './program.ts';
-export { firstIn, isHttpResponse } from './refused.cause.ts';
 export { issueOf, pathErrorOf } from './refused.unmapped.ts';
 export type { PathError } from './refused.unmapped.ts';
 export type {

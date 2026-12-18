@@ -2,7 +2,7 @@
  * A read and a send of a remote, and the check of every response against its schema.
  *
  * request, act: a request, and the send of `apply`, which alone sends it, never tried again,
- * counted on the line of the call.
+ * with a status of `on` answered by its value, counted on the line of the call.
  * read: what `get` answers: tried again on a network error, a 429 or a 503, with a status of
  * `on` answered by its value; the tries run on RxJS, through exchange.rxjs.ts.
  * fetched: what `get` of a public remote answers: the bytes or the text at a URL a field
@@ -39,6 +39,7 @@ import type {
   Incoming,
   Issue,
   NotPublic,
+  On,
   Remote,
   Request,
   Schema,
@@ -52,7 +53,6 @@ import { RETRY_STATUSES, REDIRECT_STATUSES, PAUSE_MS, RESPONSE_TYPES, RETRIES } 
 
 type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
-type On = { readonly [status: number]: unknown };
 
 type Received = Incoming | Unreached | NotPublic;
 
@@ -138,13 +138,21 @@ export const act: Act = { send };
 /**
  * A send that went out and got no response may have taken effect, so it is never tried again.
  *
+ * A status `on` names counts in the state as the outcome it is: one outside 2xx as refused.
+ *
  * @param label - how the state of a refusal names the request
  * @param made - the request, from post, put, patch or delete
  * @param schema - the schema of the response
- * @returns the checked response
+ * @param options - a value for each status that is no failure here
+ * @returns the checked response, or the value of a status `on` names
  * @throws a refusal of the request, action by the guide's table
  */
-async function send<S extends Schema>(label: string, made: Request, schema: S) {
+async function send<S extends Schema, Statuses extends On>(
+  label: string,
+  made: Request,
+  schema: S,
+  options: { on?: Statuses } = {},
+): Promise<Checked<S> | Statuses[keyof Statuses]> {
   const line = lineReady();
   const parts = requests.get(made);
   if (parts === undefined) {
@@ -158,11 +166,12 @@ async function send<S extends Schema>(label: string, made: Request, schema: S) {
   if ('unreached' in incoming)
     throw refused(unreachedIssue(incoming, target, ms), incoming.unreached);
   if ('notPublic' in incoming) throw refused(notPublicIssue(incoming, target, ms));
-  if (isOk(incoming.status) === false) {
-    sent.outcome = 'refused';
-    throw refused(statusIssue(line, incoming, target, ms), incoming);
-  }
-  sent.outcome = 'responded';
+  const ok = isOk(incoming.status);
+  sent.outcome = ok ? 'responded' : 'refused';
+  const { on } = options;
+  const status: PropertyKey = incoming.status;
+  if (on !== undefined && isKey(on, status)) return valueAt(on, status);
+  if (ok === false) throw refused(statusIssue(line, incoming, target, ms), incoming);
   return checked(line, incoming, schema, target, ms);
 }
 
@@ -307,8 +316,7 @@ function lineReady(): Line {
 }
 
 // An empty body is no value, as for a 204; the server's other fields are dropped, as Zod does.
-// A 2xx adx cannot read is a failed request too: its message ends as that of a refused status,
-// and it keeps no status, so status() reads no success for a failure.
+// A 2xx adx cannot read is a failed request too: its message ends as that of a refused status.
 // A problem of the schema names keys of the server, so each stands quoted whole, after the
 // seconds: nothing of the server stands outside quotes, where it could pass for a fixed part.
 function checked<S extends Schema>(
@@ -350,9 +358,9 @@ const encodingIssue = (what: string, after: string, encoding: string) =>
   );
 
 // The guide's table of unmapped errors, in refused.unmapped.ts, picks the code from the response;
-// each caller keeps the response as the cause of its refusal, so status() reads it. The status and
-// the seconds of the last try first, then what the server said, quoted, its token struck out,
-// which a body past the limit, in an encoding adx does not read or of no UTF-8 does not give.
+// each caller keeps the response as the cause of its refusal. The status and the seconds of the
+// last try first, then what the server said, quoted, its token struck out, which a body past the
+// limit, in an encoding adx does not read or of no UTF-8 does not give.
 function statusIssue(line: Line, incoming: Incoming, target: Target, ms: number) {
   const { body } = incoming;
   const text = 'tooLarge' in body || 'encoding' in body ? undefined : line.text(body);
