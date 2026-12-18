@@ -1242,7 +1242,8 @@ test('a get of a public remote with a response, a field or a URL of another form
   const odd = await $try(() => fetched(board, null, ['text'], { at: null }));
   const issues: readonly Issue[] = odd.error instanceof Refused ? odd.error.issues : [];
   assert.match(
-    issueAnswer(issues[0] ?? code('NONE', 'bug', 'none').issue('none')).message ?? '',
+    issueAnswer(issues[0] ?? code('NONE', 'bug', 'none').issue('the refusal holds no issue'))
+      .message ?? '',
     /got null, an array and null$/,
   );
 });

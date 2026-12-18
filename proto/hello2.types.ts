@@ -166,7 +166,7 @@ effect({
 read({
   description: 'x',
   output: z.object({}),
-  // @ts-expect-error a command without input has no field to refuse at; use .issue()
+  // @ts-expect-error a command without input has no field to refuse at; use .issue(message)
   run: (_, { refuse }) => refuse(noFriends.at('friends', 'No friend is stored yet')),
 });
 // @ts-expect-error .at() always names a field

@@ -1202,7 +1202,7 @@ adx asks the source of each missing field what that source needs in turn. The te
 
 Name only what is surely missing. Whether a second field is needed can depend on the value of the first: if only some projects had teams, the source would return `requires('project')` first. `requires` takes fields the source reads: `requires('tema')` does not compile, and the compiler reports it at the source.
 
-**A command without the project.** `global` holds for every command, and one command can deviate. `whoami`, in `user/whoami.ts`, takes no global field. It has no input at all, so its refusal concerns no field and uses `.issue()`:
+**A command without the project.** `global` holds for every command, and one command can deviate. `whoami`, in `user/whoami.ts`, takes no global field. It has no input at all, so its refusal concerns no field and uses `.issue(message)`:
 
 ```ts
 const inactive = code('USER_INACTIVE', 'ask', 'Ask an admin to activate the account');
@@ -2192,7 +2192,7 @@ Every command in a step or in an issue is complete, so an agent can run it word 
 }
 ```
 
-Every answer has these seven keys. `code` is `OK` for a command that reads, `PLANNED` for a dry run, `APPLIED` for a real run and `REFUSED` for a refusal. `action` says who acts next, and is `none` after a success. `state` says in one sentence what the call changed: the files it wrote and the requests it sent, or `Nothing was changed.`; after a real run whose `apply` ran with no file written and no request sent, it says that what it changed beside files and requests is not known. A refusal has `result: null` and its problems in `issues`; a success has `issues: []`. The real run of an effect answers everything its dry run answered, plus what `apply` returned. The `path` of an issue is a field, or a place below it written with dots, such as `people.2.name`, or the name of a root. An issue from `.issue()` has no `path`, and the `next` of an issue is `[]` where no step helps. Exit codes: 0 success, 1 a refusal with action `fix`, `ask` or `retry`, 2 action `bug`. adx checks the result of every handler against its schema before it answers; a result outside it is a `DECLARATION` bug, exit code 2.
+Every answer has these seven keys. `code` is `OK` for a command that reads, `PLANNED` for a dry run, `APPLIED` for a real run and `REFUSED` for a refusal. `action` says who acts next, and is `none` after a success. `state` says in one sentence what the call changed: the files it wrote and the requests it sent, or `Nothing was changed.`; after a real run whose `apply` ran with no file written and no request sent, it says that what it changed beside files and requests is not known. A refusal has `result: null` and its problems in `issues`; a success has `issues: []`. The real run of an effect answers everything its dry run answered, plus what `apply` returned. The `path` of an issue is a field, or a place below it written with dots, such as `people.2.name`, or the name of a root. An issue from `.issue(message)` has no `path`, and the `next` of an issue is `[]` where no step helps. Exit codes: 0 success, 1 a refusal with action `fix`, `ask` or `retry`, 2 action `bug`. adx checks the result of every handler against its schema before it answers; a result outside it is a `DECLARATION` bug, exit code 2.
 
 **Files**
 

@@ -159,22 +159,29 @@ export function decisionsOf(root: string, directory: string): Decision[] {
  * proto/examples/refuse.types.ts
  * @returns the message of each diagnostic of the file, compiled with the options of the
  * tsconfig.json nearest above it and with its `@ts-expect-error` lines left out
+ * @throws an Error when no tsconfig.json stands above the file, or when it has errors: other
+ * options would change what the compiler says
  */
 export function diagnosticsOf(file: string): string[] {
   const path = resolve(file);
-  const config = ts.findConfigFile(dirname(path), ts.sys.fileExists);
-  const { options } = configOf(dirname(config ?? path));
+  const found = ts.findConfigFile(dirname(path), ts.sys.fileExists);
+  if (found === undefined) throw new Error(`no tsconfig.json stands above ${file}`);
+  const { options, errors } = configOf(dirname(found));
+  if (errors.length > 0) {
+    const said = errors.map(messageOf).join('; ');
+    throw new Error(`the tsconfig.json above ${file} has errors: ${said}`);
+  }
   const host = ts.createCompilerHost(options);
   const readFile = host.readFile.bind(host);
   host.readFile = name =>
-    resolve(name) === path ? readFile(name)?.replace(EXPECTED_ERROR, '') : readFile(name);
+    resolve(name) === path ? readFile(name)?.replace(EXPECT_ERROR_LINE, '') : readFile(name);
   const program = ts.createProgram([path], options, host);
   return ts.getPreEmitDiagnostics(program, program.getSourceFile(path)).map(messageOf);
 }
 
-// A line that holds only a directive of an expected error, which diagnosticsOf leaves out; the
-// line stays empty, so each diagnostic keeps the line of the case.
-const EXPECTED_ERROR = /^[ \t]*\/\/ @ts-expect-error.*$/gm;
+// A line that holds only a `@ts-expect-error` directive, which diagnosticsOf leaves out; the line
+// stays empty, so each diagnostic keeps the line of the case.
+const EXPECT_ERROR_LINE = /^[ \t]*\/\/ @ts-expect-error.*$/gm;
 
 function configOf(root: string) {
   const path = join(root, 'tsconfig.json');

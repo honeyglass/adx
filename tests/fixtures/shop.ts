@@ -159,7 +159,7 @@ export const reserve = effect({
   applied: z.object({}),
   replace: false,
   plan: ({ id }) => ({ id }),
-  apply: (_, { refuse }) => refuse(noItem.at('id', 'The shop has no such item')),
+  apply: ({ id }, { refuse }) => refuse(noItem.at('id', `the shop has no item ${id}`)),
   verify: ({ id }) => show.step({ id }),
 });
 

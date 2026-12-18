@@ -33,18 +33,21 @@ export interface Code {
         readonly 'an issue needs a message of its own: say what is wrong in this call, the hint of its code says what to do': never;
     }): never;
 }
+/** The name, action and hint of a code, which no reader changes. */
+type Facts = Readonly<{
+    code: string;
+    action: Action;
+    hint: string;
+}>;
 export declare function code(name: string, action: Action, hint: string): Code;
 export declare const codesMade: () => readonly Code[];
 /** A code is one that code() made: the one registry of the process knows each. */
-export declare const isCode: (value: unknown) => value is Code;
+export declare function isCode(value: unknown): value is Code;
 /**
  * Only code() makes a code, and every caller passes one it made, so a value the table lacks is a
  * bug of adx: it throws, and the one $try of the call answers it as a bug.
  *
  * @throws a TypeError for a value code() did not make
  */
-export declare function factsOf(declared: Code): {
-    code: string;
-    action: Action;
-    hint: string;
-};
+export declare function factsOf(declared: Code): Facts;
+export {};
