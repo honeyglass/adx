@@ -15,7 +15,7 @@
  *
  * @example for (const probe of PROBES) findings.push(...(await probe.findings(probing, known)));
  */
-import { saidPart } from '#core';
+import { exitCodeOf, saidPart } from '#core';
 import { answerIn, failuresIn, fieldsIn, otherFieldsIn } from './answer.schema.ts';
 import type { Called } from './caller.ts';
 import { PROBE } from './limits.ts';
@@ -365,8 +365,7 @@ async function exits(probing: Probing) {
       if (called.exitCode === 2)
         return [`${line} broke: ${firstOf(answer)}${saidPart(called.stderr, [])}`];
       if (answer === undefined) return [];
-      const expected = answer.ok ? 0 : answer.action === 'bug' ? 2 : 1;
-      return called.exitCode === expected
+      return called.exitCode === exitCodeOf(answer)
         ? []
         : [`${line} exited ${called.exitCode} for action ${answer.action}`];
     });

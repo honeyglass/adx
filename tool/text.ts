@@ -15,9 +15,9 @@ import { escaped, oneLine } from '#command';
 import type { Answer } from '#core';
 import { COLUMN_GAP, CONTROL, GAP } from './limits.ts';
 
-type AnswerIssue = NonNullable<Answer<unknown>['issues']>[number];
+type AnswerIssue = Answer<unknown>['issues'][number];
 
-type NextStep = NonNullable<Answer<unknown>['next']>[number];
+type NextStep = Answer<unknown>['next'][number];
 
 /**
  * @param answer - the answer of the call

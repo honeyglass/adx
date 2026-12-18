@@ -174,7 +174,9 @@ test('an effect with applied and no apply, beside an output that is no object, o
     commands: { set, put, twice, bare, blank, sent, added, rows },
   });
   const { exitCode, stdout } = await run(kept, []);
-  const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.message]);
+  const answer = answerIn(stdout, z.unknown());
+  assert.deepEqual([answer.code, answer.result, answer.next], ['REFUSED', null, []]);
+  const issues = answer.issues.map(i => [i.code, i.message]);
   assert.deepEqual(
     [exitCode, issues],
     [
