@@ -51,7 +51,7 @@ const hello = tool({
     ),
     unsaid: throwing(failed('', new TypeError('boom'))),
     part: throwing(new Refused(refusal('fix'), [atPart])),
-    parts: throwing(
+    twofold: throwing(
       new Refused(refusal('fix'), [atPart, noFormal.issue('Klingon has no formal greeting')]),
     ),
     empty: answering(z.object({}), () => ({})),
@@ -116,7 +116,7 @@ test('a refusal prints the head, then its issues, each with its steps', async ()
 });
 
 test('two issues stand one empty line apart, and an issue without a path prints no path', async () => {
-  const { stdout } = await run(hello, ['parts'], { tty: true });
+  const { stdout } = await run(hello, ['twofold'], { tty: true });
   assert.equal(
     stdout.slice(stdout.indexOf('issues:\n')),
     [
