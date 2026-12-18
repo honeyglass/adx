@@ -17,7 +17,7 @@ steps/ imports only `#core`.
 ## Example
 
 ```ts
-const upload = step('upload the file in the web console');
+const shown = schema.step('person');
 ```
 
 The guide: [next steps](../docs/guide.md#next-steps) and

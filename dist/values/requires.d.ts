@@ -1,5 +1,4 @@
-import type { Issue, PossibleValue, Refused, Requirement, Source } from '#core';
-type Maybe<Value> = Value | Promise<Value>;
+import type { Issue, Maybe, PossibleValue, Refused, Requirement, Source } from '#core';
 /**
  * Returned by a source whose need depends on a value: the fields that are missing now.
  * Name every field that is surely missing at this point; adx refuses with one issue per field.
@@ -20,4 +19,3 @@ export declare function requires<const Field extends string, Value = string>(fie
 export declare const requiresOf: (made: object) => readonly string[] | undefined;
 /** @returns whether the input holds the field with a value; a key of its prototype is none */
 export declare const isGiven: (input: Readonly<Record<string, unknown>>, field: string) => boolean;
-export {};

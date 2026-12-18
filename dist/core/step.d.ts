@@ -12,6 +12,7 @@
  * schemaStep, schemaNameOf: a step to adx's own command `schema`, and the name it shows.
  * callStep, wordsOfStep: a step to a call of adx's own, such as `hello --version`, and its words.
  * staticStepAnswer: a static step, whose line needs no call, written as the answer writes it.
+ * unmadeStepIssue: the DECLARATION issue of a value no maker of a step made.
  *
  * Only the makers of this file make a step, so the command a step names exists and its options
  * fit its fields. A step is made before its command line can be known: the tool that lists the
@@ -120,13 +121,18 @@ export declare const callStep: (description: string, words: readonly string[]) =
 /** @returns the words of a step callStep made, or undefined for any other step */
 export declare const wordsOfStep: (step: Step) => readonly string[] | undefined;
 /**
+ * @param owner - what the step belongs to, such as a call, an issue or an after
+ * @returns the DECLARATION issue of a value no maker of a step made
+ */
+export declare const unmadeStepIssue: (owner: string) => import("./issue.ts").Issue<never>;
+/**
  * The line of a call of adx's own is written from its words, so each value stands as one word.
  *
  * @param step - a static step: one for the person, or one to a call of adx's own
- * @param place - where the step stands, as the message of a value no maker made names it
+ * @param owner - what the step belongs to, as the message of a value no maker made names it
  * @returns the step as the answer writes it
  * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, whose line only a
  * call of the tool writes, and for a value no maker of this file made
  */
-export declare function staticStepAnswer(step: Step, place: string): NextStep;
+export declare function staticStepAnswer(step: Step, owner: string): NextStep;
 export {};

@@ -14,7 +14,7 @@
  *
  * @example const steps = listSteps(answer.result, { target, given, fields, key }, detail);
  */
-import { commandStep } from '#core';
+import { commandStep, isRecord } from '#core';
 import type { Step, StepOption, Target } from '#core';
 
 /**
@@ -87,6 +87,3 @@ function detailStep(detail: Detail, given: Readonly<Record<string, unknown>>) {
     detail.field,
   );
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && Array.isArray(value) === false;

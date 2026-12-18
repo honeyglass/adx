@@ -16,9 +16,7 @@
  * @example if (project === 'shop' && team === undefined) return requires('team');
  */
 import { requirementBrand } from '#core';
-import type { Issue, PossibleValue, Refused, Requirement, Source } from '#core';
-
-type Maybe<Value> = Value | Promise<Value>;
+import type { Issue, Maybe, PossibleValue, Refused, Requirement, Source } from '#core';
 
 const requiredBy = new WeakMap<object, readonly string[]>();
 

@@ -14,8 +14,7 @@
  *
  * @example const known = await probing.known();
  */
-import { factsOf, invalidInput, kitMark, noMockLead, noProgramLead, NOTHING_CHANGED, quoted, refusedWith, wordsOf, } from '#core';
-import { lineOf } from '#steps';
+import { factsOf, invalidInput, isRecord, kitMark, lineOf, noMockLead, noProgramLead, NOTHING_CHANGED, quoted, refusedWith, wordsOf, } from '#core';
 import { ADX_CODES } from '#tool';
 import { answerIn, Facts, isField, keysIn, Overview, resultOf, Started } from "./answer.schema.js";
 import { UNFIT_INPUT_CODES, UNKNOWN_CALL_CODES } from "./limits.js";
@@ -250,4 +249,3 @@ function groupsOf(commands) {
     const unique = new Map(groups.map(words => [words.join(' '), words]));
     return [...unique.values()].filter(words => lines.has(words.join(' ')) === false);
 }
-const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;

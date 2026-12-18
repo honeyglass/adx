@@ -14,7 +14,7 @@
  *
  * @example const [wrong] = setupIssuesOf(soffice);
  */
-import { declaration, isCode, nameIssue } from '#core';
+import { declaration, isCode, isRecord, nameIssue } from '#core';
 const programs = new WeakMap();
 /** Keeps what a program is beside it, so the program has the members its declaration names. */
 export function made(program, name, given) {
@@ -74,7 +74,6 @@ function pathIssues(name, paths) {
         .map(path => said(`${name} has the path ${saidOf(path)}, no absolute path`));
 }
 const said = (message) => declaration.issue(message);
-const isRecord = (value) => typeof value === 'object' && value !== null;
 const isList = (value) => Array.isArray(value);
 const isPath = (value) => typeof value === 'string' && value.startsWith('/') && value.includes('\0') === false;
 const isWord = (value) => typeof value === 'string' && value !== '';

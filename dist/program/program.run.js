@@ -14,7 +14,7 @@
  * @example const pdf = await ran(soffice, { at: 'out', args, inputs, target: 'cv.pdf', env: {} });
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { linkOf, nameIssue, NOTHING_CHANGED, quoted, refusedWith, saidAnew, systemRefused, UNKNOWN_STATE, } from '#core';
+import { isRecord, linkOf, nameIssue, NOTHING_CHANGED, quoted, refusedWith, saidAnew, systemRefused, UNKNOWN_STATE, } from '#core';
 import { hearerOf, playOf } from "./mock.js";
 import { OUTPUT_BYTES } from "./limits.js";
 import { lineOf } from "./line.js";
@@ -167,4 +167,3 @@ export function besideOf(program, rel, at) {
     throw failing(declared, at, `${label} has no directory ${quoted(rel)} beside its program`);
 }
 const codeOf = (error) => 'code' in error && typeof error.code === 'string' ? error.code : 'an error without a code';
-const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;

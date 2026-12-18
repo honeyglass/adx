@@ -13,12 +13,11 @@
  *
  * @example const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
  */
-import { ADX_OPTIONS, aftersMade, declarationIssues, followsOf, isWord, optionName, runnerOf, runnersIn, stepsOfAfter, UNDECLARED, } from '#command';
-import { codesMade, declaration, factsOf, isId, isObject, Issue, isStep, keysOf, nameIssue, partsOfStep, schemasIn, takesOtherKeys, unknownKindsIn, } from '#core';
+import { ADX_OPTIONS, aftersMade, declarationIssues, followsOf, isWord, optionName, runnerOf, runnersIn, stepsOfAfter, MISSING_SCHEMAS, } from '#command';
+import { codesMade, declaration, factsOf, isId, isObject, Issue, isStep, keysOf, nameIssue, partsOfStep, schemaNameOf, schemasIn, takesOtherKeys, unknownKindsIn, unmadeStepIssue, } from '#core';
 import { descriptionOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, remoteOf, rootOptions, rootsOf, writtenRoot, } from '#files';
 import * as program from '#program';
 import * as remote from '#remote';
-import { schemaNameOf } from '#steps';
 import { kindIssues } from '#stored';
 import { refOf } from '#values';
 import { detailsOf } from "./detail.js";
@@ -269,7 +268,7 @@ function applyIssues(spec) {
                     `${name} declares other fields in apply.output, which join those of plan.output into one answer`,
                 ]
                 : []),
-            ...(added === undefined ? [`${name} ${UNDECLARED['apply.output']}`] : []),
+            ...(added === undefined ? [`${name} ${MISSING_SCHEMAS['apply.output']}`] : []),
             ...(unknown
                 ? [
                     `${name} has apply.output, and it is no z.object(), whose fields join those of plan.output`,
@@ -302,7 +301,7 @@ function outputIssues(spec) {
                 ? ['plan.output', declared.plan?.output]
                 : ['output', declared.output];
         return schema === undefined
-            ? [declaration.issue(`${spec.name} ${runner.name} ${UNDECLARED[property]}`)]
+            ? [declaration.issue(`${spec.name} ${runner.name} ${MISSING_SCHEMAS[property]}`)]
             : [];
     });
 }
@@ -429,10 +428,8 @@ const listsCommand = (spec) => {
 // is named by the first, which finds the call in the author's code.
 function codeStepIssue(spec, code, step) {
     const about = `the after for ${code}`;
-    if (isStep(step) === false) {
-        const message = `a step of ${about} was not made by command.step(), schema.step() or step()`;
-        return declaration.issue(message);
-    }
+    if (isStep(step) === false)
+        return unmadeStepIssue(about);
     const target = partsOfStep(step)?.target;
     const name = schemaNameOf(step);
     if (target !== undefined) {

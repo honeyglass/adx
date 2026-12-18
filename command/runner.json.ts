@@ -12,7 +12,7 @@
  * @example const { input, issues } = await jsonInput({ name: 'Ada' }, '{"lang":"de"}', stdin);
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { codePointsIn, inputTooLarge, invalidInput, STDIN_LIMIT } from '#core';
+import { codePointsIn, inputTooLarge, invalidInput, isRecord, STDIN_LIMIT } from '#core';
 import type { Issue, Stdin } from '#core';
 import { FROM_STDIN, PROTO } from './limits.ts';
 import { invalidJson, missingInput, repeatedOption } from './issues.ts';
@@ -79,6 +79,3 @@ function protoPaths(value: unknown, path: (string | number)[]): [string, ...(str
 }
 
 const refused = (issue: Issue) => ({ input: {}, issues: [issue] });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && Array.isArray(value) === false;

@@ -21,7 +21,7 @@ import type { ResolvedSpec } from './tool.ts';
 
 /**
  * @param spec - what the call reads of the tool
- * @param scene - the variables, the seed, the working directory and the programs the test names
+ * @param samples - the variables, the seed, the working directory and the programs the test names
  * @param work - the call in these surroundings
  * @returns what the work answers; its error is thrown again once the directories are removed
  * @throws a refusal INVALID_INPUT at `seed` for a seed of a root the tool does not have, before a
@@ -29,28 +29,28 @@ import type { ResolvedSpec } from './tool.ts';
  */
 export async function inScratch<Returned>(
   spec: ResolvedSpec,
-  scene: Samples & { cwd?: string; programs?: readonly Program[] },
+  samples: Samples & { cwd?: string; programs?: readonly Program[] },
   work: (around: Surroundings) => Promise<Returned>,
 ): Promise<Returned> {
-  const seed = scene.seed ?? {};
+  const seed = samples.seed ?? {};
   const [wrong, ...more] = seedIssues(
     seed,
     spec.roots.map(root => root.name),
   );
   if (wrong !== undefined) throw seedRefused([wrong, ...more]);
   const node = await import('#node');
-  const made = node.scratch(scene.cwd);
+  const made = node.scratch(samples.cwd);
   const { home, cwd, disk, scope, network, programs } = made;
   const around = {
-    env: scene.env ?? {},
+    env: samples.env ?? {},
     home,
     cwd,
     disk,
     scope,
     network,
     programs,
-    mocks: scene.mocks ?? [],
-    real: scene.programs ?? [],
+    mocks: samples.mocks ?? [],
+    real: samples.programs ?? [],
     confined: made.directory,
     seeded: Object.keys(seed),
   };

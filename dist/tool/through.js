@@ -22,7 +22,7 @@
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
 import { followsOf, refused, runnerOf, stepsOfAfter } from '#command';
-import { answerOfError, answerOfRefused, commandStep, Issue, issueAnswer, listing, NOTHING_CHANGED, Refused, refusedOf, refusedWith, refusing, schemaPlaceOf, stepsOf, UNKNOWN_STATE, verifyOf, withNext, withSteps, } from '#core';
+import { answerOfError, answerOfRefused, commandStep, Issue, isRecord, issueAnswer, listing, NOTHING_CHANGED, Refused, refusedOf, refusedWith, refusing, schemaPlaceOf, stepsOf, UNKNOWN_STATE, verifyOf, withNext, withSteps, } from '#core';
 import { Located, staging, within } from '#files';
 import { firstPage, listSteps } from '#list';
 import { Runs } from '#program';
@@ -249,4 +249,3 @@ function schemaStepOf(spec, runner, issue) {
     const name = schemaNameAt(spec.schemas, place);
     return name === undefined ? runner.schemaStep() : schema.step(name);
 }
-const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;

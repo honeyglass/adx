@@ -14,7 +14,7 @@
  *
  * @example const [wrong] = setupIssuesOf(soffice);
  */
-import { declaration, isCode, nameIssue } from '#core';
+import { declaration, isCode, isRecord, nameIssue } from '#core';
 import type { Code, Issue, Program } from '#core';
 
 /** Every part a tool gives, read as given, so the start refuses one that is missing or wrong. */
@@ -101,9 +101,6 @@ function pathIssues(name: string, paths: unknown) {
 }
 
 const said = (message: string) => declaration.issue(message);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
 

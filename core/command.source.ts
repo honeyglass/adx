@@ -16,8 +16,7 @@
 import type { Issue } from './issue.ts';
 import type { Refused } from './refused.ts';
 import type { Step, Target } from './step.ts';
-
-type Maybe<Value> = Value | Promise<Value>;
+import type { Maybe } from './types.ts';
 
 export type PossibleValue = { value: string; description?: string };
 

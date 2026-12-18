@@ -4,7 +4,7 @@
  * Obj, Empty, In, Given, UseGiven, AdxFields, TakenBy: the types of core/ a command names,
  * passed on.
  * Field, All, Maybe: the fields of a Zod object, and what a handler gets.
- * GlobalUse, Fields: how one command takes the global fields.
+ * GlobalUse, CommandField: how one command takes the global fields.
  * Merged, Either: the answer of the real run of an effect, and of either run.
  * ResultOf: a result as its schema parsed it.
  * Always, Free: the options adx gives a command, and an input that names none of them.
@@ -19,10 +19,9 @@
  *
  * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
-import type { Act, AdxFields, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Schema, Source, Step, TakenBy, Unchecked, Used } from '#core';
+import type { Act, AdxFields, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Maybe, Obj, Page, Refused, Schema, Source, Step, TakenBy, Unchecked, Used } from '#core';
 import type { Entry } from './command.ts';
-export type { AdxFields, Empty, Given, In, Obj, TakenBy, UseGiven } from '#core';
-export type Maybe<Value> = Value | Promise<Value>;
+export type { AdxFields, Empty, Given, In, Maybe, Obj, TakenBy, UseGiven } from '#core';
 export type Field<AnySchema extends Obj> = string extends keyof Checked<AnySchema> ? never : keyof Checked<AnySchema> & string;
 /**
  * How one command uses the tool's global fields: all of them as declared (the default),
@@ -33,8 +32,8 @@ export type GlobalUse<GlobalInput extends Obj> = false | {
 };
 type GlobalField<GlobalInput extends Obj, Use> = [Use] extends [false] ? never : Field<GlobalInput>;
 export type All<Input extends Obj, GlobalInput extends Obj, Use> = In<Input> & Used<In<GlobalInput>, Use>;
-export type Fields<Input extends Obj, GlobalInput extends Obj, Use> = Field<Input> | GlobalField<GlobalInput, Use>;
-type Out<Returned, Input extends Obj, GlobalInput extends Obj, Use> = Maybe<Returned | Refused<Fields<Input, GlobalInput, Use>>>;
+export type CommandField<Input extends Obj, GlobalInput extends Obj, Use> = Field<Input> | GlobalField<GlobalInput, Use>;
+type Out<Returned, Input extends Obj, GlobalInput extends Obj, Use> = Maybe<Returned | Refused<CommandField<Input, GlobalInput, Use>>>;
 /** A result as its schema parsed it; an object without fields has none to read. */
 export type ResultOf<AnySchema extends Schema> = [Checked<AnySchema>] extends [
     Record<string, never>
@@ -82,7 +81,7 @@ export interface ReadSpec<Input extends Obj, GlobalInput extends Obj, Use = {}, 
     /** The schema of the answer; `schema` shows the answer. */
     output: OutputSchema;
     run: (input: All<Input, GlobalInput, Use>, ctx: {
-        refuse: Refuse<Fields<Input, GlobalInput, Use>>;
+        refuse: Refuse<CommandField<Input, GlobalInput, Use>>;
     }) => Out<Unchecked<OutputSchema>, Input, GlobalInput, Use>;
     text?: (result: ResultOf<OutputSchema>) => string;
 }
@@ -93,7 +92,7 @@ export interface ListSpec<Input extends Obj, GlobalInput extends Obj, ItemSchema
     pageSize?: number;
     run: (input: All<Input, GlobalInput, Use>, ctx: {
         page: Page;
-        refuse: Refuse<Fields<Input, GlobalInput, Use>>;
+        refuse: Refuse<CommandField<Input, GlobalInput, Use>>;
     }) => Out<Listing<Unchecked<ItemSchema>>, Input, GlobalInput, Use>;
     text?: (item: In<ItemSchema>) => string;
 }
@@ -104,7 +103,7 @@ export interface PlanSpec<Input extends Obj, GlobalInput extends Obj, Use, PlanO
     /** Runs every check and stages every file. Its answer is the answer of the dry run. */
     run: (input: All<Input, GlobalInput, Use>, ctx: {
         files: FileWriter;
-        refuse: Refuse<Fields<Input, GlobalInput, Use>>;
+        refuse: Refuse<CommandField<Input, GlobalInput, Use>>;
     }) => Out<Unchecked<PlanOutputSchema>, Input, GlobalInput, Use>;
 }
 /** The send of an effect: the schema of what it adds, the handler, and the call that shows it. */
@@ -115,7 +114,7 @@ export interface ApplySpec<Input extends Obj, GlobalInput extends Obj, Use, Plan
     run: (input: All<Input, GlobalInput, Use>, ctx: {
         act: Act;
         planned: ResultOf<PlanOutputSchema>;
-        refuse: Refuse<Fields<Input, GlobalInput, Use>>;
+        refuse: Refuse<CommandField<Input, GlobalInput, Use>>;
     }) => Out<Unchecked<ApplyOutputSchema>, Input, GlobalInput, Use>;
     /** The call that shows whether a send took effect. */
     verify: (input: All<Input, GlobalInput, Use>) => Step;

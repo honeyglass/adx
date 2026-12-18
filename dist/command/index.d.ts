@@ -13,7 +13,8 @@
  * ADX_OPTIONS, SHARED_OPTIONS: the options adx gives, by name and as `schema` lists them.
  * optionName: the option of a field, its name in kebab case.
  * PAGE_SIZE: the size of the page a list gets when it names none.
- * UNDECLARED: what a command without the schema of a result lacks, as the start and the run say it.
+ * MISSING_SCHEMAS: what a command without the schema of a result lacks, as the start and the run
+ * say it.
  * escaped, oneLine: text escaped for a terminal.
  * After, after, followsOf, stepsOfAfter: the steps after a command or a code, given at the tool,
  * and the check that its function answers a list.
@@ -34,7 +35,7 @@ export type { Form } from './output.ts';
 export type { Global } from './global.ts';
 export { effect, list, read } from './kinds.ts';
 export { commandsIn, commandWords, listed, rootValues, route, unchangedBy } from './route.ts';
-export { PAGE_SIZE, UNDECLARED } from './limits.ts';
+export { PAGE_SIZE, MISSING_SCHEMAS } from './limits.ts';
 export { escaped, oneLine } from './escape.ts';
 export { invalidJson, missingInput, optionBeforeCommand, repeatedOption, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, } from './issues.ts';
 export { ADX_OPTIONS, SHARED_OPTIONS } from './runner.ts';

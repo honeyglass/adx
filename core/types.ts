@@ -8,6 +8,8 @@
  * Surroundings, Around: the variables, the home directory, the working directory, the disk, the
  * network and the programs of a call, and with them its tokens, whether stdout is a terminal, and stdin.
  * Ran: the exit code and what the call wrote to stdout and stderr; the test kit's run answers it.
+ * Maybe, isRecord: a value or the promise of one, as a function of the author answers, and
+ * whether a value is an object of keys, no list, as a tool without types may give anything.
  *
  * main() takes them from Node, and run() from its options, so both go through one call. Only
  * node/ reads the arguments with util.parseArgs; the call gets its tokens, and checks each itself.
@@ -123,6 +125,13 @@ export type Around = Surroundings & {
   readonly tty: boolean;
   readonly stdin: Stdin;
 };
+
+/** What a function of the author answers: the value, or a promise of it. */
+export type Maybe<Value> = Value | Promise<Value>;
+
+/** An object whose keys adx reads; a list is none, and neither is null. */
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && Array.isArray(value) === false;
 
 export interface Ran {
   readonly exitCode: ExitCode;

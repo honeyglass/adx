@@ -26,6 +26,7 @@
 import { z } from 'zod';
 import { declaration } from "./issues.js";
 import { refusedWith } from "./refused.js";
+import { isRecord } from "./types.js";
 import { KNOWN_SCHEMA_KINDS, LAYOUT_CHARACTERS, NOT_ONE_LINE, UNKNOWN_STATE } from "./limits.js";
 /** @returns the schema and every schema it wraps, the outermost first */
 export function layersOf(schema) {
@@ -415,4 +416,3 @@ function childOf(schema, part) {
     return undefined;
 }
 const valueIn = (value, part) => Array.isArray(value) || isRecord(value) ? Reflect.get(value, part) : undefined;
-const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;

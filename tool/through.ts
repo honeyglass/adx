@@ -28,6 +28,7 @@ import {
   answerOfRefused,
   commandStep,
   Issue,
+  isRecord,
   issueAnswer,
   listing,
   NOTHING_CHANGED,
@@ -318,6 +319,3 @@ function schemaStepOf(spec: ResolvedSpec, runner: Runner, issue: Issue) {
   const name = schemaNameAt(spec.schemas, place);
   return name === undefined ? runner.schemaStep() : schema.step(name);
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && Array.isArray(value) === false;

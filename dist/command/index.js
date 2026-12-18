@@ -6,7 +6,7 @@ export { global } from "./global.js";
 export { formOf } from "./output.js";
 export { effect, list, read } from "./kinds.js";
 export { commandsIn, commandWords, listed, rootValues, route, unchangedBy } from "./route.js";
-export { PAGE_SIZE, UNDECLARED } from "./limits.js";
+export { PAGE_SIZE, MISSING_SCHEMAS } from "./limits.js";
 export { escaped, oneLine } from "./escape.js";
 export { invalidJson, missingInput, optionBeforeCommand, repeatedOption, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, } from "./issues.js";
 export { ADX_OPTIONS, SHARED_OPTIONS } from "./runner.js";

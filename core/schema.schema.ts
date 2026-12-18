@@ -27,6 +27,7 @@ import { z } from 'zod';
 import type { Obj, Schema } from './command.schema.ts';
 import { declaration } from './issues.ts';
 import { refusedWith } from './refused.ts';
+import { isRecord } from './types.ts';
 import { KNOWN_SCHEMA_KINDS, LAYOUT_CHARACTERS, NOT_ONE_LINE, UNKNOWN_STATE } from './limits.ts';
 
 type Part = string | number;
@@ -468,6 +469,3 @@ function childOf(schema: z.core.$ZodType, part: Part): z.core.$ZodType | undefin
 
 const valueIn = (value: unknown, part: Part) =>
   Array.isArray(value) || isRecord(value) ? Reflect.get(value, part) : undefined;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && Array.isArray(value) === false;

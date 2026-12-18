@@ -11,12 +11,14 @@
  * Command, Schema, Listing, Source, ...: a command as a value, what it takes, its list and sources.
  * Step, isStep, step, CommandStep, commandStep, Target, callText, partsOfStep, ...: a next move,
  * whether adx made it, one for the person, one to a command, and how a message names a command.
- * schemaStep, schemaNameOf, callStep, wordsOfStep, staticStepAnswer: a step to `schema`, one to a
- * call of adx's own, and a static step, whose line needs no call, written as the answer writes it.
+ * schemaStep, schemaNameOf, callStep, wordsOfStep, staticStepAnswer, unmadeStepIssue: a step to
+ * `schema`, one to a call of adx's own, a static step, whose line needs no call, written as the
+ * answer writes it, and the issue of a value no maker of a step made.
  * Remote, Network, Mock, publicAddressOf, KIT_TOKEN, ...: remotes, the network, and the test kit.
  * Program, Programs, RunCall, RunResult, ...: a declared program, and the port that runs it.
  * entered, listing, refusing, Surroundings, Ran, ...: the call that runs, what it gets and leaves.
  * STDIN_LIMIT, codePointsIn: the most characters `--input -` reads from stdin, and their count.
+ * Maybe, isRecord: a value or its promise, and whether a value is an object of keys, no list.
  * File, Root, Writer, Written, shownAs, ...: roots and files, the writes of one call, and what a
  * write answers.
  * wordsOf, BARE, quoted, isDecimal, nameIssue, ...: the words, numbers and names of a command line.
@@ -199,12 +201,15 @@ export {
   schemaStep,
   staticStepAnswer,
   step,
+  unmadeStepIssue,
   wordsOfStep,
 } from './step.ts';
+export { isRecord } from './types.ts';
 export type {
   Around,
   Disk,
   Entry,
+  Maybe,
   Piped,
   Ran,
   Scope,

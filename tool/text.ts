@@ -12,6 +12,7 @@
  * @example process.stdout.write(textOf(answer));
  */
 import { escaped, oneLine } from '#command';
+import { isRecord } from '#core';
 import type { Answer, AnswerIssue, NextStep } from '#core';
 import { COLUMN_GAP, CONTROL, GAP } from './limits.ts';
 
@@ -100,9 +101,6 @@ const indented = (text: string) =>
 const lineOf = (text: string) => (text === '' || text.endsWith('\n') ? text : `${text}\n`);
 
 const valueText = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value));
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && Array.isArray(value) === false;
 
 /**
  * @param rows - the first column and the second of each row

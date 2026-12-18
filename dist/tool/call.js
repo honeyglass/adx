@@ -14,11 +14,10 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { formOf, listed, refused, route } from '#command';
-import { answerOfError, answerOfRefused, callStep, exitCodeOf, internalError, listing, movable, refusedWith, step, stepsOf, UNKNOWN_STATE, withSteps, wordsOfStep, } from '#core';
+import { answerOfError, answerOfRefused, callStep, exitCodeOf, internalError, listing, movable, optionWords, refusedWith, step, stepsOf, UNKNOWN_STATE, withSteps, wordsOfStep, } from '#core';
 import { Located, rootOptions, within } from '#files';
 import { Runs } from '#program';
 import { Line } from '#remote';
-import { optionWords } from '#steps';
 import { helpAnswer, namesSchema, schemaAnswer } from "./schema.js";
 import { setupIssues } from "./call.setup.js";
 import { started } from "./call.start.js";

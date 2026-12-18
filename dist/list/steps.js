@@ -14,7 +14,7 @@
  *
  * @example const steps = listSteps(answer.result, { target, given, fields, key }, detail);
  */
-import { commandStep } from '#core';
+import { commandStep, isRecord } from '#core';
 /**
  * @param listing - the page as the call answers it, cut to its outline or to --fields
  * @param call - the list call that answered
@@ -51,4 +51,3 @@ function detailStep(detail, given) {
     const fromCall = Object.fromEntries(Object.entries(given).filter(([key]) => key !== detail.field));
     return commandStep(detail.target, {}, { fromCall }).requires(detail.field);
 }
-const isRecord = (value) => typeof value === 'object' && value !== null && Array.isArray(value) === false;
