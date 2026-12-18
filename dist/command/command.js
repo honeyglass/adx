@@ -34,17 +34,8 @@ export class CommandValue {
     step(input) {
         return commandStep(this.#runner, { ...input });
     }
-    async invoke(input, options = {}) {
-        const run = {
-            dryRun: options.dryRun ?? false,
-            fields: undefined,
-            lists: undefined,
-            cursor: undefined,
-            replace: options.replace ?? false,
-            directories: {},
-        };
-        const scene = { env: options.env, seed: options.seed, mocks: options.mocks };
-        const { data, error } = await $try(() => this.#runner.through(input, run, scene));
+    async invoke(input, samples = {}) {
+        const { data, error } = await $try(() => this.#runner.through(input, samples));
         return error === null ? data.answer : answerOfError(error).answer;
     }
 }

@@ -1,4 +1,4 @@
-import type { Act, Declared, Issue, Mock, RootOption, Schema, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '#core';
+import type { Act, Declared, Issue, RootOption, Samples, Schema, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '#core';
 import type { Answered } from './answered.ts';
 import type { Obj, Shared, Spec } from './types.ts';
 export type Kind = 'read' | 'list' | 'effect';
@@ -15,28 +15,20 @@ export type Run = {
     replace: boolean;
     directories: Readonly<Record<string, string>>;
 };
-/** The samples of an invoke in a test: its variables, the seed of each root, its mocks. */
-export type Scene = {
-    env?: Readonly<Record<string, string>>;
-    seed?: {
-        readonly [root: string]: string | undefined;
-    };
-    mocks?: readonly Mock[];
-};
 /** The input of a call as its options and --input gave it, and what the run is asked for. */
 export type Ready = {
-    input: Record<string, unknown>;
+    input: unknown;
     run: Run;
 };
 /**
- * The tool answers an invoke of its command with the steps after it, and with the steps of each
- * after for the codes of its issues.
+ * The tool answers an invoke of its command as a call of the tool: its setup checked first, then
+ * the fields of adx read from the input, with the steps after it, and with the steps of each after
+ * for the codes of its issues.
  */
 export type Through = (call: {
     runner: Runner;
     input: unknown;
-    run: Run;
-    scene: Scene;
+    samples: Samples;
 }) => Promise<Answered>;
 /**
  * `tool` is the name of the tool, `words` the words of the command in its table, `sources` the
@@ -120,16 +112,16 @@ export declare class Runner implements Sourced {
      * @param given - the input of the call, with the options of adx as fields
      * @returns the refusal of a wrong field of adx, else the call ready for its handler
      */
-    ready(given: Readonly<Record<string, unknown>>): Answered | Ready;
+    ready(given: unknown): Answered | Ready;
     /**
-     * invoke answers as the tool that lists the command, and as the command alone before one does.
+     * invoke answers as the tool that lists the command, and as the command alone before one does;
+     * both read the fields of adx from the input.
      *
-     * @param input - the input of the call
-     * @param run - whether it is a dry run, and whether it may replace a file
-     * @param scene - the variables and the seed of the test that invokes the command
+     * @param input - the input of the call, with the options of adx as fields
+     * @param samples - the variables, the seed and the mocks of the test that invokes the command
      * @returns the answer; a refusal and a bug are thrown
      */
-    through(input: unknown, run: Run, scene: Scene): Promise<Answered>;
+    through(input: unknown, samples: Samples): Promise<Answered>;
     /**
      * The answer of the handler, once the schema, the paths and the lists passed.
      *

@@ -159,6 +159,47 @@ effect({
   },
 });
 
+// invoke takes the options of adx the kind takes as fields of its input; the samples come beside.
+const greet = read({
+  description: 'x',
+  input: z.object({ name: z.string() }),
+  example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
+  run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
+});
+const languages = list({
+  description: 'x',
+  item: Item,
+  key: 'code',
+  fields: ['name'],
+  run: () => ({ items: [] }),
+});
+const add = effect({
+  description: 'x',
+  input: z.object({ name: z.string() }),
+  example: { name: 'ada' },
+  plan: { output: z.object({ name: z.string() }), run: ({ name }) => ({ name }) },
+});
+void add.invoke({ name: 'ada', dryRun: true }, { env: {} });
+void greet.invoke({ name: 'Ada', fields: ['greeting'] });
+void languages.invoke({ cursor: '2', fields: ['code'] });
+// @ts-expect-error a read takes no dryRun
+void greet.invoke({ name: 'Ada', dryRun: true });
+// @ts-expect-error an effect takes no cursor
+void add.invoke({ name: 'ada', cursor: '2' });
+// @ts-expect-error the second argument holds the samples only
+void add.invoke({ name: 'ada' }, { dryRun: true });
+// @ts-expect-error dryRun is a boolean
+void add.invoke({ name: 'ada', dryRun: 'yes' });
+read({
+  description: 'x',
+  // @ts-expect-error the name stays taken on every kind: adx gives an effect --dry-run
+  input: z.object({ dryRun: z.boolean() }),
+  example: { dryRun: true },
+  output: z.object({}),
+  run: () => ({}),
+});
+
 // A list's key and fields name fields of its item.
 list({
   description: 'x',

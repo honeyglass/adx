@@ -2,8 +2,7 @@
  * What runs one command: its options, its layers of checks, and its handler.
  *
  * Kind, Run, Ready: the three kinds, what a run is asked for, and a call ready for its handler.
- * Place, Through, Scene: where a tool lists a command, how that tool answers a call of it, and the
- * samples of an invoke in a test.
+ * Place, Through: where a tool lists a command, and how that tool answers an invoke of it.
  * SHARED_OPTIONS: the options adx gives some command, and to which, for `schema`.
  * Runner: read, a call from its tokens; ready, a call from an input that holds the options of
  * adx as fields; answered, its handler run, or the values of an option given alone; through, for
@@ -45,8 +44,8 @@ import type {
   Declared,
   Issue,
   Known,
-  Mock,
   RootOption,
+  Samples,
   Schema,
   Sourced,
   Sources,
@@ -100,25 +99,18 @@ export type Run = {
   directories: Readonly<Record<string, string>>;
 };
 
-/** The samples of an invoke in a test: its variables, the seed of each root, its mocks. */
-export type Scene = {
-  env?: Readonly<Record<string, string>>;
-  seed?: { readonly [root: string]: string | undefined };
-  mocks?: readonly Mock[];
-};
-
 /** The input of a call as its options and --input gave it, and what the run is asked for. */
-export type Ready = { input: Record<string, unknown>; run: Run };
+export type Ready = { input: unknown; run: Run };
 
 /**
- * The tool answers an invoke of its command with the steps after it, and with the steps of each
- * after for the codes of its issues.
+ * The tool answers an invoke of its command as a call of the tool: its setup checked first, then
+ * the fields of adx read from the input, with the steps after it, and with the steps of each after
+ * for the codes of its issues.
  */
 export type Through = (call: {
   runner: Runner;
   input: unknown;
-  run: Run;
-  scene: Scene;
+  samples: Samples;
 }) => Promise<Answered>;
 
 /**
@@ -368,7 +360,7 @@ export class Runner implements Sourced {
    * @param given - the input of the call, with the options of adx as fields
    * @returns the refusal of a wrong field of adx, else the call ready for its handler
    */
-  ready(given: Readonly<Record<string, unknown>>): Answered | Ready {
+  ready(given: unknown): Answered | Ready {
     const options = this.#adxOptions().map(({ option }) => option.slice(2));
     const roots = movable(this.#roots()).map(({ name }) => name);
     const read = optionsIn(given, { options, roots });
@@ -391,18 +383,18 @@ export class Runner implements Sourced {
   }
 
   /**
-   * invoke answers as the tool that lists the command, and as the command alone before one does.
+   * invoke answers as the tool that lists the command, and as the command alone before one does;
+   * both read the fields of adx from the input.
    *
-   * @param input - the input of the call
-   * @param run - whether it is a dry run, and whether it may replace a file
-   * @param scene - the variables and the seed of the test that invokes the command
+   * @param input - the input of the call, with the options of adx as fields
+   * @param samples - the variables, the seed and the mocks of the test that invokes the command
    * @returns the answer; a refusal and a bug are thrown
    */
-  through(input: unknown, run: Run, scene: Scene): Promise<Answered> {
+  async through(input: unknown, samples: Samples): Promise<Answered> {
     const place = this.places[0];
-    return place === undefined
-      ? this.answered(input, run, undefined)
-      : place.through({ runner: this, input, run, scene });
+    if (place !== undefined) return place.through({ runner: this, input, samples });
+    const read = this.ready(input);
+    return 'answer' in read ? read : this.answered(read.input, read.run, undefined);
   }
 
   /**

@@ -648,13 +648,13 @@ test('an update at a link is NOT_A_FILE, and the link and what it leads to stay'
   assert.equal(await readFile(real, 'utf8'), '{"name":"ada","lang":"de"}');
 });
 
-test('invoke takes the seed, the variables and replace', async () => {
+test('invoke takes the seed and the variables, and replace in its input', async () => {
   const seed = await mkdtemp(join(tmpdir(), 'adx-seed-'));
   await mkdir(join(seed, 'friends'));
   await writeFile(join(seed, 'friends', 'ada.json'), '{"name":"ada","lang":"de"}');
   const friend = { name: 'ada', lang: 'en' };
   const refused = await add.invoke(friend, { seed: { home: seed } });
-  const replaced = await add.invoke(friend, { seed: { home: seed }, replace: true });
+  const replaced = await add.invoke({ ...friend, replace: true }, { seed: { home: seed } });
   const created = await add.invoke({ name: 'bob', lang: 'en' }, { seed: { home: seed } });
   await rm(seed, { recursive: true });
   assert.equal(refused.issues?.[0]?.code, 'ALREADY_EXISTS');

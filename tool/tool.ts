@@ -20,8 +20,9 @@ import { rootOptions } from '#files';
 import { act } from '#remote';
 import type { Schemas } from '#schemas';
 import { sources } from '#values';
+import { inScratch } from './scene.ts';
 import { main } from './tool.main.ts';
-import { invoked } from './through.ts';
+import { called } from './through.ts';
 
 /** A brand on the type level only, which no value has. */
 declare const rootsOf: unique symbol;
@@ -108,7 +109,8 @@ export function tool<G extends Obj = Empty, N extends string = never>(
   const roots = rootOptions(resolved.roots);
   placeAll(resolved.commands, {
     name: resolved.name,
-    through: call => invoked(resolved, call),
+    through: ({ runner, input, samples }) =>
+      inScratch(resolved, samples, around => called(resolved, { runner, input }, around)),
     sources,
     roots,
     act,

@@ -62,6 +62,20 @@ test('invoke answers a refusal and a bug, and never rejects', async () => {
   );
 });
 
+test('invoke refuses an input that is no object as INVALID_INPUT, listed and alone', async () => {
+  const alone = read({ description: 'x', output: z.object({}), run: () => ({}) });
+  for (const [name, command] of Object.entries({ greet, alone })) {
+    for (const input of [null, 5]) {
+      // as a caller without types gives it
+      const answer = await command.invoke(input as never);
+      assert.deepEqual(
+        [name, input, answer.ok, answer.action, answer.issues.map(issue => issue.code)],
+        [name, input, false, 'fix', ['INVALID_INPUT']],
+      );
+    }
+  }
+});
+
 test('a result outside its schema is a DECLARATION bug, and one that fits leaves as its schema parsed it', async () => {
   const said = {
     fit: { greeting: 'Hello' },
@@ -289,9 +303,11 @@ test('a refusal in plan stops the call before apply', async () => {
   assert.deepEqual(sent, []);
 });
 
-test('invoke runs a dry run when asked to', async () => {
+test('invoke runs a dry run when its input says so', async () => {
   sent.length = 0;
-  assert.deepEqual(await add.invoke({ name: 'ada' }, { dryRun: true }), {
+  const dry = await add.invoke({ name: 'ada', dryRun: true });
+  assert.deepEqual([dry.code, dry.result, dry.next], ['PLANNED', { name: 'ada' }, [REAL_RUN]]);
+  assert.deepEqual(dry, {
     ok: true,
     code: 'PLANNED',
     action: 'none',
@@ -301,6 +317,21 @@ test('invoke runs a dry run when asked to', async () => {
     next: [REAL_RUN],
   });
   assert.deepEqual(sent, []);
+});
+
+test('invoke answers as a call of the tool: a broken setup is DECLARATION, and a command alone still runs', async () => {
+  const lone = effect({
+    description: 'notes',
+    input: z.object({ word: z.string() }),
+    example: { word: 'hi' },
+    plan: { output: z.object({ word: z.string() }), run: ({ word }) => ({ word }) },
+  });
+  const alone = await lone.invoke({ word: 'hi', dryRun: true });
+  assert.deepEqual([alone.code, alone.result], ['PLANNED', { word: 'hi' }]);
+  const listed = read({ description: 'x', output: z.object({}), run: () => ({}) });
+  tool({ name: 'Bad Name', version: '0.1.0', description: 'x', commands: { listed } });
+  const answer = await listed.invoke({});
+  assert.deepEqual([answer.action, answer.issues[0]?.code], ['bug', 'DECLARATION']);
 });
 
 test('an effect prints its code in the head, the text of its author in result, then next', async () => {
@@ -357,7 +388,7 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
   } as const;
   for (const [name, [command, message]] of Object.entries(effects)) {
     for (const dryRun of [true, false]) {
-      const invoked = await command.invoke({}, { dryRun });
+      const invoked = await command.invoke({ dryRun });
       const said = [invoked.ok, invoked.action, invoked.issues?.map(i => [i.code, i.message])];
       assert.deepEqual(
         [name, dryRun, ...said],

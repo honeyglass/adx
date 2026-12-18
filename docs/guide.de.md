@@ -1969,8 +1969,7 @@ test('a busy server is a retry', async () => {
     'GET /projects': [{ name: 'checkout-web' }],
     [`GET ${projectPath}/tickets`]: reply(503),
   });
-  const options = { ...samples, mocks: [busy] };
-  const answer = await tickets.invoke({ project: 'checkout-web' }, options);
+  const answer = await tickets.invoke({ project: 'checkout-web' }, { ...samples, mocks: [busy] });
   assert.equal(answer.action, 'retry');
   assert.equal(answer.issues?.[0]?.code, 'SERVER_BUSY');
   assert.equal(answer.state, 'Nothing was changed.');
@@ -1992,8 +1991,10 @@ const samples = {
 ```ts
 test('a run that fails says what the program said', async () => {
   const broken = mock(soffice, exit(1, 'Error: source file could not be loaded'));
-  const options = { ...samples, mocks: [broken] };
-  const answer = await pdf.invoke({ docx: 'cv.docx', out: 'cv.pdf' }, options);
+  const answer = await pdf.invoke(
+    { docx: 'cv.docx', out: 'cv.pdf' },
+    { ...samples, mocks: [broken] },
+  );
   assert.equal(answer.issues?.[0]?.code, 'CONVERSION_FAILED');
   assert.equal(answer.issues?.[0]?.path, 'docx');
 });
@@ -2037,7 +2038,7 @@ $ node --test
 
 **Genannte Befehle.** Das Testkit zerlegt jeden Befehl, den das Tool nennt, in einem `next`-Schritt oder in einem Problem, mit `unbash` in Shell-Wörter. Dann prüft es, dass adx jeden Aufruf kennt: den Befehl, jede Option und jeden Wert. Ein Schritt ohne `requires` muss so laufen, wie er dasteht.
 
-**`invoke`** führt einen Befehl ohne argv und ohne stdout aus und antwortet mit demselben Objekt, das das Tool ausgibt. Es ist eine Methode des Befehls-Handles, also ist seine Eingabe typisiert: `tickets.invoke({ projekt: 'checkout-web' })` kompiliert nicht. Ein Befehl läuft als Teil seines Tools. Darum importiert die Testdatei auch das Tool. Nutze es für die Fälle, die nur du kennst, etwa einen überlasteten Server. Seine Optionen nehmen die Samples, dazu `dryRun` und `replace` für die zwei Optionen eines Effekts. Ein Befehl kennt die Roots seines Tools nicht als Typ, also kompiliert ein Name in seinem `seed`, der kein Root ist; die Antwort lehnt ihn ab.
+**`invoke`** führt einen Befehl ohne argv und ohne stdout aus und antwortet mit demselben Objekt, das das Tool ausgibt. Es ist eine Methode des Befehls-Handles, also ist seine Eingabe typisiert: `tickets.invoke({ projekt: 'checkout-web' })` kompiliert nicht. Ein Befehl läuft als Teil seines Tools. Darum importiert die Testdatei auch das Tool. Nutze es für die Fälle, die nur du kennst, etwa einen überlasteten Server. Sein zweites Argument nimmt die Samples. Eine Option von adx ist ein Feld der Eingabe, wie auf jedem Weg ohne Befehlszeile: `dryRun` und `replace` für einen `effect`, `fields` für eine `read` und eine `list`, `cursor` für eine `list`; das Feld einer Option, die seiner Art fehlt, kompiliert nicht. Wie jeder Aufruf prüft `invoke` zuerst den Aufbau des Tools, also antwortet ein Fehler darin mit `DECLARATION`. Ein Befehl kennt die Roots seines Tools nicht als Typ, also kompiliert ein Name in seinem `seed`, der kein Root ist; die Antwort lehnt ihn ab.
 
 **Ein Tool mit einem Datenverzeichnis** nennt einen `seed`: ein Verzeichnis pro Root, nach dem Namen des Roots, mit den Dateien, die das Tool dort vorfinden soll, etwa `{ home: 'tests/seed/home', files: 'tests/seed/files' }`. Das Testkit kopiert jeden in das Verzeichnis seines Roots im Testverzeichnis jeder Prüfung; der Seed eines Roots aus einer Markierung oder `cwd` kommt in das Arbeitsverzeichnis, das das Kit anlegt. Ein Root ohne Seed beginnt leer. Ein Name, der kein Root des Tools ist, kompiliert in den Samples eines Tools nicht, außer wo [Bekannte Grenzen](#8-bekannte-grenzen) es sagt, und wird abgelehnt, bevor eine Prüfung läuft, auch für eine Befehlszeile. Ein Aufruf, der einen Root verschiebt, den das Testkit befüllt hat, über seine Variable oder seine Option, lehnt den Seed als `INVALID_INPUT` an `seed.<root>` ab: Das Testkit füllt kein Verzeichnis, das der Test nennt. Dieses Tool nennt auch einen `skill`, also nennen die Samples seine `SKILL.md` als `skillFile`:
 
@@ -2050,8 +2051,7 @@ test('a taken name needs --replace', async () => {
   const friend = { name: 'ada', lang: 'en' };
   const refused = await add.invoke(friend, samples);
   assert.equal(refused.issues?.[0]?.code, 'ALREADY_EXISTS');
-  const options = { ...samples, replace: true };
-  const replaced = await add.invoke(friend, options);
+  const replaced = await add.invoke({ ...friend, replace: true }, samples);
   assert.equal(replaced.result?.replaces, true);
 });
 ```

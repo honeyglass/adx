@@ -24,6 +24,7 @@ import type {
   ReadSpec,
   ResultOf,
   Shared,
+  TakenBy,
 } from './types.ts';
 
 /** The three kinds of command: read, list and effect. */
@@ -36,7 +37,7 @@ export interface Kinds<G extends Obj> {
     L extends Field<I> = never,
   >(
     spec: ReadSpec<I, G, U, S, L>,
-  ): Command<I, ResultOf<S>, G, U, ResultOf<S>, L>;
+  ): Command<I, ResultOf<S>, G, U, ResultOf<S>, L, TakenBy['read']>;
   list<
     I extends Obj = Empty,
     T extends Obj = Empty,
@@ -54,7 +55,15 @@ export interface Kinds<G extends Obj> {
     L extends Field<I> = never,
   >(
     spec: EffectSpec<I, G, U, SO, SA, L>,
-  ): Command<I, Either<ResultOf<SO>, Checked<SA>>, G, U, Merged<ResultOf<SO>, Checked<SA>>, L>;
+  ): Command<
+    I,
+    Either<ResultOf<SO>, Checked<SA>>,
+    G,
+    U,
+    Merged<ResultOf<SO>, Checked<SA>>,
+    L,
+    TakenBy['effect']
+  >;
 }
 
 /**
@@ -74,7 +83,12 @@ export class Makers<G extends Obj> implements Kinds<G> {
     L extends Field<I> = never,
   >(
     spec: ReadSpec<I, G, U, S, L>,
-  ) => new CommandValue<I, ResultOf<S>, G, U, ResultOf<S>, L>('read', spec, this.#global);
+  ) =>
+    new CommandValue<I, ResultOf<S>, G, U, ResultOf<S>, L, TakenBy['read']>(
+      'read',
+      spec,
+      this.#global,
+    );
 
   readonly list = <
     I extends Obj = Empty,
@@ -100,7 +114,8 @@ export class Makers<G extends Obj> implements Kinds<G> {
       G,
       U,
       Merged<ResultOf<SO>, Checked<SA>>,
-      L
+      L,
+      TakenBy['effect']
     >('effect', spec, this.#global);
 }
 

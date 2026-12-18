@@ -1,7 +1,8 @@
 /**
  * The types of commands for read, list, effect and global.
  *
- * Obj, Empty, In, Given, UseGiven, InvokeOptions: the types of core/ a command names, passed on.
+ * Obj, Empty, In, Given, UseGiven, AdxFields, TakenBy: the types of core/ a command names,
+ * passed on.
  * Field, All, Maybe: the fields of a Zod object, and what a handler gets.
  * GlobalUse, Fields: how one command takes the global fields.
  * Merged, Either: the answer of the real run of an effect, and of either run.
@@ -17,9 +18,9 @@
  *
  * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
-import type { Act, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Schema, Source, Step, Unchecked, Use } from '#core';
+import type { Act, AdxFields, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Schema, Source, Step, TakenBy, Unchecked, Use } from '#core';
 import type { Entry } from './command.ts';
-export type { Empty, Given, In, InvokeOptions, Obj, UseGiven } from '#core';
+export type { AdxFields, Empty, Given, In, Obj, TakenBy, UseGiven } from '#core';
 export type Maybe<T> = T | Promise<T>;
 export type Field<S extends Obj> = string extends keyof Checked<S> ? never : keyof Checked<S> & string;
 /**
@@ -61,16 +62,16 @@ export type Shared = {
     readonly example: unknown;
 };
 export type Refuse<F extends string> = (...issues: [Issue<F>, ...Issue<F>[]]) => Refused<F>;
-interface Common<I extends Obj, G extends Obj, U, R, Taken extends string, L extends Field<I>> {
+interface Common<I extends Obj, G extends Obj, U, R, Taken extends keyof AdxFields, L extends Field<I>> {
     description: string;
-    input?: I & Free<I, Taken>;
+    input?: I & Free<I, Always | Taken>;
     example?: Given<I>;
     /** Leave out to take every global field as declared. */
     global?: U;
     values?: Values<I, G, L>;
     next?: (result: R, input: All<I, G, U>) => Step[];
 }
-export interface ReadSpec<I extends Obj, G extends Obj, U = {}, S extends Schema = Schema, L extends Field<I> = never> extends Common<I, G, U, ResultOf<S>, Always | 'fields', L> {
+export interface ReadSpec<I extends Obj, G extends Obj, U = {}, S extends Schema = Schema, L extends Field<I> = never> extends Common<I, G, U, ResultOf<S>, TakenBy['read'], L> {
     /** The schema of the answer; `schema` shows the answer. */
     output: S;
     run: (input: All<I, G, U>, ctx: {
@@ -78,7 +79,7 @@ export interface ReadSpec<I extends Obj, G extends Obj, U = {}, S extends Schema
     }) => Out<Unchecked<S>, I, G, U>;
     text?: (result: ResultOf<S>) => string;
 }
-export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L extends Field<I> = never> extends Common<I, G, U, Listing<In<T>>, Always | 'cursor' | 'fields', L> {
+export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L extends Field<I> = never> extends Common<I, G, U, Listing<In<T>>, TakenBy['list'], L> {
     item: T;
     key: Field<T>;
     fields: Field<T>[];
@@ -143,7 +144,7 @@ export type Joinable<PlanOutputSchema extends Schema, ApplyOutputSchema extends 
 } : {
     readonly "apply's output is no z.object(), whose fields join plan's": never;
 };
-export interface EffectSpec<I extends Obj, G extends Obj, U = {}, SO extends Schema = Schema, SA extends Schema = never, L extends Field<I> = never> extends Common<I, G, U, Merged<ResultOf<SO>, Checked<SA>>, Always, L> {
+export interface EffectSpec<I extends Obj, G extends Obj, U = {}, SO extends Schema = Schema, SA extends Schema = never, L extends Field<I> = never> extends Common<I, G, U, Merged<ResultOf<SO>, Checked<SA>>, TakenBy['effect'], L> {
     /**
      * Every effect takes `--replace`. `false` switches the option off, and `schema` does not list it.
      * `'always'` switches it off too, and is for a command that writes derived files, ones the tool

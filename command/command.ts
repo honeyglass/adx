@@ -15,10 +15,21 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { answerOfError, builtFor, commandStep, realRun } from '#core';
-import type { Answer, Command, CommandStep, Listing, ListCommand } from '#core';
+import type { Answer, Command, CommandStep, Listing, ListCommand, Samples } from '#core';
 import { Runner } from './runner.ts';
 import type { Kind } from './runner.ts';
-import type { All, Empty, Given, In, InvokeOptions, Obj, Shared, Spec, UseGiven } from './types.ts';
+import type {
+  AdxFields,
+  All,
+  Empty,
+  Given,
+  In,
+  Obj,
+  Shared,
+  Spec,
+  TakenBy,
+  UseGiven,
+} from './types.ts';
 
 export type { Command, ListCommand } from '#core';
 
@@ -39,7 +50,8 @@ export class CommandValue<
   U = {},
   R = O,
   L extends string = never,
-> implements Command<I, O, G, U, R, L> {
+  Taken extends keyof AdxFields = never,
+> implements Command<I, O, G, U, R, L, Taken> {
   declare readonly [builtFor]: (global: G) => G;
   declare readonly [realRun]?: R;
   readonly #runner: Runner;
@@ -61,22 +73,18 @@ export class CommandValue<
     return commandStep(this.#runner, { ...input });
   }
 
-  /** Answers as the tool prints it: a refusal and a bug resolve as an answer, never reject. */
+  /**
+   * Answers as the tool prints it: a refusal and a bug resolve as an answer, never reject. The
+   * options of adx the command takes are fields of the input, as on every way without a command
+   * line.
+   */
   invoke(
-    input: Given<I> & UseGiven<Given<G>, U, Given<I>>,
-    options?: InvokeOptions,
+    input: Given<I> &
+      UseGiven<Given<G>, U, Given<I>> & { readonly [Key in Taken]?: AdxFields[Key] },
+    samples?: Samples,
   ): Promise<Answer<O>>;
-  async invoke(input: unknown, options: InvokeOptions = {}): Promise<Answer<unknown>> {
-    const run = {
-      dryRun: options.dryRun ?? false,
-      fields: undefined,
-      lists: undefined,
-      cursor: undefined,
-      replace: options.replace ?? false,
-      directories: {},
-    };
-    const scene = { env: options.env, seed: options.seed, mocks: options.mocks };
-    const { data, error } = await $try(() => this.#runner.through(input, run, scene));
+  async invoke(input: unknown, samples: Samples = {}): Promise<Answer<unknown>> {
+    const { data, error } = await $try(() => this.#runner.through(input, samples));
     return error === null ? data.answer : answerOfError(error).answer;
   }
 }
@@ -98,7 +106,7 @@ export class ListValue<
   U = {},
   L extends string = never,
 >
-  extends CommandValue<I, Listing<In<T>>, G, U, Listing<In<T>>, L>
+  extends CommandValue<I, Listing<In<T>>, G, U, Listing<In<T>>, L, TakenBy['list']>
   implements ListCommand<I, T, G, U, L>
 {
   readonly item: T;

@@ -85,7 +85,7 @@ effect({
     verify: () => tickets.step(),
   },
 });
-const answer = await create.invoke({ project: 'checkout-web', title: 'x' }, { dryRun: true });
+const answer = await create.invoke({ project: 'checkout-web', title: 'x', dryRun: true });
 // @ts-expect-error an answer has no key requires; requires stands in a step of next
 void answer.requires;
 

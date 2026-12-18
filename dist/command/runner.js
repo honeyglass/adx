@@ -2,8 +2,7 @@
  * What runs one command: its options, its layers of checks, and its handler.
  *
  * Kind, Run, Ready: the three kinds, what a run is asked for, and a call ready for its handler.
- * Place, Through, Scene: where a tool lists a command, how that tool answers a call of it, and the
- * samples of an invoke in a test.
+ * Place, Through: where a tool lists a command, and how that tool answers an invoke of it.
  * SHARED_OPTIONS: the options adx gives some command, and to which, for `schema`.
  * Runner: read, a call from its tokens; ready, a call from an input that holds the options of
  * adx as fields; answered, its handler run, or the values of an option given alone; through, for
@@ -259,18 +258,19 @@ export class Runner {
         return { input: read.input, run: { ...run, fields: named.names } };
     }
     /**
-     * invoke answers as the tool that lists the command, and as the command alone before one does.
+     * invoke answers as the tool that lists the command, and as the command alone before one does;
+     * both read the fields of adx from the input.
      *
-     * @param input - the input of the call
-     * @param run - whether it is a dry run, and whether it may replace a file
-     * @param scene - the variables and the seed of the test that invokes the command
+     * @param input - the input of the call, with the options of adx as fields
+     * @param samples - the variables, the seed and the mocks of the test that invokes the command
      * @returns the answer; a refusal and a bug are thrown
      */
-    through(input, run, scene) {
+    async through(input, samples) {
         const place = this.places[0];
-        return place === undefined
-            ? this.answered(input, run, undefined)
-            : place.through({ runner: this, input, run, scene });
+        if (place !== undefined)
+            return place.through({ runner: this, input, samples });
+        const read = this.ready(input);
+        return 'answer' in read ? read : this.answered(read.input, read.run, undefined);
     }
     /**
      * The answer of the handler, once the schema, the paths and the lists passed.

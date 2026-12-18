@@ -47,7 +47,7 @@ export {
   unknownOption,
 } from './issues.ts';
 export { ADX_OPTIONS, SHARED_OPTIONS } from './runner.ts';
-export type { Ready, Run, Runner, Scene } from './runner.ts';
+export type { Ready, Run, Runner } from './runner.ts';
 export { declarationIssues, isWord, placeAll, runnersIn } from './table.ts';
 export type { Table } from './table.ts';
 export type { Command, Entry, ListCommand } from './command.ts';
@@ -59,7 +59,6 @@ export type {
   Empty,
   Field,
   GlobalUse,
-  InvokeOptions,
   ListSpec,
   Obj,
   PlanSpec,

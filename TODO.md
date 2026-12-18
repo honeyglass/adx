@@ -121,8 +121,6 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       'proto/examples/hello.test.ts', 'proto/examples/program.test.ts', 'package.json'
 - [ ] #82 Keep the api stage of `pnpm test` free of Node's `NODE_TLS_REJECT_UNAUTHORIZED` warning: the test that turns the check off on purpose to show adx checks the certificate anyway prints it (`tests/api/network.api.spec.ts:300`); seen at main before the follow-ups of #60 stage III (2026-12-16) (added 2026-12-17)
       'tests/api/network.api.spec.ts'
-- [ ] #83 Test the message of a listed command whose plan answers no object: since #74 it reads "the plan of <tool> <words> answered no object", where it read "the plan of <words>", and only the form of a command no tool lists is tested; the case is reachable through `invoke` (the final review of the follow-ups of #60 stage III, 2026-12-17); this item goes once stage 5 of the plan of 2026-12-17 is built and a run shows that `invoke` refuses such an effect at the setup, so the message is left only for a command no tool lists (the person, 2026-12-18) (added 2026-12-17)
-      'command/runner.ts'
 ## Install and packaging
 
 - [ ] #7 Once @honeyglass/utils and adx are published to the npm registry, let adx bring utils itself as a registry peerDependency that pnpm installs, so a tool no longer names utils in its own package.json; one shared copy stays required, since `instanceof RefusalError` needs it; revisit decision 75 (added 2026-11-24)

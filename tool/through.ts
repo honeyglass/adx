@@ -4,9 +4,8 @@
  *
  * through: the answer of the handler with the steps after a success, or the refusal with the
  * steps that help each issue, all within the roots of the call.
- * invoked: the same for invoke, in scratch directories with the seed and the variables of a test.
- * called: the same for a call inside the process, whose input holds the options of adx as
- * fields, with the setup checked and every error answered, so it never rejects.
+ * called: the same for a call inside the process and for invoke, whose input holds the options of
+ * adx as fields, with the setup checked and every error answered, so it never rejects.
  *
  * The call runs on a line of the tool's remotes, and among the programs the tool declares. While
  * it answers a refusal, every remote is blocked, so a source a carried field asks sends no
@@ -23,7 +22,7 @@
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
 import { followsOf, refused, runnerOf, stepsOfAfter } from '#command';
-import type { Answered, Run, Runner, Scene } from '#command';
+import type { Answered, Run, Runner } from '#command';
 import {
   answerOfError,
   answerOfRefused,
@@ -54,7 +53,6 @@ import type { Context } from '#steps';
 import { sources } from '#values';
 import { setupIssues } from './call.setup.ts';
 import { detailsOf } from './detail.ts';
-import { inScratch } from './scene.ts';
 import { knows } from './schema.ts';
 import type { ResolvedSpec } from './tool.ts';
 
@@ -96,11 +94,6 @@ export async function through(
   return within(roots, () => listing(around.scope, spec, work));
 }
 
-/** @param call - the command, its input, its run, and the samples of the test that invokes it */
-export function invoked(spec: ResolvedSpec, call: Call & { scene: Scene }) {
-  return inScratch(spec, call.scene, around => through(spec, call, around));
-}
-
 /**
  * The answer of one call inside the process, which checks the setup first, as call() does.
  *
@@ -111,7 +104,7 @@ export function invoked(spec: ResolvedSpec, call: Call & { scene: Scene }) {
  */
 export async function called(
   spec: ResolvedSpec,
-  call: { runner: Runner; input: Readonly<Record<string, unknown>> },
+  call: { runner: Runner; input: unknown },
   around: Surroundings,
 ): Promise<Answered> {
   const { data, error } = await $try(() => checkedThrough(spec, call, around));
@@ -123,7 +116,7 @@ export async function called(
 // adx, as the command line reads its options.
 async function checkedThrough(
   spec: ResolvedSpec,
-  call: { runner: Runner; input: Readonly<Record<string, unknown>> },
+  call: { runner: Runner; input: unknown },
   around: Surroundings,
 ) {
   const [wrong, ...more] = setupIssues(spec, around.network, around.disk);

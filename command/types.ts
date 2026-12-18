@@ -1,7 +1,8 @@
 /**
  * The types of commands for read, list, effect and global.
  *
- * Obj, Empty, In, Given, UseGiven, InvokeOptions: the types of core/ a command names, passed on.
+ * Obj, Empty, In, Given, UseGiven, AdxFields, TakenBy: the types of core/ a command names,
+ * passed on.
  * Field, All, Maybe: the fields of a Zod object, and what a handler gets.
  * GlobalUse, Fields: how one command takes the global fields.
  * Merged, Either: the answer of the real run of an effect, and of either run.
@@ -19,6 +20,7 @@
  */
 import type {
   Act,
+  AdxFields,
   Checked,
   Declared,
   Empty,
@@ -35,12 +37,13 @@ import type {
   Schema,
   Source,
   Step,
+  TakenBy,
   Unchecked,
   Use,
 } from '#core';
 import type { Entry } from './command.ts';
 
-export type { Empty, Given, In, InvokeOptions, Obj, UseGiven } from '#core';
+export type { AdxFields, Empty, Given, In, Obj, TakenBy, UseGiven } from '#core';
 export type Maybe<T> = T | Promise<T>;
 // A schema without named fields (the empty global) has no field, not every string.
 export type Field<S extends Obj> = string extends keyof Checked<S>
@@ -87,10 +90,18 @@ export type Shared = {
 
 export type Refuse<F extends string> = (...issues: [Issue<F>, ...Issue<F>[]]) => Refused<F>;
 
-// the properties every kind of command shares; `Taken` names the options adx gives the kind
-interface Common<I extends Obj, G extends Obj, U, R, Taken extends string, L extends Field<I>> {
+// the properties every kind of command shares; `Taken` names the options adx gives the kind,
+// which invoke takes as fields, and no field takes their names nor those of `Always`
+interface Common<
+  I extends Obj,
+  G extends Obj,
+  U,
+  R,
+  Taken extends keyof AdxFields,
+  L extends Field<I>,
+> {
   description: string;
-  input?: I & Free<I, Taken>;
+  input?: I & Free<I, Always | Taken>;
   example?: Given<I>;
   /** Leave out to take every global field as declared. */
   global?: U;
@@ -103,7 +114,7 @@ export interface ReadSpec<
   U = {},
   S extends Schema = Schema,
   L extends Field<I> = never,
-> extends Common<I, G, U, ResultOf<S>, Always | 'fields', L> {
+> extends Common<I, G, U, ResultOf<S>, TakenBy['read'], L> {
   /** The schema of the answer; `schema` shows the answer. */
   output: S;
   run: (
@@ -118,7 +129,7 @@ export interface ListSpec<
   T extends Obj,
   U = {},
   L extends Field<I> = never,
-> extends Common<I, G, U, Listing<In<T>>, Always | 'cursor' | 'fields', L> {
+> extends Common<I, G, U, Listing<In<T>>, TakenBy['list'], L> {
   item: T;
   key: Field<T>;
   fields: Field<T>[];
@@ -230,7 +241,7 @@ export interface EffectSpec<
   SO extends Schema = Schema,
   SA extends Schema = never,
   L extends Field<I> = never,
-> extends Common<I, G, U, Merged<ResultOf<SO>, Checked<SA>>, Always, L> {
+> extends Common<I, G, U, Merged<ResultOf<SO>, Checked<SA>>, TakenBy['effect'], L> {
   /**
    * Every effect takes `--replace`. `false` switches the option off, and `schema` does not list it.
    * `'always'` switches it off too, and is for a command that writes derived files, ones the tool

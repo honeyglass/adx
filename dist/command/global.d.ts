@@ -13,7 +13,7 @@
 import { Makers } from './kinds.ts';
 import type { Kinds } from './kinds.ts';
 import type { Existing, Source } from '#core';
-import type { Always, Field, Free, Given, In, Obj, Shared } from './types.ts';
+import type { AdxFields, Always, Field, Free, Given, In, Obj, Shared } from './types.ts';
 export interface Global<G extends Obj> extends Kinds<G> {
     readonly input: G;
 }
@@ -23,7 +23,7 @@ export declare class Shares<G extends Obj> extends Makers<G> implements Global<G
 }
 /** A global field goes to every kind of command, so it takes no name of an option of any kind. */
 export declare function global<G extends Obj>(spec: {
-    input: G & Free<G, Always | 'cursor' | 'fields'>;
+    input: G & Free<G, Always | keyof AdxFields>;
     example: Given<G>;
     /**
      * Every source but `keyOf` and `detailOf`: a list is made before the global input, so no tool

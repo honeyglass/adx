@@ -17,8 +17,9 @@ import { placeAll } from '#command';
 import { rootOptions } from '#files';
 import { act } from '#remote';
 import { sources } from '#values';
+import { inScratch } from "./scene.js";
 import { main } from "./tool.main.js";
-import { invoked } from "./through.js";
+import { called } from "./through.js";
 /** A tool knows its spec; the table lets run() of the test kit find it from the tool alone. */
 const specs = new WeakMap();
 export function tool(spec) {
@@ -39,7 +40,7 @@ export function tool(spec) {
     const roots = rootOptions(resolved.roots);
     placeAll(resolved.commands, {
         name: resolved.name,
-        through: call => invoked(resolved, call),
+        through: ({ runner, input, samples }) => inScratch(resolved, samples, around => called(resolved, { runner, input }, around)),
         sources,
         roots,
         act,

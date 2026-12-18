@@ -49,7 +49,7 @@ export { aboutFile, aboutText, placedAnew, Refused, refuse, refusedWith, verifyO
 export type { Failure } from './schema.schema.ts';
 export { baseOf, brokenLinesIn, checkedBy, failuresOf, ID, isId, isObject, keysOf, layersOf, MULTILINE, nearestIssues, schemasAlong, schemasIn, takesOtherKeys, unknownKeysIn, unknownKindsIn, } from './schema.schema.ts';
 export { builtFor, realRun } from './command.ts';
-export type { AnyList, Command, InvokeOptions, ListCommand, Use, UseGiven } from './command.ts';
+export type { AdxFields, AnyList, Command, ListCommand, Samples, TakenBy, Use, UseGiven, } from './command.ts';
 export type { Checked, Empty, Given, In, Obj, Schema, Unchecked } from './command.schema.ts';
 export type { Declared, Existing, Known, Listed, ListRef, PossibleValue, Requirement, Source, Sourced, Sources, } from './command.source.ts';
 export { existingBrand, refBrand, requirementBrand } from './command.source.ts';

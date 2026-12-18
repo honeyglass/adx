@@ -391,12 +391,12 @@ and `conformance(t, ['node', 'bin/ship.ts'], samples)` checks them on the real p
 set `SHIP_TOKEN`, the mock server, and `tests/seed` as the data directory, which holds the draft
 `spring` of `shop-web`.
 
-The two command tests call `.invoke(input, options)` with `app` in the input:
+The two command tests call `.invoke(input, samples)` with `app` in the input:
 
 - `promote` on a frozen staging, as a dry run, answers action `ask` with `ENV_FROZEN`, and the
   step of the issue, in its `next`, is the one of the `after` for its code in `cli/next.ts`.
 - `draft` with the taken name `spring` is refused with `ALREADY_EXISTS`, and with `replace: true`
-  answers `replaces: true`.
+  in the input answers `replaces: true`.
 
 The last test calls `run(ship, ['relase', 'list', '--app', 'shop-web'], samples)`: the whole call
 with a mistyped command, from the arguments to the exit code 1.
