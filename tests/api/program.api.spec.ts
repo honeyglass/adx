@@ -440,7 +440,7 @@ test('a run names a field of the command, a program of the tool, and every part'
     await messageOf(() => loosely(converter, withoutEnv)),
     'a run of converter has no env, an object',
   );
-  // without target a run names no file, also when it gives output, the word of before
+  // a run that names its file with output, no option of run, is refused as a run without target
   const { target, ...withoutTarget } = base;
   for (const options of [withoutTarget, { ...withoutTarget, output: target }]) {
     assert.equal(
