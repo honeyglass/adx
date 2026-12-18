@@ -26,7 +26,7 @@ export declare class CommandValue<Input extends Obj, Output, GlobalInput extends
      */
     invoke(input: Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>> & {
         readonly [Key in Taken]?: AdxFields[Key];
-    }, samples?: Samples): Promise<Answer<Output>>;
+    }, samples?: Pick<Samples, 'env' | 'mocks' | 'seed'>): Promise<Answer<Output>>;
 }
 /** Any command, whatever it takes and answers. */
 export type AnyCommand = Command<any, any, any, any, any>;
