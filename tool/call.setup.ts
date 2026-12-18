@@ -317,7 +317,7 @@ function idIssues(spec: ResolvedSpec) {
 // After a failed send only the verify can show what the call left.
 function verifyIssues(spec: ResolvedSpec) {
   return [...runnersIn(spec.commands)]
-    .filter(runner => runner.spec.apply !== undefined && runner.spec.apply.verify === undefined)
+    .filter(runner => runner.spec.apply !== undefined && runner.spec.apply?.verify === undefined)
     .map(runner =>
       declaration.issue(
         `${spec.name} ${runner.name} has apply and no apply.verify, the call that shows what it left`,
@@ -335,13 +335,13 @@ function applyIssues(spec: ResolvedSpec) {
       if (apply === undefined) return [];
       const name = `${spec.name} ${runner.name}`;
       const output = plan?.output;
-      const added = apply.output;
+      const added = apply?.output;
       const object = output !== undefined && isObject(output) ? output : undefined;
       // the real answer joins both, so a key apply.output does not name could replace a checked
       // field of plan.output, which the check of a key in both cannot see
-      const open = added !== undefined && takesOtherKeys(added);
-      // the type sees the parsed value, not the schema, so a transform or a union of objects
-      // passes it, and no field of apply.output is known
+      const open = added !== undefined && isObject(added) && takesOtherKeys(added);
+      // no field of an apply.output that is no z.object() is known; the type refuses it, so this is
+      // the check for a tool without types, whose apply.output the type never saw
       const unknown = added !== undefined && isObject(added) === false;
       // an effect without plan.output, possible without types, gets its one issue from
       // outputIssues

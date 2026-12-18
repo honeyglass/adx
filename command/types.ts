@@ -150,7 +150,7 @@ export interface ApplySpec<
   GlobalInput extends Obj,
   Use,
   PlanOutputSchema extends Schema,
-  ApplyOutputSchema extends Obj,
+  ApplyOutputSchema extends Schema,
 > {
   /** The schema of what `run` adds to the answer of plan. */
   output: ApplyOutputSchema & Joinable<PlanOutputSchema, ApplyOutputSchema>;
@@ -167,47 +167,68 @@ export interface ApplySpec<
   verify: (input: All<Input, GlobalInput, Use>) => Step;
 }
 /**
- * apply's output compiles only when it joins plan's into one answer: plan answers an object, no
- * field stands in both, and neither takes other fields, which could replace a checked one. A
- * strict object types its other keys as never, so only a key of another type counts as other.
- * An array is no object whose fields join. The check of a field in both reads ResultOf, as the
- * answer does, since an object without fields has any string as its keys and declares none.
+ * apply's output compiles only when it joins plan's into one answer: apply's is a z.object(), so
+ * its fields are known, plan's answers an object, no field stands in both, and neither takes
+ * other fields, which could replace a checked one. An array is no object whose fields join. A
+ * strict object types its other keys as never, so only a key of another type counts as other. The
+ * check of a field in both compares the declared fields, the keys without an index signature, so
+ * an object without fields declares none, and a catchall of never keeps its own.
  */
-export type Joinable<PlanOutputSchema extends Schema, ApplyOutputSchema extends Obj> = (
-  [Checked<PlanOutputSchema>] extends [readonly unknown[]]
-    ? false
-    : [Checked<PlanOutputSchema>] extends [object]
-      ? true
-      : false
-) extends true
-  ? [
-      string extends keyof Checked<PlanOutputSchema> ? Checked<PlanOutputSchema>[string] : never,
-    ] extends [never]
+export type Joinable<PlanOutputSchema extends Schema, ApplyOutputSchema extends Schema> = [
+  ApplyOutputSchema,
+] extends [Obj]
+  ? (
+      [Checked<PlanOutputSchema>] extends [readonly unknown[]]
+        ? false
+        : [Checked<PlanOutputSchema>] extends [object]
+          ? true
+          : false
+    ) extends true
     ? [
-        string extends keyof Checked<ApplyOutputSchema>
-          ? Checked<ApplyOutputSchema>[string]
-          : never,
+        string extends keyof Checked<PlanOutputSchema> ? Checked<PlanOutputSchema>[string] : never,
       ] extends [never]
-      ? [Extract<keyof ResultOf<ApplyOutputSchema>, keyof ResultOf<PlanOutputSchema>>] extends [
-          never,
-        ]
-        ? unknown
-        : {
-            readonly 'plan declares these fields already': Extract<
-              keyof ResultOf<ApplyOutputSchema>,
-              keyof ResultOf<PlanOutputSchema>
-            >;
-          }
-      : { readonly "apply's output takes other fields, which could replace plan's": never }
-    : { readonly "plan's output takes other fields, which apply's could replace": never }
-  : { readonly "plan's output is no object, which apply's fields join": Checked<PlanOutputSchema> };
+      ? [
+          string extends keyof Checked<ApplyOutputSchema>
+            ? Checked<ApplyOutputSchema>[string]
+            : never,
+        ] extends [never]
+        ? Extract<
+            keyof {
+              [
+                Key in keyof Checked<ApplyOutputSchema> as string extends Key
+                  ? never
+                  : number extends Key
+                    ? never
+                    : Key
+              ]: never;
+            },
+            keyof {
+              [
+                Key in keyof Checked<PlanOutputSchema> as string extends Key
+                  ? never
+                  : number extends Key
+                    ? never
+                    : Key
+              ]: never;
+            }
+          > extends infer Both
+          ? [Both] extends [never]
+            ? unknown
+            : { readonly 'plan declares these fields already': Both }
+          : never
+        : { readonly "apply's output takes other fields, which could replace plan's": never }
+      : { readonly "plan's output takes other fields, which apply's could replace": never }
+    : {
+        readonly "plan's output is no object, which apply's fields join": Checked<PlanOutputSchema>;
+      }
+  : { readonly "apply's output is no z.object(), whose fields join plan's": never };
 
 export interface EffectSpec<
   I extends Obj,
   G extends Obj,
   U = {},
   SO extends Schema = Schema,
-  SA extends Obj = never,
+  SA extends Schema = never,
   L extends Field<I> = never,
 > extends Common<I, G, U, Merged<ResultOf<SO>, Checked<SA>>, Always, L> {
   /**
@@ -248,15 +269,16 @@ export interface Spec {
   readonly pageSize?: number;
   readonly replace?: false | 'always';
   run?(input: unknown, ctx: LooseRefuse & { page?: Page }): unknown;
+  /** A tool without types may give a group as null, so each read of one checks for it. */
   readonly plan?: {
     readonly output?: Schema;
     run?(input: unknown, ctx: LooseRefuse & { files?: FileWriter }): unknown;
-  };
+  } | null;
   readonly apply?: {
-    readonly output?: Obj;
+    readonly output?: Schema;
     run?(input: unknown, ctx: LooseRefuse & { act: Act; planned: unknown }): unknown;
     verify?(input: unknown): Step;
-  };
+  } | null;
   text?(result: unknown): string;
   next?(result: unknown, input: unknown): readonly Step[];
 }

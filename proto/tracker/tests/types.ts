@@ -79,9 +79,9 @@ effect({
   replace: false,
   plan: { output: z.object({}), run: () => ({}) },
   apply: {
-    // @ts-expect-error apply.output is the schema of an object
+    // @ts-expect-error apply's output is no z.object(), whose fields join plan's
     output: z.string(),
-    run: async () => ({}),
+    run: async () => 'x',
     verify: () => tickets.step(),
   },
 });
