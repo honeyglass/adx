@@ -2284,7 +2284,7 @@ Die Meldung einer abgelehnten Anfrage nennt die Anfrage, den Status oder den Feh
 
 adx behandelt jeden dieser Fehler intern, dort, wo er entsteht. Ein Handler schreibt darum kein `try` für das, was durch adx läuft: `api.get` antwortet mit einem Wert, `files.update` übergibt den Text, und ein Fehlschlag beendet den Aufruf mit der Ablehnung von adx.
 
-Einen Status eines Sendens, den dein Kommando erwartet, ordnest du mit `on` zu, wie bei `get`. `ticket close` des Trackers erwartet einen 409, solange jemand anderes am Ticket arbeitet, und lehnt mit seinem Code `STILL_OPEN` ab:
+Einen Status eines Sendens, den dein Befehl erwartet, ordnest du mit `on` zu, wie bei `get`. `ticket close` des Trackers erwartet einen 409, solange jemand anderes am Ticket arbeitet, und lehnt mit seinem Code `STILL_OPEN` ab:
 
 ```ts
 const ticket = await act.send('the closed ticket', request, Ticket, {
@@ -2293,7 +2293,7 @@ const ticket = await act.send('the closed ticket', request, Ticket, {
 return ticket === undefined ? refuse(stillOpen.issue(`${id} is still open`)) : { ticket };
 ```
 
-Ein Status, den `on` nennt, wird mit seinem Wert beantwortet, und kein Code der Liste oben steht für ihn. In `state` zählt die Anfrage trotzdem als eine, die der Server abgelehnt hat. Jeder andere Status des Sendens wird abgelehnt, wie die Liste sagt.
+Ein Status, den `on` nennt, wird mit seinem Wert beantwortet, und kein Code der Liste oben steht für ihn. In `state` zählt die Anfrage als das Ergebnis, das ihr Status ist: ein 2xx als beantwortet, ein Status außerhalb von 2xx als abgelehnt. Jeder andere Status des Sendens wird abgelehnt, wie die Liste sagt.
 
 Auch dein eigener Code kann auf eine Art scheitern, die du erwartest: eine Datei, die du selbst liest, ein Parser, der wirft. Nimm einen solchen Fehler als Wert, mit `$try` für ein Promise und `trySync$` für einen synchronen Aufruf, der werfen kann. Beide sind Importe aus `@honeyglass/utils/ts`. Prüfe den Fehler in der nächsten Zeile, antworte mit `refuse` und wirf weiter, was du nicht erwartet hast.
 

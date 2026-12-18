@@ -2293,7 +2293,7 @@ const ticket = await act.send('the closed ticket', request, Ticket, {
 return ticket === undefined ? refuse(stillOpen.issue(`${id} is still open`)) : { ticket };
 ```
 
-A status that `on` names is answered by its value, and no code of the list above stands for it. In `state` the request still counts as one the server refused. Any other status of the send is refused as the list says.
+A status that `on` names is answered by its value, and no code of the list above stands for it. In `state` the request counts as the outcome its status is: a 2xx as responded, a status outside 2xx as refused. Any other status of the send is refused as the list says.
 
 Your own code can fail in a way you expect too: a file you read yourself, a parser that throws. Take such an error as a value, with `$try` for a promise and `trySync$` for a synchronous call that can throw. Both are imports from `@honeyglass/utils/ts`. Check the error on the next line, answer with `refuse`, and throw on what you did not expect.
 
