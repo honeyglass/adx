@@ -19,7 +19,6 @@
  */
 import type { Checked, Schema } from './command.schema.ts';
 import { urlNotAllowed } from './issues.ts';
-import { atField } from './issue.ts';
 import type { Program } from './program.ts';
 import { quoted } from './words.quote.ts';
 import { refusedWith } from './refused.ts';
@@ -195,7 +194,7 @@ export function publicAddressOf(
     place.from === undefined
       ? `${said ?? 'the value'} ${problem}`
       : `${place.from}: the URL a redirect led on to ${problem}${said === undefined ? '' : `: ${quoted(said)}`}`;
-  throw refusedWith([atField(urlNotAllowed.issue(message), place.at)], NOTHING_CHANGED);
+  throw refusedWith([urlNotAllowed.issue(message).at(place.at)], NOTHING_CHANGED);
 }
 
 const withoutFragment = (address: Address) =>

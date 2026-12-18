@@ -14,7 +14,7 @@
  * @example const pdf = await ran(soffice, { at: 'out', args, inputs, output: 'cv.pdf', env: {} });
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { atField, linkOf, nameIssue, NOTHING_CHANGED, quoted, refusedWith, saidAnew, systemRefused, UNKNOWN_STATE, } from '#core';
+import { linkOf, nameIssue, NOTHING_CHANGED, quoted, refusedWith, saidAnew, systemRefused, UNKNOWN_STATE, } from '#core';
 import { hearerOf, playOf } from "./mock.js";
 import { OUTPUT_BYTES } from "./limits.js";
 import { lineOf } from "./line.js";
@@ -160,7 +160,7 @@ export function besideOf(program, rel, at) {
         const code = codeOf(found.error);
         const message = `${label}: ${step} failed with ${code}`;
         const cause = saidAnew(message, { syscall: step, code }, found.error);
-        throw refusedWith([atField(systemRefused.issue(message), [at])], NOTHING_CHANGED, cause);
+        throw refusedWith([systemRefused.issue(message).at(at)], NOTHING_CHANGED, cause);
     }
     if (found.data !== undefined)
         return found.data;

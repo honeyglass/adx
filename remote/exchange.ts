@@ -16,7 +16,6 @@
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import {
-  atField,
   declaration,
   factsOf,
   Held,
@@ -197,7 +196,7 @@ export async function fetched(
     target,
     ms,
   } = await lastValueFrom(again(line, remote, oneTry, undefined));
-  const place = (issue: Issue) => atField(issue, [at]);
+  const place = (issue: Issue) => issue.at(at);
   if ('unreached' in incoming) {
     throw refused(place(unreachedIssue(incoming, target, ms)), incoming.unreached);
   }
@@ -253,7 +252,7 @@ function hopsFrom(
     if (next === undefined) return once({ response, target, ms });
     if (count === redirects) {
       const message = `${target.what} led on more than ${redirects} times${afterPart(target, ms)}`;
-      throw refused(atField(serverRefused.issue(message), [at]));
+      throw refused(serverRefused.issue(message).at(at));
     }
     const url = first?.url ?? target.outgoing.url;
     return hopsFrom(reading, next, started, { url, count: count + 1 });

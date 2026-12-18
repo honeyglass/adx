@@ -17,7 +17,7 @@
  * @example const text = await home.file('notes.txt', { at: home, label: 'notes' }).text(4096);
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, actionOfIssue, atField, atRoot, declaration, factsOf, inputTooLarge, issueAnswer, nearestIssues, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
+import { aboutFile, actionOfIssue, declaration, factsOf, inputTooLarge, issueAnswer, nearestIssues, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
 import { chosenRel, cleaned, found, noFile, noDirectory, notFound, openedOrThrown, readOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
 import { placeOf, shippedIssue } from "./roots.js";
@@ -357,7 +357,8 @@ class Placed {
         const placed = (issue) => {
             if (issue.path !== undefined || at === undefined)
                 return issue;
-            return isPath(at) ? atField(issue, at) : atRoot(issue, at);
+            // TypeScript picks no overload of `at` for a union, so each branch narrows to one.
+            return isPath(at) ? issue.at(at) : issue.at(at);
         };
         // A bug of the tool, such as a stored kind it does not list, is no refusal of the file. A file
         // no field chose, in a root at a fixed path, is one the tool ships. A field's path is checked

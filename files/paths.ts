@@ -19,7 +19,6 @@
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import {
-  atRoot,
   fileNotFound,
   invalidInput,
   Issue,
@@ -422,7 +421,7 @@ function wayOf(root: Root, name: string, realRoot: string, parts: readonly strin
     const issue = notADirectory.issue(
       `the directory of the root ${root.name} is ${ENTRY_WORDS[top]}, not a directory`,
     );
-    return atRoot(issue, root);
+    return issue.at(root);
   }
   let base = realRoot;
   for (const [depth, part] of parts.slice(0, -1).entries()) {

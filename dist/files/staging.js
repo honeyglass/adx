@@ -14,7 +14,7 @@
  * @example const writer = staging({ replace: spec.replace, replacing: run.replace, retry });
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, atField, declaration, issueAnswer, NOTHING_CHANGED, Refused, refusedOf, refusedWith, withHint, } from '#core';
+import { aboutFile, declaration, issueAnswer, NOTHING_CHANGED, Refused, refusedOf, refusedWith, withHint, } from '#core';
 import { changesOf } from "./staging.changes.js";
 import { Handle, readBytes, textOf, Tree } from "./handle.js";
 import { CHANGES_BYTES, FILE_MODE, DIRECTORY_MODE } from "./limits.js";
@@ -250,7 +250,7 @@ function checkedIssues(value, path) {
     // nothing passes in silence
     const standsBeside = error instanceof Refused && error.issues.length > 0 && error.kind !== 'bug';
     if (error === null)
-        return issue === undefined ? [] : [issue.path === undefined ? atField(issue, path) : issue];
+        return issue === undefined ? [] : [issue.path === undefined ? issue.at(path) : issue];
     if (standsBeside)
         return error.issues;
     throw error;

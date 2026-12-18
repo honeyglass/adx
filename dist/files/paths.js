@@ -18,7 +18,7 @@
  * @example const at = openedOrThrown(found(home, 'friends/ada.json', 'The friend friends/ada.json'));
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, fileNotFound, invalidInput, Issue, NOTHING_CHANGED, Refused, refusedOf, refusedWith, systemRefused, } from '#core';
+import { fileNotFound, invalidInput, Issue, NOTHING_CHANGED, Refused, refusedOf, refusedWith, systemRefused, } from '#core';
 import { ENTRY_WORDS, NAME_BYTES, SYMLOOP_MAX } from "./limits.js";
 import { located, running } from "./located.js";
 import { notADirectory, notAFile, pathOutside } from "./issues.js";
@@ -409,7 +409,7 @@ function wayOf(root, name, realRoot, parts) {
     const top = disk.entry(realRoot) ?? 'other';
     if (top !== 'directory') {
         const issue = notADirectory.issue(`the directory of the root ${root.name} is ${ENTRY_WORDS[top]}, not a directory`);
-        return atRoot(issue, root);
+        return issue.at(root);
     }
     let base = realRoot;
     for (const [depth, part] of parts.slice(0, -1).entries()) {

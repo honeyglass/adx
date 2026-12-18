@@ -13,7 +13,7 @@
  * @example const issue = systemIssue(pathErrorOf(error), home, true, '/Users/ada/notes/a.md');
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { atRoot, systemRefused } from '#core';
+import { systemRefused } from '#core';
 import type { Issue, PathError, Root } from '#core';
 import { located } from './located.ts';
 import { CHOSEN_ERRORS } from './limits.ts';
@@ -36,10 +36,10 @@ export function systemIssue(
   const where = whereIn(root, error.path);
   const failed = (what: string) => `${error.syscall} of ${what} failed with ${error.code}`;
   if (where.at === 'root') {
-    return atRoot(systemRefused.issue(failed(`the directory of the root ${root.name}`)), root);
+    return systemRefused.issue(failed(`the directory of the root ${root.name}`)).at(root);
   }
   if (where.at === 'above') {
-    return atRoot(systemRefused.issue(failed(`a directory above the root ${root.name}`)), root);
+    return systemRefused.issue(failed(`a directory above the root ${root.name}`)).at(root);
   }
   const code = chosen && CHOSEN_ERRORS.has(error.code) ? pathRefused : systemRefused;
   return code.issue(failed(shown(where.at === 'below' ? where.rel : (written ?? error.path))));

@@ -13,7 +13,7 @@
  *
  * @example return outputOf(declared, { at, output, secrets }, await port.run(call));
  */
-import { atField, NOTHING_CHANGED, quoted, refusedWith, saidAnew, saidPart, secondsPart, systemRefused, } from '#core';
+import { NOTHING_CHANGED, quoted, refusedWith, saidAnew, saidPart, secondsPart, systemRefused, } from '#core';
 import { bug } from "./runs.js";
 /**
  * @param declared - the program that ran
@@ -77,7 +77,7 @@ function broken(declared, at, result) {
     }
     if ('unfit' in result) {
         const message = `${label} cannot run: the temp directory of the system lies at a path with a character adx does not write into an argument; set TMPDIR to a directory whose path holds only letters, digits, ., _, ~, - and /`;
-        return refusedWith([atField(systemRefused.issue(message), [at])], NOTHING_CHANGED);
+        return refusedWith([systemRefused.issue(message).at(at)], NOTHING_CHANGED);
     }
     if ('unstarted' in result) {
         const message = `${label} did not start: spawn failed with ${result.unstarted}`;
@@ -86,11 +86,11 @@ function broken(declared, at, result) {
     }
     const message = `${label}: ${result.broken} failed with ${result.code}`;
     const cause = saidAnew(message, { syscall: result.broken, code: result.code }, result.original);
-    return refusedWith([atField(systemRefused.issue(message), [at])], NOTHING_CHANGED, cause);
+    return refusedWith([systemRefused.issue(message).at(at)], NOTHING_CHANGED, cause);
 }
 // The start checks refuse a declaration without its three codes, and so does every run.
 function refused(code, at, message, cause) {
     if (code === undefined)
         return bug(message);
-    return refusedWith([atField(code.issue(message), [at])], NOTHING_CHANGED, cause);
+    return refusedWith([code.issue(message).at(at)], NOTHING_CHANGED, cause);
 }

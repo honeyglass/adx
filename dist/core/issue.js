@@ -1,4 +1,6 @@
 import { UNRAISED_PARTS } from "./limits.js";
+/** A root is the one object `at` takes that is no list. */
+export const isPath = (place) => Array.isArray(place);
 const partsByIssue = new WeakMap();
 export class Issue {
     code;
@@ -11,6 +13,14 @@ export class Issue {
     /** One step, behind those the issue already names. */
     next(step) {
         return new Issue(this.code, this.path, { ...partsOf(this), steps: [...stepsOf(this), step] });
+    }
+    at(place) {
+        const { root, ...parts } = partsOf(this);
+        if (isPath(place))
+            return new Issue(this.code, place, parts);
+        if (typeof place === 'string')
+            return new Issue(this.code, [place], parts);
+        return new Issue(this.code, [place.name], { ...parts, root: place });
     }
 }
 /**
@@ -47,29 +57,6 @@ export const withHint = (issue, hint) => new Issue(issue.code, issue.path, { ...
  * @returns the issue with action bug, with that hint
  */
 export const asBug = (issue, hint) => new Issue(issue.code, issue.path, { ...partsOf(issue), action: 'bug', hint });
-/**
- * For an issue of a value that came from a field, such as a file whose path the input named.
- *
- * An issue at a root leaves the root behind, so its message does not end with the directory of a
- * root it no longer stands at.
- *
- * @param issue - an issue at no field, at a root, or at a place it is moved from
- * @param path - the field, and the place below it
- * @returns the issue at that place
- */
-export function atField(issue, path) {
-    const { root, ...parts } = partsOf(issue);
-    return new Issue(issue.code, path, parts);
-}
-/**
- * A handler gets no path of a root, so the issue holds the root, and the call ends its message
- * with the directory of the root where the answer is written.
- *
- * @param issue - an issue, such as the one of a directory no field names
- * @param root - the root it concerns
- * @returns the issue at the name of the root
- */
-export const atRoot = (issue, root) => new Issue(issue.code, [root.name], { ...partsOf(issue), root });
 /** @returns the root the issue stands at, or undefined for one at a field or at none */
 export const rootOf = (issue) => partsOf(issue).root;
 /**

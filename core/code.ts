@@ -19,7 +19,7 @@
  * @example const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
  */
 import type { Root } from './files.ts';
-import { atRoot, Issue } from './issue.ts';
+import { isPath, Issue } from './issue.ts';
 import type { Parts, Path } from './issue.ts';
 import type { Action } from './answer.action.ts';
 import { DECLARATION_FACTS } from './limits.ts';
@@ -76,9 +76,6 @@ export function factsOf(declared: Code): Facts {
   return facts;
 }
 
-// A root is the one object `.at` takes that is no list.
-const isPath = (path: string | Path<string> | Root): path is Path<string> => Array.isArray(path);
-
 class Declared implements Code {
   readonly #facts: Facts;
 
@@ -100,7 +97,7 @@ class Declared implements Code {
     if (isPath(path)) return new Issue(this.#facts.code, path, this.#partsOf(message));
     if (typeof path === 'string')
       return new Issue(this.#facts.code, [path], this.#partsOf(message));
-    return atRoot(this.issue(message), path);
+    return this.issue(message).at(path);
   }
 
   issue(message: string): Issue<never>;
