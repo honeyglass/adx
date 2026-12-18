@@ -2441,20 +2441,33 @@ test('names a tsconfig.json it cannot read', () => {
   assert.match(found.issues[0] ?? '', /^Cannot read file '.*tsconfig\.json'/);
 });
 
-test('diagnosticsOf refuses a file with no tsconfig.json above it, and one whose tsconfig.json has errors', () => {
-  const alone = tree({ 'case.types.ts': 'export {};\n' });
-  const broken = tree({
-    'tsconfig.json': JSON.stringify({ compilerOptions: { module: 'nowhere' } }),
-    'case.types.ts': 'export {};\n',
+test('diagnosticsOf refuses a file whose package has no tsconfig.json, past one outside it, and one whose tsconfig.json has errors', () => {
+  const outside = thrownBy({
+    'tsconfig.json': '{}',
+    'hello/package.json': '{}',
+    'hello/case.types.ts': 'export {};\n',
   });
-  assert.throws(
-    () => diagnosticsOf(join(alone, 'case.types.ts')),
-    /^Error: no tsconfig\.json stands above .*case\.types\.ts$/,
+  const broken = thrownBy({
+    'package.json': '{}',
+    'tsconfig.json': JSON.stringify({ compilerOptions: { module: 'nowhere' } }),
+    'hello/case.types.ts': 'export {};\n',
+  });
+  assert.match(
+    outside,
+    /^Error: no tsconfig\.json stands in the package of .*case\.types\.ts, from .*hello up to .*hello$/,
   );
-  assert.throws(
-    () => diagnosticsOf(join(broken, 'case.types.ts')),
-    /^Error: the tsconfig\.json above .*case\.types\.ts has errors: .*module/,
-  );
-  rmSync(alone, { recursive: true });
-  rmSync(broken, { recursive: true });
+  assert.match(broken, /^Error: the tsconfig\.json above .*case\.types\.ts has errors: .*module/);
 });
+
+// What diagnosticsOf throws for hello/case.types.ts of a temporary tree, removed before any assert.
+function thrownBy(files: Record<string, string>) {
+  const root = tree(files);
+  try {
+    diagnosticsOf(join(root, 'hello', 'case.types.ts'));
+    return 'nothing';
+  } catch (error) {
+    return String(error);
+  } finally {
+    rmSync(root, { recursive: true });
+  }
+}

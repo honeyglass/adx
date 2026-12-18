@@ -158,14 +158,13 @@ export function decisionsOf(root: string, directory: string): Decision[] {
  * @param file - the path of the file from the working directory, such as
  * proto/examples/refuse.types.ts
  * @returns the message of each diagnostic of the file, compiled with the options of the
- * tsconfig.json nearest above it and with its `@ts-expect-error` lines left out
- * @throws an Error when no tsconfig.json stands above the file, or when it has errors: other
+ * tsconfig.json of its package and with its `@ts-expect-error` lines left out
+ * @throws an Error when the package of the file has no tsconfig.json, or when it has errors: other
  * options would change what the compiler says
  */
 export function diagnosticsOf(file: string): string[] {
   const path = resolve(file);
-  const found = ts.findConfigFile(dirname(path), ts.sys.fileExists);
-  if (found === undefined) throw new Error(`no tsconfig.json stands above ${file}`);
+  const found = configPathOf(file, dirname(path));
   const { options, errors } = configOf(dirname(found));
   if (errors.length > 0) {
     const said = errors.map(messageOf).join('; ');
@@ -177,6 +176,28 @@ export function diagnosticsOf(file: string): string[] {
     resolve(name) === path ? readFile(name)?.replace(EXPECT_ERROR_LINE, '') : readFile(name);
   const program = ts.createProgram([path], options, host);
   return ts.getPreEmitDiagnostics(program, program.getSourceFile(path)).map(messageOf);
+}
+
+/**
+ * The tsconfig.json nearest above the file, looked for up to the nearest directory with a
+ * package.json and no further, so no file of the machine outside the package counts.
+ *
+ * @param file - the file, as diagnosticsOf got it
+ * @param directory - the directory to look in, the file's own first
+ * @returns the path of the tsconfig.json
+ * @throws an Error that names where it looked, when the package holds none
+ */
+function configPathOf(file: string, directory: string): string {
+  const config = join(directory, 'tsconfig.json');
+  if (ts.sys.fileExists(config)) return config;
+  const parent = dirname(directory);
+  if (ts.sys.fileExists(join(directory, 'package.json')) || parent === directory) {
+    const from = dirname(resolve(file));
+    throw new Error(
+      `no tsconfig.json stands in the package of ${file}, from ${from} up to ${directory}`,
+    );
+  }
+  return configPathOf(file, parent);
 }
 
 // A line that holds only a `@ts-expect-error` directive, which diagnosticsOf leaves out; the line
