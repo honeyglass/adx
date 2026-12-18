@@ -8,8 +8,9 @@
  * A source that always needs the same fields stands in `requires(fields, source)`: for the listed
  * fields that are missing it answers what `requires(...missing)` answers, and calls `source` only
  * with all of them. A source whose need depends on a value returns `requires(...fields)` where it
- * finds out. Nothing is checked when requires() is called: a source answers it while a call runs,
- * and adx refuses with one MISSING_VALUE issue per field it names.
+ * finds out. Nothing is refused when requires() is called: a source answers it while a call runs,
+ * and adx refuses with one MISSING_VALUE issue per field it names. A call of neither shape, which
+ * only a tool without types can make, gives a source whose answer adx refuses as DECLARATION.
  *
  * @example const labels = requires(['project'], ({ project }) => labelsOf(project));
  * @example if (project === 'shop' && team === undefined) return requires('team');
@@ -19,18 +20,26 @@ const requiredBy = new WeakMap();
 class Required {
 }
 export function requires(...args) {
-    if (isNames(args))
+    if (areFields(args))
         return requirement(args);
-    const [fields, source] = args;
-    return (input, ctx) => {
+    const [fields, source, ...rest] = args;
+    if (areFields(fields) === false || isSource(source) === false || rest.length > 0)
+        return misshaped;
+    const wrapper = (input, ctx) => {
         const [missing, ...more] = fields.filter(field => isGiven(input, field) === false);
         return missing === undefined ? source(input, ctx) : requirement([missing, ...more]);
     };
+    return wrapper;
 }
 /** @returns the fields a requires() names, or undefined for a value it did not make */
 export const requiresOf = (made) => requiredBy.get(made);
-// The two forms differ by their first argument: names, or the list of the wrapper.
-const isNames = (args) => typeof args[0] === 'string';
+// The two shapes requires takes, at run, where a tool without types may pass anything: one or
+// more field names, or a list of them with a source.
+const areFields = (value) => Array.isArray(value) && value.length > 0 && value.every(item => typeof item === 'string');
+const isSource = (value) => typeof value === 'function';
+// A call of neither shape: a source that answers nothing adx reads, so ask.ts refuses it as
+// DECLARATION, whether it stands in `values` or a source returns it.
+const misshaped = () => undefined;
 function requirement(fields) {
     const made = new Required();
     requiredBy.set(made, fields);

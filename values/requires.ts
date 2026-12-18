@@ -8,8 +8,9 @@
  * A source that always needs the same fields stands in `requires(fields, source)`: for the listed
  * fields that are missing it answers what `requires(...missing)` answers, and calls `source` only
  * with all of them. A source whose need depends on a value returns `requires(...fields)` where it
- * finds out. Nothing is checked when requires() is called: a source answers it while a call runs,
- * and adx refuses with one MISSING_VALUE issue per field it names.
+ * finds out. Nothing is refused when requires() is called: a source answers it while a call runs,
+ * and adx refuses with one MISSING_VALUE issue per field it names. A call of neither shape, which
+ * only a tool without types can make, gives a source whose answer adx refuses as DECLARATION.
  *
  * @example const labels = requires(['project'], ({ project }) => labelsOf(project));
  * @example if (project === 'shop' && team === undefined) return requires('team');
@@ -42,32 +43,33 @@ export function requires<const Field extends string, Value = string>(
   ) => Maybe<PossibleValue[] | Refused<Field>>,
 ): Source<{ [Key in Field]: NoInfer<Value> }>;
 export function requires(
-  ...args: Names | Wrapper
-): Requirement<string> | Source<Record<string, unknown>> {
-  if (isNames(args)) return requirement(args);
-  const [fields, source] = args;
-  return (input, ctx) => {
+  ...args: unknown[]
+): Requirement<string> | Source<Record<string, unknown>> | typeof misshaped {
+  if (areFields(args)) return requirement(args);
+  const [fields, source, ...rest] = args;
+  if (areFields(fields) === false || isSource(source) === false || rest.length > 0)
+    return misshaped;
+  const wrapper: Source<Record<string, unknown>> = (input, ctx) => {
     const [missing, ...more] = fields.filter(field => isGiven(input, field) === false);
     return missing === undefined ? source(input, ctx) : requirement([missing, ...more]);
   };
+  return wrapper;
 }
 
 /** @returns the fields a requires() names, or undefined for a value it did not make */
 export const requiresOf = (made: object) => requiredBy.get(made);
 
-type Names = [string, ...string[]];
+// The two shapes requires takes, at run, where a tool without types may pass anything: one or
+// more field names, or a list of them with a source.
+const areFields = (value: unknown): value is readonly [string, ...string[]] =>
+  Array.isArray(value) && value.length > 0 && value.every(item => typeof item === 'string');
 
-// The wrapper as it runs: the source gets the input of the call and the ctx of every source.
-type Wrapper = [
-  fields: readonly [string, ...string[]],
-  source: (
-    input: Readonly<Record<string, unknown>>,
-    ctx: { refuse: (...issues: [Issue, ...Issue[]]) => Refused },
-  ) => Maybe<PossibleValue[] | Requirement<string> | Refused>,
-];
+const isSource = (value: unknown): value is Source<Record<string, unknown>> =>
+  typeof value === 'function';
 
-// The two forms differ by their first argument: names, or the list of the wrapper.
-const isNames = (args: Names | Wrapper): args is Names => typeof args[0] === 'string';
+// A call of neither shape: a source that answers nothing adx reads, so ask.ts refuses it as
+// DECLARATION, whether it stands in `values` or a source returns it.
+const misshaped = (): undefined => undefined;
 
 function requirement<K extends string>(fields: readonly [K, ...K[]]): Requirement<K> {
   const made = new Required<K>();

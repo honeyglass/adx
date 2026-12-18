@@ -324,6 +324,40 @@ const selfneeds = read({
   run: ({ a }) => ({ a }),
 });
 
+// requires as a tool without types calls it: with any arguments.
+const untypedRequires = requires as unknown as (...args: unknown[]) => never;
+
+const wrappedneeds = read({
+  description: 'has a wrapped source that needs a field the wrapper gave it',
+  input: z.object({ r: z.string().optional(), a: z.string() }),
+  values: { a: untypedRequires(['r'], () => requires('r')) },
+  output: z.object({ a: z.string() }),
+  run: ({ a }) => ({ a }),
+});
+
+// Each source is a call of requires in neither of its two shapes; the last returns one.
+const misshaped = read({
+  description: 'has sources that requires made from arguments of no shape it takes',
+  input: z.object({
+    none: z.string(),
+    number: z.string(),
+    list: z.string(),
+    empty: z.string(),
+    mixed: z.string(),
+    answered: z.string(),
+  }),
+  values: {
+    none: untypedRequires(),
+    number: untypedRequires(42),
+    list: untypedRequires(['r']),
+    empty: untypedRequires([], () => [{ value: 'x' }]),
+    mixed: untypedRequires(['r', 42], () => [{ value: 'x' }]),
+    answered: () => untypedRequires(42),
+  },
+  output: z.object({}),
+  run: () => ({}),
+});
+
 const mark = read({
   description: 'has a value with control characters',
   input: z.object({ mark: z.string() }),
@@ -336,7 +370,7 @@ const strict = tool({
   name: 'strict',
   version: '1.0.0',
   description: 'has sources that break',
-  commands: { flaky, refused, broken, selfneeds, mark },
+  commands: { flaky, refused, broken, selfneeds, wrappedneeds, misshaped, mark },
   next: [after(boom, () => [flaky.step().carry('a', 'b')])],
 });
 
@@ -918,11 +952,24 @@ test('a source that answers neither a list nor requires() is a DECLARATION bug',
   }
 });
 
-test('a requires() that names a field the source got is a DECLARATION bug', async () => {
+test('a requires() that names a field the source got is a DECLARATION bug, a wrapped source too', async () => {
   for (const argv of [
     ['selfneeds', '--r', 'q', '--a', 'x'],
     ['selfneeds', '--r', 'q', '--a'],
+    ['wrappedneeds', '--r', 'q', '--a', 'x'],
+    ['wrappedneeds', '--r', 'q', '--a'],
   ]) {
+    const answer = await answerOf(strict, ...argv);
+    assert.deepEqual(
+      [argv, answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.message])],
+      [argv, 2, 'bug', [['DECLARATION', 'the source of a needs r, which it got']]],
+    );
+  }
+});
+
+test('requires with arguments of no shape it takes is a DECLARATION bug, in values and as an answer', async () => {
+  for (const field of ['none', 'number', 'list', 'empty', 'mixed', 'answered']) {
+    const argv = ['misshaped', `--${field}`];
     const answer = await answerOf(strict, ...argv);
     assert.deepEqual(
       [argv, answer.exitCode, answer.action, answer.issues?.map(i => i.code)],
