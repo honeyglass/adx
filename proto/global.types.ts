@@ -1,4 +1,4 @@
-// What must not compile in global.ts. The typecheck reads this file, and nothing runs it.
+// What must and must not compile in global.ts. The typecheck reads this file, and nothing runs it.
 import { z } from 'zod';
 import { detailOf, global, keyOf, list, read as plain, tool } from '@honeyglass/adx';
 import { labels, noProject, project, renumber, whoami } from './global.ts';
@@ -73,6 +73,11 @@ global({
   // @ts-expect-error a list has --cursor from adx, and a global field reaches every list
   input: z.object({ cursor: z.string() }),
   example: { cursor: 'a' },
+});
+// adx gives no command --page, so a global field may take the name.
+global({
+  input: z.object({ page: z.number() }),
+  example: { page: 1 },
 });
 // @ts-expect-error a tool lists its commands
 tool({ name: 'tracker', version: '1.2.0', description: 'x' });
