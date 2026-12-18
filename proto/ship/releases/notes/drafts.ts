@@ -7,7 +7,7 @@ export const draftFile = (app: string, name: string, at: string) =>
   home.file(`notes/${app}/${name}.md`, { at, label: 'draft' });
 
 export const draftNames = async (app: string) =>
-  (await home.list(`notes/${app}`, '.md', { at: home, label: 'draft' })).map(f => f.stem);
+  (await home.list(`notes/${app}`, '.md', { label: 'draft' })).map(f => f.stem);
 
 export const drafts = requires(['app'], async ({ app }) =>
   (await draftNames(app)).map(value => ({ value })),

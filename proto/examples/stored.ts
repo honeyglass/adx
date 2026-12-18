@@ -16,7 +16,7 @@ const LIMIT = 65_536; // no friend file of ours is larger than 64 KiB
 const friendFile = (name: string) =>
   home.file(`friends/${name}.json`, { at: 'name', label: 'friend' });
 const friends = async () =>
-  (await home.list('friends', '.json', { at: home, label: 'friend' })).map(f => ({
+  (await home.list('friends', '.json', { label: 'friend' })).map(f => ({
     value: f.stem,
   }));
 

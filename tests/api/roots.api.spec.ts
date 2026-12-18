@@ -1155,6 +1155,12 @@ const blankLabel = read({
   run: async () => ({ text: await cvHome.file('cvs/ok.json', { at: cvHome, label: ' ' }).text(9) }),
 });
 
+const blankBoth = read({
+  description: 'reads a CV with a blank at and a blank label',
+  output: z.object({ text: z.string() }),
+  run: async () => ({ text: await cvHome.file('cvs/ok.json', { at: '  ', label: ' ' }).text(9) }),
+});
+
 const cvs = tool({
   name: 'cvs',
   version: '0.1.0',
@@ -1185,6 +1191,7 @@ const cvs = tool({
     export: cvExport,
     'blank-at': blankAt,
     'blank-label': blankLabel,
+    'blank-both': blankBoth,
   },
 });
 
@@ -1466,42 +1473,90 @@ test('a root at a file URL reads the directory it named when made, and a URL tha
   }
 });
 
-test('root.file() and root.list() without at or label are a DECLARATION error at the call', async t => {
+test('root.file() and root.list() without label are a DECLARATION error at the call, and without at they stand at their root', async t => {
   const lone = read({
     description: 'x',
     output: z.object({ text: z.string() }),
-    // @ts-expect-error a file names its place and its label
+    // @ts-expect-error a file names its label
     run: async () => ({ text: await cvHome.file('a.txt').text(10) }),
   });
   const listing = read({
     description: 'x',
     output: z.object({ cvs: z.number() }),
-    // @ts-expect-error a list names the place and the word of its entries
-    run: async () => ({ cvs: (await cvHome.list('cvs', '.json', { label: 'CV' })).length }),
+    // @ts-expect-error a list names the label of its entries
+    run: async () => ({ cvs: (await cvHome.list('cvs', '.json', {})).length }),
   });
+  type Named = Parameters<typeof cvHome.file>[1];
+  const opened = (path: string, named: Named) =>
+    read({
+      description: 'x',
+      output: z.object({ text: z.string() }),
+      run: async () => ({ text: await cvHome.file(path, named).text(10) }),
+    });
+  const each = (named: Named) =>
+    read({
+      description: 'x',
+      output: z.object({ texts: z.array(z.string()) }),
+      run: async () => {
+        const texts: string[] = [];
+        for (const file of await cvHome.list('cvs', '.json', named)) {
+          texts.push(await file.text(10));
+        }
+        return { texts };
+      },
+    });
   const bare = tool({
     name: 'bare',
     version: '0',
     description: 'x',
     roots: [cvHome],
-    commands: { lone, listing },
+    commands: {
+      lone,
+      listing,
+      open: opened('missing.json', { label: 'note' }),
+      'open-at': opened('missing.json', { at: cvHome, label: 'note' }),
+      peek: opened('cvs', { label: 'note' }),
+      'peek-at': opened('cvs', { at: cvHome, label: 'note' }),
+      each: each({ label: 'note' }),
+      'each-at': each({ at: cvHome, label: 'note' }),
+    },
   });
-  const env = { CVS_HOME: await directory(t) };
+  const home = await directory(t);
+  // cvs is a directory, and so is the entry cvs/inner.json its list names
+  await mkdir(join(home, 'cvs', 'inner.json'), { recursive: true });
+  const env = { CVS_HOME: home };
+  const answerOf = async (argv: string[]) =>
+    answerIn((await run(bare, argv, { env })).stdout, z.unknown());
   const issueIn = async (command: string) => {
-    const [issue] =
-      answerIn((await run(bare, [command], { env })).stdout, z.unknown()).issues ?? [];
+    const [issue] = (await answerOf([command])).issues ?? [];
     return [issue?.code, issue?.path, issue?.message];
   };
   assert.deepEqual(await issueIn('lone'), [
     'DECLARATION',
     undefined,
-    'the file a.txt of the root home has no at and label',
+    'the file a.txt of the root home has no label',
   ]);
   assert.deepEqual(await issueIn('listing'), [
     'DECLARATION',
     undefined,
-    'the list cvs of the root home has no at',
+    'the list cvs of the root home has no label',
   ]);
+  // a read that fails stands at the root without at, as with { at: home }: a missing file, a
+  // directory in place of the file, and an entry of a list that is a directory
+  for (const [command, code] of [
+    ['open', 'FILE_NOT_FOUND'],
+    ['peek', 'NOT_A_FILE'],
+    ['each', 'NOT_A_FILE'],
+  ]) {
+    for (const form of [command, `${command}-at`]) {
+      const answer = await answerOf([form]);
+      assert.deepEqual(
+        answer.issues?.map(issue => [issue.code, issue.path]),
+        [[code, 'home']],
+        form,
+      );
+    }
+  }
 });
 
 test('schema shows what each root holds and where it lies by default', async () => {
@@ -1648,11 +1703,16 @@ test('at stands at the root of the file or a field of the command, else DECLARAT
   assert.deepEqual(await cvIssue(['blank-at'], data), [
     'DECLARATION',
     undefined,
-    'the file cvs/ok.json of the root home has no at',
+    'the file cvs/ok.json of the root home has an at that names no field or root',
   ]);
   assert.deepEqual(await cvIssue(['blank-label'], data), [
     'DECLARATION',
     undefined,
     'the file cvs/ok.json of the root home has no label',
+  ]);
+  assert.deepEqual(await cvIssue(['blank-both'], data), [
+    'DECLARATION',
+    undefined,
+    'the file cvs/ok.json of the root home has an at that names no field or root, and no label',
   ]);
 });

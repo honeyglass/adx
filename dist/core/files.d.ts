@@ -66,11 +66,11 @@ export interface Dir {
 export interface Root<out ReadOnly extends boolean = boolean> {
     readonly name: string;
     file(path: string, options: {
-        at: string | Root;
+        at?: string | Root;
         label: string;
     }): File;
     list(dir: string, suffix: string, options: {
-        at: string | Root;
+        at?: string | Root;
         label: string;
     }): Promise<(File & {
         stem: string;

@@ -192,25 +192,30 @@ export const followsCwd = (root) => {
     return kind === 'marker' || kind === 'cwd';
 };
 /**
- * A field is a word, and a root is one that root() made; anything else names no place.
+ * A field is a word, and a root is one that root() made; anything else names no place. Without
+ * `at`, the place is the root itself.
  *
  * @param of - what the options belong to, as the DECLARATION names it
  * @param root - the root of the file or the list
  * @param options - `at` and `label` as the author gave them
  * @returns the place and the word
- * @throws a bug refusal, DECLARATION, when either is missing
+ * @throws a bug refusal, DECLARATION, when the label is missing or a given `at` names no place
  */
 function named(of, root, options) {
-    const at = options?.at;
+    const given = options?.at;
+    const at = given === undefined ? root : given;
     const label = wordOf(options?.label);
     const field = wordOf(at);
     const place = field === undefined ? (at instanceof Directory ? at : undefined) : [field];
     if (place !== undefined && label !== undefined)
         return { at: place, label };
-    const lacks = [place === undefined ? 'at' : [], label === undefined ? 'label' : []]
+    const wrong = [
+        place === undefined ? 'an at that names no field or root' : [],
+        label === undefined ? 'no label' : [],
+    ]
         .flat()
-        .join(' and ');
-    const issue = declaration.issue(`${of} of the root ${root.name} has no ${lacks}`);
+        .join(', and ');
+    const issue = declaration.issue(`${of} of the root ${root.name} has ${wrong}`);
     throw refusedWith([issue], UNKNOWN_STATE);
 }
 class Directory {
@@ -218,11 +223,11 @@ class Directory {
     constructor(name) {
         this.name = name;
     }
-    /** @throws a bug refusal, DECLARATION, for a file without its place or its label */
+    /** @throws a bug refusal, DECLARATION, for a file without its label or with an `at` of no place */
     file(path, options) {
         return handle(this, path, 'plain', named(`the file ${shown(path)}`, this, options));
     }
-    /** @throws a bug refusal, DECLARATION, for a list without its place or its label */
+    /** @throws a bug refusal, DECLARATION, for a list without its label or with an `at` of no place */
     async list(dir, suffix, options) {
         return listed(this, dir, suffix, named(`the list ${shown(dir)}`, this, options));
     }

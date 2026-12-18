@@ -14,7 +14,7 @@
  * and a walk name every entry, whatever it is, and a read of one that is no regular file is
  * refused, so nothing is passed over in silence.
  *
- * @example const text = await home.file('notes.txt', { at: home, label: 'notes' }).text(4096);
+ * @example const text = await home.file('notes.txt', { label: 'notes' }).text(4096);
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import { aboutFile, actionOfIssue, declaration, factsOf, inputTooLarge, isPath, issueAnswer, nearestIssues, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
@@ -291,8 +291,9 @@ async function* walked(root, rel, real, suffix, directory) {
     }
 }
 /**
- * The place and the label of a file, a directory or a list. The place is set once: by the author
- * for root.file() and root.list(), or by the call for a value of the input.
+ * The place and the label of a file, a directory or a list. The place is set once: by root.file()
+ * and root.list(), the author's `at` or else the root itself, or by the call for a value of the
+ * input.
  */
 class Placed {
     #root;

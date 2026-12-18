@@ -80,7 +80,7 @@ const addIndexed = effect({
   plan: {
     output: z.object({ note: Written, index: Written }),
     run: async (note, { files }) => {
-      const index = home.file('index.md', { at: home, label: 'index' });
+      const index = home.file('index.md', { label: 'index' });
       return {
         note: files.write(note.file, render(note)),
         index: index.exists
