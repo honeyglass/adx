@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 88 -->
+<!-- last item number: 90 -->
 
 ## Next
 
@@ -96,6 +96,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #87 List every word of the author API of adx that names different things at different places, even where the naming rule allows it because the places are different contexts, such as `output` of a command (the schema of its answer) against `output` of `program.run` (the file the program writes), which the person renamed to `target` on 2026-12-17 since the same word irritates an author; put the list to the person with a word for each, right after the walk-through of the simpler author API, and ask whether "The same word may stand in several contexts" of '~/.claude/rules/naming.md' then still holds (the person, 2026-12-17) (added 2026-12-17)
       '~/.claude/notes/adx-mcp-code-mode/2026-12-17-api-simplification-proposals.md', '~/.claude/rules/naming.md'
+
+- [ ] #89 After the plan of 2026-12-17 is built: keep the sentences adx lets the compiler say to an author in one place and use them from there, as the codes of a directory stand in its `issues.ts`; today each stands as a property name in the type that refuses the mistake, such as `Free` of `command/types.ts`, and the plan adds one for an issue raised without a message and four for the nested effect; then find out how far the pattern reaches, such as which mistakes adx refuses at the start today could be refused by the compiler with a sentence of its own (the person, 2026-12-18) (added 2026-12-18)
+      'command/types.ts', 'core/code.ts'
 
 ## Tests and CI
 
@@ -231,6 +234,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       'tool/schema.ts', 'command/runner.schema.ts'
 
 ## Research
+
+- [ ] #90 After the plan of 2026-12-17 is built: find out how XState can become a core part of adx without showing in its API, since adx becomes more and more of a state machine, and how the advantages of XState and of its model-based testing serve adx (the person, 2026-12-18) (added 2026-12-18)
+      'https://stately.ai/docs/xstate/v6/quick-start', 'https://stately.ai/docs/model-based-testing'
 
 - [x] #18 Check whether a tool built with adx can serve agents that work in code mode, where the agent writes JavaScript that bundles several tool calls and runs it in a sandbox instead of calling one tool after another (experimental in Claude Code and at Cloudflare): the toolkit as it is stays the base, MCP and code mode sit on top of it as two more ways out of the same tool, and an author changes nothing in a tool; the tool stays a command-line tool and gets no new command, and the same program also speaks MCP when an MCP client starts it, so a code mode host gets its API from the MCP tools; the behavior stays as close to the command line as each way allows, so the study goes through the rules adx builds in one by one and shows for each how its content holds on every way, and `next`, the hint and the command of an issue reach the agent in a form it can follow there; it also settles how the program tells an MCP start from a call without arguments, which prints the start answer today, without a guess by timing, whether a refusal stops a bundled run and brings its hint back to the model, and how the dry run and `--replace` guard a loop; the shape over MCP is open and not decided: one MCP tool per command, or one guiding tool behind a flag that leads the agent step by step as the command line does (the person, 2026-12-05); it reads the current docs of both hosts first, since both are experimental; a feasibility study first, a rule only after it (the person, 2026-11-26) (added 2026-11-26, done 2026-12-13)
       'https://github.com/honeyglass/adx/blob/68881c8/design/code-mode/examples.md', 'docs/mcp-and-code-mode.md'
