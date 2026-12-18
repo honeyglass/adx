@@ -8,7 +8,8 @@
  * NodeName, nodeNamesOf: each name outside node/ that only Node declares and no list opens.
  * referenced: the symbol a name stands for, a name taken out of an object for its property.
  * Decision, decisionsOf: each top-level statement of a directory that does more than import or call.
- * diagnosticsOf: what the compiler says in a file of cases where its `@ts-expect-error` lines stand.
+ * diagnosticsOf: what the compiler says in a file of cases where its `@ts-expect-error` lines
+ * stand.
  *
  * The files are the ones the tree's tsconfig.json names, whatever their extension, and each one the
  * build compiles beside them, such as a file that an included file imports from a directory

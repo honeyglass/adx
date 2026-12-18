@@ -43,8 +43,8 @@ export interface Samples<RootName extends string = string> {
    */
   seed?: { readonly [Key in RootName]?: string };
   /**
-   * The repository's SKILL.md, relative to the test's working directory. Only the check "agent skill"
-   * reads it, for a tool that names a `skill`.
+   * The repository's SKILL.md, relative to the test's working directory. Only the check "agent
+   * skill" reads it, for a tool that names a `skill`.
    */
   skillFile?: string;
 }

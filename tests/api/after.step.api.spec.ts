@@ -1,6 +1,6 @@
-// A step of an after for a code that command.step(), schema.step() or step() did not make refuses
-// every tool of the process, and nothing empties the afters a process made, so this case stands
-// in a process of its own.
+// An after for a code whose step is a value no maker of a step made refuses every tool of the
+// process, and nothing empties the afters a process made, so this case stands in a process of its
+// own.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';

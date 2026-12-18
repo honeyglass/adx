@@ -259,7 +259,8 @@ const listCall = (call: Call, context: Context) => ({
 
 // The steps of every after of the tool that follows the command that ran, or the code of an
 // issue, in the order of the tool's `next`. The function of an after for a code takes nothing.
-// A function that answers no list is a bug of the tool, answered as a step no maker made is.
+// A function that answers no list is a bug of the tool, answered as a value no maker of a step
+// made is.
 function stepsAfter(
   spec: ResolvedSpec,
   followed: Runner | string,

@@ -125,5 +125,8 @@ export const schemaPlaceOf = (issue) => partsOf(issue).schemaPlace;
 export const stepsOf = (issue) => partsOf(issue).steps ?? [];
 /** The action of the code that raised the issue. */
 export const actionOfIssue = (issue) => partsOf(issue).action;
-/** @returns the parts of the issue; an object of the shape of an Issue that no constructor made has none */
+/**
+ * @returns the parts of the issue; an object of the shape of an Issue that no constructor made has
+ * none
+ */
 export const partsOf = (issue) => partsByIssue.get(issue) ?? UNRAISED_PARTS;

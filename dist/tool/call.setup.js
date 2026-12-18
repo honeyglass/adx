@@ -29,9 +29,8 @@ import { ADX_CODES, knows } from "./schema.js";
  * The mistakes: in the command table, per command an `after`, a keyOf or a detailOf names that
  * the tool does not list, per `after` of the tool that it does not list in `next`, per `after`
  * for a code made in the process, listed or not, whose function answers no list of steps or a
- * step that command.step(), schema.step() or step() did not make, per
- * step of an `after` for a code that names a command the tool does not list, no command, or a
- * name `schema` does not know, for a command or a group named
+ * value no maker of a step made, per step of an `after` for a code that names a command the tool
+ * does not list, no command, or a name `schema` does not know, for a command or a group named
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
  * pages or detail command do not fit, per effect with `apply` and no `apply.verify`, per effect
  * whose `apply.output`, or whose `plan.output` beside it, is no z.object(), per key an effect
@@ -393,9 +392,8 @@ function afterIssues(spec) {
 // even when an earlier command of the list stands in another tool. One for a code belongs to the
 // tool that lists a command one of its steps names, and is named by its first code; one whose
 // steps name no command belongs to no tool adx can tell. The start of every tool reads each after
-// for a code, so one that answers no list, or a step that command.step(), schema.step() or step()
-// did not make, refuses every tool of the process, as a throw of its function does through the
-// one $try of the call.
+// for a code, so one that answers no list, or a value no maker of a step made, refuses every tool
+// of the process, as a throw of its function does through the one $try of the call.
 function unlistedAfterIssues(spec) {
     const own = listsCommand(spec);
     const unlisted = (about) => declaration.issue(`an after for ${about} is made, and ${spec.name} does not list it in next`);

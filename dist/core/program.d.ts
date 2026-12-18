@@ -51,10 +51,10 @@ export type InsideKeys<Entries> = {
 };
 export interface Program {
     /**
-     * Runs the program in a fresh directory and answers the bytes of `target`. Every part is required:
-     * `at` is the field of the call every refusal of the run stands at, `inputs` the files adx
-     * writes and the directories it links in before the start, and only the variables of `env` reach
-     * the program.
+     * Runs the program in a fresh directory and answers the bytes of `target`. Every part is
+     * required: `at` is the field of the call every refusal of the run stands at, `inputs` the files
+     * adx writes and the directories it links in before the start, and only the variables of `env`
+     * reach the program.
      */
     run<const Target extends string, const Entries extends Inputs>(options: {
         at: string;

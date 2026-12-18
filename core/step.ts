@@ -21,8 +21,8 @@
  * line. The step then has only the members an author reads, as an Issue has. A step to `schema`
  * keeps its name in the table the same way, since only the call knows the tool. A static step, one
  * for the person or one to a call of adx's own, needs no call: the answer writes it as it stands.
- * A value the table does not know was made by no maker, such as a step written by hand in a tool
- * without types.
+ * A value the table does not know is a value no maker of a step made, such as a step written by
+ * hand in a tool without types.
  *
  * @example const step = commandStep(runner, { lang: 'de' }).requires('style');
  */
@@ -127,7 +127,7 @@ type Origin =
 // The one table that knows every step a maker of this file made.
 const originsByStep = new WeakMap<object, Origin>();
 
-/** Each method answers a new step, so a step a tool keeps, such as in a hint, never changes. */
+/** Each method answers a new step, so a step a tool keeps, such as in an after, never changes. */
 class Planned<Fields, Lists extends string, Requires extends string> implements CommandStep<
   Fields,
   Lists,
@@ -219,13 +219,17 @@ export const step = (description: string): Step => new Described(description, { 
 export const schemaStep = (description: string, name: string): Step =>
   new Described(description, { kind: 'schema', name });
 
-/** @returns the name a step to `schema` shows, '' for every command, undefined for any other step */
+/**
+ * @returns the name a step to `schema` shows, '' for every command, undefined for any other step
+ */
 export const schemaNameOf = (step: Step) => {
   const origin = originOf(step);
   return origin?.kind === 'schema' ? origin.name : undefined;
 };
 
-/** A step to a call of adx's own, by its words, the program first: `['hello', 'schema', 'greet']`. */
+/**
+ * A step to a call of adx's own, by its words, the program first: `['hello', 'schema', 'greet']`.
+ */
 export const callStep = (description: string, words: readonly string[]): Step =>
   new Described(description, { kind: 'call', words: [...words] });
 
@@ -246,10 +250,11 @@ export const unmadeStepIssue = (owner: string) =>
  * The line of a call of adx's own is written from its words, so each value stands as one word.
  *
  * @param step - a static step: one for the person, or one to a call of adx's own
- * @param owner - what the step belongs to, as the message of a value no maker made names it
+ * @param owner - what the step belongs to, as the message of a value no maker of a step made names
+ * it
  * @returns the step as the answer writes it
  * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, whose line only a
- * call of the tool writes, and for a value no maker of this file made
+ * call of the tool writes, and for a value no maker of a step made
  */
 export function staticStepAnswer(step: Step, owner: string): NextStep {
   const origin = isStep(step) ? originOf(step) : undefined;

@@ -88,7 +88,9 @@ export declare const STRUCK = "***";
 export declare const NOTHING_CHANGED = "Nothing was changed.";
 /** What an error left when nobody said: adx cannot know what the call changed before it. */
 export declare const UNKNOWN_STATE = "The call stopped at an error; what it changed before is not known.";
-/** What a real run left whose apply ran with no file written and no request sent: adx sees no more. */
+/**
+ * What a real run left whose apply ran with no file written and no request sent: adx sees no more.
+ */
 export declare const UNSEEN_STATE = "The call was applied; what it changed beside files and requests is not known.";
 /** The statuses a later call may pass: a definition, the guide's row of action retry. */
 export declare const BUSY_STATUSES: Set<number>;

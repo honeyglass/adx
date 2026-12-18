@@ -1,6 +1,6 @@
 // Guide, "Input that has parts": a part only the handler can check, a registered schema it names
-// with as, and a step to schema; "Refusing bad input with a hint": an after for a code whose step
-// carries a field of the refused call.
+// with as, and a step to schema; "Wrapping a remote API": an after for a code whose step carries
+// a field of the refused call.
 import { z } from 'zod';
 import {
   after,
