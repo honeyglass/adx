@@ -14,16 +14,17 @@ import { GAP } from "./limits.js";
 /**
  * @param option - the option without its dashes, such as home-town
  * @param listed - the values the option takes, or the names that already exist
- * @returns the answer, and its text: the option, then the values on one line, each line break
- * in a value escaped
+ * @returns the answer, which holds each existing name as `{ value }`, as it holds a value, and
+ * its text: the option, then the values on one line, each line break in a value escaped
  */
 export function listedAnswer(option, listed) {
-    const [label, words] = 'values' in listed
-        ? ['values', listed.values.map(({ value }) => value)]
-        : ['existing', listed.existing];
+    const [label, listing] = 'values' in listed
+        ? ['values', listed.values]
+        : ['existing', listed.existing.map(value => ({ value }))];
+    const words = listing.map(({ value }) => value);
     const width = Math.max('option'.length, label.length) + GAP;
     return {
-        answer: successAnswer({ option, ...listed }),
+        answer: successAnswer({ option, [label]: listing }),
         text: () => `${'option'.padEnd(width)}${option}\n${label.padEnd(width)}${oneLine(words.join(', '))}\n`,
     };
 }

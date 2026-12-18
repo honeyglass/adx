@@ -409,7 +409,10 @@ test('an issue below a field with a source names no call that lists the field, a
 
 test('existing lists the names that already exist, and refuses none of them', async () => {
   const listed = await answerOf(hello, 'friends', 'add', '--name');
-  assert.deepEqual(listed.result, { option: 'name', existing: ['ada', 'bob'] });
+  assert.deepEqual(listed.result, {
+    option: 'name',
+    existing: [{ value: 'ada' }, { value: 'bob' }],
+  });
   const { stdout } = await run(hello, ['friends', 'add', '--name'], { tty: true });
   assert.equal(stdout, `${HEAD}\nresult:\n  option    name\n  existing  ada, bob\n`);
   const taken = await answerOf(hello, 'friends', 'add', '--name', 'ada', '--lang', 'de');

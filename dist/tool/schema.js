@@ -131,7 +131,10 @@ function overviewOf(spec) {
             ...(variable === undefined ? {} : { variable, option: `--${root.name}` }),
         };
     });
-    const remotes = spec.remotes.flatMap(remote => nameOf(remote) ?? []);
+    const remotes = spec.remotes.flatMap(remote => {
+        const name = nameOf(remote);
+        return name === undefined ? [] : [{ remote: name }];
+    });
     const variables = spec.remotes.flatMap(variablesOf);
     const programs = spec.programs.flatMap(program => {
         const declared = declaredOf(program);
@@ -139,7 +142,7 @@ function overviewOf(spec) {
     });
     const stored = spec.stored.map(({ name, version }) => ({ name, version }));
     const codes = codesOf();
-    const schemas = Object.keys(spec.schemas);
+    const schemas = Object.keys(spec.schemas).map(name => ({ name }));
     return {
         commands,
         schemas,

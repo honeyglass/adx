@@ -702,11 +702,15 @@ test('a source a refusal asks sends no request, and the issue names the call tha
 test('schema names each remote and its variables, never their values', async () => {
   const { stdout } = await run(shop, ['schema'], { env: { SHOP_TOKEN: 'secret-token' } });
   const Variables = z.object({
-    remotes: z.array(z.string()),
+    remotes: z.array(z.strictObject({ remote: z.string() })),
     variables: z.array(z.object({ variable: z.string() })),
   });
   const { result } = answerIn(stdout, Variables);
-  assert.deepEqual(result?.remotes, ['shop', 'stockroom', 'web']);
+  assert.deepEqual(result?.remotes, [
+    { remote: 'shop' },
+    { remote: 'stockroom' },
+    { remote: 'web' },
+  ]);
   // a public remote has no URL of its own, so it reads no variable
   assert.deepEqual(
     result?.variables.map(v => v.variable),

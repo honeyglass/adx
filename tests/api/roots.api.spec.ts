@@ -366,7 +366,7 @@ test('the seed of each root is copied into its directory, and a root without one
   await mkdir(join(seed, 'friends'));
   await writeFile(join(seed, 'friends', 'ada.json'), 'Ada');
   const listed = await answer(['add', '--name'], { seed: { home: seed } });
-  assert.deepEqual(listed.result, { option: 'name', existing: ['ada'] });
+  assert.deepEqual(listed.result, { option: 'name', existing: [{ value: 'ada' }] });
   const shown = await answer(['show', '--file', './friends//ada.json'], { seed: { home: seed } });
   assert.deepEqual(shown.result, { file: 'friends/ada.json', text: 'Ada' });
   // a root of the working directory gets its seed there, and home, named by none, is empty
@@ -595,7 +595,13 @@ test('root.list() names every entry with the suffix, and the read of one that is
   const listed = await answer(['add', '--name'], { env });
   assert.deepEqual(listed.result, {
     option: 'name',
-    existing: ['ada', 'directory', 'link', 'out', 'pipe'],
+    existing: [
+      { value: 'ada' },
+      { value: 'directory' },
+      { value: 'link' },
+      { value: 'out' },
+      { value: 'pipe' },
+    ],
   });
   assert.deepEqual((await answer(['peek', '--name', 'ada'], { env })).result, { text: 'Ada' });
   for (const name of ['directory', 'link', 'out', 'pipe']) {

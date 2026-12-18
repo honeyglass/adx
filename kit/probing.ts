@@ -111,12 +111,12 @@ export class Probing {
       else commands.push(commandOf(words, facts));
     }
     this.#commands = commands;
-    const remotes = overview?.remotes ?? [];
+    const remotes = (overview?.remotes ?? []).map(({ remote }) => remote);
     this.#unmocked = remotes.filter(remote => this.#caller.mocked.includes(remote) === false);
     this.#unmockedPrograms = (overview?.programs ?? [])
       .map(({ program }) => program)
       .filter(program => this.#caller.mockedPrograms.includes(program) === false);
-    const schemas = overview?.schemas ?? [];
+    const schemas = (overview?.schemas ?? []).map(({ name }) => name);
     for (const schema of schemas) shown.push(await this.ask({ argv: ['schema', schema] }));
     return {
       name,
