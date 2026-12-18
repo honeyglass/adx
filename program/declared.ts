@@ -14,7 +14,7 @@
  *
  * @example const [wrong] = setupIssuesOf(soffice);
  */
-import { codesMade, declaration, nameIssue } from '#core';
+import { declaration, isCode, nameIssue } from '#core';
 import type { Code, Issue, Program } from '#core';
 
 /** Every part a tool gives, read as given, so the start refuses one that is missing or wrong. */
@@ -115,8 +115,7 @@ const isWord = (value: unknown): value is string => typeof value === 'string' &&
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
 
-// A code is one that code() made: the one registry of the process knows each.
-const codeOf = (value: unknown) => codesMade().find(made => made === value);
+const codeOf = (value: unknown) => (isCode(value) ? value : undefined);
 
 const codesOf = (given: Record<string, unknown>) => ({
   missing: codeOf(given.missing),

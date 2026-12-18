@@ -4,7 +4,8 @@
  * Answer, answerSchema, Action, exitCodeOf, successAnswer, ...: the answer and its shape, who acts
  * after a refusal, its exit code.
  * Issue, atField, actionOfIssue, ...: an issue, its place, root, action, command, hint and steps.
- * Code, code, factsOf, invalidInput, ...: a code a tool declares and raises, and the shared codes.
+ * Code, code, factsOf, isCode, invalidInput, ...: a code a tool declares and raises, whether code()
+ * made a value, and the shared codes.
  * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
  * layersOf, isObject, takesOtherKeys, checkedBy, ...: what adx reads of a Zod schema, and checks.
  * Command, Schema, Listing, Source, ...: a command as a value, what it takes, its list and sources.
@@ -29,7 +30,7 @@ export { entered, Held, isHeld, isRefusing, refusing, valueOf } from './call.ts'
 export { listing, unlisted } from './call.listed.ts';
 export { exitCodeOf, issueAnswer, refusalAnswer, successAnswer } from './answer.ts';
 export type { Code } from './code.ts';
-export { code, codesMade, factsOf } from './code.ts';
+export { code, codesMade, factsOf, isCode } from './code.ts';
 export { accessRefused, declaration, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, networkFailed, notInList, notInListAt, serverBusy, serverRefused, storedInvalid, systemRefused, urlNotAllowed, } from './issues.ts';
 export { isDecimal } from './words.decimal.ts';
 export { codePointsIn } from './length.ts';

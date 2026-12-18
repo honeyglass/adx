@@ -13,13 +13,14 @@
  * optionName: the option of a field, its name in kebab case.
  * PAGE_SIZE: the size of the page a list gets when it names none.
  * escaped, oneLine: text escaped for a terminal.
- * After, after, followsOf: the steps after a command or a code, given at the tool.
+ * After, after, followsOf, stepsOfAfter: the steps after a command or a code, given at the tool,
+ * and the check that its function answers a list.
  * unknownCommand, optionBeforeCommand, ...: the codes command/ raises, which `schema` lists.
  *
  * @example import { declarationIssues, route } from '#command';
  */
 export type { After } from './after.ts';
-export { after, followsOf } from './after.ts';
+export { after, followsOf, stepsOfAfter } from './after.ts';
 export { refused } from './answered.ts';
 export { optionName } from './argv.ts';
 export type { Answered } from './answered.ts';

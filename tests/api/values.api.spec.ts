@@ -107,11 +107,11 @@ const leave = read({
 // An issue below a field with a source, at a part of its value, such as a dialect of the language.
 const dialect = read({
   description: 'greets in a dialect',
-  input: z.object({ lang: z.string(), hinted: z.boolean().default(false) }),
+  input: z.object({ lang: z.string(), followed: z.boolean().default(false) }),
   values: { lang: () => LANGS },
   output: z.object({}),
-  run: ({ hinted }, { refuse }) =>
-    refuse((hinted ? noWhisper : noFormal).at(['lang', 'dialect'], 'no such dialect')),
+  run: ({ followed }, { refuse }) =>
+    refuse((followed ? noWhisper : noFormal).at(['lang', 'dialect'], 'no such dialect')),
 });
 
 // An issue at one item of a field that holds a list, whose source says what each item may be.
@@ -385,7 +385,7 @@ test('an issue below a field with a source names no call that lists the field, a
   assert.deepEqual(await issuesOf(hello, 'dialect', '--lang', 'de'), [
     ['NO_FORMAL', 'lang.dialect', undefined],
   ]);
-  assert.deepEqual(await issuesOf(hello, 'dialect', '--lang', 'de', '--hinted'), [
+  assert.deepEqual(await issuesOf(hello, 'dialect', '--lang', 'de', '--followed'), [
     ['NO_WHISPER', 'lang.dialect', 'hello greet'],
   ]);
   // one item of a field that holds a list is the field's value, as adx's own NOT_IN_LIST says

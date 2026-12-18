@@ -21,6 +21,7 @@ import {
   optionName,
   runnerOf,
   runnersIn,
+  stepsOfAfter,
 } from '#command';
 import {
   codesMade,
@@ -28,6 +29,7 @@ import {
   factsOf,
   isId,
   isObject,
+  Issue,
   isStep,
   keysOf,
   nameIssue,
@@ -36,7 +38,7 @@ import {
   takesOtherKeys,
   unknownKindsIn,
 } from '#core';
-import type { Disk, Issue, Network } from '#core';
+import type { Disk, Network } from '#core';
 import {
   descriptionOf,
   fixedIssue,
@@ -64,8 +66,9 @@ import type { ResolvedSpec } from './tool.ts';
  * One DECLARATION issue per mistake of the setup that the compiler cannot see.
  *
  * The mistakes: in the command table, per command an `after`, a keyOf or a detailOf names that
- * the tool does not list, per step of an `after` for a code that names a command the tool does
- * not list, no command, or a name `schema` does not know, for a command or a group named
+ * the tool does not list, per `after` for a code whose function answers no list of steps, per
+ * step of an `after` for a code that names a command the tool does not list, no command, or a
+ * name `schema` does not know, for a command or a group named
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
  * pages or detail command do not fit, per effect with `apply` and no `verify`, per effect with
  * `applied` and no `apply` or beside an `output` that is no z.object(), per key an effect
@@ -453,11 +456,13 @@ function afterIssues(spec: ResolvedSpec) {
       const message = `an after names a command that ${description}, and ${spec.name} does not list it`;
       return declaration.issue(message);
     });
-  const steps = follows.flatMap(({ codes: [first], next }) =>
-    first === undefined
-      ? []
-      : next(undefined, undefined).map(step => codeStepIssue(spec, first, step)),
-  );
+  const steps = follows.flatMap(one => {
+    const [first] = one.codes;
+    if (first === undefined) return [];
+    const answered = stepsOfAfter(one, spec.name);
+    if (answered instanceof Issue) return [answered];
+    return answered.map(step => codeStepIssue(spec, first, step));
+  });
   return [...commands, ...steps.filter(issue => issue !== undefined)];
 }
 

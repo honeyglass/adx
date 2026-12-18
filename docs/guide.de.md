@@ -1264,7 +1264,7 @@ after(frozen, () => [envs.step()]),
 - `after` nimmt einen Code oder eine Liste von Codes und eine Funktion, die mit den Schritten antwortet. adx hängt sie an jedes Problem mit dem Code, hinter die Schritte, die das Problem selbst nennt.
 - Mehrere `after` für einen Code folgen in der Reihenfolge von `next`, wie bei einem Befehl. Eine Liste mischt keinen Code mit einem Befehl: `after([frozen, set], next)` kompiliert nicht.
 - Ein Problem, das keinen Schritt nennt und kein `after` für seinen Code hat, bekommt den Befehl, den adx ableitet, etwa aus der Quelle des Feldes.
-- Die Funktion bekommt nichts, also ruft adx sie beim Start auf. Ein Schritt zu einem Befehl, den das Tool nicht listet, oder zu einem Namen, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler, und ein Schritt aus `step()` auch: Die Schritte eines Problems, in seinem `next`, nennen einen Befehl.
+- Die Funktion bekommt nichts, also ruft adx sie beim Start auf. Ein Schritt zu einem Befehl, den das Tool nicht listet, oder zu einem Namen, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler, und ein Schritt aus `step()` auch: Die Probleme des Codes brauchen einen Befehl.
 
 Der Befehl, der hilft, muss oft wissen, woran der abgelehnte Aufruf gearbeitet hat. `hello friends greet` grüßt einen Freund als Kollegen oder als Verwandten und lehnt einen Freund der anderen Art mit `WRONG_KIND` ab. Der Befehl, der hilft, listet die Freunde der Art, die dieser Aufruf genannt hat. Der Schritt nimmt die Art aus dem abgelehnten Aufruf, mit `.carry`, und nennt `--name` ohne Wert, mit `.lists`:
 

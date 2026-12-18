@@ -14,7 +14,7 @@
  *
  * @example const [wrong] = setupIssuesOf(soffice);
  */
-import { codesMade, declaration, nameIssue } from '#core';
+import { declaration, isCode, nameIssue } from '#core';
 const programs = new WeakMap();
 /** Keeps what a program is beside it, so the program has the members its declaration names. */
 export function made(program, name, given) {
@@ -79,8 +79,7 @@ const isList = (value) => Array.isArray(value);
 const isPath = (value) => typeof value === 'string' && value.startsWith('/') && value.includes('\0') === false;
 const isWord = (value) => typeof value === 'string' && value !== '';
 const isCount = (value) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
-// A code is one that code() made: the one registry of the process knows each.
-const codeOf = (value) => codesMade().find(made => made === value);
+const codeOf = (value) => (isCode(value) ? value : undefined);
 const codesOf = (given) => ({
     missing: codeOf(given.missing),
     failed: codeOf(given.failed),

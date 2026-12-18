@@ -37,7 +37,7 @@ export function missingIssues(command, needed, known) {
     });
     return Promise.all(each);
 }
-// A step without a command keeps the tool's hint and a derived command away from the issue.
+// A step without a command keeps a derived command away from the issue.
 function firstNeeded(command, issue, field, first) {
     const names = first.map(name => optionText(command, name)).join(' and ');
     const hint = `Give ${names} first: the values of ${optionText(command, field)} depend on it`;

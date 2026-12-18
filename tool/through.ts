@@ -22,25 +22,28 @@
  * @example const answered = await through(spec, { runner, input, run }, around);
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
-import { followsOf, refused, runnerOf } from '#command';
+import { followsOf, refused, runnerOf, stepsOfAfter } from '#command';
 import type { Answered, Run, Runner, Scene } from '#command';
 import {
   answerOfError,
   answerOfRefused,
   commandStep,
+  Issue,
   issueAnswer,
   listing,
   NOTHING_CHANGED,
   placeOf,
   Refused,
   refusedOf,
+  refusedWith,
   refusing,
   stepsOf,
+  UNKNOWN_STATE,
   UNSEEN_STATE,
   verifyOf,
   withNext,
 } from '#core';
-import type { Issue, Step, Surroundings, Writer } from '#core';
+import type { Step, Surroundings, Writer } from '#core';
 import { Located, staging, within } from '#files';
 import { firstPage, listSteps } from '#list';
 import { Runs } from '#program';
@@ -263,6 +266,7 @@ const listCall = (call: Call, context: Context) => ({
 
 // The steps of every after of the tool that follows the command that ran, or the code of an
 // issue, in the order of the tool's `next`. The function of an after for a code takes nothing.
+// A function that answers no list is a bug of the tool, answered as a step no maker made is.
 function stepsAfter(
   spec: ResolvedSpec,
   followed: Runner | string,
@@ -275,7 +279,10 @@ function stepsAfter(
       typeof followed === 'string'
         ? follows.codes.includes(followed)
         : follows.commands.some(command => runnerOf(command) === followed);
-    return listed ? follows.next(ran.result, ran.input) : [];
+    if (listed === false) return [];
+    const steps = stepsOfAfter(follows, spec.name, ran);
+    if (steps instanceof Issue) throw refusedWith([steps], UNKNOWN_STATE);
+    return steps;
   });
 }
 
