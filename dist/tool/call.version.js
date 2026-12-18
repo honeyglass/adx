@@ -22,7 +22,7 @@ export function namesVersion(tokens) {
         token.name === VERSION_OPTION &&
         token.inlineValue !== true);
 }
-/** @returns the version as the field `version` of the result, an object as every result is */
+/** @returns the version as the field `version` of the result */
 export const versionAnswer = (spec) => ({
     answer: successAnswer({ version: spec.version }),
 });

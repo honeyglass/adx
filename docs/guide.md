@@ -2123,7 +2123,7 @@ A mock is a value of a test, so a command line has none. A request through an ad
 - `tool schema <command>`: the input schema, the global fields the command takes, the options it takes, which fields have lists, the `listing` of a list with its key, the fields of its outline and its page size, `replace: 'always'` of an effect that replaces a derived file, the example, the schema of its whole answer as `answer`, a result that `--fields` or the outline of a list may cut as an `anyOf` of two forms, the whole object, whose `required` names the fields it always has, and the cut object, in which every field is optional; it describes the answer of the command, not the answers of an option alone or of `--help`.
 - `tool schema <name>`: one registered schema as JSON Schema.
 - `tool <command> --help`: the same facts as text for people.
-- `tool --version`: the version, as the field `version` of the result: `{ "version": "0.1.0" }`.
+- `tool --version`: the version, as the field `version` of the result (`{ "version": "0.1.0" }`).
 
 Routing and help come from adx's own command table, which the `commands` of your tool fill. There is no help text to write.
 
