@@ -31,6 +31,7 @@ const renumber = read({
   description: 'gives a project its next number',
   global: false,
   input: z.object({ project: z.number() }),
+  example: { project: 7 },
   output: z.object({ next: z.number() }),
   run: ({ project }) => ({ next: project + 1 }),
 });

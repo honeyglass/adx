@@ -17,6 +17,7 @@ const greet = read({
 const tagged = read({
   description: 'keeps tags',
   input: z.object({ tags: z.record(z.string(), z.string()) }),
+  example: { tags: { team: 'web' } },
   output: z.object({ tags: z.record(z.string(), z.string()) }),
   run: ({ tags }) => ({ tags }),
 });
@@ -24,6 +25,7 @@ const tagged = read({
 const strict = read({
   description: 'greets, and takes no other field',
   input: z.strictObject({ name: z.string() }),
+  example: { name: 'Ada' },
   output: z.object({ name: z.string() }),
   run: ({ name }) => ({ name }),
 });

@@ -44,6 +44,7 @@ const greet = read({
     homeTown: z.string().optional(),
     count: z.number().optional(),
   }),
+  example: { name: 'Ada' },
   values: { lang: () => LANGS, homeTown: () => [{ value: 'Rome' }] },
   output: z.object({ greeting: z.string() }),
   run: ({ name, lang, style }, { refuse }) => {
@@ -62,6 +63,7 @@ const tag = read({
     label: z.array(z.string()),
     mood: z.array(z.enum(['calm', 'glad'])).optional(),
   }),
+  example: { label: ['bug'] },
   values: { label: () => [{ value: 'bug' }, { value: 'docs' }] },
   output: z.object({ label: z.array(z.string()) }),
   run: ({ label }) => ({ label }),
@@ -72,6 +74,7 @@ const AddInput = z.object({ name: z.string(), lang: z.string() });
 const add = effect({
   description: 'remembers a friend',
   input: AddInput,
+  example: { name: 'cy', lang: 'en' },
   values: { name: existing(() => ['ada', 'bob']), lang: () => LANGS },
   plan: {
     output: AddInput,
@@ -85,6 +88,7 @@ const cities: Source<{ region: string }> = ({ region }) =>
 const visit = read({
   description: 'visits a city',
   input: z.object({ region: z.string().optional(), city: z.string() }),
+  example: { region: 'eu', city: 'eu-a' },
   values: { city: cities },
   output: z.object({ city: z.string() }),
   run: ({ city }) => ({ city }),
@@ -95,6 +99,7 @@ const gone = code('GONE', 'fix', 'Pick another friend');
 const wave = read({
   description: 'waves at a friend',
   input: z.object({ name: z.string(), lang: z.string(), city: z.string().optional() }),
+  example: { name: 'ada', lang: 'en' },
   output: z.object({}),
   run: (_, { refuse }) => refuse(gone.at('name', 'The friend is gone')),
 });
@@ -104,6 +109,7 @@ const missed = code('MISSED', 'fix', 'Visit another city');
 const leave = read({
   description: 'leaves a city',
   input: z.object({ city: z.string() }),
+  example: { city: 'rome' },
   output: z.object({}),
   run: (_, { refuse }) => refuse(missed.at('city', 'The trip missed the city')),
 });
@@ -112,6 +118,7 @@ const leave = read({
 const dialect = read({
   description: 'greets in a dialect',
   input: z.object({ lang: z.string(), followed: z.boolean().default(false) }),
+  example: { lang: 'en' },
   values: { lang: () => LANGS },
   output: z.object({}),
   run: ({ followed }, { refuse }) =>
@@ -122,6 +129,7 @@ const dialect = read({
 const pin = read({
   description: 'pins labels',
   input: z.object({ label: z.array(z.string()) }),
+  example: { label: ['bug'] },
   values: { label: () => [{ value: 'bug' }, { value: 'docs' }] },
   output: z.object({}),
   run: (_, { refuse }) => refuse(noFormal.at(['label', 1], 'the second label is taken')),
@@ -136,6 +144,7 @@ const SortInput = z.object({
 const sort = read({
   description: 'sorts notes',
   input: SortInput,
+  example: { keys: ['bug'] },
   values: { keys: () => [{ value: 'bug' }, { value: 'docs' }] },
   output: SortInput,
   run: input => input,
@@ -163,6 +172,7 @@ const wrappedHello = tool({
     visit: read({
       description: 'visits a city',
       input: z.object({ region: z.string().optional(), city: z.string() }),
+      example: { region: 'eu', city: 'eu-a' },
       values: { city: requires(['region'], ({ region }) => [{ value: `${region}-a` }]) },
       output: z.object({ city: z.string() }),
       run: ({ city }) => ({ city }),
@@ -206,6 +216,7 @@ const tickets = project.list({
 const show = project.read({
   description: 'shows one ticket',
   input: z.object({ id: z.string(), state: z.string().optional() }),
+  example: { id: 'CW-1' },
   values: { id: detailOf(tickets) },
   output: z.object({ id: z.string() }),
   run: ({ id }, { refuse }) =>
@@ -215,6 +226,7 @@ const show = project.read({
 const schedule = project.effect({
   description: 'puts a ticket into a milestone',
   input: z.object({ id: z.string(), team: z.string(), milestone: z.string() }),
+  example: { id: 'CW-1', team: 'web-core', milestone: 'q3' },
   values: { id: keyOf(tickets), team: teams, milestone: milestones },
   plan: {
     output: z.object({ id: z.string(), milestone: z.string() }),
@@ -229,6 +241,7 @@ const boards: Source<{ project: string }> = ({ project }) =>
 const plan = project.read({
   description: 'shows a board',
   input: z.object({ board: z.string() }),
+  example: { board: 'web-board' },
   values: { board: boards },
   output: z.object({ board: z.string() }),
   run: ({ board }) => ({ board }),
@@ -239,6 +252,7 @@ const archive = project.read({
   description: 'picks a ticket of an archived project',
   global: false,
   input: z.object({ project: z.string(), id: z.string() }),
+  example: { project: 'web', id: 'CW-1' },
   values: { id: keyOf(tickets) },
   output: z.object({ id: z.string() }),
   run: ({ id }) => ({ id }),
@@ -271,6 +285,7 @@ const wrappedTracker = tool({
     schedule: project.effect({
       description: 'puts a ticket into a milestone',
       input: z.object({ id: z.string(), team: z.string(), milestone: z.string() }),
+      example: { id: 'CW-1', team: 'web-core', milestone: 'q3' },
       values: {
         id: keyOf(wrappedTickets),
         team: requires(['project'], ({ project }) => [{ value: `${project}-core` }]),
@@ -291,6 +306,7 @@ const boom = code('BOOM', 'fix', 'Try another value');
 const flaky = read({
   description: 'reads a field whose source fails',
   input: z.object({ a: z.string(), b: z.string().optional() }),
+  example: { a: 'x' },
   values: {
     a: ({ b }) => {
       if (b === 'raw') throw new TypeError('the source broke');
@@ -304,6 +320,7 @@ const flaky = read({
 const refused = read({
   description: 'refuses its field',
   input: z.object({ a: z.string(), b: z.string().optional() }),
+  example: { a: 'x' },
   output: z.object({}),
   run: (_, { refuse }) => refuse(boom.at('a', 'The value of a breaks the call')),
 });
@@ -311,6 +328,7 @@ const refused = read({
 const broken = read({
   description: 'has a source that answers nothing',
   input: z.object({ a: z.string() }),
+  example: { a: 'x' },
   values: { a: () => JSON.parse('null') },
   output: z.object({ a: z.string() }),
   run: ({ a }) => ({ a }),
@@ -319,6 +337,7 @@ const broken = read({
 const selfneeds = read({
   description: 'has a source that needs a field the call gave',
   input: z.object({ r: z.string().optional(), a: z.string() }),
+  example: { a: 'x' },
   values: { a: () => requires('r') },
   output: z.object({ a: z.string() }),
   run: ({ a }) => ({ a }),
@@ -330,6 +349,7 @@ const untypedRequires = requires as unknown as (...args: unknown[]) => never;
 const wrappedneeds = read({
   description: 'has a wrapped source that needs a field the wrapper gave it',
   input: z.object({ r: z.string().optional(), a: z.string() }),
+  example: { a: 'x' },
   values: { a: untypedRequires(['r'], () => requires('r')) },
   output: z.object({ a: z.string() }),
   run: ({ a }) => ({ a }),
@@ -348,6 +368,16 @@ const misshaped = read({
     extra: z.string(),
     answered: z.string(),
   }),
+  example: {
+    none: 'x',
+    number: 'x',
+    list: 'x',
+    empty: 'x',
+    mixed: 'x',
+    names: 'x',
+    extra: 'x',
+    answered: 'x',
+  },
   values: {
     none: untypedRequires(),
     number: untypedRequires(42),
@@ -365,6 +395,7 @@ const misshaped = read({
 const mark = read({
   description: 'has a value with control characters',
   input: z.object({ mark: z.string() }),
+  example: { mark: 'a' },
   values: { mark: () => [{ value: 'a\u001b[31m\nb' }] },
   output: z.object({ mark: z.string() }),
   run: ({ mark }) => ({ mark }),
@@ -623,6 +654,7 @@ test('a keyOf or detailOf of a list the tool does not list is a DECLARATION erro
     const one = read({
       description: 'shows one code',
       input: z.object({ code: z.string() }),
+      example: { code: 'de' },
       values: { code: ref },
       output: z.object({ code: z.string() }),
       run: ({ code }) => ({ code }),
@@ -722,6 +754,7 @@ const TripInput = z.object({ city: z.string(), country: z.string().optional() })
 const trip = read({
   description: 'plans a trip',
   input: TripInput,
+  example: { city: 'london' },
   values: { city: citiesOf, country: () => [{ value: 'uk' }, { value: 'fr' }] },
   output: TripInput,
   run: input => input,
@@ -732,6 +765,7 @@ const TourInput = z.object({ city: z.string().optional(), country: z.string() })
 const tour = read({
   description: 'plans a tour',
   input: TourInput,
+  example: { country: 'uk' },
   values: {
     city: () => [{ value: 'london' }, { value: 'paris' }],
     country: ({ city }) =>
@@ -761,24 +795,28 @@ const late = code('LATE', 'fix', 'Pick another milestone');
 const stay = read({
   description: 'stays in a city',
   input: z.object({ city: z.string() }),
+  example: { city: 'rome' },
   output: z.object({}),
   run: (_, { refuse }) => refuse(closed.at('city', 'The city is closed')),
 });
 const drop = read({
   description: 'drops a menu',
   input: z.object({ menu: z.string() }),
+  example: { menu: 'brunch' },
   output: z.object({}),
   run: (_, { refuse }) => refuse(lost.at('menu', 'The menu is lost')),
 });
 const ship = read({
   description: 'ships a project',
   input: z.object({ project: z.string() }),
+  example: { project: 'blog' },
   output: z.object({}),
   run: (_, { refuse }) => refuse(late.at('project', 'The project is late')),
 });
 const pick = read({
   description: 'picks a recipe',
   input: z.object({ recipe: z.string() }),
+  example: { recipe: 'baking-intro' },
   values: { recipe: () => [{ value: 'baking-intro' }] },
   output: z.object({}),
   run: (_, { refuse }) => refuse(EMPTY),
@@ -792,6 +830,7 @@ const set = read({
     city: z.string().optional(),
     country: z.string().optional(),
   }),
+  example: { book: 'baking', menu: 'brunch' },
   output: z.object({}),
   run: ({ city }, { refuse }) =>
     refuse(

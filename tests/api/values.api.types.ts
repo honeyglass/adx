@@ -81,6 +81,7 @@ const input = z.object({ team: z.string(), milestone: z.string() });
 project.effect({
   description: 'x',
   input,
+  example: { team: 'web', milestone: 'q3' },
   values: { team: () => toValues(['web']), milestone: milestones },
   plan: {
     output: z.object({}),
@@ -90,6 +91,7 @@ project.effect({
 project.effect({
   description: 'x',
   input,
+  example: { team: 'web', milestone: 'q3' },
   values: {
     // @ts-expect-error tema is no field of this command
     milestone: ({ project }) =>
@@ -106,6 +108,7 @@ const other: Source<{ region: string }> = ({ region }) =>
 effect({
   description: 'x',
   input,
+  example: { team: 'web', milestone: 'q3' },
   // @ts-expect-error region is no field of this command
   values: { milestone: other },
   plan: {
@@ -118,6 +121,7 @@ effect({
 project.effect({
   description: 'x',
   input: z.object({ name: z.string() }),
+  example: { name: 'ada' },
   values: { name: existing(({ project }) => (project === undefined ? [] : [`${project}-ada`])) },
   plan: {
     output: z.object({}),
@@ -138,6 +142,7 @@ const languages = list({
 read({
   description: 'x',
   input: z.object({ code: z.string() }),
+  example: { code: 'de' },
   values: { code: detailOf(languages) },
   output: z.object({ code: z.string() }),
   run: ({ code }) => ({ code }),
@@ -145,6 +150,7 @@ read({
 read({
   description: 'x',
   input: z.object({ code: z.string() }),
+  example: { code: 'de' },
   // @ts-expect-error kode is no field of this command
   values: { kode: keyOf(languages) },
   output: z.object({ code: z.string() }),

@@ -7,6 +7,7 @@ import { Colleague, show, wrongKind } from './check.ts';
 effect({
   description: 'x',
   input: z.object({ about: z.unknown() }),
+  example: { about: { team: 'billing' } },
   replace: false,
   plan: {
     output: Colleague,
@@ -21,6 +22,7 @@ effect({
 effect({
   description: 'x',
   input: z.object({ about: z.unknown() }),
+  example: { about: { team: 'billing' } },
   replace: false,
   plan: {
     output: z.object({ team: z.string() }),

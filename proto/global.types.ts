@@ -38,6 +38,9 @@ read({
   run: ({ project }) => ({ upper: project.toUpperCase() }),
 });
 
+// the only required field is global, and global() holds its example
+project.read({ description: 'x', output: z.object({}), run: () => ({}) });
+
 // A typo in the global use does not compile.
 read({
   description: 'x',

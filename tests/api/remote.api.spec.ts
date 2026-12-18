@@ -928,6 +928,7 @@ const FORMS = [
 const posting = read({
   description: 'reads a posting',
   input: z.object({ posting: z.string(), form: z.enum(FORMS).default('text') }),
+  example: { posting: 'https://jobs.example.com/1' },
   output: z.object({
     text: z.unknown().optional(),
     bytes: z.array(z.number()).optional(),
@@ -1339,6 +1340,7 @@ async function scripted(
   const page = read({
     description: 'reads a page',
     input: z.object({ address: z.string() }),
+    example: { address: 'https://example.com/' },
     output: z.object({ text: z.string() }),
     run: async ({ address }) => ({ text: await site.get(address, 'text', { at: 'address' }) }),
   });

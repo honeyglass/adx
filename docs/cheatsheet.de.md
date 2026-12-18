@@ -103,7 +103,7 @@ Jede gibt den Befehl zurück, einen Wert. Schreib ihn in die Tabelle, oder halte
 
 - `description`: ein Satz, was der Befehl tut.
 - `input`: das Zod-Schema der Eingabe. Jedes Feld ist auch eine Option.
-- `example`: eine gültige Eingabe. adx prüft sie beim Start, der Test ruft sie auf.
+- `example`: eine gültige Eingabe, Pflicht, sobald die Eingabe ein eigenes Pflichtfeld hat; ein globales Feld nimmt seinen Wert aus dem `example` von `global()`. adx prüft sie beim Start, der Test ruft sie auf.
 - `values`: woher die Werte eines Feldes kommen.
 - `next`: die Schritte nach einem Erfolg. Bekommt die Antwort und die Eingabe.
 - `text`: der Text des Ergebnisses am Terminal.

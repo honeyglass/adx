@@ -56,6 +56,7 @@ const languages = list({
 const language = read({
   description: 'shows one language in full',
   input: z.object({ code: z.string(), script: Script }),
+  example: { code: 'de' },
   values: { code: detailOf(languages) },
   output: z.union([Language, z.object({})]),
   run: ({ code }) => LANGUAGES.find(l => l.code === code) ?? {},
@@ -251,6 +252,7 @@ test('a page whose items do not show the key names no command for one item', asy
   const show = read({
     description: 'shows one',
     input: z.object({ id: z.string() }),
+    example: { id: 'a' },
     values: { id: detailOf(keyless) },
     output: z.object({ id: z.string() }),
     run: ({ id }) => ({ id }),
@@ -274,6 +276,7 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
   const findings = list({
     description: 'checks the Go files of a directory',
     input: z.object({ dir: dir(gomod, { label: 'directory' }) }),
+    example: { dir: '.' },
     item: Finding,
     key: 'id',
     fields: ['rule'],
@@ -290,6 +293,7 @@ test('a path rides along in the steps of a list as adx shows it, relative to its
   const finding = read({
     description: 'shows one finding in full',
     input: z.object({ dir: dir(gomod, { label: 'directory' }), id: z.string() }),
+    example: { dir: '.', id: 'f-1' },
     values: { id: detailOf(findings) },
     output: z.object({ id: z.string() }),
     run: ({ id }) => ({ id }),
@@ -330,6 +334,7 @@ test('a list with no item names no command for one item', async () => {
   const show = read({
     description: 'shows one',
     input: z.object({ id: z.string() }),
+    example: { id: 'a' },
     values: { id: detailOf(empty) },
     output: z.object({ id: z.string() }),
     run: ({ id }) => ({ id }),
@@ -460,6 +465,7 @@ test('a global field rides along in the following page and the detail command, a
   const show = project.read({
     description: 'shows one ticket',
     input: z.object({ id: z.string() }),
+    example: { id: 'a' },
     values: { id: detailOf(all) },
     output: z.object({ id: z.string() }),
     run: ({ id }) => ({ id }),
@@ -469,6 +475,7 @@ test('a global field rides along in the following page and the detail command, a
     description: 'lists the archived tickets of a project',
     global: false,
     input: z.object({ project: z.string() }),
+    example: { project: 'web' },
     item: z.object({ id: z.string() }),
     key: 'id',
     fields: [],
@@ -478,6 +485,7 @@ test('a global field rides along in the following page and the detail command, a
   const restore = project.effect({
     description: 'restores one ticket',
     input: z.object({ id: z.string() }),
+    example: { id: 'a' },
     values: { id: detailOf(archived) },
     plan: {
       output: z.object({ id: z.string() }),
@@ -518,6 +526,7 @@ test('a list whose outline hides a field needs exactly one command for one item'
     read({
       description: 'shows one',
       input: z.object({ id: z.string() }),
+      example: { id: 'a' },
       values: { id: detailOf(of) },
       output: z.object({ id: z.string() }),
       run: ({ id }) => ({ id }),

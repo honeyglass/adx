@@ -12,6 +12,7 @@ const greet = read({
     lang: z.string().default('en'),
     style: z.enum(['casual', 'formal']).default('casual'),
   }),
+  example: { name: 'Ada' },
   output: z.object({ greeting: z.string() }),
   run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
 });
@@ -21,6 +22,7 @@ const AddInput = z.object({ name: z.string(), lang: z.string() });
 const add = effect({
   description: 'remembers a friend',
   input: AddInput,
+  example: { name: 'ada', lang: 'de' },
   plan: {
     output: AddInput,
     run: friend => friend,
@@ -31,6 +33,7 @@ const add = effect({
 const note = read({
   description: 'notes a name',
   input: z.object({ text: multiline() }),
+  example: { text: 'Ada' },
   output: z.object({ text: z.string() }),
   run: ({ text }) => ({ text }),
   next: (_, { text }) => [greet.step({ name: text }).requires('style')],
@@ -44,6 +47,7 @@ const find = read({
     exact: z.boolean().optional(),
     near: z.object({ city: z.string() }).optional(),
   }),
+  example: { tags: ['bug'], limit: 1 },
   output: z.object({ found: z.number() }),
   run: () => ({ found: 0 }),
 });
@@ -71,6 +75,7 @@ const unknownBlock = code('UNKNOWN_BLOCK', 'fix', 'Use a block the CV has');
 const show = read({
   description: 'shows a CV',
   input: z.object({ cv: z.string().regex(/^[a-z]+$/), block: z.string() }),
+  example: { cv: 'ada', block: 'awards' },
   values: { block: () => [{ value: 'awards' }] },
   output: z.object({ cv: z.string(), block: z.string() }),
   run: ({ cv, block }) => ({ cv, block }),
@@ -79,6 +84,7 @@ const show = read({
 const apply = effect({
   description: 'applies an edit',
   input: z.object({ cv: z.string().optional(), block: z.string() }),
+  example: { block: 'awards' },
   plan: {
     output: z.object({}),
     run: ({ block }, { refuse }) => refuse(unknownBlock.at('block', `${block} is no block`)),
@@ -88,6 +94,7 @@ const apply = effect({
 const move = effect({
   description: 'moves a block',
   input: z.object({ cv: z.string(), block: z.string() }),
+  example: { cv: 'ada', block: 'awards' },
   plan: {
     output: z.object({}),
     run: ({ block }, { refuse }) =>
@@ -101,6 +108,7 @@ const lost = code('LOST', 'bug', 'Tell the person');
 const crash = read({
   description: 'breaks',
   input: z.object({ which: z.enum(['own', 'followed']) }),
+  example: { which: 'own' },
   output: z.object({}),
   run: ({ which }, { refuse }) =>
     which === 'own'
@@ -125,6 +133,7 @@ const hello = tool({
 const remember = effect({
   description: 'remembers a friend',
   input: AddInput,
+  example: { name: 'ada', lang: 'de' },
   plan: {
     output: AddInput,
     run: friend => friend,
@@ -292,6 +301,7 @@ test('several after for one code, and one after for several codes, follow in the
   const adding = effect({
     description: 'remembers a friend',
     input: AddInput,
+    example: { name: 'ada', lang: 'de' },
     plan: {
       output: AddInput,
       run: friend => friend,
@@ -360,6 +370,7 @@ test('a step carries the global fields a call takes into a command that takes th
   const ticket = project.read({
     description: 'shows a ticket',
     input: z.object({ id: z.number() }),
+    example: { id: 7 },
     output: z.object({ id: z.number() }),
     run: ({ id }) => ({ id }),
   });
@@ -384,6 +395,7 @@ test('a step carries the global fields a call takes into a command that takes th
     description: 'renames a project',
     global: false,
     input: z.object({ project: z.string() }),
+    example: { project: 'web' },
     output: z.object({}),
     run: ({ project }, { refuse }) =>
       project === 'none' ? refuse(noTeam.at('project', `${project} has no team`)) : {},
@@ -537,6 +549,7 @@ test('start names the first steps, among them a step to schema', async () => {
   const remember = effect({
     description: 'remembers a friend',
     input: RememberInput,
+    example: { name: 'ada', lang: 'de' },
     plan: {
       output: RememberInput,
       run: friend => friend,
