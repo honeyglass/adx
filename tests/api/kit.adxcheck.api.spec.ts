@@ -14,3 +14,12 @@ test('adxcheck answers one JSON document without tty, and text with tty: true', 
   assert.equal(text.exitCode, 0);
   assert.match(text.stdout, /^ok {6}true\ncode {4}OK\n/);
 });
+
+test('a refusal of adxcheck is JSON without tty, and text with tty: true', async () => {
+  const json = await adxcheck(['run']);
+  assert.equal(json.exitCode, 1);
+  assert.equal(answerIn(json.stdout, z.unknown()).ok, false);
+  const text = await adxcheck(['run'], { tty: true });
+  assert.equal(text.exitCode, 1);
+  assert.match(text.stdout, /^ok {6}false\n/);
+});
