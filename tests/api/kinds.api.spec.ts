@@ -16,8 +16,8 @@ const greet = read({
   example: { name: 'Ada' },
   output: z.object({ greeting: z.string() }),
   check: ({ name }) => [
-    ...(name.trim() === '' ? [blankName.at('name')] : []),
-    ...(name.length < 2 ? [shortName.at('name')] : []),
+    ...(name.trim() === '' ? [blankName.at('name', 'The name holds no letter')] : []),
+    ...(name.length < 2 ? [shortName.at('name', 'The name holds fewer than two letters')] : []),
   ],
   run: ({ name }) => {
     ran.push(name);

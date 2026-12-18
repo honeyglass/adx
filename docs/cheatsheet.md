@@ -218,7 +218,7 @@ Every `id()` field needs a source. Otherwise the tool does not start.
 ### Refusals
 
 - `code('NO_FORMAL_GREETING', 'fix', 'hint')`: declares a code with its action and hint.
-- `.at('style', 'message')`: turns it into an issue at a field. Without a message, it repeats the hint.
+- `.at('style', 'message')`: turns it into an issue at a field. The message is required: it says what is wrong in this call, the hint what to do.
 - `.at(['people', 2, 'name'], 'message')`: an issue at a place below a field. The list starts with a field of the input, then a key or an index per level. The answer writes `people.2.name`.
 - `.at(home, 'message')`: an issue at a root, for a directory no field names. Its `path` is the name of the root, and adx ends the message with the directory of the call: a handler gets no path of a root.
 - `.issue('message')`: an issue that concerns no field. It has no `path`.
@@ -690,7 +690,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 5. Dry runs: `--dry-run` runs only `plan`. `act.send` exists only in `apply`. The real run answers the plan and what `apply` adds. Replacing needs `--replace`, or `replace: 'always'` on a command for derived files, and shows `changes`.
 6. Agent skill: not built in. The author writes the skill. adx only checks that a named skill file exists and has a frontmatter.
 7. Checks in layers: the arguments, the schema, the lists, `check`, the handler.
-8. Errors with a hint: `code()` requires the hint, `.at()` the field.
+8. Errors with a hint: `code()` requires the hint, `.at()` the field and the message.
 9. All or nothing: all files go through `write` and `update` in `plan`. adx writes them at the end.
 10. Exit codes 0, 1, 2: adx sets them from the action of the code.
 11. Plan before the file: `plan` is the answer of the dry run.

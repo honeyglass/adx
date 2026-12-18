@@ -17,7 +17,8 @@ export const add = effect({
   output: z.object({ env: z.string(), host: z.string() }),
   applied: z.object({ domain: Domain }),
   replace: false,
-  check: ({ host }) => (/^[a-z0-9.-]+$/.test(host) ? [] : [codes.badHost.at('host')]),
+  check: ({ host }) =>
+    /^[a-z0-9.-]+$/.test(host) ? [] : [codes.badHost.at('host', `${host} is no host name`)],
   plan: async ({ app, env, host }, { refuse }) => {
     const served = await api.get(['apps', app, 'envs', env, 'domains'], z.array(Domain));
     return served.some(d => d.host === host)

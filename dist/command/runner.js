@@ -20,7 +20,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema, callStep, checkedBy, declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, successAnswer, UNKNOWN_STATE, withNext, withVerify, } from '#core';
+import { answerSchema, callStep, checkedBy, declaration, factsOf, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, successAnswer, UNKNOWN_STATE, withNext, withVerify, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
@@ -105,7 +105,7 @@ export const SHARED_OPTIONS = SHARED.map(({ option, type, description, for: to }
 /** Every option adx gives some command, so no root option may take its name. */
 export const ADX_OPTIONS = SHARED.map(({ option }) => option.slice(2));
 /** The code a value outside its list is refused with, by its name. */
-const NOT_IN_LIST = notInList.issue().code;
+const NOT_IN_LIST = factsOf(notInList).code;
 export class Runner {
     kind;
     spec;

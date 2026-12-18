@@ -45,11 +45,12 @@ const greet = read({
   }),
   values: { lang: () => LANGS, homeTown: () => [{ value: 'Rome' }] },
   output: z.object({ greeting: z.string() }),
-  check: ({ name }) => (name === '' ? [blankName.at('name')] : []),
+  check: ({ name }) => (name === '' ? [blankName.at('name', 'The name holds no letter')] : []),
   run: ({ name, lang, style }, { refuse }) => {
     if (style === 'formal') return refuse(noFormal.at('lang', `${lang} has no formal greeting`));
-    if (style === 'loud') return refuse(noShout.at('lang').next(wave.step({ name })));
-    if (style === 'quiet') return refuse(noWhisper.at('lang'));
+    if (style === 'loud')
+      return refuse(noShout.at('lang', `${lang} has no loud greeting`).next(wave.step({ name })));
+    if (style === 'quiet') return refuse(noWhisper.at('lang', `${lang} has no quiet greeting`));
     return { greeting: `${lang} ${name}` };
   },
 });
@@ -92,7 +93,7 @@ const wave = read({
   description: 'waves at a friend',
   input: z.object({ name: z.string(), lang: z.string(), city: z.string().optional() }),
   output: z.object({}),
-  run: (_, { refuse }) => refuse(gone.at('name')),
+  run: (_, { refuse }) => refuse(gone.at('name', 'The friend is gone')),
 });
 
 const missed = code('MISSED', 'fix', 'Visit another city');
@@ -101,7 +102,7 @@ const leave = read({
   description: 'leaves a city',
   input: z.object({ city: z.string() }),
   output: z.object({}),
-  run: (_, { refuse }) => refuse(missed.at('city')),
+  run: (_, { refuse }) => refuse(missed.at('city', 'The trip missed the city')),
 });
 
 // An issue below a field with a source, at a part of its value, such as a dialect of the language.
@@ -188,7 +189,8 @@ const show = project.read({
   input: z.object({ id: z.string(), state: z.string().optional() }),
   values: { id: detailOf(tickets) },
   output: z.object({ id: z.string() }),
-  run: ({ id }, { refuse }) => (id === 'CW-0' ? refuse(noTicket.at('id')) : { id }),
+  run: ({ id }, { refuse }) =>
+    id === 'CW-0' ? refuse(noTicket.at('id', `There is no ticket ${id}`)) : { id },
 });
 
 const schedule = project.effect({
@@ -248,7 +250,7 @@ const refused = read({
   description: 'refuses its field',
   input: z.object({ a: z.string(), b: z.string().optional() }),
   output: z.object({}),
-  run: (_, { refuse }) => refuse(boom.at('a')),
+  run: (_, { refuse }) => refuse(boom.at('a', 'The value of a breaks the call')),
 });
 
 const broken = read({
@@ -638,19 +640,19 @@ const stay = read({
   description: 'stays in a city',
   input: z.object({ city: z.string() }),
   output: z.object({}),
-  run: (_, { refuse }) => refuse(closed.at('city')),
+  run: (_, { refuse }) => refuse(closed.at('city', 'The city is closed')),
 });
 const drop = read({
   description: 'drops a menu',
   input: z.object({ menu: z.string() }),
   output: z.object({}),
-  run: (_, { refuse }) => refuse(lost.at('menu')),
+  run: (_, { refuse }) => refuse(lost.at('menu', 'The menu is lost')),
 });
 const ship = read({
   description: 'ships a project',
   input: z.object({ project: z.string() }),
   output: z.object({}),
-  run: (_, { refuse }) => refuse(late.at('project')),
+  run: (_, { refuse }) => refuse(late.at('project', 'The project is late')),
 });
 const pick = read({
   description: 'picks a recipe',
@@ -670,7 +672,11 @@ const set = read({
   }),
   output: z.object({}),
   run: ({ city }, { refuse }) =>
-    refuse(city === undefined ? unknownRecipe.at('book') : unknownCity.at('city')),
+    refuse(
+      city === undefined
+        ? unknownRecipe.at('book', 'The book has no such recipe')
+        : unknownCity.at('city', `The trip has no city ${city}`),
+    ),
 });
 const bookTool = tool({
   name: 'cookbook',

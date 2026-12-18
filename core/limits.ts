@@ -6,6 +6,8 @@
  * request said its message quotes, and what a secret in it is struck out with.
  * NOTHING_CHANGED, UNKNOWN_STATE, UNSEEN_STATE, UNRAISED_PARTS, REFUSING_KEY: what a call left, the
  * parts of an issue made without a code, and the key of a call while it answers a refusal.
+ * DECLARATION_FACTS: the name, action and hint of DECLARATION, which a raise without a message
+ * answers too.
  * BUSY_STATUSES, ACCESS_STATUSES, NETWORK_CODES: how issueOf sorts an error nobody mapped.
  * MOCKS_ONLY_VARIABLE, MOCK_ORIGINS_VARIABLE, KIT_ORIGIN, PROGRAM_ROUTE, KIT_TOKEN: what the test
  * kit and a tool it runs as a program agree on.
@@ -41,8 +43,19 @@ export const REFUSING_KEY = {};
 export const UNRAISED_PARTS: Parts = {
   action: 'bug',
   message: 'an issue was made without a code',
-  hint: 'Raise an issue with code().at() or code().issue()',
+  hint: 'Raise an issue with code().at(place, message) or code().issue(message)',
 };
+
+/**
+ * The name, action and hint of DECLARATION, as factsOf answers them. issues.ts declares the code
+ * from them, and code.ts raises them for an issue without a message: issues.ts calls code() as it
+ * loads, so code.ts cannot import the code itself.
+ */
+export const DECLARATION_FACTS = {
+  code: 'DECLARATION',
+  action: 'bug',
+  hint: 'Stop and tell the person: the declaration of the tool is wrong where the message says',
+} as const;
 
 /** Each form, what its name is called, and the words that say the form. */
 export const NAME_FORMS = {

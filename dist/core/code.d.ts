@@ -11,22 +11,38 @@
  * tool never raised. A code is a value of the tool's files and knows no tool, so a test with two
  * tools in one process lists the codes of both in each.
  *
+ * Each issue says what is wrong in its call, and the hint of its code what to do, so a raise
+ * without a message does not compile. A tool without types still gets one through: the issue it
+ * raises is a DECLARATION bug in place of its own, and nothing throws, since a tool may raise one
+ * while its files load.
+ *
  * @example const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
  */
 import type { Root } from './files.ts';
 import { Issue } from './issue.ts';
 import type { Action } from './answer.action.ts';
 export interface Code {
-    at<P extends string>(path: P, message?: string): Issue<P>;
-    at<const P extends string>(path: readonly [P, ...(string | number)[]], message?: string): Issue<P>;
-    at(root: Root, message?: string): Issue<never>;
-    issue(message?: string): Issue<never>;
+    at<P extends string>(path: P, message: string): Issue<P>;
+    at<const P extends string>(path: readonly [P, ...(string | number)[]], message: string): Issue<P>;
+    at(root: Root, message: string): Issue<never>;
+    at(this: {
+        readonly 'an issue needs a message of its own: say what is wrong in this call, the hint of its code says what to do': never;
+    }, place: unknown): never;
+    issue(message: string): Issue<never>;
+    issue(this: {
+        readonly 'an issue needs a message of its own: say what is wrong in this call, the hint of its code says what to do': never;
+    }): never;
 }
 export declare function code(name: string, action: Action, hint: string): Code;
 export declare const codesMade: () => readonly Code[];
 /** A code is one that code() made: the one registry of the process knows each. */
 export declare const isCode: (value: unknown) => value is Code;
-/** An issue without a message repeats the hint of its code, so one issue tells all three. */
+/**
+ * Only code() makes a code, and every caller passes one it made, so a value the table lacks is a
+ * bug of adx: it throws, and the one $try of the call answers it as a bug.
+ *
+ * @throws a TypeError for a value code() did not make
+ */
 export declare function factsOf(declared: Code): {
     code: string;
     action: Action;

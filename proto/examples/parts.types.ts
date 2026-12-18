@@ -10,7 +10,8 @@ read({
   example: { people: [] },
   output: z.object({ people: z.array(Person) }),
   // @ts-expect-error a path starts with a field of the input, and persons is none
-  check: ({ people }) => (people.length > 9 ? [twice.at(['persons', 9, 'name'])] : []),
+  check: ({ people }) =>
+    people.length > 9 ? [twice.at(['persons', 9, 'name'], 'A person is named twice')] : [],
   run: ({ people }) => ({ people }),
 });
 read({
@@ -20,12 +21,12 @@ read({
   output: z.object({ people: z.array(Person) }),
   run: ({ people }, { refuse }) => {
     // @ts-expect-error the same in a refusal, reported on this line
-    if (people.length > 9) return refuse(twice.at(['persons', 9]));
+    if (people.length > 9) return refuse(twice.at(['persons', 9], 'A person is named twice'));
     return { people };
   },
 });
 // @ts-expect-error a path names its field at least
-twice.at([]);
+twice.at([], 'A person is named twice');
 tool({
   name: 'bad',
   version: '0.1.0',

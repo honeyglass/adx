@@ -16,6 +16,7 @@ list({
   key: 'id',
   fields: ['rule'],
   // @ts-expect-error rul is no field of the input
-  check: ({ rule }) => (rule.length === 0 ? [noRule.at('rul')] : []),
+  check: ({ rule }) =>
+    rule.length === 0 ? [noRule.at('rul', 'A strict check names no rule')] : [],
   run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
 });

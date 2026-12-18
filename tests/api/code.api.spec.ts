@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { code, Issue, step } from '@honeyglass/adx';
+import { z } from 'zod';
+import { code, Issue, read, step, tool } from '@honeyglass/adx';
+import { run } from '@honeyglass/adx/test';
+import { answerIn } from '../utils/answer.ts';
+import { diagnosticsOf } from '../utils/source.ts';
 
 const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
 
@@ -12,7 +16,8 @@ test('an issue at a field names the code and the field', () => {
 });
 
 test('an issue below a field keeps the whole path', () => {
-  assert.deepEqual(noFormal.at(['people', 1, 'lang']).path, ['people', 1, 'lang']);
+  const issue = noFormal.at(['people', 1, 'lang'], 'Esperanto has no formal greeting');
+  assert.deepEqual(issue.path, ['people', 1, 'lang']);
 });
 
 test('an issue that concerns no field has no path', () => {
@@ -22,7 +27,34 @@ test('an issue that concerns no field has no path', () => {
 });
 
 test('a step given to an issue keeps its code and path', () => {
-  const issue = noFormal.at('style').next(step('greet casually'));
+  const issue = noFormal
+    .at('style', 'Esperanto has no formal greeting')
+    .next(step('greet casually'));
   assert.equal(issue.code, 'NO_FORMAL_GREETING');
   assert.deepEqual(issue.path, ['style']);
+});
+
+test('the compiler says what is missing where an issue is raised without a message', () => {
+  const said = diagnosticsOf('proto/examples/refuse.types.ts');
+  assert.equal(said.length, 3);
+  for (const message of said)
+    assert.match(message, /an issue needs a message of its own: say what is wrong in this call/);
+});
+
+test('a tool without types that raises an issue without a message answers a DECLARATION bug', async () => {
+  const noFriends = code('NO_FRIENDS', 'fix', 'Add a friend first');
+  const count = read({
+    description: 'counts',
+    output: z.object({}),
+    // @ts-expect-error a tool without types raises the issue without a message
+    run: (_, { refuse }) => refuse(noFriends.issue()),
+  });
+  const hello = tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { count } });
+  const { exitCode, stdout } = await run(hello, ['count']);
+  const answer = answerIn(stdout, z.unknown());
+  assert.deepEqual([exitCode, answer.action], [2, 'bug']);
+  assert.deepEqual(
+    answer.issues.map(issue => [issue.code, issue.message]),
+    [['DECLARATION', 'the code NO_FRIENDS raised an issue without a message']],
+  );
 });

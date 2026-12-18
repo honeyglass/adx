@@ -44,7 +44,7 @@ read({
   output: z.object({ greeting: z.string() }),
   run: ({ name }, { refuse }) => {
     // @ts-expect-error refusal at a field that does not exist, reported on this line
-    if (name === '') return refuse(noFormal.at('styl'));
+    if (name === '') return refuse(noFormal.at('styl', 'Esperanto has no formal greeting'));
     return { greeting: name };
   },
 });
@@ -88,7 +88,7 @@ read({
   example: { name: 'Ada' },
   output: z.object({ greeting: z.string() }),
   // @ts-expect-error a check issue at a field that does not exist
-  check: ({ name }) => (name === '' ? [blankName.at('nmae')] : []),
+  check: ({ name }) => (name === '' ? [blankName.at('nmae', 'The name holds no letter')] : []),
   run: ({ name }) => ({ greeting: name }),
 });
 read({
@@ -167,7 +167,7 @@ read({
   description: 'x',
   output: z.object({}),
   // @ts-expect-error a command without input has no field to refuse at; use .issue()
-  run: (_, { refuse }) => refuse(noFriends.at('friends')),
+  run: (_, { refuse }) => refuse(noFriends.at('friends', 'No friend is stored yet')),
 });
 // @ts-expect-error .at() always names a field
 noFriends.at();

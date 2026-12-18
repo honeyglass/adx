@@ -373,12 +373,12 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].m
 ```
 
 - The field is checked. A refusal at `'styl'` does not compile, and the compiler reports it on the line of the typo.
-- The second argument of `.at()` is the message. Without it, the message repeats the hint of the code.
+- The second argument of `.at()` is the message: it says what is wrong in this call, and the hint of the code says what to do. A refusal without a message does not compile, and from a tool without types it answers a `DECLARATION` bug in place of the issue.
 - adx refused an unknown `lang` before `run`, since `lang` has a source. The compiler cannot know that, so the code throws in the branch adx has ruled out. It throws a `RefusalError` of kind `bug` from `@honeyglass/utils/ts`, never a bare `Error`, so the answer says who acts next: exit 2, action `bug`.
 - A refusal that concerns no field, such as an account that is switched off, uses `.issue(message)` in place of `.at()`. It has no `path`. The [tracker](#wrapping-a-remote-api) shows one.
 - A refusal of a directory that no field names, such as a data directory that holds no friend, stands at its root: `.at(home, 'The data directory holds no friend')`. Its `path` is the name of the root, `home`. A handler gets no path of a root, so adx ends the message with the directory of the call: "The data directory holds no friend, in /Users/ada/.hello".
 - A field that holds a list or an object can be refused at one part of it. `.at()` then takes a list that starts with the field. [Input that has parts](#input-that-has-parts) shows it.
-- A pure function that knows no field, such as the check of a stored file, raises its issue with `.issue()`, or at a place inside the file. The handler places it once it knows the field: `atField(issue, ['profile', ...(issue.path ?? [])])` answers the issue at `profile.blocks.nobody`, as `.at()` would have made it. Any path the issue had is replaced, and an issue at a root then stands at the field alone.
+- A pure function that knows no field, such as the check of a stored file, raises its issue with `.issue(message)`, or at a place inside the file. The handler places it once it knows the field: `atField(issue, ['profile', ...(issue.path ?? [])])` answers the issue at `profile.blocks.nobody`, as `.at()` would have made it. Any path the issue had is replaced, and an issue at a root then stands at the field alone.
 - `issueAnswer(issue)` answers an issue as the answer writes it, `{ code, path, message, hint, next }`, for a tool that shows issues inside a successful answer, such as the findings of a linter.
 
 > [!WARNING]
@@ -393,7 +393,8 @@ const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
 ```
 
 ```ts
-check: ({ name }) => (name.trim() === '' ? [blankName.at('name')] : []),
+check: ({ name }) =>
+  name.trim() === '' ? [blankName.at('name', 'The name holds no letter')] : [],
 ```
 
 adx checks in layers: the arguments, then the schema, then each value against its list, then your `check`, then your handler. Each layer collects all its issues, and a later layer runs only when the earlier ones passed.
@@ -453,7 +454,8 @@ const language = read({
   example: { lang: 'de' },
   values: { lang: detailOf(languages) },
   output: Language,
-  run: ({ lang }, { refuse }) => byCode(lang) ?? refuse(noLanguage.at('lang')),
+  run: ({ lang }, { refuse }) =>
+    byCode(lang) ?? refuse(noLanguage.at('lang', `hello speaks no language ${lang}`)),
 });
 ```
 
@@ -1333,7 +1335,8 @@ const findings = list({
   item: Finding,
   key: 'id',
   fields: ['rule', 'file', 'line'],
-  check: ({ rule, strict }) => (strict && rule.length === 0 ? [noRule.at('rule')] : []),
+  check: ({ rule, strict }) =>
+    strict && rule.length === 0 ? [noRule.at('rule', 'A strict check names no rule')] : [],
   run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
   next: result => (result.items.length > 0 ? [step('fix the findings, then check again')] : []),
 });
@@ -1725,8 +1728,8 @@ $ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada
 ```
 
 - The answer writes the path with dots. An index is a number in the list and in the path.
-- The first part is checked like a flat path: `.at(['persons', 2, 'name'])` does not compile, in `check` and in `refuse`.
-- The flat form stays. `.at('people')` is the issue at the field itself.
+- The first part is checked like a flat path: `.at(['persons', 2, 'name'], message)` does not compile, in `check` and in `refuse`.
+- The flat form stays. `.at('people', message)` is the issue at the field itself.
 - When the field has a source, an issue at one item of a field that holds a list, such as `labels.1`, gets the command that lists the values, since the list says what each item may be. An issue at a deeper part gets no command from that source: the list does not help with it. An `after` for its code, or a `.next()` at the issue, still names one.
 
 **A registered schema in `schema`.** `hello schema` lists the registered schemas beside the commands, and `hello schema person` prints one as JSON Schema:

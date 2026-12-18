@@ -106,7 +106,7 @@ after(unknownRecipe, () => [show.step().lists('recipe').requires('recipe')]);
 // @ts-expect-error an after takes the code, not its name
 after('UNKNOWN_RECIPE', () => [show.step()]);
 // @ts-expect-error an after stands for a code, not for one issue of it
-after(unknownRecipe.issue(), () => [show.step()]);
+after(unknownRecipe.issue('The book has no such recipe'), () => [show.step()]);
 // @ts-expect-error a code gives its function no result and no input
 after(unknownRecipe, (_, { book }) => [show.step({ book })]);
 // @ts-expect-error a list mixes no code with a command

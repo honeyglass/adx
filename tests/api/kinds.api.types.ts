@@ -50,7 +50,7 @@ project.read({
   global: false,
   output: z.object({}),
   // @ts-expect-error a refusal cannot point at a global field the command does not take
-  run: (_, { refuse }) => refuse(noProject.at('project')),
+  run: (_, { refuse }) => refuse(noProject.at('project', 'The call names no project')),
 });
 // @ts-expect-error invoke takes no project for a command with global: false
 void whoami.invoke({ project: 'checkout-web' }, {});
@@ -246,7 +246,7 @@ read({ description: 'x', output: z.record(z.string(), z.number()), run: () => ({
 project.read({
   description: 'x',
   output: z.object({}),
-  run: (_, { refuse }) => refuse(noProject.at('project')),
+  run: (_, { refuse }) => refuse(noProject.at('project', 'The call names no project')),
 });
 // @ts-expect-error an object without fields is no number
 read({ description: 'x', output: z.object({}), run: () => 5 });

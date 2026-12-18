@@ -25,6 +25,7 @@ import {
   callStep,
   checkedBy,
   declaration,
+  factsOf,
   issueAnswer,
   NOTHING_CHANGED,
   movable,
@@ -218,7 +219,7 @@ export const SHARED_OPTIONS = SHARED.map(({ option, type, description, for: to }
 export const ADX_OPTIONS = SHARED.map(({ option }) => option.slice(2));
 
 /** The code a value outside its list is refused with, by its name. */
-const NOT_IN_LIST = notInList.issue().code;
+const NOT_IN_LIST = factsOf(notInList).code;
 
 export class Runner implements Sourced {
   readonly kind: Kind;

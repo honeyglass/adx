@@ -15,6 +15,7 @@
  * @example throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
  */
 import { code } from "./code.js";
+import { DECLARATION_FACTS } from "./limits.js";
 export const invalidInput = code('INVALID_INPUT', 'fix', 'Pass the input the schema of the command shows');
 export const missingValue = code('MISSING_VALUE', 'fix', 'Give the option a value');
 export const inputTooLarge = code('INPUT_TOO_LARGE', 'fix', 'Pass a smaller input');
@@ -30,7 +31,7 @@ export const notInListAt = (path, value) => notInList.at(path, `${JSON.stringify
 export const fileNotFound = code('FILE_NOT_FOUND', 'fix', 'Name a file that exists');
 export const urlNotAllowed = code('URL_NOT_ALLOWED', 'fix', 'Give a value that names one item, and an http or https URL for the server');
 export const storedInvalid = code('STORED_INVALID', 'ask', 'Ask the person to fix the file the message names');
-export const declaration = code('DECLARATION', 'bug', 'Stop and tell the person: the declaration of the tool is wrong where the message says');
+export const declaration = code(DECLARATION_FACTS.code, DECLARATION_FACTS.action, DECLARATION_FACTS.hint);
 export const systemRefused = code('SYSTEM_REFUSED', 'ask', 'Ask the person to fix the file or the disk the message names');
 export const networkFailed = code('NETWORK_FAILED', 'retry', 'Call again in a minute');
 export const serverBusy = code('SERVER_BUSY', 'retry', 'Call again in a minute');

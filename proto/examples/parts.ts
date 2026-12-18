@@ -37,7 +37,7 @@ export const hello = tool({
 });
 
 // The flat form stays: an issue at the field itself.
-twice.at('people');
+twice.at('people', 'A person is named twice');
 
 export { Person, twice }; // for parts.types.ts
 if (import.meta.main) await hello.main();

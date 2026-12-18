@@ -50,7 +50,9 @@ read({
   global: { project: 'optional' },
   output: z.object({ project: z.string() }),
   run: ({ project }, { refuse }) =>
-    project === undefined ? refuse(noProject.at('project')) : { project },
+    project === undefined
+      ? refuse(noProject.at('project', 'The call names no project'))
+      : { project },
 });
 
 // The tool takes the same global, and its table takes only commands built for it.
