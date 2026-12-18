@@ -9,7 +9,7 @@
  *
  * @example await stepAnswer(greet.step(), { tool: 'hello', place: 'hello add', input, global: [], directories: [], knowsSchema });
  */
-import { declaration, isDecimal, lineOf, optionWords, partsOfStep, staticStepAnswer, refusedWith, schemaNameOf, UNKNOWN_STATE, } from '#core';
+import { callText, declaration, isDecimal, lineOf, optionWords, partsOfStep, staticStepAnswer, refusedWith, schemaNameOf, UNKNOWN_STATE, } from '#core';
 /**
  * The step written out for the call that answers it.
  *
@@ -50,7 +50,7 @@ export async function stepAnswer(step, context) {
 async function commandAnswer(parts, context) {
     const { target } = parts;
     if (target.call === undefined) {
-        const message = `a step names the command that ${target.description}, and no tool lists it`;
+        const message = `a step names ${callText(target)}, and no tool lists it`;
         throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
     }
     const all = target.fields();

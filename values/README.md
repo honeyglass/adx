@@ -8,7 +8,9 @@ adx asks the source after the schema passed, refuses a value it does not list, a
 values when an option comes without its value. A source that always needs other fields first
 stands in `requires(fields, source)`: adx answers each listed field that is missing, and calls the
 source only with all of them. A source whose need depends on a value returns `requires(...)` where
-it finds out. For a new name, `existing` answers the names that exist and refuses none of them.
+it finds out. Either form names only fields the command takes, its own and the global ones it
+uses; any other name is a `DECLARATION` bug. For a new name, `existing` answers the names that
+exist and refuses none of them.
 
 values/ imports only `#core`.
 

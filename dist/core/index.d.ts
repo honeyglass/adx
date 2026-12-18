@@ -9,8 +9,8 @@
  * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
  * layersOf, isObject, takesOtherKeys, checkedBy, ...: what adx reads of a Zod schema, and checks.
  * Command, Schema, Listing, Source, ...: a command as a value, what it takes, its list and sources.
- * Step, isStep, step, CommandStep, commandStep, Target, partsOfStep, ...: a next move, whether
- * adx made it, one for the person, and one to a command.
+ * Step, isStep, step, CommandStep, commandStep, Target, callText, partsOfStep, ...: a next move,
+ * whether adx made it, one for the person, one to a command, and how a message names a command.
  * schemaStep, schemaNameOf, callStep, wordsOfStep, staticStepAnswer: a step to `schema`, one to a
  * call of adx's own, and a static step, whose line needs no call, written as the answer writes it.
  * Remote, Network, Mock, publicAddressOf, KIT_TOKEN, ...: remotes, the network, and the test kit.
@@ -61,7 +61,7 @@ export type { Arg, Beside, Inside, InsideKeys, Laid, Link, LinkedDir, Play, Prog
 export { issueOf, pathErrorOf } from './refused.unmapped.ts';
 export type { PathError } from './refused.unmapped.ts';
 export type { CommandStep, OptionType, Step, StepOption, StepParts, Target, TargetField, } from './step.ts';
-export { callStep, commandStep, isStep, partsOfStep, schemaNameOf, schemaStep, staticStepAnswer, step, wordsOfStep, } from './step.ts';
+export { callStep, callText, commandStep, isStep, partsOfStep, schemaNameOf, schemaStep, staticStepAnswer, step, wordsOfStep, } from './step.ts';
 export type { Around, Disk, Entry, Piped, Ran, Scope, Stdin, Surroundings, Token, } from './types.ts';
 export type { Changes, Dir, File, FileWriter, RemoteFile, Root, RootOption, RootSource, Stored, Writer, } from './files.ts';
 export { Written } from './files.schema.ts';

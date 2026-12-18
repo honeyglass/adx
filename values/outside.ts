@@ -48,7 +48,7 @@ export async function judged(command: Sourced, known: Known) {
   while (open.size > 0 && progress) {
     progress = false;
     for (const field of [...open]) {
-      const answer = await asked(field, command.sourceOf(field), accepted);
+      const answer = await asked(command, field, accepted);
       const names = answer.kind === 'requires' ? answer.fields : [];
       if (names.some(name => open.has(name))) continue;
       open.delete(field);

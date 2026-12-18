@@ -19,7 +19,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema, callStep, checkedBy, declaration, factsOf, issueAnswer, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withVerify, } from '#core';
+import { answerSchema, callStep, callText, checkedBy, declaration, factsOf, issueAnswer, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withVerify, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
@@ -326,7 +326,7 @@ export class Runner {
         const { data, failures } = checkedBy(schema, value, property);
         const [failed, ...more] = failures.map(({ below, message }) => {
             const at = below.length === 0 ? '' : `, at ${below.join('.')}`;
-            return declaration.issue(`${this.#call()} answered a result outside its ${property}${at}: ${message}`);
+            return declaration.issue(`${callText(this)} answered a result outside its ${property}${at}: ${message}`);
         });
         if (failed !== undefined)
             throw refusedWith([failed, ...more], state);
@@ -335,7 +335,7 @@ export class Runner {
     // No value fits a result nobody declared, so its answer is the command's bug; the start says
     // the same of a listed command.
     #undeclared(property, state) {
-        const message = `${this.#call()} ${UNDECLARED[property]}`;
+        const message = `${callText(this)} ${UNDECLARED[property]}`;
         return refusedWith([declaration.issue(message)], state);
     }
     /**
@@ -376,7 +376,7 @@ export class Runner {
         const example = this.#example();
         if (example === undefined)
             return [];
-        const said = `${this.#call()} has the example ${JSON.stringify(example)}`;
+        const said = `${callText(this)} has the example ${JSON.stringify(example)}`;
         const parsed = trySync$(() => parsedBy(this.input, example));
         if (parsed.error !== null) {
             const reason = parsed.error instanceof Error ? parsed.error.message : `${parsed.error}`;
@@ -507,7 +507,7 @@ export class Runner {
             return refused([unknown, ...more]);
         }
         if (apply !== undefined && isRecord(planned) === false) {
-            const message = `the plan of ${this.#call()} answered no object, so apply cannot add to it`;
+            const message = `the plan of ${callText(this)} answered no object, so apply cannot add to it`;
             throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
         }
         if (apply !== undefined && apply?.output === undefined) {
@@ -607,7 +607,7 @@ export class Runner {
     #facts(fields) {
         const listable = new Set(this.#listable(fields).values());
         return {
-            command: this.#call(),
+            command: callText(this),
             description: this.spec.description,
             fields: fields.map(field => ({
                 ...field,
@@ -668,12 +668,6 @@ export class Runner {
         if (step === undefined)
             return [...issues];
         return issues.map(issue => schemaPlaceOf(issue) === undefined ? withNext(issue, step) : issue);
-    }
-    #call() {
-        const place = this.places[0];
-        return place === undefined
-            ? `the command that ${this.spec.description}`
-            : `${place.tool} ${place.words}`;
     }
 }
 // A call that lists values runs nothing else, so an option of a run beside it is refused.

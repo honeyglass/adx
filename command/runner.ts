@@ -22,6 +22,7 @@ import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
 import {
   answerSchema,
   callStep,
+  callText,
   checkedBy,
   declaration,
   factsOf,
@@ -452,7 +453,7 @@ export class Runner implements Sourced {
     const [failed, ...more] = failures.map(({ below, message }) => {
       const at = below.length === 0 ? '' : `, at ${below.join('.')}`;
       return declaration.issue(
-        `${this.#call()} answered a result outside its ${property}${at}: ${message}`,
+        `${callText(this)} answered a result outside its ${property}${at}: ${message}`,
       );
     });
     if (failed !== undefined) throw refusedWith([failed, ...more], state);
@@ -462,7 +463,7 @@ export class Runner implements Sourced {
   // No value fits a result nobody declared, so its answer is the command's bug; the start says
   // the same of a listed command.
   #undeclared(property: keyof typeof UNDECLARED, state: string) {
-    const message = `${this.#call()} ${UNDECLARED[property]}`;
+    const message = `${callText(this)} ${UNDECLARED[property]}`;
     return refusedWith([declaration.issue(message)], state);
   }
 
@@ -512,7 +513,7 @@ export class Runner implements Sourced {
   exampleIssues(): Issue[] {
     const example = this.#example();
     if (example === undefined) return [];
-    const said = `${this.#call()} has the example ${JSON.stringify(example)}`;
+    const said = `${callText(this)} has the example ${JSON.stringify(example)}`;
     const parsed = trySync$(() => parsedBy(this.input, example));
     if (parsed.error !== null) {
       const reason = parsed.error instanceof Error ? parsed.error.message : `${parsed.error}`;
@@ -646,7 +647,7 @@ export class Runner implements Sourced {
       return refused([unknown, ...more]);
     }
     if (apply !== undefined && isRecord(planned) === false) {
-      const message = `the plan of ${this.#call()} answered no object, so apply cannot add to it`;
+      const message = `the plan of ${callText(this)} answered no object, so apply cannot add to it`;
       throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
     }
     if (apply !== undefined && apply?.output === undefined) {
@@ -752,7 +753,7 @@ export class Runner implements Sourced {
   #facts(fields: readonly FieldOf[]): Help {
     const listable = new Set(this.#listable(fields).values());
     return {
-      command: this.#call(),
+      command: callText(this),
       description: this.spec.description,
       fields: fields.map(field => ({
         ...field,
@@ -821,13 +822,6 @@ export class Runner implements Sourced {
     return issues.map(issue =>
       schemaPlaceOf(issue) === undefined ? withNext(issue, step) : issue,
     );
-  }
-
-  #call() {
-    const place = this.places[0];
-    return place === undefined
-      ? `the command that ${this.spec.description}`
-      : `${place.tool} ${place.words}`;
   }
 }
 
