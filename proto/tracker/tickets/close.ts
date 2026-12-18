@@ -1,8 +1,7 @@
 // Guide, "Errors you did not map": a refusal from apply, for a server that says no. It concerns
-// no field. The status is an error the command expects, so it takes it with $try, not in a try block.
+// no field. The command expects the status 409 of its send, so `on` maps it, as for `get`.
 import { z } from 'zod';
-import { code, id, keyOf, status } from '@honeyglass/adx';
-import { $try } from '@honeyglass/utils/ts';
+import { code, id, keyOf } from '@honeyglass/adx';
 import { api, effect } from '../core/tracker.ts';
 import { tickets } from './list.ts';
 import { show } from './show.ts';
@@ -24,11 +23,10 @@ export const close = effect({
     output: z.object({ ticket: Ticket }),
     run: async ({ project, id }, { act, refuse }) => {
       const request = api.patch(['projects', project, 'tickets', id], { state: 'closed' });
-      const sent = await $try(act.send('the closed ticket', request, Ticket));
-      if (sent.error === null) return { ticket: sent.data };
-      // The server responds 409 while someone else works on the ticket. Any other error flies on.
-      if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
-      throw sent.error;
+      const ticket = await act.send('the closed ticket', request, Ticket, {
+        on: { 409: undefined },
+      });
+      return ticket === undefined ? refuse(stillOpen.issue(`${id} is still open`)) : { ticket };
     },
     verify: ({ id }) => show.step({ id }),
   },

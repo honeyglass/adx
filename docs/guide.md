@@ -2284,15 +2284,18 @@ The message of a refused request names the request, the status or the error, and
 
 adx handles each of these errors inside itself, where the error starts. So a handler writes no `try` for anything that goes through adx: `api.get` answers a value, `files.update` hands over the text, and a failure ends the call with adx's refusal.
 
-Your own code can fail in a way you expect too: a status of a send, a file you read yourself, a parser that throws. Take such an error as a value, with `$try` for a promise and `trySync$` for a synchronous call that can throw. Both are imports from `@honeyglass/utils/ts`. Check the error on the next line, answer with `refuse`, and throw on what you did not expect. `ticket close` of the tracker expects a 409 while someone else works on the ticket, and refuses with its code `STILL_OPEN`:
+A status of a send that your command expects is mapped with `on`, as for `get`. `ticket close` of the tracker expects a 409 while someone else works on the ticket, and refuses with its code `STILL_OPEN`:
 
 ```ts
-const sent = await $try(act.send('the closed ticket', request, Ticket));
-if (sent.error === null) return { ticket: sent.data };
-// The server responds 409 while someone else works on the ticket. Any other error flies on.
-if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
-throw sent.error;
+const ticket = await act.send('the closed ticket', request, Ticket, {
+  on: { 409: undefined },
+});
+return ticket === undefined ? refuse(stillOpen.issue(`${id} is still open`)) : { ticket };
 ```
+
+A status that `on` names is answered by its value, and no code of the list above stands for it. In `state` the request still counts as one the server refused. Any other status of the send is refused as the list says.
+
+Your own code can fail in a way you expect too: a file you read yourself, a parser that throws. Take such an error as a value, with `$try` for a promise and `trySync$` for a synchronous call that can throw. Both are imports from `@honeyglass/utils/ts`. Check the error on the next line, answer with `refuse`, and throw on what you did not expect.
 
 - Write no native `try` block and no `.catch`.
 - Put no `$try` around a bug, such as a typo in your own code. Let it fly.
@@ -2353,7 +2356,6 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A named source without `Source` reports a typo in `requires` far from it.** A source written in `values`, and a named source typed with `Source<...>`, report the typo at the source. A named source with a parameter type of its own reports it at the `values` line that uses the source, in about ten lines and without a suggestion. A named `requires(fields, source)` reports a typo in its list at the `values` line that uses it too, in an error that ends with the field.
 - **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `description`, a path field without `label`, a file of `root.file()` or a list of `root.list()` without `label`, or with an `at` that names no field or root (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a fixed path of a root that is not absolute or a URL that names no path, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, an `after` for a code whose step names a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), a `plan.output` beside `apply` that is no `z.object()` but answers an object, such as a transform or a union of objects, an `output`, `item`, `plan.output` or `apply.output` with a kind adx cannot walk, such as a map or a set, a command left out of `commands`, and a mock route that does not match the path in `api.get`.
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for version 1.
-- **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.
 - **A boolean option only sets true.** A boolean field with the default `true` is switched off through `--input` only.
 - **The skill is not checked against the tool.** The kit checks that the file is a skill. It does not notice a command or a code the skill names and the tool no longer has.
 - **Node does not check types.** `node hello.ts` runs code with type errors. The safety exists only where `tsc --noEmit` runs: in the editor, a pre-commit hook and CI.

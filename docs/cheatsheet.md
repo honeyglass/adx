@@ -181,7 +181,7 @@ apply: {
 },
 ```
 
-- `act.send(label, request, schema)`: sends. `act` exists only in `apply`, and `apply` never runs on a dry run.
+- `act.send(label, request, schema, { on })`: sends. `on` maps a status as for `get`. `act` exists only in `apply`, and `apply` never runs on a dry run.
 - `apply.run` returns only what the real run adds. The real run answers what `plan.run` returned and what `apply.run` returned, joined. `apply.output` declares the second part, and `apply.run` must answer it. A field stands in `plan.output` or in `apply.output`, never in both, and `apply.output` names every field `apply.run` adds: one that takes other fields is refused, and so is a `plan.output` beside `apply` that takes other fields.
 - The dry run answers what `plan.run` returns. Both runs have the same fields, and the real one adds those of `apply.output`. `plan.output` declares the schema of the dry run, and `schema` shows the answer of either run, with the keys of `apply.output` optional.
 - Every effect has `--dry-run`. It cannot be switched off.
@@ -738,7 +738,6 @@ adx builds in 15 rules. Rule 6 is the author's.
 - A hard kill of the tool, or any signal other than SIGINT, SIGTERM and SIGHUP that ends it, such as SIGQUIT, leaves the directory of a live run, the program it started, and what that program keeps elsewhere. adx cannot shut a program in.
 - A child that leaves the program's process group, such as a daemon, runs on after the run, and what it writes into the directory of the run while adx removes it keeps the directory: the run answers `SYSTEM_REFUSED`. A file flag such as `chflags uchg` keeps the directory of a run, and so does a directory the program locks deeper than the longest path the system takes. A tool that takes adx's listener for an interrupt away itself, such as with `removeAllListeners`, leaves on an interrupt what a hard kill leaves. A program that writes the directory's path in another form keeps it in a message.
 - The skill is not checked against the tool.
-- `on` exists for `get` only. You take the error of a send with `$try` and read its status with `status(error)`.
 - Two global inputs in one tool, or commands with and without one, read as `Index signature for type 'string' is missing in type 'Command<…>'`, and the compiler may point at a command of either.
 - Two files that need each other while they load (`detailOf`, `keyOf`) break on the import order.
 - A `verify` names a command of its own directory. A `next` can be moved to the tool with `after`, and the steps of an issue, in its `next`, too.

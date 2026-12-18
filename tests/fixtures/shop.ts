@@ -2,7 +2,6 @@
 // Its tests run it as a program, outside the test kit, so it reaches a local server. The hosts
 // its URL may name come from SHOP_HOSTS, so a test lists its server; a real tool writes them.
 // \`stockroom\` has limits of its own, and \`web\` reads the open web, where no local server lies.
-import { $try } from '@honeyglass/utils/ts';
 import { z } from 'zod';
 import {
   after,
@@ -16,7 +15,6 @@ import {
   remote,
   requires,
   root,
-  status,
   tool,
   Written,
 } from '@honeyglass/adx';
@@ -102,11 +100,29 @@ export const close = effect({
         z.unknown(),
       );
       const request = api.patch(['items', id], { state: 'closed' });
-      const sent = await $try(act.send('the closed item', request, Item));
-      if (sent.error === null) return { item: sent.data };
-      if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
-      throw sent.error;
+      const item = await act.send('the closed item', request, Item, { on: { 409: undefined } });
+      return item === undefined ? refuse(stillOpen.issue(`${id} is still open`)) : { item };
     },
+    verify: ({ id }) => show.step({ id }),
+  },
+});
+
+export const remove = effect({
+  description: 'removes an item',
+  input: z.object({ id: z.string() }),
+  example: { id: 'a1' },
+  replace: false,
+  plan: {
+    output: z.object({ id: z.string() }),
+    run: ({ id }) => ({ id }),
+  },
+  apply: {
+    output: z.object({ item: Item.nullable() }),
+    run: async ({ id }, { act }) => ({
+      item: await act.send('the removed item', api.delete(['items', id]), Item, {
+        on: { 204: null },
+      }),
+    }),
     verify: ({ id }) => show.step({ id }),
   },
 });
@@ -195,10 +211,10 @@ export const weigh = effect({
     run: () => ({}),
   },
   apply: {
-    output: z.object({ status: z.number().nullable() }),
+    output: z.object({}),
     run: async (_, { act }) => {
-      const sent = await $try(act.send('the weight', api.post(['weights'], {}), z.unknown()));
-      return { status: status(sent.error) ?? null };
+      await act.send('the weight', api.post(['weights'], {}), z.unknown());
+      return {};
     },
     verify: () => search.step({ q: 'weight' }),
   },
@@ -229,6 +245,7 @@ export const shop = tool({
     search,
     create,
     close,
+    remove,
     pick,
     move,
     stock,

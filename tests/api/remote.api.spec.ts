@@ -23,7 +23,6 @@ import {
   remote,
   requires,
   root,
-  status,
   tool,
 } from '@honeyglass/adx';
 import { mock, reply, run } from '@honeyglass/adx/test';
@@ -425,9 +424,10 @@ test('a response that holds no JSON, fails its schema or is too large is refused
   assert.match(bad.issues?.[0]?.message ?? '', /name/);
   assert.match(notJson.issues?.[0]?.message ?? '', /no JSON/);
   assert.match(large.issues?.[0]?.message ?? '', /too much/);
-  // a send whose answer of 2xx adx cannot read has no status to map
+  // a send whose 2xx adx cannot read is refused the same way
   const weighed = await answerOf(['weigh'], { env });
-  assert.deepEqual(weighed.result, { status: null });
+  assert.deepEqual(codesOf(weighed), ['SERVER_REFUSED']);
+  assert.match(weighed.issues?.[0]?.message ?? '', /too much/);
 });
 
 test('a path part that would leave its place, or a URL that is no http or https, is refused unsent', async t => {
@@ -670,12 +670,26 @@ test('a success says in state what the call left: files, then requests, else not
   assert.deepEqual([read.code, read.action, read.state], ['OK', 'none', 'Nothing was changed.']);
 });
 
-test('the status of a send is mapped by hand, and the state lists each request', async t => {
+test('a status of a send is mapped with on, and the state lists each request', async t => {
   const { env } = await server(t, ({ method }) => ({ status: method === 'PATCH' ? 409 : 200 }));
   const answer = await answerOf(['close', '--id', 'a1'], { env });
   assert.deepEqual([answer.action, codesOf(answer)], ['fix', ['STILL_OPEN']]);
   assert.equal(answer.state, 'Responded: the note. Refused: the closed item.');
   assert.equal(answer.issues[0]?.next[0]?.command, 'shop show --id a1');
+  const { env: failing } = await server(t, ({ method }) => ({
+    status: method === 'PATCH' ? 500 : 200,
+  }));
+  const broken = await answerOf(['close', '--id', 'a1'], { env: failing });
+  assert.deepEqual(codesOf(broken), ['SERVER_REFUSED']);
+  assert.equal(broken.state, 'Responded: the note. Refused: the closed item.');
+  assert.equal(broken.issues[0]?.next[0]?.command, 'shop show --id a1');
+  // a mapped 2xx, a 204 with no body that Item cannot read, counts as responded
+  const { env: emptied } = await server(t, () => ({ status: 204 }));
+  const removed = await answerOf(['remove', '--id', 'a1'], { env: emptied });
+  assert.deepEqual(
+    [removed.result, removed.state],
+    [{ id: 'a1', item: null }, 'Responded: the removed item.'],
+  );
 });
 
 test('a mock responds in place of the server, in run and in invoke', async () => {

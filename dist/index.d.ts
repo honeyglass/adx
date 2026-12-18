@@ -14,7 +14,7 @@
  * dir, inFile, outFile, id, multiline, File, RemoteFile: field schemas, and their values.
  * stored, Stored, FileWriter, Written, Changes: kept data, the writes of a plan, and the schema
  * of what a write answers.
- * remote, envUrl, bearer, status, Remote, Request, Auth, Act: a server and a send's status.
+ * remote, envUrl, bearer, Remote, Request, Auth, Act: a server, and the send of `apply`.
  * program, runDir, Program, Mock: a program, a place in its run, a mock of it or a remote.
  *
  * @example import { code, read, tool } from '@honeyglass/adx';
@@ -26,7 +26,7 @@ export type { Act, Action, Answer, Auth, Changes, Code, CommandStep, Dir, Existi
 export { cwd, dir, envDir, id, inFile, marker, multiline, outFile, root } from '#files';
 export { paged } from '#list';
 export { program, runDir } from '#program';
-export { bearer, envUrl, remote, status } from '#remote';
+export { bearer, envUrl, remote } from '#remote';
 export { check } from '#schemas';
 export { schema, step } from '#steps';
 export { stored } from '#stored';
