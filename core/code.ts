@@ -13,7 +13,7 @@
  * @example const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
  */
 import type { Root } from './files.ts';
-import { atRoot, Issue, issueAnswer, actionOfIssue } from './issue.ts';
+import { atRoot, Issue, partsOf } from './issue.ts';
 import type { Parts, Path } from './issue.ts';
 import type { Action } from './answer.action.ts';
 
@@ -41,7 +41,8 @@ export const codesMade = (): readonly Code[] => made;
 /** An issue without a message repeats the hint of its code, so one issue tells all three. */
 export function factsOf(declared: Code) {
   const issue = declared.issue();
-  return { code: issue.code, action: actionOfIssue(issue), hint: issueAnswer(issue).hint };
+  const { action, hint } = partsOf(issue);
+  return { code: issue.code, action, hint };
 }
 
 // A root is the one object `.at` takes that is no list.

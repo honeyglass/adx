@@ -1,12 +1,12 @@
 // The kit reads a command a tool names with wordsOf, and a refused line is "no plain call of one
 // program" in conformance. No public call hands the kit a line by itself, so this test takes
-// wordsOf from #core, and from #steps lineOf, with which adx writes the command of a step, and
-// stepAnswer, which writes out a step written by hand.
+// wordsOf and lineOf from #core, with which adx reads and writes the command of a step, and from
+// #steps stepAnswer, which writes out a step written by hand for the call.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { $try } from '@honeyglass/utils/ts';
-import { Issue, issueAnswer, Refused, wordsOf } from '#core';
-import { lineOf, optionWords, stepAnswer } from '#steps';
+import { Issue, issueAnswer, lineOf, optionWords, Refused, wordsOf } from '#core';
+import { stepAnswer } from '#steps';
 
 test('a line that runs more or other than one call of a program is no plain call', () => {
   const lines = [
@@ -156,7 +156,7 @@ test("a word in $'...' is a plain call only in the form adx writes", () => {
   for (const line of lines) assert.equal(wordsOf(line), undefined, JSON.stringify(line));
 });
 
-test('a step written by hand goes out as written, or written again when a character does not show', async () => {
+test('a step written by hand goes out as written, or written again when a character does not show, through stepAnswer and through issueAnswer alone', async () => {
   const context = {
     tool: 'hello',
     input: {},
@@ -171,6 +171,10 @@ test('a step written by hand goes out as written, or written again when a charac
     (await stepAnswer(hidden, context)).command,
     "hello greet --name $'bidi\\342\\200\\256evil'",
   );
+  assert.deepEqual(issueAnswer(new Issue().next(shown)).next, [shown]);
+  assert.deepEqual(issueAnswer(new Issue().next(hidden)).next, [
+    { description: 'greets', command: "hello greet --name $'bidi\\342\\200\\256evil'" },
+  ]);
 });
 
 test('a refused step written by hand names its command quoted', async () => {

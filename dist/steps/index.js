@@ -6,13 +6,13 @@
  * hintFor, codeOf, stepOfHint: the step of the tool's hint for a code, and the code and the step
  * of a hint.
  * schemaNameOf: the name a step to `schema` shows.
- * stepAnswer, NextStep, Context: a step written out for the call that answers it.
- * lineOf: words as one line a shell reads word for word.
+ * stepAnswer, Context: a step written out for the call that answers it.
+ * lineOf, optionWords: words as one line a shell reads word for word, passed on from #core.
  *
  * @example import { hintFor, stepAnswer } from '#steps';
  */
 export { stepAnswer } from "./answer.js";
 export { codeOf, hint, hintFor, stepOfHint } from "./hint.js";
-export { lineOf, optionWords } from "./line.js";
-export { everySchema, schema, schemaNameOf } from "./schema.js";
+export { lineOf, optionWords, schemaNameOf } from '#core';
+export { everySchema, schema } from "./schema.js";
 export { step } from "./step.js";

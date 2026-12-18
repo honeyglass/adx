@@ -9,6 +9,8 @@
  * layersOf, isObject, takesOtherKeys, checkedBy, ...: what adx reads of a Zod schema, and checks.
  * Command, Schema, Listing, Source, ...: a command as a value, what it takes, its list and sources.
  * Step, CommandStep, commandStep, Target, partsOfStep, ...: a next move, and one to a command.
+ * schemaStep, schemaNameOf, staticStepAnswer: a step to `schema`, and a static step, whose line
+ * needs no call, written as the answer writes it.
  * Remote, Network, Mock, publicAddressOf, KIT_TOKEN, ...: remotes, the network, and the test kit.
  * Program, Programs, RunCall, RunResult, ...: a declared program, and the port that runs it.
  * entered, listing, refusing, Surroundings, Ran, ...: the call that runs, what it gets and leaves.
@@ -16,14 +18,15 @@
  * File, Root, Writer, Written, shownAs, ...: roots and files, the writes of one call, and what a
  * write answers.
  * wordsOf, BARE, quoted, isDecimal, nameIssue, ...: the words, numbers and names of a command line.
+ * lineOf, optionWords: words as one line a shell reads word for word, and the words of an option.
  *
  * @example import { code, Refused } from '#core';
  */
-export type { Answer } from './answer.ts';
+export type { Answer, AnswerIssue, NextStep } from './answer.ts';
 export { answerSchema } from './answer.schema.ts';
 export { entered, Held, isHeld, isRefusing, refusing, valueOf } from './call.ts';
 export { listing, unlisted } from './call.listed.ts';
-export { exitCodeOf, refusalAnswer, successAnswer } from './answer.ts';
+export { exitCodeOf, issueAnswer, refusalAnswer, successAnswer } from './answer.ts';
 export type { Code } from './code.ts';
 export { code, codesMade, factsOf } from './code.ts';
 export { accessRefused, declaration, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, networkFailed, notInList, notInListAt, serverBusy, serverRefused, storedInvalid, systemRefused, urlNotAllowed, } from './issues.ts';
@@ -32,12 +35,13 @@ export { codePointsIn } from './length.ts';
 export type { Listing, Page } from './command.listing.ts';
 export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './refused.failed.ts';
 export type { Path, SchemaPlace } from './issue.ts';
-export { atField, atRoot, inDirectory, Issue, issueAnswer, actionOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withNext, withHint, asBug, } from './issue.ts';
+export { atField, atRoot, inDirectory, Issue, actionOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withNext, withHint, asBug, } from './issue.ts';
 export type { Action } from './answer.action.ts';
 export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, STDIN_LIMIT, UNKNOWN_STATE, UNSEEN_STATE, } from './limits.ts';
 export { nameIssue } from './names.ts';
 export { wordsOf } from './words.ts';
 export { quoted, shows } from './words.quote.ts';
+export { lineOf, optionWords } from './words.line.ts';
 export { saidPart, secondsPart } from './refused.said.ts';
 export { aboutFile, aboutText, placedAnew, Refused, refuse, refusedWith, verifyOf, withVerify, } from './refused.ts';
 export type { Failure } from './schema.schema.ts';
@@ -56,7 +60,7 @@ export { firstIn, isHttpResponse } from './refused.cause.ts';
 export { issueOf, pathErrorOf } from './refused.unmapped.ts';
 export type { PathError } from './refused.unmapped.ts';
 export type { CommandStep, OptionType, Step, StepOption, StepParts, Target, TargetField, } from './step.ts';
-export { commandStep, partsOfStep } from './step.ts';
+export { commandStep, partsOfStep, schemaNameOf, schemaStep, staticStepAnswer } from './step.ts';
 export type { Around, Disk, Entry, Piped, Ran, Scope, Stdin, Surroundings, Token, } from './types.ts';
 export type { Changes, Dir, File, FileWriter, RemoteFile, Root, RootOption, RootSource, Stored, Writer, } from './files.ts';
 export { Written } from './files.schema.ts';

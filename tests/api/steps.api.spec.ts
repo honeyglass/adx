@@ -155,6 +155,11 @@ const friends = tool({
       output: z.object({}),
       run: (_, { refuse }) => refuse(noFriends.issue().next(step('wave to the friend'))),
     }),
+    list: read({
+      description: 'x',
+      output: z.object({}),
+      run: (_, { refuse }) => refuse(noFriends.issue()),
+    }),
   },
 });
 
@@ -378,14 +383,18 @@ test('the step of an issue keeps requires, as the same step does in next', async
   ]);
 });
 
-test('a step for the person shows in the next of its issue, and an issue without one has []', async () => {
+test('a step for the person shows in the next of its issue, an unknown option names the schema of the command, and an issue without a step has []', async () => {
   const [waved] = answerIn((await run(friends, ['wave'])).stdout, z.unknown()).issues;
   assert.deepEqual(waved?.next, [{ description: 'wave to the friend' }]);
   const [unknown] = answerIn(
     (await run(friends, ['count', '--name', ' '])).stdout,
     z.unknown(),
   ).issues;
-  assert.equal(Array.isArray(unknown?.next), true);
+  assert.deepEqual(unknown?.next, [
+    { description: 'shows what count takes', command: 'friends schema count' },
+  ]);
+  const [bare] = answerIn((await run(friends, ['list'])).stdout, z.unknown()).issues;
+  assert.deepEqual(bare?.next, []);
 });
 
 // A command stands in one tool only, so each tool below lists commands of its own.

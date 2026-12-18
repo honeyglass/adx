@@ -1,18 +1,15 @@
 /**
  * A step as the answer writes it: what it does, its command line, and the fields it still needs.
  *
- * NextStep, Context, stepAnswer: the step in the answer, the call that answers it, and the step
- * written out for that call.
+ * Context, stepAnswer: the call that answers a step, and the step written out for that call.
  *
- * A command written by hand goes out only when the test kit's reader reads it as one plain call of
- * the tool, so a value pasted into it never runs as a second command; one with a character that
- * does not show goes out written again from its words, as adx writes a line.
+ * A command written by hand goes out only as one plain call of the tool that answers; #core
+ * writes it, and a step for the person, as staticStepAnswer, since neither needs more of the call.
+ * The line of a step to a command or to `schema` is written here, where the call is known.
  *
  * @example await stepAnswer(greet.step(), { tool: 'hello', input, global: [], directories: [], knowsSchema });
  */
-import { declaration, isDecimal, partsOfStep, quoted, refusedWith, shows, UNKNOWN_STATE, wordsOf as plainCallOf, } from '#core';
-import { lineOf, optionWords } from "./line.js";
-import { schemaNameOf } from "./schema.js";
+import { declaration, isDecimal, lineOf, optionWords, partsOfStep, staticStepAnswer, quoted, refusedWith, schemaNameOf, UNKNOWN_STATE, wordsOf as plainCallOf, } from '#core';
 /**
  * The step written out for the call that answers it.
  *
@@ -48,18 +45,11 @@ export async function stepAnswer(step, context) {
         const words = name === '' ? [] : name.split(' ');
         return { description: step.description, command: lineOf([context.tool, 'schema', ...words]) };
     }
-    if (step.command === undefined)
-        return { description: step.description };
-    const words = plainCallOf(step.command);
-    if (words?.[0] !== context.tool) {
+    if (step.command !== undefined && plainCallOf(step.command)?.[0] !== context.tool) {
         const message = `a step names the command ${quoted(step.command)}, which is no plain call of ${context.tool}`;
         throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
     }
-    // A line with a character that does not show is written again, each such one as its bytes.
-    return {
-        description: step.description,
-        command: shows(step.command) ? step.command : lineOf(words),
-    };
+    return staticStepAnswer(step);
 }
 async function commandAnswer(parts, context) {
     const { target } = parts;

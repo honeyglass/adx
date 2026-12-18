@@ -344,9 +344,12 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].m
 - A refusal of a directory that no field names, such as a data directory that holds no friend, stands at its root: `.at(home, 'The data directory holds no friend')`. Its `path` is the name of the root, `home`. A handler gets no path of a root, so adx ends the message with the directory of the call: "The data directory holds no friend, in /Users/ada/.hello".
 - A field that holds a list or an object can be refused at one part of it. `.at()` then takes a list that starts with the field. [Input that has parts](#input-that-has-parts) shows it.
 - A pure function that knows no field, such as the check of a stored file, raises its issue with `.issue()`, or at a place inside the file. The handler places it once it knows the field: `atField(issue, ['profile', ...(issue.path ?? [])])` answers the issue at `profile.blocks.nobody`, as `.at()` would have made it. Any path the issue had is replaced, and an issue at a root then stands at the field alone.
-- `issueAnswer(issue)` answers an issue as the answer writes it, `{ code, path, message, hint, command }`, for a tool that shows issues inside a successful answer, such as the findings of a linter.
+- `issueAnswer(issue)` answers an issue as the answer writes it, `{ code, path, message, hint, next }`, for a tool that shows issues inside a successful answer, such as the findings of a linter.
 
-When a code is raised at a field that has a source, adx fills in `command` for you: the call that lists the field's values. It does so for an issue at the field itself, and at one item of a field that holds a list, since the list says what each item may be. An issue at a deeper part gets none: the list does not help with it. [Commands adx names](#6-what-every-tool-gets) says what such a command carries.
+> [!WARNING]
+> `issueAnswer(issue)` writes a step for the person and a step that holds its line as they stand. An issue whose step names a command, such as `language.step()`, or `schema`, is refused as a `DECLARATION` bug: only a call of the tool writes that line.
+
+When a code is raised at a field that has a source, adx gives the issue a step in its `next` for you: the call that lists the field's values. It does so for an issue at the field itself, and at one item of a field that holds a list, since the list says what each item may be. An issue at a deeper part gets none: the list does not help with it. [Commands adx names](#6-what-every-tool-gets) says what such a command carries.
 
 For a rule the schema cannot say, or one across several fields, give the command a `check`. It returns every issue at once. All three kinds of command take it:
 
@@ -556,7 +559,7 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 
 Let the steps follow the facts of the answer, and return none when nothing follows. A step for the person, such as an upload by hand, is `step('upload the file in the web console')`: it has a `description` and no `command`.
 
-An issue can carry a step too, in its `next`. `.next()` adds a step that helps. Here the issue of `greet` points at the language:
+An issue can carry a step too, in its `next`. `.next()` gives the issue the step that helps. Here the issue of `greet` points at the language:
 
 ```ts
 .next(language.step({ lang: l.code })),
@@ -1038,7 +1041,7 @@ $ tracker ticket show --project checkout-web --id CW-999 | jq -c '.issues[0] | {
 
 `tracker ticket show --project checkout-web --id`, with the key left empty, answers the same `command` with the code `MISSING_VALUE`. 73 keys are too many to print, so adx points at the list.
 
-**Labels need the project first.** The label source returned `requires('project')`. adx refuses with one issue `MISSING_VALUE` at the missing field, and its `command` lists the values:
+**Labels need the project first.** The label source returned `requires('project')`. adx refuses with one issue `MISSING_VALUE` at the missing field, and the step in its `next` lists the values:
 
 ```console
 $ tracker ticket create --label | jq -c '.issues[] | {code, path, command: .next[0].command}'
@@ -1216,7 +1219,7 @@ The tool takes the list as `hints`, beside `next`.
 - `hint` takes a code and a function that answers one step to a command. adx adds that command to every issue of the code.
 - A `.next(step)` at the issue wins over the hint. The hint wins over the command adx derives from the source of the field.
 - The function gets nothing, so adx calls it at startup. A hint for a command the tool does not list is a `DECLARATION` error, and so is a second hint for one code.
-- A step from `step()` does not compile here: the `command` of an issue is a command.
+- A step from `step()` does not compile here: the step of an issue, in its `next`, names a command.
 
 The command that helps often needs to know what the refused call worked on. `hello friends greet` greets a friend as a colleague or as a relative, and refuses a friend of the other kind with `WRONG_KIND`. The command that helps lists the friends of the kind that call named. The step takes the kind from the refused call, with `.carry`, and names `--name` without a value, with `.lists`:
 
@@ -1742,7 +1745,7 @@ const said = check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
 ```
 
 - `as` takes a schema the tool lists in `schemas`, the value itself and not its name.
-- The command of every issue then shows that schema: here `hello schema card`.
+- The step of every issue, in its `next`, then shows that schema: here `hello schema card`.
 - `as` changes the command only. The value is still checked against the first argument.
 
 **A step to `schema`.** A step comes from a command, and `schema` is adx's own command. `schema.step(name)` is the step to it. `friends add` first names the schema the next call takes, and then that call:

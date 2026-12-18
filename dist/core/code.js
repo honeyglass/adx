@@ -1,4 +1,4 @@
-import { atRoot, Issue, issueAnswer, actionOfIssue } from "./issue.js";
+import { atRoot, Issue, partsOf } from "./issue.js";
 /** The one registry of the process, which code() fills and nothing empties. */
 const made = [];
 export function code(name, action, hint) {
@@ -10,7 +10,8 @@ export const codesMade = () => made;
 /** An issue without a message repeats the hint of its code, so one issue tells all three. */
 export function factsOf(declared) {
     const issue = declared.issue();
-    return { code: issue.code, action: actionOfIssue(issue), hint: issueAnswer(issue).hint };
+    const { action, hint } = partsOf(issue);
+    return { code: issue.code, action, hint };
 }
 // A root is the one object `.at` takes that is no list.
 const isPath = (path) => Array.isArray(path);

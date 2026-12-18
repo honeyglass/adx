@@ -12,12 +12,8 @@
  * @example process.stdout.write(textOf(answer));
  */
 import { escaped, oneLine } from '#command';
-import type { Answer } from '#core';
+import type { Answer, AnswerIssue, NextStep } from '#core';
 import { COLUMN_GAP, CONTROL, GAP } from './limits.ts';
-
-type AnswerIssue = Answer<unknown>['issues'][number];
-
-type NextStep = Answer<unknown>['next'][number];
 
 /**
  * @param answer - the answer of the call

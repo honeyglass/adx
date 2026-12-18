@@ -2,7 +2,8 @@
  * The answer every call writes, and the exit code it ends with.
  *
  * Answer: that answer, of a success or of a refusal, in the shape answerSchema holds: all seven
- * keys, in the order of the schema.
+ * keys, in the order of the schema; AnswerIssue and NextStep, one issue and one step of it.
+ * issueAnswer: one issue as the answer writes it.
  * ExitCode, exitCodeOf: from the action alone, 0 for none, 1 for fix, ask or retry, 2 for bug.
  * successAnswer: the answer of a success, code OK unless a dry run or a real run names its own,
  * action none, and the state Nothing was changed. unless the call names what it left.
@@ -15,15 +16,43 @@
  * @example const exitCode = exitCodeOf(refusalAnswer(refusedOf(error)));
  */
 import { readRefusal } from '@honeyglass/utils/ts';
-import { issueAnswer } from './issue.ts';
+import { partsOf } from './issue.ts';
+import type { Issue } from './issue.ts';
 import { actionOf } from './answer.action.ts';
 import type { answerSchema } from './answer.schema.ts';
 import type { Checked } from './command.schema.ts';
 import { NOTHING_CHANGED, UNKNOWN_STATE } from './limits.ts';
 import type { Refused } from './refused.ts';
+import { staticStepAnswer } from './step.ts';
 
 export interface Answer<O> extends Omit<Checked<ReturnType<typeof answerSchema>>, 'result'> {
   result: O | null;
+}
+
+/** One issue of a refusal, as the answer writes it. */
+export type AnswerIssue = Answer<unknown>['issues'][number];
+
+/** One step of an answer, in its next or in the next of an issue. */
+export type NextStep = Answer<unknown>['next'][number];
+
+/**
+ * Without the steps, the step the issue holds is written as it stands: a step for the person, or
+ * one that holds its line. Only a call writes the line of a step to a command or to `schema`.
+ *
+ * @param issue - an issue of a refusal
+ * @param next - its steps as the answer writes them, written out for the call
+ * @returns its code, its path with dots, its message and hint, and its steps
+ * @throws a bug refusal, DECLARATION, without the steps, for a step whose line only a call writes
+ */
+export function issueAnswer(issue: Issue, next?: AnswerIssue['next']): AnswerIssue {
+  const { message, hint, step } = partsOf(issue);
+  return {
+    code: issue.code,
+    ...(issue.path === undefined ? {} : { path: issue.path.join('.') }),
+    message,
+    hint,
+    next: next ?? (step === undefined ? [] : [staticStepAnswer(step)]),
+  };
 }
 
 export type ExitCode = 0 | 1 | 2;
@@ -60,9 +89,7 @@ export function successAnswer<Output>(
  */
 export function refusalAnswer(
   refused: Refused,
-  issues: readonly Answer<unknown>['issues'][number][] = refused.issues.map(issue =>
-    issueAnswer(issue),
-  ),
+  issues: readonly AnswerIssue[] = refused.issues.map(issue => issueAnswer(issue)),
 ): Answer<never> {
   return {
     ok: false,

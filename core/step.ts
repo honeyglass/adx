@@ -7,14 +7,26 @@
  * Target, TargetField, OptionType: what a step reads of the command it names, and an option's type.
  * StepOption, StepParts, partsOfStep: an option of adx a step gives, and what a step to a
  * command holds.
+ * schemaStep, schemaNameOf: a step to adx's own command `schema`, and the name it shows.
+ * staticStepAnswer: a static step, whose line needs no call, written as the answer writes it.
  *
  * A step is made before its command line can be known: the tool that lists the command, the
  * global fields of the call and the fields a refusal carries come from the call that answers it.
  * So a step keeps its parts in a table beside it, and the answer writes the line. The step then
- * has only the members an author reads, as an Issue has.
+ * has only the members an author reads, as an Issue has. A step to `schema` keeps its name in a
+ * table the same way, since only the call knows the tool. A static step, one for the person or one
+ * that holds its line, needs no call: the answer writes it as it stands.
  *
  * @example const step = commandStep(runner, { lang: 'de' }).requires('style');
  */
+import type { NextStep } from './answer.ts';
+import { declaration } from './issues.ts';
+import { UNKNOWN_STATE } from './limits.ts';
+import { refusedWith } from './refused.ts';
+import { wordsOf } from './words.ts';
+import { lineOf } from './words.line.ts';
+import { quoted, shows } from './words.quote.ts';
+
 export interface Step {
   readonly description: string;
   readonly command?: string;
@@ -137,3 +149,46 @@ export function commandStep<I, L extends string>(
 
 /** @returns the parts of a step to a command, or undefined for any other step */
 export const partsOfStep = (step: Step) => partsByStep.get(step);
+
+const namesBySchemaStep = new WeakMap<Step, string>();
+
+/**
+ * @param description - what the step does
+ * @param name - a schema or a command by its words, '' for every command
+ * @returns the step to `schema` with that name
+ */
+export function schemaStep(description: string, name: string): Step {
+  const step = { description };
+  namesBySchemaStep.set(step, name);
+  return step;
+}
+
+/** @returns the name a step to `schema` shows, '' for every command, undefined for any other step */
+export const schemaNameOf = (step: Step) => namesBySchemaStep.get(step);
+
+/**
+ * A line written by hand goes out only as one plain call, so a value pasted into it never runs as
+ * a second command; one with a character that does not show goes out written again from its
+ * words, as adx writes a line.
+ *
+ * @param step - a static step: one for the person, or one that holds its line
+ * @returns the step as the answer writes it
+ * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, whose line only a
+ * call of the tool writes, and for a line that is no plain call
+ */
+export function staticStepAnswer(step: Step): NextStep {
+  if (partsOfStep(step) !== undefined || schemaNameOf(step) !== undefined) {
+    const message = `a step names the command that ${step.description}, and only a call of the tool writes its line`;
+    throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
+  }
+  if (step.command === undefined) return { description: step.description };
+  const words = wordsOf(step.command);
+  if (words === undefined) {
+    const message = `a step names the command ${quoted(step.command)}, which is no plain call`;
+    throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
+  }
+  return {
+    description: step.description,
+    command: shows(step.command) ? step.command : lineOf(words),
+  };
+}

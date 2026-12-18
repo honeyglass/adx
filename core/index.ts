@@ -9,6 +9,8 @@
  * layersOf, isObject, takesOtherKeys, checkedBy, ...: what adx reads of a Zod schema, and checks.
  * Command, Schema, Listing, Source, ...: a command as a value, what it takes, its list and sources.
  * Step, CommandStep, commandStep, Target, partsOfStep, ...: a next move, and one to a command.
+ * schemaStep, schemaNameOf, staticStepAnswer: a step to `schema`, and a static step, whose line
+ * needs no call, written as the answer writes it.
  * Remote, Network, Mock, publicAddressOf, KIT_TOKEN, ...: remotes, the network, and the test kit.
  * Program, Programs, RunCall, RunResult, ...: a declared program, and the port that runs it.
  * entered, listing, refusing, Surroundings, Ran, ...: the call that runs, what it gets and leaves.
@@ -16,14 +18,15 @@
  * File, Root, Writer, Written, shownAs, ...: roots and files, the writes of one call, and what a
  * write answers.
  * wordsOf, BARE, quoted, isDecimal, nameIssue, ...: the words, numbers and names of a command line.
+ * lineOf, optionWords: words as one line a shell reads word for word, and the words of an option.
  *
  * @example import { code, Refused } from '#core';
  */
-export type { Answer } from './answer.ts';
+export type { Answer, AnswerIssue, NextStep } from './answer.ts';
 export { answerSchema } from './answer.schema.ts';
 export { entered, Held, isHeld, isRefusing, refusing, valueOf } from './call.ts';
 export { listing, unlisted } from './call.listed.ts';
-export { exitCodeOf, refusalAnswer, successAnswer } from './answer.ts';
+export { exitCodeOf, issueAnswer, refusalAnswer, successAnswer } from './answer.ts';
 export type { Code } from './code.ts';
 export { code, codesMade, factsOf } from './code.ts';
 export {
@@ -53,7 +56,6 @@ export {
   atRoot,
   inDirectory,
   Issue,
-  issueAnswer,
   actionOfIssue,
   placed,
   placeOf,
@@ -81,6 +83,7 @@ export {
 export { nameIssue } from './names.ts';
 export { wordsOf } from './words.ts';
 export { quoted, shows } from './words.quote.ts';
+export { lineOf, optionWords } from './words.line.ts';
 export { saidPart, secondsPart } from './refused.said.ts';
 export {
   aboutFile,
@@ -175,7 +178,7 @@ export type {
   Target,
   TargetField,
 } from './step.ts';
-export { commandStep, partsOfStep } from './step.ts';
+export { commandStep, partsOfStep, schemaNameOf, schemaStep, staticStepAnswer } from './step.ts';
 export type {
   Around,
   Disk,

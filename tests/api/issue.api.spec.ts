@@ -4,7 +4,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { atField, code, envDir, issueAnswer, read, root, tool } from '@honeyglass/adx';
+import { trySync$ } from '@honeyglass/utils/ts';
+import {
+  atField,
+  code,
+  envDir,
+  issueAnswer,
+  read,
+  Refused,
+  root,
+  schema,
+  step,
+  tool,
+} from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -90,4 +102,19 @@ test('issueAnswer answers an issue as the answer writes it, its path with dots',
     hint: 'Pass a block id the profile has',
     next: [],
   });
+});
+
+test('issueAnswer alone writes a step for the person, and refuses a step to a command or to schema', () => {
+  const asked = unknownBlock.issue().next(step('ask the person for the block'));
+  assert.deepEqual(issueAnswer(asked).next, [{ description: 'ask the person for the block' }]);
+  // only a call of the tool writes their line, so without it they are a bug of the tool
+  for (const helping of [show.step(), schema.step('profile')]) {
+    const { error } = trySync$(() => issueAnswer(unknownBlock.issue().next(helping)));
+    assert.ok(error instanceof Refused, helping.description);
+    assert.deepEqual(
+      [error.kind, error.issues.map(issue => issue.code)],
+      ['bug', ['DECLARATION']],
+      helping.description,
+    );
+  }
 });

@@ -1,30 +1,28 @@
 /**
  * A step as the answer writes it: what it does, its command line, and the fields it still needs.
  *
- * NextStep, Context, stepAnswer: the step in the answer, the call that answers it, and the step
- * written out for that call.
+ * Context, stepAnswer: the call that answers a step, and the step written out for that call.
  *
- * A command written by hand goes out only when the test kit's reader reads it as one plain call of
- * the tool, so a value pasted into it never runs as a second command; one with a character that
- * does not show goes out written again from its words, as adx writes a line.
+ * A command written by hand goes out only as one plain call of the tool that answers; #core
+ * writes it, and a step for the person, as staticStepAnswer, since neither needs more of the call.
+ * The line of a step to a command or to `schema` is written here, where the call is known.
  *
  * @example await stepAnswer(greet.step(), { tool: 'hello', input, global: [], directories: [], knowsSchema });
  */
 import {
   declaration,
   isDecimal,
+  lineOf,
+  optionWords,
   partsOfStep,
+  staticStepAnswer,
   quoted,
   refusedWith,
-  shows,
+  schemaNameOf,
   UNKNOWN_STATE,
   wordsOf as plainCallOf,
 } from '#core';
-import type { Answer, Step, StepParts, TargetField } from '#core';
-import { lineOf, optionWords } from './line.ts';
-import { schemaNameOf } from './schema.ts';
-
-export type NextStep = Answer<unknown>['next'][number];
+import type { NextStep, Step, StepParts, TargetField } from '#core';
 
 /**
  * `tool` names the tool that answers; `input` is the input of the call as its caller gave it;
@@ -74,17 +72,11 @@ export async function stepAnswer(step: Step, context: Context): Promise<NextStep
     const words = name === '' ? [] : name.split(' ');
     return { description: step.description, command: lineOf([context.tool, 'schema', ...words]) };
   }
-  if (step.command === undefined) return { description: step.description };
-  const words = plainCallOf(step.command);
-  if (words?.[0] !== context.tool) {
+  if (step.command !== undefined && plainCallOf(step.command)?.[0] !== context.tool) {
     const message = `a step names the command ${quoted(step.command)}, which is no plain call of ${context.tool}`;
     throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
   }
-  // A line with a character that does not show is written again, each such one as its bytes.
-  return {
-    description: step.description,
-    command: shows(step.command) ? step.command : lineOf(words),
-  };
+  return staticStepAnswer(step);
 }
 
 async function commandAnswer(parts: StepParts, context: Context): Promise<NextStep> {
