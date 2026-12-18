@@ -664,7 +664,7 @@ test('schema of a command names the global fields it takes', async () => {
   });
 });
 
-test('schema of a command marks a global field with a source as global and listing on one entry', async () => {
+test('schema of a command marks a global field with a source as global and lists on one entry', async () => {
   const project = global({
     input: z.object({ project: z.string() }),
     example: { project: 'web' },
