@@ -226,7 +226,7 @@ const show = project.read({
 const schedule = project.effect({
   description: 'puts a ticket into a milestone',
   input: z.object({ id: z.string(), team: z.string(), milestone: z.string() }),
-  example: { id: 'CW-1', team: 'web-core', milestone: 'q3' },
+  example: { id: 'CW-1', team: 'web-core', milestone: 'web/web-core/m1' },
   values: { id: keyOf(tickets), team: teams, milestone: milestones },
   plan: {
     output: z.object({ id: z.string(), milestone: z.string() }),
@@ -285,7 +285,7 @@ const wrappedTracker = tool({
     schedule: project.effect({
       description: 'puts a ticket into a milestone',
       input: z.object({ id: z.string(), team: z.string(), milestone: z.string() }),
-      example: { id: 'CW-1', team: 'web-core', milestone: 'q3' },
+      example: { id: 'CW-1', team: 'web-core', milestone: 'web/web-core/m1' },
       values: {
         id: keyOf(wrappedTickets),
         team: requires(['project'], ({ project }) => [{ value: `${project}-core` }]),
@@ -395,6 +395,7 @@ const misshaped = read({
 const mark = read({
   description: 'has a value with control characters',
   input: z.object({ mark: z.string() }),
+  // fits the schema; the source lists only a value the schema refuses, which the test checks
   example: { mark: 'a' },
   values: { mark: () => [{ value: 'a\u001b[31m\nb' }] },
   output: z.object({ mark: z.string() }),
@@ -754,7 +755,7 @@ const TripInput = z.object({ city: z.string(), country: z.string().optional() })
 const trip = read({
   description: 'plans a trip',
   input: TripInput,
-  example: { city: 'london' },
+  example: { city: 'london', country: 'uk' },
   values: { city: citiesOf, country: () => [{ value: 'uk' }, { value: 'fr' }] },
   output: TripInput,
   run: input => input,

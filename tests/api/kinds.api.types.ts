@@ -1,8 +1,12 @@
 /**
  * What must and must not compile with the built read, list, effect, global and tool.
  *
- * The typecheck reads this file, and nothing runs it. proto/global.types.ts and proto/hello2.types.ts
- * hold the same cases.
+ * The typecheck reads this file, and nothing runs it. It holds the cases of the three kinds and the
+ * tool: the global field in each kind, the options adx gives each, the example each needs, the two
+ * groups of an effect and what a handler answers. proto/global.types.ts and proto/hello2.types.ts
+ * check the example tools beside them, global.ts and hello2.ts, and hold some of these cases too:
+ * the global use and the global input of a tool in the first, the option names and the example of
+ * a read in the second.
  *
  * @example pnpm run typecheck
  */
