@@ -2290,7 +2290,7 @@ Because `api` does four things `fetch` does not. It checks every response agains
 Yes, but adx cannot see through it. Sends then belong in `apply` with `failed`, the answers need your own Zod schema, and the test kit cannot count them on a dry run. `remote` speaks JSON over HTTP. For that case it is the shorter way.
 
 **Does my tool need an agent skill?**
-No. The tool runs and passes its tests without one. Write a skill when the agent needs to know more than steps: when to use the tool, the flow of a task, when to stop and ask the person. Name it with `skill`, and the start answer shows its name.
+No. The tool runs and passes its tests without one. Write a skill when the agent needs to know more than steps: when to use the tool, the flow of a task, when to stop and ask the person. Name it with `skill`, and the start answer and `schema` show its name.
 
 **Does adx need a certain directory layout?**
 No. adx reads no directory name, no file name and no order of imports. A command is a value, and the table of the tool takes it from wherever it lies. A small tool is one file, as `hello`. A larger one can be cut by feature, as the [tracker](#wrapping-a-remote-api): `bin/` for the entry, `cli/` for the tool, one directory per feature, and `core/` for what features share. A rule about which directory may import which is your own. adx neither knows nor checks it.

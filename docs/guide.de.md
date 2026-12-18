@@ -2290,7 +2290,7 @@ Weil `api` vier Dinge tut, die `fetch` nicht tut. Es prüft jede Serverantwort g
 Ja, aber adx kann nicht hindurchsehen. Das Senden gehört dann in `apply` mit `failed`, die Antworten brauchen dein eigenes Zod-Schema, und das Testkit kann sie in einem Probelauf nicht zählen. `remote` spricht JSON über HTTP. Für diesen Fall ist es der kürzere Weg.
 
 **Braucht mein Tool einen Agent-Skill?**
-Nein. Das Tool läuft und besteht seine Tests ohne. Schreib einen Skill, wenn der Agent mehr wissen muss als Schritte: wann man das Tool nutzt, den Ablauf einer Aufgabe, wann man anhält und die Person fragt. Nenne ihn mit `skill`, und die Startantwort zeigt seinen Namen.
+Nein. Das Tool läuft und besteht seine Tests ohne. Schreib einen Skill, wenn der Agent mehr wissen muss als Schritte: wann man das Tool nutzt, den Ablauf einer Aufgabe, wann man anhält und die Person fragt. Nenne ihn mit `skill`, und die Startantwort und `schema` zeigen seinen Namen.
 
 **Braucht adx einen bestimmten Verzeichnisaufbau?**
 Nein. adx liest keinen Verzeichnisnamen, keinen Dateinamen und keine Reihenfolge von Importen. Ein Befehl ist ein Wert, und die Tabelle des Tools nimmt ihn, wo immer er liegt. Ein kleines Tool ist eine Datei, wie `hello`. Ein größeres lässt sich nach Features schneiden, wie der [Tracker](#eine-remote-api-einbinden): `bin/` für den Einstieg, `cli/` für das Tool, ein Verzeichnis pro Feature und `core/` für das, was Features teilen. Eine Regel, welches Verzeichnis welches importieren darf, ist deine eigene. adx kennt und prüft sie nicht.
