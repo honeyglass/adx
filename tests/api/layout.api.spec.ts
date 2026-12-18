@@ -1696,11 +1696,11 @@ const BROKEN_CODES = {
 const LIBRARIES = {
   ...library(
     'zod',
-    'export declare const z: { string(): unknown };\nexport declare namespace z { type output<T> = T; interface ZodType {} interface ZodObject {} }\nexport interface ZodType {}\n',
+    'export declare const z: { string(): unknown };\nexport declare namespace z { type output<AnySchema> = AnySchema; interface ZodType {} interface ZodObject {} }\nexport interface ZodType {}\n',
   ),
   ...library(
     'rxjs',
-    'export declare class Observable<T> { value: T }\nexport declare class Subject {}\nexport declare function of(value: unknown): unknown;\n',
+    'export declare class Observable<Value> { value: Value }\nexport declare class Subject {}\nexport declare function of(value: unknown): unknown;\n',
   ),
   ...library(
     'unbash',
@@ -1738,7 +1738,7 @@ const BROKEN_EXPORTS = {
   'core/command.schema.ts':
     "import type { z } from 'zod';\nexport type Schema = z.ZodType;\nexport type Obj = z.ZodObject;\n",
   'core/remote.rxjs.ts':
-    "import type * as rxjs from 'rxjs';\nexport type Observable<T> = rxjs.Observable<T>;\nexport type Subject = rxjs.Subject;\n",
+    "import type * as rxjs from 'rxjs';\nexport type Observable<Value> = rxjs.Observable<Value>;\nexport type Subject = rxjs.Subject;\n",
   'core/index.ts':
     "export type { Schema } from './command.schema.ts';\nexport type { Subject } from './remote.rxjs.ts';\n",
   'core/input.ts':
@@ -1783,7 +1783,7 @@ const BROKEN_EXPORTS = {
   ].join('\n'),
   'list/boxed.ts': [
     "import { z } from 'zod';",
-    'declare function box(x: unknown): { open<T>(): T };',
+    'declare function box(x: unknown): { open<Value>(): Value };',
     'export const boxed = box(z);',
     '',
   ].join('\n'),
@@ -1791,7 +1791,7 @@ const BROKEN_EXPORTS = {
   'list/promised.ts': "import { z } from 'zod';\nexport const later = Promise.resolve(z);\n",
   'list/same.ts': [
     "import { z } from 'zod';",
-    'function id<T>(x: T) {',
+    'function id<Value>(x: Value) {',
     '  return x;',
     '}',
     'export const same = id(z);',
@@ -1819,7 +1819,7 @@ const BROKEN_EXPORTS = {
   'list/wrapped.ts': "import { Script } from 'unbash';\nexport class Page extends (Script) {}\n",
   'list/called.ts': [
     "import { Script } from 'unbash';",
-    'const id = <T>(t: T) => t;',
+    'const id = <Value>(t: Value) => t;',
     'export class Page extends id(Script) {}',
     '',
   ].join('\n'),
