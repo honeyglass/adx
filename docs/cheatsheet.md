@@ -223,10 +223,10 @@ Every `id()` field needs a source. Otherwise the tool does not start.
 - `.at(['people', 2, 'name'], 'message')`: an issue at a place below a field. The list starts with a field of the input, then a key or an index per level. The answer writes `people.2.name`.
 - `.at(home, 'message')`: an issue at a root, for a directory no field names. Its `path` is the name of the root, and adx ends the message with the directory of the call: a handler gets no path of a root.
 - `.issue('message')`: an issue that concerns no field. It has no `path`.
-- `atField(issue, ['profile', 'blocks', id])`: the issue of a pure function, placed once the field is known; its old path is replaced. `issueAnswer(issue)`: the issue as the answer writes it.
-- `.next(step)`: adds a step that helps, in the `next` of the issue.
+- `atField(issue, ['profile', 'blocks', id])`: the issue of a pure function, placed once the field is known; its old path is replaced. `issueAnswer(issue)`: the issue as the answer writes it; a step to a command or to `schema` in it is a `DECLARATION` bug, since only a call writes its line.
+- `.next(step)`: gives the issue the step that helps, in its `next`.
 - `schemas: { person: Person }` in the tool: `schema` lists the schema, `schema person` prints it, and an `INVALID_INPUT` issue inside it names that call.
-- `check(schema, value, path)`: checks a part in the handler, such as one whose schema stored data picks. It answers `{ data, issues }`. The issues have the code `INVALID_INPUT` and stand at the path, a list as for `.at`. For a schema in `schemas`, their command is `schema <name>`. A fourth argument `{ as: Item }` names a schema of `schemas` whose command the issues show in place of the checked one.
+- `check(schema, value, path)`: checks a part in the handler, such as one whose schema stored data picks. It answers `{ data, issues }`. The issues have the code `INVALID_INPUT` and stand at the path, a list as for `.at`. For a schema in `schemas`, the step in their `next` is `schema <name>`. A fourth argument `{ as: Item }` names a schema of `schemas` whose step the issues show in place of the checked one.
 - `refuse(...)` from `ctx`: refuses. The handler returns the result.
 - `failed(state, cause)`: thrown in `apply`, with a sentence on the state.
 
@@ -672,7 +672,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 9. All or nothing: all files go through `write` and `update` in `plan`. adx writes them at the end.
 10. Exit codes 0, 1, 2: adx sets them from the action of the code.
 11. Plan before the file: `plan` is the answer of the dry run.
-12. Hints that run: adx fills `command` from the source of the field, for an issue at the field or at one item of it, or from a `hint` of the tool, and carries the data directory into it.
+12. Hints that run: adx gives the issue a step in its `next` from the source of the field, for an issue at the field or at one item of it, or from a `hint` of the tool, and carries the data directory into it.
 13. Options that list: every source in `values` also answers the empty option.
 14. Next steps: `start`, `next`, `after`, steps only from commands, `requires` derived.
 15. Nothing passes silently: adx checks every argument itself.

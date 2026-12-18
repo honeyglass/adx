@@ -3,7 +3,6 @@
  *
  * Path: the place of an issue, a field first.
  * Issue, Parts: what a code raises, and what it holds beside its code and path.
- * issueAnswer: the issue as the answer writes it.
  * withNext, stepOf: the issue with a step, unless it names one of its own, and its step.
  * withHint, asBug: the issue with a hint of its own in place of its code's, and as a bug.
  * atField: the issue at a place of the input, once the field that named it is known.
@@ -11,13 +10,13 @@
  * with the directory of that root.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * SchemaPlace, placed, placeOf: where an INVALID_INPUT issue stands in the schema that failed.
+ * partsOf: what the issue holds beside its code and path, for the answer that writes it.
  *
  * The parts stay in a table beside the issue, not in private fields: an Issue then has only the
  * members an author reads, and no part shows in its type.
  *
  * @example const issue = new Issue('INVALID_INPUT', ['name'], { action: 'fix', message, hint });
  */
-import type { Answer } from './answer.ts';
 import type { Root } from './files.ts';
 import type { Action } from './answer.action.ts';
 import type { Step } from './step.ts';
@@ -52,15 +51,6 @@ export declare class Issue<P extends string = string> {
     /** One step; the last one given wins. */
     next(step: Step): Issue<P>;
 }
-/**
- * Without the steps, the step the issue holds stands as it is: its description, and its command
- * when it has a line.
- *
- * @param issue - an issue of a refusal
- * @param next - its steps as the answer writes them, written out for the call
- * @returns its code, its path with dots, its message and hint, and its steps
- */
-export declare function issueAnswer(issue: Issue, next?: Answer<unknown>['issues'][number]['next']): Answer<unknown>['issues'][number];
 /**
  * A step the issue already names, such as the list call of its field, says more than one
  * adx names for every issue, so it stays.
@@ -139,3 +129,5 @@ export declare const placeOf: (issue: Issue) => SchemaPlace | undefined;
 export declare const stepOf: (issue: Issue) => Step | undefined;
 /** The action of the code that raised the issue. */
 export declare const actionOfIssue: (issue: Issue) => Action;
+/** @returns the parts of the issue; an object of the shape of an Issue that no constructor made has none */
+export declare const partsOf: (issue: Issue) => Parts;

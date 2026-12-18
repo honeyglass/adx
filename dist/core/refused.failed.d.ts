@@ -1,4 +1,4 @@
-import type { Answer } from './answer.ts';
+import type { AnswerIssue } from './answer.ts';
 import { Refused } from './refused.ts';
 /**
  * @param state - what the failed call left, as whole sentences on one line
@@ -14,7 +14,7 @@ export declare function failed(state: string, cause: unknown): Refused;
  * @returns the answer, and for a bug the error chain as text for stderr
  */
 export declare function answerOfError(error: unknown): {
-    answer: Answer<never>;
+    answer: import("./answer.ts").Answer<never>;
     err: string;
 };
 /**
@@ -22,8 +22,8 @@ export declare function answerOfError(error: unknown): {
  * @param issues - its issues as the answer writes them, the refusal's own by default
  * @returns the answer, and for a bug the error chain as text for stderr
  */
-export declare function answerOfRefused(refused: Refused, issues?: readonly Answer<unknown>['issues'][number][]): {
-    answer: Answer<never>;
+export declare function answerOfRefused(refused: Refused, issues?: readonly AnswerIssue[]): {
+    answer: import("./answer.ts").Answer<never>;
     err: string;
 };
 /**

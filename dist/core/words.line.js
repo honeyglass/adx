@@ -13,13 +13,10 @@
  *
  * @example lineOf(['hello', 'greet', '--name', "Ada O'Hara"]); // hello greet --name 'Ada O'\''Hara'
  */
-
-import { BARE, quoted } from '#core';
-
+import { BARE } from "./limits.js";
+import { quoted } from "./words.quote.js";
 /** @returns the words as one line, each bare or in quotes */
-export const lineOf = (words: readonly string[]) =>
-  words.map(word => (BARE.test(word) ? word : quoted(word))).join(' ');
-
+export const lineOf = (words) => words.map(word => (BARE.test(word) ? word : quoted(word))).join(' ');
 /**
  * A value that starts with a dash would read as an option of its own, so it follows `=`.
  *
@@ -27,5 +24,4 @@ export const lineOf = (words: readonly string[]) =>
  * @param value - the value as text
  * @returns the option and its value, as one word or two
  */
-export const optionWords = (option: string, value: string) =>
-  value.startsWith('-') ? [`--${option}=${value}`] : [`--${option}`, value];
+export const optionWords = (option, value) => value.startsWith('-') ? [`--${option}=${value}`] : [`--${option}`, value];

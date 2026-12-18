@@ -5,7 +5,10 @@ core/ or two features raise, and the types and ports the features meet at.
 
 A feature imports `#core` and nothing of another feature, so whatever two features need stands
 here: the answer every call writes, the `Refused` that carries the issues of a refusal, the steps an
-answer names, and the types of a command, a root, a remote and a program. Where adx reaches the
+answer names, and the types of a command, a root, a remote and a program. A step for the person
+and a step that holds its line need no call, so core/ writes them as the answer does, and writes
+a line of shell words; the line of a step to a command or to `schema` needs the call, and steps/
+writes it. Where adx reaches the
 system, core/ holds the port, such as the network a remote sends through, and `node/` holds the
 adapter behind it.
 

@@ -344,9 +344,12 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].m
 - Eine Ablehnung eines Verzeichnisses, das kein Feld nennt, etwa eines Datenverzeichnisses ohne Freund, steht an seinem Root: `.at(home, 'The data directory holds no friend')`. Ihr `path` ist der Name des Roots, `home`. Ein Handler bekommt keinen Pfad eines Roots, darum beendet adx die Meldung mit dem Verzeichnis des Aufrufs: "The data directory holds no friend, in /Users/ada/.hello".
 - Ein Feld, das eine Liste oder ein Objekt hält, lässt sich an einem Teil davon ablehnen. `.at()` nimmt dann eine Liste, die mit dem Feld beginnt. [Eine Eingabe mit Teilen](#eine-eingabe-mit-teilen) zeigt es.
 - Eine reine Funktion, die kein Feld kennt, etwa die Prüfung einer gespeicherten Datei, erhebt ihr Problem mit `.issue()` oder an einer Stelle in der Datei. Der Handler setzt es, sobald er das Feld kennt: `atField(issue, ['profile', ...(issue.path ?? [])])` antwortet das Problem an `profile.blocks.nobody`, so wie `.at()` es gemacht hätte. Ein Pfad, den das Problem hatte, wird ersetzt, und ein Problem an einem Root steht dann allein am Feld.
-- `issueAnswer(issue)` antwortet ein Problem so, wie die Antwort es schreibt, `{ code, path, message, hint, command }`, für ein Tool, das Probleme in einer erfolgreichen Antwort zeigt, etwa die Funde eines Linters.
+- `issueAnswer(issue)` antwortet ein Problem so, wie die Antwort es schreibt, `{ code, path, message, hint, next }`, für ein Tool, das Probleme in einer erfolgreichen Antwort zeigt, etwa die Funde eines Linters.
 
-Wird ein Code an einem Feld mit einer Quelle ausgelöst, füllt adx `command` für dich: der Aufruf, der die Werte des Feldes listet. Das tut es für ein Problem am Feld selbst und an einem Eintrag eines Feldes, das eine Liste hält, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen: Die Liste hilft dort nicht. [Befehle, die adx nennt](#6-was-jedes-tool-bekommt) sagt, was ein solcher Befehl mitträgt.
+> [!WARNING]
+> `issueAnswer(issue)` schreibt einen Schritt für die Person und einen Schritt, der seine Zeile hält, so, wie sie dastehen. Ein Problem, dessen Schritt einen Befehl nennt, etwa `language.step()`, oder `schema`, wird als `DECLARATION`-Bug abgelehnt: Nur ein Aufruf des Tools schreibt diese Zeile.
+
+Wird ein Code an einem Feld mit einer Quelle ausgelöst, gibt adx dem Problem für dich einen Schritt in seinem `next`: den Aufruf, der die Werte des Feldes listet. Das tut es für ein Problem am Feld selbst und an einem Eintrag eines Feldes, das eine Liste hält, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen: Die Liste hilft dort nicht. [Befehle, die adx nennt](#6-was-jedes-tool-bekommt) sagt, was ein solcher Befehl mitträgt.
 
 Für eine Regel, die das Schema nicht ausdrücken kann, oder eine über mehrere Felder gibst du dem Befehl ein `check`. Es gibt alle Probleme auf einmal zurück. Alle drei Arten von Befehlen nehmen es:
 
@@ -556,7 +559,7 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 
 Lass die Schritte den Tatsachen der Antwort folgen, und gib keinen zurück, wenn nichts folgt. Ein Schritt für die Person, etwa ein Upload von Hand, ist `step('upload the file in the web console')`: Er hat eine `description` und kein `command`.
 
-Auch ein Problem kann einen Schritt tragen, in seinem `next`. `.next()` hängt einen Schritt an, der weiterhilft. Hier zeigt das Problem von `greet` auf die Sprache:
+Auch ein Problem kann einen Schritt tragen, in seinem `next`. `.next()` gibt dem Problem den Schritt, der weiterhilft. Hier zeigt das Problem von `greet` auf die Sprache:
 
 ```ts
 .next(language.step({ lang: l.code })),
@@ -1038,7 +1041,7 @@ $ tracker ticket show --project checkout-web --id CW-999 | jq -c '.issues[0] | {
 
 `tracker ticket show --project checkout-web --id`, mit leerem Schlüssel, antwortet mit demselben `command` und dem Code `MISSING_VALUE`. 73 Schlüssel sind zu viele zum Ausgeben, also zeigt adx auf die Liste.
 
-**Labels brauchen zuerst das Projekt.** Die Label-Quelle hat `requires('project')` zurückgegeben. adx lehnt mit einem Problem `MISSING_VALUE` am fehlenden Feld ab, und dessen `command` listet die Werte:
+**Labels brauchen zuerst das Projekt.** Die Label-Quelle hat `requires('project')` zurückgegeben. adx lehnt mit einem Problem `MISSING_VALUE` am fehlenden Feld ab, und der Schritt in dessen `next` listet die Werte:
 
 ```console
 $ tracker ticket create --label | jq -c '.issues[] | {code, path, command: .next[0].command}'
@@ -1216,7 +1219,7 @@ Das Tool nimmt die Liste als `hints`, neben `next`.
 - `hint` nimmt einen Code und eine Funktion, die mit einem Schritt zu einem Befehl antwortet. adx hängt diesen Befehl an jedes Problem mit dem Code.
 - Ein `.next(step)` am Problem gewinnt gegen den Hinweis. Der Hinweis gewinnt gegen den Befehl, den adx aus der Quelle des Feldes ableitet.
 - Die Funktion bekommt nichts, also ruft adx sie beim Start auf. Ein Hinweis für einen Befehl, den das Tool nicht listet, ist ein `DECLARATION`-Fehler, und ein zweiter Hinweis für einen Code auch.
-- Ein Schritt aus `step()` kompiliert hier nicht: Der `command` eines Problems ist ein Befehl.
+- Ein Schritt aus `step()` kompiliert hier nicht: Der Schritt eines Problems, in seinem `next`, nennt einen Befehl.
 
 Der Befehl, der hilft, muss oft wissen, woran der abgelehnte Aufruf gearbeitet hat. `hello friends greet` grüßt einen Freund als Kollegen oder als Verwandten und lehnt einen Freund der anderen Art mit `WRONG_KIND` ab. Der Befehl, der hilft, listet die Freunde der Art, die dieser Aufruf genannt hat. Der Schritt nimmt die Art aus dem abgelehnten Aufruf, mit `.carry`, und nennt `--name` ohne Wert, mit `.lists`:
 
@@ -1742,7 +1745,7 @@ const said = check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
 ```
 
 - `as` nimmt ein Schema, das das Tool in `schemas` listet, den Wert selbst und nicht seinen Namen.
-- Der Befehl jedes Problems zeigt dann dieses Schema: hier `hello schema card`.
+- Der Schritt jedes Problems, in seinem `next`, zeigt dann dieses Schema: hier `hello schema card`.
 - `as` ändert nur den Befehl. Der Wert wird weiter gegen das erste Argument geprüft.
 
 **Ein Schritt zu `schema`.** Ein Schritt kommt aus einem Befehl, und `schema` ist adx' eigener Befehl. `schema.step(name)` ist der Schritt dorthin. `friends add` nennt zuerst das Schema, das der nächste Aufruf nimmt, und dann diesen Aufruf:

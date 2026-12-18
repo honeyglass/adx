@@ -223,10 +223,10 @@ Jedes `id()`-Feld braucht eine Quelle. Sonst startet das Tool nicht.
 - `.at(['people', 2, 'name'], 'message')`: ein Problem an einer Stelle unterhalb eines Feldes. Die Liste beginnt mit einem Feld der Eingabe, dann folgt ein Schlüssel oder ein Index pro Ebene. Die Antwort schreibt `people.2.name`.
 - `.at(home, 'message')`: ein Problem an einem Root, für ein Verzeichnis, das kein Feld nennt. Sein `path` ist der Name des Roots, und adx beendet die Meldung mit dem Verzeichnis des Aufrufs: Ein Handler bekommt keinen Pfad eines Roots.
 - `.issue('message')`: ein Problem, das kein Feld betrifft. Es hat keinen `path`.
-- `atField(issue, ['profile', 'blocks', id])`: das Problem einer reinen Funktion, gesetzt, sobald das Feld bekannt ist; sein alter Pfad wird ersetzt. `issueAnswer(issue)`: das Problem so, wie die Antwort es schreibt.
-- `.next(step)`: hängt einen Schritt an, der weiterhilft, im `next` des Problems.
+- `atField(issue, ['profile', 'blocks', id])`: das Problem einer reinen Funktion, gesetzt, sobald das Feld bekannt ist; sein alter Pfad wird ersetzt. `issueAnswer(issue)`: das Problem so, wie die Antwort es schreibt; ein Schritt zu einem Befehl oder zu `schema` darin ist ein `DECLARATION`-Bug, denn nur ein Aufruf schreibt seine Zeile.
+- `.next(step)`: gibt dem Problem den Schritt, der weiterhilft, in seinem `next`.
 - `schemas: { person: Person }` im Tool: `schema` listet das Schema, `schema person` gibt es aus, und ein `INVALID_INPUT`-Problem darin nennt diesen Aufruf.
-- `check(schema, value, path)`: prüft einen Teil im Handler, etwa einen, dessen Schema gespeicherte Daten bestimmen. Es antwortet `{ data, issues }`. Die Probleme haben den Code `INVALID_INPUT` und stehen am Pfad, einer Liste wie bei `.at`. Bei einem Schema aus `schemas` ist ihr Befehl `schema <name>`. Ein viertes Argument `{ as: Item }` nennt ein Schema aus `schemas`, dessen Befehl die Probleme statt des geprüften zeigen.
+- `check(schema, value, path)`: prüft einen Teil im Handler, etwa einen, dessen Schema gespeicherte Daten bestimmen. Es antwortet `{ data, issues }`. Die Probleme haben den Code `INVALID_INPUT` und stehen am Pfad, einer Liste wie bei `.at`. Bei einem Schema aus `schemas` ist der Schritt in ihrem `next` `schema <name>`. Ein viertes Argument `{ as: Item }` nennt ein Schema aus `schemas`, dessen Schritt die Probleme statt des geprüften zeigen.
 - `refuse(...)` aus `ctx`: lehnt ab. Der Handler gibt das Ergebnis zurück.
 - `failed(state, cause)`: wird in `apply` geworfen, mit einem Satz zum Zustand.
 
@@ -672,7 +672,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 9. Alles oder nichts: alle Dateien gehen durch `write` und `update` in `plan`. adx schreibt sie am Ende.
 10. Exit-Codes 0, 1, 2: adx setzt sie aus der Aktion des Codes.
 11. Plan vor der Datei: `plan` ist die Antwort des Probelaufs.
-12. Hinweise, die laufen: adx füllt `command` aus der Quelle des Feldes, für ein Problem am Feld oder an einem seiner Einträge, oder aus einem `hint` des Tools, und trägt das Datenverzeichnis hinein.
+12. Hinweise, die laufen: adx gibt dem Problem einen Schritt in seinem `next` aus der Quelle des Feldes, für ein Problem am Feld oder an einem seiner Einträge, oder aus einem `hint` des Tools, und trägt das Datenverzeichnis hinein.
 13. Optionen, die listen: jede Quelle in `values` beantwortet auch die leere Option.
 14. Nächste Schritte: `start`, `next`, `after`, Schritte nur aus Befehlen, `requires` abgeleitet.
 15. Nichts geht still durch: adx prüft jedes Argument selbst.

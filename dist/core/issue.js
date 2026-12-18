@@ -14,25 +14,6 @@ export class Issue {
     }
 }
 /**
- * Without the steps, the step the issue holds stands as it is: its description, and its command
- * when it has a line.
- *
- * @param issue - an issue of a refusal
- * @param next - its steps as the answer writes them, written out for the call
- * @returns its code, its path with dots, its message and hint, and its steps
- */
-export function issueAnswer(issue, next) {
-    const { message, hint, step } = partsOf(issue);
-    return {
-        code: issue.code,
-        ...(issue.path === undefined ? {} : { path: issue.path.join('.') }),
-        message,
-        hint,
-        next: next ?? (step === undefined ? [] : [stepAnswerOf(step)]),
-    };
-}
-const stepAnswerOf = ({ description, command }) => command === undefined ? { description } : { description, command };
-/**
  * A step the issue already names, such as the list call of its field, says more than one
  * adx names for every issue, so it stays.
  *
@@ -116,5 +97,5 @@ export const placeOf = (issue) => partsOf(issue).place;
 export const stepOf = (issue) => partsOf(issue).step;
 /** The action of the code that raised the issue. */
 export const actionOfIssue = (issue) => partsOf(issue).action;
-// An object of the shape of an Issue that no constructor made has no parts.
-const partsOf = (issue) => partsByIssue.get(issue) ?? UNRAISED_PARTS;
+/** @returns the parts of the issue; an object of the shape of an Issue that no constructor made has none */
+export const partsOf = (issue) => partsByIssue.get(issue) ?? UNRAISED_PARTS;

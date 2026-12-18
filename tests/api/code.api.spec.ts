@@ -21,7 +21,7 @@ test('an issue that concerns no field has no path', () => {
   assert.equal('path' in issue, false);
 });
 
-test('a command added to an issue keeps its code and path', () => {
+test('a step given to an issue keeps its code and path', () => {
   const issue = noFormal
     .at('style')
     .next({ description: 'greets casually', command: 'hello greet' });

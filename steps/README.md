@@ -7,6 +7,10 @@ the fields it still needs, or a step for the person, which has a description and
 hint of the tool names the command that helps with one code. A step to `schema` points at adx's
 own command.
 
+steps/ writes what needs the call: the line of a step to a command or to `schema`, and the check
+that a line written by hand calls the tool that answers. A step for the person, and a line by
+hand once checked, are written by `#core`, which writes them the same way where no call is known.
+
 steps/ imports only `#core`.
 
 ## Example
