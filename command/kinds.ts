@@ -55,15 +55,20 @@ export interface Kinds<GlobalInput extends Obj> {
   >(
     spec: ListSpec<Input, GlobalInput, ItemSchema, Use, Lists> & Exampled<Input>,
   ): ListCommand<Input, ItemSchema, GlobalInput, Use, Lists>;
-  /** `plan.run` answers the input form of `plan.output`, and `apply.run` that of `apply.output`. */
+  /**
+   * `plan.run` answers the input form of `plan.output`, and `apply.run` that of `apply.output`.
+   * An effect whose `replace` is `false` or `'always'` takes no `--replace`, so invoke takes no
+   * field `replace` of it.
+   */
   effect<
     Input extends Obj = Empty,
     PlanOutputSchema extends Schema = Schema,
     ApplyOutputSchema extends Schema = never,
     const Use extends GlobalUse<GlobalInput> = {},
     Lists extends Field<Input> = never,
+    Replace extends false | 'always' | undefined = undefined,
   >(
-    spec: EffectSpec<Input, GlobalInput, Use, PlanOutputSchema, ApplyOutputSchema, Lists> &
+    spec: EffectSpec<Input, GlobalInput, Use, PlanOutputSchema, ApplyOutputSchema, Lists, Replace> &
       Exampled<Input>,
   ): Command<
     Input,
@@ -72,7 +77,7 @@ export interface Kinds<GlobalInput extends Obj> {
     Use,
     Merged<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>,
     Lists,
-    TakenBy['effect']
+    [Replace] extends [undefined] ? TakenBy['effect'] : Exclude<TakenBy['effect'], 'replace'>
   >;
 }
 
@@ -119,8 +124,9 @@ export class Makers<GlobalInput extends Obj> implements Kinds<GlobalInput> {
     ApplyOutputSchema extends Schema = never,
     const Use extends GlobalUse<GlobalInput> = {},
     Lists extends Field<Input> = never,
+    Replace extends false | 'always' | undefined = undefined,
   >(
-    spec: EffectSpec<Input, GlobalInput, Use, PlanOutputSchema, ApplyOutputSchema, Lists> &
+    spec: EffectSpec<Input, GlobalInput, Use, PlanOutputSchema, ApplyOutputSchema, Lists, Replace> &
       Exampled<Input>,
   ) =>
     new CommandValue<
@@ -130,7 +136,7 @@ export class Makers<GlobalInput extends Obj> implements Kinds<GlobalInput> {
       Use,
       Merged<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>,
       Lists,
-      TakenBy['effect']
+      [Replace] extends [undefined] ? TakenBy['effect'] : Exclude<TakenBy['effect'], 'replace'>
     >('effect', spec, this.#global);
 }
 

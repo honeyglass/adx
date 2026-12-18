@@ -259,6 +259,7 @@ export interface EffectSpec<
   PlanOutputSchema extends Schema = Schema,
   ApplyOutputSchema extends Schema = never,
   Lists extends Field<Input> = never,
+  Replace extends false | 'always' | undefined = undefined,
 > extends Common<
   Input,
   GlobalInput,
@@ -271,9 +272,9 @@ export interface EffectSpec<
    * Every effect takes `--replace`. `false` switches the option off, and `schema` does not list it.
    * `'always'` switches it off too, and is for a command that writes derived files, ones the tool
    * builds again from what it stores: every `files.write` of the command replaces an existing file
-   * without the option, and `schema` shows it.
+   * without the option, and `schema` shows it. Either way, invoke takes no field `replace`.
    */
-  replace?: false | 'always';
+  replace?: Replace;
   /** The dry run: what it answers, and the handler that plans it. */
   plan: PlanSpec<Input, GlobalInput, Use, PlanOutputSchema>;
   /**
