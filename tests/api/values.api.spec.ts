@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
 import {
+  after,
   code,
   detailOf,
   effect,
   envUrl,
   existing,
   global,
-  hint,
   keyOf,
   list,
   read,
@@ -142,11 +142,11 @@ const hello = tool({
   version: '0.1.0',
   description: 'greets people',
   commands: { greet, tag, visit, wave, leave, dialect, pin, sort, friends: { add } },
-  hints: [
-    hint(noShout, () => greet.step()),
-    hint(noWhisper, () => greet.step()),
-    hint(gone, () => add.step().carry('name', 'lang')),
-    hint(missed, () => visit.step().carry('city')),
+  next: [
+    after(noShout, () => [greet.step()]),
+    after(noWhisper, () => [greet.step()]),
+    after(gone, () => [add.step().carry('name', 'lang')]),
+    after(missed, () => [visit.step().carry('city')]),
   ],
 });
 
@@ -280,7 +280,7 @@ const strict = tool({
   version: '1.0.0',
   description: 'has sources that break',
   commands: { flaky, refused, broken, selfneeds, mark },
-  hints: [hint(boom, () => flaky.step().carry('a', 'b'))],
+  next: [after(boom, () => [flaky.step().carry('a', 'b')])],
 });
 
 const answerOf = async (made: typeof hello, ...argv: string[]) => {
@@ -369,7 +369,7 @@ test('a listing checks the other fields of the call against their schema first',
   ]);
 });
 
-test('an issue at a field with a source names the call that lists its values, unless a hint or the issue names one', async () => {
+test('an issue at a field with a source names the call that lists its values, unless an after for its code or the issue names a step', async () => {
   assert.deepEqual(await issuesOf(hello, 'greet', '--name', 'Ada', '--style', 'formal'), [
     ['NO_FORMAL', 'lang', 'hello greet --name Ada --style formal --lang'],
   ]);
@@ -381,7 +381,7 @@ test('an issue at a field with a source names the call that lists its values, un
   ]);
 });
 
-test('an issue below a field with a source names no call that lists the field, and keeps a hint', async () => {
+test('an issue below a field with a source names no call that lists the field, and keeps the after of its code', async () => {
   assert.deepEqual(await issuesOf(hello, 'dialect', '--lang', 'de'), [
     ['NO_FORMAL', 'lang.dialect', undefined],
   ]);
@@ -678,12 +678,12 @@ const bookTool = tool({
   description: 'keeps recipes',
   remotes: [api],
   commands: { show: outline, trip, set, tour, board, stay, drop, ship, pick },
-  hints: [
-    hint(unknownRecipe, () => outline.step().carry('book', 'menu').lists('recipe')),
-    hint(unknownCity, () => trip.step().carry('city', 'country')),
-    hint(closed, () => tour.step({ country: 'uk' }).carry('city')),
-    hint(lost, () => outline.step({ book: 'nobody' }).carry('menu').lists('recipe')),
-    hint(late, () => board.step().carry('project').lists('milestone')),
+  next: [
+    after(unknownRecipe, () => [outline.step().carry('book', 'menu').lists('recipe')]),
+    after(unknownCity, () => [trip.step().carry('city', 'country')]),
+    after(closed, () => [tour.step({ country: 'uk' }).carry('city')]),
+    after(lost, () => [outline.step({ book: 'nobody' }).carry('menu').lists('recipe')]),
+    after(late, () => [board.step().carry('project').lists('milestone')]),
   ],
 });
 

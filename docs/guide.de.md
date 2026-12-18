@@ -605,7 +605,7 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 
 Lass die Schritte den Tatsachen der Antwort folgen, und gib keinen zurück, wenn nichts folgt. Ein Schritt für die Person, etwa ein Upload von Hand, ist `step('upload the file in the web console')`: Er hat eine `description` und kein `command`.
 
-Auch ein Problem kann einen Schritt tragen, in seinem `next`. `.next()` gibt dem Problem den Schritt, der weiterhilft. Hier zeigt das Problem von `greet` auf die Sprache:
+Auch ein Problem kann einen Schritt tragen, in seinem `next`. `.next()` gibt dem Problem einen Schritt, der weiterhilft; jeder Aufruf hängt einen hinter die anderen. Hier zeigt das Problem von `greet` auf die Sprache:
 
 ```ts
 .next(language.step({ lang: l.code })),
@@ -1253,26 +1253,23 @@ $ tracker whoami | jq -c '.next[0]'
 - Ein `after` für einen Befehl, den das Tool nicht listet, ist ein `DECLARATION`-Fehler beim Start.
 - In einem größeren Tool bekommt die Liste von `next` eine eigene Datei in `cli/`.
 
-**Ein Hinweis über Verzeichnisse hinweg.** Die Schritte eines Problems, in seinem `next`, haben dieselbe Grenze. `.next(step)` steht im Handler, also nennt es einen Befehl aus dem eigenen Verzeichnis des Handlers. `tracker` braucht nicht mehr. Ein größeres Tool schon. Angenommen, ein Tool, das Apps ausliefert, lehnt eine eingefrorene Umgebung mit einem Code ab, `ENV_FROZEN`, aus zwei Features. Der Code liegt in `core/`, und der Befehl, der hilft, die Liste der Umgebungen, liegt im Feature `env/`. Weder `core/` noch das andere Feature darf ihn importieren. Darum steht der Befehl am Tool, mit `hint`, in einer eigenen Liste in `cli/`:
+**Ein Schritt über Verzeichnisse hinweg nach einem Code.** Die Schritte eines Problems, in seinem `next`, haben dieselbe Grenze. `.next(step)` steht im Handler, also nennt es einen Befehl aus dem eigenen Verzeichnis des Handlers. `tracker` braucht nicht mehr. Ein größeres Tool schon. Angenommen, ein Tool, das Apps ausliefert, lehnt eine eingefrorene Umgebung mit einem Code ab, `ENV_FROZEN`, aus zwei Features. Der Code liegt in `core/`, und der Befehl, der hilft, die Liste der Umgebungen, liegt im Feature `env/`. Weder `core/` noch das andere Feature darf ihn importieren. Darum steht der Schritt am Tool, mit `after`, das statt eines Befehls den Code nimmt, in derselben Liste `next`:
 
 ```ts
-export const hints = [
-  // core/ to env/: the list of environments shows which are frozen
-  hint(frozen, () => envs.step()),
-];
+// core/ to env/: the list of environments shows which are frozen
+after(frozen, () => [envs.step()]),
 ```
 
-Das Tool nimmt die Liste als `hints`, neben `next`.
-
-- `hint` nimmt einen Code und eine Funktion, die mit einem Schritt zu einem Befehl antwortet. adx hängt diesen Befehl an jedes Problem mit dem Code.
-- Ein `.next(step)` am Problem gewinnt gegen den Hinweis. Der Hinweis gewinnt gegen den Befehl, den adx aus der Quelle des Feldes ableitet.
-- Die Funktion bekommt nichts, also ruft adx sie beim Start auf. Ein Hinweis für einen Befehl, den das Tool nicht listet, ist ein `DECLARATION`-Fehler, und ein zweiter Hinweis für einen Code auch.
-- Ein Schritt aus `step()` kompiliert hier nicht: Der Schritt eines Problems, in seinem `next`, nennt einen Befehl.
+- `after` gibt die Schritte über Verzeichnisse hinweg, nach einem Befehl wie nach einem Code, und alle stehen in `next` des Tools. Das eigene `.next(step)` eines Problems nennt einen Schritt innerhalb seines Verzeichnisses.
+- `after` nimmt einen Code oder eine Liste von Codes und eine Funktion, die mit den Schritten antwortet. adx hängt sie an jedes Problem mit dem Code, hinter die Schritte, die das Problem selbst nennt.
+- Mehrere `after` für einen Code folgen in der Reihenfolge von `next`, wie bei einem Befehl. Eine Liste mischt keinen Code mit einem Befehl: `after([frozen, set], next)` kompiliert nicht.
+- Ein Problem, das keinen Schritt nennt und kein `after` für seinen Code hat, bekommt den Befehl, den adx ableitet, etwa aus der Quelle des Feldes.
+- Die Funktion bekommt nichts, also ruft adx sie beim Start auf. Ein Schritt zu einem Befehl, den das Tool nicht listet, oder zu einem Namen, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler, und ein Schritt aus `step()` auch: Die Schritte eines Problems, in seinem `next`, nennen einen Befehl.
 
 Der Befehl, der hilft, muss oft wissen, woran der abgelehnte Aufruf gearbeitet hat. `hello friends greet` grüßt einen Freund als Kollegen oder als Verwandten und lehnt einen Freund der anderen Art mit `WRONG_KIND` ab. Der Befehl, der hilft, listet die Freunde der Art, die dieser Aufruf genannt hat. Der Schritt nimmt die Art aus dem abgelehnten Aufruf, mit `.carry`, und nennt `--name` ohne Wert, mit `.lists`:
 
 ```ts
-hint(wrongKind, () => show.step().carry('kind').lists('name')),
+after(wrongKind, () => [show.step().carry('kind').lists('name')]),
 ```
 
 - `.carry` nimmt Felder des Zielbefehls: `.carry('kinds')` kompiliert nicht.
@@ -1729,7 +1726,7 @@ $ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada
 - Die Antwort schreibt den Pfad mit Punkten. Ein Index ist eine Zahl, in der Liste und im Pfad.
 - Der erste Teil wird geprüft wie ein flacher Pfad: `.at(['persons', 2, 'name'])` kompiliert nicht, in `check` und in `refuse`.
 - Die flache Form bleibt. `.at('people')` ist das Problem am Feld selbst.
-- Hat das Feld eine Quelle, bekommt ein Problem an einem Eintrag eines Feldes, das eine Liste hält, etwa `labels.1`, den Befehl, der die Werte listet, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen Befehl aus dieser Quelle: Die Liste hilft dort nicht. Ein `hint` für seinen Code oder ein `.next()` am Problem nennt weiter einen.
+- Hat das Feld eine Quelle, bekommt ein Problem an einem Eintrag eines Feldes, das eine Liste hält, etwa `labels.1`, den Befehl, der die Werte listet, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen Befehl aus dieser Quelle: Die Liste hilft dort nicht. Ein `after` für seinen Code oder ein `.next()` am Problem nennt weiter einen.
 
 **Ein angemeldetes Schema in `schema`.** `hello schema` listet die angemeldeten Schemas neben den Befehlen, und `hello schema person` gibt eines als JSON Schema aus:
 
@@ -1809,7 +1806,7 @@ hello friends describe --name ada
 ```
 
 - Der Name ist ein angemeldetes Schema oder ein Befehl, so wie ein Aufrufer ihn nach `schema` schreibt.
-- Ein Name, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler. Den Schritt eines `hint` prüft adx beim Start. Einen Schritt, den eine Funktion während eines Aufrufs baut, in `start`, `next`, `after` oder an einem Issue, prüft adx, wenn der Aufruf den Schritt schreibt.
+- Ein Name, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler. Die Schritte eines `after` für einen Code prüft adx beim Start. Einen Schritt, den eine Funktion während eines Aufrufs baut, in `start`, `next`, `after` oder an einem Issue, prüft adx, wenn der Aufruf den Schritt schreibt.
 
 ### Gespeicherte Daten, die ihr Format ändern
 
@@ -2316,14 +2313,14 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Manche Zeichen gehen noch durch, wie sie sind.** U+2800 BRAILLE PATTERN BLANK ist ein Symbol, das sich als Leerraum zeigt, und U+16FE4 KHITAN SMALL SCRIPT FILLER ein kombinierendes Zeichen, das sich als nichts zeigt. Keine Eigenschaft schließt sie aus, ohne Buchstaben oder Vokalzeichen auszuschließen, also schreibt ein Befehl, den adx nennt, sie als sie selbst, und ein Wert mit einem davon kann wie ein anderer aussehen. NUL hat keine Form: Kein Argument kann es halten, also kann ein Wert mit NUL, den nur `--input` geben kann, in keinem Befehl stehen, der läuft. Ein kombinierendes Zeichen am Anfang eines Werts oder nach einem maskiert geschriebenen Zeichen liegt auf dem Anführungszeichen oder der Maskierung davor, wie in `'́a'` (U+0301 vor einem a). Verbinder und Auswahlzeichen einer Schrift, etwa U+2D7F TIFINAGH CONSONANT JOINER, ändern, wie die nächste oder die vorige Glyphe gezeichnet wird, und gestapelte kombinierende Zeichen stehen auf einer Zelle; keines davon verbirgt Text oder stellt ihn um. Außerhalb eines genannten Befehls und der zitierten Serverantwort, etwa in einem Wert oder einer Meldung am Terminal, geht ein Zeichen, das sich nicht zeigt, durch, wie der Eintrag darüber sagt.
 - **Zwei Befehle, die einander nennen, brauchen einen Typ.** Nennt ein Befehl einen zweiten in `next` oder in `.next()`, und der zweite nennt den ersten, hält der Compiler mit "implicitly has type 'any'" an. `(): Step[] =>` an einer der beiden Funktionen behebt es, aber die Meldung sagt das nicht.
 - **Zwei Dateien, die einander beim Laden brauchen, scheitern an der Reihenfolge der Importe.** `detailOf(tickets)` und `keyOf(tickets)` lesen die Liste, wenn ihre Datei lädt. Importiert die Datei der Liste ihrerseits diese Datei, entscheidet die Datei, die zuerst lädt, ob es die Liste rechtzeitig gibt. Ein Befehl, der in einer Funktion genannt wird, etwa in `next`, `verify` oder `run`, wird erst gelesen, wenn die Funktion läuft. Die Liste braucht keinen Import ihres Detailbefehls: adx leitet diesen Schritt ab.
-- **Ein `verify` nennt einen Befehl seines eigenen Verzeichnisses.** `after` verlegt ein `next` über Verzeichnisse hinweg an das Tool, und `hint` verlegt die Schritte eines Problems, in seinem `next`, dorthin. Das `verify` eines Effekts steht im Handler. Unter einer Regel, nach der Features einander nicht importieren, kann es keinen Befehl eines anderen Features nennen.
+- **Ein `verify` nennt einen Befehl seines eigenen Verzeichnisses.** `after` verlegt ein `next` über Verzeichnisse hinweg an das Tool, und die Schritte eines Problems, in seinem `next`, auch. Das `verify` eines Effekts steht im Handler. Unter einer Regel, nach der Features einander nicht importieren, kann es keinen Befehl eines anderen Features nennen.
 - **Der Compiler weiß nicht, was adx geprüft hat.** adx hat ein unbekanntes `lang` schon abgelehnt, aber `byCode(lang)` gibt weiter eine Sprache oder `undefined` zurück. Der Code braucht also einen Zweig allein für den Compiler.
 - **Zwei Eingabetypen sind auseinanderzuhalten.** `example: { dir: '.' }` ist ein String, während `run` ein `Dir` bekommt. Ein Feld mit Standardwert ist in `example` optional und in `run` vorhanden.
 - **Die Typen übersehen einen falschen Root in einem Seed aus einer Variablen.** `seed: { hoem: 'tests/seed' }` kompiliert nicht, und eine Variable, die keinen Root des Tools nennt, auch nicht. Eine Variable, die einen Root und einen falschen nennt, etwa `const seed = { home: 'a', hoem: 'b' }`, geht durch den Compiler; das Testkit lehnt sie beim Start des Tests ab, als `INVALID_INPUT` an `seed.hoem`.
 - **Der Seed von `invoke` nimmt in den Typen jeden Namen.** Ein Befehl kennt die Roots seines Tools nicht als Typ, also kompiliert `add.invoke(input, { seed: { hoem: 'a' } })`; seine Antwort lehnt den Namen ab, als `INVALID_INPUT` an `seed.hoem`.
 - **Zwei Tools in einem Prozess teilen ihre Codes.** Jedes `code()` landet in einer Liste pro Prozess, und `schema` gibt sie ganz aus. Ein Test, der zwei Tools in einer Datei baut, sieht in jedem die Codes des anderen, und "Hints that run" kann einen Code des anderen Tools als nie ausgelöst nennen. Ein Codename, der mit zwei Aktionen oder Hinweisen angelegt ist oder wie einer von adx heißt, ist beim Start ein `DECLARATION`-Fehler, in jedem Tool des Prozesses. Ein Programm führt ein Tool aus, also ist seine Liste seine eigene.
 - **Eine Quelle mit Namen und ohne `Source` meldet einen Tippfehler in `requires` weit weg.** Eine Quelle, die in `values` steht, und eine Quelle mit Namen und dem Typ `Source<...>` melden den Tippfehler an der Quelle. Eine Quelle mit Namen und einem eigenen Parametertyp meldet ihn an der `values`-Zeile, die die Quelle benutzt, in etwa zehn Zeilen und ohne Vorschlag.
-- **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `label`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `label` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein fester Pfad eines Roots, der nicht absolut ist, oder eine URL, die keinen Pfad nennt, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein Hinweis für einen Befehl, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `verify`, ein `applied` neben einem `output`, das kein `z.object()` ist, ein Feld in `output` und in `applied` zugleich, ein `applied`, oder ein `output` neben `apply`, das weitere Felder nimmt, etwa ein `z.looseObject()`, ein `output`, `item` oder `applied` mit einer Art, die adx nicht durchlaufen kann, etwa eine Map oder ein Set, ein Befehl, der in `commands` fehlt, und eine Mock-Route, die nicht zum Pfad in `api.get` passt.
+- **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `label`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `label` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein fester Pfad eines Roots, der nicht absolut ist, oder eine URL, die keinen Pfad nennt, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein `after` für einen Code, dessen Schritt einen Befehl nennt, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `verify`, ein `applied` neben einem `output`, das kein `z.object()` ist, ein Feld in `output` und in `applied` zugleich, ein `applied`, oder ein `output` neben `apply`, das weitere Felder nimmt, etwa ein `z.looseObject()`, ein `output`, `item` oder `applied` mit einer Art, die adx nicht durchlaufen kann, etwa eine Map oder ein Set, ein Befehl, der in `commands` fehlt, und eine Mock-Route, die nicht zum Pfad in `api.get` passt.
 - **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Version 1.
 - **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.
 - **Eine boolesche Option setzt nur true.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--input` abgeschaltet.

@@ -69,8 +69,7 @@ adx needs Node 24.2 or later.
 - `global`: the input every command shares, declared with `global({...})` (see below).
 - `schemas`: schemas a caller writes and no command takes whole, each under a name (see Refusals).
 - `start`: the first steps of the start answer, as a function.
-- `next`: steps after a command that lead into another directory, with `after` (see Steps).
-- `hints`: the command that helps with a code and lies in another directory, with `hint` (see Steps).
+- `next`: steps after a command or a code that lead into another directory, with `after` (see Steps).
 - `hello.main()`: runs one call.
 
 ```ts
@@ -224,7 +223,7 @@ Every `id()` field needs a source. Otherwise the tool does not start.
 - `.at(home, 'message')`: an issue at a root, for a directory no field names. Its `path` is the name of the root, and adx ends the message with the directory of the call: a handler gets no path of a root.
 - `.issue('message')`: an issue that concerns no field. It has no `path`.
 - `atField(issue, ['profile', 'blocks', id])`: the issue of a pure function, placed once the field is known; its old path is replaced. `issueAnswer(issue)`: the issue as the answer writes it; a step to a command or to `schema` in it is a `DECLARATION` bug, since only a call writes its line.
-- `.next(step)`: gives the issue the step that helps, in its `next`.
+- `.next(step)`: gives the issue a step that helps, in its `next`; each call adds one behind the others.
 - `schemas: { person: Person }` in the tool: `schema` lists the schema, `schema person` prints it, and an `INVALID_INPUT` issue inside it names that call.
 - `check(schema, value, path)`: checks a part in the handler, such as one whose schema stored data picks. It answers `{ data, issues }`. The issues have the code `INVALID_INPUT` and stand at the path, a list as for `.at`. For a schema in `schemas`, the step in their `next` is `schema <name>`. A fourth argument `{ as: Item }` names a schema of `schemas` whose step the issues show in place of the checked one.
 - `refuse(...)` from `ctx`: refuses. The handler returns the result.
@@ -274,10 +273,10 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 - `step('upload the file')`: a step for the person, without a command.
 - Only `command.step()`, `schema.step()` and `step()` make a step: one written by hand, `{ description, command }`, does not compile, and given where the types do not look, it is a `DECLARATION` error.
 - A value with a character that does not show, such as a line break or U+202E, stands in a command as its bytes in `$'...'`, the data directory too. A letter, a combining mark, a number, punctuation, a symbol and the plain space show as themselves, so `'Jürgen.png'` (u and U+0308, as macOS writes it) keeps its decomposed ü.
-- `schema.step('person')`: a step to adx's own command `schema`, for a registered schema or a command. A name `schema` does not know is a `DECLARATION` error: at startup in a `hint`, else when a call writes the step.
+- `schema.step('person')`: a step to adx's own command `schema`, for a registered schema or a command. A name `schema` does not know is a `DECLARATION` error: at startup in an `after` for a code, else when a call writes the step.
 - When nothing follows, `next` returns no step.
 - `after(command, next)` in the `next` of the tool: steps after a command that lead to a command of another directory. `next` gets what the `next` of a command gets. A list of commands in place of one gives each the same steps, and `next` must fit every one of them.
-- `hint(code, step)` in the `hints` of the tool: the command for every issue of a code, when it lies in another directory. `step` gets nothing and answers one step to a command. A `.next(step)` at the issue wins.
+- `after(code, next)` in the `next` of the tool: steps for every issue of a code that lead to a command of another directory, behind the steps the issue names itself. `next` gets nothing and answers steps to commands; adx checks them at startup. A list of codes in place of one gives each the same steps; a list mixes no code with a command. Several `after` for one code follow in the order of `next`.
 - `.carry('kind')` on a step: adx takes that field from the refused call only when the target command would accept the value in a real call: it passes the schema, it stands in the list of the field's source, and with `existing` the name does not exist yet. adx checks the carried values together, as one call, in the order of the fields; a value that waits for another field is checked once that field is taken. A value that moves another out of its list stays out, and so does one with which the source of the listed field refuses a call it takes without the value. When adx cannot check that, the field stays out: a source that answers `requires`, or one that calls a remote. adx blocks every remote while it answers a refusal, so a refusal never sends a request.
 - `.lists('name')` on a step: the step names the option without a value, so the call lists its values. Only for a field with a source in the `values` of the target command, so not for a global field, and not for a field the step gave a value. The field stays out of `requires`, and `.requires` and `.lists` of one field do not compile.
 
@@ -286,11 +285,11 @@ next: [after(whoami, () => [tickets.step()])],
 ```
 
 ```ts
-hint(frozen, () => envs.step()),
+after(frozen, () => [envs.step()]),
 ```
 
 ```ts
-hint(wrongKind, () => show.step().carry('kind').lists('name')),
+after(wrongKind, () => [show.step().carry('kind').lists('name')]),
 ```
 
 ```ts
@@ -694,7 +693,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 9. All or nothing: all files go through `write` and `update` in `plan`. adx writes them at the end.
 10. Exit codes 0, 1, 2: adx sets them from the action of the code.
 11. Plan before the file: `plan` is the answer of the dry run.
-12. Hints that run: adx gives the issue a step in its `next` from the source of the field, for an issue at the field or at one item of it, or from a `hint` of the tool, and carries the data directory into it.
+12. Hints that run: adx gives the issue a step in its `next` from the source of the field, for an issue at the field or at one item of it, or from an `after` of the tool for its code, and carries the data directory into it.
 13. Options that list: every source in `values` also answers the empty option.
 14. Next steps: `start`, `next`, `after`, steps only from commands, `requires` derived.
 15. Nothing passes silently: adx checks every argument itself.
@@ -728,4 +727,4 @@ adx builds in 15 rules. Rule 6 is the author's.
 - The skill is not checked against the tool.
 - `on` exists for `get` only. You take the error of a send with `$try` and read its status with `status(error)`.
 - Two files that need each other while they load (`detailOf`, `keyOf`) break on the import order.
-- A `verify` names a command of its own directory. A `next` can be moved to the tool with `after`, and the steps of an issue, in its `next`, with `hint`.
+- A `verify` names a command of its own directory. A `next` can be moved to the tool with `after`, and the steps of an issue, in its `next`, too.

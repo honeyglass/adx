@@ -1,14 +1,14 @@
 // Guide, "Input that has parts": a part only the handler can check, a registered schema it names
-// with as, and a step to schema; "Refusing bad input with a hint": a hint that carries a field of
-// the refused call.
+// with as, and a step to schema; "Refusing bad input with a hint": an after for a code whose step
+// carries a field of the refused call.
 import { z } from 'zod';
 import {
+  after,
   check,
   code,
   effect,
   envDir,
   existing,
-  hint,
   id,
   read,
   requires,
@@ -145,9 +145,9 @@ export const hello = tool({
   roots: [home],
   schemas: { colleague: Colleague, relative: Relative, card: Card },
   commands: { friends: { add, card, describe, greet, show } },
-  hints: [
+  next: [
     // the friends of the kind the refused call named
-    hint(wrongKind, () => show.step().carry('kind').lists('name')),
+    after(wrongKind, () => [show.step().carry('kind').lists('name')]),
   ],
 });
 

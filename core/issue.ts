@@ -3,7 +3,8 @@
  *
  * Path: the place of an issue, a field first.
  * Issue, Parts: what a code raises, and what it holds beside its code and path.
- * withNext, stepOf: the issue with a step, unless it names one of its own, and its step.
+ * withNext, withSteps, stepsOf: the issue with a step, unless it names one of its own, the issue
+ * with other steps in place of its own, and its steps.
  * withHint, asBug: the issue with a hint of its own in place of its code's, and as a bug.
  * atField: the issue at a place of the input, once the field that named it is known.
  * atRoot, rootOf, inDirectory: the issue at a root, the root it stands at, and its message ended
@@ -40,7 +41,8 @@ export type Parts = {
   action: Action;
   message: string;
   hint: string;
-  step?: Step;
+  /** The steps the issue names, in the order they were given. */
+  steps?: readonly Step[];
   place?: SchemaPlace;
   /** The field whose source refused with the issue, set only on a copy made for that refusal. */
   raisedBy?: string;
@@ -61,9 +63,9 @@ export class Issue<P extends string = string> {
     partsByIssue.set(this, parts);
   }
 
-  /** One step; the last one given wins. */
+  /** One step, behind those the issue already names. */
   next(step: Step): Issue<P> {
-    return new Issue(this.code, this.path, { ...partsOf(this), step });
+    return new Issue(this.code, this.path, { ...partsOf(this), steps: [...stepsOf(this), step] });
   }
 }
 
@@ -76,7 +78,18 @@ export class Issue<P extends string = string> {
  * @returns the issue with a step
  */
 export const withNext = (issue: Issue, step: Step) =>
-  partsOf(issue).step === undefined ? issue.next(step) : issue;
+  stepsOf(issue).length === 0 ? issue.next(step) : issue;
+
+/**
+ * For an issue whose steps depend on the call, such as one to the tool alone, which carries the
+ * directories the call moved.
+ *
+ * @param issue - an issue of a refusal
+ * @param steps - the steps it names in place of its own
+ * @returns the issue with those steps
+ */
+export const withSteps = <P extends string>(issue: Issue<P>, steps: readonly Step[]) =>
+  new Issue<P>(issue.code, issue.path, { ...partsOf(issue), steps });
 
 /**
  * For an issue whose next move depends on the call, such as a field to give first.
@@ -165,8 +178,8 @@ export const raisedBy = (issue: Issue) => partsOf(issue).raisedBy;
 /** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */
 export const placeOf = (issue: Issue) => partsOf(issue).place;
 
-/** @returns the step the issue names, which the answer writes out, or undefined */
-export const stepOf = (issue: Issue) => partsOf(issue).step;
+/** @returns the steps the issue names, in the order they were given, which the answer writes out */
+export const stepsOf = (issue: Issue): readonly Step[] => partsOf(issue).steps ?? [];
 
 /** The action of the code that raised the issue. */
 export const actionOfIssue = (issue: Issue) => partsOf(issue).action;

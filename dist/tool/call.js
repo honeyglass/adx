@@ -14,7 +14,7 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { formOf, listed, refused, route } from '#command';
-import { answerOfError, answerOfRefused, callStep, exitCodeOf, internalError, listing, movable, refusedWith, step, stepOf, UNKNOWN_STATE, wordsOfStep, } from '#core';
+import { answerOfError, answerOfRefused, callStep, exitCodeOf, internalError, listing, movable, refusedWith, step, stepsOf, UNKNOWN_STATE, withSteps, wordsOfStep, } from '#core';
 import { Located, rootOptions, within } from '#files';
 import { Runs } from '#program';
 import { Line } from '#remote';
@@ -94,7 +94,8 @@ async function answered(spec, around, read) {
 // directory. A group answers the same in every directory and refuses the option, so a step to it names
 // none and its directories are not read.
 function inDirectories(spec, around, issues, directories) {
-    if (issues.some(issue => namesAlone(issue, spec.name)) === false)
+    const alone = (issue) => stepsOf(issue).some(named => namesAlone(named, spec.name));
+    if (issues.some(alone) === false)
         return issues;
     // No handler runs here, so no file stands at a field.
     const roots = directories === undefined ? undefined : new Located(spec, around, directories, []);
@@ -102,21 +103,20 @@ function inDirectories(spec, around, issues, directories) {
     const moved = roots !== undefined && failed.length === 0 ? roots.moved() : undefined;
     return [...issues.map(issue => inMoved(issue, spec.name, moved)), ...failed];
 }
-const namesAlone = (issue, tool) => {
-    const named = stepOf(issue);
-    const words = named === undefined ? undefined : wordsOfStep(named);
+const namesAlone = (named, tool) => {
+    const words = wordsOfStep(named);
     return words?.length === 1 && words[0] === tool;
 };
-function inMoved(issue, tool, moved) {
-    const named = stepOf(issue);
-    if (named === undefined || namesAlone(issue, tool) === false)
-        return issue;
+const inMoved = (issue, tool, moved) => withSteps(issue, stepsOf(issue).map(named => movedStep(named, tool, moved)));
+function movedStep(named, tool, moved) {
+    if (namesAlone(named, tool) === false)
+        return named;
     if (moved === undefined)
-        return issue.next(step(named.description));
+        return step(named.description);
     if (moved.length === 0)
-        return issue;
+        return named;
     const words = moved.flatMap(({ option, directory }) => optionWords(option, directory));
-    return issue.next(callStep(named.description, [tool, ...words]));
+    return callStep(named.description, [tool, ...words]);
 }
 // Help, --fields alone and a mistake in the arguments end the call before its handler.
 async function commandAnswered(spec, routed, around) {

@@ -3,9 +3,9 @@
  *
  * setupIssues: one DECLARATION issue per mistake of the setup.
  *
- * The function of a hint gets nothing, so its step is checked here, before any call. Every other
- * step is made in a function that a call runs, such as `next`, so the answer checks it when it
- * writes the step out.
+ * The function of an after for a code gets nothing, so its steps are checked here, before any
+ * call. Every other step is made in a function that a call runs, such as `next`, so the answer
+ * checks it when it writes the step out.
  *
  * A remote the tool does not list shows only at its first request: a remote is a value of the
  * author's files, and nothing tells which of them a command reads before it runs. The remote of
@@ -14,11 +14,11 @@
  * @example const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
  */
 import { ADX_OPTIONS, declarationIssues, followsOf, isWord, optionName, runnerOf, runnersIn, } from '#command';
-import { codesMade, declaration, factsOf, isId, isObject, keysOf, nameIssue, partsOfStep, schemasIn, takesOtherKeys, unknownKindsIn, } from '#core';
+import { codesMade, declaration, factsOf, isId, isObject, isStep, keysOf, nameIssue, partsOfStep, schemasIn, takesOtherKeys, unknownKindsIn, } from '#core';
 import { descriptionOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, remoteOf, rootOptions, rootsOf, writtenRoot, } from '#files';
 import * as program from '#program';
 import * as remote from '#remote';
-import { codeOf, schemaNameOf, stepOfHint } from '#steps';
+import { schemaNameOf } from '#steps';
 import { kindIssues } from '#stored';
 import { refOf } from '#values';
 import { detailsOf } from "./detail.js";
@@ -28,8 +28,8 @@ import { ADX_CODES, knows } from "./schema.js";
  * One DECLARATION issue per mistake of the setup that the compiler cannot see.
  *
  * The mistakes: in the command table, per command an `after`, a keyOf or a detailOf names that
- * the tool does not list, per code that has a second hint, per hint whose step names a command
- * the tool does not list or a name `schema` does not know, for a command or a group named
+ * the tool does not list, per step of an `after` for a code that names a command the tool does
+ * not list, no command, or a name `schema` does not know, for a command or a group named
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
  * pages or detail command do not fit, per effect with `apply` and no `verify`, per effect with
  * `applied` and no `apply` or beside an `output` that is no z.object(), per key an effect
@@ -56,8 +56,6 @@ export function setupIssues(spec, network, disk) {
         ...declarationIssues(spec.commands),
         ...afterIssues(spec),
         ...refIssues(spec),
-        ...hintIssues(spec),
-        ...spec.hints.flatMap(made => hintStepIssues(spec, made)),
         ...schemaIssues(spec),
         ...schemaNameIssues(spec),
         ...listIssues(spec),
@@ -222,30 +220,6 @@ function idIssues(spec) {
         .filter(({ field }) => isId(runner.input.shape[field]) && runner.sourceOf(field) === undefined)
         .map(({ field }) => declaration.issue(`${spec.name} ${runner.name} has the id field ${field}, and no source in values lists its values`)));
 }
-// A step from step(), or of any other value, names no command, and the issues of the code
-// need one.
-function hintStepIssues(spec, made) {
-    const step = stepOfHint(made);
-    if (step === undefined)
-        return [];
-    const about = `the hint for ${codeOf(made)}`;
-    const target = partsOfStep(step)?.target;
-    const name = schemaNameOf(step);
-    if (target !== undefined) {
-        const listed = [...runnersIn(spec.commands)].some(runner => runner === target);
-        if (listed)
-            return [];
-        const message = `${about} names the command that ${target.description}, and ${spec.name} does not list it`;
-        return [declaration.issue(message)];
-    }
-    if (name === undefined)
-        return [declaration.issue(`${about} names no command`)];
-    if (name === '' || knows(spec)(name))
-        return [];
-    return [
-        declaration.issue(`${about} names ${spec.name} schema ${name}, and schema knows no ${name}`),
-    ];
-}
 // After a failed send only the verify can show what the call left.
 function verifyIssues(spec) {
     return [...runnersIn(spec.commands)]
@@ -353,13 +327,6 @@ function schemaNameIssues(spec) {
         ];
     });
 }
-// Two hints for one code would leave the step of its issues to their order.
-function hintIssues(spec) {
-    const codes = spec.hints.map(codeOf);
-    return codes
-        .filter((code, i) => codes.indexOf(code) < i)
-        .map(code => declaration.issue(`${spec.name} has a second hint for the code ${code}`));
-}
 // A key of a list no tool lists names no call that lists the keys.
 function refIssues(spec) {
     const listed = runnersIn(spec.commands);
@@ -376,11 +343,13 @@ function refIssues(spec) {
         return [declaration.issue(message)];
     }));
 }
-// A command no tool lists has no words yet, so the issue names what it does.
+// A command no tool lists has no words yet, so the issue names what it does. Several after for
+// one code follow in the order of next, as for a command.
 function afterIssues(spec) {
     const listed = runnersIn(spec.commands);
-    return spec.next
-        .flatMap(after => followsOf(after)?.commands ?? [])
+    const follows = spec.next.flatMap(after => followsOf(after) ?? []);
+    const commands = follows
+        .flatMap(({ commands }) => commands)
         .map(command => runnerOf(command))
         .filter(runner => runner === undefined || listed.has(runner) === false)
         .map(runner => {
@@ -388,4 +357,30 @@ function afterIssues(spec) {
         const message = `an after names a command that ${description}, and ${spec.name} does not list it`;
         return declaration.issue(message);
     });
+    const steps = follows.flatMap(({ codes: [first], next }) => first === undefined
+        ? []
+        : next(undefined, undefined).map(step => codeStepIssue(spec, first, step)));
+    return [...commands, ...steps.filter(issue => issue !== undefined)];
+}
+// The issues of a code need a command: a step from step() names none. An after for several codes
+// is named by the first, which finds the call in the author's code.
+function codeStepIssue(spec, code, step) {
+    const about = `the after for ${code}`;
+    if (isStep(step) === false) {
+        const message = `a step of ${about} was not made by command.step(), schema.step() or step()`;
+        return declaration.issue(message);
+    }
+    const target = partsOfStep(step)?.target;
+    const name = schemaNameOf(step);
+    if (target !== undefined) {
+        if ([...runnersIn(spec.commands)].some(runner => runner === target))
+            return undefined;
+        const message = `${about} names the command that ${target.description}, and ${spec.name} does not list it`;
+        return declaration.issue(message);
+    }
+    if (name === undefined)
+        return declaration.issue(`${about} names no command`);
+    if (name === '' || knows(spec)(name))
+        return undefined;
+    return declaration.issue(`${about} names ${spec.name} schema ${name}, and schema knows no ${name}`);
 }

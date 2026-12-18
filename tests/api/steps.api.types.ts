@@ -1,12 +1,12 @@
 /**
- * What must and must not compile with the built steps, after, hint, step and schema.
+ * What must and must not compile with the built steps, after, step and schema.
  *
  * The typecheck reads this file, and nothing runs it.
  *
  * @example pnpm run typecheck
  */
 import { z } from 'zod';
-import { after, code, effect, global, hint, read, schema, step, tool } from '@honeyglass/adx';
+import { after, code, effect, global, read, schema, step, tool } from '@honeyglass/adx';
 import type { Step } from '@honeyglass/adx';
 
 const unknownRecipe = code('UNKNOWN_RECIPE', 'fix', 'Use a recipe the book has');
@@ -85,32 +85,32 @@ tool({
 show.step().requires('nmae');
 
 // A step carries a field of the refused call, and only a field of its own command.
-hint(unknownRecipe, () => show.step().carry('book', 'menu'));
+after(unknownRecipe, () => [show.step().carry('book', 'menu')]);
 // @ts-expect-error show has no field books
-hint(unknownRecipe, () => show.step().carry('books'));
+after(unknownRecipe, () => [show.step().carry('books')]);
 
 // A step lists the values of a field, and only of a field with a source in `values`.
-hint(unknownRecipe, () => show.step().carry('book').lists('recipe'));
+after(unknownRecipe, () => [show.step().carry('book').lists('recipe')]);
 // @ts-expect-error show has no field recipes
-hint(unknownRecipe, () => show.step().lists('recipes'));
+after(unknownRecipe, () => [show.step().lists('recipes')]);
 // @ts-expect-error move has a field id, and no source for it
-hint(unknownRecipe, () => move.step().lists('id'));
+after(unknownRecipe, () => [move.step().lists('id')]);
 // @ts-expect-error a step that gives recipe a value cannot also list it
-hint(unknownRecipe, () => show.step({ recipe: 'bread' }).lists('recipe'));
+after(unknownRecipe, () => [show.step({ recipe: 'bread' }).lists('recipe')]);
 // @ts-expect-error a field the step still needs is not one it lists
-hint(unknownRecipe, () => show.step().requires('recipe').lists('recipe'));
+after(unknownRecipe, () => [show.step().requires('recipe').lists('recipe')]);
 // @ts-expect-error a field the step lists is not one it still needs
-hint(unknownRecipe, () => show.step().lists('recipe').requires('recipe'));
+after(unknownRecipe, () => [show.step().lists('recipe').requires('recipe')]);
 
-// A hint names a command, so a step for the person does not compile, nor a step to schema.
-// @ts-expect-error a step from step() has no command
-hint(unknownRecipe, () => step('ask an admin'));
-// @ts-expect-error a step to schema is no step to a command of the tool
-hint(unknownRecipe, () => schema.step('menu'));
-// @ts-expect-error a hint takes the code, not its name
-hint('UNKNOWN_RECIPE', () => show.step());
-// @ts-expect-error a hint stands for a code, not for one issue of it
-hint(unknownRecipe.issue(), () => show.step());
+// An after for a code takes the code itself, and its function gets nothing.
+// @ts-expect-error an after takes the code, not its name
+after('UNKNOWN_RECIPE', () => [show.step()]);
+// @ts-expect-error an after stands for a code, not for one issue of it
+after(unknownRecipe.issue(), () => [show.step()]);
+// @ts-expect-error a code gives its function no result and no input
+after(unknownRecipe, (_, { book }) => [show.step({ book })]);
+// @ts-expect-error a list mixes no code with a command
+after([unknownRecipe, add], () => [show.step()]);
 
 // after gets the answer of the real run and the input of its command, or of every listed one.
 after(add, ({ fits }, { recipe }) => (fits ? [show.step({ recipe })] : []));

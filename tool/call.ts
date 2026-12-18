@@ -25,11 +25,12 @@ import {
   movable,
   refusedWith,
   step,
-  stepOf,
+  stepsOf,
   UNKNOWN_STATE,
+  withSteps,
   wordsOfStep,
 } from '#core';
-import type { Around, Issue, Ran, Surroundings, Token } from '#core';
+import type { Around, Issue, Ran, Step, Surroundings, Token } from '#core';
 import { Located, rootOptions, within } from '#files';
 import type { Moved } from '#files';
 import { Runs } from '#program';
@@ -117,7 +118,8 @@ function inDirectories(
   issues: readonly Issue[],
   directories: Readonly<Record<string, string>> | undefined,
 ) {
-  if (issues.some(issue => namesAlone(issue, spec.name)) === false) return issues;
+  const alone = (issue: Issue) => stepsOf(issue).some(named => namesAlone(named, spec.name));
+  if (issues.some(alone) === false) return issues;
   // No handler runs here, so no file stands at a field.
   const roots = directories === undefined ? undefined : new Located(spec, around, directories, []);
   const failed = roots?.issues() ?? [];
@@ -125,19 +127,23 @@ function inDirectories(
   return [...issues.map(issue => inMoved(issue, spec.name, moved)), ...failed];
 }
 
-const namesAlone = (issue: Issue, tool: string) => {
-  const named = stepOf(issue);
-  const words = named === undefined ? undefined : wordsOfStep(named);
+const namesAlone = (named: Step, tool: string) => {
+  const words = wordsOfStep(named);
   return words?.length === 1 && words[0] === tool;
 };
 
-function inMoved(issue: Issue, tool: string, moved: readonly Moved[] | undefined) {
-  const named = stepOf(issue);
-  if (named === undefined || namesAlone(issue, tool) === false) return issue;
-  if (moved === undefined) return issue.next(step(named.description));
-  if (moved.length === 0) return issue;
+const inMoved = (issue: Issue, tool: string, moved: readonly Moved[] | undefined) =>
+  withSteps(
+    issue,
+    stepsOf(issue).map(named => movedStep(named, tool, moved)),
+  );
+
+function movedStep(named: Step, tool: string, moved: readonly Moved[] | undefined) {
+  if (namesAlone(named, tool) === false) return named;
+  if (moved === undefined) return step(named.description);
+  if (moved.length === 0) return named;
   const words = moved.flatMap(({ option, directory }) => optionWords(option, directory));
-  return issue.next(callStep(named.description, [tool, ...words]));
+  return callStep(named.description, [tool, ...words]);
 }
 
 // Help, --fields alone and a mistake in the arguments end the call before its handler.

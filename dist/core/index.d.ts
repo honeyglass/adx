@@ -3,7 +3,7 @@
  *
  * Answer, answerSchema, Action, exitCodeOf, successAnswer, ...: the answer and its shape, who acts
  * after a refusal, its exit code.
- * Issue, atField, actionOfIssue, ...: an issue, its place, root, action, command, hint and step.
+ * Issue, atField, actionOfIssue, ...: an issue, its place, root, action, command, hint and steps.
  * Code, code, factsOf, invalidInput, ...: a code a tool declares and raises, and the shared codes.
  * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
  * layersOf, isObject, takesOtherKeys, checkedBy, ...: what adx reads of a Zod schema, and checks.
@@ -36,7 +36,7 @@ export { codePointsIn } from './length.ts';
 export type { Listing, Page } from './command.listing.ts';
 export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './refused.failed.ts';
 export type { Path, SchemaPlace } from './issue.ts';
-export { atField, atRoot, inDirectory, Issue, actionOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withNext, withHint, asBug, } from './issue.ts';
+export { atField, atRoot, inDirectory, Issue, actionOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepsOf, withNext, withSteps, withHint, asBug, } from './issue.ts';
 export type { Action } from './answer.action.ts';
 export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, STDIN_LIMIT, UNKNOWN_STATE, UNSEEN_STATE, } from './limits.ts';
 export { nameIssue } from './names.ts';

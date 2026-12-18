@@ -13,7 +13,7 @@
  * optionName: the option of a field, its name in kebab case.
  * PAGE_SIZE: the size of the page a list gets when it names none.
  * escaped, oneLine: text escaped for a terminal.
- * After, after, followsOf: the steps after a command, given at the tool.
+ * After, after, followsOf: the steps after a command or a code, given at the tool.
  * unknownCommand, optionBeforeCommand, ...: the codes command/ raises, which `schema` lists.
  *
  * @example import { declarationIssues, route } from '#command';

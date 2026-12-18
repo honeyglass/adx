@@ -1,18 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import {
-  after,
-  code,
-  effect,
-  global,
-  hint,
-  multiline,
-  read,
-  schema,
-  step,
-  tool,
-} from '@honeyglass/adx';
+import { after, code, effect, global, multiline, read, schema, step, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -122,10 +111,8 @@ const hello = tool({
   next: [
     after(add, (_, { name }) => [step(`tell ${name} hello`)]),
     after([add, note], () => [step('after either')]),
-  ],
-  hints: [
-    hint(unknownBlock, () => show.step().carry('cv', 'block').lists('block')),
-    hint(lost, () => show.step()),
+    after(unknownBlock, () => [show.step().carry('cv', 'block').lists('block')]),
+    after(lost, () => [show.step()]),
   ],
 });
 
@@ -276,20 +263,55 @@ test('a success at a terminal prints its next steps below the result, one group 
   );
 });
 
-test('a hint gives every issue of its code the command that helps, unless the issue names one', async () => {
+test("an after for a code gives every issue of the code its steps, behind the issue's own", async () => {
   const handler = await answerOf(hello, 'apply', '--cv', 'jane', '--block', 'nobody');
   assert.equal(handler.exitCode, 1);
   assert.deepEqual(
-    handler.issues?.map(i => [i.code, i.path, i.next[0]?.command]),
-    [['UNKNOWN_BLOCK', 'block', 'hello show --cv jane --block']],
+    handler.issues?.map(i => [i.code, i.path, commandsOf(i)]),
+    [['UNKNOWN_BLOCK', 'block', ['hello show --cv jane --block']]],
   );
   const checked = await answerOf(hello, 'apply', '--cv', 'jane', '--block', 'x');
-  assert.equal(checked.issues[0]?.next[0]?.command, 'hello show --cv jane --block');
+  assert.deepEqual(commandsOf(checked.issues[0] ?? {}), ['hello show --cv jane --block']);
+  // move names a step of its own, and the after of UNKNOWN_BLOCK follows it
   const own = await answerOf(hello, 'move', '--cv', 'jane', '--block', 'nobody');
-  assert.equal(own.issues[0]?.next[0]?.command, 'hello greet --name x');
+  assert.deepEqual(commandsOf(own.issues[0] ?? {}), [
+    'hello greet --name x',
+    'hello show --cv jane --block',
+  ]);
 });
 
-test('a refusal with action bug names the command of its issue, and the hint of its code', async () => {
+test('several after for one code, and one after for several codes, follow in the order of next', async () => {
+  const taken = code('TAKEN', 'fix', 'Pick another name');
+  const adding = effect({
+    description: 'remembers a friend',
+    input: AddInput,
+    output: AddInput,
+    plan: friend => friend,
+  });
+  const listing = read({ description: 'lists the friends', output: z.object({}), run: () => ({}) });
+  const counting = read({
+    description: 'counts the friends',
+    output: z.object({}),
+    run: (_, { refuse }) => refuse(noFriends.issue()),
+  });
+  const both = tool({
+    name: 'hello',
+    version: '0.1.0',
+    description: 'x',
+    commands: { friends: { add: adding, list: listing, count: counting } },
+    next: [
+      after(noFriends, () => [adding.step()]),
+      after([noFriends, taken], () => [listing.step()]),
+    ],
+  });
+  const [issue] = answerIn((await run(both, ['friends', 'count'])).stdout, z.unknown()).issues;
+  assert.deepEqual(
+    issue?.next.map(step => step.command),
+    ['hello friends add', 'hello friends list'],
+  );
+});
+
+test('a refusal with action bug names the command of its issue, and the after of its code', async () => {
   const own = await run(hello, ['crash', '--which', 'own']);
   const answer = answerIn(own.stdout, z.unknown());
   assert.deepEqual(
@@ -352,7 +374,7 @@ test('a step carries the global fields a call takes into a command that takes th
     description: 'files tickets',
     global: project,
     commands: { labels, whoami, rename, ticket },
-    hints: [hint(noTeam, () => ticket.step())],
+    next: [after(noTeam, () => [ticket.step()])],
   });
   const listed = await answerOf(tracker, 'labels', '--team', 'core', '--project', 'web shop');
   assert.deepEqual(commandsOf(listed), [
@@ -512,7 +534,7 @@ test('start names the first steps, among them a step to schema', async () => {
   ]);
 });
 
-test('an after, a hint or a step that names a command the tool does not list, and two hints for one code, are DECLARATION errors', async () => {
+test('an after for a command or a code that names a command the tool does not list, and a step for the person after a code, are DECLARATION errors', async () => {
   const stray = read({ description: 'is listed nowhere', output: z.object({}), run: () => ({}) });
   const named = read({
     description: 'names a stray step',
@@ -520,40 +542,37 @@ test('an after, a hint or a step that names a command the tool does not list, an
     run: () => ({}),
     next: () => [stray.step()],
   });
+  const twice = code('TWICE', 'fix', 'x');
+  const byHand: unknown = { description: 'greets one person', command: 'hello greet' };
+  // the function of an after for a code gets nothing, so its steps are checked before the call runs
   const followed = tool({
     name: 'hello',
     version: '0.1.0',
     description: 'greets people',
     commands: { greet: greetOne() },
-    next: [after(stray, () => [])],
+    next: [
+      after(stray, () => []),
+      after(twice, () => [stray.step()]),
+      after(noFriends, () => [step('ask the person')]),
+      after(twice, () => [schema.step('persn')]),
+      after([twice, noFriends], () => [step('ask the person')]),
+      // @ts-expect-error a tool without types passes a step by hand
+      after(twice, () => [byHand]),
+    ],
   });
   const declared = await answerOf(followed, 'greet');
-  assert.deepEqual([declared.exitCode, declared.issues?.map(i => i.code)], [2, ['DECLARATION']]);
-  const twice = code('TWICE', 'fix', 'x');
-  const listed = greetOne();
-  const hinted = tool({
-    name: 'hello',
-    version: '0.1.0',
-    description: 'x',
-    commands: { greet: listed },
-    hints: [hint(twice, () => listed.step()), hint(twice, () => listed.step())],
-  });
-  const doubled = await answerOf(hinted, 'greet');
-  assert.deepEqual([doubled.exitCode, doubled.issues?.map(i => i.code)], [2, ['DECLARATION']]);
-  // the function of a hint gets nothing, so its step is checked before the call runs
-  const strayHint = tool({
-    name: 'hello',
-    version: '0.1.0',
-    description: 'x',
-    commands: { greet: greetOne() },
-    hints: [hint(twice, () => stray.step())],
-  });
-  const hintedAway = await answerOf(strayHint, 'greet');
   assert.deepEqual(
-    [hintedAway.exitCode, hintedAway.issues?.map(i => i.message)],
+    [declared.exitCode, declared.issues?.map(i => i.message)],
     [
       2,
-      ['the hint for TWICE names the command that is listed nowhere, and hello does not list it'],
+      [
+        'an after names a command that is listed nowhere, and hello does not list it',
+        'the after for TWICE names the command that is listed nowhere, and hello does not list it',
+        'the after for NO_FRIENDS names no command',
+        'the after for TWICE names hello schema persn, and schema knows no persn',
+        'the after for TWICE names no command',
+        'a step of the after for TWICE was not made by command.step(), schema.step() or step()',
+      ],
     ],
   );
   const stepped = tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { named } });

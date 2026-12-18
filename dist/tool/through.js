@@ -3,7 +3,7 @@
  * inside the process.
  *
  * through: the answer of the handler with the steps after a success, or the refusal with the
- * step that helps each issue, all within the roots of the call.
+ * steps that help each issue, all within the roots of the call.
  * invoked: the same for invoke, in scratch directories with the seed and the variables of a test.
  * called: the same for a call inside the process, whose input holds the options of adx as
  * fields, with the setup checked and every error answered, so it never rejects.
@@ -23,13 +23,13 @@
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
 import { followsOf, refused, runnerOf } from '#command';
-import { answerOfError, answerOfRefused, commandStep, issueAnswer, listing, NOTHING_CHANGED, placeOf, Refused, refusedOf, refusing, stepOf, UNSEEN_STATE, verifyOf, withNext, } from '#core';
+import { answerOfError, answerOfRefused, commandStep, issueAnswer, listing, NOTHING_CHANGED, placeOf, Refused, refusedOf, refusing, stepsOf, UNSEEN_STATE, verifyOf, withNext, } from '#core';
 import { Located, staging, within } from '#files';
 import { firstPage, listSteps } from '#list';
 import { Runs } from '#program';
 import { Line } from '#remote';
 import { schemaNameAt } from '#schemas';
-import { hintFor, schema, stepAnswer } from '#steps';
+import { schema, stepAnswer } from '#steps';
 import { sources } from '#values';
 import { setupIssues } from "./call.setup.js";
 import { detailsOf } from "./detail.js";
@@ -43,12 +43,12 @@ import { knows } from "./schema.js";
  *
  * A success gets the steps a list derives, the following page and the command for one item,
  * then the command's own `next`, then each `after` of the tool for it, in their order; a dry run
- * gets one step instead, the same call for real. An issue keeps the step it names;
- * an INVALID_INPUT issue gets the schema it lies in, or that of the command; any other gets the
- * step of the tool's hint for its code, else, at a field with a source or one item of it, the
- * call that lists the field's values, and at the cursor of a list, the first page. Each step is
- * written out with the input of the call, each path as adx shows it, so it carries the call's
- * global fields, the directories it moved and the fields it carries.
+ * gets one step instead, the same call for real. An issue gets the steps it names, then those of
+ * each `after` of the tool for its code, in their order. An issue with neither gets one step: an
+ * INVALID_INPUT issue the schema it lies in, or that of the command; any other, at the cursor of a
+ * list, the first page, else, at a field with a source or one item of it, the call that lists the
+ * field's values. Each step is written out with the input of the call, each path as adx shows it,
+ * so it carries the call's global fields, the directories it moved and the fields it carries.
  *
  * @param spec - what the call reads of the tool
  * @param call - the command, the input as its caller gave it, and what the run is asked for
@@ -184,6 +184,7 @@ async function succeeded(spec, call, context, writer, line) {
         ]
         : [
             ...derived(spec, call, context, answered.answer.result),
+            ...(call.runner.spec.next?.(answered.ran.result, answered.ran.input) ?? []),
             ...stepsAfter(spec, call.runner, answered.ran),
         ];
     const next = await Promise.all(steps.map(step => stepAnswer(step, context)));
@@ -206,33 +207,39 @@ const listCall = (call, context) => ({
     fields: call.run.fields,
     key: call.runner.spec.key,
 });
-function stepsAfter(spec, runner, ran) {
-    const own = runner.spec.next?.(ran.result, ran.input) ?? [];
-    const afters = spec.next.flatMap(after => {
+// The steps of every after of the tool that follows the command that ran, or the code of an
+// issue, in the order of the tool's `next`. The function of an after for a code takes nothing.
+function stepsAfter(spec, followed, ran = { result: undefined, input: undefined }) {
+    return spec.next.flatMap(after => {
         const follows = followsOf(after);
         if (follows === undefined)
             return [];
-        const listed = follows.commands.some(command => runnerOf(command) === runner);
+        const listed = typeof followed === 'string'
+            ? follows.codes.includes(followed)
+            : follows.commands.some(command => runnerOf(command) === followed);
         return listed ? follows.next(ran.result, ran.input) : [];
     });
-    return [...own, ...afters];
 }
-// The step an issue names wins, then the schema an INVALID_INPUT issue lies in, then the tool's
-// hint for its code, then the first page for the cursor of a list, then the source of the field the
-// issue stands at. A list has no field `cursor`: adx gives it the option. The list of a field's
-// values helps only an issue at the field or at one item of it, never at a deeper part such as
-// cv.pages, since the list says what the field or each item may be.
+// An issue names its own steps first, then those of each after for its code. Only an issue with
+// neither gets the one step adx derives: the schema an INVALID_INPUT issue lies in, else the first
+// page for the cursor of a list, else the source of the field the issue stands at. A list has no
+// field `cursor`: adx gives it the option. The list of a field's values helps only an issue at the
+// field or at one item of it, never at a deeper part such as cv.pages, since the list says what
+// the field or each item may be.
 function helped(spec, call, issues, context) {
-    const { runner } = call;
     return Promise.all(issues.map(async (issue) => {
-        const cursor = runner.kind === 'list' && issue.path?.length === 1 && issue.path[0] === 'cursor';
-        const step = stepOf(issue) ??
-            schemaStepOf(spec, runner, issue) ??
-            hintFor(spec.hints, issue.code) ??
-            (cursor ? firstPage(listCall(call, context)) : undefined) ??
-            sources.listStep(runner, issue, context.input);
-        return issueAnswer(issue, step === undefined ? [] : [await stepAnswer(step, context)]);
+        const steps = [...stepsOf(issue), ...stepsAfter(spec, issue.code)];
+        const step = steps.length > 0 ? undefined : derivedStep(spec, call, issue, context);
+        const next = step === undefined ? steps : [step];
+        return issueAnswer(issue, await Promise.all(next.map(one => stepAnswer(one, context))));
     }));
+}
+function derivedStep(spec, call, issue, context) {
+    const { runner } = call;
+    const cursor = runner.kind === 'list' && issue.path?.length === 1 && issue.path[0] === 'cursor';
+    return (schemaStepOf(spec, runner, issue) ??
+        (cursor ? firstPage(listCall(call, context)) : undefined) ??
+        sources.listStep(runner, issue, context.input));
 }
 // An INVALID_INPUT issue inside a schema of the tool shows that schema, else the command that ran.
 function schemaStepOf(spec, runner, issue) {

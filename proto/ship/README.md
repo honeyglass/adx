@@ -10,9 +10,8 @@ commands, cut by feature. `pnpm run typecheck` checks it against the build of ad
 In adx a command is a value made by `read({...})`, `list({...})` or `effect({...})`. The
 tool is one `tool({...})` literal whose `commands` table nests the command words. Each feature
 directory brings its own table, and `cli/ship.ts` hangs them in. A step from a command of one feature
-to a command of another stands in `cli/next.ts`, made with `after(command, next)`. A command
-that helps with a refusal and lies in another feature stands in `cli/hints.ts`, made with
-`hint(code, step)`.
+to a command of another stands in `cli/next.ts`, made with `after(command, next)`. So does a
+command that helps with a refusal and lies in another feature, made with `after(code, next)`.
 
 ## Directories
 
@@ -22,8 +21,7 @@ ship/
 │   └── ship.ts               the program: runs the tool on the arguments of the call
 ├── cli/
 │   ├── ship.ts               the tool: name, data directory, server, global input, command table, start
-│   ├── next.ts               the steps that lead from one feature into another
-│   └── hints.ts              the commands that help with a refusal and lie in another feature
+│   └── next.ts               the steps that lead from one feature into another
 ├── core/                     what several features share; imports only core/
 │   ├── app.ts                the global input --app, and read, list, effect typed with it
 │   ├── server.ts             the server every feature talks to (SHIP_URL, SHIP_TOKEN)
@@ -153,15 +151,14 @@ export const ship = tool({
     whoami,
   },
   next,
-  hints,
   start: () => [apps.step(), releases.step()],
 });
 ```
 
 `release` and `env` are the tables of `releases/commands.ts` and `env/commands.ts`, imported as
 `commands as release` and `commands as env`. A key is one word of the call, and a nested object is
-a group of commands. `next` is the list from `cli/next.ts` and `hints` the list from
-`cli/hints.ts`, see "Steps across features" and "Hints across features" below.
+a group of commands. `next` is the list from `cli/next.ts`, see "Steps across features" and
+"Steps after a code across features" below.
 
 ### core/
 
@@ -343,6 +340,8 @@ export const next = [
   after([promote, rollback], () => [envs.step()]),
   // env/ to releases/: a changed variable takes effect with the next promotion
   after(set, (_, { env }) => [promote.step({ env })]),
+  // core/ to env/: the list of environments shows which are frozen
+  after(frozen, () => [envs.step()]),
 ];
 ```
 
@@ -351,26 +350,24 @@ input, typed by the command. Its steps follow the command's own. So `release pro
 `rollback --env staging` and then `env list`, and `env var set` answers its step for the person
 and then `release promote --env staging`, which still needs the release.
 
-### Hints across features
+### Steps after a code across features
 
 A refusal can name a command that helps. When that command lies in the handler's own feature, the
 issue carries it in its `next`, with `.next(step)`. `ENV_FROZEN` is raised by `release promote` in
 `releases/` and by `env var set` in `env/`, and its code lies in `core/issues.ts`. The command that
 helps is `env list`, which shows which environments are frozen. `core/` imports no feature, and
-`releases/` may not import `env/`. So the command stands in `cli/hints.ts`, the list that
-`cli/ship.ts` hands to the tool as `hints`:
+`releases/` may not import `env/`. So the step stands in `cli/next.ts` too, with `after`, which
+takes the code in place of a command:
 
 ```ts
-export const hints = [
-  // core/ to env/: the list of environments shows which are frozen
-  hint(frozen, () => envs.step()),
-];
+// core/ to env/: the list of environments shows which are frozen
+after(frozen, () => [envs.step()]),
 ```
 
-`hint` takes a code and a function that answers one step to a command. adx adds that command to
-every issue of the code, so a frozen `release promote` answers `ship env list --app shop-web`. A
-`.next(step)` at the issue would win over it, and the hint wins over the command adx derives
-from the source of the field, here the list of values of `env`.
+The function of an `after` for a code gets nothing and answers the steps. adx adds them to every
+issue of the code, behind the steps the issue names itself, so a frozen `release promote` answers
+`ship env list --app shop-web`. Only an issue with no step of its own and no `after` for its code
+gets the command adx derives from the source of the field, here the list of values of `env`.
 
 ## Tests
 
@@ -392,7 +389,7 @@ holds the draft `spring` of `shop-web`.
 The two command tests call `.invoke(input, options)` with `app` in the input:
 
 - `promote` on a frozen staging, as a dry run, answers action `ask` with `ENV_FROZEN`, and the
-  step of the issue, in its `next`, is the hint from `cli/hints.ts`.
+  step of the issue, in its `next`, is the one of the `after` for its code in `cli/next.ts`.
 - `draft` with the taken name `spring` is refused with `ALREADY_EXISTS`, and with `replace: true`
   answers `replaces: true`.
 
@@ -415,15 +412,15 @@ where the rule decides where a file goes:
 - `start` and the `app` table are in `cli/ship.ts`, the one place that may combine `apps/` and
   `releases/`.
 - The steps between `releases/` and `env/` are in `cli/next.ts`, for the same reason.
-- The command for `ENV_FROZEN` is in `cli/hints.ts`, for the same reason.
+- The step for `ENV_FROZEN` is in `cli/next.ts` too, for the same reason.
 
 ship has no test that checks the rule, as `tests/api/layout.api.spec.ts` does for adx's code.
 
 ## Open points
 
-- A `verify` across features has no place. `after` moves a `next` to `cli/next.ts`, and `hint`
-  moves the steps of an issue, in its `next`, to `cli/hints.ts`. The `verify` of an effect stands in
-  the handler, so it names a command of its own feature only.
+- A `verify` across features has no place. `after` moves a `next`, and the steps of an issue, in
+  its `next`, to `cli/next.ts`. The `verify` of an effect stands in the handler, so it names a
+  command of its own feature only.
 - `replace: false` stands on every sending effect: `env var set`, `env domain add`,
   `release create`, `release promote` and `rollback`. Only `release notes draft`, which writes a
   file, keeps `--replace`. The line stays because ship has a root, `home`: adx offers `--replace`

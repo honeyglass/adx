@@ -4,7 +4,7 @@
  * tool, Tool, ToolSpec, Commands, Entry, Command, ListCommand: the tool, and its commands.
  * read, list, effect, global, Kinds, Global: the kinds of command, and the global input.
  * ReadSpec, ListSpec, EffectSpec, GlobalUse, Field, Values: what the three kinds take.
- * step, schema, after, hint, Step, CommandStep, After, Hint: the steps after a command.
+ * step, schema, after, Step, CommandStep, After: the steps after a command or a code.
  * code, Code, Issue, issueAnswer, atField, check: codes, and the issues a tool raises.
  * InvokeOptions, Answer, Action, Refused, failed: what invoke takes and answers, a refusal.
  * requires, existing, Requirement, Existing, PossibleValue, Source: where values come from.
@@ -27,8 +27,7 @@ export { paged } from '#list';
 export { program, runDir } from '#program';
 export { bearer, envUrl, remote, status } from '#remote';
 export { check } from '#schemas';
-export { hint, schema, step } from '#steps';
-export type { Hint } from '#steps';
+export { schema, step } from '#steps';
 export { stored } from '#stored';
 export { tool } from '#tool';
 export type { Tool, ToolSpec } from '#tool';

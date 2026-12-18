@@ -3,7 +3,8 @@
  *
  * Path: the place of an issue, a field first.
  * Issue, Parts: what a code raises, and what it holds beside its code and path.
- * withNext, stepOf: the issue with a step, unless it names one of its own, and its step.
+ * withNext, withSteps, stepsOf: the issue with a step, unless it names one of its own, the issue
+ * with other steps in place of its own, and its steps.
  * withHint, asBug: the issue with a hint of its own in place of its code's, and as a bug.
  * atField: the issue at a place of the input, once the field that named it is known.
  * atRoot, rootOf, inDirectory: the issue at a root, the root it stands at, and its message ended
@@ -36,7 +37,8 @@ export type Parts = {
     action: Action;
     message: string;
     hint: string;
-    step?: Step;
+    /** The steps the issue names, in the order they were given. */
+    steps?: readonly Step[];
     place?: SchemaPlace;
     /** The field whose source refused with the issue, set only on a copy made for that refusal. */
     raisedBy?: string;
@@ -48,7 +50,7 @@ export declare class Issue<P extends string = string> {
     /** Absent, not undefined, on an issue at no field, so the answer has no path. */
     readonly path?: Path<P>;
     constructor(code?: string, path?: Path<P>, parts?: Parts);
-    /** One step; the last one given wins. */
+    /** One step, behind those the issue already names. */
     next(step: Step): Issue<P>;
 }
 /**
@@ -60,6 +62,15 @@ export declare class Issue<P extends string = string> {
  * @returns the issue with a step
  */
 export declare const withNext: (issue: Issue, step: Step) => Issue<string>;
+/**
+ * For an issue whose steps depend on the call, such as one to the tool alone, which carries the
+ * directories the call moved.
+ *
+ * @param issue - an issue of a refusal
+ * @param steps - the steps it names in place of its own
+ * @returns the issue with those steps
+ */
+export declare const withSteps: <P extends string>(issue: Issue<P>, steps: readonly Step[]) => Issue<P>;
 /**
  * For an issue whose next move depends on the call, such as a field to give first.
  *
@@ -125,8 +136,8 @@ export declare const raisedFrom: <P extends string>(issue: Issue<P>, field: stri
 export declare const raisedBy: (issue: Issue) => string | undefined;
 /** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */
 export declare const placeOf: (issue: Issue) => SchemaPlace | undefined;
-/** @returns the step the issue names, which the answer writes out, or undefined */
-export declare const stepOf: (issue: Issue) => Step | undefined;
+/** @returns the steps the issue names, in the order they were given, which the answer writes out */
+export declare const stepsOf: (issue: Issue) => readonly Step[];
 /** The action of the code that raised the issue. */
 export declare const actionOfIssue: (issue: Issue) => Action;
 /** @returns the parts of the issue; an object of the shape of an Issue that no constructor made has none */

@@ -10,7 +10,7 @@ export type AnswerIssue = Answer<unknown>['issues'][number];
 /** One step of an answer, in its next or in the next of an issue. */
 export type NextStep = Answer<unknown>['next'][number];
 /**
- * Without the steps, the step the issue holds is written as it stands: a step for the person, or
+ * Without the steps, each step the issue holds is written as it stands: a step for the person, or
  * one to a call of adx's own. Only a call writes the line of a step to a command or to `schema`.
  *
  * @param issue - an issue of a refusal

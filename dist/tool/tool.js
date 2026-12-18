@@ -34,7 +34,6 @@ export function tool(spec) {
         stored: spec.stored ?? [],
         schemas: spec.schemas ?? {},
         next: spec.next ?? [],
-        hints: spec.hints ?? [],
         start: spec.start,
     };
     const roots = rootOptions(resolved.roots);

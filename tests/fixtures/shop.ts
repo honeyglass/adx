@@ -5,13 +5,13 @@
 import { $try } from '@honeyglass/utils/ts';
 import { z } from 'zod';
 import {
+  after,
   bearer,
   code,
   cwd,
   effect,
   envUrl,
   failed,
-  hint,
   read,
   remote,
   requires,
@@ -210,5 +210,8 @@ export const shop = tool({
     count,
     fetch,
   },
-  hints: [hint(noItem, () => pick.step().carry('id'))],
+  next: [
+    after(noItem, () => [pick.step().carry('id')]),
+    after(stillOpen, () => [search.step({ q: 'open' })]),
+  ],
 });
