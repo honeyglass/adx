@@ -23,8 +23,8 @@ export function textOf(answer, shown) {
     const blocks = [
         headText(answer),
         resultText(answer.result, shown),
-        listText('issues', answer.issues.map(issueText)),
-        listText('next', answer.next.map(stepText)),
+        blockText('issues', answer.issues.map(issueText)),
+        blockText('next', answer.next.map(stepText)),
     ];
     return blocks
         .filter(block => block !== '')
@@ -49,8 +49,9 @@ function resultText(result, shown) {
             : valueText(result));
     return `result:\n${lineOf(indented(text))}`;
 }
-// A list prints its key, then each entry indented by two, one empty line between two entries.
-function listText(key, entries) {
+// A block of entries prints its key, then each entry indented by two, one empty line between two
+// entries; no entry prints no block.
+function blockText(key, entries) {
     if (entries.length === 0)
         return '';
     return `${key}:\n${entries.map(indented).join('\n')}`;
@@ -62,7 +63,7 @@ function issueText({ code, path, message, hint, next }) {
         ['message', message],
         ['hint', hint],
     ]);
-    return `${rows}${listText('next', next.map(stepText))}`;
+    return `${rows}${blockText('next', next.map(stepText))}`;
 }
 // A line break or a tab in a step would break its lines, so both are escaped here, as every other
 // control character is.
@@ -75,9 +76,9 @@ function stepText({ description, command, requires }) {
 }
 // Each key with a value, padded to the longest of them; a value keeps its line breaks.
 function rowsText(rows) {
-    const shown = rows.filter((row) => row[1] !== undefined);
-    const width = Math.max(...shown.map(([key]) => key.length)) + GAP;
-    return shown.map(([key, value]) => `${key.padEnd(width)}${value}\n`).join('');
+    const present = rows.filter((row) => row[1] !== undefined);
+    const width = Math.max(...present.map(([key]) => key.length)) + GAP;
+    return present.map(([key, value]) => `${key.padEnd(width)}${value}\n`).join('');
 }
 // Every line that is not empty moves right by two, so a block shows what belongs to its key.
 const indented = (text) => text

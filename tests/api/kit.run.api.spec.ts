@@ -51,6 +51,9 @@ const hello = tool({
     ),
     unsaid: throwing(failed('', new TypeError('boom'))),
     part: throwing(new Refused(refusal('fix'), [atPart])),
+    parts: throwing(
+      new Refused(refusal('fix'), [atPart, noFormal.issue('Klingon has no formal greeting')]),
+    ),
     empty: answering(z.object({}), () => ({})),
     controlled: answering(z.object({ greeting: z.string() }), () => ({
       greeting: 'Hello, Ada\u001b[2J\u0007\u009b!',
@@ -107,6 +110,28 @@ test('a refusal prints the head, then its issues, each with its steps', async ()
       '  next:',
       '    description  shows the input',
       '    command      hello schema greet',
+      '',
+    ].join('\n'),
+  );
+});
+
+test('two issues stand one empty line apart, and an issue without a path prints no path', async () => {
+  const { stdout } = await run(hello, ['parts'], { tty: true });
+  assert.equal(
+    stdout.slice(stdout.indexOf('issues:\n')),
+    [
+      'issues:',
+      '  code     NO_FORMAL_GREETING',
+      '  path     people.1.lang',
+      '  message  Esperanto has no formal greeting',
+      '  hint     Greet casually',
+      '  next:',
+      '    description  shows the input',
+      '    command      hello schema greet',
+      '',
+      '  code     NO_FORMAL_GREETING',
+      '  message  Klingon has no formal greeting',
+      '  hint     Greet casually',
       '',
     ].join('\n'),
   );
