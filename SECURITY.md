@@ -254,3 +254,114 @@ check below from them.
   install that fails. `ignorePnpmfile: true` keeps pnpm from loading a `.pnpmfile.cjs`,
   whose code would run at every install, and the supply check refuses a
   `pnpm-workspace.yaml` without it. The exceptions stand in this repository's README.
+
+## The checks of the library
+
+The code of adx limits what a tool, its author's test and a caller can do where a value does
+something: a path a tool opens, a program it starts, a request it sends, text it writes for a
+terminal or a shell, and what a test hands in. Each check lets through only what a list names, or
+checks one property, refuses everything else, and stands as a comment at the line where it acts;
+only the person widens one.
+
+- **A path opens only what lies below the real directory of its root.** `..` above the root is
+  refused by its form; an absolute path is followed link by link until it enters the root, at
+  most 32 links (`SYMLOOP_MAX` of POSIX); below the root no link is followed (`files/paths.ts`).
+  A path comes from the call, so without this an agent could read or write any file the person
+  can, through `..` or a link someone placed in the data directory.
+- **No file is written through a link, and a root that only reads takes no write.** A rename
+  replaces a link at its target, and a root takes a write only when `readOnly` is left out or
+  `false` (`files/staging.ts`, `files/roots.ts`). So a link cannot turn a write into a write
+  elsewhere, and the files a tool ships stay as shipped.
+- **A root at a fixed path is an absolute path without NUL, and only reads**
+  (`files/roots.ts`). adx writes into no directory of a package, and a relative path or a NUL
+  would name another place than the one written.
+- **A field of several roots takes only roots of the tool** (`tool/call.setup.ts`), so its path
+  lands in a directory the tool declares and the call locates, never in one it does not know.
+- **An `id()` field holds letters, digits, `-` and `_` only** (`core/schema.schema.ts`). Its
+  value goes into a path or a URL, where `.` or `/` could lead out of a directory.
+- **The names a tool gives have the form of their kind**: the tool, a root, a stored kind, a
+  program, a variable, a version and the skill (`core/names.ts`, `tool/limits.ts`). Each form is
+  a list of allowed signs, so `/`, `.`, `;` or a space never reaches a path, a command line or a
+  header.
+- **A program is found only at the absolute paths its tool declares**, where a regular file
+  stands that the user may run (`program/declared.ts`, `node/run.ts`). Nothing is looked up in
+  `PATH`, where an earlier directory could hold another program under the same name.
+- **A run sees only the variables its handler names, each with a name a shell gives one**
+  (`program/program.run.ts`, `node/run.ts`). No variable of the person, such as a token, reaches
+  a program the handler did not hand it to.
+- **A run reads and writes only inside its own fresh directory.** Each place of `inputs` and of
+  `target` is relative, with no empty part, `.`, `..` or NUL, and none lies below another
+  (`node/run.ts`); an argument is a text or a place of `runDir()`, without NUL
+  (`program/program.run.ts`). So a value of the call cannot point a program at a file outside
+  its run.
+- **A run links in only a directory of a root that only reads, or one beside a program**
+  (`program/program.run.ts`), so a program cannot change the tool's data past adx.
+- **A run ends at its timeout and keeps at most its bytes**, and at most a mebibyte of each of
+  stdout and stderr (`program/program.run.ts`, `program/limits.ts`). A program that hangs or
+  writes without end cannot hold the call or fill its memory.
+- **A request leaves only to a remote the tool lists** (`remote/line.ts`), through the mock a
+  test gave for it, else through the network.
+- **A URL from a variable names the host of the fallback or a host the tool lists, port and
+  all** (`remote/address.ts`). An agent can set a variable per call, and the token goes with
+  every request, so the host decides who reads the token.
+- **A token travels only over https, or over http to the machine itself, and holds visible
+  ASCII only** (`remote/address.ts`, `remote/limits.ts`). Plain http elsewhere would show the
+  token on its way, and a line break in it would add a header to the request.
+- **Each part of a path or a query of a request is one part of its URL** (`remote/address.ts`):
+  it is encoded, and a part the URL parser would change, such as `..`, or a text that is not well
+  formed, is refused. So a value of the call cannot move a request to another path of the server.
+- **A public remote reads only https on port 443, with no user, at a public address, on every hop
+  of a redirect** (`core/remote.ts`, `node/network.public.ts`). A host name is checked where the
+  request connects, so no answer of a resolver gets past it. Of IPv6 only global unicast counts;
+  of IPv4 every block of IANA's special-purpose registry and multicast is no public address. A
+  URL a field names could otherwise reach the machine itself or a private network. A public
+  remote has `get` alone (`remote/remote.ts`), so no call sends to a URL an agent picked, and a
+  file field that takes an address reads it only through a public remote of the tool
+  (`tool/call.setup.ts`).
+- **Every response is bounded**: its time, its bytes as read and as decoded, and its redirects;
+  a tool may only lower adx's highest values, an encoding outside the list is refused before the
+  body is read, and a public read answers bytes or text only (`remote/limits.ts`,
+  `node/network.ts`). A server that stalls or floods cannot hold the call, and a small
+  compressed body cannot unpack without end.
+- **While a call answers a refusal, every remote is blocked** (`tool/through.ts`), so a source a
+  step asks for its values sends no request where nothing was meant to change.
+- **Text for a terminal escapes every control character but the line break and the tab**
+  (`tool/text.ts`, `tool/limits.ts`, `command/escape.ts`). The property is the Unicode category
+  Cc, so no value from a server, a file or a caller moves the cursor or rewrites what the person
+  saw.
+- **A message strikes each secret that reached the other side, and repeats no user or password
+  of a URL** (`core/refused.said.ts`, `core/remote.ts`), since an answer may land in a log. A
+  secret the other side wrote in another form, such as escaped for JSON, stays.
+- **A step's command line quotes every word a shell would read as more than text**
+  (`core/words.line.ts`, `core/limits.ts`). A word stays bare only when each of its characters
+  stands in the list a POSIX shell, bash and zsh read as text; any other goes in single quotes,
+  and a character that does not show, such as U+202E, as its bytes in `$'...'`. An agent runs the
+  line word for word, so a value cannot become a second command, and the line shows what runs.
+- **The test kit runs a command a tool names only as one plain call of that tool**
+  (`core/words.ts`, `kit/probing.ts`). A pipe, a list, a redirect, an expansion or a line that
+  shells read differently is a finding, never run.
+- **`--input` refuses a key named `__proto__` at any depth, and stdin is read up to 1,048,576
+  characters** (`command/runner.json.ts`, `core/limits.ts`). The key would set the prototype of an
+  object Zod builds, and an endless stdin would hold the call.
+- **An input refuses a key its schema does not name, a plain string with a control character or a
+  line separator, and a kind of schema the checks cannot look into** (`core/schema.schema.ts`,
+  `core/limits.ts`, `command/runner.schema.ts`). A key Zod drops or a line break nobody sees
+  would carry a value the handler never checked; a map or a custom check is a `DECLARATION`
+  error, never let through.
+- **Under the test kit a request reaches only a mock the kit started, the machine itself
+  included** (`remote/line.ts`, `core/limits.ts`, `program/served.ts`). A tool the kit runs as a
+  program reaches only origins of the kit's form, and sends the kit's own token, never the token
+  of its variable, since any caller can set the kit's variable. So a test never sends a token of
+  its samples to a real server, nor reaches production through a tunnel on the machine.
+- **Under the test kit a program runs only as its mock, unless the test names it**
+  (`program/runs.ts`), so a test never starts a real program by accident.
+- **A tool the kit runs as a program sees no variable of the person**: only `PATH`, its home and
+  temporary directory in the kit's scratch, the kit's variables and those the test names
+  (`node/program.ts`, `kit/limits.ts`).
+- **The kit seeds only the roots of the tool, and only inside its scratch directory**
+  (`tool/scene.ts`, `kit/program.ts`), and under the kit a root at an absolute place of its own
+  lies in the scratch (`files/located.ts`). So a test never writes into the person's data or a
+  directory of the tool.
+- **`invoke` reads only `env`, `seed` and `mocks` of the samples it gets** (`tool/tool.ts`). A
+  value beside them, such as a working directory or the programs a test lets run, which only
+  `run()` takes, cannot change where a call of `invoke` runs, even from a caller without types.
