@@ -100,14 +100,18 @@ test('a result outside its schema is a DECLARATION bug, and one that fits leaves
     description: 'files a name',
     input: z.object({ name: z.string(), wrong: z.enum(['plan', 'apply']).optional() }),
     example: { name: 'a' },
-    output: z.object({ name: z.string() }),
-    applied: z.object({ id: z.string() }),
-    plan: ({ name, wrong }) => (wrong === 'plan' ? { name, extra: 1 } : { name }),
-    apply: ({ name, wrong }) => {
-      applies.push(name);
-      return wrong === 'apply' ? { id: name, extra: 1 } : { id: name };
+    plan: {
+      output: z.object({ name: z.string() }),
+      run: ({ name, wrong }) => (wrong === 'plan' ? { name, extra: 1 } : { name }),
     },
-    verify: () => greet.step(),
+    apply: {
+      output: z.object({ id: z.string() }),
+      run: ({ name, wrong }) => {
+        applies.push(name);
+        return wrong === 'apply' ? { id: name, extra: 1 } : { id: name };
+      },
+      verify: () => greet.step(),
+    },
   });
   const checked = tool({
     name: 'checked',
@@ -172,7 +176,9 @@ test('a result outside its schema is a DECLARATION bug, and one that fits leaves
     'bug',
     ['DECLARATION'],
     unchanged,
-    ['checked file answered a result outside its output, at extra: output declares no field extra'],
+    [
+      'checked file answered a result outside its plan.output, at extra: plan.output declares no field extra',
+    ],
   ]);
   assert.deepEqual(applies, []);
   assert.deepEqual(await refusal('file', '--name', 'b', '--wrong', 'apply'), [
@@ -181,7 +187,7 @@ test('a result outside its schema is a DECLARATION bug, and one that fits leaves
     ['DECLARATION'],
     'The call stopped at an error; what it changed before is not known.',
     [
-      'checked file answered a result outside its applied, at extra: applied declares no field extra',
+      'checked file answered a result outside its apply.output, at extra: apply.output declares no field extra',
     ],
   ]);
   assert.deepEqual(applies, ['b']);
@@ -195,37 +201,42 @@ const add = effect({
   description: 'remembers a friend',
   input: z.object({ name: z.string() }),
   example: { name: 'ada' },
-  output: z.object({ name: z.string() }),
-  applied: z.object({ id: z.string() }),
-  plan: ({ name }, { refuse }) =>
-    name === 'bob' ? refuse(taken.at('name', `${name} is taken`)) : { name },
-  apply: ({ name }, { planned }) => {
-    sent.push(name);
-    return { id: `${planned.name}-1` };
+  plan: {
+    output: z.object({ name: z.string() }),
+    run: ({ name }, { refuse }) =>
+      name === 'bob' ? refuse(taken.at('name', `${name} is taken`)) : { name },
   },
-  verify: () => note.step(),
+  apply: {
+    output: z.object({ id: z.string() }),
+    run: ({ name }, { planned }) => {
+      sent.push(name);
+      return { id: `${planned.name}-1` };
+    },
+    verify: () => note.step(),
+  },
 });
 
 const note = effect({
   description: 'notes a word',
   input: z.object({ word: z.string() }),
   example: { word: 'hi' },
-  output: z.object({ word: z.string() }),
-  plan: ({ word }) => ({ word }),
+  plan: { output: z.object({ word: z.string() }), run: ({ word }) => ({ word }) },
   text: result => `noted ${result.word}`,
 });
 
 const odd = <S extends z.ZodType>(output: S, planned: z.input<S>) =>
   effect({
     description: 'plans no object',
-    output,
-    applied: z.object({ id: z.number() }),
-    plan: () => planned,
-    apply: () => {
-      sent.push('odd');
-      return { id: 1 };
+    plan: { output, run: () => planned },
+    apply: {
+      // @ts-expect-error plan.output is no object, as a tool without types gives it
+      output: z.object({ id: z.number() }),
+      run: () => {
+        sent.push('odd');
+        return { id: 1 };
+      },
+      verify: () => note.step(),
     },
-    verify: () => note.step(),
   });
 
 const hello = tool({
@@ -318,18 +329,19 @@ test('an effect prints its code in the head, the text of its author in result, t
   );
 });
 
-test('invoked alone, an effect whose plan answers no object beside apply or whose apply has no applied, a read without output, or a list without item is a DECLARATION bug, and apply never runs, and each message names the command by what it does', async () => {
+test('invoked alone, an effect whose plan answers no object beside apply or whose apply has no apply.output, a read without output, or a list without item is a DECLARATION bug, and apply never runs, and each message names the command by what it does; listed, an effect in the flat form, or with an apply.output that is no z.object(), is refused at the start', async () => {
   sent.length = 0;
-  // @ts-expect-error an effect with apply declares applied, as a tool without types gives it
   const unapplied = effect({
     description: 'sends a name',
-    output: z.object({ name: z.string() }),
-    plan: () => ({ name: 'A' }),
-    apply: () => {
-      sent.push('unapplied');
-      return { id: 1 };
+    plan: { output: z.object({ name: z.string() }), run: () => ({ name: 'A' }) },
+    // @ts-expect-error apply declares output, as a tool without types gives it
+    apply: {
+      run: () => {
+        sent.push('unapplied');
+        return { id: 1 };
+      },
+      verify: () => note.step(),
     },
-    verify: () => note.step(),
   });
   // @ts-expect-error a read declares output, as a tool without types gives it
   const bare = read({ description: 'shows nothing declared', run: () => ({ id: 'a' }) });
@@ -340,7 +352,7 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
     list: [odd(z.array(z.string()), ['a']), object],
     unapplied: [
       unapplied,
-      'the command that sends a name has no applied, the schema of what it answers',
+      'the command that sends a name has apply and no apply.output, the schema of what apply adds',
     ],
   } as const;
   for (const [name, [command, message]] of Object.entries(effects)) {
@@ -362,7 +374,7 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
       [
         [
           'DECLARATION',
-          'the command that shows nothing declared has no output, the schema of what it answers',
+          'the command that shows nothing declared has no output, the schema of its answer',
         ],
       ],
     ],
@@ -383,7 +395,7 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
       [
         [
           'DECLARATION',
-          'the command that lists rows declared nowhere has no item, the schema of what it answers',
+          'the command that lists rows declared nowhere has no item, the schema of each item',
         ],
       ],
     ],
@@ -408,6 +420,67 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
       ],
     ],
   );
+  // @ts-expect-error the flat form, as a tool without types gives it
+  const flat = effect({ description: 'sends a name', output: z.object({}), plan: () => ({}) });
+  const old = tool({ name: 'old', version: '0.1.0', description: 'x', commands: { flat } });
+  for (const argv of [['flat'], ['flat', '--dry-run']]) {
+    const answer = answerIn((await run(old, argv)).stdout, z.unknown());
+    assert.deepEqual(
+      answer.issues.map(issue => [issue.code, issue.message]),
+      [['DECLARATION', 'old flat has no plan.output, the schema of what plan answers']],
+    );
+  }
+  const piped = effect({
+    description: 'sends a piped name',
+    plan: { output: z.object({ name: z.string() }), run: () => ({ name: 'A' }) },
+    apply: {
+      // @ts-expect-error apply.output is a z.object(), as a tool without types gives it
+      output: z.object({ id: z.number() }).transform(value => value),
+      run: () => {
+        sent.push('piped');
+        return { id: 1 };
+      },
+      verify: () => note.step(),
+    },
+  });
+  const either = effect({
+    description: 'sends either name',
+    plan: { output: z.object({ name: z.string() }), run: () => ({ name: 'A' }) },
+    apply: {
+      // @ts-expect-error apply.output is a z.object(), as a tool without types gives it
+      output: z.union([z.object({ id: z.number() }), z.object({ code: z.string() })]),
+      run: () => {
+        sent.push('either');
+        return { id: 1 };
+      },
+      verify: () => note.step(),
+    },
+  });
+  const joined = tool({
+    name: 'joined',
+    version: '0.1.0',
+    description: 'x',
+    commands: { piped, either },
+  });
+  // every call refuses, and schema of such a command no longer breaks on it
+  const noObject =
+    'has apply.output, and it is no z.object(), whose fields join those of plan.output';
+  for (const argv of [['piped'], ['either'], ['schema', 'piped'], ['schema', 'either']]) {
+    const { exitCode, stdout } = await run(joined, argv);
+    const answer = answerIn(stdout, z.unknown());
+    assert.deepEqual(
+      [argv, exitCode, answer.action, answer.issues.map(issue => [issue.code, issue.message])],
+      [
+        argv,
+        2,
+        'bug',
+        [
+          ['DECLARATION', `joined piped ${noObject}`],
+          ['DECLARATION', `joined either ${noObject}`],
+        ],
+      ],
+    );
+  }
   assert.deepEqual(sent, []);
 });
 

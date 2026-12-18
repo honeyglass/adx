@@ -17,19 +17,23 @@ export const create = effect({
   }),
   example: { commit: '4f2a91c' },
   values: { notes: drafts },
-  output: z.object({ app: z.string(), commit: z.string(), notes: z.string() }),
-  applied: z.object({ release: Release }),
   replace: false,
-  plan: async ({ app, commit, notes }) => {
-    const draft = notes === undefined ? undefined : draftFile(app, notes, 'notes');
-    return { app, commit, notes: (await draft?.text(LIMITS.noteBytes)) ?? '' };
+  plan: {
+    output: z.object({ app: z.string(), commit: z.string(), notes: z.string() }),
+    run: async ({ app, commit, notes }) => {
+      const draft = notes === undefined ? undefined : draftFile(app, notes, 'notes');
+      return { app, commit, notes: (await draft?.text(LIMITS.noteBytes)) ?? '' };
+    },
   },
-  apply: async ({ app }, { act, planned }) => {
-    const body = { commit: planned.commit, notes: planned.notes };
-    const request = api.post(['apps', app, 'releases'], body);
-    return { release: await act.send('the new release', request, Release) };
+  apply: {
+    output: z.object({ release: Release }),
+    run: async ({ app }, { act, planned }) => {
+      const body = { commit: planned.commit, notes: planned.notes };
+      const request = api.post(['apps', app, 'releases'], body);
+      return { release: await act.send('the new release', request, Release) };
+    },
+    verify: () => releases.step(),
   },
-  verify: () => releases.step(),
   next: ({ release }) => [
     show.step({ release: release.id }),
     promote.step({ release: release.id }),

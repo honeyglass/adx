@@ -96,7 +96,7 @@ export const hello = tool({
 
 - `read({...})`: liest nur. Handler: `run`.
 - `list({...})`: antwortet mit einer Liste. Handler: `run`. Braucht `item`, `key`, `fields`.
-- `effect({...})`: ändert etwas. Handler: `plan`, bei einem Senden auch `apply`.
+- `effect({...})`: ändert etwas. Handler: `plan.run`, bei einem Senden auch `apply.run`.
 
 Jede gibt den Befehl zurück, einen Wert. Schreib ihn in die Tabelle, oder halte ihn in einer `const` über dem Tool: Sie ist sein Handle für Schritte und Tests. Die Konstante einer Liste heißt nach dem, was sie listet, etwa `languages`.
 
@@ -114,7 +114,7 @@ Jede gibt den Befehl zurück, einen Wert. Schreib ihn in die Tabelle, oder halte
 
 - `read`: `output` (das Schema der Antwort), an jedem `read`. Der Befehl nimmt `--fields`, und `schema` zeigt die Antwort. adx parst jede Antwort damit, also ist ein Schlüssel, den es nicht deklariert, ein `DECLARATION`-Bug, und ein Default oder eine Transformation wirkt.
 - `list`: `item` (Schema eines Eintrags), `key` (das Feld, das einen Eintrag benennt), `fields` (weitere Felder der Kurzform), `pageSize`.
-- `effect`: `plan` (prüft und plant), `output` (das Schema dessen, was `plan` antwortet, der Probelauf), `apply` (sendet), `applied` (das Schema dessen, was `apply` hinzufügt, ein Objekt), `verify` (der Aufruf, der zeigt, ob ein Senden gewirkt hat), `replace: false` (der Befehl nimmt kein `--replace`), `replace: 'always'` (der Befehl nimmt keines, und jedes seiner `files.write` ersetzt ohne es). `Written` ist das Schema dessen, was `files.write` antwortet, für das `output` eines Effekts, der eine Datei schreibt.
+- `effect`: `plan` (`output`, das Schema dessen, was der Probelauf antwortet; `run`, das prüft und plant), `apply` bei einem Senden (`output`, das Schema dessen, was es hinzufügt, ein Objekt; `run`, das sendet; `verify`, der Aufruf, der zeigt, ob ein Senden gewirkt hat), `replace: false` (der Befehl nimmt kein `--replace`), `replace: 'always'` (der Befehl nimmt keines, und jedes seiner `files.write` ersetzt ohne es). `Written` ist das Schema dessen, was `files.write` antwortet, für das `plan.output` eines Effekts, der eine Datei schreibt.
 
 ```ts
 output: Ticket,
@@ -126,8 +126,8 @@ output: Ticket,
 | :----------- | :------------------------- |
 | `run` (read) | `refuse`                   |
 | `run` (list) | `refuse`, `page`           |
-| `plan`       | `refuse`, `files`          |
-| `apply`      | `refuse`, `act`, `planned` |
+| `plan.run`   | `refuse`, `files`          |
+| `apply.run`  | `refuse`, `act`, `planned` |
 
 ```ts
 run: (_, { page }) => paged(LANGUAGES, page),
@@ -136,11 +136,17 @@ run: (_, { page }) => paged(LANGUAGES, page),
 ### Dateien in `plan`
 
 ```ts
-plan: (note, { files }) => files.write(note.file, render(note)),
+plan: {
+  output: Written,
+  run: (note, { files }) => files.write(note.file, render(note)),
+},
 ```
 
 ```ts
-plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
+plan: {
+  output: Written,
+  run: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
+},
 ```
 
 - `files.write(file, data)`: merkt eine neue Datei vor. Gibt es die Datei schon, braucht der Aufruf `--replace`. Enthält die Datei dieselben Bytes, wird nichts geschrieben, der Aufruf braucht kein `--replace`, und die Antwort meldet `unchanged: true`. Ein Link am Ziel zählt als Datei, die es gibt, wohin er auch führt; `--replace` ersetzt den Link, nie sein Ziel.
@@ -153,25 +159,32 @@ plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${t
 
 ```ts
 replace: 'always',
-plan: async ({ file }, { files }) => {
-  const names = (await friendNames()).join('\n');
-  return files.write(file, names, { mode: 0o644 });
+plan: {
+  output: Written,
+  run: async ({ file }, { files }) => {
+    const names = (await friendNames()).join('\n');
+    return files.write(file, names, { mode: 0o644 });
+  },
 },
 ```
 
 ### Senden in `apply`
 
 ```ts
-apply: async ({ project, title, body, label }, { act }) => {
-  const data = { title, body, labels: label };
-  const request = api.post(['projects', project, 'tickets'], data);
-  return { ticket: await act.send('the new ticket', request, Ticket) };
+apply: {
+  output: z.object({ ticket: Ticket }),
+  run: async ({ project, title, body, label }, { act }) => {
+    const data = { title, body, labels: label };
+    const request = api.post(['projects', project, 'tickets'], data);
+    return { ticket: await act.send('the new ticket', request, Ticket) };
+  },
+  verify: () => tickets.step(),
 },
 ```
 
 - `act.send(label, request, schema)`: sendet. `act` gibt es nur in `apply`, und `apply` läuft im Probelauf nie.
-- `apply` gibt nur zurück, was der echte Lauf hinzufügt. Die Antwort ist `{ ...planned, ...applied }`. `applied` deklariert ihr Schema, jeder Effekt mit `apply` hat es, und `apply` muss es antworten. Ein Feld steht in `output` oder in `applied`, nie in beiden, und `applied` nennt jedes Feld, das `apply` hinzufügt: Eines, das weitere Felder nimmt, wird beim Start abgelehnt, ebenso ein `output` neben `apply`, das weitere Felder nimmt.
-- Der Probelauf antwortet mit dem, was `plan` zurückgibt. Beide Läufe haben dieselben Felder, der echte dazu die von `apply`. `output` deklariert das Schema des Probelaufs, und `schema` zeigt die Antwort beider Läufe, mit den Schlüsseln von `applied` optional.
+- `apply.run` gibt nur zurück, was der echte Lauf hinzufügt. Der echte Lauf antwortet, was `plan.run` zurückgegeben hat und was `apply.run` zurückgegeben hat, zusammengeführt. `apply.output` deklariert den zweiten Teil, und `apply.run` muss es antworten. Ein Feld steht in `plan.output` oder in `apply.output`, nie in beiden, und `apply.output` nennt jedes Feld, das `apply.run` hinzufügt: Eines, das weitere Felder nimmt, wird abgelehnt, ebenso ein `plan.output` neben `apply`, das weitere Felder nimmt.
+- Der Probelauf antwortet mit dem, was `plan.run` zurückgibt. Beide Läufe haben dieselben Felder, der echte dazu die von `apply.output`. `plan.output` deklariert das Schema des Probelaufs, und `schema` zeigt die Antwort beider Läufe, mit den Schlüsseln von `apply.output` optional.
 - `--dry-run` hat jeder Effekt. Es lässt sich nicht abschalten.
 
 ### Globale Eingabe
@@ -336,10 +349,12 @@ const edit = effect({
   input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
-  output: Written,
   replace: false,
-  plan: ({ name, lang }, { files }) =>
-    files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
+  plan: {
+    output: Written,
+    run: ({ name, lang }, { files }) =>
+      files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
+  },
 });
 ```
 

@@ -8,6 +8,7 @@
  */
 import { z } from 'zod';
 import { code, effect, global, list, read, tool } from '@honeyglass/adx';
+import type { Answer } from '@honeyglass/adx';
 
 const project = global({
   input: z.object({ project: z.string() }),
@@ -33,8 +34,7 @@ project.list({
 });
 project.effect({
   description: 'x',
-  output: z.object({ project: z.string() }),
-  plan: ({ project }) => ({ project }),
+  plan: { output: z.object({ project: z.string() }), run: ({ project }) => ({ project }) },
 });
 
 // `global: false`: the command takes no global field.
@@ -130,8 +130,7 @@ effect({
   description: 'x',
   // @ts-expect-error every effect has --dry-run from adx
   input: z.object({ dryRun: z.boolean() }),
-  output: z.object({}),
-  plan: () => ({}),
+  plan: { output: z.object({}), run: () => ({}) },
 });
 read({
   description: 'x',
@@ -154,8 +153,10 @@ global({
 effect({
   description: 'x',
   input: z.object({ cursor: z.string(), version: z.string() }),
-  output: z.object({ cursor: z.string(), version: z.string() }),
-  plan: ({ cursor, version }) => ({ cursor, version }),
+  plan: {
+    output: z.object({ cursor: z.string(), version: z.string() }),
+    run: ({ cursor, version }) => ({ cursor, version }),
+  },
 });
 
 // A list's key and fields name fields of its item.
@@ -168,33 +169,170 @@ list({
   run: () => ({ items: [] }),
 });
 
-// A command declares the schema of its answer, and an effect declares `apply` and `applied` together.
+// A command declares the schema of its answer. An effect declares two groups: plan, with the
+// schema of the dry run and its handler, and apply, with the schema of what it adds, its handler
+// and the call that shows whether the send took effect.
 // @ts-expect-error a read declares output
 read({ description: 'x', run: () => ({ n: 1 }) });
-// @ts-expect-error an effect declares output
-effect({ description: 'x', plan: () => ({ n: 1 }) });
-// @ts-expect-error an effect with apply declares applied
+type Equal<Actual, Expected> =
+  (<Value>() => Value extends Actual ? 1 : 2) extends <Value>() => Value extends Expected ? 1 : 2
+    ? true
+    : false;
+const assert = <Claim extends true>(claim: Claim) => claim;
+const Ticket = z.object({ id: z.string(), state: z.string() });
+const show = read({
+  description: 'shows one ticket',
+  input: z.object({ id: z.string() }),
+  example: { id: 'CW-1' },
+  output: Ticket,
+  run: ({ id }) => ({ id, state: 'open' }),
+});
+const close = effect({
+  description: 'closes a ticket',
+  input: z.object({ id: z.string() }),
+  example: { id: 'CW-1' },
+  replace: false,
+  plan: {
+    output: z.object({ id: z.string(), state: z.literal('closed') }),
+    run: ({ id }) => ({ id, state: 'closed' as const }),
+  },
+  apply: {
+    output: z.object({ ticket: Ticket }),
+    run: async ({ id }, { planned }) => ({ ticket: { id, state: planned.state } }),
+    verify: ({ id }) => show.step({ id }),
+  },
+});
+const draft = effect({
+  description: 'drafts a note',
+  plan: { output: z.object({ text: z.string() }), run: () => ({ text: 'x' }) },
+});
+// invoke answers either run, so the fields of apply.output are optional; draft adds none.
+assert<
+  Equal<
+    Awaited<ReturnType<typeof close.invoke>>,
+    Answer<{ id: string; state: 'closed' } & Partial<{ ticket: { id: string; state: string } }>>
+  >
+>(true);
+assert<Equal<Awaited<ReturnType<typeof draft.invoke>>, Answer<{ text: string }>>>(true);
+
 effect({
   description: 'x',
-  output: z.object({ n: z.number() }),
-  plan: () => ({ n: 1 }),
-  apply: () => ({ id: 'a' }),
+  // @ts-expect-error plan's run misses the field state of plan.output (R1)
+  plan: { output: z.object({ id: z.string(), state: z.string() }), run: () => ({ id: 'a' }) },
 });
-// @ts-expect-error an effect with applied has apply
 effect({
   description: 'x',
-  output: z.object({ n: z.number() }),
-  applied: z.object({ id: z.string() }),
-  plan: () => ({ n: 1 }),
+  plan: {
+    output: z.object({ id: z.string(), state: z.literal('closed') }),
+    // @ts-expect-error plan's run answers open where plan.output takes closed only (R2)
+    run: () => ({ id: 'a', state: 'open' }),
+  },
 });
-// A spec built apart keeps the rule: the literal is gone, the pairing is not.
+effect({
+  description: 'x',
+  plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
+  apply: {
+    output: z.object({ ticket: Ticket }),
+    // @ts-expect-error apply's run answers a text where apply.output takes a ticket (R3)
+    run: () => ({ ticket: 'CW-1' }),
+    verify: () => show.step(),
+  },
+});
+effect({
+  description: 'x',
+  plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
+  // @ts-expect-error apply needs verify (R4)
+  apply: { output: z.object({ n: z.number() }), run: () => ({ n: 1 }) },
+});
+effect({
+  description: 'x',
+  plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
+  // @ts-expect-error verify stands inside apply (R5)
+  verify: () => show.step(),
+});
+effect({
+  description: 'x',
+  plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
+  // @ts-expect-error apply needs output (R6)
+  apply: { run: () => ({ n: 1 }), verify: () => show.step() },
+});
+effect({
+  description: 'x',
+  plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
+  apply: {
+    // @ts-expect-error plan declares the field id already (R7)
+    output: z.object({ id: z.string() }),
+    run: () => ({ id: 'b' }),
+    verify: () => show.step(),
+  },
+});
+effect({
+  description: 'x',
+  plan: { output: z.string(), run: () => 'a' },
+  apply: {
+    // @ts-expect-error plan's output is no object, which apply's fields join (R8)
+    output: z.object({ n: z.number() }),
+    run: () => ({ n: 1 }),
+    verify: () => show.step(),
+  },
+});
+effect({
+  description: 'x',
+  plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
+  apply: {
+    // @ts-expect-error apply's output takes other fields, which could replace plan's (R9)
+    output: z.looseObject({ n: z.number() }),
+    run: () => ({ n: 1 }),
+    verify: () => show.step(),
+  },
+});
+effect({
+  description: 'x',
+  // @ts-expect-error the flat form is gone: plan is { output, run } (R10)
+  plan: () => ({ id: 'a' }),
+});
+effect({
+  description: 'x',
+  // @ts-expect-error plan needs output (R11)
+  plan: { run: () => ({ id: 'a' }) },
+});
+effect({
+  description: 'x',
+  plan: { output: z.looseObject({ id: z.string() }), run: () => ({ id: 'a' }) },
+  apply: {
+    // @ts-expect-error plan's output takes other fields, which apply's could replace (R12)
+    output: z.object({ n: z.number() }),
+    run: () => ({ n: 1 }),
+    verify: () => show.step(),
+  },
+});
+effect({
+  description: 'x',
+  plan: { output: z.array(z.string()), run: () => ['a'] },
+  apply: {
+    // @ts-expect-error plan's output is an array, no object whose fields apply's join
+    output: z.object({ n: z.number() }),
+    run: () => ({ n: 1 }),
+    verify: () => show.step(),
+  },
+});
+// An object without fields declares none, so apply may add any field beside it.
+effect({
+  description: 'x',
+  plan: { output: z.object({}), run: () => ({}) },
+  apply: {
+    output: z.object({ id: z.string() }),
+    run: () => ({ id: 'a' }),
+    verify: () => show.step(),
+  },
+});
+// A spec built apart keeps the rule: the literal is gone, the group is not.
 const apart = {
   description: 'x',
-  output: z.object({ n: z.number() }),
-  plan: () => ({ n: 1 }),
-  apply: () => ({ id: 'a' }),
+  plan: { output: z.object({ n: z.number() }), run: () => ({ n: 1 }) },
+  apply: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
 };
-// @ts-expect-error an effect with apply declares applied
+// @ts-expect-error apply needs verify
 effect(apart);
 
 // run answers what output declares, and the real run of an effect adds apply.
@@ -226,10 +364,12 @@ read({
 });
 const sent = effect({
   description: 'x',
-  output: z.object({ planned: z.number() }),
-  applied: z.object({ sent: z.number() }),
-  plan: () => ({ planned: 1 }),
-  apply: (_, { planned }) => ({ sent: planned.planned }),
+  plan: { output: z.object({ planned: z.number() }), run: () => ({ planned: 1 }) },
+  apply: {
+    output: z.object({ sent: z.number() }),
+    run: (_, { planned }) => ({ sent: planned.planned }),
+    verify: () => show.step(),
+  },
 });
 export const answered: Promise<{ result: { planned: number; sent?: number } | null }> = sent.invoke(
   {},
@@ -261,13 +401,15 @@ read({ description: 'x', output: z.looseObject({ name: z.string() }), run: () =>
 read({ description: 'x', output: z.looseObject({ name: z.string() }), run: () => ({ more: 1 }) });
 // @ts-expect-error a record of numbers holds no text
 read({ description: 'x', output: z.record(z.string(), z.number()), run: () => ({ a: 'x' }) });
-// @ts-expect-error a plan answers what output declares
-effect({ description: 'x', output: z.object({}), plan: () => 'done' });
+// @ts-expect-error plan's run answers what plan.output declares
+effect({ description: 'x', plan: { output: z.object({}), run: () => 'done' } });
 effect({
   description: 'x',
-  output: z.object({ n: z.number() }),
-  applied: z.object({}),
-  plan: () => ({ n: 1 }),
-  // @ts-expect-error apply answers what applied declares
-  apply: () => 5,
+  plan: { output: z.object({ n: z.number() }), run: () => ({ n: 1 }) },
+  apply: {
+    output: z.object({}),
+    // @ts-expect-error apply's run answers what apply.output declares
+    run: () => 5,
+    verify: () => show.step(),
+  },
 });

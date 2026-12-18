@@ -64,8 +64,10 @@ const save = effect({
   description: 'writes a note where the caller names',
   input: z.object({ file: outFile(home, { label: 'note' }) }),
   example: { file: 'a.txt' },
-  output: Written,
-  plan: ({ file }, { files: writes }) => writes.write(file, 'x'),
+  plan: {
+    output: Written,
+    run: ({ file }, { files: writes }) => writes.write(file, 'x'),
+  },
 });
 
 // A file the caller chose to read, then changed or written over by the plan.
@@ -73,18 +75,22 @@ const append = effect({
   description: 'adds a mark to a note the caller names',
   input: z.object({ file: inFile(home, { label: 'note' }) }),
   example: { file: 'a.txt' },
-  output: Written,
   replace: false,
-  plan: ({ file }, { files: writes }) => writes.update(file, LIMIT, old => `${old}!`),
+  plan: {
+    output: Written,
+    run: ({ file }, { files: writes }) => writes.update(file, LIMIT, old => `${old}!`),
+  },
 });
 
 const back = effect({
   description: 'writes a note the caller names over',
   input: z.object({ file: inFile(home, { label: 'note' }) }),
   example: { file: 'a.txt' },
-  output: Written,
   replace: 'always',
-  plan: ({ file }, { files: writes }) => writes.write(file, 'over'),
+  plan: {
+    output: Written,
+    run: ({ file }, { files: writes }) => writes.write(file, 'over'),
+  },
 });
 
 const count = read({
@@ -128,33 +134,41 @@ const take = effect({
     file: outFile(home, { label: 'note' }),
   }),
   example: { from: 'a.txt', file: 'a.txt' },
-  output: Written,
-  plan: async ({ from, file }, { files: writes }) => writes.write(file, await from.text(LIMIT)),
+  plan: {
+    output: Written,
+    run: async ({ from, file }, { files: writes }) => writes.write(file, await from.text(LIMIT)),
+  },
 });
 
 // Each tries to change a file of the root that only reads, by every way a plan writes.
 const into = effect({
   description: 'writes into the root that only reads',
-  output: Written,
-  plan: (_, { files: writes }) =>
-    writes.write(files.file('new/a.txt', { at: files, label: 'file' }), 'x'),
+  plan: {
+    output: Written,
+    run: (_, { files: writes }) =>
+      writes.write(files.file('new/a.txt', { at: files, label: 'file' }), 'x'),
+  },
 });
 
 const changed = effect({
   description: 'changes a file of the root that only reads',
-  output: Written,
   replace: false,
-  plan: (_, { files: writes }) =>
-    writes.update(files.file('a.txt', { at: files, label: 'file' }), LIMIT, old => `${old}!`),
+  plan: {
+    output: Written,
+    run: (_, { files: writes }) =>
+      writes.update(files.file('a.txt', { at: files, label: 'file' }), LIMIT, old => `${old}!`),
+  },
 });
 
 const listed = effect({
   description: 'writes over a listed file of the root that only reads',
-  output: z.union([Written, z.object({ none: z.boolean() })]),
   replace: 'always',
-  plan: async (_, { files: writes }) => {
-    const [first] = await files.list('.', '.txt', { at: files, label: 'file' });
-    return first === undefined ? { none: true } : writes.write(first, 'x');
+  plan: {
+    output: z.union([Written, z.object({ none: z.boolean() })]),
+    run: async (_, { files: writes }) => {
+      const [first] = await files.list('.', '.txt', { at: files, label: 'file' });
+      return first === undefined ? { none: true } : writes.write(first, 'x');
+    },
   },
 });
 
@@ -308,8 +322,10 @@ const keep = effect({
     file: outFile(home, { label: 'note' }),
   }),
   example: { from: 'a.txt', file: 'b.txt' },
-  output: Written,
-  plan: async ({ from, file }, { files: writes }) => writes.write(file, await from.text(LIMIT)),
+  plan: {
+    output: Written,
+    run: async ({ from, file }, { files: writes }) => writes.write(file, await from.text(LIMIT)),
+  },
 });
 const several = tool({
   name: 'several',
@@ -521,8 +537,10 @@ test('a file to write into a root that only reads, and a readOnly of no boolean,
     description: 'writes into the shut root',
     input: z.object({ out: outFile(shut, { label: 'file' }).describe('where it goes') }),
     example: { out: 'a.txt' },
-    output: Written,
-    plan: ({ out }, { files: writes }) => writes.write(out, 'x'),
+    plan: {
+      output: Written,
+      run: ({ out }, { files: writes }) => writes.write(out, 'x'),
+    },
   });
   const kit = tool({
     name: 'kit',
@@ -1059,8 +1077,10 @@ test('a `..` out of the first root of a field steps from the real place of its d
         description: 'rewrites a note the caller names',
         input: z.object({ from: inFile([near, box], { label: 'note' }) }),
         example: { from: 'a.txt' },
-        output: Written,
-        plan: ({ from }, { files: writes }) => writes.write(from, 'NEW'),
+        plan: {
+          output: Written,
+          run: ({ from }, { files: writes }) => writes.write(from, 'NEW'),
+        },
       }),
     },
   });
@@ -1330,9 +1350,11 @@ const store = effect({
     file: outFile(home, { label: 'stored posting' }),
   }),
   example: { posting: 'a.txt', file: 'a.txt' },
-  output: Written,
-  plan: async ({ posting, file }, { files: writes }) =>
-    writes.write(file, await posting.bytes(LIMIT)),
+  plan: {
+    output: Written,
+    run: async ({ posting, file }, { files: writes }) =>
+      writes.write(file, await posting.bytes(LIMIT)),
+  },
 });
 const reading = tool({
   name: 'reading',

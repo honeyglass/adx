@@ -15,17 +15,21 @@ export const close = effect({
   input: z.object({ id: id().describe('the ticket id') }),
   example: { id: 'CW-112' },
   values: { id: keyOf(tickets) },
-  output: z.object({ id: z.string(), state: z.literal('closed') }),
-  applied: z.object({ ticket: Ticket }),
   replace: false,
-  plan: ({ id }) => ({ id, state: 'closed' as const }),
-  apply: async ({ project, id }, { act, refuse }) => {
-    const request = api.patch(['projects', project, 'tickets', id], { state: 'closed' });
-    const sent = await $try(act.send('the closed ticket', request, Ticket));
-    if (sent.error === null) return { ticket: sent.data };
-    // The server responds 409 while someone else works on the ticket. Any other error flies on.
-    if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
-    throw sent.error;
+  plan: {
+    output: z.object({ id: z.string(), state: z.literal('closed') }),
+    run: ({ id }) => ({ id, state: 'closed' as const }),
   },
-  verify: ({ id }) => show.step({ id }),
+  apply: {
+    output: z.object({ ticket: Ticket }),
+    run: async ({ project, id }, { act, refuse }) => {
+      const request = api.patch(['projects', project, 'tickets', id], { state: 'closed' });
+      const sent = await $try(act.send('the closed ticket', request, Ticket));
+      if (sent.error === null) return { ticket: sent.data };
+      // The server responds 409 while someone else works on the ticket. Any other error flies on.
+      if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
+      throw sent.error;
+    },
+    verify: ({ id }) => show.step({ id }),
+  },
 });

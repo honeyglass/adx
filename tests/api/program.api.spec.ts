@@ -106,8 +106,10 @@ const go = effect({
   description: 'writes what the run of a test answers',
   input: z.object({ out: outFile(here, { label: 'copy' }) }),
   example: { out: 'a.txt' },
-  output: Written,
-  plan: async ({ out }, { files: staged }) => staged.write(out, await work()),
+  plan: {
+    output: Written,
+    run: async ({ out }, { files: staged }) => staged.write(out, await work()),
+  },
 });
 
 const kit = tool({

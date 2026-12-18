@@ -37,8 +37,10 @@ const create = project.effect({
   description: 'creates a ticket',
   input: z.object({ title: z.string() }),
   example: { title: 'Fix it' },
-  output: z.object({ project: z.string(), title: z.string() }),
-  plan: ({ project, title }) => ({ project, title }),
+  plan: {
+    output: z.object({ project: z.string(), title: z.string() }),
+    run: ({ project, title }) => ({ project, title }),
+  },
 });
 
 const tracker = tool({

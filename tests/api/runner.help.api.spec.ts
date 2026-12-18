@@ -21,8 +21,10 @@ const add = project.effect({
   description: 'remembers a friend',
   input: AddInput,
   example: { name: 'ada' },
-  output: z.object({ project: z.string(), ...AddInput.shape }),
-  plan: friend => friend,
+  plan: {
+    output: z.object({ project: z.string(), ...AddInput.shape }),
+    run: friend => friend,
+  },
 });
 
 const tracker = tool({

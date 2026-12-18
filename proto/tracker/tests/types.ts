@@ -21,36 +21,36 @@ read({
 });
 effect({
   description: 'x',
-  output: z.object({ project: z.string() }),
-  applied: z.object({ file: Written }),
   replace: false,
-  plan: ({ project }) => ({ project }),
-  // @ts-expect-error act has no write: files are staged in plan only
-  apply: ({ project }, { act }) => ({ file: act.write(project) }),
-  verify: () => tickets.step(),
+  plan: { output: z.object({ project: z.string() }), run: ({ project }) => ({ project }) },
+  apply: {
+    output: z.object({ file: Written }),
+    // @ts-expect-error act has no write: files are staged in plan only
+    run: ({ project }, { act }) => ({ file: act.write(project) }),
+    verify: () => tickets.step(),
+  },
 });
 effect({
   description: 'x',
-  output: z.object({ project: z.string() }),
-  applied: z.object({ ticket: Ticket }),
   replace: false,
-  plan: ({ project }) => ({ project }),
-  apply: async ({ project }, { act }) => {
-    const request = api.post(['projects', project, 'tickets'], {});
-    return { ticket: await act.send('the new ticket', request, Ticket) };
+  plan: { output: z.object({ project: z.string() }), run: ({ project }) => ({ project }) },
+  apply: {
+    output: z.object({ ticket: Ticket }),
+    run: async ({ project }, { act }) => {
+      const request = api.post(['projects', project, 'tickets'], {});
+      return { ticket: await act.send('the new ticket', request, Ticket) };
+    },
+    verify: () => tickets.step(),
   },
-  verify: () => tickets.step(),
   // @ts-expect-error a dry run answers the plan only, so ticket may be missing
   text: result => result.ticket.id,
 });
-// @ts-expect-error an effect with apply declares applied
 effect({
   description: 'x',
-  output: z.object({ project: z.string() }),
   replace: false,
-  plan: ({ project }) => ({ project }),
-  apply: async () => ({}),
-  verify: () => tickets.step(),
+  plan: { output: z.object({ project: z.string() }), run: ({ project }) => ({ project }) },
+  // @ts-expect-error apply declares output, the schema of what it adds
+  apply: { run: async () => ({}), verify: () => tickets.step() },
 });
 read({
   description: 'x',
@@ -60,29 +60,30 @@ read({
 });
 effect({
   description: 'x',
-  output: z.object({ name: z.string() }),
-  // @ts-expect-error plan must answer what output declares
-  plan: () => ({ name: 1 }),
+  // @ts-expect-error plan's run must answer what plan.output declares
+  plan: { output: z.object({ name: z.string() }), run: () => ({ name: 1 }) },
 });
 effect({
   description: 'x',
-  output: z.object({ project: z.string() }),
-  applied: z.object({ ticket: Ticket }),
   replace: false,
-  plan: ({ project }) => ({ project }),
-  // @ts-expect-error apply must answer what applied declares
-  apply: () => ({ ticket: 1 }),
-  verify: () => tickets.step(),
+  plan: { output: z.object({ project: z.string() }), run: ({ project }) => ({ project }) },
+  apply: {
+    output: z.object({ ticket: Ticket }),
+    // @ts-expect-error apply's run must answer what apply.output declares
+    run: () => ({ ticket: 1 }),
+    verify: () => tickets.step(),
+  },
 });
 effect({
   description: 'x',
-  output: z.object({}),
-  // @ts-expect-error applied is the schema of an object
-  applied: z.string(),
   replace: false,
-  plan: () => ({}),
-  apply: async () => ({}),
-  verify: () => tickets.step(),
+  plan: { output: z.object({}), run: () => ({}) },
+  apply: {
+    // @ts-expect-error apply.output is the schema of an object
+    output: z.string(),
+    run: async () => ({}),
+    verify: () => tickets.step(),
+  },
 });
 const answer = await create.invoke({ project: 'checkout-web', title: 'x' }, { dryRun: true });
 // @ts-expect-error an answer has no key requires; requires stands in a step of next

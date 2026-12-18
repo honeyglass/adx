@@ -70,33 +70,45 @@ export const create = effect({
   description: 'adds an item',
   input: z.object({ name: z.string() }),
   example: { name: 'pen' },
-  output: z.object({ name: z.string() }),
-  applied: z.object({ item: Item }),
   replace: false,
-  plan: ({ name }) => ({ name }),
-  apply: async ({ name }, { act }) => ({
-    item: await act.send('the new item', api.post(['items'], { name }), Item),
-  }),
-  verify: ({ name }) => search.step({ q: name }),
+  plan: {
+    output: z.object({ name: z.string() }),
+    run: ({ name }) => ({ name }),
+  },
+  apply: {
+    output: z.object({ item: Item }),
+    run: async ({ name }, { act }) => ({
+      item: await act.send('the new item', api.post(['items'], { name }), Item),
+    }),
+    verify: ({ name }) => search.step({ q: name }),
+  },
 });
 
 export const close = effect({
   description: 'closes an item',
   input: z.object({ id: z.string() }),
   example: { id: 'a1' },
-  output: z.object({ id: z.string() }),
-  applied: z.object({ item: Item }),
   replace: false,
-  plan: ({ id }) => ({ id }),
-  apply: async ({ id }, { act, refuse }) => {
-    await act.send('the note', api.post(['items', id, 'notes'], { text: 'closing' }), z.unknown());
-    const request = api.patch(['items', id], { state: 'closed' });
-    const sent = await $try(act.send('the closed item', request, Item));
-    if (sent.error === null) return { item: sent.data };
-    if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
-    throw sent.error;
+  plan: {
+    output: z.object({ id: z.string() }),
+    run: ({ id }) => ({ id }),
   },
-  verify: ({ id }) => show.step({ id }),
+  apply: {
+    output: z.object({ item: Item }),
+    run: async ({ id }, { act, refuse }) => {
+      await act.send(
+        'the note',
+        api.post(['items', id, 'notes'], { text: 'closing' }),
+        z.unknown(),
+      );
+      const request = api.patch(['items', id], { state: 'closed' });
+      const sent = await $try(act.send('the closed item', request, Item));
+      if (sent.error === null) return { item: sent.data };
+      if (status(sent.error) === 409) return refuse(stillOpen.issue(`${id} is still open`));
+      throw sent.error;
+    },
+    verify: ({ id }) => show.step({ id }),
+  },
 });
 
 export const pick = read({
@@ -128,52 +140,68 @@ export const stock = effect({
   description: 'stocks an item and tells the shop',
   input: z.object({ name: z.string() }),
   example: { name: 'pen' },
-  output: Written,
-  applied: z.object({ item: Item }),
-  plan: ({ name }, { files }) =>
-    files.write(work.file(`${name}.json`, { at: 'name', label: 'item' }), '{}'),
-  apply: async ({ name }, { act }) => ({
-    item: await act.send('the stock', api.post(['items'], { name }), Item),
-  }),
-  verify: ({ name }) => search.step({ q: name }),
+  plan: {
+    output: Written,
+    run: ({ name }, { files }) =>
+      files.write(work.file(`${name}.json`, { at: 'name', label: 'item' }), '{}'),
+  },
+  apply: {
+    output: z.object({ item: Item }),
+    run: async ({ name }, { act }) => ({
+      item: await act.send('the stock', api.post(['items'], { name }), Item),
+    }),
+    verify: ({ name }) => search.step({ q: name }),
+  },
 });
 
 export const migrate = effect({
   description: 'migrates the shop',
-  output: z.object({}),
-  applied: z.object({}),
   replace: false,
-  plan: () => ({}),
-  apply: async (_, { act }) => {
-    await act.send('the note', api.post(['notes'], { text: 'migrating' }), z.unknown());
-    throw failed('The migration ran up to step 3.', new Error('step 4 broke'));
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
   },
-  verify: () => search.step({ q: 'migration' }),
+  apply: {
+    output: z.object({}),
+    run: async (_, { act }) => {
+      await act.send('the note', api.post(['notes'], { text: 'migrating' }), z.unknown());
+      throw failed('The migration ran up to step 3.', new Error('step 4 broke'));
+    },
+    verify: () => search.step({ q: 'migration' }),
+  },
 });
 
 export const reserve = effect({
   description: 'reserves an item',
   input: z.object({ id: z.string() }),
   example: { id: 'a1' },
-  output: z.object({ id: z.string() }),
-  applied: z.object({}),
   replace: false,
-  plan: ({ id }) => ({ id }),
-  apply: ({ id }, { refuse }) => refuse(noItem.at('id', `the shop has no item ${id}`)),
-  verify: ({ id }) => show.step({ id }),
+  plan: {
+    output: z.object({ id: z.string() }),
+    run: ({ id }) => ({ id }),
+  },
+  apply: {
+    output: z.object({}),
+    run: ({ id }, { refuse }) => refuse(noItem.at('id', `the shop has no item ${id}`)),
+    verify: ({ id }) => show.step({ id }),
+  },
 });
 
 export const weigh = effect({
   description: 'weighs an item',
-  output: z.object({}),
-  applied: z.object({ status: z.number().nullable() }),
   replace: false,
-  plan: () => ({}),
-  apply: async (_, { act }) => {
-    const sent = await $try(act.send('the weight', api.post(['weights'], {}), z.unknown()));
-    return { status: status(sent.error) ?? null };
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
   },
-  verify: () => search.step({ q: 'weight' }),
+  apply: {
+    output: z.object({ status: z.number().nullable() }),
+    run: async (_, { act }) => {
+      const sent = await $try(act.send('the weight', api.post(['weights'], {}), z.unknown()));
+      return { status: status(sent.error) ?? null };
+    },
+    verify: () => search.step({ q: 'weight' }),
+  },
 });
 
 export const count = read({

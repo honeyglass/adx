@@ -72,8 +72,10 @@ const add = effect({
   description: 'remembers a friend',
   input: AddInput,
   values: { name: existing(() => ['ada', 'bob']), lang: () => LANGS },
-  output: AddInput,
-  plan: friend => friend,
+  plan: {
+    output: AddInput,
+    run: friend => friend,
+  },
 });
 
 const cities: Source<{ region: string }> = ({ region }) =>
@@ -197,8 +199,10 @@ const schedule = project.effect({
   description: 'puts a ticket into a milestone',
   input: z.object({ id: z.string(), team: z.string(), milestone: z.string() }),
   values: { id: keyOf(tickets), team: teams, milestone: milestones },
-  output: z.object({ id: z.string(), milestone: z.string() }),
-  plan: ({ id, milestone }) => ({ id, milestone }),
+  plan: {
+    output: z.object({ id: z.string(), milestone: z.string() }),
+    run: ({ id, milestone }) => ({ id, milestone }),
+  },
 });
 
 // A source that reads a global field without requires(), so it sees what is checked before it.

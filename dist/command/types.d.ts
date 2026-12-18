@@ -9,6 +9,7 @@
  * Always, Free: the options adx gives a command, and an input that names none of them.
  * Values, Shared: the sources a command names for its fields, and the global input with its own.
  * Refuse, ReadSpec, ListSpec, EffectSpec: what read(), list() and effect() take.
+ * PlanSpec, ApplySpec, Joinable: the two groups of an effect, and when their answers join.
  * Commands: the command table of a tool.
  * Spec: the same three as adx reads them, one shape for every kind.
  *
@@ -88,14 +89,54 @@ export interface ListSpec<I extends Obj, G extends Obj, T extends Obj, U = {}, L
     }) => Out<Listing<Unchecked<T>>, I, G, U>;
     text?: (item: In<T>) => string;
 }
+/** The dry run of an effect: the schema of its answer, and the handler that plans it. */
+export interface PlanSpec<Input extends Obj, GlobalInput extends Obj, Use, PlanOutputSchema extends Schema> {
+    /** The schema of what `run` answers, the answer of the dry run. */
+    output: PlanOutputSchema;
+    /** Runs every check and stages every file. Its answer is the answer of the dry run. */
+    run: (input: All<Input, GlobalInput, Use>, ctx: {
+        files: FileWriter;
+        refuse: Refuse<Fields<Input, GlobalInput, Use>>;
+    }) => Out<Unchecked<PlanOutputSchema>, Input, GlobalInput, Use>;
+}
+/** The send of an effect: the schema of what it adds, the handler, and the call that shows it. */
+export interface ApplySpec<Input extends Obj, GlobalInput extends Obj, Use, PlanOutputSchema extends Schema, ApplyOutputSchema extends Obj> {
+    /** The schema of what `run` adds to the answer of plan. */
+    output: ApplyOutputSchema & Joinable<PlanOutputSchema, ApplyOutputSchema>;
+    /** Only for a send or another effect that is no file; adx answers both answers joined. */
+    run: (input: All<Input, GlobalInput, Use>, ctx: {
+        act: Act;
+        planned: ResultOf<PlanOutputSchema>;
+        refuse: Refuse<Fields<Input, GlobalInput, Use>>;
+    }) => Out<Unchecked<ApplyOutputSchema>, Input, GlobalInput, Use>;
+    /** The call that shows whether a send took effect. */
+    verify: (input: All<Input, GlobalInput, Use>) => Step;
+}
+/**
+ * apply's output compiles only when it joins plan's into one answer: plan answers an object, no
+ * field stands in both, and neither takes other fields, which could replace a checked one. A
+ * strict object types its other keys as never, so only a key of another type counts as other.
+ * An array is no object whose fields join. The check of a field in both reads ResultOf, as the
+ * answer does, since an object without fields has any string as its keys and declares none.
+ */
+export type Joinable<PlanOutputSchema extends Schema, ApplyOutputSchema extends Obj> = ([
+    Checked<PlanOutputSchema>
+] extends [readonly unknown[]] ? false : [Checked<PlanOutputSchema>] extends [object] ? true : false) extends true ? [
+    string extends keyof Checked<PlanOutputSchema> ? Checked<PlanOutputSchema>[string] : never
+] extends [never] ? [
+    string extends keyof Checked<ApplyOutputSchema> ? Checked<ApplyOutputSchema>[string] : never
+] extends [never] ? [Extract<keyof ResultOf<ApplyOutputSchema>, keyof ResultOf<PlanOutputSchema>>] extends [
+    never
+] ? unknown : {
+    readonly 'plan declares these fields already': Extract<keyof ResultOf<ApplyOutputSchema>, keyof ResultOf<PlanOutputSchema>>;
+} : {
+    readonly "apply's output takes other fields, which could replace plan's": never;
+} : {
+    readonly "plan's output takes other fields, which apply's could replace": never;
+} : {
+    readonly "plan's output is no object, which apply's fields join": Checked<PlanOutputSchema>;
+};
 export interface EffectSpec<I extends Obj, G extends Obj, U = {}, SO extends Schema = Schema, SA extends Obj = never, L extends Field<I> = never> extends Common<I, G, U, Merged<ResultOf<SO>, Checked<SA>>, Always, L> {
-    /** The schema of what `plan` answers, the answer of the dry run. `plan` must answer it. */
-    output: SO;
-    /**
-     * The schema of what `apply` adds, an object. `apply` must answer it, and `schema` shows the
-     * answer of either run, with its keys optional.
-     */
-    applied?: SA;
     /**
      * Every effect takes `--replace`. `false` switches the option off, and `schema` does not list it.
      * `'always'` switches it off too, and is for a command that writes derived files, ones the tool
@@ -103,22 +144,13 @@ export interface EffectSpec<I extends Obj, G extends Obj, U = {}, SO extends Sch
      * without the option, and `schema` shows it.
      */
     replace?: false | 'always';
-    /** Runs every check and stages every file. Its answer is the answer of the dry run. */
-    plan: (input: All<I, G, U>, ctx: {
-        files: FileWriter;
-        refuse: Refuse<Fields<I, G, U>>;
-    }) => Out<Unchecked<SO>, I, G, U>;
+    /** The dry run: what it answers, and the handler that plans it. */
+    plan: PlanSpec<I, G, U, SO>;
     /**
-     * Only for a send or another effect that is no file. It returns what the real run adds;
-     * adx answers `{ ...planned, ...applied }`.
+     * Only for a send: what it adds, the handler, and the call that shows whether it took effect.
+     * `schema` shows the answer of either run, with the fields of `apply.output` optional.
      */
-    apply?: (input: All<I, G, U>, ctx: {
-        act: Act;
-        planned: ResultOf<SO>;
-        refuse: Refuse<Fields<I, G, U>>;
-    }) => Out<Unchecked<SA>, I, G, U>;
-    /** The call that shows whether a send took effect. adx refuses to start when `apply` stands without it. */
-    verify?: (input: All<I, G, U>) => Step;
+    apply?: ApplySpec<I, G, U, SO, SA>;
     text?: (result: Either<ResultOf<SO>, Checked<SA>>) => string;
 }
 /** The refuse of any handler, as a method, so the refuse of each typed spec fits it. */
@@ -137,7 +169,6 @@ export interface Spec {
     readonly global?: unknown;
     readonly values?: SourceTable;
     readonly output?: Schema;
-    readonly applied?: Obj;
     readonly item?: Obj;
     readonly key?: string;
     readonly fields?: readonly string[];
@@ -146,14 +177,20 @@ export interface Spec {
     run?(input: unknown, ctx: LooseRefuse & {
         page?: Page;
     }): unknown;
-    plan?(input: unknown, ctx: LooseRefuse & {
-        files?: FileWriter;
-    }): unknown;
-    apply?(input: unknown, ctx: LooseRefuse & {
-        act: Act;
-        planned: unknown;
-    }): unknown;
-    verify?(input: unknown): Step;
+    readonly plan?: {
+        readonly output?: Schema;
+        run?(input: unknown, ctx: LooseRefuse & {
+            files?: FileWriter;
+        }): unknown;
+    };
+    readonly apply?: {
+        readonly output?: Obj;
+        run?(input: unknown, ctx: LooseRefuse & {
+            act: Act;
+            planned: unknown;
+        }): unknown;
+        verify?(input: unknown): Step;
+    };
     text?(result: unknown): string;
     next?(result: unknown, input: unknown): readonly Step[];
 }

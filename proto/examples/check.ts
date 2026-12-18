@@ -68,15 +68,17 @@ const describe = effect({
   }),
   example: { name: 'ada', about: { team: 'billing' } },
   values: { name: friends },
-  output: Written,
   replace: false,
-  plan: async ({ name, about }, { files, refuse }) => {
-    const friend = await friendFile(name).json(LIMIT, Friend);
-    // The stored kind picks the schema, so the schema of the input cannot check this part.
-    const said = check(ABOUT[friend.kind], about, ['about']);
-    if (said.issues !== null) return refuse(...said.issues);
-    const described = JSON.stringify({ ...friend, about: said.data });
-    return files.update(friendFile(name), LIMIT, () => described);
+  plan: {
+    output: Written,
+    run: async ({ name, about }, { files, refuse }) => {
+      const friend = await friendFile(name).json(LIMIT, Friend);
+      // The stored kind picks the schema, so the schema of the input cannot check this part.
+      const said = check(ABOUT[friend.kind], about, ['about']);
+      if (said.issues !== null) return refuse(...said.issues);
+      const described = JSON.stringify({ ...friend, about: said.data });
+      return files.update(friendFile(name), LIMIT, () => described);
+    },
   },
 });
 
@@ -88,13 +90,15 @@ const card = effect({
   }),
   example: { name: 'ada', card: { text: 'Happy birthday!' } },
   values: { name: friends },
-  output: Written,
-  plan: async ({ name, card }, { files, refuse }) => {
-    const friend = await friendFile(name).json(LIMIT, Friend);
-    const said = check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
-    if (said.issues !== null) return refuse(...said.issues);
-    const cardFile = home.file(`cards/${name}.txt`, { at: 'name', label: 'card' });
-    return files.write(cardFile, `${said.data.text}\n`);
+  plan: {
+    output: Written,
+    run: async ({ name, card }, { files, refuse }) => {
+      const friend = await friendFile(name).json(LIMIT, Friend);
+      const said = check(CARD_BY_KIND[friend.kind], card, ['card'], { as: Card });
+      if (said.issues !== null) return refuse(...said.issues);
+      const cardFile = home.file(`cards/${name}.txt`, { at: 'name', label: 'card' });
+      return files.write(cardFile, `${said.data.text}\n`);
+    },
   },
 });
 
@@ -133,8 +137,10 @@ const add = effect({
   input: Friend,
   example: { name: 'ada', kind: 'colleague' },
   values: { name: existing(friendNames) },
-  output: Written,
-  plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  plan: {
+    output: Written,
+    run: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  },
   next: (_, { name, kind }) => [schema.step(kind), describe.step({ name })],
 });
 

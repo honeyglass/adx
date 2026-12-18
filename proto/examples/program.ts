@@ -57,27 +57,29 @@ export const pdf = effect({
     out: outFile(here, { label: 'PDF' }),
   }),
   example: { docx: 'cv.docx', out: 'cv.pdf' },
-  output: Written,
-  plan: async ({ docx, out }, { files }) => {
-    const converted = await soffice.run({
-      at: 'docx',
-      args: [
-        '--headless',
-        '--convert-to',
-        'pdf',
-        'cv.docx',
-        ['-env:UserInstallation=file://', runDir('profile')],
-      ],
-      inputs: {
-        'cv.docx': await docx.bytes(LIMIT),
-        'fonts.conf': new TextEncoder().encode(FONTS),
-        fonts: assets.dir('fonts'),
-        office: soffice.dir('../Resources/fonts'),
-      },
-      output: 'cv.pdf',
-      env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
-    });
-    return files.write(out, converted);
+  plan: {
+    output: Written,
+    run: async ({ docx, out }, { files }) => {
+      const converted = await soffice.run({
+        at: 'docx',
+        args: [
+          '--headless',
+          '--convert-to',
+          'pdf',
+          'cv.docx',
+          ['-env:UserInstallation=file://', runDir('profile')],
+        ],
+        inputs: {
+          'cv.docx': await docx.bytes(LIMIT),
+          'fonts.conf': new TextEncoder().encode(FONTS),
+          fonts: assets.dir('fonts'),
+          office: soffice.dir('../Resources/fonts'),
+        },
+        output: 'cv.pdf',
+        env: { FONTCONFIG_PATH: [runDir()], FONTCONFIG_FILE: [runDir('fonts.conf')] },
+      });
+      return files.write(out, converted);
+    },
   },
 });
 

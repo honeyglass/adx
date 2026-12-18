@@ -9,8 +9,10 @@ import { answerIn } from '../utils/answer.ts';
 const release = effect({
   description: 'records a release',
   input: z.object({ version: z.string() }),
-  output: z.object({ version: z.string() }),
-  plan: ({ version }) => ({ version }),
+  plan: {
+    output: z.object({ version: z.string() }),
+    run: ({ version }) => ({ version }),
+  },
 });
 
 const hello = tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { release } });

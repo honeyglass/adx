@@ -4,6 +4,7 @@
  * tool, Tool, ToolSpec, Commands, Entry, Command, ListCommand: the tool, and its commands.
  * read, list, effect, global, Kinds, Global: the kinds of command, and the global input.
  * ReadSpec, ListSpec, EffectSpec, GlobalUse, Field, Values: what the three kinds take.
+ * PlanSpec, ApplySpec: the two groups of an effect, plan and apply.
  * step, schema, after, Step, CommandStep, After: the steps after a command or a code.
  * code, Code, Issue, issueAnswer, check: codes, and the issues a tool raises.
  * InvokeOptions, Answer, Action, Refused, failed: what invoke takes and answers, a refusal.

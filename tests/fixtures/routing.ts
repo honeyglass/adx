@@ -16,18 +16,22 @@ export const shown = read({
 
 export const ask = effect({
   description: 'asks the desk about a program',
-  output: z.object({}),
-  applied: z.object({ answer: z.unknown() }),
   replace: false,
-  plan: () => ({}),
-  apply: async (_, { act }) => ({
-    answer: await act.send(
-      'the question',
-      desk.post(['adx-kit', 'program', 'converter'], {}),
-      z.unknown(),
-    ),
-  }),
-  verify: () => shown.step({}),
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
+  },
+  apply: {
+    output: z.object({ answer: z.unknown() }),
+    run: async (_, { act }) => ({
+      answer: await act.send(
+        'the question',
+        desk.post(['adx-kit', 'program', 'converter'], {}),
+        z.unknown(),
+      ),
+    }),
+    verify: () => shown.step({}),
+  },
 });
 
 export const routing = tool({

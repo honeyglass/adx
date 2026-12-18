@@ -21,8 +21,10 @@ const AddInput = z.object({ name: z.string(), lang: z.string() });
 const add = effect({
   description: 'remembers a friend',
   input: AddInput,
-  output: AddInput,
-  plan: friend => friend,
+  plan: {
+    output: AddInput,
+    run: friend => friend,
+  },
   next: (_, friend) => [greet.step({ lang: friend.lang }), step('wave to the friend')],
 });
 
@@ -77,16 +79,20 @@ const show = read({
 const apply = effect({
   description: 'applies an edit',
   input: z.object({ cv: z.string().optional(), block: z.string() }),
-  output: z.object({}),
-  plan: ({ block }, { refuse }) => refuse(unknownBlock.at('block', `${block} is no block`)),
+  plan: {
+    output: z.object({}),
+    run: ({ block }, { refuse }) => refuse(unknownBlock.at('block', `${block} is no block`)),
+  },
 });
 
 const move = effect({
   description: 'moves a block',
   input: z.object({ cv: z.string(), block: z.string() }),
-  output: z.object({}),
-  plan: ({ block }, { refuse }) =>
-    refuse(unknownBlock.at('block', `${block} is no block`).next(greet.step({ name: 'x' }))),
+  plan: {
+    output: z.object({}),
+    run: ({ block }, { refuse }) =>
+      refuse(unknownBlock.at('block', `${block} is no block`).next(greet.step({ name: 'x' }))),
+  },
 });
 
 const broken = code('BROKEN', 'bug', 'Tell the person');
@@ -119,8 +125,10 @@ const hello = tool({
 const remember = effect({
   description: 'remembers a friend',
   input: AddInput,
-  output: AddInput,
-  plan: friend => friend,
+  plan: {
+    output: AddInput,
+    run: friend => friend,
+  },
 });
 
 const noFriends = code('NO_FRIENDS', 'fix', 'Add a friend first');
@@ -284,8 +292,10 @@ test('several after for one code, and one after for several codes, follow in the
   const adding = effect({
     description: 'remembers a friend',
     input: AddInput,
-    output: AddInput,
-    plan: friend => friend,
+    plan: {
+      output: AddInput,
+      run: friend => friend,
+    },
   });
   const listing = read({ description: 'lists the friends', output: z.object({}), run: () => ({}) });
   const counting = read({
@@ -528,8 +538,10 @@ test('start names the first steps, among them a step to schema', async () => {
   const remember = effect({
     description: 'remembers a friend',
     input: RememberInput,
-    output: RememberInput,
-    plan: friend => friend,
+    plan: {
+      output: RememberInput,
+      run: friend => friend,
+    },
   });
   const started = tool({
     name: 'hello',

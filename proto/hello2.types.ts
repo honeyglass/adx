@@ -77,8 +77,10 @@ effect({
   description: 'x',
   input: z.object({ name: id(), lang: z.string() }),
   example: { name: 'ada', lang: 'de' },
-  output: z.object({ name: z.string(), lang: z.string() }),
-  plan: friend => friend,
+  plan: {
+    output: z.object({ name: z.string(), lang: z.string() }),
+    run: friend => friend,
+  },
   // @ts-expect-error requires names a field greet does not have
   next: friend => [greet.step({ lang: friend.lang }).requires('nmae')],
 });
@@ -118,26 +120,32 @@ effect({
   description: 'x',
   input: z.object({ name: id() }),
   example: { name: 'ada' },
-  output: Written,
-  // @ts-expect-error files.put was renamed files.write
-  plan: ({ name }, { files }) => files.put(friendFile(name), name),
+  plan: {
+    output: Written,
+    // @ts-expect-error files.put was renamed files.write
+    run: ({ name }, { files }) => files.put(friendFile(name), name),
+  },
 });
 effect({
   description: 'x',
   input: z.object({ name: id() }),
   example: { name: 'ada' },
-  output: z.object({ name: z.string() }),
   // @ts-expect-error replace takes false or 'always'; without it the command takes --replace
   replace: true,
-  plan: ({ name }) => ({ name }),
+  plan: {
+    output: z.object({ name: z.string() }),
+    run: ({ name }) => ({ name }),
+  },
 });
 effect({
   description: 'x',
   input: z.object({ name: id() }),
   example: { name: 'ada' },
-  output: Written,
-  // @ts-expect-error files.update takes the limit and a function, not the new content
-  plan: ({ name }, { files }) => files.update(friendFile(name), name),
+  plan: {
+    output: Written,
+    // @ts-expect-error files.update takes the limit and a function, not the new content
+    run: ({ name }, { files }) => files.update(friendFile(name), name),
+  },
 });
 tool({
   name: 'bad12',
@@ -168,9 +176,11 @@ effect({
   description: 'x',
   input: z.object({ name: id() }),
   example: { name: 'ada' },
-  output: Written,
-  // @ts-expect-error files.update takes no mode: a changed file keeps its mode
-  plan: ({ name }, { files }) => files.update(friendFile(name), 100, () => name, { mode: 0o644 }),
+  plan: {
+    output: Written,
+    // @ts-expect-error files.update takes no mode: a changed file keeps its mode
+    run: ({ name }, { files }) => files.update(friendFile(name), 100, () => name, { mode: 0o644 }),
+  },
 });
 read({
   description: 'x',
@@ -213,9 +223,11 @@ effect({
   description: 'x',
   input: z.object({ name: id(), cursor: z.string(), version: z.string() }),
   example: { name: 'ada', cursor: 'a', version: '3' },
-  output: z.object({ name: z.string(), cursor: z.string(), version: z.string() }),
   replace: false,
-  plan: ({ name, cursor, version }) => ({ name, cursor, version }),
+  plan: {
+    output: z.object({ name: z.string(), cursor: z.string(), version: z.string() }),
+    run: ({ name, cursor, version }) => ({ name, cursor, version }),
+  },
 });
 
 // @ts-expect-error oneOf was renamed detailOf
