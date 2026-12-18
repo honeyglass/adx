@@ -74,7 +74,12 @@ export interface Dir {
  */
 export interface Root<out ReadOnly extends boolean = boolean> {
   readonly name: string;
+  /**
+   * A file of the root, found only when it is used. Its refusals stand at `at`, a field of the
+   * command or a root, and without `at` at the root itself; its messages name it by `label`.
+   */
   file(path: string, options: { at?: string | Root; label: string }): File;
+  /** Each entry of a directory of the root whose name ends in the suffix, placed as for `file`. */
   list(
     dir: string,
     suffix: string,
