@@ -344,6 +344,8 @@ const misshaped = read({
     list: z.string(),
     empty: z.string(),
     mixed: z.string(),
+    names: z.string(),
+    extra: z.string(),
     answered: z.string(),
   }),
   values: {
@@ -352,6 +354,8 @@ const misshaped = read({
     list: untypedRequires(['r']),
     empty: untypedRequires([], () => [{ value: 'x' }]),
     mixed: untypedRequires(['r', 42], () => [{ value: 'x' }]),
+    names: untypedRequires('r', 42),
+    extra: untypedRequires(['r'], () => [{ value: 'x' }], 42),
     answered: () => untypedRequires(42),
   },
   output: z.object({}),
@@ -968,12 +972,13 @@ test('a requires() that names a field the source got is a DECLARATION bug, a wra
 });
 
 test('requires with arguments of no shape it takes is a DECLARATION bug, in values and as an answer', async () => {
-  for (const field of ['none', 'number', 'list', 'empty', 'mixed', 'answered']) {
+  for (const field of ['none', 'number', 'list', 'empty', 'mixed', 'names', 'extra', 'answered']) {
     const argv = ['misshaped', `--${field}`];
     const answer = await answerOf(strict, ...argv);
+    const line = `the source of ${field} answered no possible values and no requires()`;
     assert.deepEqual(
-      [argv, answer.exitCode, answer.action, answer.issues?.map(i => i.code)],
-      [argv, 2, 'bug', ['DECLARATION']],
+      [argv, answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.message])],
+      [argv, 2, 'bug', [['DECLARATION', line]]],
     );
   }
 });
