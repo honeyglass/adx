@@ -53,9 +53,8 @@ const greet = read({
   example: { name: 'Ada' },
   values: { lang: languageValues },
   output: z.object({ greeting: z.string() }),
-  check: ({ name }) =>
-    name.trim() === '' ? [blankName.at('name', 'The name holds no letter')] : [],
   run: ({ name, lang, style }, { refuse }) => {
+    if (name.trim() === '') return refuse(blankName.at('name', 'The name holds no letter'));
     const l = byCode(lang);
     if (l === undefined)
       throw new RefusalError({

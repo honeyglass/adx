@@ -78,7 +78,6 @@ const apply = effect({
   description: 'applies an edit',
   input: z.object({ cv: z.string().optional(), block: z.string() }),
   output: z.object({}),
-  check: ({ block }) => (block === 'x' ? [unknownBlock.at('block', 'x is no block')] : []),
   plan: ({ block }, { refuse }) => refuse(unknownBlock.at('block', `${block} is no block`)),
 });
 
@@ -272,8 +271,6 @@ test("an after for a code gives every issue of the code its steps, behind the is
     handler.issues?.map(i => [i.code, i.path, commandsOf(i)]),
     [['UNKNOWN_BLOCK', 'block', ['hello show --cv jane --block']]],
   );
-  const checked = await answerOf(hello, 'apply', '--cv', 'jane', '--block', 'x');
-  assert.deepEqual(commandsOf(checked.issues[0] ?? {}), ['hello show --cv jane --block']);
   // move names a step of its own, and the after of UNKNOWN_BLOCK follows it
   const own = await answerOf(hello, 'move', '--cv', 'jane', '--block', 'nobody');
   assert.deepEqual(commandsOf(own.issues[0] ?? {}), [

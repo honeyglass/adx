@@ -87,9 +87,17 @@ read({
   input: z.object({ name: z.string() }),
   example: { name: 'Ada' },
   output: z.object({ greeting: z.string() }),
-  // @ts-expect-error a check issue at a field that does not exist
-  check: ({ name }) => (name === '' ? [blankName.at('nmae', 'The name holds no letter')] : []),
+  // @ts-expect-error a command has no check: its handler refuses with refuse
+  check: ({ name }) => (name === '' ? [blankName.at('name', 'The name is blank')] : []),
   run: ({ name }) => ({ greeting: name }),
+});
+read({
+  description: 'x',
+  input: z.object({ name: z.string() }),
+  example: { name: 'Ada' },
+  output: z.object({ greeting: z.string() }),
+  // @ts-expect-error nmae is no field of the input a handler gets
+  run: ({ nmae }) => ({ greeting: nmae }),
 });
 read({
   description: 'x',

@@ -15,11 +15,12 @@ const greet = read({
   input: z.object({ name: z.string(), times: z.number().default(1) }),
   example: { name: 'Ada' },
   output: z.object({ greeting: z.string() }),
-  check: ({ name }) => [
-    ...(name.trim() === '' ? [blankName.at('name', 'The name holds no letter')] : []),
-    ...(name.length < 2 ? [shortName.at('name', 'The name holds fewer than two letters')] : []),
-  ],
-  run: ({ name }) => {
+  run: ({ name }, { refuse }) => {
+    const [first, ...rest] = [
+      ...(name.trim() === '' ? [blankName.at('name', 'The name holds no letter')] : []),
+      ...(name.length < 2 ? [shortName.at('name', 'The name has one letter')] : []),
+    ];
+    if (first !== undefined) return refuse(first, ...rest);
     ran.push(name);
     return { greeting: `Hello, ${name}!` };
   },
@@ -52,7 +53,7 @@ const hello = tool({
   commands: { greet, languages, sized },
 });
 
-test('check answers every issue at once, and the handler runs only when it passed', async () => {
+test('a handler answers every issue of its rule at once, and does its work only when the rule passed', async () => {
   ran.length = 0;
   const { exitCode, stdout } = await run(hello, ['greet', '--name', ' ']);
   assert.equal(exitCode, 1);
@@ -66,7 +67,7 @@ test('check answers every issue at once, and the handler runs only when it passe
   assert.deepEqual(ran, []);
 });
 
-test('check runs only on an input that passed the schema', async () => {
+test('the handler runs only on an input that passed the schema', async () => {
   ran.length = 0;
   const { stdout } = await run(hello, ['greet', '--times', 'x']);
   assert.deepEqual(

@@ -131,7 +131,7 @@ export declare class Runner implements Sourced {
      */
     through(input: unknown, run: Run, scene: Scene): Promise<Answered>;
     /**
-     * The answer of the handler, once the schema, the paths, the lists and `check` passed.
+     * The answer of the handler, once the schema, the paths and the lists passed.
      *
      * A list answers its outline, the key first, or the fields --fields names, of each item of its
      * page (rule 16). What `next`, `after` and the text of a list read is the whole page.
@@ -144,7 +144,7 @@ export declare class Runner implements Sourced {
      * @param run - whether it is a dry run, the fields the answer keeps, and a field to list
      * @param writer - the writes of the call, which a tool gives; none for a command no tool lists
      * @returns the answer, or the values of the field to list; a refusal of the schema, of a path,
-     * of a list, of `check` or of the handler, and a bug, are thrown
+     * of a list or of the handler, and a bug, are thrown
      */
     answered(value: unknown, run: Run, writer: Writer | undefined): Promise<Answered>;
     /**
@@ -158,9 +158,8 @@ export declare class Runner implements Sourced {
     /**
      * The compiler checks the type of an example, not its values, such as a `.regex()`.
      *
-     * Only the input schema is checked here. A path that leaves its root, a `check` rule across
-     * fields and a value outside a source of `values` show only at a call, since they need the
-     * disk, the whole input or the sources.
+     * Only the input schema is checked here. A path that leaves its root and a value outside a
+     * source of `values` show only at a call, since they need the disk or the sources.
      *
      * @returns one DECLARATION issue per place where the example `schema` shows fails the input,
      * or one for an input that throws on the example, such as in a transform

@@ -336,6 +336,10 @@ const noFormal = code(
 );
 ```
 
+```ts
+const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
+```
+
 Die Aktion sagt dem Aufrufer, was als Nächstes zu tun ist:
 
 | Aktion  | Exit | Bedeutung                                     |
@@ -350,6 +354,7 @@ Jeder Handler bekommt `(input, ctx)`. Die Eingabe steht vorn, und `ctx` hält, w
 
 ```ts
 run: ({ name, lang, style }, { refuse }) => {
+  if (name.trim() === '') return refuse(blankName.at('name', 'The name holds no letter'));
   const l = byCode(lang);
   if (l === undefined)
     throw new RefusalError({
@@ -386,18 +391,9 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].m
 
 Wird ein Code an einem Feld mit einer Quelle ausgelöst, gibt adx dem Problem für dich einen Schritt in seinem `next`: den Aufruf, der die Werte des Feldes listet. Das tut es für ein Problem am Feld selbst und an einem Eintrag eines Feldes, das eine Liste hält, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen: Die Liste hilft dort nicht. [Befehle, die adx nennt](#6-was-jedes-tool-bekommt) sagt, was ein solcher Befehl mitträgt.
 
-Für eine Regel, die das Schema nicht ausdrücken kann, oder eine über mehrere Felder gibst du dem Befehl ein `check`. Es gibt alle Probleme auf einmal zurück. Alle drei Arten von Befehlen nehmen es:
+Eine Regel, die das Schema nicht ausdrücken kann, oder eine über mehrere Felder steht ebenfalls im Handler, vor seiner Arbeit: Die erste Zeile von `run` lehnt einen Namen ohne Buchstaben ab. Ein `refuse` nimmt alle Probleme auf einmal, also antwortet eine Regel, die mehrere Fehler findet, sie alle in einer Antwort.
 
-```ts
-const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
-```
-
-```ts
-check: ({ name }) =>
-  name.trim() === '' ? [blankName.at('name', 'The name holds no letter')] : [],
-```
-
-adx prüft in Schichten: die Argumente, dann das Schema, dann jeden Wert gegen seine Liste, dann dein `check`, dann dein Handler. Jede Schicht sammelt alle ihre Probleme, und eine spätere Schicht läuft nur, wenn die früheren bestanden sind.
+adx prüft in Schichten: die Argumente, dann das Schema, dann jeden Wert gegen seine Liste, dann dein Handler. Jede Schicht sammelt alle ihre Probleme, und eine spätere Schicht läuft nur, wenn die früheren bestanden sind.
 
 Netzwerk- und Dateisystemfehler brauchen keinen Code von dir, und kein `try`. adx ordnet sie einer Aktion zu (siehe [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt)).
 
@@ -1316,7 +1312,7 @@ async function findAll(directory: Dir, only: readonly string[]) {
 
 `lint` und `RULES` kommen aus `rules.ts`, deinem eigenen Modul. `RULES` ist die Liste der Regelnamen, `as const`, und `lint` baut jeden Fund, mit einer id, die aus Regel, Datei und Zeile gehasht ist. Eine zu große Datei oder ein Eintrag, der keine reguläre Datei ist, etwa ein Link, lässt `file.text` die eigene Ablehnung von adx werfen, die die Datei schon nennt. Ein `--dir`, das das Modul verlässt oder kein Verzeichnis ist, das nur über Verzeichnisse erreicht wird, wird vor `run` abgelehnt. Du fängst keins von beiden.
 
-Die Liste, mit einer Regel über zwei Felder in `check` und einem eigenen Schritt in `next`:
+Die Liste, mit einer Regel über zwei Felder in `run` und einem eigenen Schritt in `next`:
 
 ```ts
 const noRule = code('NO_RULE', 'fix', 'Name a rule, or leave --strict out');
@@ -1335,9 +1331,11 @@ const findings = list({
   item: Finding,
   key: 'id',
   fields: ['rule', 'file', 'line'],
-  check: ({ rule, strict }) =>
-    strict && rule.length === 0 ? [noRule.at('rule', 'A strict check names no rule')] : [],
-  run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
+  run: async ({ dir, rule, strict }, { page, refuse }) => {
+    if (strict && rule.length === 0)
+      return refuse(noRule.at('rule', 'A strict check names no rule'));
+    return paged(await findAll(dir, rule), page);
+  },
   next: result => (result.items.length > 0 ? [step('fix the findings, then check again')] : []),
 });
 ```
@@ -1696,15 +1694,15 @@ const greetAll = read({
   input: z.object({ people: z.array(Person).describe('the people to greet') }),
   example: { people: [{ name: 'Ada', lang: 'de' }] },
   output: z.object({ greetings: z.array(z.string()) }),
-  check: ({ people }) =>
-    people.flatMap((person, i) =>
+  run: ({ people }, { refuse }) => {
+    const [first, ...rest] = people.flatMap((person, i) =>
       people.findIndex(p => p.name === person.name) < i
         ? [twice.at(['people', i, 'name'], `${person.name} is named twice`)]
         : [],
-    ),
-  run: ({ people }) => ({
-    greetings: people.map(person => `${hellos[person.lang]}, ${person.name}!`),
-  }),
+    );
+    if (first !== undefined) return refuse(first, ...rest);
+    return { greetings: people.map(person => `${hellos[person.lang]}, ${person.name}!`) };
+  },
 });
 ```
 
@@ -1720,7 +1718,7 @@ export const hello = tool({
 });
 ```
 
-**Ein Name, der zweimal kommt.** Das Schema kann diese Regel nicht sagen, also sagt sie `check`, und es zeigt auf die zweite Stelle, an der der Name steht:
+**Ein Name, der zweimal kommt.** Das Schema kann diese Regel nicht sagen, also sagt sie der Handler, und er zeigt auf die zweite Stelle, an der der Name steht:
 
 ```console
 $ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada"}]}' | jq -c '.issues[0] | {code, path}'
@@ -1728,7 +1726,7 @@ $ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada
 ```
 
 - Die Antwort schreibt den Pfad mit Punkten. Ein Index ist eine Zahl, in der Liste und im Pfad.
-- Der erste Teil wird geprüft wie ein flacher Pfad: `.at(['persons', 2, 'name'], message)` kompiliert nicht, in `check` und in `refuse`.
+- Der erste Teil wird geprüft wie ein flacher Pfad: `.at(['persons', 2, 'name'], message)` kompiliert nicht.
 - Die flache Form bleibt. `.at('people', message)` ist das Problem am Feld selbst.
 - Hat das Feld eine Quelle, bekommt ein Problem an einem Eintrag eines Feldes, das eine Liste hält, etwa `labels.1`, den Befehl, der die Werte listet, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen Befehl aus dieser Quelle: Die Liste hilft dort nicht. Ein `after` für seinen Code oder ein `.next()` am Problem nennt weiter einen.
 
@@ -2276,7 +2274,7 @@ throw sent.error;
 ## 7. FAQ
 
 **Wie funktioniert die Typsicherheit?**
-Die Typen jedes Befehls kommen aus seinem Zod-Schema. `run`, `plan` und `check` bekommen `z.output` des Schemas: Standardwerte eingesetzt, Pfade in `Dir` oder `File` umgewandelt. `example`, `step()` und `invoke()` nehmen `z.input`: was ein Aufrufer schreibt. Ein Feld mit Standardwert darf also fehlen, und ein Pfad ist ein String. Jede Stelle, die ein Feld nennt, nimmt `keyof` dieses Typs. Ein Tippfehler ist also ein Compilerfehler. Werte kann der Compiler nicht sehen: ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, oder eine Route in einem Mock-Server. Die ersten beiden prüft adx beim Start. Die dritte findet das Testkit.
+Die Typen jedes Befehls kommen aus seinem Zod-Schema. `run` und `plan` bekommen `z.output` des Schemas: Standardwerte eingesetzt, Pfade in `Dir` oder `File` umgewandelt. `example`, `step()` und `invoke()` nehmen `z.input`: was ein Aufrufer schreibt. Ein Feld mit Standardwert darf also fehlen, und ein Pfad ist ein String. Jede Stelle, die ein Feld nennt, nimmt `keyof` dieses Typs. Ein Tippfehler ist also ein Compilerfehler. Werte kann der Compiler nicht sehen: ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, oder eine Route in einem Mock-Server. Die ersten beiden prüft adx beim Start. Die dritte findet das Testkit.
 
 **Darf ich auf stdout schreiben?**
 Nein. Gib einen Wert zurück und lass adx ihn schreiben. Ergänze `text` für den Text des Ergebnisses am Terminal. Fortschritt und Logs gehen auf stderr, zum Beispiel mit `console.error`. Während ein Aufruf läuft, schickt adx jedes andere Schreiben auf stdout nach stderr, auch ein vergessenes `console.log`, also hält stdout eine Antwort. `conformance` mit dem Tool selbst lässt es trotzdem fehlschlagen, weil es im Prozess eines Tests in der Antwort landet.

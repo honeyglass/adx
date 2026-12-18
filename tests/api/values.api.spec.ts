@@ -45,8 +45,8 @@ const greet = read({
   }),
   values: { lang: () => LANGS, homeTown: () => [{ value: 'Rome' }] },
   output: z.object({ greeting: z.string() }),
-  check: ({ name }) => (name === '' ? [blankName.at('name', 'The name holds no letter')] : []),
   run: ({ name, lang, style }, { refuse }) => {
+    if (name === '') return refuse(blankName.at('name', 'The name holds no letter'));
     if (style === 'formal') return refuse(noFormal.at('lang', `${lang} has no formal greeting`));
     if (style === 'loud')
       return refuse(noShout.at('lang', `${lang} has no loud greeting`).next(wave.step({ name })));
@@ -348,7 +348,7 @@ test('each value of an array field is checked, enum or source, at its place in t
   ]);
 });
 
-test('values are checked after the schema and before check', async () => {
+test('values are checked after the schema and before the handler', async () => {
   assert.deepEqual(await issuesOf(hello, 'greet', '--lang', 'xx'), [
     ['INVALID_INPUT', 'name', 'hello schema greet'],
   ]);
