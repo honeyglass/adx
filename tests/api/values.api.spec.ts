@@ -22,6 +22,8 @@ import { run } from '@honeyglass/adx/test';
 import { RefusalError } from '@honeyglass/utils/ts';
 import { answerIn } from '../utils/answer.ts';
 
+const HEAD = 'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n';
+
 const LANGS = [
   { value: 'en', description: 'English' },
   { value: 'de', description: 'German' },
@@ -303,7 +305,7 @@ test('an option without its value lists the values of its source, as JSON and as
     },
   );
   const { stdout } = await run(hello, ['greet', '--name', 'Ada', '--lang'], { tty: true });
-  assert.equal(stdout, 'option  lang\nvalues  en, de\n');
+  assert.equal(stdout, `${HEAD}\nresult:\n  option  lang\n  values  en, de\n`);
   const town = await answerOf(hello, 'greet', '--home-town');
   assert.deepEqual(town.result, { option: 'home-town', values: [{ value: 'Rome' }] });
 });
@@ -409,7 +411,7 @@ test('existing lists the names that already exist, and refuses none of them', as
   const listed = await answerOf(hello, 'friends', 'add', '--name');
   assert.deepEqual(listed.result, { option: 'name', existing: ['ada', 'bob'] });
   const { stdout } = await run(hello, ['friends', 'add', '--name'], { tty: true });
-  assert.equal(stdout, 'option    name\nexisting  ada, bob\n');
+  assert.equal(stdout, `${HEAD}\nresult:\n  option    name\n  existing  ada, bob\n`);
   const taken = await answerOf(hello, 'friends', 'add', '--name', 'ada', '--lang', 'de');
   assert.deepEqual([taken.exitCode, taken.result], [0, { name: 'ada', lang: 'de' }]);
 });
@@ -838,7 +840,7 @@ test('a requires() that names a field the source got is a DECLARATION bug', asyn
 
 test('a listed value at a terminal keeps to its line: line breaks and control characters are escaped', async () => {
   const { stdout } = await run(strict, ['mark', '--mark'], { tty: true });
-  assert.equal(stdout, 'option  mark\nvalues  a\\u{1b}[31m\\u{a}b\n');
+  assert.equal(stdout, `${HEAD}\nresult:\n  option  mark\n  values  a\\u{1b}[31m\\u{a}b\n`);
 });
 
 test('an option alone lists its values only as the one thing the call asks', async () => {

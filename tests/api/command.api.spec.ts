@@ -291,13 +291,29 @@ test('invoke runs a dry run when asked to', async () => {
   assert.deepEqual(sent, []);
 });
 
-test('at a terminal, an effect prints its text and its code, PLANNED or APPLIED', async () => {
-  const { stdout } = await run(hello, ['note', '--word', 'hi'], { tty: true });
-  assert.equal(stdout, 'noted hi\ncode  APPLIED\n');
-  const fields = await run(hello, ['friends', 'add', '--name', 'ada', '--dry-run'], { tty: true });
+test('an effect prints its code in the head, the text of its author in result, then next', async () => {
+  const noted = await run(hello, ['note', '--word', 'hi'], { tty: true });
   assert.equal(
-    fields.stdout,
-    'name  ada\ncode  PLANNED\n\nNext:\n  hello friends add --name ada   the same call for real\n',
+    noted.stdout,
+    'ok      true\ncode    APPLIED\naction  none\nstate   Nothing was changed.\n\nresult:\n  noted hi\n',
+  );
+  const dry = await run(hello, ['friends', 'add', '--name', 'ada', '--dry-run'], { tty: true });
+  assert.equal(
+    dry.stdout,
+    [
+      'ok      true',
+      'code    PLANNED',
+      'action  none',
+      'state   Nothing was changed.',
+      '',
+      'result:',
+      '  name  ada',
+      '',
+      'next:',
+      '  description  the same call for real',
+      '  command      hello friends add --name ada',
+      '',
+    ].join('\n'),
   );
 });
 

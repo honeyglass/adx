@@ -1,9 +1,9 @@
 /**
  * The terminal form of an answer, for a person at a terminal.
  *
- * textOf: a result as one field on a line or as the command's own text, the code of a dry run or
- * a real run, the next steps below it, and a refusal as its action, state and issues.
- * columns: rows of two columns, the first padded, as the start answer and the steps show them.
+ * textOf: the keys of the JSON in its order: a head of four lines, ok, code, action and state,
+ * then the blocks result, issues and next, each only when it holds something.
+ * columns: rows of two columns, the first padded, as the start answer shows its commands.
  *
  * The text leaves for the terminal here, so here every control character is escaped, in a
  * message, a path and a result alike: a terminal runs an escape sequence it is sent. Only the line
@@ -18,53 +18,90 @@ import { COLUMN_GAP, CONTROL, GAP } from './limits.ts';
 /**
  * @param answer - the answer of the call
  * @param shown - the command's own text of its result, if it has one
- * @returns the text for the terminal, every control character escaped
+ * @returns the text for the terminal, one empty line between two blocks, every control character
+ *   escaped
  */
 export function textOf(answer: Answer<unknown>, shown?: (result: unknown) => string) {
-  const text = answer.ok
-    ? `${successText(answer, shown)}${nextText(answer.next)}`
-    : refusalText(answer);
-  return text.replace(CONTROL, escaped);
+  const blocks = [
+    headText(answer),
+    resultText(answer.result, shown),
+    listText('issues', answer.issues.map(issueText)),
+    listText('next', answer.next.map(stepText)),
+  ];
+  return blocks
+    .filter(block => block !== '')
+    .join('\n')
+    .replace(CONTROL, escaped);
 }
 
-// A record with fields prints them, one on a line; an effect names its code, PLANNED or APPLIED,
-// below those fields, or below any other text. A field of the result named code keeps its line.
-function successText(answer: Answer<unknown>, shown: ((result: unknown) => string) | undefined) {
-  const { result } = answer;
-  const code: [string, unknown][] = answer.code === 'OK' ? [] : [['code', answer.code]];
-  if (shown !== undefined) return `${lineOf(shown(result))}${fieldsText(code)}`;
-  if (isRecord(result) && Object.keys(result).length > 0) {
-    return fieldsText([...Object.entries(result), ...code]);
-  }
-  return `${resultText(result)}${fieldsText(code)}`;
+const headText = ({ ok, code, action, state }: Answer<unknown>) =>
+  rowsText([
+    ['ok', String(ok)],
+    ['code', code],
+    ['action', action],
+    ['state', state],
+  ]);
+
+// The text the command has of its own, else one field on a line, else the JSON of the value. No
+// result prints no block, as the JSON says null.
+function resultText(result: unknown, shown: ((result: unknown) => string) | undefined) {
+  if (result === null) return '';
+  const fields = isRecord(result) ? Object.entries(result) : [];
+  const text =
+    shown?.(result) ??
+    (fields.length > 0
+      ? rowsText(fields.map(([key, value]) => [key, valueText(value)]))
+      : valueText(result));
+  return `result:\n${lineOf(indented(text))}`;
 }
+
+// A list prints its key, then each entry indented by two, one empty line between two entries.
+function listText(key: string, entries: readonly string[]) {
+  if (entries.length === 0) return '';
+  return `${key}:\n${entries.map(indented).join('\n')}`;
+}
+
+function issueText({ code, path, message, hint, next }: AnswerIssue) {
+  const rows = rowsText([
+    ['code', code],
+    ['path', path],
+    ['message', message],
+    ['hint', hint],
+  ]);
+  return `${rows}${listText('next', next.map(stepText))}`;
+}
+
+// A line break or a tab in a step would break its lines, so both are escaped here, as every other
+// control character is.
+function stepText({ description, command, requires }: NextStep) {
+  return rowsText([
+    ['description', oneLine(description)],
+    ['command', command === undefined ? undefined : oneLine(command)],
+    ['requires', requires === undefined ? undefined : oneLine(requires.join(', '))],
+  ]);
+}
+
+// Each key with a value, padded to the longest of them; a value keeps its line breaks.
+function rowsText(rows: readonly (readonly [string, string | undefined])[]) {
+  const shown = rows.filter((row): row is readonly [string, string] => row[1] !== undefined);
+  const width = Math.max(...shown.map(([key]) => key.length)) + GAP;
+  return shown.map(([key, value]) => `${key.padEnd(width)}${value}\n`).join('');
+}
+
+// Every line that is not empty moves right by two, so a block shows what belongs to its key.
+const indented = (text: string) =>
+  text
+    .split('\n')
+    .map(line => (line === '' ? line : `  ${line}`))
+    .join('\n');
 
 // A text that does not end its last line gets the line break the terminal needs.
 const lineOf = (text: string) => (text === '' || text.endsWith('\n') ? text : `${text}\n`);
 
-// No result prints nothing, as the JSON says null; any other value prints as its JSON.
-const resultText = (result: unknown) => (result === null ? '' : `${valueText(result)}\n`);
-
-function fieldsText(rows: readonly (readonly [string, unknown])[]) {
-  if (rows.length === 0) return '';
-  const width = Math.max(...rows.map(([key]) => key.length)) + GAP;
-  return rows.map(([key, value]) => `${key.padEnd(width)}${valueText(value)}\n`).join('');
-}
-
 const valueText = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value));
 
-// A step for the person has no command, so what it does stands alone. A line break or a tab in a
-// value would break the columns, so both are escaped here, as every other control character is.
-function nextText(next: readonly NextStep[]) {
-  if (next.length === 0) return '';
-  const rows = next.map(({ description, command, requires }): [string, string] => {
-    if (command === undefined) return [oneLine(description), ''];
-    const right =
-      requires === undefined ? description : `${description}; requires ${requires.join(', ')}`;
-    return [oneLine(command), oneLine(right)];
-  });
-  return `\nNext:\n${columns(rows)}`;
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && Array.isArray(value) === false;
 
 /**
  * @param rows - the first column and the second of each row
@@ -73,21 +110,4 @@ function nextText(next: readonly NextStep[]) {
 export function columns(rows: readonly [string, string][]) {
   const width = Math.max(0, ...rows.map(([left]) => left.length)) + COLUMN_GAP;
   return rows.map(([left, right]) => `  ${left.padEnd(width)}${right}`.trimEnd() + '\n').join('');
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && Array.isArray(value) === false;
-
-function refusalText(answer: Answer<unknown>) {
-  const head = `refused (${answer.action}): ${answer.state}`;
-  const blocks = answer.issues.map(issueText);
-  return `${[head, ...blocks].join('\n\n')}\n`;
-}
-
-function issueText(issue: AnswerIssue) {
-  const at = issue.path === undefined ? issue.code : `${issue.code} at ${issue.path}`;
-  const lines = [at, `  ${issue.message}`, `  hint     ${issue.hint}`];
-  const command = issue.next.find(step => step.command !== undefined)?.command;
-  if (command !== undefined) lines.push(`  command  ${command}`);
-  return lines.join('\n');
 }

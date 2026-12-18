@@ -96,17 +96,27 @@ $ node hello.ts greet --nmae Ada again | jq
 
 ```console
 $ node hello.ts greet --nmae Ada again
-refused (fix): Nothing was changed.
+ok      false
+code    REFUSED
+action  fix
+state   Nothing was changed.
 
-UNKNOWN_OPTION at nmae
-  greet has no option --nmae (its value was Ada)
+issues:
+  code     UNKNOWN_OPTION
+  path     nmae
+  message  greet has no option --nmae (its value was Ada)
   hint     Use an option the command lists
-  command  hello schema greet
+  next:
+    description  shows what greet takes
+    command      hello schema greet
 
-UNEXPECTED_ARGUMENT at again
-  greet takes no argument after its options
+  code     UNEXPECTED_ARGUMENT
+  path     again
+  message  greet takes no argument after its options
   hint     Remove the argument, or pass it as the value of an option
-  command  hello schema greet
+  next:
+    description  shows what greet takes
+    command      hello schema greet
 ```
 
 </details>

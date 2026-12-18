@@ -26,7 +26,10 @@ test('the tool called with --version answers its version', async () => {
     ],
   );
   const shown = await run(hello, ['--version'], { tty: true });
-  assert.equal(shown.stdout, '0.1.0\n');
+  assert.equal(
+    shown.stdout,
+    'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n\nresult:\n  0.1.0\n',
+  );
 });
 
 test('--version with a command is that command field, and anywhere else no option', async () => {

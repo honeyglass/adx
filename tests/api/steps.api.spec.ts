@@ -249,21 +249,28 @@ test('invoke answers the steps the tool prints', async () => {
 
 test('a line break in a step at a terminal stands as its bytes, so each step keeps one line and runs as shown', async () => {
   const { stdout } = await run(hello, ['note', '--text', 'A\nB'], { tty: true });
-  assert.ok(
-    stdout.includes("  hello greet --name $'A\\012B'   greets one person; requires style\n"),
-  );
+  assert.ok(stdout.includes("\n  command      hello greet --name $'A\\012B'\n"), stdout);
 });
 
-test('a success at a terminal prints its next steps below the result', async () => {
+test('a success at a terminal prints its next steps below the result, one group a step', async () => {
   const { stdout } = await run(hello, ['note', '--text', 'Ada'], { tty: true });
   assert.equal(
     stdout,
     [
-      'text  Ada',
+      'ok      true',
+      'code    OK',
+      'action  none',
+      'state   Nothing was changed.',
       '',
-      'Next:',
-      '  hello greet --name Ada   greets one person; requires style',
-      '  after either',
+      'result:',
+      '  text  Ada',
+      '',
+      'next:',
+      '  description  greets one person',
+      '  command      hello greet --name Ada',
+      '  requires     style',
+      '',
+      '  description  after either',
       '',
     ].join('\n'),
   );
@@ -431,13 +438,20 @@ test('the tool alone answers its name, version, skill, commands and the step to 
   assert.equal(
     stdout,
     [
-      'hello 0.1.0: greets people',
+      'ok      true',
+      'code    OK',
+      'action  none',
+      'state   Nothing was changed.',
       '',
-      'Commands:',
-      '  greet   greets one person',
+      'result:',
+      '  hello 0.1.0: greets people',
       '',
-      'Next:',
-      '  hello schema   shows every command and its input',
+      '  Commands:',
+      '    hello greet   greets one person',
+      '',
+      'next:',
+      '  description  shows every command and its input',
+      '  command      hello schema',
       '',
     ].join('\n'),
   );

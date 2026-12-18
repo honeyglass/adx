@@ -28,17 +28,18 @@ export async function started(spec, directories) {
         directories,
         knowsSchema: knows(spec),
     })));
+    const named = commands.map(({ command, description }) => ({
+        command: `${spec.name} ${command}`,
+        description,
+    }));
     const result = {
         name: spec.name,
         version: spec.version,
         description: spec.description,
         skill: spec.skill ?? null,
-        commands: commands.map(({ command, description }) => ({
-            command: `${spec.name} ${command}`,
-            description,
-        })),
+        commands: named,
     };
-    const rows = commands.map(({ command, description }) => [command, description]);
+    const rows = named.map(({ command, description }) => [command, description]);
     const text = () => `${spec.name} ${spec.version}: ${spec.description}\n\nCommands:\n${columns(rows)}`;
     return { answer: successAnswer(result, { next }), text };
 }

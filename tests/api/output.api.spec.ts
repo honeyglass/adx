@@ -28,9 +28,12 @@ test('--output forces the form of every call, whatever stdout is', async () => {
       '"result":{"greeting":"Hello, Ada!"},"issues":[],"next":[]}\n',
   );
   const text = await run(hello, ['greet', '--name', 'Ada', '--output=text']);
-  assert.equal(text.stdout, 'Hello, Ada!\n');
+  assert.equal(
+    text.stdout,
+    'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n\nresult:\n  Hello, Ada!\n',
+  );
   const alone = await run(hello, ['--output', 'text']);
-  assert.match(alone.stdout, /^hello 0\.1\.0: greets people\n/);
+  assert.match(alone.stdout, /\nresult:\n {2}hello 0\.1\.0: greets people\n/);
   const schema = await run(hello, ['schema', '--output', 'json'], { tty: true });
   assert.equal(answerIn(schema.stdout, z.unknown()).ok, true);
   const refused = await run(hello, ['greet', '--output', 'json'], { tty: true });
@@ -65,7 +68,7 @@ test('--output alone lists the two forms, and beside anything else is refused', 
 test('another form, or --output twice, is refused and never falls back', async () => {
   const other = await run(hello, ['greet', '--name', 'Ada', '--output', 'xml'], { tty: true });
   assert.equal(other.exitCode, 1);
-  assert.match(other.stdout, /^refused \(fix\)/);
+  assert.match(other.stdout, /^ok {6}false\ncode {4}REFUSED\naction {2}fix\n/);
   const outside = answerIn((await run(hello, ['greet', '--output', 'xml'])).stdout, z.unknown());
   assert.deepEqual(
     outside.issues?.map(i => [i.code, i.path, i.next[0]?.command]),

@@ -97,8 +97,7 @@ export async function adxcheck(args: readonly string[], tty: boolean): Promise<R
     status,
     ...(reason === undefined ? {} : { reason }),
   }));
-  if (text) return { exitCode: 0, stdout: reportOf(data), stderr: '' };
-  return written(successAnswer({ rules }), false);
+  return written(successAnswer({ rules }), text, () => reportOf(data));
 }
 
 // Every mistake of the call comes back in one answer, as adx answers its own.
@@ -256,9 +255,14 @@ function refusal(issues: readonly Issue[], text: boolean): Ran {
   return written(answer, text);
 }
 
-// Text at a terminal, else one JSON document, as a tool of adx answers.
-const written = (answer: Answer<unknown>, text: boolean): Ran => ({
+// Text at a terminal, else one JSON document, as a tool of adx answers. The report is the text of
+// its result.
+const written = (
+  answer: Answer<unknown>,
+  text: boolean,
+  shown?: (result: unknown) => string,
+): Ran => ({
   exitCode: exitCodeOf(answer),
-  stdout: text ? textOf(answer) : `${JSON.stringify(answer)}\n`,
+  stdout: text ? textOf(answer, shown) : `${JSON.stringify(answer)}\n`,
   stderr: '',
 });

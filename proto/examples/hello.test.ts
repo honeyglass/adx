@@ -23,7 +23,10 @@ test('a person at a terminal reads text', async () => {
     tty: true,
   });
   assert.equal(exitCode, 0);
-  assert.equal(stdout, 'Hello, Ada!\n');
+  assert.equal(
+    stdout,
+    'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n\nresult:\n  Hello, Ada!\n',
+  );
 });
 
 test('the input can come through stdin', async () => {

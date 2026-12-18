@@ -95,25 +95,31 @@ test('--help answers the fields, the options of adx and the example, and runs no
   );
 });
 
-test('--help at a terminal is text for people', async () => {
+test('--help at a terminal prints the head, then its text for people in result', async () => {
   const { stdout } = await run(tracker, ['friends', 'add', '--help'], { tty: true });
   assert.equal(
     stdout,
     [
-      'tracker friends add: remembers a friend',
+      'ok      true',
+      'code    OK',
+      'action  none',
+      'state   Nothing was changed.',
       '',
-      '  --project <string>  the project key; required',
-      "  --name <string>     the friend's short name; required",
-      '  --lang <string>     the language code; default "en"',
-      '  --tags <string>     repeats',
-      '  people              only in --input',
-      '  --input <json>      the whole input as one JSON object',
-      '  --output <string>   the form of the output, text or json, in place of the one stdout picks',
-      '  --help              shows what the command takes',
-      '  --dry-run           runs plan only and changes nothing',
-      '  --replace           lets a write replace a file that holds other bytes, or a link',
+      'result:',
+      '  tracker friends add: remembers a friend',
       '',
-      'example  {"project":"web","name":"ada"}',
+      '    --project <string>  the project key; required',
+      "    --name <string>     the friend's short name; required",
+      '    --lang <string>     the language code; default "en"',
+      '    --tags <string>     repeats',
+      '    people              only in --input',
+      '    --input <json>      the whole input as one JSON object',
+      '    --output <string>   the form of the output, text or json, in place of the one stdout picks',
+      '    --help              shows what the command takes',
+      '    --dry-run           runs plan only and changes nothing',
+      '    --replace           lets a write replace a file that holds other bytes, or a link',
+      '',
+      '  example  {"project":"web","name":"ada"}',
       '',
     ].join('\n'),
   );
