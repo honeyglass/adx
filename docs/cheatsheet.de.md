@@ -218,7 +218,7 @@ Jedes `id()`-Feld braucht eine Quelle. Sonst startet das Tool nicht.
 ### Ablehnungen
 
 - `code('NO_FORMAL_GREETING', 'fix', 'hint')`: legt einen Code mit Aktion und Hinweis an.
-- `.at('style', 'message')`: macht daraus ein Problem an einem Feld. Ohne Meldung wiederholt sie den Hinweis.
+- `.at('style', 'message')`: macht daraus ein Problem an einem Feld. Die Meldung ist Pflicht: Sie sagt, was in diesem Aufruf falsch ist, der Hinweis, was zu tun ist.
 - `.at(['people', 2, 'name'], 'message')`: ein Problem an einer Stelle unterhalb eines Feldes. Die Liste beginnt mit einem Feld der Eingabe, dann folgt ein Schlüssel oder ein Index pro Ebene. Die Antwort schreibt `people.2.name`.
 - `.at(home, 'message')`: ein Problem an einem Root, für ein Verzeichnis, das kein Feld nennt. Sein `path` ist der Name des Roots, und adx beendet die Meldung mit dem Verzeichnis des Aufrufs: Ein Handler bekommt keinen Pfad eines Roots.
 - `.issue('message')`: ein Problem, das kein Feld betrifft. Es hat keinen `path`.
@@ -690,7 +690,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 5. Probeläufe: `--dry-run` führt nur `plan` aus. `act.send` gibt es nur in `apply`. Der echte Lauf antwortet mit dem Plan und dem, was `apply` hinzufügt. Ersetzen braucht `--replace`, oder `replace: 'always'` an einem Befehl für abgeleitete Dateien, und zeigt `changes`.
 6. Agent-Skill: nicht eingebaut. Den Skill schreibt der Autor. adx prüft nur, dass eine genannte Skill-Datei existiert und ein Frontmatter hat.
 7. Prüfungen in Schichten: Argumente, Schema, Listen, `check`, Handler.
-8. Fehler mit Hinweis: `code()` verlangt den Hinweis, `.at()` das Feld.
+8. Fehler mit Hinweis: `code()` verlangt den Hinweis, `.at()` das Feld und die Meldung.
 9. Alles oder nichts: alle Dateien gehen durch `write` und `update` in `plan`. adx schreibt sie am Ende.
 10. Exit-Codes 0, 1, 2: adx setzt sie aus der Aktion des Codes.
 11. Plan vor der Datei: `plan` ist die Antwort des Probelaufs.

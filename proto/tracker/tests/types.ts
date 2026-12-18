@@ -103,6 +103,6 @@ after(noAccount, (_, { project }) => [tickets.step({ project })]);
 // @ts-expect-error an after takes the code, not its name
 after('NO_ACCOUNT', () => [whoami.step()]);
 // @ts-expect-error an after stands for a code, not for one issue of it
-after(noAccount.issue(), () => [whoami.step()]);
+after(noAccount.issue('The token names no account'), () => [whoami.step()]);
 // @ts-expect-error titel is no field of create
 after(noAccount, () => [create.step({ titel: 'x' })]);

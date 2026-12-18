@@ -53,7 +53,8 @@ const findings = list({
   item: Finding,
   key: 'id',
   fields: ['rule', 'file', 'line'],
-  check: ({ rule, strict }) => (strict && rule.length === 0 ? [noRule.at('rule')] : []),
+  check: ({ rule, strict }) =>
+    strict && rule.length === 0 ? [noRule.at('rule', 'A strict check names no rule')] : [],
   run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
   next: result => (result.items.length > 0 ? [step('fix the findings, then check again')] : []),
 });
@@ -69,7 +70,7 @@ const finding = read({
   output: Finding,
   run: async ({ dir, id }, { refuse }) => {
     const all = await findAll(dir, []);
-    return all.find(f => f.id === id) ?? refuse(noFinding.at('id'));
+    return all.find(f => f.id === id) ?? refuse(noFinding.at('id', `No finding has the id ${id}`));
   },
 });
 

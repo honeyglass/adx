@@ -96,20 +96,21 @@ test('issueAnswer answers an issue as the answer writes it, its path with dots',
     hint: 'Pass a block id the profile has',
     next: [{ description: 'ask the person for the block' }],
   });
-  assert.deepEqual(issueAnswer(unknownBlock.issue()), {
+  assert.deepEqual(issueAnswer(unknownBlock.issue('the profile has no block nobody')), {
     code: 'UNKNOWN_BLOCK',
-    message: 'Pass a block id the profile has',
+    message: 'the profile has no block nobody',
     hint: 'Pass a block id the profile has',
     next: [],
   });
 });
 
 test('issueAnswer alone writes a step for the person, and refuses a step to a command or to schema, and a step no function of adx made', () => {
-  const asked = unknownBlock.issue().next(step('ask the person for the block'));
+  const missing = unknownBlock.issue('the profile has no block nobody');
+  const asked = missing.next(step('ask the person for the block'));
   assert.deepEqual(issueAnswer(asked).next, [{ description: 'ask the person for the block' }]);
   // only a call of the tool writes their line, so without it they are a bug of the tool
   for (const helping of [show.step(), schema.step('profile')]) {
-    const { error } = trySync$(() => issueAnswer(unknownBlock.issue().next(helping)));
+    const { error } = trySync$(() => issueAnswer(missing.next(helping)));
     assert.ok(error instanceof Refused, helping.description);
     assert.deepEqual(
       [error.kind, error.issues.map(issue => issue.code)],
@@ -120,7 +121,7 @@ test('issueAnswer alone writes a step for the person, and refuses a step to a co
   // a tool without types passes a step by hand
   const byHand: unknown = { description: 'lists the blocks', command: 'blocks list | cat' };
   // @ts-expect-error a step is made by command.step(), schema.step() or step(), not by hand
-  const { error } = trySync$(() => issueAnswer(unknownBlock.issue().next(byHand)));
+  const { error } = trySync$(() => issueAnswer(missing.next(byHand)));
   assert.ok(error instanceof Refused);
   assert.deepEqual(
     error.issues.map(issue => [issue.code, issueAnswer(issue).message]),

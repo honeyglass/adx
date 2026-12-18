@@ -373,12 +373,12 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].m
 ```
 
 - Das Feld wird geprüft. Eine Ablehnung an `'styl'` kompiliert nicht, und der Compiler meldet sie in der Zeile des Tippfehlers.
-- Das zweite Argument von `.at()` ist die Meldung. Ohne es wiederholt die Meldung den Hinweis des Codes.
+- Das zweite Argument von `.at()` ist die Meldung: Sie sagt, was in diesem Aufruf falsch ist, und der Hinweis des Codes sagt, was zu tun ist. Eine Ablehnung ohne Meldung kompiliert nicht, und aus einem Tool ohne Typen antwortet sie statt des Problems einen `DECLARATION`-Bug.
 - adx hat ein unbekanntes `lang` schon vor `run` abgelehnt, weil `lang` eine Quelle hat. Der Compiler kann das nicht wissen. Darum wirft der Code in dem Zweig, den adx schon ausgeschlossen hat. Er wirft einen `RefusalError` der Aktion `bug` aus `@honeyglass/utils/ts`, nie einen nackten `Error`, damit die Antwort sagt, wer als Nächstes handelt: Exit 2, Aktion `bug`.
 - Eine Ablehnung, die kein Feld betrifft, etwa ein abgeschaltetes Konto, nutzt `.issue(message)` statt `.at()`. Sie hat keinen `path`. Der [Tracker](#eine-remote-api-einbinden) zeigt eine.
 - Eine Ablehnung eines Verzeichnisses, das kein Feld nennt, etwa eines Datenverzeichnisses ohne Freund, steht an seinem Root: `.at(home, 'The data directory holds no friend')`. Ihr `path` ist der Name des Roots, `home`. Ein Handler bekommt keinen Pfad eines Roots, darum beendet adx die Meldung mit dem Verzeichnis des Aufrufs: "The data directory holds no friend, in /Users/ada/.hello".
 - Ein Feld, das eine Liste oder ein Objekt hält, lässt sich an einem Teil davon ablehnen. `.at()` nimmt dann eine Liste, die mit dem Feld beginnt. [Eine Eingabe mit Teilen](#eine-eingabe-mit-teilen) zeigt es.
-- Eine reine Funktion, die kein Feld kennt, etwa die Prüfung einer gespeicherten Datei, erhebt ihr Problem mit `.issue()` oder an einer Stelle in der Datei. Der Handler setzt es, sobald er das Feld kennt: `atField(issue, ['profile', ...(issue.path ?? [])])` antwortet das Problem an `profile.blocks.nobody`, so wie `.at()` es gemacht hätte. Ein Pfad, den das Problem hatte, wird ersetzt, und ein Problem an einem Root steht dann allein am Feld.
+- Eine reine Funktion, die kein Feld kennt, etwa die Prüfung einer gespeicherten Datei, erhebt ihr Problem mit `.issue(message)` oder an einer Stelle in der Datei. Der Handler setzt es, sobald er das Feld kennt: `atField(issue, ['profile', ...(issue.path ?? [])])` antwortet das Problem an `profile.blocks.nobody`, so wie `.at()` es gemacht hätte. Ein Pfad, den das Problem hatte, wird ersetzt, und ein Problem an einem Root steht dann allein am Feld.
 - `issueAnswer(issue)` antwortet ein Problem so, wie die Antwort es schreibt, `{ code, path, message, hint, next }`, für ein Tool, das Probleme in einer erfolgreichen Antwort zeigt, etwa die Funde eines Linters.
 
 > [!WARNING]
@@ -393,7 +393,8 @@ const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
 ```
 
 ```ts
-check: ({ name }) => (name.trim() === '' ? [blankName.at('name')] : []),
+check: ({ name }) =>
+  name.trim() === '' ? [blankName.at('name', 'The name holds no letter')] : [],
 ```
 
 adx prüft in Schichten: die Argumente, dann das Schema, dann jeden Wert gegen seine Liste, dann dein `check`, dann dein Handler. Jede Schicht sammelt alle ihre Probleme, und eine spätere Schicht läuft nur, wenn die früheren bestanden sind.
@@ -453,7 +454,8 @@ const language = read({
   example: { lang: 'de' },
   values: { lang: detailOf(languages) },
   output: Language,
-  run: ({ lang }, { refuse }) => byCode(lang) ?? refuse(noLanguage.at('lang')),
+  run: ({ lang }, { refuse }) =>
+    byCode(lang) ?? refuse(noLanguage.at('lang', `hello speaks no language ${lang}`)),
 });
 ```
 
@@ -1333,7 +1335,8 @@ const findings = list({
   item: Finding,
   key: 'id',
   fields: ['rule', 'file', 'line'],
-  check: ({ rule, strict }) => (strict && rule.length === 0 ? [noRule.at('rule')] : []),
+  check: ({ rule, strict }) =>
+    strict && rule.length === 0 ? [noRule.at('rule', 'A strict check names no rule')] : [],
   run: async ({ dir, rule }, { page }) => paged(await findAll(dir, rule), page),
   next: result => (result.items.length > 0 ? [step('fix the findings, then check again')] : []),
 });
@@ -1725,8 +1728,8 @@ $ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada
 ```
 
 - Die Antwort schreibt den Pfad mit Punkten. Ein Index ist eine Zahl, in der Liste und im Pfad.
-- Der erste Teil wird geprüft wie ein flacher Pfad: `.at(['persons', 2, 'name'])` kompiliert nicht, in `check` und in `refuse`.
-- Die flache Form bleibt. `.at('people')` ist das Problem am Feld selbst.
+- Der erste Teil wird geprüft wie ein flacher Pfad: `.at(['persons', 2, 'name'], message)` kompiliert nicht, in `check` und in `refuse`.
+- Die flache Form bleibt. `.at('people', message)` ist das Problem am Feld selbst.
 - Hat das Feld eine Quelle, bekommt ein Problem an einem Eintrag eines Feldes, das eine Liste hält, etwa `labels.1`, den Befehl, der die Werte listet, denn die Liste sagt, was jeder Eintrag sein darf. Ein Problem an einem tieferen Teil bekommt keinen Befehl aus dieser Quelle: Die Liste hilft dort nicht. Ein `after` für seinen Code oder ein `.next()` am Problem nennt weiter einen.
 
 **Ein angemeldetes Schema in `schema`.** `hello schema` listet die angemeldeten Schemas neben den Befehlen, und `hello schema person` gibt eines als JSON Schema aus:

@@ -16,6 +16,7 @@
  */
 import { code } from './code.ts';
 import type { Path } from './issue.ts';
+import { DECLARATION_FACTS } from './limits.ts';
 
 export const invalidInput = code(
   'INVALID_INPUT',
@@ -54,9 +55,9 @@ export const storedInvalid = code(
 );
 
 export const declaration = code(
-  'DECLARATION',
-  'bug',
-  'Stop and tell the person: the declaration of the tool is wrong where the message says',
+  DECLARATION_FACTS.code,
+  DECLARATION_FACTS.action,
+  DECLARATION_FACTS.hint,
 );
 
 export const systemRefused = code(

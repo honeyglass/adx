@@ -15,7 +15,17 @@ export const REFUSING_KEY = {};
 export const UNRAISED_PARTS = {
     action: 'bug',
     message: 'an issue was made without a code',
-    hint: 'Raise an issue with code().at() or code().issue()',
+    hint: 'Raise an issue with code().at(place, message) or code().issue(message)',
+};
+/**
+ * The name, action and hint of DECLARATION, as factsOf answers them. issues.ts declares the code
+ * from them, and code.ts raises them for an issue without a message: issues.ts calls code() as it
+ * loads, so code.ts cannot import the code itself.
+ */
+export const DECLARATION_FACTS = {
+    code: 'DECLARATION',
+    action: 'bug',
+    hint: 'Stop and tell the person: the declaration of the tool is wrong where the message says',
 };
 /** Each form, what its name is called, and the words that say the form. */
 export const NAME_FORMS = {

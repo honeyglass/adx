@@ -197,7 +197,8 @@ const add = effect({
   example: { name: 'ada' },
   output: z.object({ name: z.string() }),
   applied: z.object({ id: z.string() }),
-  plan: ({ name }, { refuse }) => (name === 'bob' ? refuse(taken.at('name')) : { name }),
+  plan: ({ name }, { refuse }) =>
+    name === 'bob' ? refuse(taken.at('name', `${name} is taken`)) : { name },
   apply: ({ name }, { planned }) => {
     sent.push(name);
     return { id: `${planned.name}-1` };

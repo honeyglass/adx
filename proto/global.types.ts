@@ -18,7 +18,7 @@ read({
   global: false,
   output: z.object({}),
   // @ts-expect-error a refusal cannot point at a global field the command does not take
-  run: (_, { refuse }) => refuse(noProject.at('project')),
+  run: (_, { refuse }) => refuse(noProject.at('project', 'The call names no project')),
 });
 // @ts-expect-error invoke takes no project for a command with global: false
 whoami.invoke({ project: 'checkout-web' }, {});

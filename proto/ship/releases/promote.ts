@@ -34,8 +34,10 @@ export const promote = effect({
     // both checks cost a request, so one answer names both
     const issues = [];
     if (target.frozen) issues.push(shared.frozen.at('env', `${env} is frozen`));
-    if (found === undefined) issues.push(codes.noRelease.at('release'));
-    if (found?.state === 'retired') issues.push(codes.retired.at('release'));
+    if (found === undefined)
+      issues.push(codes.noRelease.at('release', `${app} has no release ${release}`));
+    if (found?.state === 'retired')
+      issues.push(codes.retired.at('release', `${release} is retired`));
     const [first, ...more] = issues;
     if (first !== undefined) return refuse(first, ...more);
     return { app, release, env, previous: target.release ?? null };

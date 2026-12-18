@@ -84,7 +84,7 @@ test('a refusal of adx as cause keeps its kind and codes, with the new state', (
   const locked = code('DATABASE_LOCKED', 'retry', 'Call again in a minute');
   const first = new Refused(
     { kind: 'retry', step: 'db migrate', reason: 'the database is locked', next: 'wait' },
-    [locked.issue()],
+    [locked.issue('the database is locked')],
   );
   const refused = failed(STATE, first);
   assert.equal(refused.kind, 'retry');

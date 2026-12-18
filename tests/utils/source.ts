@@ -8,6 +8,7 @@
  * NodeName, nodeNamesOf: each name outside node/ that only Node declares and no list opens.
  * referenced: the symbol a name stands for, a name taken out of an object for its property.
  * Decision, decisionsOf: each top-level statement of a directory that does more than import or call.
+ * diagnosticsOf: what the compiler says in a file of cases where its `@ts-expect-error` lines stand.
  *
  * The files are the ones the tree's tsconfig.json names, whatever their extension, and each one the
  * build compiles beside them, such as a file that an included file imports from a directory
@@ -149,6 +150,31 @@ export function decisionsOf(root: string, directory: string): Decision[] {
         })),
     );
 }
+
+/**
+ * A case that must not compile stands once, behind `@ts-expect-error` in a `.types.ts` file, and a
+ * test reads what the compiler says there: the file is compiled without those lines.
+ *
+ * @param file - the path of the file from the working directory, such as
+ * proto/examples/refuse.types.ts
+ * @returns the message of each diagnostic of the file, compiled with the options of the
+ * tsconfig.json nearest above it and with its `@ts-expect-error` lines left out
+ */
+export function diagnosticsOf(file: string): string[] {
+  const path = resolve(file);
+  const config = ts.findConfigFile(dirname(path), ts.sys.fileExists);
+  const { options } = configOf(dirname(config ?? path));
+  const host = ts.createCompilerHost(options);
+  const readFile = host.readFile.bind(host);
+  host.readFile = name =>
+    resolve(name) === path ? readFile(name)?.replace(EXPECTED_ERROR, '') : readFile(name);
+  const program = ts.createProgram([path], options, host);
+  return ts.getPreEmitDiagnostics(program, program.getSourceFile(path)).map(messageOf);
+}
+
+// A line that holds only a directive of an expected error, which diagnosticsOf leaves out; the
+// line stays empty, so each diagnostic keeps the line of the case.
+const EXPECTED_ERROR = /^[ \t]*\/\/ @ts-expect-error.*$/gm;
 
 function configOf(root: string) {
   const path = join(root, 'tsconfig.json');

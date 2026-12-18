@@ -246,7 +246,7 @@ test("schema lists the tool's own codes after adx's, and one made the same way t
   const show = read({
     description: 'x',
     output: z.object({ ticket: z.string() }),
-    run: () => ({ ticket: noTicket.issue().code }),
+    run: () => ({ ticket: noTicket.issue('The tracker has no such ticket').code }),
   });
   const tracker = tool({ name: 'tracker', version: '0.1.0', description: 'x', commands: { show } });
   const { stdout } = await run(tracker, ['schema']);
@@ -838,7 +838,8 @@ test('a tool code at a part keeps its own command, not the schema it lies in', a
     description: 'greets several people',
     input: z.object({ people: z.array(Person) }),
     output: z.object({}),
-    check: ({ people }) => (people.length > 1 ? [twice.at(['people', 1, 'name'])] : []),
+    check: ({ people }) =>
+      people.length > 1 ? [twice.at(['people', 1, 'name'], 'A person is named twice')] : [],
     run: () => ({}),
   });
   const tooled = tool({ ...spec(), schemas: { person: Person }, commands: { checked } });

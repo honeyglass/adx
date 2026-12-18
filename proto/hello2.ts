@@ -53,7 +53,8 @@ const greet = read({
   example: { name: 'Ada' },
   values: { lang: languageValues },
   output: z.object({ greeting: z.string() }),
-  check: ({ name }) => (name.trim() === '' ? [blankName.at('name')] : []),
+  check: ({ name }) =>
+    name.trim() === '' ? [blankName.at('name', 'The name holds no letter')] : [],
   run: ({ name, lang, style }, { refuse }) => {
     const l = byCode(lang);
     if (l === undefined)
@@ -98,7 +99,8 @@ const language = read({
   example: { lang: 'de' },
   values: { lang: detailOf(languages) },
   output: Language,
-  run: ({ lang }, { refuse }) => byCode(lang) ?? refuse(noLanguage.at('lang')),
+  run: ({ lang }, { refuse }) =>
+    byCode(lang) ?? refuse(noLanguage.at('lang', `hello speaks no language ${lang}`)),
 });
 
 const add = effect({
@@ -122,7 +124,7 @@ const count = read({
   run: async (_, { refuse }) => {
     const names = await friendNames();
     return names.length === 0
-      ? refuse(noFriends.issue().next(add.step()))
+      ? refuse(noFriends.issue('No friend is stored yet').next(add.step()))
       : { friends: names.length };
   },
 });

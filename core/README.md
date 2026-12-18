@@ -19,7 +19,7 @@ and `unbash` through `words.unbash.ts`.
 
 ```ts
 const blankName = code('BLANK_NAME', 'fix', 'Pass a name with a letter in it');
-const issue = blankName.at('name');
+const issue = blankName.at('name', 'The name holds no letter');
 ```
 
 A code is declared once, with its action and hint, and raised as an issue at a field.

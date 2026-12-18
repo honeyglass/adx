@@ -135,17 +135,19 @@ const friends = tool({
     count: read({
       description: 'counts the friends',
       output: z.object({}),
-      run: (_, { refuse }) => refuse(noFriends.issue().next(remember.step())),
+      run: (_, { refuse }) =>
+        refuse(noFriends.issue('No friend is stored yet').next(remember.step())),
     }),
     wave: read({
       description: 'x',
       output: z.object({}),
-      run: (_, { refuse }) => refuse(noFriends.issue().next(step('wave to the friend'))),
+      run: (_, { refuse }) =>
+        refuse(noFriends.issue('No friend is stored yet').next(step('wave to the friend'))),
     }),
     list: read({
       description: 'x',
       output: z.object({}),
-      run: (_, { refuse }) => refuse(noFriends.issue()),
+      run: (_, { refuse }) => refuse(noFriends.issue('No friend is stored yet')),
     }),
   },
 });
@@ -292,12 +294,12 @@ test('several after for one code, and one after for several codes, follow in the
   const counting = read({
     description: 'counts the friends',
     output: z.object({}),
-    run: (_, { refuse }) => refuse(noFriends.issue()),
+    run: (_, { refuse }) => refuse(noFriends.issue('No friend is stored yet')),
   });
   const naming = read({
     description: 'names a friend',
     output: z.object({}),
-    run: (_, { refuse }) => refuse(taken.issue()),
+    run: (_, { refuse }) => refuse(taken.issue('The name is taken')),
   });
   const both = tool({
     name: 'hello',
@@ -365,7 +367,8 @@ test('a step carries the global fields a call takes into a command that takes th
     description: 'lists labels',
     input: z.object({ team: z.string().optional() }),
     output: z.object({ team: z.string().optional() }),
-    run: ({ team }, { refuse }) => (team === 'none' ? refuse(noTeam.at('team')) : { team }),
+    run: ({ team }, { refuse }) =>
+      team === 'none' ? refuse(noTeam.at('team', `The project has no team ${team}`)) : { team },
     next: () => [ticket.step({ id: 7 }), whoami.step()],
   });
   // its own project never passed the checks of the global one, so it reaches a global field only
@@ -375,7 +378,8 @@ test('a step carries the global fields a call takes into a command that takes th
     global: false,
     input: z.object({ project: z.string() }),
     output: z.object({}),
-    run: ({ project }, { refuse }) => (project === 'none' ? refuse(noTeam.at('project')) : {}),
+    run: ({ project }, { refuse }) =>
+      project === 'none' ? refuse(noTeam.at('project', `${project} has no team`)) : {},
     next: () => [ticket.step(), labels.step().carry('project')],
   });
   const tracker = tool({

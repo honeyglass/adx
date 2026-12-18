@@ -8,7 +8,7 @@
  * withVerify, verifyOf: the step that shows what `apply` left, kept beside a refusal out of it.
  * aboutText, aboutFile: a refusal of a stored text, and the same refusal said of its file.
  *
- * @example return refusalAnswer(refusedWith([schema.at('name')], NOTHING_CHANGED));
+ * @example return refusalAnswer(refusedWith([schema.at('name', message)], NOTHING_CHANGED));
  */
 import { RefusalError } from '@honeyglass/utils/ts';
 import type { Refusal } from '@honeyglass/utils/ts';
