@@ -9,7 +9,7 @@
  * The issue of a rule not met names no call of the checked tool as its command: that call would
  * run the real tool, with the real home and network. It names adxcheck run again.
  *
- * @example const ran = await adxcheck(['report', '--', 'node', 'bin/tracker.ts'], false);
+ * @example const ran = await adxcheck(['report', '--', 'node', 'bin/tracker.ts']);
  */
 import { $try } from '@honeyglass/utils/ts';
 import { repeatedOption, unexpectedArgument, unknownCommand, unknownOption } from '#command';
@@ -67,10 +67,17 @@ type Read = Asked | { started: true } | { issues: Issue[]; form: Form };
  * `--output text`, and called alone or with `--help`, what it takes.
  *
  * @param args - the arguments after the program
- * @param tty - whether stdout is a terminal, so the answer is text
+ * @param options - the surroundings of the call
  * @returns the exit code and what adxcheck writes to stdout and stderr; it never rejects
  */
-export async function adxcheck(args: readonly string[], tty: boolean): Promise<Ran> {
+export async function adxcheck(
+  args: readonly string[],
+  options: {
+    /** Whether stdout is a terminal: `true` answers text, `false` JSON. Default `false`. */
+    tty?: boolean;
+  } = {},
+): Promise<Ran> {
+  const tty = options.tty ?? false;
   const asked = await askedOf(args);
   if ('started' in asked)
     return written(successAnswer(ADXCHECK_STARTED, { next: [ADXCHECK_FIRST_STEP] }), tty);
