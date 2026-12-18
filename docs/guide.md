@@ -651,7 +651,7 @@ $ hello schema | jq -c '.result.actions.ask, .result.codes[0]'
 {"code":"UNKNOWN_COMMAND","action":"fix","hint":"Use a command the tool lists"}
 ```
 
-`hello schema greet` shows what one command takes. Its `options` list what a call can give: an entry with `field` is a field of the input, `global` marks a global field, and `lists` one whose option alone lists its values. A field only `--input` takes has `field` and no `option`. `fields` names only fields of the output: the ones `--fields` takes, and `listing.fields`, the outline of a list.
+`hello schema greet` shows what one command takes. Its `options` list what a call can give: an entry with `field` is a field of the input, `global` marks a global field, and `lists` one whose option alone lists its values. A field only `--input` takes has `field` and no `option`. `fields` names only fields of the output: the ones `--fields` takes, and `listing.fields`, the outline of a list. `hello greet --help` answers the same JSON as `hello schema greet`; at a terminal it prints a text for people instead: the options with what each takes, and the example.
 
 What is no step belongs in an agent skill: when to use the tool, the flow of a typical task, when to stop and ask the person. A skill is a Markdown manual for agents. It is the one Agent DX rule adx does not build in: the skill is yours, and the tool never opens, embeds or prints it.
 
@@ -2124,7 +2124,7 @@ A mock is a value of a test, so a command line has none. A request through an ad
 - `tool schema`: every command, the registered schemas, the options adx gives each kind of command, the four actions, every code with its action and hint, adx's own and then the tool's, the roots with what each holds, its default location, its variable and option, the remotes by name, the variables, the programs with their paths and limits, the stored kinds with their version, the limits a call meets, such as the size of the input from stdin and of a page, and the timeout of one try of a request, the tries and the pause between them.
 - `tool schema <command>`: the input schema, the options the command takes, the fields of the input first among them, each marked `global` or `lists` where that holds, the `listing` of a list with its key, the fields of its outline and its page size, `replace: 'always'` of an effect that replaces a derived file, the example, the schema of its whole answer as `answer`, a result that `--fields` or the outline of a list may cut as an `anyOf` of two forms, the whole object, whose `required` names the fields it always has, and the cut object, in which every field is optional; it describes the answer of the command, not the answers of an option alone or of `--help`.
 - `tool schema <name>`: one registered schema as JSON Schema.
-- `tool <command> --help`: the same facts as text for people.
+- `tool <command> --help`: the same JSON as `tool schema <command>`, and at a terminal a text for people.
 - `tool --version`: the version, as the field `version` of the result (`{ "version": "0.1.0" }`).
 
 Routing and help come from adx's own command table, which the `commands` of your tool fill. There is no help text to write.

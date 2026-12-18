@@ -32,7 +32,7 @@ import type { Moved } from '#files';
 import { Runs } from '#program';
 import { Line } from '#remote';
 import { lineOf, optionWords } from '#steps';
-import { namesSchema, schemaAnswer } from './schema.ts';
+import { helpAnswer, namesSchema, schemaAnswer } from './schema.ts';
 import { setupIssues } from './call.setup.ts';
 import { started } from './call.start.ts';
 import { textOf } from './text.ts';
@@ -140,6 +140,7 @@ async function commandAnswered(
   around: Around,
 ) {
   const read = await routed.runner.read(routed.rest, routed.before, around.stdin);
+  if ('help' in read) return helpAnswer(routed.runner);
   return 'answer' in read ? read : through(spec, { runner: routed.runner, ...read }, around);
 }
 

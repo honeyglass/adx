@@ -2,6 +2,7 @@
  * The command `schema` of adx: what every command takes, the schemas, actions, codes and limits.
  *
  * namesSchema, schemaAnswer: whether a call names `schema`, and its answer.
+ * helpAnswer: the answer of --help, which is the answer of `schema <command>`.
  * ADX_CODES: every code adx raises itself, in the order `schema` lists them.
  * schemaTargetOf, knows: the schema or the command a name after `schema` shows, and whether
  * `schema` knows a name.
@@ -162,6 +163,16 @@ function overviewOf(spec) {
 function codesOf() {
     const codes = [...ADX_CODES, ...codesMade()].map(factsOf);
     return codes.filter((facts, i) => codes.findIndex(other => other.code === facts.code) === i);
+}
+/**
+ * --help as JSON answers what `schema <command>` answers, from the same function, so the two never
+ * differ; at a terminal it prints the help text instead.
+ *
+ * @param runner - the command the call names
+ * @returns the answer of --help
+ */
+export function helpAnswer(runner) {
+    return { answer: successAnswer(commandSchemaOf(runner)), text: () => runner.helpText() };
 }
 function commandSchemaOf(runner) {
     const { command, description, ...facts } = runner.schemaFacts();

@@ -651,7 +651,7 @@ $ hello schema | jq -c '.result.actions.ask, .result.codes[0]'
 {"code":"UNKNOWN_COMMAND","action":"fix","hint":"Use a command the tool lists"}
 ```
 
-`hello schema greet` zeigt, was ein Befehl nimmt. Seine `options` listen, was ein Aufruf geben kann: Ein Eintrag mit `field` ist ein Feld der Eingabe, `global` markiert ein globales Feld und `lists` eines, dessen Option allein seine Werte listet. Ein Feld, das nur `--input` nimmt, hat `field` und keine `option`. `fields` nennt nur Felder der Ausgabe: die, die `--fields` nimmt, und `listing.fields`, die Kurzform einer Liste.
+`hello schema greet` zeigt, was ein Befehl nimmt. Seine `options` listen, was ein Aufruf geben kann: Ein Eintrag mit `field` ist ein Feld der Eingabe, `global` markiert ein globales Feld und `lists` eines, dessen Option allein seine Werte listet. Ein Feld, das nur `--input` nimmt, hat `field` und keine `option`. `fields` nennt nur Felder der Ausgabe: die, die `--fields` nimmt, und `listing.fields`, die Kurzform einer Liste. `hello greet --help` antwortet mit demselben JSON wie `hello schema greet`; am Terminal gibt es stattdessen einen Text für Menschen aus: die Optionen mit dem, was jede nimmt, und das Beispiel.
 
 Was kein Schritt ist, gehört in einen Agent-Skill: wann man das Tool nutzt, der Ablauf einer typischen Aufgabe, wann man anhält und die Person fragt. Ein Skill ist ein Markdown-Handbuch für Agenten. Er ist die eine Agent-DX-Regel, die adx nicht einbaut: Der Skill gehört dir, und das Tool öffnet ihn nie, bettet ihn nie ein und gibt ihn nie aus.
 
@@ -2124,7 +2124,7 @@ Ein Mock ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfra
 - `tool schema`: jeder Befehl, die angemeldeten Schemas, die Optionen, die adx jeder Art von Befehl gibt, die vier Aktionen, jeder Code mit Aktion und Hinweis, erst die von adx, dann die des Tools, die Roots mit dem, was jeder hält, seinem Standardort, Variable und Option, die Remotes mit Namen, die Variablen, die Programme mit ihren Pfaden und Grenzen, die gespeicherten Datenarten mit ihrer Version, die Grenzen, an die ein Aufruf stößt, etwa die Größe der Eingabe über stdin und einer Seite, und das Zeitlimit eines Versuchs einer Anfrage, die Versuche und die Pause dazwischen.
 - `tool schema <command>`: das Eingabeschema, die Optionen, die der Befehl nimmt, die Felder der Eingabe zuerst darunter, jedes mit `global` oder `lists` markiert, wo das gilt, das `listing` einer Liste mit ihrem Schlüssel, den Feldern ihrer Kurzform und ihrer Seitengröße, `replace: 'always'` eines Effekts, der eine abgeleitete Datei ersetzt, das Beispiel, das Schema seiner ganzen Antwort als `answer`, ein Ergebnis, das `--fields` oder die Kurzform einer Liste kürzen kann, als `anyOf` aus zwei Formen: das ganze Objekt, dessen `required` die Felder nennt, die es immer hat, und das gekürzte Objekt, in dem jedes Feld optional ist; es beschreibt die Antwort des Befehls, nicht die Antworten einer Option allein oder von `--help`.
 - `tool schema <name>`: ein angemeldetes Schema als JSON Schema.
-- `tool <command> --help`: dieselben Tatsachen als Text für Menschen.
+- `tool <command> --help`: dasselbe JSON wie `tool schema <command>`, und am Terminal ein Text für Menschen.
 - `tool --version`: die Version, als Feld `version` des Ergebnisses (`{ "version": "0.1.0" }`).
 
 Routing und Hilfe kommen aus der Befehlstabelle von adx, die die `commands` deines Tools füllen. Einen Hilfetext schreibst du nicht.

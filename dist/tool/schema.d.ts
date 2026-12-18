@@ -44,3 +44,11 @@ export declare function schemaTargetOf(spec: ResolvedSpec, name: string): {
 } | undefined;
 /** @returns whether `schema` of the tool shows the name, for a step to it */
 export declare const knows: (spec: ResolvedSpec) => (name: string) => boolean;
+/**
+ * --help as JSON answers what `schema <command>` answers, from the same function, so the two never
+ * differ; at a terminal it prints the help text instead.
+ *
+ * @param runner - the command the call names
+ * @returns the answer of --help
+ */
+export declare function helpAnswer(runner: Runner): Answered;

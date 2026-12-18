@@ -103,9 +103,12 @@ export declare class Runner implements Sourced {
      * @param tokens - the tokens of the call after the command words
      * @param before - the issues of the tokens before the command words
      * @param stdin - what the call reads from stdin, read only for `--input -` and never for --help
-     * @returns the answer when the call ends before its handler, else the call ready for it
+     * @returns the answer when the call ends before its handler, `help` for --help in a call without
+     * a mistake, which the tool answers, else the call ready for it
      */
-    read(tokens: readonly Token[], before: readonly Issue[], stdin: Stdin): Promise<Answered | Ready>;
+    read(tokens: readonly Token[], before: readonly Issue[], stdin: Stdin): Promise<Answered | Ready | {
+        help: true;
+    }>;
     /**
      * A field of adx is one the command takes as an option: any other stays in the input, where
      * the command's schema refuses it, and the command's own field of that name reaches its
@@ -161,8 +164,9 @@ export declare class Runner implements Sourced {
      */
     exampleIssues(): Issue[];
     /**
-     * @returns what `schema <command>` shows beside its input: the facts of --help, the listing of
-     * a list, and `replace` of an effect whose every write replaces
+     * @returns what `schema <command>` and --help as JSON show beside the input and the answer: the
+     * facts of the help text, the listing of a list, and `replace` of an effect whose every write
+     * replaces
      */
     schemaFacts(): {
         replace?: string | undefined;
@@ -190,6 +194,8 @@ export declare class Runner implements Sourced {
             description: string;
         })[];
     };
+    /** @returns the text of --help, which a person at a terminal reads */
+    helpText(): string;
     /**
      * The answer of the command, not the answers of an option given alone or of --help.
      *

@@ -659,7 +659,7 @@ Was adx jedem Tool noch gibt:
 - `--replace`: an jedem Effekt, außer mit `replace: false` oder `replace: 'always'`. Erlaubt `files.write`, eine Datei zu ersetzen.
 - `--fields`: an jeder Liste und an jedem `read`. Ein `output`, das mit `.transform()` am ganzen Wert endet, hat keine Felder zum Kürzen; eines, das mit einem `.pipe()` in ein Objekt endet, hat die Felder dieses Objekts.
 - `--home`: an jedem Befehl eines Tools mit einem solchen Root und am allein aufgerufenen Tool.
-- `--help` und `--version`. Die Hilfe kommt aus der Befehlstabelle, einen Hilfetext schreibst du nicht. `--version` antwortet das Ergebnis `{ "version": "0.1.0" }`.
+- `--help` und `--version`. Die Hilfe kommt aus der Befehlstabelle, einen Hilfetext schreibst du nicht. `--help` antwortet mit demselben JSON wie `schema <command>`, und am Terminal mit einem Text für Menschen. `--version` antwortet das Ergebnis `{ "version": "0.1.0" }`.
 - `hello friends` (eine Gruppe allein): listet ihre Befehle.
 - `read` und `list` lehnen `--dry-run` ab, wie jede unbekannte Option.
 

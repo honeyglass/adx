@@ -19,7 +19,7 @@ import { Located, rootOptions, within } from '#files';
 import { Runs } from '#program';
 import { Line } from '#remote';
 import { lineOf, optionWords } from '#steps';
-import { namesSchema, schemaAnswer } from "./schema.js";
+import { helpAnswer, namesSchema, schemaAnswer } from "./schema.js";
 import { setupIssues } from "./call.setup.js";
 import { started } from "./call.start.js";
 import { textOf } from "./text.js";
@@ -117,6 +117,8 @@ function inMoved(issue, tool, moved) {
 // Help, --fields alone and a mistake in the arguments end the call before its handler.
 async function commandAnswered(spec, routed, around) {
     const read = await routed.runner.read(routed.rest, routed.before, around.stdin);
+    if ('help' in read)
+        return helpAnswer(routed.runner);
     return 'answer' in read ? read : through(spec, { runner: routed.runner, ...read }, around);
 }
 // The first steps carry a directory the variable or the option moved, as every step does. `start`

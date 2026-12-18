@@ -87,14 +87,32 @@ test('--help answers the fields and the options of adx in one list options, and 
     // the example of the whole input, with the global fields of the global example
     example: { project: 'web', name: 'ada' },
   };
+  // input and answer are the JSON Schemas the next test holds against schema
+  const { input, answer, ...facts } = z
+    .record(z.string(), z.unknown())
+    .parse(answerIn(stdout, z.unknown()).result);
   // as text, so the order of the keys of each entry counts too
-  assert.equal(JSON.stringify(answerIn(stdout, z.unknown()).result), JSON.stringify(expected));
+  assert.equal(JSON.stringify(facts), JSON.stringify(expected));
   // a command without a required field of its own has the global example as its own
   const count = await run(tracker, ['friends', 'count', '--help']);
   assert.deepEqual(
     z.object({ example: z.unknown() }).parse(answerIn(count.stdout, z.unknown()).result).example,
     { project: 'web' },
   );
+});
+
+test('--help as JSON is the answer of schema for the same command', async () => {
+  const help = answerIn((await run(tracker, ['friends', 'add', '--help'])).stdout, z.unknown());
+  const shown = answerIn((await run(tracker, ['schema', 'friends', 'add'])).stdout, z.unknown());
+  assert.deepEqual(help.result, shown.result);
+  assert.deepEqual(Object.keys(help.result ?? {}), [
+    'command',
+    'description',
+    'input',
+    'options',
+    'example',
+    'answer',
+  ]);
 });
 
 test('--help at a terminal prints the head, then its text for people in result', async () => {
