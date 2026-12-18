@@ -67,7 +67,8 @@ export interface Root<out ReadOnly extends boolean = boolean> {
     readonly name: string;
     /**
      * A file of the root, found only when it is used. Its refusals stand at `at`, a field of the
-     * command or a root, and without `at` at the root itself; its messages name it by `label`.
+     * command or the file's own root, and without `at` at the root itself; its messages name it by
+     * `label`.
      */
     file(path: string, options: {
         at?: string | Root;
