@@ -67,10 +67,11 @@ test('an answer outside the answer schema of its command is a finding of answer 
   ]);
 });
 
-test('an exit code that does not follow the action is a finding of exit codes, whatever ok says', async t => {
+test('an exit code that does not follow the action is a finding of exit codes, whatever ok says, an exit 2 with an answer too', async t => {
   const outcomes = await outcomesOf(t, ['node', CONTRARY]);
   assert.deepEqual(outcomes.get('exit codes')?.failed?.findings, [
     "contrary show --input '{}' exited 0 for action fix",
+    "contrary crash --input '{}' exited 2 for action fix",
   ]);
 });
 
