@@ -33,7 +33,7 @@ const friendFile = (name: string) =>
   home.file(`friends/${name}.json`, { at: 'name', label: 'friend' });
 
 const friendNames = async () =>
-  (await home.list('friends', '.json', { at: home, label: 'friend' })).map(f => f.stem);
+  (await home.list('friends', '.json', { label: 'friend' })).map(f => f.stem);
 
 const noFormal = code(
   'NO_FORMAL_GREETING',

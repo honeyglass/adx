@@ -13,7 +13,7 @@ const template = read({
   description: 'shows the template of a note',
   output: z.object({ text: z.string() }),
   run: async () => ({
-    text: await assets.file('note.md', { at: assets, label: 'template' }).text(LIMIT),
+    text: await assets.file('note.md', { label: 'template' }).text(LIMIT),
   }),
 });
 

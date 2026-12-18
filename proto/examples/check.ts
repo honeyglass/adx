@@ -26,7 +26,7 @@ const friendFile = (name: string) =>
   home.file(`friends/${name}.json`, { at: 'name', label: 'friend' });
 
 const friendNames = async () =>
-  (await home.list('friends', '.json', { at: home, label: 'friend' })).map(f => f.stem);
+  (await home.list('friends', '.json', { label: 'friend' })).map(f => f.stem);
 
 const friends = async () => (await friendNames()).map(name => ({ value: name }));
 

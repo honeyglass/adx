@@ -74,11 +74,11 @@ export interface Dir {
  */
 export interface Root<out ReadOnly extends boolean = boolean> {
   readonly name: string;
-  file(path: string, options: { at: string | Root; label: string }): File;
+  file(path: string, options: { at?: string | Root; label: string }): File;
   list(
     dir: string,
     suffix: string,
-    options: { at: string | Root; label: string },
+    options: { at?: string | Root; label: string },
   ): Promise<(File & { stem: string })[]>;
   /** A directory of the root, for a run of a program to link in; nothing is looked up until then. */
   dir(path: string): LinkedDir<ReadOnly>;
