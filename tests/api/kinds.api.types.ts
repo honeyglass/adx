@@ -8,7 +8,7 @@
  */
 import { z } from 'zod';
 import { code, effect, global, list, read, tool } from '@honeyglass/adx';
-import type { Answer } from '@honeyglass/adx';
+import type { Answer, ApplySpec } from '@honeyglass/adx';
 
 const project = global({
   input: z.object({ project: z.string() }),
@@ -217,14 +217,14 @@ assert<Equal<Awaited<ReturnType<typeof draft.invoke>>, Answer<{ text: string }>>
 
 effect({
   description: 'x',
-  // @ts-expect-error plan's run misses the field state of plan.output (R1)
+  // @ts-expect-error plan's run misses the field state of plan.output
   plan: { output: z.object({ id: z.string(), state: z.string() }), run: () => ({ id: 'a' }) },
 });
 effect({
   description: 'x',
   plan: {
     output: z.object({ id: z.string(), state: z.literal('closed') }),
-    // @ts-expect-error plan's run answers open where plan.output takes closed only (R2)
+    // @ts-expect-error plan's run answers open where plan.output takes closed only
     run: () => ({ id: 'a', state: 'open' }),
   },
 });
@@ -233,7 +233,7 @@ effect({
   plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
   apply: {
     output: z.object({ ticket: Ticket }),
-    // @ts-expect-error apply's run answers a text where apply.output takes a ticket (R3)
+    // @ts-expect-error apply's run answers a text where apply.output takes a ticket
     run: () => ({ ticket: 'CW-1' }),
     verify: () => show.step(),
   },
@@ -241,26 +241,26 @@ effect({
 effect({
   description: 'x',
   plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
-  // @ts-expect-error apply needs verify (R4)
+  // @ts-expect-error apply needs verify
   apply: { output: z.object({ n: z.number() }), run: () => ({ n: 1 }) },
 });
 effect({
   description: 'x',
   plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
-  // @ts-expect-error verify stands inside apply (R5)
+  // @ts-expect-error verify stands inside apply
   verify: () => show.step(),
 });
 effect({
   description: 'x',
   plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
-  // @ts-expect-error apply needs output (R6)
+  // @ts-expect-error apply needs output
   apply: { run: () => ({ n: 1 }), verify: () => show.step() },
 });
 effect({
   description: 'x',
   plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
   apply: {
-    // @ts-expect-error plan declares the field id already (R7)
+    // @ts-expect-error plan declares the field id already
     output: z.object({ id: z.string() }),
     run: () => ({ id: 'b' }),
     verify: () => show.step(),
@@ -270,7 +270,7 @@ effect({
   description: 'x',
   plan: { output: z.string(), run: () => 'a' },
   apply: {
-    // @ts-expect-error plan's output is no object, which apply's fields join (R8)
+    // @ts-expect-error plan's output is no object, which apply's fields join
     output: z.object({ n: z.number() }),
     run: () => ({ n: 1 }),
     verify: () => show.step(),
@@ -280,7 +280,7 @@ effect({
   description: 'x',
   plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
   apply: {
-    // @ts-expect-error apply's output takes other fields, which could replace plan's (R9)
+    // @ts-expect-error apply's output takes other fields, which could replace plan's
     output: z.looseObject({ n: z.number() }),
     run: () => ({ n: 1 }),
     verify: () => show.step(),
@@ -288,19 +288,19 @@ effect({
 });
 effect({
   description: 'x',
-  // @ts-expect-error the flat form is gone: plan is { output, run } (R10)
+  // @ts-expect-error the flat form is gone: plan is { output, run }
   plan: () => ({ id: 'a' }),
 });
 effect({
   description: 'x',
-  // @ts-expect-error plan needs output (R11)
+  // @ts-expect-error plan needs output
   plan: { run: () => ({ id: 'a' }) },
 });
 effect({
   description: 'x',
   plan: { output: z.looseObject({ id: z.string() }), run: () => ({ id: 'a' }) },
   apply: {
-    // @ts-expect-error plan's output takes other fields, which apply's could replace (R12)
+    // @ts-expect-error plan's output takes other fields, which apply's could replace
     output: z.object({ n: z.number() }),
     run: () => ({ n: 1 }),
     verify: () => show.step(),
@@ -326,6 +326,71 @@ effect({
     verify: () => show.step(),
   },
 });
+// A plan.output that takes other fields compiles while no apply adds fields beside it.
+effect({
+  description: 'x',
+  plan: { output: z.looseObject({ id: z.string() }), run: () => ({ id: 'a', more: 1 }) },
+});
+// A catchall of never takes no other field, and still declares its own: a field in both is refused.
+effect({
+  description: 'x',
+  plan: {
+    output: z.object({ id: z.string() }).catchall(z.never()),
+    run: () => {
+      throw new Error('never runs');
+    },
+  },
+  apply: {
+    // @ts-expect-error plan declares the field id already, beside a catchall of never too
+    output: z.object({ id: z.string() }),
+    run: () => {
+      throw new Error('never runs');
+    },
+    verify: () => show.step(),
+  },
+});
+// An apply.output that answers an object but is no z.object(): its fields are not known.
+const Planned = z.object({ name: z.string() });
+const Piped = z.object({ id: z.string() }).transform(value => value);
+const Either = z.union([z.object({ id: z.string() }), z.object({ code: z.string() })]);
+effect({
+  description: 'x',
+  plan: { output: Planned, run: () => ({ name: 'a' }) },
+  apply: {
+    // @ts-expect-error apply's output is no z.object(), whose fields join plan's
+    output: Piped,
+    run: () => ({ id: 'a' }),
+    verify: () => show.step(),
+  },
+});
+effect({
+  description: 'x',
+  plan: { output: Planned, run: () => ({ name: 'a' }) },
+  apply: {
+    // @ts-expect-error apply's output is no z.object(), whose fields join plan's
+    output: Either,
+    run: () => ({ id: 'a' }),
+    verify: () => show.step(),
+  },
+});
+// The reason the compiler gives: the key that apply.output misses.
+type Reason<ApplyOutputSchema extends z.ZodType> = Exclude<
+  keyof ApplySpec<
+    z.ZodObject<{}>,
+    z.ZodObject<{}>,
+    {},
+    typeof Planned,
+    ApplyOutputSchema
+  >['output'],
+  keyof ApplyOutputSchema
+>;
+const noObject = "apply's output is no z.object(), whose fields join plan's";
+assert<Equal<Reason<typeof Piped>, typeof noObject>>(true);
+assert<Equal<Reason<typeof Either>, typeof noObject>>(true);
+// An apply.output typed only as a z.object() of any fields could replace plan's.
+assert<Equal<Reason<z.ZodObject>, "apply's output takes other fields, which could replace plan's">>(
+  true,
+);
 // A spec built apart keeps the rule: the literal is gone, the group is not.
 const apart = {
   description: 'x',

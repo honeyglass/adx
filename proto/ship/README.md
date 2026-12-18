@@ -423,8 +423,8 @@ ship has no test that checks the rule, as `tests/api/layout.api.spec.ts` does fo
 ## Open points
 
 - A `verify` across features has no place. `after` moves a `next`, and the steps of an issue, in
-  its `next`, to `cli/next.ts`. The `verify` of an effect stands in the handler, so it names a
-  command of its own feature only.
+  its `next`, to `cli/next.ts`. The `verify` of an effect stands in `apply`, beside `apply.run`,
+  so it names a command of its own feature only.
 - `replace: false` stands on every sending effect: `env var set`, `env domain add`,
   `release create`, `release promote` and `rollback`. Only `release notes draft`, which writes a
   file, keeps `--replace`. The line stays because ship has a root, `home`: adx offers `--replace`

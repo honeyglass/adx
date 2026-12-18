@@ -49,7 +49,7 @@ export interface Kinds<G extends Obj> {
   effect<
     I extends Obj = Empty,
     SO extends Schema = Schema,
-    SA extends Obj = never,
+    SA extends Schema = never,
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
@@ -88,7 +88,7 @@ export class Makers<G extends Obj> implements Kinds<G> {
   readonly effect = <
     I extends Obj = Empty,
     SO extends Schema = Schema,
-    SA extends Obj = never,
+    SA extends Schema = never,
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(

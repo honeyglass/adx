@@ -654,7 +654,7 @@ export class Runner implements Sourced {
       const message = `the plan of ${this.#call()} answered no object, so apply cannot add to it`;
       throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
     }
-    if (apply !== undefined && apply.output === undefined) {
+    if (apply !== undefined && apply?.output === undefined) {
       throw this.#undeclared('apply.output', NOTHING_CHANGED);
     }
     if (run.dryRun === false) await writer?.commit();
@@ -678,11 +678,11 @@ export class Runner implements Sourced {
     const act = this.places[0]?.act ?? UNPLACED;
     const ctx = { act, planned, refuse };
     const { data, error } = await $try(async () => {
-      const answered = thrownIfRefused(await apply.run?.(input, ctx));
-      return this.#checked(apply.output, answered, 'apply.output', UNKNOWN_STATE);
+      const answered = thrownIfRefused(await apply?.run?.(input, ctx));
+      return this.#checked(apply?.output, answered, 'apply.output', UNKNOWN_STATE);
     });
     if (error === null) return data;
-    const verify = error instanceof RefusalError ? apply.verify?.(input) : undefined;
+    const verify = error instanceof RefusalError ? apply?.verify?.(input) : undefined;
     if (verify !== undefined) withVerify(error, verify);
     throw error;
   }

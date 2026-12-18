@@ -291,7 +291,12 @@ export function resultOf(spec: Spec, kind: Kind): z.ZodType {
   if (kind === 'effect') {
     const output = spec.plan?.output;
     const added = spec.apply?.output;
-    if (output === undefined || isObject(output) === false || added === undefined) {
+    if (
+      output === undefined ||
+      isObject(output) === false ||
+      added === undefined ||
+      isObject(added) === false
+    ) {
       return z.never();
     }
     // a clone keeps the checks of plan.output, so the answer takes what plan.output takes

@@ -329,7 +329,7 @@ test('an effect prints its code in the head, the text of its author in result, t
   );
 });
 
-test('invoked alone, an effect whose plan answers no object beside apply or whose apply has no apply.output, a read without output, or a list without item is a DECLARATION bug, and apply never runs, and each message names the command by what it does; listed, an effect in the flat form, or with an apply.output that is no z.object(), is refused at the start', async () => {
+test('invoked alone, an effect whose plan answers no object beside apply or whose apply has no apply.output, a read without output, or a list without item is a DECLARATION bug, and apply never runs, and each message names the command by what it does; listed, an effect in the flat form, or whose apply.output, or plan.output beside apply, is no z.object(), is refused at the start; a plan or apply that is null is refused with the same sentences, alone and listed', async () => {
   sent.length = 0;
   const unapplied = effect({
     description: 'sends a name',
@@ -434,7 +434,7 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
     description: 'sends a piped name',
     plan: { output: z.object({ name: z.string() }), run: () => ({ name: 'A' }) },
     apply: {
-      // @ts-expect-error apply.output is a z.object(), as a tool without types gives it
+      // @ts-expect-error apply's output is no z.object(), whose fields join plan's
       output: z.object({ id: z.number() }).transform(value => value),
       run: () => {
         sent.push('piped');
@@ -447,7 +447,7 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
     description: 'sends either name',
     plan: { output: z.object({ name: z.string() }), run: () => ({ name: 'A' }) },
     apply: {
-      // @ts-expect-error apply.output is a z.object(), as a tool without types gives it
+      // @ts-expect-error apply's output is no z.object(), whose fields join plan's
       output: z.union([z.object({ id: z.number() }), z.object({ code: z.string() })]),
       run: () => {
         sent.push('either');
@@ -456,17 +456,99 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
       verify: () => note.step(),
     },
   });
+  // a plan.output that answers an object and is no z.object() passes the type, so the start
+  // refuses it beside apply
+  const apply = {
+    output: z.object({ id: z.number() }),
+    run: () => {
+      sent.push('planned');
+      return { id: 1 };
+    },
+    verify: () => note.step(),
+  };
+  const reshaped = effect({
+    description: 'sends a reshaped name',
+    plan: {
+      output: z.object({ name: z.string() }).transform(value => value),
+      run: () => ({ name: 'A' }),
+    },
+    apply,
+  });
+  const chosen = effect({
+    description: 'sends a chosen name',
+    plan: {
+      output: z.union([z.object({ name: z.string() }), z.object({ title: z.string() })]),
+      run: () => ({ name: 'A' }),
+    },
+    apply,
+  });
   const joined = tool({
     name: 'joined',
     version: '0.1.0',
     description: 'x',
-    commands: { piped, either },
+    commands: { piped, either, reshaped, chosen },
   });
   // every call refuses, and schema of such a command no longer breaks on it
   const noObject =
     'has apply.output, and it is no z.object(), whose fields join those of plan.output';
-  for (const argv of [['piped'], ['either'], ['schema', 'piped'], ['schema', 'either']]) {
-    const { exitCode, stdout } = await run(joined, argv);
+  const noPlanObject =
+    "has apply.output, and its plan.output is no z.object(), which apply's fields join";
+  for (const name of ['piped', 'either', 'reshaped', 'chosen']) {
+    for (const argv of [[name], ['schema', name]]) {
+      const { exitCode, stdout } = await run(joined, argv);
+      const answer = answerIn(stdout, z.unknown());
+      assert.deepEqual(
+        [argv, exitCode, answer.action, answer.issues.map(issue => [issue.code, issue.message])],
+        [
+          argv,
+          2,
+          'bug',
+          [
+            ['DECLARATION', `joined piped ${noObject}`],
+            ['DECLARATION', `joined either ${noObject}`],
+            ['DECLARATION', `joined reshaped ${noPlanObject}`],
+            ['DECLARATION', `joined chosen ${noPlanObject}`],
+          ],
+        ],
+      );
+    }
+  }
+  // a plan or apply that is null, as a tool without types gives it: the sentences of the start
+  const nulled = () =>
+    effect({
+      description: 'sends nothing',
+      plan: { output: z.object({}), run: () => ({}) },
+      // @ts-expect-error apply is a group, as a tool without types gives it
+      apply: null,
+    });
+  const blank = () =>
+    effect({
+      description: 'plans nothing',
+      // @ts-expect-error plan is a group, as a tool without types gives it
+      plan: null,
+    });
+  const alone = [
+    [
+      nulled(),
+      'the command that sends nothing has apply and no apply.output, the schema of what apply adds',
+    ],
+    [blank(), 'the command that plans nothing has no plan.output, the schema of what plan answers'],
+  ] as const;
+  for (const [command, message] of alone) {
+    const answered = await command.invoke({});
+    assert.deepEqual(
+      [answered.action, answered.issues?.map(i => [i.code, i.message])],
+      ['bug', [['DECLARATION', message]]],
+    );
+  }
+  const empty = tool({
+    name: 'empty',
+    version: '0.1.0',
+    description: 'x',
+    commands: { nulled: nulled(), blank: blank() },
+  });
+  for (const argv of [['nulled'], ['blank'], ['schema', 'nulled']]) {
+    const { exitCode, stdout } = await run(empty, argv);
     const answer = answerIn(stdout, z.unknown());
     assert.deepEqual(
       [argv, exitCode, answer.action, answer.issues.map(issue => [issue.code, issue.message])],
@@ -475,8 +557,15 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
         2,
         'bug',
         [
-          ['DECLARATION', `joined piped ${noObject}`],
-          ['DECLARATION', `joined either ${noObject}`],
+          [
+            'DECLARATION',
+            'empty nulled has apply and no apply.verify, the call that shows what it left',
+          ],
+          [
+            'DECLARATION',
+            'empty nulled has apply and no apply.output, the schema of what apply adds',
+          ],
+          ['DECLARATION', 'empty blank has no plan.output, the schema of what plan answers'],
         ],
       ],
     );
