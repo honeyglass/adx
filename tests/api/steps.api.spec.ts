@@ -654,6 +654,21 @@ test('a tool is not refused for the after of another tool in the same process', 
   assert.equal((await run(second, ['b'])).exitCode, 0);
 });
 
+test('an after for a code whose steps name no command belongs to no tool, and refuses none', async () => {
+  const alone = code('ALONE', 'fix', 'Ask the person');
+  after(alone, () => [step('ask the person')]);
+  after(alone, () => [schema.step('greet')]);
+  after(alone, () => []);
+  const calm = tool({
+    name: 'hello',
+    version: '0.1.0',
+    description: 'x',
+    commands: { greet: greetOne() },
+  });
+  const answer = await answerOf(calm, 'greet');
+  assert.deepEqual([answer.exitCode, answer.issues], [0, []]);
+});
+
 test('a step to schema with a name schema does not know is a DECLARATION error', async () => {
   const person = z.object({ name: z.string() });
   const pointing = (name: string) =>
