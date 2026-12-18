@@ -11,7 +11,7 @@ export declare class Runs {
     #private;
     readonly around: Surroundings;
     constructor(tool: Named, around: Surroundings, fields: readonly string[]);
-    run<T>(work: () => Promise<T>): Promise<T>;
+    run<Returned>(work: () => Promise<Returned>): Promise<Returned>;
     /**
      * The declaration is checked here too, where it is used: a call of the kit's invoke() skips
      * the start checks.

@@ -39,7 +39,7 @@ export interface Caller {
     /** The token in ADX_MOCKS_ONLY, which ends a refusal of the closed network and no other. */
     readonly closedBy: string;
     /** Runs the work in a fresh scratch directory with the seed copied in. */
-    session<T>(work: (session: Session) => Promise<T>): Promise<T>;
+    session<Returned>(work: (session: Session) => Promise<Returned>): Promise<Returned>;
     /** Which directories a call's `changed` covers, for a finding about what it changed. */
     readonly watched: string;
 }

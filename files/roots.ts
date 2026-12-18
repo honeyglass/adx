@@ -83,21 +83,21 @@ const reads = new WeakMap<object, unknown>();
  * @example const files = root('files', envDir('NOTES_FILES', '~'), { description, readOnly: true });
  * @example const assets = root('assets', new URL('../assets', import.meta.url), { description, readOnly: true });
  */
-export function root<N extends string, const R extends boolean = false>(
-  name: N,
+export function root<RootName extends string, const ReadOnly extends boolean = false>(
+  name: RootName,
   from: RootSource,
-  options: { description: string; readOnly?: R },
-): Root<R> & { readonly name: N };
-export function root<N extends string>(
-  name: N,
+  options: { description: string; readOnly?: ReadOnly },
+): Root<ReadOnly> & { readonly name: RootName };
+export function root<RootName extends string>(
+  name: RootName,
   from: string | URL,
   options: { description: string; readOnly: true },
-): Root<true> & { readonly name: N };
-export function root<N extends string>(
-  name: N,
+): Root<true> & { readonly name: RootName };
+export function root<RootName extends string>(
+  name: RootName,
   from: RootSource | string | URL,
   options: { description: string; readOnly?: boolean },
-): Root & { readonly name: N } {
+): Root & { readonly name: RootName } {
   const made = new Directory(name);
   // A URL is copied, so no later change of the author's object, nor a subclass, moves it.
   const kept = from instanceof URL ? new URL(from.href) : from;
@@ -282,10 +282,10 @@ function named(of: string, root: Root, options: { at?: unknown; label: unknown }
   throw refusedWith([issue], UNKNOWN_STATE);
 }
 
-class Directory<N extends string = string> implements Root {
-  readonly name: N;
+class Directory<RootName extends string = string> implements Root {
+  readonly name: RootName;
 
-  constructor(name: N) {
+  constructor(name: RootName) {
     this.name = name;
   }
 

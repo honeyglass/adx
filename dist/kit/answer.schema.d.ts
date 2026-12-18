@@ -115,7 +115,7 @@ export declare function answerIn(stdout: string): {
     beside: string;
 };
 /** @returns the result parsed by the schema, or undefined for one of another shape */
-export declare const resultOf: <S extends z.ZodType>(answer: Answer | undefined, schema: S) => z.core.output<S> | undefined;
+export declare const resultOf: <ResultSchema extends z.ZodType>(answer: Answer | undefined, schema: ResultSchema) => z.core.output<ResultSchema> | undefined;
 /**
  * A file that holds no table of fingerprints counts as none, and the kit writes it anew.
  *

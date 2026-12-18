@@ -24,7 +24,7 @@ export interface Exit {
 export type Leaves = Readonly<Record<string, Uint8Array>>;
 /** A run that ended with the code, a whole number from 0 to 255, and wrote stderr. */
 export declare function exit(code: number, stderr?: string): Exit;
-export declare function mock<const L extends Leaves>(program: Program, stood: (L & InsideKeys<L>) | Exit | 'missing' | 'timeout'): ProgramMock;
+export declare function mock<const Entries extends Leaves>(program: Program, stood: (Entries & InsideKeys<Entries>) | Exit | 'missing' | 'timeout'): ProgramMock;
 /**
  * The mock of a program, for the test kit, whose own mock() takes a remote too. What it stands
  * for is kept as given and read when a run asks.

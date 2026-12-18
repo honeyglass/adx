@@ -69,11 +69,11 @@ const send: (path: readonly string[], body: unknown) => Request = web.post;
 const sends = [tracker.post, web.post];
 // @ts-expect-error a list of sends of both forms holds one that is no function
 sends[1]?.(['notes'], {});
-function patched<R extends Remote<true> | Remote<false>>(either: R) {
+function patched<Value extends Remote<true> | Remote<false>>(either: Value) {
   // @ts-expect-error a remote bound by both forms has no send
   return either.patch(['notes'], {});
 }
-const handed = <F extends (...args: never[]) => unknown>(f: F) => f;
+const handed = <Value extends (...args: never[]) => unknown>(f: Value) => f;
 // @ts-expect-error a public send passes for no function a helper takes
 handed(web.post);
 // @ts-expect-error nor for one Reflect.apply calls

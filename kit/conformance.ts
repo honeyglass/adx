@@ -23,10 +23,10 @@ import type { Samples } from './run.ts';
  * @param samples - the variables, the seed and the mocks every call gets
  * @throws a fix RefusalError when the target cannot be probed, and per check in its subtest
  */
-export async function conformance<N extends string>(
+export async function conformance<RootName extends string>(
   t: TestContext,
-  target: Tool<N> | readonly string[],
-  samples: Samples<NoInfer<N>> = {},
+  target: Tool<RootName> | readonly string[],
+  samples: Samples<NoInfer<RootName>> = {},
 ) {
   // the test of node:test, through the members conformance uses, so only node/ names Node's own
   const context: Context = t;

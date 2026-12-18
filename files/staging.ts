@@ -212,7 +212,7 @@ class Staging implements Writer {
   // A refusal of a file stands at its field, the one the author named or the one of the input
   // that holds it. Any other error, such as a bug in the function of an update, flies on as it
   // came.
-  #atField<T>(file: File, work: () => T): T {
+  #atField<Returned>(file: File, work: () => Returned): Returned {
     return file instanceof Handle ? file.within(work) : work();
   }
 }

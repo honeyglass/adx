@@ -27,11 +27,11 @@ import type { ResolvedSpec } from './tool.ts';
  * @throws a refusal INVALID_INPUT at `seed` for a seed of a root the tool does not have, before a
  * directory is made, and for one whose directory lies outside the scratch directory, before a seed is copied
  */
-export async function inScratch<T>(
+export async function inScratch<Returned>(
   spec: ResolvedSpec,
   scene: Samples & { cwd?: string; programs?: readonly Program[] },
-  work: (around: Surroundings) => Promise<T>,
-): Promise<T> {
+  work: (around: Surroundings) => Promise<Returned>,
+): Promise<Returned> {
   const seed = scene.seed ?? {};
   const [wrong, ...more] = seedIssues(
     seed,

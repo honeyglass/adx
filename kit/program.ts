@@ -189,11 +189,11 @@ async function rootsOf(bare: Program, heardOf: Heard): Promise<Placed[]> {
 
 // A root's name and variable come from the program, which may be no tool of adx, and the name
 // builds a directory of the scratch, so each keeps to its form before the scratch is made.
-async function inSession<T>(
+async function inSession<Returned>(
   run: Program,
   roots: readonly Placed[],
   heardOf: Heard,
-  work: (session: Session) => Promise<T>,
+  work: (session: Session) => Promise<Returned>,
 ) {
   const moved = roots.flatMap(({ root, variable }) =>
     variable === undefined ? [] : [{ root, variable }],

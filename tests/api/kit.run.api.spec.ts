@@ -15,8 +15,10 @@ const refusal = (kind: Refusal['kind']): Refusal => ({
   state: 'Nothing was greeted.',
 });
 
-const answering = <S extends z.ZodType>(output: S, run: () => z.input<S>) =>
-  read({ description: 'answers', input: z.object({}), example: {}, output, run });
+const answering = <OutputSchema extends z.ZodType>(
+  output: OutputSchema,
+  run: () => z.input<OutputSchema>,
+) => read({ description: 'answers', input: z.object({}), example: {}, output, run });
 
 const throwing = (error: Error) =>
   answering(z.object({}), () => {

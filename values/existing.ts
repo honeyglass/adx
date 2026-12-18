@@ -11,7 +11,7 @@
 import { existingBrand } from '#core';
 import type { Existing } from '#core';
 
-type Maybe<T> = T | Promise<T>;
+type Maybe<Value> = Value | Promise<Value>;
 
 /** The function as a method, so the one of every typed existing() fits it without a cast. */
 type ExistingSource = {
@@ -20,13 +20,15 @@ type ExistingSource = {
 
 const sources = new WeakMap<object, ExistingSource>();
 
-class ExistingNames<I> implements Existing<I> {
-  declare readonly [existingBrand]: (input: Partial<I>) => Maybe<string[]>;
+class ExistingNames<Fields> implements Existing<Fields> {
+  declare readonly [existingBrand]: (input: Partial<Fields>) => Maybe<string[]>;
 }
 
 /** For a new name: answers the names that already exist. It refuses nothing. */
-export function existing<I>(source: (input: Partial<I>) => Maybe<string[]>): Existing<I> {
-  const made = new ExistingNames<I>();
+export function existing<Fields>(
+  source: (input: Partial<Fields>) => Maybe<string[]>,
+): Existing<Fields> {
+  const made = new ExistingNames<Fields>();
   sources.set(made, { source });
   return made;
 }

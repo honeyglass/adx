@@ -33,7 +33,7 @@ type Named = {
 export declare class Line {
     #private;
     constructor(tool: Named, around: Surroundings, fields: readonly string[]);
-    run<T>(work: () => Promise<T>): Promise<T>;
+    run<Returned>(work: () => Promise<Returned>): Promise<Returned>;
     /**
      * @param remote - the remote that sends
      * @param method - GET, or the method of a request

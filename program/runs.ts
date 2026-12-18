@@ -46,7 +46,7 @@ export class Runs {
     this.#fields = fields;
   }
 
-  run<T>(work: () => Promise<T>) {
+  run<Returned>(work: () => Promise<Returned>) {
     return entered(this.around.scope, Runs, this, work);
   }
 

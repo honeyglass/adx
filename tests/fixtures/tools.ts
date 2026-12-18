@@ -105,10 +105,10 @@ export const hello = tool({
   commands: { greet, whoami, friends: { add, list: friends } },
 });
 
-const small = <S extends z.ZodType>(
+const small = <OutputSchema extends z.ZodType>(
   name: string,
-  output: S,
-  run: () => z.input<S>,
+  output: OutputSchema,
+  run: () => z.input<OutputSchema>,
   more: object = {},
 ) =>
   tool({

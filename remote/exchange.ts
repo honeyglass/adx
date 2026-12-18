@@ -81,12 +81,12 @@ export function request(method: Request['method'], parts: Parts): Request {
  * @returns the checked response, or the value of a status `on` names
  * @throws a refusal of the request, action by the guide's table, after the last try
  */
-export async function read<S extends Schema, O extends On>(
+export async function read<ResponseSchema extends Schema, Statuses extends On>(
   remote: Remote,
   path: Path,
-  schema: S,
-  options: { query?: Query; on?: O },
-): Promise<Checked<S> | O[keyof O]> {
+  schema: ResponseSchema,
+  options: { query?: Query; on?: Statuses },
+): Promise<Checked<ResponseSchema> | Statuses[keyof Statuses]> {
   const line = lineReady();
   const target = line.target(remote, 'GET', path, { query: options.query });
   const { on } = options;
@@ -116,10 +116,10 @@ function tried(line: Line, target: Target, on: On | undefined) {
 }
 
 /** Each subscription of `oneTry` is one try; a try that is not busy, or the last one, answers. */
-function again<T extends { response: Received }>(
+function again<Value extends { response: Received }>(
   line: Line,
   remote: Remote,
-  oneTry: Observable<T>,
+  oneTry: Observable<Value>,
   on: On | undefined,
 ) {
   const pause = (count: number) => line.pause(remote, PAUSE_MS * 2 ** (count - 1));
@@ -147,12 +147,12 @@ export const act: Act = { send };
  * @returns the checked response, or the value of a status `on` names
  * @throws a refusal of the request, action by the guide's table
  */
-async function send<S extends Schema, Statuses extends On>(
+async function send<ResponseSchema extends Schema, Statuses extends On>(
   label: string,
   made: Request,
-  schema: S,
+  schema: ResponseSchema,
   options: { on?: Statuses } = {},
-): Promise<Checked<S> | Statuses[keyof Statuses]> {
+): Promise<Checked<ResponseSchema> | Statuses[keyof Statuses]> {
   const line = lineReady();
   const parts = requests.get(made);
   if (parts === undefined) {
@@ -319,13 +319,13 @@ function lineReady(): Line {
 // A 2xx adx cannot read is a failed request too: its message ends as that of a refused status.
 // A problem of the schema names keys of the server, so each stands quoted whole, after the
 // seconds: nothing of the server stands outside quotes, where it could pass for a fixed part.
-function checked<S extends Schema>(
+function checked<ResponseSchema extends Schema>(
   line: Line,
   { body }: Incoming,
-  schema: S,
+  schema: ResponseSchema,
   target: Target,
   ms: number,
-): Checked<S> {
+): Checked<ResponseSchema> {
   const { what } = target;
   const after = secondsPart(ms);
   if ('tooLarge' in body)
@@ -395,10 +395,15 @@ const afterPart = (target: Target, ms: number) =>
 
 const isOk = (status: number) => status >= 200 && status <= 299;
 
-const valueAt = <O extends On>(on: O, key: keyof O): O[keyof O] => on[key];
+const valueAt = <Statuses extends On>(
+  on: Statuses,
+  key: keyof Statuses,
+): Statuses[keyof Statuses] => on[key];
 
-const isKey = <O extends object>(on: O, status: PropertyKey): status is keyof O =>
-  Object.hasOwn(on, status);
+const isKey = <Statuses extends object>(
+  on: Statuses,
+  status: PropertyKey,
+): status is keyof Statuses => Object.hasOwn(on, status);
 
 // A failed request changed nothing the call knows of; after a send, the tool names the sends.
 const refused = (issue: Issue, cause?: unknown) => refusedWith([issue], NOTHING_CHANGED, cause);

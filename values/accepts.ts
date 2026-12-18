@@ -95,7 +95,7 @@ async function fits(
  *
  * @returns what the work answers, or undefined for a refusal of a kind that keeps a value out
  */
-async function answered<T>(work: () => Promise<T>): Promise<T | undefined> {
+async function answered<Returned>(work: () => Promise<Returned>): Promise<Returned | undefined> {
   const { data, error } = await $try(work);
   if (error === null) return data;
   if (error instanceof RefusalError === false) throw error;

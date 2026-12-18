@@ -1,7 +1,7 @@
 import type { Code, Issue, Program } from '#core';
 /** Every part a tool gives, read as given, so the start refuses one that is missing or wrong. */
 export type Given = {
-    [K in 'label' | 'paths' | 'timeout' | 'bytes' | 'codes']?: unknown;
+    [Key in 'label' | 'paths' | 'timeout' | 'bytes' | 'codes']?: unknown;
 };
 /** `timeout` and `bytes` are 0 and the codes undefined for a part the start refuses. */
 export type Declared = {
@@ -11,7 +11,7 @@ export type Declared = {
     timeout: number;
     bytes: number;
     codes: {
-        [K in 'missing' | 'failed' | 'timeout']: Code | undefined;
+        [Key in 'missing' | 'failed' | 'timeout']: Code | undefined;
     };
     given: Given;
 };

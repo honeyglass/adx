@@ -27,7 +27,7 @@ type Query = Readonly<Record<string, string | number | undefined>>;
 
 /** Every key a tool may give, read as given, so the start refuses a mix of the two forms. */
 export type Given = {
-  [K in 'label' | 'url' | 'auth' | 'public' | 'redirects' | 'timeout' | 'bytes']?: unknown;
+  [Key in 'label' | 'url' | 'auth' | 'public' | 'redirects' | 'timeout' | 'bytes']?: unknown;
 };
 
 /**

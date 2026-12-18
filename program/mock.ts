@@ -37,9 +37,9 @@ export function exit(code: number, stderr = ''): Exit {
   return made;
 }
 
-export function mock<const L extends Leaves>(
+export function mock<const Entries extends Leaves>(
   program: Program,
-  stood: (L & InsideKeys<L>) | Exit | 'missing' | 'timeout',
+  stood: (Entries & InsideKeys<Entries>) | Exit | 'missing' | 'timeout',
 ): ProgramMock {
   return standing(program, stood);
 }

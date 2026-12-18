@@ -50,7 +50,7 @@ type Where = { directory: string; moved: boolean };
  * @param work - the call, which reads and writes files through its roots
  * @returns what the work answers; its error is thrown as it came
  */
-export function within<T>(call: Located, work: () => Promise<T>): Promise<T> {
+export function within<Returned>(call: Located, work: () => Promise<Returned>): Promise<Returned> {
   return entered(call.scope, Located, call, work);
 }
 

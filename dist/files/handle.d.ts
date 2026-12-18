@@ -47,7 +47,7 @@ export declare class Handle implements File {
      * @throws its refusal with each issue that stands nowhere at the field of the file, and any
      * other error as it came
      */
-    within<T>(work: () => T): T;
+    within<Returned>(work: () => Returned): Returned;
     /**
      * For a failure after the plan, such as the commit, whose place was checked at the plan.
      *
@@ -63,8 +63,8 @@ export declare class Handle implements File {
     get exists(): boolean;
     bytes(limit: number): Promise<Uint8Array<ArrayBufferLike>>;
     text(limit: number): Promise<string>;
-    json<T>(limit: number, schema: Stored<T, any>): Promise<T>;
-    json<S extends Schema>(limit: number, schema: S): Promise<Checked<S>>;
+    json<Current>(limit: number, schema: Stored<Current, any>): Promise<Current>;
+    json<FileSchema extends Schema>(limit: number, schema: FileSchema): Promise<Checked<FileSchema>>;
 }
 export declare class Tree implements Dir {
     #private;
@@ -76,7 +76,7 @@ export declare class Tree implements Dir {
     /** The place of the directory in the input of the call. */
     place(at: Path<string>): void;
     /** @see Handle.within */
-    within<T>(work: () => T): T;
+    within<Returned>(work: () => Returned): Returned;
     /**
      * Each entry stands where the directory stands, the field that named the directory, and so does a
      * refusal met on the way, a system error of a directory below too.

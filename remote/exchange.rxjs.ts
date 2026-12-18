@@ -17,13 +17,13 @@
  */
 import * as rxjs from 'rxjs';
 
-export type Observable<T> = rxjs.Observable<T>;
+export type Observable<Value> = rxjs.Observable<Value>;
 
 /**
  * @param request - a cold request, which this subscribes to
  * @returns the last value the request gives, which rejects with its error or when it gives none
  */
-export const lastValueFrom = <T>(request: Observable<T>) => rxjs.lastValueFrom(request);
+export const lastValueFrom = <Value>(request: Observable<Value>) => rxjs.lastValueFrom(request);
 
 /**
  * Each subscription sends anew, with a signal of its own; its end aborts that signal, so an
@@ -32,7 +32,7 @@ export const lastValueFrom = <T>(request: Observable<T>) => rxjs.lastValueFrom(r
  * @param send - one send, which the signal aborts
  * @returns the request, which answers what the send answers
  */
-export const abortable = <T>(send: (signal: AbortSignal) => Promise<T>) =>
+export const abortable = <Value>(send: (signal: AbortSignal) => Promise<Value>) =>
   rxjs.defer(() => {
     const controller = new AbortController();
     return rxjs.from(send(controller.signal)).pipe(rxjs.finalize(() => controller.abort()));
@@ -47,12 +47,12 @@ export const abortable = <T>(send: (signal: AbortSignal) => Promise<T>) =>
  * whether a try's value asks for another
  * @returns the first value that is not busy, or the value of the last try
  */
-export function tries<T>(
-  oneTry: Observable<T>,
+export function tries<Value>(
+  oneTry: Observable<Value>,
   options: {
     count: number;
     pause: (count: number) => Observable<unknown>;
-    busy: (value: T) => boolean;
+    busy: (value: Value) => boolean;
   },
 ) {
   return oneTry.pipe(
@@ -63,21 +63,23 @@ export function tries<T>(
 }
 
 /** @returns each subscription of the request, made anew, with its milliseconds from its start */
-export const timed = <T>(request: () => Observable<T>) =>
+export const timed = <Value>(request: () => Observable<Value>) =>
   rxjs.defer(() => {
     const started = Date.now();
     return request().pipe(rxjs.map(response => ({ response, ms: Date.now() - started })));
   });
 
 /** @returns the request, which goes on with the request `next` makes of each of its responses */
-export const mergeMap = <T, U>(request: Observable<T>, next: (response: T) => Observable<U>) =>
-  request.pipe(rxjs.mergeMap(response => next(response)));
+export const mergeMap = <Value, Mapped>(
+  request: Observable<Value>,
+  next: (response: Value) => Observable<Mapped>,
+) => request.pipe(rxjs.mergeMap(response => next(response)));
 
 /** @returns a request that `make` makes anew for each subscription, from a request or a promise */
-export const defer = <T>(make: () => Observable<T> | Promise<T>) => rxjs.defer(make);
+export const defer = <Value>(make: () => Observable<Value> | Promise<Value>) => rxjs.defer(make);
 
 /** @returns a request that answers the value at once, and sends nothing */
-export const once = <T>(value: T) => rxjs.of(value);
+export const once = <Value>(value: Value) => rxjs.of(value);
 
 /** @returns a request that answers after `ms` milliseconds */
 export const timer = (ms: number) => rxjs.timer(ms);

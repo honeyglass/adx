@@ -131,7 +131,7 @@ function decode(bytes: Uint8Array) {
 // The caller knows the target, never the temporary file, so a system error of either names the
 // target: open, write, chmod, sync and rename of the temporary file, and an error on its file
 // descriptor that names no path at all. Its syscall and code stay; the error is the cause.
-function namedAt<T>(path: string, work: () => T) {
+function namedAt<Returned>(path: string, work: () => Returned) {
   const { data, error } = trySync$(work);
   if (error === null) return data;
   if (isText(error, 'syscall') && isText(error, 'code')) {
@@ -145,7 +145,7 @@ function namedAt<T>(path: string, work: () => T) {
   throw error;
 }
 
-const isText = <K extends string>(error: object, key: K): error is Record<K, string> =>
+const isText = <Key extends string>(error: object, key: Key): error is Record<Key, string> =>
   typeof Object.getOwnPropertyDescriptor(error, key)?.value === 'string';
 
 // A temporary name no other call picks, hidden beside the target; removed when the write fails.
@@ -171,7 +171,7 @@ function fchmod(fd: number, mode: number) {
   if (process.platform !== 'win32') fchmodSync(fd, mode);
 }
 
-function missingAsUndefined<T>(work: () => T) {
+function missingAsUndefined<Returned>(work: () => Returned) {
   const { data, error } = trySync$(work);
   if (error === null) return data;
   if ('code' in error && typeof error.code === 'string' && MISSING_ERRORS.has(error.code))

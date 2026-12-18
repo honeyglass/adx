@@ -148,7 +148,7 @@ export class Handle implements File {
    * @throws its refusal with each issue that stands nowhere at the field of the file, and any
    * other error as it came
    */
-  within<T>(work: () => T): T {
+  within<Returned>(work: () => Returned): Returned {
     return this.#named.within(work);
   }
 
@@ -181,8 +181,8 @@ export class Handle implements File {
     return this.within(() => textOf(this, readBytes(this, limit)));
   }
 
-  json<T>(limit: number, schema: Stored<T, any>): Promise<T>;
-  json<S extends Schema>(limit: number, schema: S): Promise<Checked<S>>;
+  json<Current>(limit: number, schema: Stored<Current, any>): Promise<Current>;
+  json<FileSchema extends Schema>(limit: number, schema: FileSchema): Promise<Checked<FileSchema>>;
   async json(limit: number, schema: Schema | Stored<unknown>) {
     return this.within(() => this.#parsed(limit, schema));
   }
@@ -233,7 +233,7 @@ export class Tree implements Dir {
   }
 
   /** @see Handle.within */
-  within<T>(work: () => T): T {
+  within<Returned>(work: () => Returned): Returned {
     return this.#named.within(work);
   }
 
@@ -430,7 +430,7 @@ class Placed {
   }
 
   /** The place is checked before the work, so a wrong one fails whether the work fails or not. */
-  within<T>(work: () => T): T {
+  within<Returned>(work: () => Returned): Returned {
     this.allowed();
     const { data, error } = trySync$(work);
     if (error === null) return data;

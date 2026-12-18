@@ -27,7 +27,7 @@ const capturing = { calls: 0, original: globalThis.console };
  * @param work - the call, which writes its answer itself and may log with console
  * @returns its result, and what console wrote to stdout and to stderr
  */
-export async function captured<T>(work: () => Promise<T>) {
+export async function captured<Returned>(work: () => Promise<Returned>) {
   const caught: Lines = { out: [], err: [] };
   if (capturing.calls === 0) {
     capturing.original = globalThis.console;
