@@ -17,27 +17,31 @@ const unknownFriend = code('UNKNOWN_FRIEND', 'fix', 'Name a friend you added');
 const describe = effect({
   description: 'says more about a friend',
   input: z.object({ name: z.string(), about: z.unknown(), kin: z.unknown().optional() }),
-  output: z.object({ about: Colleague.nullable() }),
-  plan: ({ name, about, kin }, { refuse }) => {
-    const said = check(Colleague, about, ['about']);
-    const related = check(Relative, kin ?? { relation: 'none' }, ['kin']);
-    const known = name === 'ada' ? [] : [unknownFriend.at('name', `${name} is no friend`)];
-    const issues = [...(said.issues ?? []), ...(related.issues ?? []), ...known];
-    const [first, ...rest] = issues;
-    if (first !== undefined) return refuse(first, ...rest);
-    return { about: said.data };
+  plan: {
+    output: z.object({ about: Colleague.nullable() }),
+    run: ({ name, about, kin }, { refuse }) => {
+      const said = check(Colleague, about, ['about']);
+      const related = check(Relative, kin ?? { relation: 'none' }, ['kin']);
+      const known = name === 'ada' ? [] : [unknownFriend.at('name', `${name} is no friend`)];
+      const issues = [...(said.issues ?? []), ...(related.issues ?? []), ...known];
+      const [first, ...rest] = issues;
+      if (first !== undefined) return refuse(first, ...rest);
+      return { about: said.data };
+    },
   },
 });
 
 const relate = effect({
   description: 'says how a friend is related',
   input: z.object({ about: z.unknown(), as: z.enum(['item', 'none']) }),
-  output: z.object({ about: Relative }),
-  plan: ({ about, as }, { refuse }) => {
-    const options = as === 'item' ? { as: Item } : { as: z.object({}) };
-    const said = check(Relative, about, ['about'], options);
-    if (said.issues !== null) return refuse(...said.issues);
-    return { about: said.data };
+  plan: {
+    output: z.object({ about: Relative }),
+    run: ({ about, as }, { refuse }) => {
+      const options = as === 'item' ? { as: Item } : { as: z.object({}) };
+      const said = check(Relative, about, ['about'], options);
+      if (said.issues !== null) return refuse(...said.issues);
+      return { about: said.data };
+    },
   },
 });
 
@@ -177,8 +181,10 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
   const kept = effect({
     description: 'keeps a value',
     input: z.object({ value: z.custom<object>(() => true).optional() }),
-    output: z.object({ value: z.unknown().optional() }),
-    plan: ({ value }) => ({ value }),
+    plan: {
+      output: z.object({ value: z.unknown().optional() }),
+      run: ({ value }) => ({ value }),
+    },
   });
   const keeping = tool({ name: 'keeping', version: '0.1.0', description: 'x', commands: { kept } });
   const started = answerIn((await run(keeping, [])).stdout, z.unknown());
@@ -210,10 +216,12 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
   const peek = effect({
     description: 'peeks into a value',
     input: z.object({ value: z.unknown() }),
-    output: z.object({}),
-    plan: ({ value }, { refuse }) => {
-      const said = check(z.set(z.string()), value, ['value']);
-      return said.issues === null ? {} : refuse(...said.issues);
+    plan: {
+      output: z.object({}),
+      run: ({ value }, { refuse }) => {
+        const said = check(z.set(z.string()), value, ['value']);
+        return said.issues === null ? {} : refuse(...said.issues);
+      },
     },
   });
   const odd = tool({ name: 'odd', version: '0.1.0', description: 'x', commands: { peek } });

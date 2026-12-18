@@ -13,7 +13,7 @@
  *
  * @example const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
  */
-import { ADX_OPTIONS, aftersMade, declarationIssues, followsOf, isWord, optionName, runnerOf, runnersIn, stepsOfAfter, } from '#command';
+import { ADX_OPTIONS, aftersMade, declarationIssues, followsOf, isWord, optionName, runnerOf, runnersIn, stepsOfAfter, UNDECLARED, } from '#command';
 import { codesMade, declaration, factsOf, isId, isObject, Issue, isStep, keysOf, nameIssue, partsOfStep, schemasIn, takesOtherKeys, unknownKindsIn, } from '#core';
 import { descriptionOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, remoteOf, rootOptions, rootsOf, writtenRoot, } from '#files';
 import * as program from '#program';
@@ -34,21 +34,22 @@ import { ADX_CODES, knows } from "./schema.js";
  * step of an `after` for a code that names a command the tool does not list, no command, or a
  * name `schema` does not know, for a command or a group named
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
- * pages or detail command do not fit, per effect with `apply` and no `verify`, per effect with
- * `applied` and no `apply` or beside an `output` that is no z.object(), per key an effect
- * declares in both `output` and `applied`, per effect whose `applied`, or whose `output` beside
- * `apply`, takes other keys, per effect with `apply` and no `applied`, per read or effect without
- * `output`, per list without `item`, per id() field without a source, per place where an example
- * fails the input of its command, per remote whose own URL or token cannot work, per program whose
- * declaration lacks a part or has one without its form, per stored kind whose versions do not run
- * from the newest down or whose format has a field `version`, for a skill whose name has not the
- * form of one, per code made in two ways, under a name of adx or without the form of a code, and
- * per name of the tool, a root, a stored kind or a variable without its form, or a root named like
- * an option of adx, per root without a `description`, per place of an input or of `schemas` whose
- * kind of schema the walks for unknown keys and line breaks cannot look into, per such place of an
- * `output`, `item` or `applied`, per path field of an input without its `label`, and per root whose
- * `readOnly` is no boolean and per file to write into a root that only reads, and per file field
- * whose remote the tool does not list or is not public.
+ * pages or detail command do not fit, per effect with `apply` and no `apply.verify`, per effect
+ * whose `apply.output`, or whose `plan.output` beside it, is no z.object(), per key an effect
+ * declares in both `plan.output` and `apply.output`, per effect whose `apply.output`, or whose
+ * `plan.output` beside `apply`, takes other keys, per effect with `apply` and no `apply.output`,
+ * per read without `output`, per effect without `plan.output`, per list without `item`, per id()
+ * field without a source, per place where an example fails the input of its command, per remote
+ * whose own URL or token cannot work, per program whose declaration lacks a part or has one
+ * without its form, per stored kind whose versions do not run from the newest down or whose format
+ * has a field `version`, for a skill whose name has not the form of one, per code made in two
+ * ways, under a name of adx or without the form of a code, and per name of the tool, a root, a
+ * stored kind or a variable without its form, or a root named like an option of adx, per root
+ * without a `description`, per place of an input or of `schemas` whose kind of schema the walks
+ * for unknown keys and line breaks cannot look into, per such place of an `output`, `item`,
+ * `plan.output` or `apply.output`, per path field of an input without its `label`, and per root
+ * whose `readOnly` is no boolean and per file to write into a root that only reads, and per file
+ * field whose remote the tool does not list or is not public.
  *
  * @param spec - what the call reads of the tool
  * @param network - the parser of the call, which reads each URL as its requests would
@@ -64,7 +65,7 @@ export function setupIssues(spec, network, disk) {
         ...schemaNameIssues(spec),
         ...listIssues(spec),
         ...verifyIssues(spec),
-        ...appliedIssues(spec),
+        ...applyIssues(spec),
         ...outputIssues(spec),
         ...idIssues(spec),
         ...spec.remotes.flatMap(one => remote.setupIssuesOf(one, network)),
@@ -149,12 +150,15 @@ function schemaKindIssues(spec) {
         })),
     ];
     const taken = schemas.flatMap(({ about, schema }) => unknownKindsIn(schema).map(({ below, kind }) => declaration.issue(`${about} takes a ${kind} at ${below.join('.') || 'its top'}, which adx cannot check for unknown keys and line breaks`)));
-    const answered = runners.flatMap(runner => ['output', 'item', 'applied'].flatMap(property => {
-        const schema = runner.spec[property];
-        if (schema === undefined)
-            return [];
-        return unknownKindsIn(schema).map(({ below, kind }) => declaration.issue(`${spec.name} ${runner.name} answers a ${kind} at ${below.join('.') || 'its top'} of its ${property}, which adx cannot check for unknown keys`));
-    }));
+    const answered = runners.flatMap(runner => {
+        const { output, item, plan, apply } = runner.spec;
+        const declared = { output, item, 'plan.output': plan?.output, 'apply.output': apply?.output };
+        return Object.entries(declared).flatMap(([property, schema]) => {
+            if (schema === undefined)
+                return [];
+            return unknownKindsIn(schema).map(({ below, kind }) => declaration.issue(`${spec.name} ${runner.name} answers a ${kind} at ${below.join('.') || 'its top'} of its ${property}, which adx cannot check for unknown keys`));
+        });
+    });
     return [...taken, ...answered];
 }
 /** The options a root option would hide: those adx gives a command, and the tool's own. */
@@ -227,49 +231,61 @@ function idIssues(spec) {
 // After a failed send only the verify can show what the call left.
 function verifyIssues(spec) {
     return [...runnersIn(spec.commands)]
-        .filter(runner => runner.spec.apply !== undefined && runner.spec.verify === undefined)
-        .map(runner => declaration.issue(`${spec.name} ${runner.name} has apply and no verify, the call that shows what it left`));
+        .filter(runner => runner.spec.apply !== undefined && runner.spec.apply.verify === undefined)
+        .map(runner => declaration.issue(`${spec.name} ${runner.name} has apply and no apply.verify, the call that shows what it left`));
 }
-// applied declares what apply adds, and its fields join those of plan's object into one answer,
-// so a field stands in one of the two. Each check stands alone, so one start names every mistake.
-function appliedIssues(spec) {
+// apply.output declares what apply adds, and its fields join those of plan's object into one
+// answer, so a field stands in one of the two. Each check stands alone, so one start names every
+// mistake.
+function applyIssues(spec) {
     return [...runnersIn(spec.commands)]
         .flatMap(runner => {
+        const { plan, apply } = runner.spec;
+        if (apply === undefined)
+            return [];
         const name = `${spec.name} ${runner.name}`;
-        const { output, applied, apply } = runner.spec;
-        const paired = applied !== undefined && apply !== undefined;
+        const output = plan?.output;
+        const added = apply.output;
         const object = output !== undefined && isObject(output) ? output : undefined;
-        // the real answer is { ...planned, ...applied }, so a key applied does not name could replace
-        // a checked field of output, which the check of a key in both cannot see
-        const open = applied !== undefined && takesOtherKeys(applied);
-        // an effect without output, possible without types, gets its one issue from outputIssues
-        const unjoinable = paired && output !== undefined && object === undefined;
-        // a key output does not name could be one of applied with another type: the dry run would
-        // answer it so, and only the real run replaces it
-        const wide = apply !== undefined && object !== undefined && takesOtherKeys(object);
-        const appliedKeys = applied === undefined ? [] : keysOf(applied);
-        const both = paired && object !== undefined
-            ? keysOf(object).filter(key => appliedKeys.includes(key))
+        // the real answer joins both, so a key apply.output does not name could replace a checked
+        // field of plan.output, which the check of a key in both cannot see
+        const open = added !== undefined && takesOtherKeys(added);
+        // the type sees the parsed value, not the schema, so a transform or a union of objects
+        // passes it, and no field of apply.output is known
+        const unknown = added !== undefined && isObject(added) === false;
+        // an effect without plan.output, possible without types, gets its one issue from
+        // outputIssues
+        const unjoinable = added !== undefined && output !== undefined && object === undefined;
+        // a key plan.output does not name could be one of apply.output with another type: the dry
+        // run would answer it so, and only the real run replaces it
+        const wide = object !== undefined && takesOtherKeys(object);
+        const addedKeys = added === undefined ? [] : keysOf(added);
+        const both = added !== undefined && object !== undefined
+            ? keysOf(object).filter(key => addedKeys.includes(key))
             : [];
         return [
             ...(open
-                ? [`${name} declares other fields in applied, which join those of output into one answer`]
+                ? [
+                    `${name} declares other fields in apply.output, which join those of plan.output into one answer`,
+                ]
                 : []),
-            ...(applied !== undefined && apply === undefined
-                ? [`${name} has applied and no apply, whose answer applied declares`]
-                : []),
-            ...(applied === undefined && apply !== undefined
-                ? [`${name} has apply and no applied, the schema of what apply adds`]
+            ...(added === undefined ? [`${name} ${UNDECLARED['apply.output']}`] : []),
+            ...(unknown
+                ? [
+                    `${name} has apply.output, and it is no z.object(), whose fields join those of plan.output`,
+                ]
                 : []),
             ...(unjoinable
-                ? [`${name} has applied, and its output is no z.object(), which apply's fields join`]
+                ? [
+                    `${name} has apply.output, and its plan.output is no z.object(), which apply's fields join`,
+                ]
                 : []),
             ...(wide
                 ? [
-                    `${name} declares other fields in output beside apply, which join those of applied into one answer`,
+                    `${name} declares other fields in plan.output beside apply, which join those of apply.output into one answer`,
                 ]
                 : []),
-            ...both.map(key => `${name} declares ${key} in output and in applied, which join into one answer`),
+            ...both.map(key => `${name} declares ${key} in plan.output and in apply.output, which join into one answer`),
         ];
     })
         .map(message => declaration.issue(message));
@@ -278,14 +294,15 @@ function appliedIssues(spec) {
 // the tool would start with a command each call of which is a bug.
 function outputIssues(spec) {
     return [...runnersIn(spec.commands)].flatMap(runner => {
-        const name = `${spec.name} ${runner.name}`;
-        if (runner.kind === 'list') {
-            return runner.spec.item === undefined
-                ? [declaration.issue(`${name} has no item, the schema of each item`)]
-                : [];
-        }
-        return runner.spec.output === undefined
-            ? [declaration.issue(`${name} has no output, the schema of its answer`)]
+        const { kind, spec: declared } = runner;
+        // what the run answers: of a list its item, of an effect plan.output, of a read its output
+        const [property, schema] = kind === 'list'
+            ? ['item', declared.item]
+            : kind === 'effect'
+                ? ['plan.output', declared.plan?.output]
+                : ['output', declared.output];
+        return schema === undefined
+            ? [declaration.issue(`${spec.name} ${runner.name} ${UNDECLARED[property]}`)]
             : [];
     });
 }

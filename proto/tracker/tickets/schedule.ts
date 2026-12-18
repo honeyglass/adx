@@ -33,14 +33,18 @@ export const schedule = effect({
   }),
   example: { id: 'CW-112', team: 'web', milestone: 'q3' },
   values: { id: keyOf(tickets), team: teams, milestone: milestones },
-  output: z.object({ id: z.string(), team: z.string(), milestone: z.string() }),
-  applied: z.object({ ticket: Ticket }),
   replace: false,
-  plan: ({ id, team, milestone }) => ({ id, team, milestone }),
-  apply: async ({ project, id, milestone }, { act }) => {
-    const path = ['projects', project, 'tickets', id];
-    const request = api.patch(path, { milestone });
-    return { ticket: await act.send('the scheduled ticket', request, Ticket) };
+  plan: {
+    output: z.object({ id: z.string(), team: z.string(), milestone: z.string() }),
+    run: ({ id, team, milestone }) => ({ id, team, milestone }),
   },
-  verify: ({ id }) => show.step({ id }),
+  apply: {
+    output: z.object({ ticket: Ticket }),
+    run: async ({ project, id, milestone }, { act }) => {
+      const path = ['projects', project, 'tickets', id];
+      const request = api.patch(path, { milestone });
+      return { ticket: await act.send('the scheduled ticket', request, Ticket) };
+    },
+    verify: ({ id }) => show.step({ id }),
+  },
 });

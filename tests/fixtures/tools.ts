@@ -67,9 +67,11 @@ const add = effect({
   input: z.object({ name: id().describe('a short name'), lang: z.string() }),
   example: { name: 'bob', lang: 'de' },
   values: { name: existing(names) },
-  output: Written,
-  plan: ({ name, lang }, { files }) =>
-    files.write(home.file(`friends/${name}.json`, { at: 'name', label: 'friend' }), lang),
+  plan: {
+    output: Written,
+    run: ({ name, lang }, { files }) =>
+      files.write(home.file(`friends/${name}.json`, { at: 'name', label: 'friend' }), lang),
+  },
   // a quote in the value, so the kit reads the step back through the shell's quoting
   next: (_, { name }) => [greet.step({ name: `${name} O'Hara` })],
 });
@@ -139,8 +141,10 @@ export const unwritten = tool({
     touch: effect({
       description: 'touches nothing',
       example: {},
-      output: z.object({ done: z.boolean() }),
-      plan: () => ({ done: true }),
+      plan: {
+        output: z.object({ done: z.boolean() }),
+        run: () => ({ done: true }),
+      },
     }),
   },
 });
@@ -159,11 +163,13 @@ export const leaky = tool({
     save: effect({
       description: 'saves a note',
       example: {},
-      output: z.object({ saved: z.boolean() }),
       replace: false,
-      plan: () => {
-        writeFileSync('leak.txt', 'x');
-        return { saved: true };
+      plan: {
+        output: z.object({ saved: z.boolean() }),
+        run: () => {
+          writeFileSync('leak.txt', 'x');
+          return { saved: true };
+        },
       },
     }),
   },
@@ -179,12 +185,14 @@ export const polling = tool({
     save: effect({
       description: 'saves a note',
       example: {},
-      output: z.object({ saved: z.boolean() }),
       replace: false,
-      plan: () => {
-        const at = statSync('.git').mtimeMs / 1000 + 1;
-        utimesSync('.git', at, at);
-        return { saved: true };
+      plan: {
+        output: z.object({ saved: z.boolean() }),
+        run: () => {
+          const at = statSync('.git').mtimeMs / 1000 + 1;
+          utimesSync('.git', at, at);
+          return { saved: true };
+        },
       },
     }),
   },
@@ -199,11 +207,13 @@ export const sending = tool({
     post: effect({
       description: 'posts a note',
       example: {},
-      output: z.object({ posted: z.boolean() }),
       replace: false,
-      plan: async () => {
-        await fetch(`${process.env.HELLO_URL ?? ''}/notes`, { method: 'POST' });
-        return { posted: true };
+      plan: {
+        output: z.object({ posted: z.boolean() }),
+        run: async () => {
+          await fetch(`${process.env.HELLO_URL ?? ''}/notes`, { method: 'POST' });
+          return { posted: true };
+        },
       },
     }),
   },
@@ -345,8 +355,10 @@ export const taking = tool({
         file: outFile(notes, { label: 'note' }),
       }),
       example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
-      output: Written,
-      plan: async ({ from, file }, { files }) => files.write(file, await from.text(1000)),
+      plan: {
+        output: Written,
+        run: async ({ from, file }, { files }) => files.write(file, await from.text(1000)),
+      },
     }),
   },
 });

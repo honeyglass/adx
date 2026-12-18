@@ -45,7 +45,7 @@ export interface Kinds<G extends Obj> {
   >(
     spec: ListSpec<I, G, T, U, L>,
   ): ListCommand<I, T, G, U, L>;
-  /** `plan` answers the input form of `output`, and `apply` that of `applied`, declared together. */
+  /** `plan.run` answers the input form of `plan.output`, and `apply.run` that of `apply.output`. */
   effect<
     I extends Obj = Empty,
     SO extends Schema = Schema,
@@ -53,8 +53,7 @@ export interface Kinds<G extends Obj> {
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: EffectSpec<I, G, U, SO, SA, L> &
-      ({ applied?: never; apply?: never } | { applied: SA; apply: object }),
+    spec: EffectSpec<I, G, U, SO, SA, L>,
   ): Command<I, Either<ResultOf<SO>, Checked<SA>>, G, U, Merged<ResultOf<SO>, Checked<SA>>, L>;
 }
 
@@ -93,8 +92,7 @@ export class Makers<G extends Obj> implements Kinds<G> {
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: EffectSpec<I, G, U, SO, SA, L> &
-      ({ applied?: never; apply?: never } | { applied: SA; apply: object }),
+    spec: EffectSpec<I, G, U, SO, SA, L>,
   ) =>
     new CommandValue<
       I,

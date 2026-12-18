@@ -177,13 +177,15 @@ const show = read({
 });
 const learn = effect({
   description: 'teaches ada Esperanto',
-  output: Written,
   replace: false,
-  plan: (_, { files }) =>
-    files.update(ada, LIMIT, old => {
-      const friend = Friend.parse(old);
-      return Friend.stringify({ ...friend, langs: [...friend.langs, 'eo'] });
-    }),
+  plan: {
+    output: Written,
+    run: (_, { files }) =>
+      files.update(ada, LIMIT, old => {
+        const friend = Friend.parse(old);
+        return Friend.stringify({ ...friend, langs: [...friend.langs, 'eo'] });
+      }),
+  },
 });
 const broken = read({
   description: 'shows ada by a broken step',
@@ -267,15 +269,19 @@ test('a kind left out of stored is refused at the call, through file.json, parse
   const ada2 = { name: 'ada', langs: ['eo'] };
   const save = effect({
     description: 'saves ada',
-    output: Written,
     replace: false,
-    plan: (_, { files }) => files.write(ada, Friend.stringify(ada2)),
+    plan: {
+      output: Written,
+      run: (_, { files }) => files.write(ada, Friend.stringify(ada2)),
+    },
   });
   const swap = effect({
     description: 'swaps ada',
-    output: Written,
     replace: false,
-    plan: (_, { files }) => files.update(ada, LIMIT, () => Friend.stringify(ada2)),
+    plan: {
+      output: Written,
+      run: (_, { files }) => files.update(ada, LIMIT, () => Friend.stringify(ada2)),
+    },
   });
   const forgetful = tool({
     name: 'hello',

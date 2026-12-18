@@ -44,8 +44,10 @@ const schedule = effect({
     milestone: milestones,
     sprint: sprints,
   },
-  output: z.object({ project: z.string(), team: z.string(), milestone: z.string() }),
-  plan: ({ project, team, milestone }) => ({ project, team, milestone }),
+  plan: {
+    output: z.object({ project: z.string(), team: z.string(), milestone: z.string() }),
+    run: ({ project, team, milestone }) => ({ project, team, milestone }),
+  },
 });
 
 export const tracker = tool({

@@ -38,13 +38,15 @@ const learn = effect({
   }),
   example: { name: 'ada', lang: 'eo' },
   values: { name: friends },
-  output: Written,
   replace: false,
-  plan: ({ name, lang }, { files }) =>
-    files.update(friendFile(name), LIMIT, old => {
-      const friend = Friend.parse(old);
-      return Friend.stringify({ ...friend, langs: [...friend.langs, lang] });
-    }),
+  plan: {
+    output: Written,
+    run: ({ name, lang }, { files }) =>
+      files.update(friendFile(name), LIMIT, old => {
+        const friend = Friend.parse(old);
+        return Friend.stringify({ ...friend, langs: [...friend.langs, lang] });
+      }),
+  },
 });
 
 export const hello = tool({

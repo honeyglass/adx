@@ -110,7 +110,7 @@ export declare function answerFieldsOf(output: z.core.$ZodType): PossibleValue[]
  * around the result and the element only optional and nullable come back, since readonly,
  * default, prefault and catch add no value to an output, and a pipe, whose side that comes out is
  * the one `answer` prints; each description stays. A dry run lacks what `apply` adds, so the keys
- * of `applied` are optional beside those of `output`.
+ * of `apply.output` are optional beside those of `plan.output`.
  *
  * @param spec - the spec of the command
  * @param kind - its kind

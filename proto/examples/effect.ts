@@ -18,8 +18,10 @@ const add = effect({
   }),
   example: { name: 'ada', lang: 'de' },
   values: { name: existing(friendNames) },
-  output: Written,
-  plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  plan: {
+    output: Written,
+    run: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  },
 });
 
 export const hello = tool({

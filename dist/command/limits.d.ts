@@ -5,6 +5,7 @@
  * GAP: the spaces between the column of a text answer and the text beside it.
  * OUTPUT_OPTION, OUTPUT_FORMS: the option --output, and the forms it takes.
  * FROM_STDIN, PROTO: the value of --input that reads stdin, and the one key its object refuses.
+ * UNDECLARED: what a command without the schema of a result lacks, by the property of the schema.
  * RUN_OPTIONS: the options of a run, which a call that lists values does not take.
  * ONE_WORD: the form of a key of the command table.
  *
@@ -33,6 +34,16 @@ export declare const FROM_STDIN = "-";
  * closes it, since Zod builds its output as plain objects, where the key sets the prototype.
  */
 export declare const PROTO = "__proto__";
+/**
+ * What a command without the schema of a result lacks, by the property that holds the schema. The
+ * start and the run say it after the words of the command, so one fact has one sentence.
+ */
+export declare const UNDECLARED: {
+    readonly output: "has no output, the schema of its answer";
+    readonly item: "has no item, the schema of each item";
+    readonly 'plan.output': "has no plan.output, the schema of what plan answers";
+    readonly 'apply.output': "has apply and no apply.output, the schema of what apply adds";
+};
 /** The options of a run, which a call that lists values does not take. */
 export declare const RUN_OPTIONS: string[];
 /**

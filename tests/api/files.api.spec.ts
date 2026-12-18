@@ -56,8 +56,10 @@ const add = effect({
   input: Friend,
   values: { name: taken },
   example: { name: 'ada', lang: 'de' },
-  output: Written,
-  plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  plan: {
+    output: Written,
+    run: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  },
 });
 
 const keep = effect({
@@ -65,9 +67,11 @@ const keep = effect({
   input: Friend,
   values: { name: taken },
   example: { name: 'ada', lang: 'de' },
-  output: Written,
   replace: false,
-  plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  plan: {
+    output: Written,
+    run: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  },
 });
 
 const edit = effect({
@@ -75,32 +79,38 @@ const edit = effect({
   input: Friend,
   values: { name: taken },
   example: { name: 'ada', lang: 'en' },
-  output: Written,
   replace: false,
-  plan: ({ name, lang }, { files }) =>
-    files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
+  plan: {
+    output: Written,
+    run: ({ name, lang }, { files }) =>
+      files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
+  },
 });
 
 const note = effect({
   description: 'adds a line to the notes',
   input: z.object({ line: z.string() }),
   example: { line: 'hi' },
-  output: Written,
-  plan: ({ line }, { files }) =>
-    files.update(
-      home.file('notes.txt', { at: home, label: 'notes' }),
-      LIMIT,
-      old => `${old}${line}\n`,
-    ),
+  plan: {
+    output: Written,
+    run: ({ line }, { files }) =>
+      files.update(
+        home.file('notes.txt', { at: home, label: 'notes' }),
+        LIMIT,
+        old => `${old}${line}\n`,
+      ),
+  },
 });
 
 const exported = effect({
   description: 'writes the names for others to read',
   input: z.object({ file: outFile(home, { label: 'file' }), names: z.array(z.string()) }),
   example: { file: 'public/names.txt', names: ['ada'] },
-  output: Written,
   replace: 'always',
-  plan: ({ file, names }, { files }) => files.write(file, names.join('\n'), { mode: 0o644 }),
+  plan: {
+    output: Written,
+    run: ({ file, names }, { files }) => files.write(file, names.join('\n'), { mode: 0o644 }),
+  },
 });
 
 const pair = effect({
@@ -110,36 +120,44 @@ const pair = effect({
     second: outFile(home, { label: 'file' }),
   }),
   example: { first: 'a/one.txt', second: 'b/two.txt' },
-  output: z.object({ first: Written, second: Written }),
-  plan: ({ first, second }, { files }) => ({
-    first: files.write(first, 'one'),
-    second: files.write(second, 'two'),
-  }),
+  plan: {
+    output: z.object({ first: Written, second: Written }),
+    run: ({ first, second }, { files }) => ({
+      first: files.write(first, 'one'),
+      second: files.write(second, 'two'),
+    }),
+  },
 });
 
 const nothing = effect({
   description: 'writes nothing',
-  output: z.object({ done: z.boolean() }),
-  plan: () => ({ done: true }),
+  plan: {
+    output: z.object({ done: z.boolean() }),
+    run: () => ({ done: true }),
+  },
 });
 
 const touch = effect({
   description: 'changes nothing in the notes',
-  output: Written,
   replace: false,
-  plan: (_, { files }) =>
-    files.update(home.file('notes.txt', { at: home, label: 'notes' }), LIMIT, old => old),
+  plan: {
+    output: Written,
+    run: (_, { files }) =>
+      files.update(home.file('notes.txt', { at: home, label: 'notes' }), LIMIT, old => old),
+  },
 });
 
 const twice = effect({
   description: 'writes one file twice',
   input: z.object({ first: z.string(), second: z.string() }),
   example: { first: 'a.txt', second: 'a.txt' },
-  output: z.array(Written),
-  plan: ({ first, second }, { files }) => [
-    files.write(home.file(first, { at: 'first', label: 'file' }), 'a'),
-    files.write(home.file(second, { at: 'second', label: 'file' }), 'b'),
-  ],
+  plan: {
+    output: z.array(Written),
+    run: ({ first, second }, { files }) => [
+      files.write(home.file(first, { at: 'first', label: 'file' }), 'a'),
+      files.write(home.file(second, { at: 'second', label: 'file' }), 'b'),
+    ],
+  },
 });
 
 const hello = tool({
@@ -332,23 +350,27 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
   await writeFile(join(data, 'friends', 'ada.json'), JSON.stringify(old));
   const update = effect({
     description: 'updates ada',
-    output: Written,
     replace: false,
-    // no field names ada, so the file stands at the root
-    plan: (_, { files }) =>
-      files.update(home.file('friends/ada.json', { at: home, label: 'friend' }), LIMIT, () =>
-        JSON.stringify({ name: 'ada', lang: 'en', langs: ['de', 'en'] }),
-      ),
+    plan: {
+      output: Written,
+      // no field names ada, so the file stands at the root
+      run: (_, { files }) =>
+        files.update(home.file('friends/ada.json', { at: home, label: 'friend' }), LIMIT, () =>
+          JSON.stringify({ name: 'ada', lang: 'en', langs: ['de', 'en'] }),
+        ),
+    },
   });
   const lines = effect({
     description: 'writes many lines',
-    output: Written,
     replace: 'always',
-    plan: (_, { files }) =>
-      files.write(
-        home.file('lines.txt', { at: home, label: 'file' }),
-        Array.from({ length: 25 }, (_, i) => `${i}`).join('\n'),
-      ),
+    plan: {
+      output: Written,
+      run: (_, { files }) =>
+        files.write(
+          home.file('lines.txt', { at: home, label: 'file' }),
+          Array.from({ length: 25 }, (_, i) => `${i}`).join('\n'),
+        ),
+    },
   });
   const kit = tool({
     name: 'hello',
@@ -423,12 +445,14 @@ test('a link that stands at the place of a directory by the commit is never take
   // the plan stands in for another program that places a link after adx read the path
   const racy = effect({
     description: 'writes a file while a link appears at its directory',
-    output: Written,
-    plan: (_, { files }) => {
-      const written = files.write(home.file('late/x.txt', { at: home, label: 'file' }), 'x');
-      mkdirSync(join(outside, 'newdir'));
-      symlinkSync(join(outside, 'newdir'), join(data, 'late'));
-      return written;
+    plan: {
+      output: Written,
+      run: (_, { files }) => {
+        const written = files.write(home.file('late/x.txt', { at: home, label: 'file' }), 'x');
+        mkdirSync(join(outside, 'newdir'));
+        symlinkSync(join(outside, 'newdir'), join(data, 'late'));
+        return written;
+      },
     },
   });
   const kit = tool({
@@ -716,12 +740,14 @@ test('a refusal of kind bug out of a use of a file or of a remote file stays a b
     description: 'breaks in the change of a note',
     input: z.object({ file: inFile(home, { label: 'note' }) }),
     example: { file: 'a.txt' },
-    output: Written,
     replace: false,
-    plan: ({ file }, { files }) =>
-      files.update(file, LIMIT, () => {
-        throw broke();
-      }),
+    plan: {
+      output: Written,
+      run: ({ file }, { files }) =>
+        files.update(file, LIMIT, () => {
+          throw broke();
+        }),
+    },
   });
   const fetch = read({
     description: 'reads a page the caller names',
@@ -773,22 +799,26 @@ test('a refusal out of a use of a file answers as the same refusal thrown direct
     description: 'refuses in its plan',
     input: z.object({ file: inFile(home, { label: 'note' }) }),
     example: { file: 'a.txt' },
-    output: z.object({}),
     replace: false,
-    plan: () => {
-      throw fixed();
+    plan: {
+      output: z.object({}),
+      run: () => {
+        throw fixed();
+      },
     },
   });
   const changed = effect({
     description: 'refuses in the change of a note',
     input: z.object({ file: inFile(home, { label: 'note' }) }),
     example: { file: 'a.txt' },
-    output: Written,
     replace: false,
-    plan: ({ file }, { files }) =>
-      files.update(file, LIMIT, () => {
-        throw fixed();
-      }),
+    plan: {
+      output: Written,
+      run: ({ file }, { files }) =>
+        files.update(file, LIMIT, () => {
+          throw fixed();
+        }),
+    },
   });
   const refusing = tool({
     name: 'refusing',

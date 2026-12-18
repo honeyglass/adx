@@ -26,8 +26,10 @@ const add = effect({
   input: Friend,
   example: { name: 'ada', lang: 'de' },
   values: { name: existing(friendNames) },
-  output: Written,
-  plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  plan: {
+    output: Written,
+    run: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  },
 });
 
 // Exists to change: files.update, and no --replace.
@@ -36,10 +38,12 @@ const edit = effect({
   input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
-  output: Written,
   replace: false,
-  plan: ({ name, lang }, { files }) =>
-    files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
+  plan: {
+    output: Written,
+    run: ({ name, lang }, { files }) =>
+      files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
+  },
 });
 
 // Reading a file of the tool's own.
@@ -58,14 +62,16 @@ const change = effect({
   input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
-  output: Written,
   replace: false,
-  plan: async ({ name, lang }, { files }) => {
-    const written = await files.update(friendFile(name), LIMIT, old =>
-      JSON.stringify({ ...JSON.parse(old), lang }),
-    );
-    const changes = { added: [], changed: ['language'], removed: [], more: 0 };
-    return { ...written, changes };
+  plan: {
+    output: Written,
+    run: async ({ name, lang }, { files }) => {
+      const written = await files.update(friendFile(name), LIMIT, old =>
+        JSON.stringify({ ...JSON.parse(old), lang }),
+      );
+      const changes = { added: [], changed: ['language'], removed: [], more: 0 };
+      return { ...written, changes };
+    },
   },
 });
 
@@ -75,11 +81,13 @@ const exportNames = effect({
   description: 'writes the names of all friends for others to read',
   input: z.object({ file: outFile(home, { label: 'list' }).describe('where the list goes') }),
   example: { file: 'public/friends.txt' },
-  output: Written,
   replace: 'always',
-  plan: async ({ file }, { files }) => {
-    const names = (await friendNames()).join('\n');
-    return files.write(file, names, { mode: 0o644 });
+  plan: {
+    output: Written,
+    run: async ({ file }, { files }) => {
+      const names = (await friendNames()).join('\n');
+      return files.write(file, names, { mode: 0o644 });
+    },
   },
 });
 

@@ -39,8 +39,10 @@ project.effect({
   description: 'x',
   input,
   values: { team: () => toValues(['web']), milestone: milestones },
-  output: z.object({}),
-  plan: () => ({}),
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
+  },
 });
 project.effect({
   description: 'x',
@@ -50,8 +52,10 @@ project.effect({
     milestone: ({ project }) =>
       project === undefined ? requires('project', 'tema') : toValues([]),
   },
-  output: z.object({}),
-  plan: () => ({}),
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
+  },
 });
 // A source that reads a field the command does not have does not compile where it is used.
 const other: Source<{ region: string }> = ({ region }) =>
@@ -61,8 +65,10 @@ effect({
   input,
   // @ts-expect-error region is no field of this command
   values: { milestone: other },
-  output: z.object({}),
-  plan: () => ({}),
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
+  },
 });
 
 // existing answers the names that already exist, from the input of the call.
@@ -70,8 +76,10 @@ project.effect({
   description: 'x',
   input: z.object({ name: z.string() }),
   values: { name: existing(({ project }) => (project === undefined ? [] : [`${project}-ada`])) },
-  output: z.object({}),
-  plan: () => ({}),
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
+  },
 });
 // @ts-expect-error existing answers names, not possible values
 existing(() => toValues(['ada']));

@@ -96,7 +96,7 @@ export const hello = tool({
 
 - `read({...})`: only reads. Handler: `run`.
 - `list({...})`: answers a list. Handler: `run`. Needs `item`, `key`, `fields`.
-- `effect({...})`: changes something. Handler: `plan`, and for a send also `apply`.
+- `effect({...})`: changes something. Handler: `plan.run`, and for a send also `apply.run`.
 
 Each returns the command, a value. Write it into the table, or keep it in a `const` above the tool: that is its handle for steps and tests. The constant of a list is named after what it lists, such as `languages`.
 
@@ -114,7 +114,7 @@ Each returns the command, a value. Write it into the table, or keep it in a `con
 
 - `read`: `output` (the schema of the answer), on every `read`. The command takes `--fields`, and `schema` shows the answer. adx parses each answer with it, so a key it does not declare is a `DECLARATION` bug, and a default or a transform applies.
 - `list`: `item` (the schema of an item), `key` (the field that names an item), `fields` (the further fields of the outline), `pageSize`.
-- `effect`: `plan` (checks and plans), `output` (the schema of what `plan` answers, the dry run), `apply` (sends), `applied` (the schema of what `apply` adds, an object), `verify` (the call that shows whether a send took effect), `replace: false` (the command takes no `--replace`), `replace: 'always'` (the command takes none, and each of its `files.write` replaces without it). `Written` is the schema of what `files.write` answers, for the `output` of an effect that writes a file.
+- `effect`: `plan` (`output`, the schema of what the dry run answers; `run`, which checks and plans), `apply` for a send (`output`, the schema of what it adds, an object; `run`, which sends; `verify`, the call that shows whether a send took effect), `replace: false` (the command takes no `--replace`), `replace: 'always'` (the command takes none, and each of its `files.write` replaces without it). `Written` is the schema of what `files.write` answers, for the `plan.output` of an effect that writes a file.
 
 ```ts
 output: Ticket,
@@ -126,8 +126,8 @@ output: Ticket,
 | :----------- | :------------------------- |
 | `run` (read) | `refuse`                   |
 | `run` (list) | `refuse`, `page`           |
-| `plan`       | `refuse`, `files`          |
-| `apply`      | `refuse`, `act`, `planned` |
+| `plan.run`   | `refuse`, `files`          |
+| `apply.run`  | `refuse`, `act`, `planned` |
 
 ```ts
 run: (_, { page }) => paged(LANGUAGES, page),
@@ -136,11 +136,17 @@ run: (_, { page }) => paged(LANGUAGES, page),
 ### Files in `plan`
 
 ```ts
-plan: (note, { files }) => files.write(note.file, render(note)),
+plan: {
+  output: Written,
+  run: (note, { files }) => files.write(note.file, render(note)),
+},
 ```
 
 ```ts
-plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
+plan: {
+  output: Written,
+  run: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
+},
 ```
 
 - `files.write(file, data)`: stages a new file. If the file exists already, the call needs `--replace`. If the file holds the same bytes, nothing is written, the call needs no `--replace`, and the answer says `unchanged: true`. A link at the target counts as a file that exists, wherever it leads; `--replace` replaces the link, never its target.
@@ -153,25 +159,32 @@ plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${t
 
 ```ts
 replace: 'always',
-plan: async ({ file }, { files }) => {
-  const names = (await friendNames()).join('\n');
-  return files.write(file, names, { mode: 0o644 });
+plan: {
+  output: Written,
+  run: async ({ file }, { files }) => {
+    const names = (await friendNames()).join('\n');
+    return files.write(file, names, { mode: 0o644 });
+  },
 },
 ```
 
 ### Sending in `apply`
 
 ```ts
-apply: async ({ project, title, body, label }, { act }) => {
-  const data = { title, body, labels: label };
-  const request = api.post(['projects', project, 'tickets'], data);
-  return { ticket: await act.send('the new ticket', request, Ticket) };
+apply: {
+  output: z.object({ ticket: Ticket }),
+  run: async ({ project, title, body, label }, { act }) => {
+    const data = { title, body, labels: label };
+    const request = api.post(['projects', project, 'tickets'], data);
+    return { ticket: await act.send('the new ticket', request, Ticket) };
+  },
+  verify: () => tickets.step(),
 },
 ```
 
 - `act.send(label, request, schema)`: sends. `act` exists only in `apply`, and `apply` never runs on a dry run.
-- `apply` returns only what the real run adds. The answer is `{ ...planned, ...applied }`. `applied` declares its schema, every effect with `apply` has it, and `apply` must answer it. A field stands in `output` or in `applied`, never in both, and `applied` names every field `apply` adds: one that takes other fields is refused at startup, and so is an `output` beside `apply` that takes other fields.
-- The dry run answers what `plan` returns. Both runs have the same fields, and the real one adds those of `apply`. `output` declares the schema of the dry run, and `schema` shows the answer of either run, with the keys of `applied` optional.
+- `apply.run` returns only what the real run adds. The real run answers what `plan.run` returned and what `apply.run` returned, joined. `apply.output` declares the second part, and `apply.run` must answer it. A field stands in `plan.output` or in `apply.output`, never in both, and `apply.output` names every field `apply.run` adds: one that takes other fields is refused, and so is a `plan.output` beside `apply` that takes other fields.
+- The dry run answers what `plan.run` returns. Both runs have the same fields, and the real one adds those of `apply.output`. `plan.output` declares the schema of the dry run, and `schema` shows the answer of either run, with the keys of `apply.output` optional.
 - Every effect has `--dry-run`. It cannot be switched off.
 
 ### Global input
@@ -336,10 +349,12 @@ const edit = effect({
   input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
-  output: Written,
   replace: false,
-  plan: ({ name, lang }, { files }) =>
-    files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
+  plan: {
+    output: Written,
+    run: ({ name, lang }, { files }) =>
+      files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
+  },
 });
 ```
 

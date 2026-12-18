@@ -14,20 +14,24 @@ export const add = effect({
   }),
   example: { env: 'staging', host: 'beta.shop.example.com' },
   values: { env: envValues },
-  output: z.object({ env: z.string(), host: z.string() }),
-  applied: z.object({ domain: Domain }),
   replace: false,
-  plan: async ({ app, env, host }, { refuse }) => {
-    if (/^[a-z0-9.-]+$/.test(host) === false)
-      return refuse(codes.badHost.at('host', `${host} is no host name`));
-    const served = await api.get(['apps', app, 'envs', env, 'domains'], z.array(Domain));
-    return served.some(d => d.host === host)
-      ? refuse(codes.hostTaken.at('host', `${env} already serves ${host}`))
-      : { env, host };
+  plan: {
+    output: z.object({ env: z.string(), host: z.string() }),
+    run: async ({ app, env, host }, { refuse }) => {
+      if (/^[a-z0-9.-]+$/.test(host) === false)
+        return refuse(codes.badHost.at('host', `${host} is no host name`));
+      const served = await api.get(['apps', app, 'envs', env, 'domains'], z.array(Domain));
+      return served.some(d => d.host === host)
+        ? refuse(codes.hostTaken.at('host', `${env} already serves ${host}`))
+        : { env, host };
+    },
   },
-  apply: async ({ app, env, host }, { act }) => {
-    const request = api.post(['apps', app, 'envs', env, 'domains'], { host });
-    return { domain: await act.send('the new host name', request, Domain) };
+  apply: {
+    output: z.object({ domain: Domain }),
+    run: async ({ app, env, host }, { act }) => {
+      const request = api.post(['apps', app, 'envs', env, 'domains'], { host });
+      return { domain: await act.send('the new host name', request, Domain) };
+    },
+    verify: ({ env }) => domains.step({ env }),
   },
-  verify: ({ env }) => domains.step({ env }),
 });

@@ -30,8 +30,10 @@ const greet = read({
 });
 const add = effect({
   description: 'remembers a friend',
-  output: z.object({ added: z.boolean() }),
-  plan: () => ({ added: true }),
+  plan: {
+    output: z.object({ added: z.boolean() }),
+    run: () => ({ added: true }),
+  },
 });
 const count = read({
   description: 'counts the friends',
@@ -248,7 +250,14 @@ test('a field named like an option adx gives the command is a DECLARATION error'
           fields: [],
           run: () => ({ items: [] }),
         }),
-        change: effect({ description: 'x', input, output: z.object({}), plan: () => ({}) }),
+        change: effect({
+          description: 'x',
+          input,
+          plan: {
+            output: z.object({}),
+            run: () => ({}),
+          },
+        }),
       },
     });
   const clashes = await answerOf(
@@ -278,7 +287,13 @@ test('a field named like an option adx gives the command is a DECLARATION error'
     fields: [],
     run: () => ({ items: [] }),
   });
-  const change = project.effect({ description: 'x', output: z.object({}), plan: () => ({}) });
+  const change = project.effect({
+    description: 'x',
+    plan: {
+      output: z.object({}),
+      run: () => ({}),
+    },
+  });
   const globals = tool({
     name: 'clash',
     version: '0.1.0',

@@ -23,8 +23,10 @@ effect({
     milestone: ({ project }) =>
       project === undefined ? requires('project', 'tema') : toValues([]),
   },
-  output: z.object({}),
-  plan: () => ({}),
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
+  },
 });
 
 // A source that reads a field the command does not have does not compile where it is used.
@@ -36,8 +38,10 @@ effect({
   example: { team: 'web', milestone: 'm1', sprint: 's1' },
   // @ts-expect-error region is no field of this command
   values: { team: () => toValues(['web']), milestone: other },
-  output: z.object({}),
-  plan: () => ({}),
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
+  },
 });
 
 // requires without a field does not compile.

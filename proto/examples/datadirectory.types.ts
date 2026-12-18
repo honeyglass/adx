@@ -7,17 +7,21 @@ effect({
   description: 'x',
   input: Friend,
   example: { name: 'ada', lang: 'de' },
-  output: Written,
   replace: 'always',
-  // @ts-expect-error a write has no replaces option: the command says it, for all of its writes
-  plan: (friend, { files }) => files.write(friendFile(friend.name), 'x', { replaces: 'always' }),
+  plan: {
+    output: Written,
+    // @ts-expect-error a write has no replaces option: the command says it, for all of its writes
+    run: (friend, { files }) => files.write(friendFile(friend.name), 'x', { replaces: 'always' }),
+  },
 });
 effect({
   description: 'x',
   input: Friend,
   example: { name: 'ada', lang: 'de' },
-  output: Written,
   // @ts-expect-error replace takes false or 'always', and no other word
   replace: 'never',
-  plan: (friend, { files }) => files.write(friendFile(friend.name), 'x'),
+  plan: {
+    output: Written,
+    run: (friend, { files }) => files.write(friendFile(friend.name), 'x'),
+  },
 });

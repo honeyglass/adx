@@ -116,50 +116,60 @@ test('a list that names no page size gets a page of 50', async () => {
   );
 });
 
-test('an effect with applied and no apply, beside an output that is no object, or with a key in both, or a command without output or item, or an apply without applied, is a DECLARATION error at startup', async () => {
-  // @ts-expect-error an effect with applied has apply, as a tool without types gives it
+test('an effect with apply and no apply.verify, beside a plan.output that is no object, or with a key in both, or a command without output or item, or an apply without apply.output, is a DECLARATION error at startup', async () => {
   const set = effect({
     description: 'sets one id',
-    output: z.object({ id: z.string() }),
-    applied: z.object({ id: z.string() }),
-    plan: () => ({ id: 'a' }),
+    plan: { output: z.object({ id: z.string() }), run: () => ({ id: 'a' }) },
+    // @ts-expect-error apply declares verify, as a tool without types gives it
+    apply: { output: z.object({ name: z.string() }), run: () => ({ name: 'b' }) },
   });
   const put = effect({
     description: 'puts the ids',
-    output: z.array(z.string()),
-    applied: z.object({ id: z.string() }),
-    plan: () => ['a'],
-    apply: () => ({ id: 'b' }),
-    verify: () => set.step(),
+    plan: { output: z.array(z.string()), run: () => ['a'] },
+    apply: {
+      // @ts-expect-error plan.output is an object, as a tool without types gives it
+      output: z.object({ id: z.string() }),
+      run: () => ({ id: 'b' }),
+      verify: () => set.step(),
+    },
   });
   const twice = effect({
     description: 'files one id twice',
-    output: z.object({ id: z.string(), name: z.string() }),
-    applied: z.object({ id: z.string(), url: z.string() }),
-    plan: () => ({ id: 'a', name: 'A' }),
-    apply: () => ({ id: 'b', url: 'https://example.com/b' }),
-    verify: () => set.step(),
+    plan: {
+      output: z.object({ id: z.string(), name: z.string() }),
+      run: () => ({ id: 'a', name: 'A' }),
+    },
+    apply: {
+      // @ts-expect-error a field stands in one output, as a tool without types gives it
+      output: z.object({ id: z.string(), url: z.string() }),
+      run: () => ({ id: 'b', url: 'https://example.com/b' }),
+      verify: () => set.step(),
+    },
   });
   // @ts-expect-error a read declares output, as a tool without types gives it
   const bare = read({ description: 'shows nothing declared', run: () => ({ id: 'a' }) });
-  // @ts-expect-error an effect declares output, as a tool without types gives it
-  const blank = effect({ description: 'plans nothing declared', plan: () => ({ id: 'a' }) });
-  // @ts-expect-error an effect with apply declares applied, as a tool without types gives it
+  const blank = effect({
+    description: 'plans nothing declared',
+    // @ts-expect-error plan declares output, as a tool without types gives it
+    plan: { run: () => ({ id: 'a' }) },
+  });
   const sent = effect({
     description: 'sends an id',
-    output: z.object({ name: z.string() }),
-    plan: () => ({ name: 'A' }),
-    apply: () => ({ id: 'b' }),
-    verify: () => set.step(),
+    plan: { output: z.object({ name: z.string() }), run: () => ({ name: 'A' }) },
+    // @ts-expect-error apply declares output, as a tool without types gives it
+    apply: { run: () => ({ id: 'b' }), verify: () => set.step() },
   });
-  // applied and apply beside no output: the one issue is the missing output
-  // @ts-expect-error an effect declares output, as a tool without types gives it
+  // apply beside a plan without output: the one issue is the missing plan.output
   const added = effect({
     description: 'adds an id to nothing declared',
-    applied: z.object({ id: z.string() }),
-    plan: () => ({}),
-    apply: () => ({ id: 'b' }),
-    verify: () => set.step(),
+    // @ts-expect-error plan declares output, as a tool without types gives it
+    plan: { run: () => ({}) },
+    apply: {
+      // @ts-expect-error without plan.output, the type sees no object that apply's fields join
+      output: z.object({ id: z.string() }),
+      run: () => ({ id: 'b' }),
+      verify: () => set.step(),
+    },
   });
   const rows = list({
     description: 'lists rows declared nowhere',
@@ -183,87 +193,97 @@ test('an effect with applied and no apply, beside an output that is no object, o
     [
       2,
       [
-        ['DECLARATION', 'kept set has applied and no apply, whose answer applied declares'],
+        ['DECLARATION', 'kept set has apply and no apply.verify, the call that shows what it left'],
         [
           'DECLARATION',
-          "kept put has applied, and its output is no z.object(), which apply's fields join",
+          "kept put has apply.output, and its plan.output is no z.object(), which apply's fields join",
         ],
         [
           'DECLARATION',
-          'kept twice declares id in output and in applied, which join into one answer',
+          'kept twice declares id in plan.output and in apply.output, which join into one answer',
         ],
-        ['DECLARATION', 'kept sent has apply and no applied, the schema of what apply adds'],
+        ['DECLARATION', 'kept sent has apply and no apply.output, the schema of what apply adds'],
         ['DECLARATION', 'kept bare has no output, the schema of its answer'],
-        ['DECLARATION', 'kept blank has no output, the schema of its answer'],
-        ['DECLARATION', 'kept added has no output, the schema of its answer'],
+        ['DECLARATION', 'kept blank has no plan.output, the schema of what plan answers'],
+        ['DECLARATION', 'kept added has no plan.output, the schema of what plan answers'],
         ['DECLARATION', 'kept rows has no item, the schema of each item'],
       ],
     ],
   );
 });
 
-test('an effect whose applied, or whose output beside apply, takes other fields is a DECLARATION error at startup; a strict applied, and a loose output without apply, are not', async () => {
+test('an effect whose apply.output, or whose plan.output beside apply, takes other fields is a DECLARATION error at startup; a strict apply.output, and a loose plan.output without apply, are not', async () => {
   const look = read({
     description: 'shows what was filed',
     output: z.object({ filed: z.number() }),
     run: () => ({ filed: 1 }),
   });
-  // a loose applied beside a closed output: the real answer would hold fields output never checked
+  // a loose apply.output beside a closed plan.output: the real answer would hold fields
+  // plan.output never checked
   const loose = effect({
     description: 'files a name',
-    output: z.object({ name: z.string() }),
-    applied: z.looseObject({ id: z.string() }),
-    plan: () => ({ name: 'a' }),
-    apply: () => ({ id: 'b' }),
-    verify: () => look.step(),
+    plan: { output: z.object({ name: z.string() }), run: () => ({ name: 'a' }) },
+    apply: {
+      // @ts-expect-error apply.output takes no other fields, as a tool without types gives it
+      output: z.looseObject({ id: z.string() }),
+      run: () => ({ id: 'b' }),
+      verify: () => look.step(),
+    },
   });
   const typed = effect({
     description: 'files a tag',
-    output: z.object({ tag: z.string() }),
-    applied: z.object({ id: z.string() }).catchall(z.string()),
-    plan: () => ({ tag: 'a' }),
-    apply: () => ({ id: 'b' }),
-    verify: () => look.step(),
+    plan: { output: z.object({ tag: z.string() }), run: () => ({ tag: 'a' }) },
+    apply: {
+      // @ts-expect-error apply.output takes no other fields, as a tool without types gives it
+      output: z.object({ id: z.string() }).catchall(z.string()),
+      run: () => ({ id: 'b' }),
+      verify: () => look.step(),
+    },
   });
   const strict = effect({
     description: 'files a code',
-    output: z.object({ code: z.string() }),
-    applied: z.strictObject({ id: z.string() }),
-    plan: () => ({ code: 'a' }),
-    apply: () => ({ id: 'b' }),
-    verify: () => look.step(),
+    plan: { output: z.object({ code: z.string() }), run: () => ({ code: 'a' }) },
+    apply: {
+      output: z.strictObject({ id: z.string() }),
+      run: () => ({ id: 'b' }),
+      verify: () => look.step(),
+    },
   });
-  // a loose output beside apply: plan could answer a field of applied with another type
+  // a loose plan.output beside apply: plan could answer a field of apply.output with another type
   const wide = effect({
     description: 'files a wide name',
-    output: z.looseObject({ name: z.string() }),
-    applied: z.object({ id: z.string() }),
-    plan: () => ({ name: 'a' }),
-    apply: () => ({ id: 'b' }),
-    verify: () => look.step(),
+    plan: { output: z.looseObject({ name: z.string() }), run: () => ({ name: 'a' }) },
+    apply: {
+      // @ts-expect-error plan.output takes no other fields, as a tool without types gives it
+      output: z.object({ id: z.string() }),
+      run: () => ({ id: 'b' }),
+      verify: () => look.step(),
+    },
   });
   const drafted = effect({
     description: 'drafts a name',
-    output: z.looseObject({ name: z.string() }),
-    plan: () => ({ name: 'a' }),
+    plan: { output: z.looseObject({ name: z.string() }), run: () => ({ name: 'a' }) },
   });
   // a catchall takes other fields as a loose object does
   const caught = effect({
     description: 'files a caught name',
-    output: z.object({ name: z.string() }).catchall(z.string()),
-    applied: z.strictObject({ id: z.string() }),
-    plan: () => ({ name: 'a' }),
-    apply: () => ({ id: 'b' }),
-    verify: () => look.step(),
+    plan: {
+      output: z.object({ name: z.string() }).catchall(z.string()),
+      run: () => ({ name: 'a' }),
+    },
+    apply: {
+      // @ts-expect-error plan.output takes no other fields, as a tool without types gives it
+      output: z.strictObject({ id: z.string() }),
+      run: () => ({ id: 'b' }),
+      verify: () => look.step(),
+    },
   });
-  // both mistakes at once: no applied, and a loose output beside apply
-  // @ts-expect-error an effect with apply declares applied, as a tool without types gives it
+  // both mistakes at once: no apply.output, and a loose plan.output beside apply
   const unapplied = effect({
-    description: 'files a name without applied',
-    output: z.looseObject({ name: z.string() }),
-    plan: () => ({ name: 'a' }),
-    apply: () => ({ id: 'b' }),
-    verify: () => look.step(),
+    description: 'files a name without apply.output',
+    plan: { output: z.looseObject({ name: z.string() }), run: () => ({ name: 'a' }) },
+    // @ts-expect-error apply declares output, as a tool without types gives it
+    apply: { run: () => ({ id: 'b' }), verify: () => look.step() },
   });
   const open = tool({
     name: 'open',
@@ -273,9 +293,10 @@ test('an effect whose applied, or whose output beside apply, takes other fields 
   });
   const { exitCode, stdout } = await run(open, []);
   const issues = answerIn(stdout, z.unknown()).issues?.map(i => [i.code, i.message]);
-  const other = 'declares other fields in applied, which join those of output into one answer';
+  const other =
+    'declares other fields in apply.output, which join those of plan.output into one answer';
   const beside =
-    'declares other fields in output beside apply, which join those of applied into one answer';
+    'declares other fields in plan.output beside apply, which join those of apply.output into one answer';
   assert.deepEqual(
     [exitCode, issues],
     [
@@ -285,7 +306,10 @@ test('an effect whose applied, or whose output beside apply, takes other fields 
         ['DECLARATION', `open typed ${other}`],
         ['DECLARATION', `open wide ${beside}`],
         ['DECLARATION', `open caught ${beside}`],
-        ['DECLARATION', 'open unapplied has apply and no applied, the schema of what apply adds'],
+        [
+          'DECLARATION',
+          'open unapplied has apply and no apply.output, the schema of what apply adds',
+        ],
         ['DECLARATION', `open unapplied ${beside}`],
       ],
     ],

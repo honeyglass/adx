@@ -141,8 +141,10 @@ test('an answer schema the kit cannot read, or an answer that is no object, fail
 test('the kit finds nothing in either run of an effect whose loose output answers another key', async () => {
   const filed = effect({
     description: 'files a name',
-    output: z.looseObject({ name: z.string() }),
-    plan: () => ({ name: 'Pay', extra: 1 }),
+    plan: {
+      output: z.looseObject({ name: z.string() }),
+      run: () => ({ name: 'Pay', extra: 1 }),
+    },
   });
   const desk = tool({
     name: 'desk',

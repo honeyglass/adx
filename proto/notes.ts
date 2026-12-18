@@ -51,8 +51,10 @@ const add = effect({
   description: 'stores one note',
   input: NoteIn,
   example,
-  output: Written,
-  plan: (note, { files }) => files.write(note.file, render(note)),
+  plan: {
+    output: Written,
+    run: (note, { files }) => files.write(note.file, render(note)),
+  },
 });
 
 // A command whose purpose is to change a file: update, and no --replace.
@@ -63,9 +65,11 @@ const append = effect({
     text: multiline().describe('the text to add, Markdown'),
   }),
   example: { file: 'ideas/q3.md', text: '- ship gift cards' },
-  output: Written,
   replace: false,
-  plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
+  plan: {
+    output: Written,
+    run: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
+  },
 });
 
 // Several files in one commit.
@@ -73,15 +77,17 @@ const addIndexed = effect({
   description: 'stores one note and updates the index',
   input: NoteIn,
   example,
-  output: z.object({ note: Written, index: Written }),
-  plan: async (note, { files }) => {
-    const index = home.file('index.md', { at: home, label: 'index' });
-    return {
-      note: files.write(note.file, render(note)),
-      index: index.exists
-        ? await files.update(index, LIMIT, old => indexWith(old, note))
-        : files.write(index, indexWith('', note)),
-    };
+  plan: {
+    output: z.object({ note: Written, index: Written }),
+    run: async (note, { files }) => {
+      const index = home.file('index.md', { at: home, label: 'index' });
+      return {
+        note: files.write(note.file, render(note)),
+        index: index.exists
+          ? await files.update(index, LIMIT, old => indexWith(old, note))
+          : files.write(index, indexWith('', note)),
+      };
+    },
   },
   text: result => `${result.note.file} (${result.note.bytes} bytes)`,
 });
@@ -106,8 +112,10 @@ const take = effect({
     file: outFile(home, { label: 'note' }).describe('where the note goes'),
   }),
   example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
-  output: Written,
-  plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
+  plan: {
+    output: Written,
+    run: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
+  },
 });
 
 // A page the person names, stored as a note.
@@ -118,9 +126,11 @@ const clip = effect({
     file: outFile(home, { label: 'note' }).describe('where the note goes'),
   }),
   example: { url: 'https://jobs.example.com/1', file: 'jobs/1.md' },
-  output: Written,
-  plan: async ({ url, file }, { files }) =>
-    files.write(file, await web.get(url, 'text', { at: 'url' })),
+  plan: {
+    output: Written,
+    run: async ({ url, file }, { files }) =>
+      files.write(file, await web.get(url, 'text', { at: 'url' })),
+  },
 });
 
 // Reading a file the call names. A note can be long, so the answer has a schema.

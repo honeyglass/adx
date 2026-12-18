@@ -55,8 +55,7 @@ const greetAll = read({
 const setProfile = effect({
   description: 'sets a profile',
   input: z.object({ name: z.string() }),
-  output: z.object({ name: z.string() }),
-  plan: ({ name }) => ({ name }),
+  plan: { output: z.object({ name: z.string() }), run: ({ name }) => ({ name }) },
 });
 
 const hello = tool({
@@ -568,29 +567,34 @@ test('a read is cut by the side of its output that comes out: a pipe into an obj
 test('schema of an effect shows the answer of either run: what plan answers, and what apply adds as optional', async () => {
   const note = effect({
     description: 'writes a note',
-    output: Written,
-    plan: () => ({ file: 'n.md', bytes: 1, replaces: false }),
+    plan: { output: Written, run: () => ({ file: 'n.md', bytes: 1, replaces: false }) },
   });
   const filing = {
     description: 'files a ticket',
-    output: z.object({ project: z.string(), title: z.string(), labels: z.array(z.string()) }),
-    plan: () => ({ project: 'web', title: 'Pay', labels: ['bug'] }),
-    apply: () => ({ ticket: { id: 'T-1' } }),
-    verify: () => note.step(),
+    plan: {
+      output: z.object({ project: z.string(), title: z.string(), labels: z.array(z.string()) }),
+      run: () => ({ project: 'web', title: 'Pay', labels: ['bug'] }),
+    },
+    apply: {
+      output: z.object({ ticket: z.object({ id: z.string() }) }),
+      run: () => ({ ticket: { id: 'T-1' } }),
+      verify: () => note.step(),
+    },
   };
-  const applied = z.object({ ticket: z.object({ id: z.string() }) });
   const declared = tool({
     name: 'desk',
     version: '0.1.0',
     description: 'files',
     commands: {
       note,
-      file: effect({ ...filing, applied }),
-      // a loose output takes other keys, and the answer of either run keeps them
+      file: effect(filing),
+      // a loose plan.output takes other keys, and the answer of either run keeps them
       loose: effect({
         description: 'files a name',
-        output: z.looseObject({ name: z.string() }).describe('the filed name'),
-        plan: () => ({ name: 'Pay', extra: 1 }),
+        plan: {
+          output: z.looseObject({ name: z.string() }).describe('the filed name'),
+          run: () => ({ name: 'Pay', extra: 1 }),
+        },
       }),
     },
   });

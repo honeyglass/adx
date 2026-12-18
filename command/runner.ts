@@ -79,7 +79,7 @@ import {
 } from './runner.schema.ts';
 import type { FieldOf } from './runner.schema.ts';
 import { jsonInput } from './runner.json.ts';
-import { PAGE_SIZE, RUN_OPTIONS } from './limits.ts';
+import { PAGE_SIZE, RUN_OPTIONS, UNDECLARED } from './limits.ts';
 import { listedAnswer } from './listed.ts';
 import type { Obj, Shared, Spec } from './types.ts';
 import { unknownOption } from './issues.ts';
@@ -451,7 +451,7 @@ export class Runner implements Sourced {
   #checked(
     schema: Schema | undefined,
     value: unknown,
-    property: 'output' | 'item' | 'applied',
+    property: keyof typeof UNDECLARED,
     state: string,
   ) {
     if (schema === undefined) throw this.#undeclared(property, state);
@@ -466,9 +466,10 @@ export class Runner implements Sourced {
     return data;
   }
 
-  // No value fits a result nobody declared, so its answer is the command's bug.
-  #undeclared(property: 'output' | 'item' | 'applied', state: string) {
-    const message = `${this.#call()} has no ${property}, the schema of what it answers`;
+  // No value fits a result nobody declared, so its answer is the command's bug; the start says
+  // the same of a listed command.
+  #undeclared(property: keyof typeof UNDECLARED, state: string) {
+    const message = `${this.#call()} ${UNDECLARED[property]}`;
     return refusedWith([declaration.issue(message)], state);
   }
 
@@ -630,30 +631,31 @@ export class Runner implements Sourced {
   }
 
   /**
-   * A plan answers the dry run; the real run answers `{ ...planned, ...applied }`, so it holds
-   * every field the dry run holds (rule 5). With apply, a plan that answers no object leaves no
-   * place for apply's fields, and an apply without applied answers what nobody declared, so both
-   * runs refuse either before apply can send anything. The files the plan staged are written
-   * after it, before apply, and never on a dry run; --replace is known only to a plan that stages
-   * a write, since it changes nothing on any other (rule 15). A refusal out of apply keeps
-   * `verify` beside it, the call that shows what apply left, which the tool names when a request
-   * may have taken effect.
+   * plan answers the dry run; the real run answers what plan answered joined with what apply
+   * answered, so it holds every field the dry run holds (rule 5). With apply, a plan that answers
+   * no object leaves no place for apply's fields, and an apply without apply.output answers what
+   * nobody declared, so both runs refuse either before apply can send anything. The files the
+   * plan staged are written after it, before apply, and never on a dry run; --replace is known
+   * only to a plan that stages a write, since it changes nothing on any other (rule 15). A refusal
+   * out of apply keeps apply.verify beside it, the call that shows what apply left, which the tool
+   * names when a request may have taken effect.
    */
   async #effect(input: unknown, run: Run, writer: Writer | undefined): Promise<Answered> {
+    const { plan, apply } = this.spec;
     const ctx = { refuse, ...(writer === undefined ? {} : { files: writer.files }) };
-    const answered = thrownIfRefused(await this.spec.plan?.(input, ctx));
-    const planned = this.#checked(this.spec.output, answered, 'output', NOTHING_CHANGED);
+    const answered = thrownIfRefused(await plan?.run?.(input, ctx));
+    const planned = this.#checked(plan?.output, answered, 'plan.output', NOTHING_CHANGED);
     const message = '--replace is no option of a call whose plan writes no file';
     const [unknown, ...more] = this.#shown([unknownOption.at('replace', message)]);
     if (run.replace && (writer?.writes ?? 0) === 0 && unknown !== undefined) {
       return refused([unknown, ...more]);
     }
-    if (this.spec.apply !== undefined && isRecord(planned) === false) {
+    if (apply !== undefined && isRecord(planned) === false) {
       const message = `the plan of ${this.#call()} answered no object, so apply cannot add to it`;
       throw refusedWith([declaration.issue(message)], NOTHING_CHANGED);
     }
-    if (this.spec.apply !== undefined && this.spec.applied === undefined) {
-      throw this.#undeclared('applied', NOTHING_CHANGED);
+    if (apply !== undefined && apply.output === undefined) {
+      throw this.#undeclared('apply.output', NOTHING_CHANGED);
     }
     if (run.dryRun === false) await writer?.commit();
     if (run.dryRun) {
@@ -668,18 +670,19 @@ export class Runner implements Sourced {
     return { answer, ...this.#text(), ran: { result, input } };
   }
 
-  // An effect without apply adds nothing, so it has no applied to check. Only a refusal gets the
-  // verify; any other error, a bug, flies on as it came.
+  // An effect without apply adds nothing, so it has no apply.output to check. Only a refusal gets
+  // the verify; any other error, a bug, flies on as it came.
   async #applied(input: unknown, planned: unknown) {
-    if (this.spec.apply === undefined) return undefined;
+    const { apply } = this.spec;
+    if (apply === undefined) return undefined;
     const act = this.places[0]?.act ?? UNPLACED;
     const ctx = { act, planned, refuse };
     const { data, error } = await $try(async () => {
-      const answered = thrownIfRefused(await this.spec.apply?.(input, ctx));
-      return this.#checked(this.spec.applied, answered, 'applied', UNKNOWN_STATE);
+      const answered = thrownIfRefused(await apply.run?.(input, ctx));
+      return this.#checked(apply.output, answered, 'apply.output', UNKNOWN_STATE);
     });
     if (error === null) return data;
-    const verify = error instanceof RefusalError ? this.spec.verify?.(input) : undefined;
+    const verify = error instanceof RefusalError ? apply.verify?.(input) : undefined;
     if (verify !== undefined) withVerify(error, verify);
     throw error;
   }

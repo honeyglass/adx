@@ -794,10 +794,15 @@ test('a remote the tool does not list, a fallback that is no URL or sends a toke
   });
   const blind = effect({
     description: 'sends',
-    output: z.object({}),
-    applied: z.object({}),
-    plan: () => ({}),
-    apply: () => ({}),
+    plan: {
+      output: z.object({}),
+      run: () => ({}),
+    },
+    // @ts-expect-error apply declares verify, as a tool without types gives it
+    apply: {
+      output: z.object({}),
+      run: () => ({}),
+    },
   });
   const unverified = tool({
     name: 'shop',

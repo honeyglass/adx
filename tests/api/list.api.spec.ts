@@ -469,8 +469,10 @@ test('a global field rides along in the following page and the detail command, a
     description: 'restores one ticket',
     input: z.object({ id: z.string() }),
     values: { id: detailOf(archived) },
-    output: z.object({ id: z.string() }),
-    plan: ({ id }) => ({ id }),
+    plan: {
+      output: z.object({ id: z.string() }),
+      run: ({ id }) => ({ id }),
+    },
   });
   const tracker = tool({
     name: 'tracker',

@@ -240,29 +240,33 @@ export const set = effect({
     value: "https://pay.example.com",
   },
   values: { env: envValues, key: keyOf(vars) },
-  output: z.object({
-    env: z.string(),
-    key: z.string(),
-    secret: z.boolean(),
-    changedBefore: z.string(),
-  }),
-  applied: z.object({ variable: Var }),
   replace: false,
-  plan: async ({ app, env, key }, { refuse }) => {
-    const target = await api.get(["apps", app, "envs", env], Env);
-    if (target.frozen)
-      return refuse(shared.frozen.at("env", `${env} is frozen`));
-    const path = ["apps", app, "envs", env, "vars", key];
-    const old = await api.get(path, Var, { on: { 404: undefined } });
-    return old === undefined
-      ? refuse(codes.noVar.at("key", `${env} has no variable ${key}`))
-      : { env, key, secret: old.secret, changedBefore: old.updated };
+  plan: {
+    output: z.object({
+      env: z.string(),
+      key: z.string(),
+      secret: z.boolean(),
+      changedBefore: z.string(),
+    }),
+    run: async ({ app, env, key }, { refuse }) => {
+      const target = await api.get(["apps", app, "envs", env], Env);
+      if (target.frozen)
+        return refuse(shared.frozen.at("env", `${env} is frozen`));
+      const path = ["apps", app, "envs", env, "vars", key];
+      const old = await api.get(path, Var, { on: { 404: undefined } });
+      return old === undefined
+        ? refuse(codes.noVar.at("key", `${env} has no variable ${key}`))
+        : { env, key, secret: old.secret, changedBefore: old.updated };
+    },
   },
-  apply: async ({ app, env, key, value }, { act }) => {
-    const request = api.put(["apps", app, "envs", env, "vars", key], { value });
-    return { variable: await act.send("the changed variable", request, Var) };
+  apply: {
+    output: z.object({ variable: Var }),
+    run: async ({ app, env, key, value }, { act }) => {
+      const request = api.put(["apps", app, "envs", env, "vars", key], { value });
+      return { variable: await act.send("the changed variable", request, Var) };
+    },
+    verify: ({ env, key }) => show.step({ env, key }),
   },
-  verify: ({ env, key }) => show.step({ env, key }),
   next: (_, { env }) => [
     step(`restart ${env} in the web console, so it reads the new value`),
   ],
@@ -278,18 +282,18 @@ What each part is for:
 - `example` is one valid input. The global part, `app: 'shop-web'`, comes from `core/app.ts`.
 - `values` says where a field's values come from. `env` asks the server through `envValues`.
   `keyOf(vars)` says the key is a key of the `env var list` answer.
-- `output` declares the schema of the dry run's answer, what `plan` returns. `applied` declares what
-  `apply` adds to it, so adx checks both answers and `schema` shows them.
 - `replace: false` switches off `--replace`, which every effect takes otherwise. `set` sends a
   request and writes no file, so there is nothing to replace.
-- `plan` runs every check and is the whole dry run. It refuses a frozen environment with the shared
-  `ENV_FROZEN` and a missing variable with `VAR_NOT_FOUND`, each at the field it concerns. `refuse`
-  is typed with the fields of this command and the global ones, so a misspelt field does not
-  compile. Its answer, `{ env, key, secret, changedBefore }`, is the answer of the dry run.
-- `apply` runs only on a real run. It sends the `PUT` through `act.send` and returns what the real
-  run adds; adx answers `{ ...planned, ...applied }`.
-- `verify` names the call that shows whether the send took effect, here `env var show` for the
-  same environment and key. adx refuses to start when an effect has `apply` but no `verify`.
+- `plan` is the dry run. `plan.output` declares the schema of its answer, what `plan.run` returns.
+  `plan.run` runs every check. It refuses a frozen environment with the shared `ENV_FROZEN` and a
+  missing variable with `VAR_NOT_FOUND`, each at the field it concerns. `refuse` is typed with the
+  fields of this command and the global ones, so a misspelt field does not compile. Its answer,
+  `{ env, key, secret, changedBefore }`, is the answer of the dry run.
+- `apply` runs only on a real run. `apply.output` declares what it adds, so adx checks both answers
+  and `schema` shows them. `apply.run` sends the `PUT` through `act.send` and returns what the real
+  run adds; adx answers both answers joined.
+- `apply.verify` names the call that shows whether the send took effect, here `env var show` for
+  the same environment and key. An `apply` without `verify` does not compile.
 - `next` names the steps after a success. `step(...)` is a step for the person, with no command.
 
 ## From list to detail to effect

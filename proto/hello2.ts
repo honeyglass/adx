@@ -110,8 +110,10 @@ const add = effect({
   }),
   example: { name: 'ada', lang: 'de' },
   values: { name: existing(friendNames), lang: languageValues },
-  output: Written,
-  plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  plan: {
+    output: Written,
+    run: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  },
   next: (_, friend) => [greet.step({ lang: friend.lang })],
 });
 

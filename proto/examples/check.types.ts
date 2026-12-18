@@ -7,22 +7,26 @@ import { Colleague, show, wrongKind } from './check.ts';
 effect({
   description: 'x',
   input: z.object({ about: z.unknown() }),
-  output: Colleague,
   replace: false,
-  plan: ({ about }, { refuse }) => {
-    const said = check(Colleague, about, ['abuot']);
-    // @ts-expect-error a path starts with a field of the input, and abuot is none
-    if (said.issues !== null) return refuse(...said.issues);
-    return said.data;
+  plan: {
+    output: Colleague,
+    run: ({ about }, { refuse }) => {
+      const said = check(Colleague, about, ['abuot']);
+      // @ts-expect-error a path starts with a field of the input, and abuot is none
+      if (said.issues !== null) return refuse(...said.issues);
+      return said.data;
+    },
   },
 });
 effect({
   description: 'x',
   input: z.object({ about: z.unknown() }),
-  output: z.object({ team: z.string() }),
   replace: false,
-  // @ts-expect-error the value is there only when no issue is
-  plan: ({ about }) => ({ team: check(Colleague, about, ['about']).data.team }),
+  plan: {
+    output: z.object({ team: z.string() }),
+    // @ts-expect-error the value is there only when no issue is
+    run: ({ about }) => ({ team: check(Colleague, about, ['about']).data.team }),
+  },
 });
 // @ts-expect-error a path names its field at least
 check(Colleague, {}, []);

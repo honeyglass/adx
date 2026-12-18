@@ -470,7 +470,7 @@ $ hello languages --fields | jq -c '[.result.values[].value]'
 
 ### Ein Befehl, der etwas ändert
 
-Ein `effect` nimmt eine Funktion `plan`. Sie führt jede Prüfung aus, merkt die Dateien vor, die zu schreiben sind, und antwortet, was geschehen wird. adx schreibt die vorgemerkten Dateien, nachdem `plan` zurückgekehrt ist. Im Probelauf schreibt adx nichts.
+Ein `effect` nimmt eine Gruppe `plan`: `output` deklariert, was der Probelauf antwortet, und die Funktion `run` berechnet es. `run` führt jede Prüfung aus, merkt die Dateien vor, die zu schreiben sind, und antwortet, was geschehen wird. adx schreibt die vorgemerkten Dateien, nachdem `run` zurückgekehrt ist. Im Probelauf schreibt adx nichts.
 
 `hello` lernt, sich Freunde und ihre Sprache zu merken, eine Datei pro Freund. Die Dateien liegen in einem Root: einem Verzeichnis, das das Tool nutzen darf. Lege ihn an und liste ihn im Tool:
 
@@ -501,8 +501,10 @@ const add = effect({
   }),
   example: { name: 'ada', lang: 'de' },
   values: { name: existing(friendNames) },
-  output: Written,
-  plan: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  plan: {
+    output: Written,
+    run: (friend, { files }) => files.write(friendFile(friend.name), JSON.stringify(friend)),
+  },
 });
 ```
 
@@ -514,7 +516,7 @@ commands: {
 },
 ```
 
-- `files.write` merkt eine Datei vor und antwortet `{ file, bytes, replaces }`. Das ist auch die Antwort des Befehls, daher ist sein `output` `Written`, das Schema, das adx für diese Antwort exportiert.
+- `files.write` merkt eine Datei vor und antwortet `{ file, bytes, replaces }`. Das ist auch die Antwort des Befehls, daher ist sein `plan.output` `Written`, das Schema, das adx für diese Antwort exportiert.
 - `existing` ist die Quelle für einen neuen Namen. Ein neuer Name hat keine Liste gültiger Werte, aber eine Liste der schon vorhandenen Namen. `existing` antwortet mit diesen, wenn `--name` ohne Wert kommt. Es lehnt nichts ab.
 - Die Gruppe macht den Aufruf `hello friends add`, und `hello friends` allein listet ihre Befehle.
 
@@ -581,7 +583,7 @@ Ohne `--dry-run` ersetzt derselbe Aufruf die Datei. Ob ein Agent die Daten der P
 
 Jeder Effekt nimmt `--replace`. Ein Aufruf mit `--replace` auf einen neuen Namen geht durch. Ein Aufruf mit `--replace`, dessen Plan kein `files.write` vormerkt, wird mit `UNKNOWN_OPTION` abgelehnt. Ein Effekt, der nie eine Datei ersetzt, schaltet die Option mit `replace: false` ab. `schema` listet sie dann nicht. Schreibt ein solcher Befehl doch über eine vorhandene Datei, lautet der Hinweis "pick another name", nie "add --replace". Eine Datei, die das Tool aus seinen Daten neu baut, braucht gar kein `--replace`: siehe [Eine Datei, die das Tool neu baut](#eine-datei-die-das-tool-neu-baut).
 
-Ein Effekt, der etwas sendet, etwa eine Anfrage an einen Server, bekommt eine zweite Funktion, `apply`. Im Probelauf läuft nur `plan`. Der [Tracker](#eine-remote-api-einbinden) zeigt das.
+Ein Effekt, der etwas sendet, etwa eine Anfrage an einen Server, bekommt eine zweite Gruppe, `apply`: `output` deklariert, was das Senden hinzufügt, die Funktion `run` sendet, und `verify` nennt den Aufruf, der zeigt, ob das Senden gewirkt hat. Im Probelauf läuft nur `plan`. Der [Tracker](#eine-remote-api-einbinden) zeigt das.
 
 ### Nächste Schritte
 
@@ -767,10 +769,12 @@ const edit = effect({
   input: Friend,
   example: { name: 'ada', lang: 'en' },
   values: { name: friends },
-  output: Written,
   replace: false,
-  plan: ({ name, lang }, { files }) =>
-    files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
+  plan: {
+    output: Written,
+    run: ({ name, lang }, { files }) =>
+      files.update(friendFile(name), LIMIT, old => JSON.stringify({ ...JSON.parse(old), lang })),
+  },
 });
 ```
 
@@ -802,9 +806,12 @@ Manche Dateien sind abgeleitet: Das Tool baut sie aus dem neu, was es speichert,
 
 ```ts
 replace: 'always',
-plan: async ({ file }, { files }) => {
-  const names = (await friendNames()).join('\n');
-  return files.write(file, names, { mode: 0o644 });
+plan: {
+  output: Written,
+  run: async ({ file }, { files }) => {
+    const names = (await friendNames()).join('\n');
+    return files.write(file, names, { mode: 0o644 });
+  },
 },
 ```
 
@@ -1001,26 +1008,30 @@ export const create = effect({
       return all.map(l => ({ value: l.name, description: l.description }));
     },
   },
-  output: z.object({ project: z.string(), title: z.string(), labels: z.array(z.string()) }),
-  applied: z.object({ ticket: Ticket }),
   replace: false,
-  plan: ({ project, title, label }) => ({ project, title, labels: label }),
-  apply: async ({ project, title, body, label }, { act }) => {
-    const data = { title, body, labels: label };
-    const request = api.post(['projects', project, 'tickets'], data);
-    return { ticket: await act.send('the new ticket', request, Ticket) };
+  plan: {
+    output: z.object({ project: z.string(), title: z.string(), labels: z.array(z.string()) }),
+    run: ({ project, title, label }) => ({ project, title, labels: label }),
   },
-  verify: () => tickets.step(),
+  apply: {
+    output: z.object({ ticket: Ticket }),
+    run: async ({ project, title, body, label }, { act }) => {
+      const data = { title, body, labels: label };
+      const request = api.post(['projects', project, 'tickets'], data);
+      return { ticket: await act.send('the new ticket', request, Ticket) };
+    },
+    verify: () => tickets.step(),
+  },
   next: ({ ticket }) => [show.step({ id: ticket.id })],
 });
 ```
 
 - Die Labels gehören zu einem Projekt. Ihre Quelle braucht also zuerst das Projekt und sagt das mit `requires`. Die Quelle steht in `values`, und adx typisiert ihre Eingabe aus dem Befehl: `project` ist ein String oder `undefined`, und `requires('projekt')` kompiliert nicht.
-- `plan` antwortet, was gesendet wird. Das ist die Antwort des Probelaufs. `output` ist ihr Schema, jeder Effekt deklariert eines, und `plan` muss antworten, was es deklariert.
-- `apply` gibt nur zurück, was der echte Lauf hinzufügt. adx antwortet `{ ...planned, ...applied }`: alles, was der Probelauf geantwortet hat, und dazu `ticket`. So kann ein Agent, der den Probelauf gelesen hat, die echte Antwort mit demselben Code lesen. `applied` ist das Schema dessen, was `apply` hinzufügt, jeder Effekt mit `apply` deklariert es, und `apply` muss antworten, was es deklariert. Ein Feld steht in `output` oder in `applied`, nie in beiden, und `applied` nennt jedes Feld, das es hinzufügt: Die echte Antwort ist `{ ...planned, ...applied }`, also könnte ein Feld, das es nicht nennt, ein geprüftes Feld von `output` ersetzen. `schema` zeigt die Antwort beider Läufe, mit den Schlüsseln von `applied` optional.
-- `act` gibt es nur im `ctx` von `apply`, und adx ruft `apply` im Probelauf nie auf. `act` sendet nur. Dateien werden in `plan` vorgemerkt. So kann keine Ablehnung wegen einer Datei nach einem Senden kommen.
+- `plan.run` antwortet, was gesendet wird. Das ist die Antwort des Probelaufs. `plan.output` ist ihr Schema, jeder Effekt deklariert eines, und `plan.run` muss antworten, was es deklariert.
+- `apply.run` gibt nur zurück, was der echte Lauf hinzufügt. Der echte Lauf antwortet, was `plan.run` zurückgegeben hat und was `apply.run` zurückgegeben hat, zusammengeführt: alles, was der Probelauf geantwortet hat, und dazu `ticket`. So kann ein Agent, der den Probelauf gelesen hat, die echte Antwort mit demselben Code lesen. `apply.output` deklariert den zweiten Teil, und `apply.run` muss antworten, was es deklariert. Ein Feld steht in `plan.output` oder in `apply.output`, nie in beiden, und `apply.output` nennt jedes Feld, das `apply.run` hinzufügt: Ein Feld, das es nicht nennt, könnte ein geprüftes Feld von `plan.output` ersetzen. `schema` zeigt die Antwort beider Läufe, mit den Schlüsseln von `apply.output` optional.
+- `act` gibt es nur im `ctx` von `apply.run`, und adx ruft `apply.run` im Probelauf nie auf. `act` sendet nur. Dateien werden in `plan` vorgemerkt. So kann keine Ablehnung wegen einer Datei nach einem Senden kommen.
 - `next` bekommt das zusammengeführte Ergebnis. `ticket` ist also ohne Prüfung da.
-- `verify` ist der Schritt, den adx nennt, wenn es nicht wissen kann, was ein gescheiterter Aufruf hinterlassen hat. adx startet nicht, wenn ein Befehl `apply` hat und kein `verify`.
+- `apply.verify` ist der Schritt, den adx nennt, wenn es nicht wissen kann, was ein gescheiterter Aufruf hinterlassen hat. Ein `apply` ohne `verify` kompiliert nicht.
 - `replace: false`: Dieser Befehl schreibt keine Datei, also nimmt er kein `--replace`.
 
 **Das Tool**, in `cli/tracker.ts`, ist die einzige Datei, die jedes Feature sieht:
@@ -1150,8 +1161,11 @@ const web = remote('web', {
 ```
 
 ```ts
-plan: async ({ url, file }, { files }) =>
-  files.write(file, await web.get(url, 'text', { at: 'url' })),
+plan: {
+  output: Written,
+  run: async ({ url, file }, { files }) =>
+    files.write(file, await web.get(url, 'text', { at: 'url' })),
+},
 ```
 
 - `get` nimmt die ganze URL, die ein Feld des Aufrufs nannte, und `'bytes'` oder `'text'`. Der Text muss UTF-8 sein, sonst wird das Lesen mit `SERVER_REFUSED` abgelehnt.
@@ -1418,8 +1432,10 @@ const add = effect({
   description: 'stores one note',
   input: NoteIn,
   example,
-  output: Written,
-  plan: (note, { files }) => files.write(note.file, render(note)),
+  plan: {
+    output: Written,
+    run: (note, { files }) => files.write(note.file, render(note)),
+  },
 });
 ```
 
@@ -1437,9 +1453,11 @@ const append = effect({
     text: multiline().describe('the text to add, Markdown'),
   }),
   example: { file: 'ideas/q3.md', text: '- ship gift cards' },
-  output: Written,
   replace: false,
-  plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
+  plan: {
+    output: Written,
+    run: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${text}\n`),
+  },
 });
 ```
 
@@ -1473,8 +1491,10 @@ const take = effect({
     file: outFile(home, { label: 'note' }).describe('where the note goes'),
   }),
   example: { from: 'Downloads/q3.md', file: 'ideas/q3.md' },
-  output: Written,
-  plan: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
+  plan: {
+    output: Written,
+    run: async ({ from, file }, { files }) => files.write(file, await from.text(LIMIT)),
+  },
 });
 ```
 
@@ -1512,14 +1532,17 @@ Ein solcher Root liest nur: Ohne `readOnly: true` kompiliert er nicht. Ein absol
 **Mehrere Dateien.** Jede Datei, die in einem `plan` vorgemerkt ist, wird mit den anderen geschrieben, alle oder keine. Der Befehl `add-indexed` speichert die Notiz und führt einen Index, eine eigene Datei des Tools. Kein Feld nennt den Index, darum ist sein `at` der Root, `{ at: home, label: 'index' }`: Eine Ablehnung steht an `home`, wie ein Problem an einem Root, mit dem Verzeichnis am Ende ihrer Meldung. Die erste Notiz legt den Index an, und die späteren aktualisieren ihn, weil `update` nie eine Datei anlegt. `indexWith` ist deine eigene Funktion: Sie antwortet mit dem Indextext samt der Zeile der Notiz.
 
 ```ts
-plan: async (note, { files }) => {
-  const index = home.file('index.md', { at: home, label: 'index' });
-  return {
-    note: files.write(note.file, render(note)),
-    index: index.exists
-      ? await files.update(index, LIMIT, old => indexWith(old, note))
-      : files.write(index, indexWith('', note)),
-  };
+plan: {
+  output: z.object({ note: Written, index: Written }),
+  run: async (note, { files }) => {
+    const index = home.file('index.md', { at: home, label: 'index' });
+    return {
+      note: files.write(note.file, render(note)),
+      index: index.exists
+        ? await files.update(index, LIMIT, old => indexWith(old, note))
+        : files.write(index, indexWith('', note)),
+    };
+  },
 },
 ```
 
@@ -1764,13 +1787,16 @@ const ABOUT = { colleague: Colleague, relative: Relative };
 Das Schema der Eingabe kann die Art nicht kennen, also sagt es für `about` nur `z.unknown()`. Der Handler prüft den Teil mit `check`, sobald er den Freund gelesen hat:
 
 ```ts
-plan: async ({ name, about }, { files, refuse }) => {
-  const friend = await friendFile(name).json(LIMIT, Friend);
-  // The stored kind picks the schema, so the schema of the input cannot check this part.
-  const said = check(ABOUT[friend.kind], about, ['about']);
-  if (said.issues !== null) return refuse(...said.issues);
-  const described = JSON.stringify({ ...friend, about: said.data });
-  return files.update(friendFile(name), LIMIT, () => described);
+plan: {
+  output: Written,
+  run: async ({ name, about }, { files, refuse }) => {
+    const friend = await friendFile(name).json(LIMIT, Friend);
+    // The stored kind picks the schema, so the schema of the input cannot check this part.
+    const said = check(ABOUT[friend.kind], about, ['about']);
+    if (said.issues !== null) return refuse(...said.issues);
+    const described = JSON.stringify({ ...friend, about: said.data });
+    return files.update(friendFile(name), LIMIT, () => described);
+  },
 },
 ```
 
@@ -1839,11 +1865,14 @@ run: ({ name }) => friendFile(name).json(LIMIT, Friend),
 ```
 
 ```ts
-plan: ({ name, lang }, { files }) =>
-  files.update(friendFile(name), LIMIT, old => {
-    const friend = Friend.parse(old);
-    return Friend.stringify({ ...friend, langs: [...friend.langs, lang] });
-  }),
+plan: {
+  output: Written,
+  run: ({ name, lang }, { files }) =>
+    files.update(friendFile(name), LIMIT, old => {
+      const friend = Friend.parse(old);
+      return Friend.stringify({ ...friend, langs: [...friend.langs, lang] });
+    }),
+},
 ```
 
 - `Friend.stringify` schreibt `"version": 2` in den Text. `Friend.parse` und `file.json` lesen es zurück. Eine Datei ohne das Feld ist Version 1.
@@ -2219,12 +2248,15 @@ $ hello friends edit --name ada --lang en --dry-run | jq -c '.result.changes'
 - Ein Plan, der es in den Worten des Tools sagen kann, gibt sein eigenes `changes` zurück, und adx behält dieses:
 
 ```ts
-plan: async ({ name, lang }, { files }) => {
-  const written = await files.update(friendFile(name), LIMIT, old =>
-    JSON.stringify({ ...JSON.parse(old), lang }),
-  );
-  const changes = { added: [], changed: ['language'], removed: [], more: 0 };
-  return { ...written, changes };
+plan: {
+  output: Written,
+  run: async ({ name, lang }, { files }) => {
+    const written = await files.update(friendFile(name), LIMIT, old =>
+      JSON.stringify({ ...JSON.parse(old), lang }),
+    );
+    const changes = { added: [], changed: ['language'], removed: [], more: 0 };
+    return { ...written, changes };
+  },
 },
 ```
 
@@ -2239,7 +2271,7 @@ plan: async ({ name, lang }, { files }) => {
 
 `adxcheck` fügt einen eigenen Code hinzu: `RULE_NOT_MET`, Aktion `fix`, für eine nicht erfüllte Regel.
 
-`INVALID_INPUT` deckt jedes Problem mit der Form der Eingabe ab. Sein `path` unterscheidet sie. Ein Handler löst es mit `check` aus. `MISSING_VALUE` steht an einem Feld, dessen Option ohne Wert kam und das keine Liste zum Ausgeben hat, und an jedem Feld, das eine Liste zuerst braucht. `DECLARATION` heißt, dass der Aufbau des Tools selbst falsch ist, auf eine Weise, die der Compiler nicht sehen kann, etwa ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein `apply` ohne `verify` oder ein Schritt zu einem Befehl, den kein Tool listet. adx prüft den Aufbau bei jedem Start. Du siehst es also beim ersten Lauf. Ein Schritt aus `start`, `next`, `after` oder einem Issue entsteht erst während eines Aufrufs, also prüft adx ihn, wenn dieser Aufruf ihn schreibt.
+`INVALID_INPUT` deckt jedes Problem mit der Form der Eingabe ab. Sein `path` unterscheidet sie. Ein Handler löst es mit `check` aus. `MISSING_VALUE` steht an einem Feld, dessen Option ohne Wert kam und das keine Liste zum Ausgeben hat, und an jedem Feld, das eine Liste zuerst braucht. `DECLARATION` heißt, dass der Aufbau des Tools selbst falsch ist, auf eine Weise, die der Compiler nicht sehen kann, etwa ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, oder ein Schritt zu einem Befehl, den kein Tool listet. adx prüft den Aufbau bei jedem Start. Du siehst es also beim ersten Lauf. Ein Schritt aus `start`, `next`, `after` oder einem Issue entsteht erst während eines Aufrufs, also prüft adx ihn, wenn dieser Aufruf ihn schreibt.
 
 **Fehler, die du nicht zugeordnet hast**
 
@@ -2274,7 +2306,7 @@ throw sent.error;
 ## 7. FAQ
 
 **Wie funktioniert die Typsicherheit?**
-Die Typen jedes Befehls kommen aus seinem Zod-Schema. `run` und `plan` bekommen `z.output` des Schemas: Standardwerte eingesetzt, Pfade in `Dir` oder `File` umgewandelt. `example`, `step()` und `invoke()` nehmen `z.input`: was ein Aufrufer schreibt. Ein Feld mit Standardwert darf also fehlen, und ein Pfad ist ein String. Jede Stelle, die ein Feld nennt, nimmt `keyof` dieses Typs. Ein Tippfehler ist also ein Compilerfehler. Werte kann der Compiler nicht sehen: ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, oder eine Route in einem Mock-Server. Die ersten beiden prüft adx beim Start. Die dritte findet das Testkit.
+Die Typen jedes Befehls kommen aus seinem Zod-Schema. `run`, `plan.run` und `apply.run` bekommen `z.output` des Schemas: Standardwerte eingesetzt, Pfade in `Dir` oder `File` umgewandelt. `example`, `step()` und `invoke()` nehmen `z.input`: was ein Aufrufer schreibt. Ein Feld mit Standardwert darf also fehlen, und ein Pfad ist ein String. Jede Stelle, die ein Feld nennt, nimmt `keyof` dieses Typs. Ein Tippfehler ist also ein Compilerfehler. Werte kann der Compiler nicht sehen: ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, oder eine Route in einem Mock-Server. Die ersten beiden prüft adx beim Start. Die dritte findet das Testkit.
 
 **Darf ich auf stdout schreiben?**
 Nein. Gib einen Wert zurück und lass adx ihn schreiben. Ergänze `text` für den Text des Ergebnisses am Terminal. Fortschritt und Logs gehen auf stderr, zum Beispiel mit `console.error`. Während ein Aufruf läuft, schickt adx jedes andere Schreiben auf stdout nach stderr, auch ein vergessenes `console.log`, also hält stdout eine Antwort. `conformance` mit dem Tool selbst lässt es trotzdem fehlschlagen, weil es im Prozess eines Tests in der Antwort landet.
@@ -2323,7 +2355,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Zwei Tools in einem Prozess teilen ihre Codes.** Jedes `code()` landet in einer Liste pro Prozess, und `schema` gibt sie ganz aus. Ein Test, der zwei Tools in einer Datei baut, sieht in jedem die Codes des anderen, und "Hints that run" kann einen Code des anderen Tools als nie ausgelöst nennen. Ein Codename, der mit zwei Aktionen oder Hinweisen angelegt ist oder wie einer von adx heißt, ist beim Start ein `DECLARATION`-Fehler, in jedem Tool des Prozesses. Ein Programm führt ein Tool aus, also ist seine Liste seine eigene.
 - **Ein `after`, das kein Tool listet, kann unbemerkt bleiben.** adx sieht ein `after`, sobald seine Datei geladen ist, also wird ein `after` in einer Datei, die nichts importiert, nie angelegt, und nichts meldet es. adx erkennt das Tool, zu dem ein `after` gehört, an einem Befehl, den es nennt: einem, dem es folgt, oder bei einem Code einem, den einer seiner Schritte nennt. Ein `after` für einen Code, dessen Schritte keinen Befehl nennen, gehört zu keinem Tool, das adx erkennen kann, und wird nicht gemeldet. Der Start jedes Tools in einem Prozess liest jedes `after` für einen Code, das angelegt wurde, also lehnt eines, das wirft, mit keiner Liste antwortet oder einen Schritt hält, den nicht `command.step()`, `schema.step()` oder `step()` gemacht hat, jedes Tool des Prozesses ab.
 - **Eine Quelle mit Namen und ohne `Source` meldet einen Tippfehler in `requires` weit weg.** Eine Quelle, die in `values` steht, und eine Quelle mit Namen und dem Typ `Source<...>` melden den Tippfehler an der Quelle. Eine Quelle mit Namen und einem eigenen Parametertyp meldet ihn an der `values`-Zeile, die die Quelle benutzt, in etwa zehn Zeilen und ohne Vorschlag.
-- **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `label`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `label` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein fester Pfad eines Roots, der nicht absolut ist, oder eine URL, die keinen Pfad nennt, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein `after` für einen Code, dessen Schritt einen Befehl nennt, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply` ohne `verify`, ein `applied` neben einem `output`, das kein `z.object()` ist, ein Feld in `output` und in `applied` zugleich, ein `applied`, oder ein `output` neben `apply`, das weitere Felder nimmt, etwa ein `z.looseObject()`, ein `output`, `item` oder `applied` mit einer Art, die adx nicht durchlaufen kann, etwa eine Map oder ein Set, ein Befehl, der in `commands` fehlt, und eine Mock-Route, die nicht zum Pfad in `api.get` passt.
+- **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `label`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `label` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein fester Pfad eines Roots, der nicht absolut ist, oder eine URL, die keinen Pfad nennt, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein `after` für einen Code, dessen Schritt einen Befehl nennt, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `apply.output`, oder ein `plan.output` daneben, das kein `z.object()` ist, aber ein Objekt antwortet, etwa eine Transformation oder eine Union von Objekten, ein `output`, `item`, `plan.output` oder `apply.output` mit einer Art, die adx nicht durchlaufen kann, etwa eine Map oder ein Set, ein Befehl, der in `commands` fehlt, und eine Mock-Route, die nicht zum Pfad in `api.get` passt.
 - **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Version 1.
 - **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.
 - **Eine boolesche Option setzt nur true.** Ein boolesches Feld mit dem Standardwert `true` wird nur über `--input` abgeschaltet.

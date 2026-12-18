@@ -12,7 +12,9 @@ export const draft = effect({
   }),
   example: { name: 'winter-sale', text: '- gift cards at checkout' },
   values: { name: existing(({ app }) => (app === undefined ? [] : draftNames(app))) },
-  output: Written,
-  plan: ({ app, name, text }, { files }) => files.write(draftFile(app, name, 'name'), `${text}\n`),
+  plan: {
+    output: Written,
+    run: ({ app, name, text }, { files }) => files.write(draftFile(app, name, 'name'), `${text}\n`),
+  },
   next: (_, { name }) => [create.step({ notes: name })],
 });

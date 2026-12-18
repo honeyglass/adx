@@ -58,9 +58,11 @@ const add = effect({
   input: z.object({ name: id(), about: multiline().default('') }),
   example: { name: 'ada' },
   values: { name: existing(names) },
-  output: Written,
-  plan: ({ name, about }, { files }) =>
-    files.write(home.file(`friends/${name}.json`, { at: 'name', label: 'friend' }), about),
+  plan: {
+    output: Written,
+    run: ({ name, about }, { files }) =>
+      files.write(home.file(`friends/${name}.json`, { at: 'name', label: 'friend' }), about),
+  },
 });
 
 const show = read({
@@ -75,8 +77,10 @@ const save = effect({
   description: 'saves a file',
   input: z.object({ file: outFile(home, { label: 'file' }) }),
   example: { file: 'notes/a.txt' },
-  output: Written,
-  plan: ({ file }, { files }) => files.write(file, 'saved'),
+  plan: {
+    output: Written,
+    run: ({ file }, { files }) => files.write(file, 'saved'),
+  },
 });
 
 const peek = read({
@@ -159,16 +163,18 @@ const echo = read({
 
 const store = effect({
   description: 'stores ada',
-  output: z.object({ ...Written.shape, listed: z.number() }),
-  plan: async (_, { files }) => {
-    const written = files.write(
-      home.file('friends/ada.json', { at: home, label: 'friend' }),
-      'Ada',
-    );
-    return {
-      ...written,
-      listed: (await home.list('friends', '.json', { at: home, label: 'friend' })).length,
-    };
+  plan: {
+    output: z.object({ ...Written.shape, listed: z.number() }),
+    run: async (_, { files }) => {
+      const written = files.write(
+        home.file('friends/ada.json', { at: home, label: 'friend' }),
+        'Ada',
+      );
+      return {
+        ...written,
+        listed: (await home.list('friends', '.json', { at: home, label: 'friend' })).length,
+      };
+    },
   },
   next: () => [
     step(
@@ -289,9 +295,11 @@ test('in the test kit a root at an absolute place of its own lies in the scratch
   });
   const keep = effect({
     description: 'keeps a note',
-    output: Written,
-    plan: (_, { files }) =>
-      files.write(placed.file('note.txt', { at: placed, label: 'note' }), 'x'),
+    plan: {
+      output: Written,
+      run: (_, { files }) =>
+        files.write(placed.file('note.txt', { at: placed, label: 'note' }), 'x'),
+    },
   });
   const kit = tool({
     name: 'kit',
@@ -318,8 +326,10 @@ test('in the test kit a root at an absolute place of its own lies in the scratch
   ] as const) {
     const climb = effect({
       description: 'climbs',
-      output: Written,
-      plan: (_, { files }) => files.write(made.file('note.txt', { at: made, label: 'note' }), 'x'),
+      plan: {
+        output: Written,
+        run: (_, { files }) => files.write(made.file('note.txt', { at: made, label: 'note' }), 'x'),
+      },
     });
     tool({ name, version: '0', description: 'x', roots: [made], commands: { climb } });
     for (const seed of [undefined, SEED]) {
@@ -741,8 +751,10 @@ test('every command takes --home, and a field named like a root is a DECLARATION
     description: 'x',
     input: z.object({ work: z.string() }),
     example: { work: 'a' },
-    output: z.object({}),
-    plan: () => ({}),
+    plan: {
+      output: z.object({}),
+      run: () => ({}),
+    },
   });
   const broken = tool({
     name: 'b',
@@ -983,17 +995,21 @@ const cvSave = effect({
   description: 'saves a CV',
   input: z.object({ cv: z.string() }),
   example: { cv: 'jane' },
-  output: Written,
-  plan: ({ cv }, { files }) => files.write(cvFile(cv), '{"name":"x"}'),
+  plan: {
+    output: Written,
+    run: ({ cv }, { files }) => files.write(cvFile(cv), '{"name":"x"}'),
+  },
 });
 
 const cvTouch = effect({
   description: 'changes a CV',
   input: z.object({ cv: z.string() }),
   example: { cv: 'jane' },
-  output: Written,
   replace: false,
-  plan: ({ cv }, { files }) => files.update(cvFile(cv), CV_BYTES, old => `${old} `),
+  plan: {
+    output: Written,
+    run: ({ cv }, { files }) => files.update(cvFile(cv), CV_BYTES, old => `${old} `),
+  },
 });
 
 const cvOpen = read({
@@ -1112,8 +1128,10 @@ const cvExport = effect({
   description: 'writes a CV where the caller names',
   input: z.object({ out: outFile(cvHome, { label: 'CV' }) }),
   example: { out: 'cvs/jane.json' },
-  output: Written,
-  plan: ({ out }, { files }) => files.write(out, '{"name":"x"}'),
+  plan: {
+    output: Written,
+    run: ({ out }, { files }) => files.write(out, '{"name":"x"}'),
+  },
 });
 
 const modAt = read({

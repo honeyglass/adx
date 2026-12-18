@@ -22,20 +22,26 @@ const show = read({
 const add = effect({
   description: 'x',
   input: z.object({ book: z.string(), recipe: z.string() }),
-  output: z.object({ book: z.string(), fits: z.boolean() }),
-  plan: ({ book }) => ({ book, fits: true }),
+  plan: {
+    output: z.object({ book: z.string(), fits: z.boolean() }),
+    run: ({ book }) => ({ book, fits: true }),
+  },
 });
 const move = effect({
   description: 'x',
   input: z.object({ book: z.string(), id: z.string(), page: z.number() }),
-  output: z.object({ book: z.string(), fits: z.boolean() }),
-  plan: ({ book }) => ({ book, fits: false }),
+  plan: {
+    output: z.object({ book: z.string(), fits: z.boolean() }),
+    run: ({ book }) => ({ book, fits: false }),
+  },
 });
 const init = effect({
   description: 'x',
   input: z.object({ book: z.string() }),
-  output: z.object({}),
-  plan: () => ({}),
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
+  },
 });
 
 // An issue holds its step in next.
@@ -66,12 +72,16 @@ noFriends.issue('No formal greeting').next({ description: 'x', command: 'hello g
 effect({
   description: 'x',
   input: z.object({ book: z.string() }),
-  output: z.object({}),
-  applied: z.object({}),
-  plan: () => ({}),
-  apply: () => ({}),
-  // @ts-expect-error verify takes no step written by hand either
-  verify: () => ({ description: 'shows the book', command: 'hello show' }),
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
+  },
+  apply: {
+    output: z.object({}),
+    run: () => ({}),
+    // @ts-expect-error verify takes no step written by hand either
+    verify: () => ({ description: 'shows the book', command: 'hello show' }),
+  },
 });
 tool({
   name: 'hello',

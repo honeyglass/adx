@@ -25,16 +25,18 @@ export const convert = effect({
   description: 'writes a copy the converter makes',
   input: z.object({ out: outFile(here, { label: 'copy' }), text: z.string().default('a text') }),
   example: { out: 'copy.txt' },
-  output: Written,
-  plan: async ({ out, text }, { files }) => {
-    const copied = await converter.run({
-      at: 'out',
-      args: ['copy', 'in.txt', 'out.txt', ['--profile=', runDir('profile')]],
-      inputs: { 'in.txt': new TextEncoder().encode(text) },
-      output: 'out.txt',
-      env: { WORK: [runDir()] },
-    });
-    return files.write(out, copied);
+  plan: {
+    output: Written,
+    run: async ({ out, text }, { files }) => {
+      const copied = await converter.run({
+        at: 'out',
+        args: ['copy', 'in.txt', 'out.txt', ['--profile=', runDir('profile')]],
+        inputs: { 'in.txt': new TextEncoder().encode(text) },
+        output: 'out.txt',
+        env: { WORK: [runDir()] },
+      });
+      return files.write(out, copied);
+    },
   },
 });
 

@@ -23,14 +23,18 @@ const add = effect({
   description: 'adds a note',
   input: z.object({ name: z.string(), text: z.string().default('x') }),
   example: { name: 'a' },
-  output: Written,
-  plan: ({ name, text }, { files }) => files.write(noteFile(name), text),
+  plan: {
+    output: Written,
+    run: ({ name, text }, { files }) => files.write(noteFile(name), text),
+  },
 });
 const fixed = effect({
   description: 'adds the note of the day',
-  output: Written,
   replace: false,
-  plan: (_, { files }) => files.write(noteFile('today'), 'x'),
+  plan: {
+    output: Written,
+    run: (_, { files }) => files.write(noteFile('today'), 'x'),
+  },
 });
 const pages = list({
   description: 'lists the pages',

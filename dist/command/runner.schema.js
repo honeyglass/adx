@@ -238,7 +238,7 @@ export function answerFieldsOf(output) {
  * around the result and the element only optional and nullable come back, since readonly,
  * default, prefault and catch add no value to an output, and a pipe, whose side that comes out is
  * the one `answer` prints; each description stays. A dry run lacks what `apply` adds, so the keys
- * of `applied` are optional beside those of `output`.
+ * of `apply.output` are optional beside those of `plan.output`.
  *
  * @param spec - the spec of the command
  * @param kind - its kind
@@ -250,14 +250,15 @@ export function resultOf(spec, kind) {
         return listingOf(z.union([spec.item, partialOf(spec.item)]));
     }
     if (kind === 'effect' && spec.apply === undefined)
-        return spec.output ?? z.never();
+        return spec.plan?.output ?? z.never();
     if (kind === 'effect') {
-        const { output, applied } = spec;
-        if (output === undefined || isObject(output) === false || applied === undefined) {
+        const output = spec.plan?.output;
+        const added = spec.apply?.output;
+        if (output === undefined || isObject(output) === false || added === undefined) {
             return z.never();
         }
-        // a clone keeps the checks of output, so the answer takes what output takes
-        const shape = { ...output.shape, ...partialOf(applied).shape };
+        // a clone keeps the checks of plan.output, so the answer takes what plan.output takes
+        const shape = { ...output.shape, ...partialOf(added).shape };
         return withMetaOf(output.clone({ ...output.def, shape }), output);
     }
     const output = kind === 'read' ? spec.output : undefined;
