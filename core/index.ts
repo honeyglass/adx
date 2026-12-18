@@ -55,6 +55,7 @@ export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './r
 export type { Path, SchemaPlace } from './issue.ts';
 export {
   inDirectory,
+  isPath,
   Issue,
   actionOfIssue,
   placed,

@@ -85,3 +85,33 @@ test('a tool without types that raises at a field, a path or a root without a me
     [unsaid, unsaid, unsaid],
   );
 });
+
+test('a tool without types that raises at no field, path or root answers the DECLARATION at no place', async () => {
+  const noFriends = code('NO_FRIENDS', 'fix', 'Add a friend first');
+  const count = read({
+    description: 'counts',
+    output: z.object({}),
+    run: (_, { refuse }) =>
+      refuse(
+        // @ts-expect-error a tool without types raises at no place
+        noFriends.at(undefined, 'No friend is stored yet'),
+        // @ts-expect-error or at a list that names no field first
+        noFriends.at([], 'No friend is stored yet'),
+        // @ts-expect-error or at an object that is no root
+        noFriends.at({}, 'No friend is stored yet'),
+      ),
+  });
+  const hello = tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { count } });
+  const { exitCode, stdout } = await run(hello, ['count']);
+  const answer = answerIn(stdout, z.unknown());
+  const misplaced = [
+    'DECLARATION',
+    false,
+    'an issue of the code NO_FRIENDS was placed at no field, path or root',
+  ];
+  assert.deepEqual([exitCode, answer.action], [2, 'bug']);
+  assert.deepEqual(
+    answer.issues.map(issue => [issue.code, 'path' in issue, issue.message]),
+    [misplaced, misplaced, misplaced],
+  );
+});

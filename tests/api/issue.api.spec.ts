@@ -30,7 +30,7 @@ const show = read({
   input: z.object({
     profile: z.string(),
     label: z.array(z.string()).default([]),
-    place: z.enum(['below', 'made', 'item', 'root']).default('below'),
+    place: z.enum(['below', 'made', 'item', 'root', 'home', 'nowhere']).default('below'),
   }),
   values: { profile: () => [{ value: 'acme' }], label: () => [{ value: 'bug' }] },
   output: z.object({}),
@@ -39,6 +39,16 @@ const show = read({
     if (place === 'below') return refuse(found.at(['profile', ...(found.path ?? [])]));
     if (place === 'made') return refuse(unknownBlock.at(['profile', 'blocks', 'nobody'], 'x'));
     if (place === 'item') return refuse(unknownBlock.issue('taken').at(['label', 0]));
+    if (place === 'home') return refuse(found.at(home));
+    if (place === 'nowhere')
+      return refuse(
+        // @ts-expect-error a tool without types places an issue at no place
+        found.at(),
+        // @ts-expect-error or at a list that names no field first
+        found.at([]),
+        // @ts-expect-error or at an object that is no root
+        found.at({}),
+      );
     return refuse(unknownBlock.at(home, 'the data directory holds no CV').at(['profile']));
   },
 });
@@ -84,6 +94,25 @@ test('an issue placed at one item of a field with a source names the call that l
 test('an issue at a root placed at a field stands at the field alone, its message without the directory', async () => {
   const [placed] = await issuesOf('--place', 'root');
   assert.deepEqual([placed?.path, placed?.message], ['profile', 'the data directory holds no CV']);
+});
+
+test('an issue placed at a root stands at the name of the root, its message ended with the directory of the call', async () => {
+  const [placed] = await issuesOf('--place', 'home');
+  assert.equal(placed?.path, 'home');
+  assert.match(placed?.message ?? '', /^the profile has no block nobody, in .*adx-blocks-\w+$/);
+});
+
+test('a tool without types that places an issue at no field, path or root answers the DECLARATION at no place', async () => {
+  const issues = await issuesOf('--place', 'nowhere');
+  const misplaced = [
+    'DECLARATION',
+    false,
+    'an issue of the code UNKNOWN_BLOCK was placed at no field, path or root',
+  ];
+  assert.deepEqual(
+    issues.map(issue => [issue.code, 'path' in issue, issue.message]),
+    [misplaced, misplaced, misplaced],
+  );
 });
 
 test('issueAnswer answers an issue as the answer writes it, its path with dots', () => {

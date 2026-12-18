@@ -14,12 +14,12 @@
  * Each issue says what is wrong in its call, and the hint of its code what to do, so a raise
  * without a message does not compile. A tool without types still gets one through: the issue it
  * raises is a DECLARATION bug in place of its own, and nothing throws, since a tool may raise one
- * while its files load.
+ * while its files load. So does an issue it places at no field, path or root.
  *
  * @example const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
  */
 import type { Root } from './files.ts';
-import { isPath, Issue } from './issue.ts';
+import { isPath, isPlace, Issue, unplaced } from './issue.ts';
 import type { Parts, Path } from './issue.ts';
 import type { Action } from './answer.action.ts';
 import { DECLARATION_FACTS } from './limits.ts';
@@ -94,6 +94,7 @@ class Declared implements Code {
   ): never;
   at(path: string | Path<string> | Root, message?: unknown): Issue {
     if (typeof message !== 'string') return this.#unsaid();
+    if (isPlace(path) === false) return unplaced(this.#facts.code);
     if (isPath(path)) return new Issue(this.#facts.code, path, this.#partsOf(message));
     if (typeof path === 'string')
       return new Issue(this.#facts.code, [path], this.#partsOf(message));

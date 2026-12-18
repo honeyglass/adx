@@ -17,13 +17,11 @@
  * @example const text = await home.file('notes.txt', { at: home, label: 'notes' }).text(4096);
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, actionOfIssue, declaration, factsOf, inputTooLarge, issueAnswer, nearestIssues, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
+import { aboutFile, actionOfIssue, declaration, factsOf, inputTooLarge, isPath, issueAnswer, nearestIssues, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
 import { chosenRel, cleaned, found, noFile, noDirectory, notFound, openedOrThrown, readOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
 import { placeOf, shippedIssue } from "./roots.js";
 import { systemIssue } from "./handle.system.js";
-// A root is the one place that is no list.
-const isPath = (at) => Array.isArray(at);
 export class Handle {
     root;
     path;

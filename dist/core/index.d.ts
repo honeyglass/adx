@@ -37,7 +37,7 @@ export { codePointsIn } from './length.ts';
 export type { Listing, Page } from './command.listing.ts';
 export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './refused.failed.ts';
 export type { Path, SchemaPlace } from './issue.ts';
-export { inDirectory, Issue, actionOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepsOf, withNext, withSteps, withHint, asBug, } from './issue.ts';
+export { inDirectory, isPath, Issue, actionOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepsOf, withNext, withSteps, withHint, asBug, } from './issue.ts';
 export type { Action } from './answer.action.ts';
 export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, STDIN_LIMIT, UNKNOWN_STATE, UNSEEN_STATE, } from './limits.ts';
 export { nameIssue } from './names.ts';

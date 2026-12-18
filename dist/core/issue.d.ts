@@ -2,6 +2,8 @@
  * One issue of a refusal: a code at a field, at a place below it, or at no field.
  *
  * Path, isPath: the place of an issue, a field first, and whether a place `at` takes is one.
+ * isPlace, unplaced: whether a value is a place `at` takes, and the DECLARATION in place of an
+ * issue placed at none.
  * Issue, Parts: what a code raises, which `at` moves to another place, and what it holds beside
  * its code and path.
  * withNext, withSteps, stepsOf: the issue with a step, unless it names one of its own, the issue
@@ -24,6 +26,24 @@ import type { Step } from './step.ts';
 export type Path<P extends string> = readonly [P, ...(string | number)[]];
 /** A root is the one object `at` takes that is no list. */
 export declare const isPath: (place: string | Path<string> | Root) => place is Path<string>;
+/**
+ * A tool without types may pass `at` any value. A path is a list with a field first, then keys and
+ * indexes; a root is an object with a name, the one part `at` reads of it. Whether the tool lists
+ * the root is checked where the answer is written.
+ *
+ * @param value - what a call of `at` got for its place
+ * @returns whether it is a field, a path below a field, or a root
+ */
+export declare function isPlace(value: unknown): value is string | Path<string> | Root;
+/**
+ * The DECLARATION in place of an issue that a tool without types placed at no field, path or root.
+ * It stands at no place, as one raised without a message does: it speaks of the tool's
+ * declaration, not of the input, and nothing throws where the issue is made.
+ *
+ * @param code - the code of the issue that was placed
+ * @returns the DECLARATION issue at no place
+ */
+export declare function unplaced(code: string): Issue<never>;
 /**
  * Where an INVALID_INPUT issue stands in the schema that failed, so the tool that answers it can
  * name the schema the part lies in: `root` is that schema, `value` what it checked, which picks the

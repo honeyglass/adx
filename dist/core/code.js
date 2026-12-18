@@ -1,4 +1,4 @@
-import { isPath, Issue } from "./issue.js";
+import { isPath, isPlace, Issue, unplaced } from "./issue.js";
 import { DECLARATION_FACTS } from "./limits.js";
 /**
  * The one registry of the process, which code() fills and nothing empties: each code, in the
@@ -37,6 +37,8 @@ class Declared {
     at(path, message) {
         if (typeof message !== 'string')
             return this.#unsaid();
+        if (isPlace(path) === false)
+            return unplaced(this.#facts.code);
         if (isPath(path))
             return new Issue(this.#facts.code, path, this.#partsOf(message));
         if (typeof path === 'string')
