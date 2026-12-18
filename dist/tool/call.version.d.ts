@@ -3,7 +3,7 @@ import type { Issue, Token } from '#core';
 import type { ResolvedSpec } from './tool.ts';
 /** @returns whether the call is --version alone, without a value */
 export declare function namesVersion(tokens: readonly Token[]): boolean;
-/** @returns the version as the result, which a person at a terminal reads alone on its line */
+/** @returns the version as the field `version` of the result, an object as every result is */
 export declare const versionAnswer: (spec: ResolvedSpec) => Answered;
 /**
  * @param tool - the name of the tool

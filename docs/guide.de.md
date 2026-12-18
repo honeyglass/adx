@@ -2123,7 +2123,7 @@ Ein Mock ist ein Wert eines Tests, also hat eine Befehlszeile keinen. Eine Anfra
 - `tool schema <command>`: das Eingabeschema, die globalen Felder, die der Befehl nimmt, die Optionen, die er nimmt, welche Felder Listen haben, das `listing` einer Liste mit ihrem Schlüssel, den Feldern ihrer Kurzform und ihrer Seitengröße, `replace: 'always'` eines Effekts, der eine abgeleitete Datei ersetzt, das Beispiel, das Schema seiner ganzen Antwort als `answer`, ein Ergebnis, das `--fields` oder die Kurzform einer Liste kürzen kann, als `anyOf` aus zwei Formen: das ganze Objekt, dessen `required` die Felder nennt, die es immer hat, und das gekürzte Objekt, in dem jedes Feld optional ist; es beschreibt die Antwort des Befehls, nicht die Antworten einer Option allein oder von `--help`.
 - `tool schema <name>`: ein angemeldetes Schema als JSON Schema.
 - `tool <command> --help`: dieselben Tatsachen als Text für Menschen.
-- `tool --version`: die Version.
+- `tool --version`: die Version, als Feld `version` des Ergebnisses: `{ "version": "0.1.0" }`.
 
 Routing und Hilfe kommen aus der Befehlstabelle von adx, die die `commands` deines Tools füllen. Einen Hilfetext schreibst du nicht.
 

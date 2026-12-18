@@ -29,9 +29,9 @@ export function namesVersion(tokens: readonly Token[]) {
   );
 }
 
-/** @returns the version as the result, which a person at a terminal reads alone on its line */
+/** @returns the version as the field `version` of the result, an object as every result is */
 export const versionAnswer = (spec: ResolvedSpec): Answered => ({
-  answer: successAnswer(spec.version),
+  answer: successAnswer({ version: spec.version }),
 });
 
 /**
