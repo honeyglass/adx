@@ -189,8 +189,8 @@ a group of commands. `next` is the list from `cli/next.ts`, see "Steps across fe
 - Shared schemas. `core/env.schema.ts` holds `Env`.
 - Shared sources. `core/sources.ts` holds `appValues` and `envValues`, which ask the server for
   the possible values of `--app` and `env`. `appValues` offers each app by its key, with its name
-  as the description. `envValues` stands in `requires(['app'], ...)`: adx answers `MISSING_VALUE`
-  while the app is unknown.
+  as the description. `envValues` stands in `requires(['app'], ...)`: asked for the environments
+  while the app is unknown, adx answers `MISSING_VALUE` at `app`.
 - Shared codes. `core/issues.ts` holds `frozen`, `ENV_FROZEN` with action `ask`, raised by
   `env var set` and `release promote`.
 - Limits. `core/files.limits.ts` holds `LIMITS.noteBytes`, 256 KiB, read by
