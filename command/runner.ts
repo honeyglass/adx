@@ -862,5 +862,5 @@ function thrownIfRefused(value: unknown) {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && Array.isArray(value) === false;
 
-const valueIn = <T>(record: Readonly<Record<string, T>> | undefined, key: string) =>
+const valueIn = <Value>(record: Readonly<Record<string, Value>> | undefined, key: string) =>
   record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;

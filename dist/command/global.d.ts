@@ -14,22 +14,22 @@ import { Makers } from './kinds.ts';
 import type { Kinds } from './kinds.ts';
 import type { Existing, Source } from '#core';
 import type { AdxFields, Always, Field, Free, Given, In, Obj, Shared } from './types.ts';
-export interface Global<G extends Obj> extends Kinds<G> {
-    readonly input: G;
+export interface Global<GlobalInput extends Obj> extends Kinds<GlobalInput> {
+    readonly input: GlobalInput;
 }
-export declare class Shares<G extends Obj> extends Makers<G> implements Global<G> {
-    readonly input: G;
-    constructor(input: G, values: Shared['values'], example: Shared['example']);
+export declare class Shares<GlobalInput extends Obj> extends Makers<GlobalInput> implements Global<GlobalInput> {
+    readonly input: GlobalInput;
+    constructor(input: GlobalInput, values: Shared['values'], example: Shared['example']);
 }
 /** A global field goes to every kind of command, so it takes no name of an option of any kind. */
-export declare function global<G extends Obj>(spec: {
-    input: G & Free<G, Always | keyof AdxFields>;
-    example: Given<G>;
+export declare function global<GlobalInput extends Obj>(spec: {
+    input: GlobalInput & Free<GlobalInput, Always | keyof AdxFields>;
+    example: Given<GlobalInput>;
     /**
      * Every source but `keyOf` and `detailOf`: a list is made before the global input, so no tool
      * with one lists it.
      */
     values?: {
-        [F in Field<G>]?: Source<In<G>> | Existing<In<G>>;
+        [Key in Field<GlobalInput>]?: Source<In<GlobalInput>> | Existing<In<GlobalInput>>;
     };
-}): Global<G>;
+}): Global<GlobalInput>;

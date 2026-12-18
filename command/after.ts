@@ -24,8 +24,8 @@ import type { All, Obj } from './types.ts';
 
 declare const follows: unique symbol;
 
-export interface After<G extends Obj> {
-  readonly [follows]: (global: G) => G;
+export interface After<GlobalInput extends Obj> {
+  readonly [follows]: (global: GlobalInput) => GlobalInput;
 }
 
 /**
@@ -82,15 +82,15 @@ function aboutOf({ commands: [command], codes: [code] }: Follows, tool: string) 
  * Next steps for a command, given where the tool is put together. They follow the steps of the
  * command's own `next`. For a step to a command that the command's own directory does not import.
  */
-export function after<I extends Obj, O, G extends Obj, U, R>(
-  command: Command<I, O, G, U, R>,
-  next: (result: R, input: All<I, G, U>) => Step[],
-): After<G>;
+export function after<Input extends Obj, Output, GlobalInput extends Obj, Use, Result>(
+  command: Command<Input, Output, GlobalInput, Use, Result>,
+  next: (result: Result, input: All<Input, GlobalInput, Use>) => Step[],
+): After<GlobalInput>;
 /** The same steps after each command of a list. `next` must fit every command of the list. */
-export function after<const C extends readonly [AnyCommand, ...AnyCommand[]]>(
-  commands: C,
-  next: (result: RealOf<C[number]>, input: InputOf<C[number]>) => Step[],
-): After<GlobalOf<C[number]>>;
+export function after<const Followed extends readonly [AnyCommand, ...AnyCommand[]]>(
+  commands: Followed,
+  next: (result: RealOf<Followed[number]>, input: InputOf<Followed[number]>) => Step[],
+): After<GlobalOf<Followed[number]>>;
 /**
  * Next steps for every issue of a code, behind the issue's own. For a step to a command that the
  * directory which raises the code does not import. A code knows no global input, so its after
@@ -99,11 +99,11 @@ export function after<const C extends readonly [AnyCommand, ...AnyCommand[]]>(
 export function after(code: Code, next: () => Step[]): After<any>;
 /** The same steps for every issue of each code of a list. */
 export function after(codes: readonly [Code, ...Code[]], next: () => Step[]): After<any>;
-export function after<G extends Obj>(
+export function after<GlobalInput extends Obj>(
   values: object | readonly object[],
   next: (result: never, input: never) => readonly Step[],
-): After<G> {
-  const following = new Following<G>();
+): After<GlobalInput> {
+  const following = new Following<GlobalInput>();
   followed.set(following, { ...followedBy(Array.isArray(values) ? values : [values]), next });
   made.push(following);
   return following;
@@ -117,6 +117,6 @@ function followedBy(values: readonly object[]) {
   return { commands: values, codes: [] };
 }
 
-class Following<G extends Obj> implements After<G> {
-  declare readonly [follows]: (global: G) => G;
+class Following<GlobalInput extends Obj> implements After<GlobalInput> {
+  declare readonly [follows]: (global: GlobalInput) => GlobalInput;
 }

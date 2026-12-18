@@ -371,7 +371,10 @@ function partialOf(object: Obj): Obj {
 
 // Zod keeps the metadata per instance, so a schema built again takes it from the one it stands
 // for; the cut form is no longer the schema of that id, so the id stays behind.
-function withMetaOf<S extends z.ZodType>(schema: S, source: z.core.$ZodType): S {
+function withMetaOf<AnySchema extends z.ZodType>(
+  schema: AnySchema,
+  source: z.core.$ZodType,
+): AnySchema {
   const { id, ...meta } = z.globalRegistry.get(source) ?? {};
   return Object.keys(meta).length === 0 ? schema : schema.meta(meta);
 }

@@ -2,8 +2,8 @@ import type { Code, Issue, Step } from '#core';
 import type { AnyCommand, Command, GlobalOf, InputOf, RealOf } from './command.ts';
 import type { All, Obj } from './types.ts';
 declare const follows: unique symbol;
-export interface After<G extends Obj> {
-    readonly [follows]: (global: G) => G;
+export interface After<GlobalInput extends Obj> {
+    readonly [follows]: (global: GlobalInput) => GlobalInput;
 }
 /**
  * What an after follows: commands or codes, never both, and its function. The function as a
@@ -38,9 +38,9 @@ export declare function stepsOfAfter(follows: Follows, tool: string, ran?: {
  * Next steps for a command, given where the tool is put together. They follow the steps of the
  * command's own `next`. For a step to a command that the command's own directory does not import.
  */
-export declare function after<I extends Obj, O, G extends Obj, U, R>(command: Command<I, O, G, U, R>, next: (result: R, input: All<I, G, U>) => Step[]): After<G>;
+export declare function after<Input extends Obj, Output, GlobalInput extends Obj, Use, Result>(command: Command<Input, Output, GlobalInput, Use, Result>, next: (result: Result, input: All<Input, GlobalInput, Use>) => Step[]): After<GlobalInput>;
 /** The same steps after each command of a list. `next` must fit every command of the list. */
-export declare function after<const C extends readonly [AnyCommand, ...AnyCommand[]]>(commands: C, next: (result: RealOf<C[number]>, input: InputOf<C[number]>) => Step[]): After<GlobalOf<C[number]>>;
+export declare function after<const Followed extends readonly [AnyCommand, ...AnyCommand[]]>(commands: Followed, next: (result: RealOf<Followed[number]>, input: InputOf<Followed[number]>) => Step[]): After<GlobalOf<Followed[number]>>;
 /**
  * Next steps for every issue of a code, behind the issue's own. For a step to a command that the
  * directory which raises the code does not import. A code knows no global input, so its after
