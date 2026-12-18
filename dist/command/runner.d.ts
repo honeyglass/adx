@@ -161,8 +161,8 @@ export declare class Runner implements Sourced {
      */
     exampleIssues(): Issue[];
     /**
-     * @returns what `schema <command>` shows beside its input: the facts of --help, the fields
-     * whose option alone lists their values, and the global fields the command takes
+     * @returns what `schema <command>` shows beside its input: the facts of --help, the listing of
+     * a list, and `replace` of an effect whose every write replaces
      */
     schemaFacts(): {
         replace?: string | undefined;
@@ -171,25 +171,24 @@ export declare class Runner implements Sourced {
             fields: string[];
             pageSize: number;
         } | undefined;
-        lists: string[];
-        global: string[];
         example?: {} | null | undefined;
         command: string;
         description: string;
-        fields: {
+        options: ({
+            lists?: boolean | undefined;
+            global?: boolean | undefined;
             repeats?: boolean | undefined;
             default?: {} | null | undefined;
             required?: boolean | undefined;
             description?: string | undefined;
+            field: string;
             type: import("#core").OptionType;
             option?: string | undefined;
-            field: string;
-        }[];
-        options: {
+        } | {
             option: string;
             type: import("#core").OptionType;
             description: string;
-        }[];
+        })[];
     };
     /**
      * The answer of the command, not the answers of an option given alone or of --help.

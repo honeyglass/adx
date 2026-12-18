@@ -38,38 +38,38 @@ const tracker = tool({
   },
 });
 
-test('--help answers the fields, the options of adx and the example, and runs nothing', async () => {
+test('--help answers the fields among the options of adx, and the example, and runs nothing', async () => {
   const { exitCode, stdout } = await run(tracker, ['friends', 'add', '--help']);
   assert.equal(exitCode, 0);
-  assert.deepEqual(answerIn(stdout, z.unknown()).result, {
+  const expected = {
     command: 'tracker friends add',
     description: 'remembers a friend',
-    fields: [
+    options: [
       {
-        field: 'project',
         option: '--project',
+        field: 'project',
         type: 'string',
         description: 'the project key',
         required: true,
+        global: true,
       },
       {
-        field: 'name',
         option: '--name',
+        field: 'name',
         type: 'string',
         description: "the friend's short name",
         required: true,
       },
       {
-        field: 'lang',
         option: '--lang',
+        field: 'lang',
         type: 'string',
         description: 'the language code',
         default: 'en',
       },
-      { field: 'tags', option: '--tags', type: 'string', repeats: true },
+      { option: '--tags', field: 'tags', type: 'string', repeats: true },
+      // a field only --input takes has no option of its own
       { field: 'people', type: 'json' },
-    ],
-    options: [
       { option: '--input', type: 'json', description: 'the whole input as one JSON object' },
       {
         option: '--output',
@@ -86,7 +86,9 @@ test('--help answers the fields, the options of adx and the example, and runs no
     ],
     // the example of the whole input, with the global fields of the global example
     example: { project: 'web', name: 'ada' },
-  });
+  };
+  // as text, so the order of the keys of each entry counts too
+  assert.equal(JSON.stringify(answerIn(stdout, z.unknown()).result), JSON.stringify(expected));
   // a command without a required field of its own has the global example as its own
   const count = await run(tracker, ['friends', 'count', '--help']);
   assert.deepEqual(

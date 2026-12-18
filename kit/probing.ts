@@ -27,7 +27,7 @@ import {
 } from '#core';
 import { lineOf } from '#steps';
 import { ADX_CODES } from '#tool';
-import { answerIn, Facts, keysIn, Overview, resultOf, Started } from './answer.schema.ts';
+import { answerIn, Facts, isField, keysIn, Overview, resultOf, Started } from './answer.schema.ts';
 import type { Answer } from './answer.schema.ts';
 import type { Asked, Called, Caller, Session } from './caller.ts';
 import { UNFIT_INPUT_CODES, UNKNOWN_CALL_CODES } from './limits.ts';
@@ -267,7 +267,7 @@ function givenIn(argv: readonly string[], commands: readonly Command[]) {
     const [option = '', inline] = word.split(/=(.*)/s);
     const value = inline ?? rest[at + 1];
     if (option === '--input') keysIn(value).forEach(field => given.add(field));
-    const field = command.facts.fields.find(known => known.option === option);
+    const field = command.facts.options.filter(isField).find(known => known.option === option);
     const valued =
       value !== undefined && (inline !== undefined || value.startsWith('--') === false);
     if (field !== undefined && valued) given.add(field.field);
@@ -278,7 +278,7 @@ function givenIn(argv: readonly string[], commands: readonly Command[]) {
 // A call with the example must succeed; a command without one is called with {} only when it
 // has no required field.
 function commandOf(words: string[], facts: Facts): Command {
-  const required = facts.fields.some(field => field.required === true);
+  const required = facts.options.filter(isField).some(field => field.required === true);
   const example = isRecord(facts.example) ? facts.example : required ? undefined : {};
   return { words, facts, example };
 }

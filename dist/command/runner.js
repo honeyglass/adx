@@ -391,17 +391,12 @@ export class Runner {
         });
     }
     /**
-     * @returns what `schema <command>` shows beside its input: the facts of --help, the fields
-     * whose option alone lists their values, and the global fields the command takes
+     * @returns what `schema <command>` shows beside its input: the facts of --help, the listing of
+     * a list, and `replace` of an effect whose every write replaces
      */
     schemaFacts() {
-        const fields = fieldsOf(this.input);
         return {
-            ...helpFacts(this.#facts(fields)),
-            lists: [...this.#listable(fields).values()],
-            global: this.fields()
-                .filter(field => field.global)
-                .map(({ field }) => field),
+            ...helpFacts(this.#facts(fieldsOf(this.input))),
             ...(this.kind === 'list'
                 ? { listing: { key: this.spec.key, fields: this.#outline(), pageSize: this.pageSize() } }
                 : {}),
@@ -600,10 +595,15 @@ export class Runner {
         return helpOf(this.#facts(fields));
     }
     #facts(fields) {
+        const listable = new Set(this.#listable(fields).values());
         return {
             command: this.#call(),
             description: this.spec.description,
-            fields,
+            fields: fields.map(field => ({
+                ...field,
+                global: this.#takesGlobal(field.field),
+                lists: listable.has(field.field),
+            })),
             options: this.#adxOptions(),
             example: this.#example(),
         };
