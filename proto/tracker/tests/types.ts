@@ -1,6 +1,6 @@
 // What must and must not compile in tracker.
 import { z } from 'zod';
-import { after, code, hint, step, Written } from '@honeyglass/adx';
+import { after, code, Written } from '@honeyglass/adx';
 import { api, effect, read } from '../core/tracker.ts';
 import { create } from '../tickets/create.ts';
 import { tickets } from '../tickets/list.ts';
@@ -95,14 +95,14 @@ after(create, ({ tikcet }) => [tickets.step({ state: tikcet })]);
 // @ts-expect-error whoami takes no project
 after(whoami, (_, { project }) => [tickets.step({ project })]);
 
-// A hint across directories: a code, and a function that answers the step to the command that helps.
+// A step across directories after a code: a function that gets nothing and answers the steps.
 const noAccount = code('NO_ACCOUNT', 'ask', 'Ask an admin for an account');
-hint(noAccount, () => whoami.step());
-// @ts-expect-error a hint names a command, and a step for the person has none
-hint(noAccount, () => step('ask an admin'));
-// @ts-expect-error a hint takes the code, not its name
-hint('NO_ACCOUNT', () => whoami.step());
-// @ts-expect-error a hint stands for a code, not for one issue of it
-hint(noAccount.issue(), () => whoami.step());
+after(noAccount, () => [whoami.step()]);
+// @ts-expect-error a code gives its function no result and no input
+after(noAccount, (_, { project }) => [tickets.step({ project })]);
+// @ts-expect-error an after takes the code, not its name
+after('NO_ACCOUNT', () => [whoami.step()]);
+// @ts-expect-error an after stands for a code, not for one issue of it
+after(noAccount.issue(), () => [whoami.step()]);
 // @ts-expect-error titel is no field of create
-hint(noAccount, () => create.step({ titel: 'x' }));
+after(noAccount, () => [create.step({ titel: 'x' })]);

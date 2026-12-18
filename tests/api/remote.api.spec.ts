@@ -16,7 +16,6 @@ import {
   effect,
   envUrl,
   failed,
-  hint,
   Issue,
   issueAnswer,
   read,
@@ -597,11 +596,15 @@ test('a send is never tried again, and its refusal says what was sent and names 
     [1, 'retry', ['NETWORK_FAILED']],
   );
   assert.equal(answer.state, 'Sent without a response, may have taken effect: the new item.');
-  assert.equal(answer.issues[0]?.next[0]?.command, 'shop search --q pen');
+  // NETWORK_FAILED has no after, so the verify stands alone
+  assert.deepEqual(
+    answer.issues[0]?.next.map(step => step.command),
+    ['shop search --q pen'],
+  );
   assert.equal(seen.length, 1);
 });
 
-test('a refusal in apply names the verify only after a send, else the hint of its code', async t => {
+test('a refusal names the verify only after a send, and before the after of its code', async t => {
   const { env, seen } = await server(t, () => ({ status: 200, body: item }));
   const unsent = await answerOf(['create', '--name', 'pen'], {
     env: { SHOP_URL: env.SHOP_URL, SHOP_HOSTS: env.SHOP_HOSTS },
@@ -609,9 +612,23 @@ test('a refusal in apply names the verify only after a send, else the hint of it
   assert.deepEqual(codesOf(unsent), ['ENV_MISSING']);
   assert.equal(unsent.issues[0]?.next[0]?.command, undefined);
   assert.equal(unsent.state, 'Nothing was changed.');
-  const hinted = await answerOf(['reserve', '--id', 'a1'], { env });
-  assert.equal(hinted.issues[0]?.next[0]?.command, 'shop pick');
+  // before a send: the after of the code, and no verify
+  const unreserved = await answerOf(['reserve', '--id', 'a1'], { env });
+  assert.deepEqual(
+    unreserved.issues[0]?.next.map(step => step.command),
+    ['shop pick'],
+  );
   assert.deepEqual(seen, []);
+  // after a send: the verify first, then the after of the code
+  const { env: conflicting } = await server(t, ({ method }) => ({
+    status: method === 'PATCH' ? 409 : 200,
+  }));
+  const open = await answerOf(['close', '--id', 'a1'], { env: conflicting });
+  assert.deepEqual(codesOf(open), ['STILL_OPEN']);
+  assert.deepEqual(
+    open.issues[0]?.next.map(step => step.command),
+    ['shop show --id a1', 'shop search --q open'],
+  );
 });
 
 test('the state after apply names the files written and each send, after the state of failed', async t => {

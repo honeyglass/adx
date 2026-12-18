@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { z } from 'zod';
 import { RefusalError } from '@honeyglass/utils/ts';
 import type { Refusal } from '@honeyglass/utils/ts';
-import { code, failed, read, Refused, schema, tool } from '@honeyglass/adx';
+import { code, failed, read, Refused, schema, step, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -54,6 +54,7 @@ const hello = tool({
     twofold: throwing(
       new Refused(refusal('fix'), [atPart, noFormal.issue('Klingon has no formal greeting')]),
     ),
+    stepped: throwing(new Refused(refusal('fix'), [atPart.next(step('ask the person'))])),
     empty: answering(z.object({}), () => ({})),
     controlled: answering(z.object({ greeting: z.string() }), () => ({
       greeting: 'Hello, Ada\u001b[2J\u0007\u009b!',
@@ -132,6 +133,21 @@ test('two issues stand one empty line apart, and an issue without a path prints 
       '  code     NO_FORMAL_GREETING',
       '  message  Klingon has no formal greeting',
       '  hint     Greet casually',
+      '',
+    ].join('\n'),
+  );
+});
+
+test('an issue with two steps prints both under its next, in their order', async () => {
+  const { stdout } = await run(hello, ['stepped'], { tty: true });
+  assert.equal(
+    stdout.slice(stdout.indexOf('  next:\n')),
+    [
+      '  next:',
+      '    description  shows the schema of greet',
+      '    command      hello schema greet',
+      '',
+      '    description  ask the person',
       '',
     ].join('\n'),
   );

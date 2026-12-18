@@ -3,7 +3,7 @@
  *
  * Answer, answerSchema, Action, exitCodeOf, successAnswer, ...: the answer and its shape, who acts
  * after a refusal, its exit code.
- * Issue, atField, actionOfIssue, ...: an issue, its place, root, action, command, hint and step.
+ * Issue, atField, actionOfIssue, ...: an issue, its place, root, action, command, hint and steps.
  * Code, code, factsOf, invalidInput, ...: a code a tool declares and raises, and the shared codes.
  * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
  * layersOf, isObject, takesOtherKeys, checkedBy, ...: what adx reads of a Zod schema, and checks.
@@ -63,8 +63,9 @@ export {
   raisedBy,
   raisedFrom,
   rootOf,
-  stepOf,
+  stepsOf,
   withNext,
+  withSteps,
   withHint,
   asBug,
 } from './issue.ts';

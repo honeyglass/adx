@@ -1,11 +1,10 @@
 # steps/
 
-The steps of adx: what a success names next, and the command that helps with a refusal.
+The steps of adx: what a success names next, and the commands that help with a refusal.
 
 A step is a next move written into the answer: a command line an agent runs word for word, with
 the fields it still needs, or a step for the person, which has a description and no command. A
-hint of the tool names the command that helps with one code. A step to `schema` points at adx's
-own command.
+step to `schema` points at adx's own command.
 
 A step is made only by `command.step()`, `schema.step()` or `step()`, so the command it names
 exists and its options fit its fields; a value no maker made is a `DECLARATION` error. steps/

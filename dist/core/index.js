@@ -7,7 +7,7 @@ export { accessRefused, declaration, fileNotFound, inputTooLarge, internalError,
 export { isDecimal } from "./words.decimal.js";
 export { codePointsIn } from "./length.js";
 export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from "./refused.failed.js";
-export { atField, atRoot, inDirectory, Issue, actionOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withNext, withHint, asBug, } from "./issue.js";
+export { atField, atRoot, inDirectory, Issue, actionOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepsOf, withNext, withSteps, withHint, asBug, } from "./issue.js";
 export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, STDIN_LIMIT, UNKNOWN_STATE, UNSEEN_STATE, } from "./limits.js";
 export { nameIssue } from "./names.js";
 export { wordsOf } from "./words.js";

@@ -36,7 +36,7 @@ export type AnswerIssue = Answer<unknown>['issues'][number];
 export type NextStep = Answer<unknown>['next'][number];
 
 /**
- * Without the steps, the step the issue holds is written as it stands: a step for the person, or
+ * Without the steps, each step the issue holds is written as it stands: a step for the person, or
  * one to a call of adx's own. Only a call writes the line of a step to a command or to `schema`.
  *
  * @param issue - an issue of a refusal
@@ -46,13 +46,13 @@ export type NextStep = Answer<unknown>['next'][number];
  * and for a value no maker of a step made
  */
 export function issueAnswer(issue: Issue, next?: AnswerIssue['next']): AnswerIssue {
-  const { message, hint, step } = partsOf(issue);
+  const { message, hint, steps = [] } = partsOf(issue);
   return {
     code: issue.code,
     ...(issue.path === undefined ? {} : { path: issue.path.join('.') }),
     message,
     hint,
-    next: next ?? (step === undefined ? [] : [staticStepAnswer(step, `the issue ${issue.code}`)]),
+    next: next ?? steps.map(step => staticStepAnswer(step, `the issue ${issue.code}`)),
   };
 }
 

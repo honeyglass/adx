@@ -14,12 +14,12 @@ type Call = {
  *
  * A success gets the steps a list derives, the following page and the command for one item,
  * then the command's own `next`, then each `after` of the tool for it, in their order; a dry run
- * gets one step instead, the same call for real. An issue keeps the step it names;
- * an INVALID_INPUT issue gets the schema it lies in, or that of the command; any other gets the
- * step of the tool's hint for its code, else, at a field with a source or one item of it, the
- * call that lists the field's values, and at the cursor of a list, the first page. Each step is
- * written out with the input of the call, each path as adx shows it, so it carries the call's
- * global fields, the directories it moved and the fields it carries.
+ * gets one step instead, the same call for real. An issue gets the steps it names, then those of
+ * each `after` of the tool for its code, in their order. An issue with neither gets one step: an
+ * INVALID_INPUT issue the schema it lies in, or that of the command; any other, at the cursor of a
+ * list, the first page, else, at a field with a source or one item of it, the call that lists the
+ * field's values. Each step is written out with the input of the call, each path as adx shows it,
+ * so it carries the call's global fields, the directories it moved and the fields it carries.
  *
  * @param spec - what the call reads of the tool
  * @param call - the command, the input as its caller gave it, and what the run is asked for

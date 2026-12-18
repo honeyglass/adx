@@ -605,7 +605,7 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 
 Let the steps follow the facts of the answer, and return none when nothing follows. A step for the person, such as an upload by hand, is `step('upload the file in the web console')`: it has a `description` and no `command`.
 
-An issue can carry a step too, in its `next`. `.next()` gives the issue the step that helps. Here the issue of `greet` points at the language:
+An issue can carry a step too, in its `next`. `.next()` gives the issue a step that helps; each call adds one behind the others. Here the issue of `greet` points at the language:
 
 ```ts
 .next(language.step({ lang: l.code })),
@@ -1253,26 +1253,23 @@ $ tracker whoami | jq -c '.next[0]'
 - An `after` for a command the tool does not list is a `DECLARATION` error at startup.
 - In a larger tool the list of `next` gets a file of its own in `cli/`.
 
-**A hint across directories.** The steps of an issue, in its `next`, have the same limit. `.next(step)` stands in the handler, so it names a command of the handler's own directory. `tracker` needs no more than that. A larger tool does. Say a tool that releases apps refuses a frozen environment with one code, `ENV_FROZEN`, from two features. The code lies in `core/`, and the command that helps, the list of environments, lies in the feature `env/`. Neither `core/` nor the other feature may import it. So the command stands at the tool, with `hint`, in a list of its own in `cli/`:
+**A step across directories after a code.** The steps of an issue, in its `next`, have the same limit. `.next(step)` stands in the handler, so it names a command of the handler's own directory. `tracker` needs no more than that. A larger tool does. Say a tool that releases apps refuses a frozen environment with one code, `ENV_FROZEN`, from two features. The code lies in `core/`, and the command that helps, the list of environments, lies in the feature `env/`. Neither `core/` nor the other feature may import it. So the step stands at the tool, with `after`, which takes the code in place of a command, in the same list `next`:
 
 ```ts
-export const hints = [
-  // core/ to env/: the list of environments shows which are frozen
-  hint(frozen, () => envs.step()),
-];
+// core/ to env/: the list of environments shows which are frozen
+after(frozen, () => [envs.step()]),
 ```
 
-The tool takes the list as `hints`, beside `next`.
-
-- `hint` takes a code and a function that answers one step to a command. adx adds that command to every issue of the code.
-- A `.next(step)` at the issue wins over the hint. The hint wins over the command adx derives from the source of the field.
-- The function gets nothing, so adx calls it at startup. A hint for a command the tool does not list is a `DECLARATION` error, and so is a second hint for one code.
-- A step from `step()` does not compile here: the step of an issue, in its `next`, names a command.
+- `after` gives the steps that cross directories, after a command and after a code alike, and all of them stand in `next` of the tool. An issue's own `.next(step)` names a step inside its directory.
+- `after` takes a code, or a list of codes, and a function that answers the steps. adx adds them to every issue of the code, behind the steps the issue names itself.
+- Several `after` for one code follow in the order of `next`, as for a command. A list mixes no code with a command: `after([frozen, set], next)` does not compile.
+- An issue that names no step and has no `after` for its code gets the command adx derives, such as from the source of the field.
+- The function gets nothing, so adx calls it at startup. A step to a command the tool does not list, or to a name `schema` does not know, is a `DECLARATION` error, and so is a step from `step()`: the steps of an issue, in its `next`, name a command.
 
 The command that helps often needs to know what the refused call worked on. `hello friends greet` greets a friend as a colleague or as a relative, and refuses a friend of the other kind with `WRONG_KIND`. The command that helps lists the friends of the kind that call named. The step takes the kind from the refused call, with `.carry`, and names `--name` without a value, with `.lists`:
 
 ```ts
-hint(wrongKind, () => show.step().carry('kind').lists('name')),
+after(wrongKind, () => [show.step().carry('kind').lists('name')]),
 ```
 
 - `.carry` takes fields of the target command: `.carry('kinds')` does not compile.
@@ -1729,7 +1726,7 @@ $ hello greet-all --input '{"people":[{"name":"Ada"},{"name":"Bob"},{"name":"Ada
 - The answer writes the path with dots. An index is a number in the list and in the path.
 - The first part is checked like a flat path: `.at(['persons', 2, 'name'])` does not compile, in `check` and in `refuse`.
 - The flat form stays. `.at('people')` is the issue at the field itself.
-- When the field has a source, an issue at one item of a field that holds a list, such as `labels.1`, gets the command that lists the values, since the list says what each item may be. An issue at a deeper part gets no command from that source: the list does not help with it. A `hint` for its code, or a `.next()` at the issue, still names one.
+- When the field has a source, an issue at one item of a field that holds a list, such as `labels.1`, gets the command that lists the values, since the list says what each item may be. An issue at a deeper part gets no command from that source: the list does not help with it. An `after` for its code, or a `.next()` at the issue, still names one.
 
 **A registered schema in `schema`.** `hello schema` lists the registered schemas beside the commands, and `hello schema person` prints one as JSON Schema:
 
@@ -1809,7 +1806,7 @@ hello friends describe --name ada
 ```
 
 - The name is a registered schema or a command, as a caller writes it after `schema`.
-- A name `schema` does not know is a `DECLARATION` error. adx checks the step of a `hint` at startup. A step that a function makes while a call runs, in `start`, `next`, `after` or at an issue, it checks when the call writes the step.
+- A name `schema` does not know is a `DECLARATION` error. adx checks the steps of an `after` for a code at startup. A step that a function makes while a call runs, in `start`, `next`, `after` or at an issue, it checks when the call writes the step.
 
 ### Stored data that changes its format
 
@@ -2316,14 +2313,14 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **Some characters still pass as they are.** U+2800 BRAILLE PATTERN BLANK is a symbol that shows as blank space, and U+16FE4 KHITAN SMALL SCRIPT FILLER is a mark that shows as nothing. No property closes either without closing letters or vowel signs, so a command adx names writes them as themselves, and a value with one can look like another one. NUL has no form: no argument holds it, so a value with NUL, which only `--input` can give, cannot stand in a command that runs. A combining mark that starts a value, or follows a character written escaped, lies on the quote or the escape before it, as in `'́a'` (U+0301 before an a). Script joiners and selectors, such as U+2D7F TIFINAGH CONSONANT JOINER, change how the next or the previous glyph is drawn, and stacked marks draw on one cell; neither hides or reorders text. Outside a named command and the quoted response of a server, such as in a value or a message at a terminal, a character that does not show passes as the entry above says.
 - **Two commands that name each other need a type.** If one command names a second in `next` or in `.next()`, and the second names the first, the compiler stops with "implicitly has type 'any'". Writing `(): Step[] =>` on one of the two functions fixes it, but the message does not say so.
 - **Two files that need each other while they load break on the import order.** `detailOf(tickets)` and `keyOf(tickets)` read the list when their file loads. If the file of the list imports that file in turn, the file that loads first decides whether the list exists in time. A command named inside a function, such as `next`, `verify` or `run`, is read only when the function runs. The list needs no import of its detail command: adx derives that step.
-- **A `verify` names a command of its own directory.** `after` moves a `next` across directories to the tool, and `hint` moves the steps of an issue, in its `next`, there. The `verify` of an effect stands in the handler. Under a rule that features do not import each other, it cannot name a command of another feature.
+- **A `verify` names a command of its own directory.** `after` moves a `next` across directories to the tool, and the steps of an issue, in its `next`, too. The `verify` of an effect stands in the handler. Under a rule that features do not import each other, it cannot name a command of another feature.
 - **The compiler does not know what adx checked.** adx has already refused an unknown `lang`, but `byCode(lang)` still returns a language or `undefined`, so the code needs a branch for the compiler alone.
 - **Two input types to keep apart.** `example: { dir: '.' }` is a string, while `run` gets a `Dir`. A field with a default is optional in `example` and present in `run`.
 - **The types miss a wrong root in a seed held in a variable.** `seed: { hoem: 'tests/seed' }` does not compile, and neither does a variable that names no root of the tool. A variable that names one root and a wrong one, such as `const seed = { home: 'a', hoem: 'b' }`, passes the compiler; the kit refuses it at the start of the test, as `INVALID_INPUT` at `seed.hoem`.
 - **The seed of `invoke` takes any name in the types.** A command does not know the roots of its tool as a type, so `add.invoke(input, { seed: { hoem: 'a' } })` compiles; its answer refuses the name, as `INVALID_INPUT` at `seed.hoem`.
 - **Two tools in one process share their codes.** Every `code()` lands in one list per process, and `schema` prints it all. A test that builds two tools in one file sees the codes of the other in each, and "Hints that run" can name a code of the other tool as never raised. A code name made with two actions or hints, or named like one of adx's, is a `DECLARATION` error at startup, in every tool of the process. A program runs one tool, so its list is its own.
 - **A named source without `Source` reports a typo in `requires` far from it.** A source written in `values`, and a named source typed with `Source<...>`, report the typo at the source. A named source with a parameter type of its own reports it at the `values` line that uses the source, in about ten lines and without a suggestion.
-- **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `description`, a path field without `label`, a file of `root.file()` or a list of `root.list()` without `at` or `label` (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a fixed path of a root that is not absolute or a URL that names no path, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, a hint for a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `verify`, an `applied` beside an `output` that is no `z.object()`, a field in both `output` and `applied`, an `applied`, or an `output` beside `apply`, that takes other fields, such as a `z.looseObject()`, an `output`, `item` or `applied` with a kind adx cannot walk, such as a map or a set, a command left out of `commands`, and a mock route that does not match the path in `api.get`.
+- **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `description`, a path field without `label`, a file of `root.file()` or a list of `root.list()` without `at` or `label` (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a fixed path of a root that is not absolute or a URL that names no path, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, an `after` for a code whose step names a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), an `apply` without `verify`, an `applied` beside an `output` that is no `z.object()`, a field in both `output` and `applied`, an `applied`, or an `output` beside `apply`, that takes other fields, such as a `z.looseObject()`, an `output`, `item` or `applied` with a kind adx cannot walk, such as a map or a set, a command left out of `commands`, and a mock route that does not match the path in `api.get`.
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for version 1.
 - **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.
 - **A boolean option only sets true.** A boolean field with the default `true` is switched off through `--input` only.

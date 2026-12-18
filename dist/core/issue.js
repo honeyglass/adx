@@ -8,9 +8,9 @@ export class Issue {
             this.path = path;
         partsByIssue.set(this, parts);
     }
-    /** One step; the last one given wins. */
+    /** One step, behind those the issue already names. */
     next(step) {
-        return new Issue(this.code, this.path, { ...partsOf(this), step });
+        return new Issue(this.code, this.path, { ...partsOf(this), steps: [...stepsOf(this), step] });
     }
 }
 /**
@@ -21,7 +21,16 @@ export class Issue {
  * @param step - the step it gets when it names none
  * @returns the issue with a step
  */
-export const withNext = (issue, step) => partsOf(issue).step === undefined ? issue.next(step) : issue;
+export const withNext = (issue, step) => stepsOf(issue).length === 0 ? issue.next(step) : issue;
+/**
+ * For an issue whose steps depend on the call, such as one to the tool alone, which carries the
+ * directories the call moved.
+ *
+ * @param issue - an issue of a refusal
+ * @param steps - the steps it names in place of its own
+ * @returns the issue with those steps
+ */
+export const withSteps = (issue, steps) => new Issue(issue.code, issue.path, { ...partsOf(issue), steps });
 /**
  * For an issue whose next move depends on the call, such as a field to give first.
  *
@@ -93,8 +102,8 @@ export const raisedFrom = (issue, field) => new Issue(issue.code, issue.path, { 
 export const raisedBy = (issue) => partsOf(issue).raisedBy;
 /** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */
 export const placeOf = (issue) => partsOf(issue).place;
-/** @returns the step the issue names, which the answer writes out, or undefined */
-export const stepOf = (issue) => partsOf(issue).step;
+/** @returns the steps the issue names, in the order they were given, which the answer writes out */
+export const stepsOf = (issue) => partsOf(issue).steps ?? [];
 /** The action of the code that raised the issue. */
 export const actionOfIssue = (issue) => partsOf(issue).action;
 /** @returns the parts of the issue; an object of the shape of an Issue that no constructor made has none */

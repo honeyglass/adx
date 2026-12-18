@@ -1,7 +1,6 @@
 import type { After, Commands, Empty, Global, Obj, Table } from '#command';
 import type { Program, Remote, Root, Step, Stored } from '#core';
 import type { Schemas } from '#schemas';
-import type { Hint } from '#steps';
 /** A brand on the type level only, which no value has. */
 declare const rootsOf: unique symbol;
 /** `N` names the tool's roots, so the seed of the test kit takes only those. */
@@ -43,10 +42,8 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
      * names that call.
      */
     schemas?: Schemas;
-    /** Steps `after` a command, for the steps that cross directories. */
+    /** Steps `after` a command or a code, for the steps that cross directories. */
     next?: After<NoInfer<G>>[];
-    /** The command of a `hint` for a code, for the hints that cross directories. */
-    hints?: Hint[];
     /** The first steps of the start answer (the tool called alone). */
     start?: () => Maybe<Step[]>;
 }
@@ -63,7 +60,6 @@ export type ResolvedSpec = {
     readonly stored: readonly Stored<unknown, never>[];
     readonly schemas: Schemas;
     readonly next: readonly object[];
-    readonly hints: readonly Hint[];
     readonly start: (() => Maybe<readonly Step[]>) | undefined;
 };
 export declare function tool<G extends Obj = Empty, N extends string = never>(spec: ToolSpec<G, N>): Tool<N>;

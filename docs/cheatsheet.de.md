@@ -69,8 +69,7 @@ adx braucht Node 24.2 oder neuer.
 - `global`: die Eingabe, die jeder Befehl teilt, deklariert mit `global({...})` (siehe unten).
 - `schemas`: Schemas, die ein Aufrufer schreibt und die kein Befehl als Ganzes nimmt, jedes unter einem Namen (siehe Ablehnungen).
 - `start`: die ersten Schritte der Startantwort, als Funktion.
-- `next`: Schritte nach einem Befehl, die in ein anderes Verzeichnis führen, mit `after` (siehe Schritte).
-- `hints`: der Befehl, der bei einem Code hilft und in einem anderen Verzeichnis liegt, mit `hint` (siehe Schritte).
+- `next`: Schritte nach einem Befehl oder einem Code, die in ein anderes Verzeichnis führen, mit `after` (siehe Schritte).
 - `hello.main()`: führt einen Aufruf aus.
 
 ```ts
@@ -224,7 +223,7 @@ Jedes `id()`-Feld braucht eine Quelle. Sonst startet das Tool nicht.
 - `.at(home, 'message')`: ein Problem an einem Root, für ein Verzeichnis, das kein Feld nennt. Sein `path` ist der Name des Roots, und adx beendet die Meldung mit dem Verzeichnis des Aufrufs: Ein Handler bekommt keinen Pfad eines Roots.
 - `.issue('message')`: ein Problem, das kein Feld betrifft. Es hat keinen `path`.
 - `atField(issue, ['profile', 'blocks', id])`: das Problem einer reinen Funktion, gesetzt, sobald das Feld bekannt ist; sein alter Pfad wird ersetzt. `issueAnswer(issue)`: das Problem so, wie die Antwort es schreibt; ein Schritt zu einem Befehl oder zu `schema` darin ist ein `DECLARATION`-Bug, denn nur ein Aufruf schreibt seine Zeile.
-- `.next(step)`: gibt dem Problem den Schritt, der weiterhilft, in seinem `next`.
+- `.next(step)`: gibt dem Problem einen Schritt, der weiterhilft, in seinem `next`; jeder Aufruf hängt einen hinter die anderen.
 - `schemas: { person: Person }` im Tool: `schema` listet das Schema, `schema person` gibt es aus, und ein `INVALID_INPUT`-Problem darin nennt diesen Aufruf.
 - `check(schema, value, path)`: prüft einen Teil im Handler, etwa einen, dessen Schema gespeicherte Daten bestimmen. Es antwortet `{ data, issues }`. Die Probleme haben den Code `INVALID_INPUT` und stehen am Pfad, einer Liste wie bei `.at`. Bei einem Schema aus `schemas` ist der Schritt in ihrem `next` `schema <name>`. Ein viertes Argument `{ as: Item }` nennt ein Schema aus `schemas`, dessen Schritt die Probleme statt des geprüften zeigen.
 - `refuse(...)` aus `ctx`: lehnt ab. Der Handler gibt das Ergebnis zurück.
@@ -274,10 +273,10 @@ Schichten: Argumente, Schema, jeder Wert gegen seine Liste, `check`, Handler.
 - `step('upload the file')`: ein Schritt für die Person, ohne Befehl.
 - Nur `command.step()`, `schema.step()` und `step()` machen einen Schritt: einer von Hand, `{ description, command }`, kompiliert nicht, und dort übergeben, wo die Typen nicht hinsehen, ist er ein `DECLARATION`-Fehler.
 - Ein Wert mit einem Zeichen, das sich nicht zeigt, etwa einem Zeilenumbruch oder U+202E, steht in einem Befehl als seine Bytes in `$'...'`, auch das Datenverzeichnis. Ein Buchstabe, ein kombinierendes Zeichen, eine Zahl, ein Satzzeichen, ein Symbol und das einfache Leerzeichen zeigen sich als sie selbst, sodass `'Jürgen.png'` (u und U+0308, wie macOS es schreibt) sein zerlegtes ü behält.
-- `schema.step('person')`: ein Schritt zu adx' eigenem Befehl `schema`, für ein angemeldetes Schema oder einen Befehl. Ein Name, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler: beim Start in einem `hint`, sonst wenn ein Aufruf den Schritt schreibt.
+- `schema.step('person')`: ein Schritt zu adx' eigenem Befehl `schema`, für ein angemeldetes Schema oder einen Befehl. Ein Name, den `schema` nicht kennt, ist ein `DECLARATION`-Fehler: beim Start in einem `after` für einen Code, sonst wenn ein Aufruf den Schritt schreibt.
 - Folgt nichts, gibt `next` keinen Schritt zurück.
 - `after(command, next)` in `next` des Tools: Schritte nach einem Befehl, die zu einem Befehl eines anderen Verzeichnisses führen. `next` bekommt, was das `next` eines Befehls bekommt. Eine Liste von Befehlen statt eines Befehls gibt jedem dieselben Schritte, und `next` muss zu jedem von ihnen passen.
-- `hint(code, step)` in `hints` des Tools: der Befehl für jedes Problem eines Codes, wenn er in einem anderen Verzeichnis liegt. `step` bekommt nichts und antwortet mit einem Schritt zu einem Befehl. Ein `.next(step)` am Problem gewinnt.
+- `after(code, next)` in `next` des Tools: Schritte für jedes Problem eines Codes, die zu einem Befehl eines anderen Verzeichnisses führen, hinter den Schritten, die das Problem selbst nennt. `next` bekommt nichts und antwortet mit Schritten zu Befehlen; adx prüft sie beim Start. Eine Liste von Codes statt eines Codes gibt jedem dieselben Schritte; eine Liste mischt keinen Code mit einem Befehl. Mehrere `after` für einen Code folgen in der Reihenfolge von `next`.
 - `.carry('kind')` an einem Schritt: adx nimmt dieses Feld aus dem abgelehnten Aufruf nur, wenn der Zielbefehl den Wert in einem echten Aufruf annehmen würde: Er erfüllt das Schema, er steht in der Liste der Quelle des Feldes, und bei `existing` ist der Name nicht vorhanden. adx prüft die mitgetragenen Werte zusammen, als einen Aufruf, in der Reihenfolge der Felder; ein Wert, der auf ein anderes Feld wartet, wird geprüft, sobald dieses Feld genommen ist. Ein Wert, der einen anderen aus dessen Liste schiebt, bleibt weg, und ebenso einer, mit dem die Quelle des gelisteten Feldes einen Aufruf ablehnt, den sie ohne den Wert annimmt. Kann adx das nicht prüfen, bleibt das Feld weg: bei einer Quelle, die `requires` antwortet, oder einer, die einen Remote aufruft. adx sperrt jeden Remote, während es eine Ablehnung beantwortet, also sendet eine Ablehnung nie eine Anfrage.
 - `.lists('name')` an einem Schritt: Der Schritt nennt die Option ohne Wert, also listet der Aufruf ihre Werte. Nur für ein Feld mit einer Quelle in `values` des Zielbefehls, also nicht für ein globales Feld und nicht für ein Feld, dem der Schritt einen Wert gab. Das Feld steht nicht in `requires`, und `.requires` und `.lists` für ein Feld kompilieren nicht.
 
@@ -286,11 +285,11 @@ next: [after(whoami, () => [tickets.step()])],
 ```
 
 ```ts
-hint(frozen, () => envs.step()),
+after(frozen, () => [envs.step()]),
 ```
 
 ```ts
-hint(wrongKind, () => show.step().carry('kind').lists('name')),
+after(wrongKind, () => [show.step().carry('kind').lists('name')]),
 ```
 
 ```ts
@@ -694,7 +693,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 9. Alles oder nichts: alle Dateien gehen durch `write` und `update` in `plan`. adx schreibt sie am Ende.
 10. Exit-Codes 0, 1, 2: adx setzt sie aus der Aktion des Codes.
 11. Plan vor der Datei: `plan` ist die Antwort des Probelaufs.
-12. Hinweise, die laufen: adx gibt dem Problem einen Schritt in seinem `next` aus der Quelle des Feldes, für ein Problem am Feld oder an einem seiner Einträge, oder aus einem `hint` des Tools, und trägt das Datenverzeichnis hinein.
+12. Hinweise, die laufen: adx gibt dem Problem einen Schritt in seinem `next` aus der Quelle des Feldes, für ein Problem am Feld oder an einem seiner Einträge, oder aus einem `after` des Tools für seinen Code, und trägt das Datenverzeichnis hinein.
 13. Optionen, die listen: jede Quelle in `values` beantwortet auch die leere Option.
 14. Nächste Schritte: `start`, `next`, `after`, Schritte nur aus Befehlen, `requires` abgeleitet.
 15. Nichts geht still durch: adx prüft jedes Argument selbst.
@@ -728,4 +727,4 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Der Skill wird nicht gegen das Tool geprüft.
 - `on` gibt es nur für `get`. Den Fehler eines Sendens nimmst du mit `$try` und liest seinen Status mit `status(error)`.
 - Zwei Dateien, die einander beim Laden brauchen (`detailOf`, `keyOf`), scheitern an der Reihenfolge der Importe.
-- Ein `verify` nennt einen Befehl seines eigenen Verzeichnisses. Ein `next` lässt sich mit `after` an das Tool verlegen, und die Schritte eines Problems, in seinem `next`, mit `hint`.
+- Ein `verify` nennt einen Befehl seines eigenen Verzeichnisses. Ein `next` lässt sich mit `after` an das Tool verlegen, und die Schritte eines Problems, in seinem `next`, auch.

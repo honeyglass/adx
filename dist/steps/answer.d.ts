@@ -33,7 +33,7 @@ export type Context = {
  * A step to `schema` names a schema or a command the tool's `schema` knows; a step made in a
  * function, such as in `next`, is checked here, where the answer writes it out.
  *
- * @param step - a step a command, a hint or the tool named
+ * @param step - a step a command, an issue, an after or the tool named
  * @param context - the call that answers it
  * @returns the step as the answer writes it; a step from step() has no command
  * @throws a bug refusal, DECLARATION, for a step to a command that no tool lists, to a name

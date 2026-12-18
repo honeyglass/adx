@@ -19,7 +19,6 @@ import type { Program, Remote, Root, Step, Stored } from '#core';
 import { rootOptions } from '#files';
 import { act } from '#remote';
 import type { Schemas } from '#schemas';
-import type { Hint } from '#steps';
 import { sources } from '#values';
 import { main } from './tool.main.ts';
 import { invoked } from './through.ts';
@@ -66,10 +65,8 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
    * names that call.
    */
   schemas?: Schemas;
-  /** Steps `after` a command, for the steps that cross directories. */
+  /** Steps `after` a command or a code, for the steps that cross directories. */
   next?: After<NoInfer<G>>[];
-  /** The command of a `hint` for a code, for the hints that cross directories. */
-  hints?: Hint[];
   /** The first steps of the start answer (the tool called alone). */
   start?: () => Maybe<Step[]>;
 }
@@ -87,7 +84,6 @@ export type ResolvedSpec = {
   readonly stored: readonly Stored<unknown, never>[];
   readonly schemas: Schemas;
   readonly next: readonly object[];
-  readonly hints: readonly Hint[];
   readonly start: (() => Maybe<readonly Step[]>) | undefined;
 };
 
@@ -109,7 +105,6 @@ export function tool<G extends Obj = Empty, N extends string = never>(
     stored: spec.stored ?? [],
     schemas: spec.schemas ?? {},
     next: spec.next ?? [],
-    hints: spec.hints ?? [],
     start: spec.start,
   };
   const roots = rootOptions(resolved.roots);
