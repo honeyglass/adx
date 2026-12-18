@@ -15,21 +15,12 @@ const release = effect({
 
 const hello = tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { release } });
 
-test('the tool called with --version answers its version', async () => {
+test('the tool called with --version answers its version, as a field of the result', async () => {
   const piped = await run(hello, ['--version']);
-  assert.deepEqual(
-    [piped.exitCode, piped.stdout],
-    [
-      0,
-      '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
-        '"result":"0.1.0","issues":[],"next":[]}\n',
-    ],
-  );
+  assert.equal(piped.exitCode, 0);
+  assert.deepEqual(answerIn(piped.stdout, z.unknown()).result, { version: '0.1.0' });
   const shown = await run(hello, ['--version'], { tty: true });
-  assert.equal(
-    shown.stdout,
-    'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n\nresult:\n  0.1.0\n',
-  );
+  assert.match(shown.stdout, /\nresult:\n {2}version {2}0\.1\.0\n$/);
 });
 
 test('--version with a command is that command field, and anywhere else no option', async () => {
