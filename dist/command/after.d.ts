@@ -16,7 +16,10 @@ type Follows = {
     codes: readonly string[];
     next(result: unknown, input: unknown): unknown;
 };
-/** @returns the commands or the codes and the function of an after, or undefined for any other value */
+/**
+ * @returns the commands or the codes and the function of an after, or undefined for any other
+ * value
+ */
 export declare const followsOf: (value: object) => Follows | undefined;
 /** Every after after() made in the process, in the order it made them; nothing empties it. */
 export declare const aftersMade: () => readonly object[];

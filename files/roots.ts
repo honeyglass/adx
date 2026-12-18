@@ -289,12 +289,16 @@ class Directory<RootName extends string = string> implements Root {
     this.name = name;
   }
 
-  /** @throws a bug refusal, DECLARATION, for a file without its label or with an `at` of no place */
+  /**
+   * @throws a bug refusal, DECLARATION, for a file without its label or with an `at` of no place
+   */
   file(path: string, options: { at?: string | Root; label: string }): File {
     return handle(this, path, 'plain', named(`the file ${shown(path)}`, this, options));
   }
 
-  /** @throws a bug refusal, DECLARATION, for a list without its label or with an `at` of no place */
+  /**
+   * @throws a bug refusal, DECLARATION, for a list without its label or with an `at` of no place
+   */
   async list(
     dir: string,
     suffix: string,

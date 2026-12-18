@@ -7,9 +7,8 @@ import type { ResolvedSpec } from './tool.ts';
  * The mistakes: in the command table, per command an `after`, a keyOf or a detailOf names that
  * the tool does not list, per `after` of the tool that it does not list in `next`, per `after`
  * for a code made in the process, listed or not, whose function answers no list of steps or a
- * step that command.step(), schema.step() or step() did not make, per
- * step of an `after` for a code that names a command the tool does not list, no command, or a
- * name `schema` does not know, for a command or a group named
+ * value no maker of a step made, per step of an `after` for a code that names a command the tool
+ * does not list, no command, or a name `schema` does not know, for a command or a group named
  * `schema`, per name of `schemas` that is no word or has the word of a command, per list whose
  * pages or detail command do not fit, per effect with `apply` and no `apply.verify`, per effect
  * whose `apply.output`, or whose `plan.output` beside it, is no z.object(), per key an effect

@@ -19,7 +19,10 @@
 import { declaration, factsOf, isCode } from '#core';
 import { runnerOf } from "./command.js";
 const followed = new WeakMap();
-/** @returns the commands or the codes and the function of an after, or undefined for any other value */
+/**
+ * @returns the commands or the codes and the function of an after, or undefined for any other
+ * value
+ */
 export const followsOf = (value) => followed.get(value);
 /** The one registry of the process, which after() fills and nothing empties. */
 const made = [];

@@ -42,7 +42,10 @@ type Follows = {
 
 const followed = new WeakMap<object, Follows>();
 
-/** @returns the commands or the codes and the function of an after, or undefined for any other value */
+/**
+ * @returns the commands or the codes and the function of an after, or undefined for any other
+ * value
+ */
 export const followsOf = (value: object) => followed.get(value);
 
 /** The one registry of the process, which after() fills and nothing empties. */

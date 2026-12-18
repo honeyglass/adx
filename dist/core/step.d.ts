@@ -21,8 +21,8 @@
  * line. The step then has only the members an author reads, as an Issue has. A step to `schema`
  * keeps its name in the table the same way, since only the call knows the tool. A static step, one
  * for the person or one to a call of adx's own, needs no call: the answer writes it as it stands.
- * A value the table does not know was made by no maker, such as a step written by hand in a tool
- * without types.
+ * A value the table does not know is a value no maker of a step made, such as a step written by
+ * hand in a tool without types.
  *
  * @example const step = commandStep(runner, { lang: 'de' }).requires('style');
  */
@@ -114,9 +114,13 @@ export declare const step: (description: string) => Step;
  * @returns the step to `schema` with that name
  */
 export declare const schemaStep: (description: string, name: string) => Step;
-/** @returns the name a step to `schema` shows, '' for every command, undefined for any other step */
+/**
+ * @returns the name a step to `schema` shows, '' for every command, undefined for any other step
+ */
 export declare const schemaNameOf: (step: Step) => string | undefined;
-/** A step to a call of adx's own, by its words, the program first: `['hello', 'schema', 'greet']`. */
+/**
+ * A step to a call of adx's own, by its words, the program first: `['hello', 'schema', 'greet']`.
+ */
 export declare const callStep: (description: string, words: readonly string[]) => Step;
 /** @returns the words of a step callStep made, or undefined for any other step */
 export declare const wordsOfStep: (step: Step) => readonly string[] | undefined;
@@ -129,10 +133,11 @@ export declare const unmadeStepIssue: (owner: string) => import("./issue.ts").Is
  * The line of a call of adx's own is written from its words, so each value stands as one word.
  *
  * @param step - a static step: one for the person, or one to a call of adx's own
- * @param owner - what the step belongs to, as the message of a value no maker made names it
+ * @param owner - what the step belongs to, as the message of a value no maker of a step made names
+ * it
  * @returns the step as the answer writes it
  * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, whose line only a
- * call of the tool writes, and for a value no maker of this file made
+ * call of the tool writes, and for a value no maker of a step made
  */
 export declare function staticStepAnswer(step: Step, owner: string): NextStep;
 export {};

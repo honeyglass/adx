@@ -10,7 +10,7 @@ import { lineOf } from "./words.line.js";
 export const callText = (target) => target.call === undefined ? `the command that ${target.description}` : target.call.join(' ');
 // The one table that knows every step a maker of this file made.
 const originsByStep = new WeakMap();
-/** Each method answers a new step, so a step a tool keeps, such as in a hint, never changes. */
+/** Each method answers a new step, so a step a tool keeps, such as in an after, never changes. */
 class Planned {
     description;
     #parts;
@@ -75,12 +75,16 @@ export const step = (description) => new Described(description, { kind: 'person'
  * @returns the step to `schema` with that name
  */
 export const schemaStep = (description, name) => new Described(description, { kind: 'schema', name });
-/** @returns the name a step to `schema` shows, '' for every command, undefined for any other step */
+/**
+ * @returns the name a step to `schema` shows, '' for every command, undefined for any other step
+ */
 export const schemaNameOf = (step) => {
     const origin = originOf(step);
     return origin?.kind === 'schema' ? origin.name : undefined;
 };
-/** A step to a call of adx's own, by its words, the program first: `['hello', 'schema', 'greet']`. */
+/**
+ * A step to a call of adx's own, by its words, the program first: `['hello', 'schema', 'greet']`.
+ */
 export const callStep = (description, words) => new Described(description, { kind: 'call', words: [...words] });
 /** @returns the words of a step callStep made, or undefined for any other step */
 export const wordsOfStep = (step) => {
@@ -96,10 +100,11 @@ export const unmadeStepIssue = (owner) => declaration.issue(`a step of ${owner} 
  * The line of a call of adx's own is written from its words, so each value stands as one word.
  *
  * @param step - a static step: one for the person, or one to a call of adx's own
- * @param owner - what the step belongs to, as the message of a value no maker made names it
+ * @param owner - what the step belongs to, as the message of a value no maker of a step made names
+ * it
  * @returns the step as the answer writes it
  * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, whose line only a
- * call of the tool writes, and for a value no maker of this file made
+ * call of the tool writes, and for a value no maker of a step made
  */
 export function staticStepAnswer(step, owner) {
     const origin = isStep(step) ? originOf(step) : undefined;

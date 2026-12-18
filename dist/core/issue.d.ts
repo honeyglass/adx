@@ -154,5 +154,8 @@ export declare const schemaPlaceOf: (issue: Issue) => SchemaPlace | undefined;
 export declare const stepsOf: (issue: Issue) => readonly Step[];
 /** The action of the code that raised the issue. */
 export declare const actionOfIssue: (issue: Issue) => Action;
-/** @returns the parts of the issue; an object of the shape of an Issue that no constructor made has none */
+/**
+ * @returns the parts of the issue; an object of the shape of an Issue that no constructor made has
+ * none
+ */
 export declare const partsOf: (issue: Issue) => Parts;

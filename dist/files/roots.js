@@ -223,11 +223,15 @@ class Directory {
     constructor(name) {
         this.name = name;
     }
-    /** @throws a bug refusal, DECLARATION, for a file without its label or with an `at` of no place */
+    /**
+     * @throws a bug refusal, DECLARATION, for a file without its label or with an `at` of no place
+     */
     file(path, options) {
         return handle(this, path, 'plain', named(`the file ${shown(path)}`, this, options));
     }
-    /** @throws a bug refusal, DECLARATION, for a list without its label or with an `at` of no place */
+    /**
+     * @throws a bug refusal, DECLARATION, for a list without its label or with an `at` of no place
+     */
     async list(dir, suffix, options) {
         return listed(this, dir, suffix, named(`the list ${shown(dir)}`, this, options));
     }

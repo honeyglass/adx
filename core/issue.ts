@@ -219,5 +219,8 @@ export const stepsOf = (issue: Issue): readonly Step[] => partsOf(issue).steps ?
 /** The action of the code that raised the issue. */
 export const actionOfIssue = (issue: Issue) => partsOf(issue).action;
 
-/** @returns the parts of the issue; an object of the shape of an Issue that no constructor made has none */
+/**
+ * @returns the parts of the issue; an object of the shape of an Issue that no constructor made has
+ * none
+ */
 export const partsOf = (issue: Issue) => partsByIssue.get(issue) ?? UNRAISED_PARTS;
