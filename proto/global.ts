@@ -55,12 +55,11 @@ read({
       : { project },
 });
 
-// The tool takes the same global, and its table takes only commands built for it.
+// The tool takes its global input from its commands: they are all made for the same one.
 export const tracker = tool({
   name: 'tracker',
   version: '1.2.0',
   description: 'reads and files tickets',
-  global: project,
   commands: { labels, whoami, projects },
 });
 

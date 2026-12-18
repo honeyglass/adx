@@ -478,7 +478,6 @@ test('a global field rides along in the following page and the detail command, a
     name: 'tracker',
     version: '0.1.0',
     description: 'x',
-    global: project,
     commands: { ticket: { list: all, show, archived, restore } },
   });
   const { stdout } = await run(tracker, ['ticket', 'list', '--project', 'web']);

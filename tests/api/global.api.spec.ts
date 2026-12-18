@@ -47,7 +47,6 @@ const tracker = tool({
   name: 'tracker',
   version: '1.2.0',
   description: 'reads and files tickets',
-  global: project,
   commands: { labels, whoami, projects, ticket: { create } },
 });
 
@@ -101,7 +100,6 @@ test('a field of a command that the global input also has is a DECLARATION error
     name: 'twice',
     version: '1.2.0',
     description: 'x',
-    global: project,
     commands: {
       // a JavaScript caller passes what the type checker refuses
       show: project.read({

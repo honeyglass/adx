@@ -1042,7 +1042,6 @@ export const tracker = tool({
   version: '1.2.0',
   description: 'reads and files tickets',
   remotes: [api],
-  global: project,
   commands: {
     ticket: { list: tickets, show, create, schedule, close },
     whoami,
@@ -1053,7 +1052,7 @@ export const tracker = tool({
 });
 ```
 
-- `global: project` gives every command the option `--project`. A command made without the global input does not compile in this table.
+- The tool names no global input: it takes the one its commands were made for, here `project`, which gives every command the option `--project`. A command made without it, or for another global input, does not compile in this table.
 - `--help` and `schema` list the global fields before a command's own, and adx checks their values first, so a source of an own field gets their checked values.
 - A key of `commands` is one word of the call, and a table inside the table is a group: `tracker ticket list`, `tracker ticket show`, `tracker whoami`. No command and no group at the top of the command table may be named `schema`: adx's own `schema` would hide it. A nested one, such as `tool profile schema`, stays allowed. That is a `DECLARATION` error at startup.
 - A directory and a word are independent. `stats.ts` lies in `tickets/`, and its call is `tracker stats`.
@@ -2346,6 +2345,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **A value can change the look of the text form.** At a terminal adx escapes every control character but the line break and the tab. A line break in a value or a message can make the text look like a block of its own, such as `next:`, and characters that reverse the direction of a line pass unescaped. The JSON answer is not affected. A command adx names and the quoted response of a server are not affected either: they write such a character as its bytes.
 - **Some characters still pass as they are.** U+2800 BRAILLE PATTERN BLANK is a symbol that shows as blank space, and U+16FE4 KHITAN SMALL SCRIPT FILLER is a mark that shows as nothing. No property closes either without closing letters or vowel signs, so a command adx names writes them as themselves, and a value with one can look like another one. NUL has no form: no argument holds it, so a value with NUL, which only `--input` can give, cannot stand in a command that runs. A combining mark that starts a value, or follows a character written escaped, lies on the quote or the escape before it, as in `'́a'` (U+0301 before an a). Script joiners and selectors, such as U+2D7F TIFINAGH CONSONANT JOINER, change how the next or the previous glyph is drawn, and stacked marks draw on one cell; neither hides or reorders text. Outside a named command and the quoted response of a server, such as in a value or a message at a terminal, a character that does not show passes as the entry above says.
 - **Two commands that name each other need a type.** If one command names a second in `next` or in `.next()`, and the second names the first, the compiler stops with "implicitly has type 'any'". Writing `(): Step[] =>` on one of the two functions fixes it, but the message does not say so.
+- **Two global inputs in one tool read as a missing index signature.** A tool takes one global input, the one its commands were made for, and a command made without one counts as made for an empty one. A table that mixes two, also in a group, does not compile, but the compiler says `Index signature for type 'string' is missing in type 'Command<…>'`, and it may point at a command of either global input. Make every command of the tool with the same `global()`, or every one without.
 - **Two files that need each other while they load break on the import order.** `detailOf(tickets)` and `keyOf(tickets)` read the list when their file loads. If the file of the list imports that file in turn, the file that loads first decides whether the list exists in time. A command named inside a function, such as `next`, `verify` or `run`, is read only when the function runs. The list needs no import of its detail command: adx derives that step.
 - **A `verify` names a command of its own directory.** `after` moves a `next` across directories to the tool, and the steps of an issue, in its `next`, too. The `verify` of an effect stands in `apply`, beside `apply.run`. Under a rule that features do not import each other, it cannot name a command of another feature.
 - **The compiler does not know what adx checked.** adx has already refused an unknown `lang`, but `byCode(lang)` still returns a language or `undefined`, so the code needs a branch for the compiler alone.

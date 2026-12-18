@@ -231,7 +231,6 @@ const tracker = tool({
   name: 'tracker',
   version: '1.0.0',
   description: 'files tickets',
-  global: project,
   commands: { tickets, show, schedule, plan, archive },
 });
 

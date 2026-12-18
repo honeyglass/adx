@@ -14,7 +14,7 @@
  * @example export const hello = tool({ name: 'hello', version: '0.1.0', description: 'greets', commands: { greet } });
  */
 import { placeAll } from '#command';
-import type { After, Commands, Empty, Global, Obj, Table } from '#command';
+import type { After, Commands, Empty, Obj, Table } from '#command';
 import type { Program, Remote, Root, Step, Stored } from '#core';
 import { rootOptions } from '#files';
 import { act } from '#remote';
@@ -55,10 +55,8 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
   programs?: Program[];
   /** Every kind of data the tool keeps, so `schema` shows its version and the test kit checks it. */
   stored?: Stored<any, any>[];
-  /** Leave out for a tool whose commands share no input. */
-  global?: Global<G>;
-  /** Every command of the tool. A command built for another global input does not compile here. */
-  commands: Commands<NoInfer<G>>;
+  /** Every command of the tool; the global input they were made for is the tool's. */
+  commands: Commands<G>;
   /**
    * Schemas a caller writes and no command takes whole, each under the word that names it.
    * `schema` lists the names, `schema <name>` prints one, and an `INVALID_INPUT` issue inside one
