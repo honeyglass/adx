@@ -16,6 +16,7 @@ import type {
   EffectSpec,
   Either,
   Empty,
+  Exampled,
   Field,
   GlobalUse,
   ListSpec,
@@ -36,7 +37,7 @@ export interface Kinds<G extends Obj> {
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: ReadSpec<I, G, U, S, L>,
+    spec: ReadSpec<I, G, U, S, L> & Exampled<I>,
   ): Command<I, ResultOf<S>, G, U, ResultOf<S>, L, TakenBy['read']>;
   list<
     I extends Obj = Empty,
@@ -44,7 +45,7 @@ export interface Kinds<G extends Obj> {
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: ListSpec<I, G, T, U, L>,
+    spec: ListSpec<I, G, T, U, L> & Exampled<I>,
   ): ListCommand<I, T, G, U, L>;
   /** `plan.run` answers the input form of `plan.output`, and `apply.run` that of `apply.output`. */
   effect<
@@ -54,7 +55,7 @@ export interface Kinds<G extends Obj> {
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: EffectSpec<I, G, U, SO, SA, L>,
+    spec: EffectSpec<I, G, U, SO, SA, L> & Exampled<I>,
   ): Command<
     I,
     Either<ResultOf<SO>, Checked<SA>>,
@@ -82,7 +83,7 @@ export class Makers<G extends Obj> implements Kinds<G> {
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: ReadSpec<I, G, U, S, L>,
+    spec: ReadSpec<I, G, U, S, L> & Exampled<I>,
   ) =>
     new CommandValue<I, ResultOf<S>, G, U, ResultOf<S>, L, TakenBy['read']>(
       'read',
@@ -96,7 +97,7 @@ export class Makers<G extends Obj> implements Kinds<G> {
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: ListSpec<I, G, T, U, L>,
+    spec: ListSpec<I, G, T, U, L> & Exampled<I>,
   ) => new ListValue<I, T, G, U, L>(spec, this.#global);
 
   readonly effect = <
@@ -106,7 +107,7 @@ export class Makers<G extends Obj> implements Kinds<G> {
     const U extends GlobalUse<G> = {},
     L extends Field<I> = never,
   >(
-    spec: EffectSpec<I, G, U, SO, SA, L>,
+    spec: EffectSpec<I, G, U, SO, SA, L> & Exampled<I>,
   ) =>
     new CommandValue<
       I,

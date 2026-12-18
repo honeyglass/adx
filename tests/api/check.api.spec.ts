@@ -17,6 +17,7 @@ const unknownFriend = code('UNKNOWN_FRIEND', 'fix', 'Name a friend you added');
 const describe = effect({
   description: 'says more about a friend',
   input: z.object({ name: z.string(), about: z.unknown(), kin: z.unknown().optional() }),
+  example: { name: 'ada', about: { team: 'billing' } },
   plan: {
     output: z.object({ about: Colleague.nullable() }),
     run: ({ name, about, kin }, { refuse }) => {
@@ -34,6 +35,7 @@ const describe = effect({
 const relate = effect({
   description: 'says how a friend is related',
   input: z.object({ about: z.unknown(), as: z.enum(['item', 'none']) }),
+  example: { about: { relation: 'sister' }, as: 'none' },
   plan: {
     output: z.object({ about: Relative }),
     run: ({ about, as }, { refuse }) => {
@@ -216,6 +218,7 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
   const peek = effect({
     description: 'peeks into a value',
     input: z.object({ value: z.unknown() }),
+    example: { value: 'a' },
     plan: {
       output: z.object({}),
       run: ({ value }, { refuse }) => {

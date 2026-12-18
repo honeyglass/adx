@@ -15,6 +15,7 @@ const recipes = () => [{ value: 'bread' }];
 const show = read({
   description: 'x',
   input: z.object({ book: z.string(), menu: z.string().optional(), recipe: z.string() }),
+  example: { book: 'baking', recipe: 'bread' },
   values: { recipe: recipes },
   output: z.object({ book: z.string() }),
   run: ({ book }) => ({ book }),
@@ -22,6 +23,7 @@ const show = read({
 const add = effect({
   description: 'x',
   input: z.object({ book: z.string(), recipe: z.string() }),
+  example: { book: 'baking', recipe: 'bread' },
   plan: {
     output: z.object({ book: z.string(), fits: z.boolean() }),
     run: ({ book }) => ({ book, fits: true }),
@@ -30,6 +32,7 @@ const add = effect({
 const move = effect({
   description: 'x',
   input: z.object({ book: z.string(), id: z.string(), page: z.number() }),
+  example: { book: 'baking', id: 'bread', page: 1 },
   plan: {
     output: z.object({ book: z.string(), fits: z.boolean() }),
     run: ({ book }) => ({ book, fits: false }),
@@ -38,6 +41,7 @@ const move = effect({
 const init = effect({
   description: 'x',
   input: z.object({ book: z.string() }),
+  example: { book: 'baking' },
   plan: {
     output: z.object({}),
     run: () => ({}),
@@ -72,6 +76,7 @@ noFriends.issue('No formal greeting').next({ description: 'x', command: 'hello g
 effect({
   description: 'x',
   input: z.object({ book: z.string() }),
+  example: { book: 'baking' },
   plan: {
     output: z.object({}),
     run: () => ({}),

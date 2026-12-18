@@ -655,6 +655,7 @@ test('an input that fits no option of a union names where the nearest option fai
   const pick = read({
     description: 'picks either form',
     input: z.object({ x: z.union([z.object({ a: z.string() }), z.number()]) }),
+    example: { x: 1 },
     output: z.object({}),
     run: () => ({}),
   });

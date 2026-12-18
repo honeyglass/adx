@@ -48,6 +48,7 @@ const greetAll = read({
     tags: z.record(z.string(), z.string()).optional(),
     extra: z.looseObject({ id: z.string() }).optional(),
   }),
+  example: { people: [{ name: 'Ada' }] },
   output: z.object({ greeted: z.number() }),
   run: ({ people }) => ({ greeted: people.length }),
 });
@@ -55,6 +56,7 @@ const greetAll = read({
 const setProfile = effect({
   description: 'sets a profile',
   input: z.object({ name: z.string() }),
+  example: { name: 'ada' },
   plan: { output: z.object({ name: z.string() }), run: ({ name }) => ({ name }) },
 });
 
@@ -649,6 +651,7 @@ test('schema of a command names the global fields it takes', async () => {
       show: project.read({
         description: 'shows',
         input: z.object({ id: z.string() }),
+        example: { id: 'a1' },
         values: { id: () => [{ value: 'a1' }] },
         output: z.object({}),
         run: () => ({}),
@@ -839,6 +842,7 @@ test('a tool code at a part keeps its own command, not the schema it lies in', a
   const checked = read({
     description: 'greets several people',
     input: z.object({ people: z.array(Person) }),
+    example: { people: [{ name: 'Ada' }] },
     output: z.object({}),
     run: ({ people }, { refuse }) =>
       people.length > 1 ? refuse(twice.at(['people', 1, 'name'], 'A person is named twice')) : {},
@@ -861,6 +865,7 @@ function spec() {
   const greet = read({
     description: 'greets',
     input: z.object({ name: z.string() }),
+    example: { name: 'Ada' },
     output: z.object({}),
     run: () => ({}),
   });

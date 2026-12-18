@@ -10,6 +10,7 @@
  * Always, Free: the options adx gives a command, and an input that names none of them.
  * Values, Shared: the sources a command names for its fields, and the global input with its own.
  * Refuse, ReadSpec, ListSpec, EffectSpec: what read(), list() and effect() take.
+ * Exampled: the example a spec names once its own input has a required field.
  * PlanSpec, ApplySpec, Joinable: the two groups of an effect, and when their answers join.
  * Commands: the command table of a tool.
  * Spec: the same three as adx reads them, one shape for every kind.
@@ -71,6 +72,10 @@ interface Common<I extends Obj, G extends Obj, U, R, Taken extends keyof AdxFiel
     values?: Values<I, G, L>;
     next?: (result: R, input: All<I, G, U>) => Step[];
 }
+/** A command whose own input has a required field names one valid input: the kit probes with it. */
+export type Exampled<Input extends Obj> = {} extends Given<Input> ? unknown : {
+    example: Given<Input>;
+};
 export interface ReadSpec<I extends Obj, G extends Obj, U = {}, S extends Schema = Schema, L extends Field<I> = never> extends Common<I, G, U, ResultOf<S>, TakenBy['read'], L> {
     /** The schema of the answer; `schema` shows the answer. */
     output: S;

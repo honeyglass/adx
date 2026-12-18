@@ -103,7 +103,7 @@ Each returns the command, a value. Write it into the table, or keep it in a `con
 
 - `description`: one sentence on what the command does.
 - `input`: the Zod schema of the input. Every field is also an option.
-- `example`: a valid input. adx checks it at startup, and the test calls it.
+- `example`: a valid input, required as soon as the input has a required field of its own; a global field takes its value from the `example` of `global()`. adx checks it at startup, and the test calls it.
 - `values`: where the values of a field come from.
 - `next`: the steps after a success. Gets the answer and the input.
 - `text`: the text of the result at a terminal.

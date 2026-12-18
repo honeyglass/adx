@@ -19,7 +19,8 @@ const noProject = code('NO_PROJECT', 'fix', 'Pass --project');
 code('NOTHING', 'none', 'Do nothing');
 const Item = z.object({ code: z.string(), name: z.string() });
 
-// The global field is typed into the handler of every kind.
+// The global field is typed into the handler of every kind. Its only required field is global,
+// so none of the three names an example: global() holds it.
 const labels = project.read({
   description: 'x',
   output: z.object({ upper: z.string() }),
@@ -61,6 +62,7 @@ const renumber = project.read({
   description: 'x',
   global: false,
   input: z.object({ project: z.number() }),
+  example: { project: 7 },
   output: z.object({ next: z.number() }),
   run: ({ project }) => ({ next: project + 1 }),
 });
@@ -123,6 +125,7 @@ read({
   description: 'x',
   // @ts-expect-error a read has --fields from adx
   input: z.object({ fields: z.string() }),
+  example: { fields: 'name' },
   output: Item,
   run: () => ({ code: 'de', name: 'German' }),
 });
@@ -130,12 +133,14 @@ effect({
   description: 'x',
   // @ts-expect-error every effect has --dry-run from adx
   input: z.object({ dryRun: z.boolean() }),
+  example: { dryRun: true },
   plan: { output: z.object({}), run: () => ({}) },
 });
 read({
   description: 'x',
   // @ts-expect-error every command has --help from adx
   input: z.object({ help: z.string() }),
+  example: { help: 'x' },
   output: z.object({ help: z.string() }),
   run: ({ help }) => ({ help }),
 });
@@ -153,6 +158,7 @@ global({
 effect({
   description: 'x',
   input: z.object({ cursor: z.string(), version: z.string() }),
+  example: { cursor: 'a', version: '3' },
   plan: {
     output: z.object({ cursor: z.string(), version: z.string() }),
     run: ({ cursor, version }) => ({ cursor, version }),
@@ -206,6 +212,76 @@ read({
   // @ts-expect-error the name stays taken on every kind: adx gives an effect --dry-run
   input: z.object({ dryRun: z.boolean() }),
   example: { dryRun: true },
+  output: z.object({}),
+  run: () => ({}),
+});
+
+// A command whose own input has a required field names an example, so the kit can probe it.
+// @ts-expect-error a read with a required field and no example
+read({
+  description: 'x',
+  input: z.object({ name: z.string() }),
+  output: z.object({}),
+  run: () => ({}),
+});
+// @ts-expect-error a list with a required field and no example
+list({
+  description: 'x',
+  input: z.object({ team: z.string() }),
+  item: Item,
+  key: 'code',
+  fields: ['name'],
+  run: () => ({ items: [] }),
+});
+// @ts-expect-error an effect with a required field and no example
+effect({
+  description: 'x',
+  input: z.object({ name: z.string() }),
+  plan: { output: z.object({}), run: () => ({}) },
+});
+// @ts-expect-error a field of its own beside the global one still needs an example
+project.read({
+  description: 'x',
+  input: z.object({ name: z.string() }),
+  output: z.object({}),
+  run: () => ({}),
+});
+// @ts-expect-error a list of a global input with a required field of its own and no example
+project.list({
+  description: 'x',
+  input: z.object({ team: z.string() }),
+  item: Item,
+  key: 'code',
+  fields: ['name'],
+  run: () => ({ items: [] }),
+});
+// @ts-expect-error an effect of a global input with a required field of its own and no example
+project.effect({
+  description: 'x',
+  input: z.object({ name: z.string() }),
+  plan: { output: z.object({}), run: () => ({}) },
+});
+// A field with a default or an optional one needs no example, and neither does a command without
+// input; such a command may still name one.
+read({
+  description: 'x',
+  input: z.object({ lang: z.string().default('en'), note: z.string().optional() }),
+  output: z.object({}),
+  run: () => ({}),
+});
+list({
+  description: 'x',
+  input: z.object({ team: z.string().optional() }),
+  item: Item,
+  key: 'code',
+  fields: ['name'],
+  run: () => ({ items: [] }),
+});
+effect({ description: 'x', plan: { output: z.object({}), run: () => ({}) } });
+read({
+  description: 'x',
+  input: z.object({ lang: z.string().default('en') }),
+  example: { lang: 'de' },
   output: z.object({}),
   run: () => ({}),
 });

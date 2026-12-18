@@ -20,6 +20,7 @@ found.at('profile', 'the profile has no block nobody');
 read({
   description: 'shows a profile',
   input: z.object({ profile: z.string(), place: z.enum(['field', 'path', 'root', 'typo']) }),
+  example: { profile: 'acme', place: 'field' },
   output: z.object({}),
   run: ({ place }, { refuse }) => {
     if (place === 'field') return refuse(found.at('profile'));

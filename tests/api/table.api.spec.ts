@@ -362,6 +362,14 @@ test('a root without description and a path field without label are a DECLARATIO
       optional: dir(home, {}).describe('the directory').optional(),
       spaced: inFile(home, { label: '  ' }).describe('the note'),
     }),
+    example: {
+      file: 'a.md',
+      parts: [],
+      described: 'a.md',
+      refined: 'a.md',
+      meta: 'a.md',
+      spaced: 'a.md',
+    },
     output: z.object({}),
     run: () => ({}),
   });
@@ -401,6 +409,7 @@ test('two fields that make one option are a DECLARATION error', async () => {
       due: read({
         description: 'x',
         input: z.object({ dueDate: z.string(), 'due-date': z.string() }),
+        example: { dueDate: 'x', 'due-date': 'y' },
         output: z.object({}),
         run: () => ({}),
       }),

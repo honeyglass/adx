@@ -110,6 +110,20 @@ read({
   output: z.object({ greeting: z.string() }),
   run: ({ name }) => ({ greeting: name }),
 });
+// @ts-expect-error a required field and no example: the kit could not probe the command
+read({
+  description: 'x',
+  input: z.object({ name: z.string() }),
+  output: z.object({ greeting: z.string() }),
+  run: ({ name }) => ({ greeting: name }),
+});
+read({
+  description: 'x',
+  input: z.object({ lang: z.string().default('en') }),
+  output: z.object({ greeting: z.string() }),
+  run: ({ lang }) => ({ greeting: lang }),
+});
+read({ description: 'x', output: z.object({}), run: () => ({}) });
 // @ts-expect-error a read declares output
 read({ description: 'x', run: () => ({ n: 1 }) });
 // @ts-expect-error invoke with a misspelled field

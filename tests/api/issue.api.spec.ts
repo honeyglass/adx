@@ -32,6 +32,7 @@ const show = read({
     label: z.array(z.string()).default([]),
     place: z.enum(['below', 'made', 'item', 'root', 'home', 'nowhere']).default('below'),
   }),
+  example: { profile: 'acme' },
   values: { profile: () => [{ value: 'acme' }], label: () => [{ value: 'bug' }] },
   output: z.object({}),
   run: ({ place }, { refuse }) => {

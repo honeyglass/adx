@@ -224,6 +224,7 @@ test('a read whose name has no public address is not tried again: the lookup is 
   const page = read({
     description: 'reads a page',
     input: z.object({ address: z.string() }),
+    example: { address: 'https://example.com/' },
     output: z.object({ text: z.string() }),
     run: async ({ address }) => ({ text: await site.get(address, 'text', { at: 'address' }) }),
   });
