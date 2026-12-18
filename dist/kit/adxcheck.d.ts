@@ -11,7 +11,10 @@ import type { Ran } from '#core';
  * `--output text`, and called alone or with `--help`, what it takes.
  *
  * @param args - the arguments after the program
- * @param tty - whether stdout is a terminal, so the answer is text
+ * @param options - the surroundings of the call
  * @returns the exit code and what adxcheck writes to stdout and stderr; it never rejects
  */
-export declare function adxcheck(args: readonly string[], tty: boolean): Promise<Ran>;
+export declare function adxcheck(args: readonly string[], options?: {
+    /** Whether stdout is a terminal: `true` answers text, `false` JSON. Default `false`. */
+    tty?: boolean;
+}): Promise<Ran>;
