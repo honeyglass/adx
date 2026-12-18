@@ -12,7 +12,7 @@ Die Idee: Der Agent urteilt, das Tool prüft. Ein Agent kann sich irren, ohne es
 
 Was ein Tool auf adx tut, ohne Code von dir:
 
-- **JSON in der Pipe, Text am Terminal.** `hello greet --name Ada | jq` bekommt ein JSON-Dokument. Derselbe Aufruf am Terminal gibt lesbare Zeilen aus.
+- **JSON in der Pipe, Text am Terminal.** `hello greet --name Ada | jq` bekommt ein JSON-Dokument. Derselbe Aufruf am Terminal gibt dieselben Schlüssel als Text aus, den Kopf zuerst.
 - **Alle Fehler auf einmal, jeder mit seiner Lösung.** Alle Fehler eines Aufrufs kommen in einer Antwort zurück. Jeder nennt sein Feld, seine Lösung und, wo einer hilft, einen Befehl zum Ausführen.
 - **Nichts geht still durch.** Ein unbekannter Befehl, eine unbekannte Option, ein unbekanntes Wort oder ein unbekanntes Eingabefeld wird abgelehnt. adx rät nie.
 - **Optionen, die ihre Werte listen.** `--lang` ohne Wert antwortet mit den Sprachen, die das Tool kennt.
@@ -113,7 +113,13 @@ Am Terminal:
 
 ```console
 $ node hello.ts greet --name Ada
-greeting  Hello, Ada!
+ok      true
+code    OK
+action  none
+state   Nothing was changed.
+
+result:
+  greeting  Hello, Ada!
 ```
 
 In einer Pipe zu einem anderen Programm antwortet derselbe Aufruf mit JSON:
@@ -127,17 +133,27 @@ Der Aufruf mit zwei Fehlern wird mit beiden abgelehnt. So sieht eine Person die 
 
 ```console
 $ node hello.ts greet --nmae Ada again
-refused (fix): Nothing was changed.
+ok      false
+code    REFUSED
+action  fix
+state   Nothing was changed.
 
-UNKNOWN_OPTION at nmae
-  greet has no option --nmae (its value was Ada)
+issues:
+  code     UNKNOWN_OPTION
+  path     nmae
+  message  greet has no option --nmae (its value was Ada)
   hint     Use an option the command lists
-  command  hello schema greet
+  next:
+    description  shows what greet takes
+    command      hello schema greet
 
-UNEXPECTED_ARGUMENT at again
-  greet takes no argument after its options
+  code     UNEXPECTED_ARGUMENT
+  path     again
+  message  greet takes no argument after its options
   hint     Remove the argument, or pass it as the value of an option
-  command  hello schema greet
+  next:
+    description  shows what greet takes
+    command      hello schema greet
 $ echo $?
 1
 ```
@@ -146,13 +162,20 @@ Das Tool allein sagt einem Neuling, wo er anfängt:
 
 ```console
 $ node hello.ts
-hello 0.1.0: greets people
+ok      true
+code    OK
+action  none
+state   Nothing was changed.
 
-Commands:
-  greet   greets one person
+result:
+  hello 0.1.0: greets people
 
-Next:
-  hello schema   shows every command and its input
+  Commands:
+    hello greet   greets one person
+
+next:
+  description  shows every command and its input
+  command      hello schema
 ```
 
 Der Rest dieser Anleitung schreibt `hello` für `node hello.ts`. [Wie wird ein Tool ausgeliefert und gestartet?](#7-faq) zeigt, wie es in den Pfad kommt.
@@ -162,7 +185,7 @@ Der Rest dieser Anleitung schreibt `hello` für `node hello.ts`. [Wie wird ein T
 1. `read` hat einen Befehl gemacht, der nur liest, und der Schlüssel `greet` in `commands` ist das Wort, das ihn aufruft. Seine Eingabe ist ein Zod-Schema. `.describe()` gibt jedem Feld den Text, den `schema` und `--help` ausgeben.
 2. `run` bekommt die geprüfte Eingabe. Ihr Typ, `{ name: string }`, kommt aus dem Schema. Du schreibst ihn nie. Schreibst du `({ nmae })`, lehnt der Compiler es ab.
 3. adx hat aus dem Feld `name` die Option `--name` gemacht. Ein Feld ohne `.optional()` oder `.default()` ist Pflicht. Dieselbe Eingabe geht auch als Ganzes hinein, als `--input '{"name":"Ada"}'`.
-4. `output` ist das Schema der Antwort. Deine Funktion hat einen Wert zurückgegeben, und adx hat ihn an `output` geprüft und geschrieben: Text am Terminal, ein JSON-Dokument in der Pipe. Dein Code schreibt nie selbst auf stdout.
+4. `output` ist das Schema der Antwort. Deine Funktion hat einen Wert zurückgegeben, und adx hat ihn an `output` geprüft und geschrieben: am Terminal als Text mit denselben Schlüsseln wie das JSON, den Kopf zuerst; ein JSON-Dokument in der Pipe. Dein Code schreibt nie selbst auf stdout.
 5. Der fehlerhafte Aufruf hat deine Funktion nie erreicht. adx hat jedes Argument gelesen, jeden Fehler gesammelt und alle zusammen mit Exit-Code 1 beantwortet.
 6. `example` ist eine gültige Eingabe, typisiert durch dasselbe Schema. adx prüft sie beim Start, gibt sie in `hello schema greet` aus, und das Testkit nutzt sie als Aufruf, der gelingen muss.
 7. `import.meta.main` ist nur wahr, wenn Node diese Datei startet. So kann ein Test `hello` importieren, ohne es auszuführen.
@@ -200,11 +223,17 @@ commands: { greet },
 - `read` gibt den Befehl zurück. Die Konstante ist sein Handle: Spätere Abschnitte nennen den Befehl über ihn, in nächsten Schritten und in Tests.
 - Das Schema steht im Befehl, dort, wo du es liest. Ein Schema, das mehrere Befehle lesen, bekommt einen eigenen Namen.
 - `lang` hat einen Standardwert. Darum sieht `run` immer einen der drei Codes, während `example` das Feld weglassen darf. adx typisiert `example` nach dem, was ein Aufrufer schreibt, und `run` nach dem, was das Schema antwortet.
-- `text` legt die Form am Terminal fest. Ohne `text` gibt adx jedes Feld in einer Zeile aus.
+- `text` legt den Text des Ergebnisses am Terminal fest, unter dem Kopf. Ohne `text` gibt adx jedes Feld in einer Zeile aus.
 
 ```console
 $ hello greet --name Ada --lang de
-Hallo, Ada!
+ok      true
+code    OK
+action  none
+state   Nothing was changed.
+
+result:
+  Hallo, Ada!
 $ hello greet --input '{"name":"Ada","lang":"de"}' | cat
 {"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hallo, Ada!"},"issues":[],"next":[]}
 ```
@@ -237,8 +266,14 @@ Eine feste Liste ist ein `z.enum`, wie `lang` oben. Mehr ist nicht zu schreiben:
 
 ```console
 $ hello greet --lang
-option  lang
-values  en, de, eo
+ok      true
+code    OK
+action  none
+state   Nothing was changed.
+
+result:
+  option  lang
+  values  en, de, eo
 $ hello greet --name Ada --lang xx | jq -c '.issues[0] | {code, command: .next[0].command}'
 {"code":"NOT_IN_LIST","command":"hello greet --name Ada --lang"}
 ```
@@ -495,13 +530,18 @@ hello friends add --name ada --lang de
 
 ```console
 $ hello friends add --name ada --lang de
-file      friends/ada.json
-bytes     26
-replaces  false
-code      APPLIED
+ok      true
+code    APPLIED
+action  none
+state   Written: friends/ada.json.
+
+result:
+  file      friends/ada.json
+  bytes     26
+  replaces  false
 ```
 
-Der Probelauf und der echte Lauf antworten mit denselben Feldern. Nur `code` unterscheidet sich. adx gibt `--dry-run` jedem `effect`, für jede Kombination von Argumenten, und es lässt sich nicht abschalten. Befehle aus `read` und `list` lehnen es ab wie jede unbekannte Option.
+Der Probelauf und der echte Lauf antworten mit denselben Feldern in `result`. Sie unterscheiden sich in `code`, `state` und `next`: Der Probelauf antwortet mit `PLANNED`, `Nothing was changed.` und dem Schritt, der denselben Aufruf echt ausführt; der echte Lauf antwortet mit `APPLIED`, `Written: friends/ada.json.` und keinem Schritt. adx gibt `--dry-run` jedem `effect`, für jede Kombination von Argumenten, und es lässt sich nicht abschalten. Befehle aus `read` und `list` lehnen es ab wie jede unbekannte Option.
 
 Derselbe Aufruf noch einmal schreibt nichts. Die Datei enthält diese Bytes schon, also kann nichts verloren gehen, und der Aufruf braucht kein `--replace`. Die Antwort meldet `unchanged: true`, auch im Probelauf. Der echte Lauf antwortet trotzdem `code: APPLIED` und `state: Nothing was changed.`, weil die Datei danach im gewünschten Zustand ist:
 
@@ -523,14 +563,20 @@ Der Befehl ist ein Probelauf. Er zeigt, was das Ersetzen ändert, bevor etwas ü
 
 ```console
 $ hello friends add --name ada --lang en --replace --dry-run
-file      friends/ada.json
-bytes     26
-replaces  true
-changes   {"added":[],"changed":["lang"],"removed":[],"more":0}
-code      PLANNED
+ok      true
+code    PLANNED
+action  none
+state   Nothing was changed.
 
-Next:
-  hello friends add --name ada --lang en --replace   the same call for real
+result:
+  file      friends/ada.json
+  bytes     26
+  replaces  true
+  changes   {"added":[],"changed":["lang"],"removed":[],"more":0}
+
+next:
+  description  the same call for real
+  command      hello friends add --name ada --lang en --replace
 ```
 
 Ohne `--dry-run` ersetzt derselbe Aufruf die Datei. Ob ein Agent die Daten der Person ersetzen darf, sagt sein Skill. Die meisten Skills fragen zuerst die Person.
@@ -1994,7 +2040,10 @@ test('a person at a terminal reads text', async () => {
     tty: true,
   });
   assert.equal(exitCode, 0);
-  assert.equal(stdout, 'Hello, Ada!\n');
+  assert.equal(
+    stdout,
+    'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n\nresult:\n  Hello, Ada!\n',
+  );
 });
 
 test('the input can come through stdin', async () => {
@@ -2023,22 +2072,28 @@ Dieselbe Prüfung läuft als Befehl, für CI oder für ein Tool, das jemand ande
 
 ```console
 $ pnpm exec adxcheck report --env TRACKER_TOKEN=test-token -- node bin/tracker.ts
-Raw JSON input           not probed   7 calls reached "tracker", which no mock stands for
-Schema at run time       met
-JSON when piped          met
-Input hardening          met
-Dry runs                 not probed   no recorder for "tracker": pass a mock to probe sends; 3 calls reached "tracker", which no mock stands for
-Agent skill              none named
-Checks in layers         not probed   no probe tells which layer refused a call
-Errors with a hint       not probed   no probe judges whether a hint says what to change
-All or nothing           not probed   no probe makes a write fail halfway
-Exit codes 0, 1, 2       not probed   35 calls reached "tracker", which no mock stands for, so their exit codes show nothing
-Plan before the file     not probed   no probe compares a plan with the file it writes
-Hints that run           not probed   12 calls reached "tracker", which no mock stands for; TICKET_NOT_FOUND, STILL_OPEN, PROJECT_ARCHIVED, USER_INACTIVE were never raised; 3 calls reached "tracker", which no mock stands for
-Options that list        not probed   6 calls reached "tracker", which no mock stands for
-Next steps               met
-Nothing passes silently  met
-Context discipline       not probed   4 calls reached "tracker", which no mock stands for
+ok      true
+code    OK
+action  none
+state   Nothing was changed.
+
+result:
+  Raw JSON input           not probed   7 calls reached "tracker", which no mock stands for
+  Schema at run time       met
+  JSON when piped          met
+  Input hardening          met
+  Dry runs                 not probed   no recorder for "tracker": pass a mock to probe sends; 3 calls reached "tracker", which no mock stands for
+  Agent skill              none named
+  Checks in layers         not probed   no probe tells which layer refused a call
+  Errors with a hint       not probed   no probe judges whether a hint says what to change
+  All or nothing           not probed   no probe makes a write fail halfway
+  Exit codes 0, 1, 2       not probed   35 calls reached "tracker", which no mock stands for, so their exit codes show nothing
+  Plan before the file     not probed   no probe compares a plan with the file it writes
+  Hints that run           not probed   12 calls reached "tracker", which no mock stands for; TICKET_NOT_FOUND, STILL_OPEN, PROJECT_ARCHIVED, USER_INACTIVE were never raised; 3 calls reached "tracker", which no mock stands for
+  Options that list        not probed   6 calls reached "tracker", which no mock stands for
+  Next steps               met
+  Nothing passes silently  met
+  Context discipline       not probed   4 calls reached "tracker", which no mock stands for
 ```
 
 Er antwortet mit einer Zeile pro Agent-DX-Regel, in der Reihenfolge der README: als Text an einem Terminal, wie oben, und als JSON in der Pipe, wie ein Tool von adx antwortet. `report` berichtet nur und endet mit 0. `adxcheck run` lehnt stattdessen ab: Jede nicht erfüllte Regel ist eine Ablehnung mit Exit 1, `RULE_NOT_MET`, ein Problem pro nicht erfüllter Regel, dessen Meldung mit dem Aufruf beginnt, der es gezeigt hat. Der Schritt des Problems, in seinem `next`, führt `adxcheck run` noch einmal aus, nie den Aufruf selbst, der das echte Tool ausführen würde. Sind alle geprüften Regeln erfüllt, antwortet `run` mit denselben Zeilen und endet mit 0. `adxcheck` allein oder mit `--help` sagt, was es nimmt. Das Kit exportiert denselben Befehl als `adxcheck(args, tty)`: ein Aufruf im Prozess des Tests, der wie `run()` des Kits mit `exitCode`, `stdout` und `stderr` antwortet.
@@ -2221,7 +2276,7 @@ throw sent.error;
 Die Typen jedes Befehls kommen aus seinem Zod-Schema. `run`, `plan` und `check` bekommen `z.output` des Schemas: Standardwerte eingesetzt, Pfade in `Dir` oder `File` umgewandelt. `example`, `step()` und `invoke()` nehmen `z.input`: was ein Aufrufer schreibt. Ein Feld mit Standardwert darf also fehlen, und ein Pfad ist ein String. Jede Stelle, die ein Feld nennt, nimmt `keyof` dieses Typs. Ein Tippfehler ist also ein Compilerfehler. Werte kann der Compiler nicht sehen: ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, oder eine Route in einem Mock-Server. Die ersten beiden prüft adx beim Start. Die dritte findet das Testkit.
 
 **Darf ich auf stdout schreiben?**
-Nein. Gib einen Wert zurück und lass adx ihn schreiben. Ergänze `text` für die Form am Terminal. Fortschritt und Logs gehen auf stderr, zum Beispiel mit `console.error`. Während ein Aufruf läuft, schickt adx jedes andere Schreiben auf stdout nach stderr, auch ein vergessenes `console.log`, also hält stdout eine Antwort. `conformance` mit dem Tool selbst lässt es trotzdem fehlschlagen, weil es im Prozess eines Tests in der Antwort landet.
+Nein. Gib einen Wert zurück und lass adx ihn schreiben. Ergänze `text` für den Text des Ergebnisses am Terminal. Fortschritt und Logs gehen auf stderr, zum Beispiel mit `console.error`. Während ein Aufruf läuft, schickt adx jedes andere Schreiben auf stdout nach stderr, auch ein vergessenes `console.log`, also hält stdout eine Antwort. `conformance` mit dem Tool selbst lässt es trotzdem fehlschlagen, weil es im Prozess eines Tests in der Antwort landet.
 
 **Was, wenn mein Effekt weder eine Datei noch eine HTTP-Anfrage ist?**
 Führe ihn in `apply` aus, damit ein Probelauf ihn überspringt, und gib dem Befehl einen `verify`-Schritt. Scheitert er, wirf `failed(state, cause)` mit einem Satz, der sagt, was der Aufruf hinterlassen hat, etwa `failed('The migration ran up to step 3.', error)`. adx ordnet den Fehler einer Aktion zu, wie bei jedem Fehler, den du nicht zugeordnet hast. Für Dateien und Anfragen schreibt adx diesen Satz für dich.
@@ -2255,7 +2310,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Ein Handler kann an adx vorbeigehen.** Ein Handler, der selbst `node:fs` oder `fetch` aufruft, kann eine halbe Datei schreiben oder in einem Probelauf senden. adx schützt nur, was durch `files` und einen Remote geht.
 - **Ein öffentlicher Remote hat in einem Programm keinen Mock.** Ein Mock davon antwortet im Prozess des Tests, in `run`, `invoke` und `conformance` eines Tool-Werts. Ein Tool, das das Kit als Programm startet, liest jede URL aus dem Feld, also kann das Kit es nicht auf einen Mock lenken, und lehnt einen solchen Mock mit `URL_NOT_ALLOWED` ab.
 - **Ein Hardlink wird gelesen wie jede Datei.** adx findet das Verzeichnis eines Roots über seinen echten Pfad und folgt keinem symbolischen Link darunter, sieht aber keinen Hardlink. Ein Hardlink in einem Root auf eine Datei außerhalb wird gelesen, von jedem Lesen seines `File`, von `files.update` und von einem `files.write` darauf: Das Schreiben vergleicht seine Bytes mit der anderen Datei, seine `changes` zeigen die Pfade oder Zeilen der anderen Datei, und ohne eigenen `mode` bekommt die neue Datei den Modus der anderen Datei. Ein Schreiben ersetzt den Link und lässt die andere Datei, wie sie ist.
-- **Ein Wert kann das Bild der Textform ändern.** Am Terminal maskiert adx jedes Steuerzeichen außer dem Zeilenumbruch und dem Tab. Ein Zeilenumbruch in einem Wert oder einer Meldung kann den Text wie einen eigenen Block aussehen lassen, etwa `Next:`, und Zeichen, die die Richtung einer Zeile umkehren, gehen unmaskiert durch. Die JSON-Antwort ist nicht betroffen. Ein Befehl, den adx nennt, und die zitierte Serverantwort sind auch nicht betroffen: Sie schreiben ein solches Zeichen als seine Bytes.
+- **Ein Wert kann das Bild der Textform ändern.** Am Terminal maskiert adx jedes Steuerzeichen außer dem Zeilenumbruch und dem Tab. Ein Zeilenumbruch in einem Wert oder einer Meldung kann den Text wie einen eigenen Block aussehen lassen, etwa `next:`, und Zeichen, die die Richtung einer Zeile umkehren, gehen unmaskiert durch. Die JSON-Antwort ist nicht betroffen. Ein Befehl, den adx nennt, und die zitierte Serverantwort sind auch nicht betroffen: Sie schreiben ein solches Zeichen als seine Bytes.
 - **Manche Zeichen gehen noch durch, wie sie sind.** U+2800 BRAILLE PATTERN BLANK ist ein Symbol, das sich als Leerraum zeigt, und U+16FE4 KHITAN SMALL SCRIPT FILLER ein kombinierendes Zeichen, das sich als nichts zeigt. Keine Eigenschaft schließt sie aus, ohne Buchstaben oder Vokalzeichen auszuschließen, also schreibt ein Befehl, den adx nennt, sie als sie selbst, und ein Wert mit einem davon kann wie ein anderer aussehen. NUL hat keine Form: Kein Argument kann es halten, also kann ein Wert mit NUL, den nur `--input` geben kann, in keinem Befehl stehen, der läuft. Ein kombinierendes Zeichen am Anfang eines Werts oder nach einem maskiert geschriebenen Zeichen liegt auf dem Anführungszeichen oder der Maskierung davor, wie in `'́a'` (U+0301 vor einem a). Verbinder und Auswahlzeichen einer Schrift, etwa U+2D7F TIFINAGH CONSONANT JOINER, ändern, wie die nächste oder die vorige Glyphe gezeichnet wird, und gestapelte kombinierende Zeichen stehen auf einer Zelle; keines davon verbirgt Text oder stellt ihn um. Außerhalb eines genannten Befehls und der zitierten Serverantwort, etwa in einem Wert oder einer Meldung am Terminal, geht ein Zeichen, das sich nicht zeigt, durch, wie der Eintrag darüber sagt.
 - **Zwei Befehle, die einander nennen, brauchen einen Typ.** Nennt ein Befehl einen zweiten in `next` oder in `.next()`, und der zweite nennt den ersten, hält der Compiler mit "implicitly has type 'any'" an. `(): Step[] =>` an einer der beiden Funktionen behebt es, aber die Meldung sagt das nicht.
 - **Zwei Dateien, die einander beim Laden brauchen, scheitern an der Reihenfolge der Importe.** `detailOf(tickets)` und `keyOf(tickets)` lesen die Liste, wenn ihre Datei lädt. Importiert die Datei der Liste ihrerseits diese Datei, entscheidet die Datei, die zuerst lädt, ob es die Liste rechtzeitig gibt. Ein Befehl, der in einer Funktion genannt wird, etwa in `next`, `verify` oder `run`, wird erst gelesen, wenn die Funktion läuft. Die Liste braucht keinen Import ihres Detailbefehls: adx leitet diesen Schritt ab.

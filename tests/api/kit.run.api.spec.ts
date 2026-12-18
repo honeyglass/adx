@@ -56,6 +56,7 @@ const hello = tool({
       greeting: 'Hello, Ada\u001b[2J\u0007\u009b!',
     })),
     nothing: answering(z.undefined(), () => undefined),
+    verse: answering(z.object({ text: z.string() }), () => ({ text: 'one\ntwo\u001b[2J' })),
     noisy: answering(z.object({ done: z.boolean() }), () => {
       console.log('debug');
       console.error('working');
@@ -75,15 +76,45 @@ test('a success answers the seven keys: code OK, action none, nothing changed', 
   });
 });
 
-test('a call at a terminal answers text, one field on a line', async () => {
+const HEAD = 'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n';
+
+test('a call at a terminal prints the head, then the result, one field on a line', async () => {
   const { exitCode, stdout } = await run(hello, ['greet', '--name', 'Ada'], { tty: true });
   assert.equal(exitCode, 0);
-  assert.equal(stdout, 'greeting  Hello, Ada!\n');
+  assert.equal(stdout, `${HEAD}\nresult:\n  greeting  Hello, Ada!\n`);
 });
 
-test('a result without fields prints as its JSON at a terminal, and no result prints nothing', async () => {
-  assert.equal((await run(hello, ['empty'], { tty: true })).stdout, '{}\n');
-  assert.equal((await run(hello, ['nothing'], { tty: true })).stdout, '');
+test('a result without fields prints as its JSON, and no result prints no block', async () => {
+  assert.equal((await run(hello, ['empty'], { tty: true })).stdout, `${HEAD}\nresult:\n  {}\n`);
+  assert.equal((await run(hello, ['nothing'], { tty: true })).stdout, HEAD);
+});
+
+test('a refusal prints the head, then its issues, each with its steps', async () => {
+  const { stdout } = await run(hello, ['part'], { tty: true });
+  assert.equal(
+    stdout,
+    [
+      'ok      false',
+      'code    REFUSED',
+      'action  fix',
+      'state   Nothing was greeted.',
+      '',
+      'issues:',
+      '  code     NO_FORMAL_GREETING',
+      '  path     people.1.lang',
+      '  message  Esperanto has no formal greeting',
+      '  hint     Greet casually',
+      '  next:',
+      '    description  shows the input',
+      '    command      hello schema greet',
+      '',
+    ].join('\n'),
+  );
+});
+
+test('every line of a result stands in its block, and no control character leaves', async () => {
+  const { stdout } = await run(hello, ['verse'], { tty: true });
+  assert.equal(stdout, `${HEAD}\nresult:\n  text  one\n  two\\u{1b}[2J\n`);
 });
 
 test('a success without a result answers null, never no key', async () => {
@@ -114,7 +145,7 @@ test('a refusal, a bug and an unknown command answer the same seven keys', async
 test('the text form escapes control characters, the JSON keeps them', async () => {
   const argv = ['controlled'];
   const { stdout } = await run(hello, argv, { tty: true });
-  assert.equal(stdout, 'greeting  Hello, Ada\\u{1b}[2J\\u{7}\\u{9b}!\n');
+  assert.equal(stdout, `${HEAD}\nresult:\n  greeting  Hello, Ada\\u{1b}[2J\\u{7}\\u{9b}!\n`);
   const piped = answerIn((await run(hello, argv)).stdout, z.object({ greeting: z.string() }));
   assert.equal(piped.result?.greeting, 'Hello, Ada\u001b[2J\u0007\u009b!');
 });
@@ -163,7 +194,7 @@ test('a refusal without a state says what it left is not known, in JSON and as t
   const state = 'The call stopped at an error; what it changed before is not known.';
   assert.equal(answerIn((await run(hello, ['unsaid'])).stdout, z.unknown()).state, state);
   const { stdout } = await run(hello, ['unsaid'], { tty: true });
-  assert.equal(stdout.split('\n')[0], `refused (bug): ${state}`);
+  assert.equal(stdout.split('\n')[3], `state   ${state}`);
 });
 
 test('an issue answers its path with dots and its step whole, in next', async () => {
@@ -176,19 +207,6 @@ test('an issue answers its path with dots and its step whole, in next', async ()
     hint: 'Greet casually',
     next: [{ description: 'shows the input', command: 'hello schema greet' }],
   });
-  const { stdout: text } = await run(hello, ['part'], { tty: true });
-  assert.equal(
-    text,
-    [
-      'refused (fix): Nothing was greeted.',
-      '',
-      'NO_FORMAL_GREETING at people.1.lang',
-      '  Esperanto has no formal greeting',
-      '  hint     Greet casually',
-      '  command  hello schema greet',
-      '',
-    ].join('\n'),
-  );
 });
 
 test('what a handler writes with console stands before the answer in stdout and stderr', async () => {

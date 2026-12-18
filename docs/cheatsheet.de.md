@@ -109,7 +109,7 @@ Jede gibt den Befehl zurück, einen Wert. Schreib ihn in die Tabelle, oder halte
 - `values`: woher die Werte eines Feldes kommen.
 - `check`: Regeln über mehrere Felder. Antwortet mit allen Problemen auf einmal.
 - `next`: die Schritte nach einem Erfolg. Bekommt die Antwort und die Eingabe.
-- `text`: die Form am Terminal.
+- `text`: der Text des Ergebnisses am Terminal.
 - `global`: wie der Befehl die globalen Felder nutzt (siehe unten).
 
 ### Eigenschaften einer Art
@@ -481,7 +481,10 @@ test('a person at a terminal reads text', async () => {
     tty: true,
   });
   assert.equal(exitCode, 0);
-  assert.equal(stdout, 'Hello, Ada!\n');
+  assert.equal(
+    stdout,
+    'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n\nresult:\n  Hello, Ada!\n',
+  );
 });
 ```
 
@@ -508,8 +511,14 @@ Eine Option ohne Wert listet ihre Werte:
 
 ```console
 $ hello greet --style
-option  style
-values  casual, formal
+ok      true
+code    OK
+action  none
+state   Nothing was changed.
+
+result:
+  option  style
+  values  casual, formal
 ```
 
 Die Eingabe als JSON, als Optionen oder gemischt:
@@ -527,7 +536,13 @@ Terminal und Pipe:
 
 ```console
 $ hello greet --name Ada
-greeting  Hello, Ada!
+ok      true
+code    OK
+action  none
+state   Nothing was changed.
+
+result:
+  greeting  Hello, Ada!
 $ hello greet --name Ada | cat
 {"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hello, Ada!"},"issues":[],"next":[]}
 ```
@@ -536,12 +551,19 @@ Eine Ablehnung am Terminal:
 
 ```console
 $ hello greet --nmae Ada
-refused (fix): Nothing was changed.
+ok      false
+code    REFUSED
+action  fix
+state   Nothing was changed.
 
-UNKNOWN_OPTION at nmae
-  greet has no option --nmae (its value was Ada)
+issues:
+  code     UNKNOWN_OPTION
+  path     nmae
+  message  greet has no option --nmae (its value was Ada)
   hint     Use an option the command lists
-  command  hello schema greet
+  next:
+    description  shows what greet takes
+    command      hello schema greet
 ```
 
 Felder und Seiten einer Liste:

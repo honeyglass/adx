@@ -5,6 +5,8 @@ import { read, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
+const HEAD = 'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n';
+
 const Language = z.object({
   code: z.string().describe('the language code'),
   name: z.string(),
@@ -73,7 +75,7 @@ test('--fields alone lists the fields of the answer', async () => {
     ],
   });
   const { stdout } = await run(hello, ['language', '--fields'], { tty: true });
-  assert.equal(stdout, 'option  fields\nvalues  code, name, formal\n');
+  assert.equal(stdout, `${HEAD}\nresult:\n  option  fields\n  values  code, name, formal\n`);
 });
 
 test('a field the answer does not have is refused with the call that lists them', async () => {
@@ -87,9 +89,9 @@ test('a field the answer does not have is refused with the call that lists them'
 
 test("at a terminal, a cut answer prints in adx's own form, not by the text of the whole", async () => {
   const whole = await run(hello, ['greeting'], { tty: true });
-  assert.equal(whole.stdout, 'formal,casual\n');
+  assert.equal(whole.stdout, `${HEAD}\nresult:\n  formal,casual\n`);
   const cut = await run(hello, ['greeting', '--fields', 'name'], { tty: true });
-  assert.deepEqual([cut.exitCode, cut.stdout], [0, 'name  German\n']);
+  assert.deepEqual([cut.exitCode, cut.stdout], [0, `${HEAD}\nresult:\n  name  German\n`]);
 });
 
 test('--fields comes once, with a value or alone', async () => {

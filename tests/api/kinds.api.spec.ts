@@ -79,7 +79,7 @@ test('check runs only on an input that passed the schema', async () => {
 test('text sets the terminal form of a read, and JSON stays whole', async () => {
   assert.equal(
     (await run(hello, ['greet', '--name', 'Ada'], { tty: true })).stdout,
-    'Hello, Ada!\n',
+    'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n\nresult:\n  Hello, Ada!\n',
   );
   assert.equal(
     (await run(hello, ['greet', '--name', 'Ada'])).stdout,

@@ -61,9 +61,7 @@ export async function adxcheck(args, tty) {
         status,
         ...(reason === undefined ? {} : { reason }),
     }));
-    if (text)
-        return { exitCode: 0, stdout: reportOf(data), stderr: '' };
-    return written(successAnswer({ rules }), false);
+    return written(successAnswer({ rules }), text, () => reportOf(data));
 }
 // Every mistake of the call comes back in one answer, as adx answers its own.
 async function askedOf(args) {
@@ -217,9 +215,10 @@ function refusal(issues, text) {
     const { answer } = answerOfRefused(refusedWith([first, ...rest], NOTHING_CHANGED));
     return written(answer, text);
 }
-// Text at a terminal, else one JSON document, as a tool of adx answers.
-const written = (answer, text) => ({
+// Text at a terminal, else one JSON document, as a tool of adx answers. The report is the text of
+// its result.
+const written = (answer, text, shown) => ({
     exitCode: exitCodeOf(answer),
-    stdout: text ? textOf(answer) : `${JSON.stringify(answer)}\n`,
+    stdout: text ? textOf(answer, shown) : `${JSON.stringify(answer)}\n`,
     stderr: '',
 });

@@ -356,9 +356,15 @@ test('a read refuses --page, and a call that lists values refuses it beside', as
 
 test('at a terminal, a list prints each whole item on a line by its text; a cut one in adx form', async () => {
   const whole = await run(hello, ['languages'], { tty: true });
-  assert.ok(whole.stdout.startsWith('ar:\\u{a}Marhaba\nde:\\u{a}Hallo\n\nNext:\n'), whole.stdout);
+  assert.ok(
+    whole.stdout.includes('\nresult:\n  ar:\\u{a}Marhaba\n  de:\\u{a}Hallo\n\nnext:\n'),
+    whole.stdout,
+  );
   const cut = await run(hello, ['languages', '--fields', 'hello'], { tty: true });
-  assert.match(cut.stdout, /^items {7}\[\{"hello":"Marhaba"\},\{"hello":"Hallo"\}\]\n/);
+  assert.match(
+    cut.stdout,
+    /\nresult:\n {2}items {7}\[\{"hello":"Marhaba"\},\{"hello":"Hallo"\}\]\n/,
+  );
 });
 
 test('schema of a list shows its listing and options; help names the cursor', async () => {
@@ -395,7 +401,7 @@ test('schema of a list shows its listing and options; help names the cursor', as
     { option: '--page', type: 'string', description: 'the page the previous answer named' },
   );
   const help = await run(hello, ['languages', '--help'], { tty: true });
-  assert.match(help.stdout, /\n {2}--page <cursor> +the page the previous answer named\n/);
+  assert.match(help.stdout, /\n {4}--page <cursor> +the page the previous answer named\n/);
   const sized = Shown.parse((await answerOf('schema', 'tickets')).result);
   assert.deepEqual([sized.listing.fields, sized.listing.pageSize], [['id'], 50]);
 });

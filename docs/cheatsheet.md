@@ -109,7 +109,7 @@ Each returns the command, a value. Write it into the table, or keep it in a `con
 - `values`: where the values of a field come from.
 - `check`: rules across several fields. Answers all issues at once.
 - `next`: the steps after a success. Gets the answer and the input.
-- `text`: the form at a terminal.
+- `text`: the text of the result at a terminal.
 - `global`: how the command uses the global fields (see below).
 
 ### Properties of one kind
@@ -481,7 +481,10 @@ test('a person at a terminal reads text', async () => {
     tty: true,
   });
   assert.equal(exitCode, 0);
-  assert.equal(stdout, 'Hello, Ada!\n');
+  assert.equal(
+    stdout,
+    'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n\nresult:\n  Hello, Ada!\n',
+  );
 });
 ```
 
@@ -508,8 +511,14 @@ An option without a value lists its values:
 
 ```console
 $ hello greet --style
-option  style
-values  casual, formal
+ok      true
+code    OK
+action  none
+state   Nothing was changed.
+
+result:
+  option  style
+  values  casual, formal
 ```
 
 The input as JSON, as options, or mixed:
@@ -527,7 +536,13 @@ Terminal and pipe:
 
 ```console
 $ hello greet --name Ada
-greeting  Hello, Ada!
+ok      true
+code    OK
+action  none
+state   Nothing was changed.
+
+result:
+  greeting  Hello, Ada!
 $ hello greet --name Ada | cat
 {"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hello, Ada!"},"issues":[],"next":[]}
 ```
@@ -536,12 +551,19 @@ A refusal at a terminal:
 
 ```console
 $ hello greet --nmae Ada
-refused (fix): Nothing was changed.
+ok      false
+code    REFUSED
+action  fix
+state   Nothing was changed.
 
-UNKNOWN_OPTION at nmae
-  greet has no option --nmae (its value was Ada)
+issues:
+  code     UNKNOWN_OPTION
+  path     nmae
+  message  greet has no option --nmae (its value was Ada)
   hint     Use an option the command lists
-  command  hello schema greet
+  next:
+    description  shows what greet takes
+    command      hello schema greet
 ```
 
 Fields and pages of a list:

@@ -75,9 +75,15 @@ test('a group called alone lists every command below it', async () => {
   assert.equal(
     stdout,
     [
-      'hello friends add       remembers a friend',
-      'hello friends count     counts the friends',
-      'hello friends old show  shows the friends',
+      'ok      true',
+      'code    OK',
+      'action  none',
+      'state   Nothing was changed.',
+      '',
+      'result:',
+      '  hello friends add       remembers a friend',
+      '  hello friends count     counts the friends',
+      '  hello friends old show  shows the friends',
       '',
     ].join('\n'),
   );

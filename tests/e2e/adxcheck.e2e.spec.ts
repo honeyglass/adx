@@ -94,22 +94,28 @@ test('report prints one line per rule of the tracker, and no request reaches a l
   assert.equal(
     stdout,
     [
-      'Raw JSON input           not probed   7 calls reached "tracker", which no mock stands for',
-      'Schema at run time       met',
-      'JSON when piped          met',
-      'Input hardening          met',
-      'Dry runs                 not probed   no recorder for "tracker": pass a mock to probe sends; 3 calls reached "tracker", which no mock stands for',
-      'Agent skill              none named',
-      'Checks in layers         not probed   no probe tells which layer refused a call',
-      'Errors with a hint       not probed   no probe judges whether a hint says what to change',
-      'All or nothing           not probed   no probe makes a write fail halfway',
-      'Exit codes 0, 1, 2       not probed   35 calls reached "tracker", which no mock stands for, so their exit codes show nothing',
-      'Plan before the file     not probed   no probe compares a plan with the file it writes',
-      'Hints that run           not probed   12 calls reached "tracker", which no mock stands for; TICKET_NOT_FOUND, STILL_OPEN, PROJECT_ARCHIVED, USER_INACTIVE were never raised; 3 calls reached "tracker", which no mock stands for',
-      'Options that list        not probed   6 calls reached "tracker", which no mock stands for',
-      'Next steps               met',
-      'Nothing passes silently  met',
-      'Context discipline       not probed   4 calls reached "tracker", which no mock stands for',
+      'ok      true',
+      'code    OK',
+      'action  none',
+      'state   Nothing was changed.',
+      '',
+      'result:',
+      '  Raw JSON input           not probed   7 calls reached "tracker", which no mock stands for',
+      '  Schema at run time       met',
+      '  JSON when piped          met',
+      '  Input hardening          met',
+      '  Dry runs                 not probed   no recorder for "tracker": pass a mock to probe sends; 3 calls reached "tracker", which no mock stands for',
+      '  Agent skill              none named',
+      '  Checks in layers         not probed   no probe tells which layer refused a call',
+      '  Errors with a hint       not probed   no probe judges whether a hint says what to change',
+      '  All or nothing           not probed   no probe makes a write fail halfway',
+      '  Exit codes 0, 1, 2       not probed   35 calls reached "tracker", which no mock stands for, so their exit codes show nothing',
+      '  Plan before the file     not probed   no probe compares a plan with the file it writes',
+      '  Hints that run           not probed   12 calls reached "tracker", which no mock stands for; TICKET_NOT_FOUND, STILL_OPEN, PROJECT_ARCHIVED, USER_INACTIVE were never raised; 3 calls reached "tracker", which no mock stands for',
+      '  Options that list        not probed   6 calls reached "tracker", which no mock stands for',
+      '  Next steps               met',
+      '  Nothing passes silently  met',
+      '  Context discipline       not probed   4 calls reached "tracker", which no mock stands for',
       '',
     ].join('\n'),
   );
@@ -195,7 +201,7 @@ test('the skill is checked with --skill-file only, never from the home', async t
   const skilled = ['--', 'node', 'tests/fixtures/skilled.program.ts'];
   const lineOf = async (...file: string[]) => {
     const { stdout } = await adxcheck(t, 'report', '--output', 'text', ...file, ...skilled);
-    return stdout.split('\n').find(line => line.startsWith('Agent skill'));
+    return stdout.split('\n').find(line => line.startsWith('  Agent skill'));
   };
   assert.deepEqual(
     [
@@ -204,9 +210,9 @@ test('the skill is checked with --skill-file only, never from the home', async t
       await lineOf(),
     ],
     [
-      'Agent skill              named',
-      'Agent skill              not met      the SKILL.md at tests/fixtures/skill/bare.md is no skill the kit can read',
-      'Agent skill              not probed   pass --skill-file',
+      '  Agent skill              named',
+      '  Agent skill              not met      the SKILL.md at tests/fixtures/skill/bare.md is no skill the kit can read',
+      '  Agent skill              not probed   pass --skill-file',
     ],
   );
 });
