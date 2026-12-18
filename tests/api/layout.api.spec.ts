@@ -2456,7 +2456,10 @@ test('diagnosticsOf refuses a file whose package has no tsconfig.json, past one 
     outside,
     /^Error: no tsconfig\.json stands in the package of .*case\.types\.ts, from .*hello up to .*hello$/,
   );
-  assert.match(broken, /^Error: the tsconfig\.json above .*case\.types\.ts has errors: .*module/);
+  assert.match(
+    broken,
+    /^Error: the tsconfig\.json of the package of .*case\.types\.ts has errors: .*module/,
+  );
 });
 
 // What diagnosticsOf throws for hello/case.types.ts of a temporary tree, removed before any assert.
