@@ -6,12 +6,14 @@ import process from 'node:process';
 import { z } from 'zod';
 import { read, tool } from '@honeyglass/adx';
 
+const HEAD = '"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",';
+
 const show = read({
   description: 'shows a greeting',
   example: {},
   output: z.object({ greeting: z.string() }),
   run: () => {
-    writeSync(1, '{"ok":true,"result":{"greeting":"hi","extra":1}}\n');
+    writeSync(1, `{${HEAD}"result":{"greeting":"hi","extra":1},"issues":[],"next":[]}\n`);
     process.exit(0);
   },
 });
@@ -21,7 +23,7 @@ const many = read({
   example: {},
   output: z.object({ greeting: z.string() }),
   run: () => {
-    writeSync(1, '{"ok":true,"result":{"greeting":"hi","extra":1,"more":2}}\n');
+    writeSync(1, `{${HEAD}"result":{"greeting":"hi","extra":1,"more":2},"issues":[],"next":[]}\n`);
     process.exit(0);
   },
 });

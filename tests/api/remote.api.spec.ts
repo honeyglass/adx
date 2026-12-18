@@ -574,7 +574,7 @@ test('a redirect is not followed', async t => {
 test('a dry run sends nothing, and the real run sends through act and adds its response', async t => {
   const { env, seen } = await server(t, () => ({ status: 201, body: item }));
   const dry = await answerOf(['create', '--name', 'pen', '--dry-run'], { env });
-  assert.deepEqual([dry.applied, dry.result], [false, { name: 'pen' }]);
+  assert.deepEqual([dry.code, dry.result], ['PLANNED', { name: 'pen' }]);
   assert.deepEqual(seen, []);
   const real = await answerOf(['create', '--name', 'pen'], { env });
   assert.deepEqual(real.result, { name: 'pen', item });
@@ -634,6 +634,23 @@ test('the state after apply names the files written and each send, after the sta
   const migrated = await answerOf(['migrate'], { env: answering });
   assert.equal(migrated.state, 'The migration ran up to step 3. Responded: the note.');
   assert.equal(migrated.issues?.[0]?.command, 'shop search --q migration');
+});
+
+test('a success says in state what the call left: files, then requests, else nothing', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'adx-remote-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const { env } = await server(t, () => ({ status: 200, body: item }));
+  const dry = await answerOf(['stock', '--name', 'pen', '--dry-run'], { cwd: directory, env });
+  assert.deepEqual([dry.code, dry.state], ['PLANNED', 'Nothing was changed.']);
+  const real = await answerOf(['stock', '--name', 'pen'], { cwd: directory, env });
+  assert.deepEqual(
+    [real.code, real.state],
+    ['APPLIED', 'Written: pen.json. Responded: the stock.'],
+  );
+  const sent = await answerOf(['create', '--name', 'pen'], { env });
+  assert.deepEqual([sent.code, sent.state], ['APPLIED', 'Responded: the new item.']);
+  const read = await answerOf(['show', '--id', 'a1'], { env });
+  assert.deepEqual([read.code, read.action, read.state], ['OK', 'none', 'Nothing was changed.']);
 });
 
 test('the status of a send is mapped by hand, and the state lists each request', async t => {

@@ -1,8 +1,8 @@
 /**
  * What every feature of adx shares: the answer, its actions and exit codes, issues and refusals.
  *
- * Answer, answerSchema, Action, exitCodeOf, ...: the answer and its shape, who acts after a
- * refusal, its exit code.
+ * Answer, answerSchema, Action, exitCodeOf, successAnswer, ...: the answer and its shape, who acts
+ * after a refusal, its exit code.
  * Issue, atField, actionOfIssue, ...: an issue, its place, root, action, command, hint and step.
  * Code, code, factsOf, invalidInput, ...: a code a tool declares and raises, and the shared codes.
  * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
@@ -23,7 +23,7 @@ export type { Answer } from './answer.ts';
 export { answerSchema } from './answer.schema.ts';
 export { entered, Held, isHeld, isRefusing, refusing, valueOf } from './call.ts';
 export { listing, unlisted } from './call.listed.ts';
-export { exitCodeOf, refusalAnswer } from './answer.ts';
+export { exitCodeOf, refusalAnswer, successAnswer } from './answer.ts';
 export type { Code } from './code.ts';
 export { code, codesMade, factsOf } from './code.ts';
 export { accessRefused, declaration, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, networkFailed, notInList, notInListAt, serverBusy, serverRefused, storedInvalid, systemRefused, urlNotAllowed, } from './issues.ts';
@@ -34,7 +34,7 @@ export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './r
 export type { Path, SchemaPlace } from './issue.ts';
 export { atField, atRoot, inDirectory, Issue, issueAnswer, actionOfIssue, placed, placeOf, raisedBy, raisedFrom, rootOf, stepOf, withCommand, withHint, asBug, } from './issue.ts';
 export type { Action } from './answer.action.ts';
-export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, STDIN_LIMIT, UNKNOWN_STATE, } from './limits.ts';
+export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, STDIN_LIMIT, UNKNOWN_STATE, UNSEEN_STATE, } from './limits.ts';
 export { nameIssue } from './names.ts';
 export { wordsOf } from './words.ts';
 export { quoted, shows } from './words.quote.ts';

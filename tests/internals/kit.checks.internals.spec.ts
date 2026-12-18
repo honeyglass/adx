@@ -103,8 +103,16 @@ test('the keys beside a named field are read from each item, of a page or of an 
     'name',
   ]);
   assert.deepEqual(otherFieldsIn('hello', 'code', false), []);
-  assert.deepEqual(fieldsIn({ ok: true, result: { option: 'fields', values: [] } }), []);
-  assert.equal(fieldsIn({ ok: false, action: 'fix', issues: [] }), undefined);
+  const success = { ok: true, code: 'OK', action: 'none', state: 'Nothing was changed.' } as const;
+  const listed = { ...success, result: { option: 'fields', values: [] }, issues: [], next: [] };
+  assert.deepEqual(fieldsIn(listed), []);
+  const refusal = {
+    ok: false,
+    code: 'REFUSED',
+    action: 'fix',
+    state: 'Nothing was changed.',
+  } as const;
+  assert.equal(fieldsIn({ ...refusal, result: null, issues: [], next: [] }), undefined);
 });
 
 test('an answer schema the kit cannot read, or an answer that is no object, fails at the top', () => {

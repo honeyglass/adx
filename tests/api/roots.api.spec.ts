@@ -263,7 +263,7 @@ test('the default directory may be missing: it counts as empty, and only a real 
   const listed = await answer(['add', '--name']);
   assert.deepEqual(listed.result, { option: 'name', existing: [] });
   const dry = await answer(['store', '--dry-run']);
-  assert.deepEqual([dry.exitCode, dry.applied], [0, false]);
+  assert.deepEqual([dry.exitCode, dry.code], [0, 'PLANNED']);
   assert.deepEqual(dry.result, { file: 'friends/ada.json', bytes: 3, replaces: false, listed: 0 });
   const real = await answer(['store']);
   assert.deepEqual(

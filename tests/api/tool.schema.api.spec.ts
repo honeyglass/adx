@@ -88,8 +88,8 @@ const ISSUE = { type: 'object', properties: { code: { type: 'string' }, path: { 
 // prettier-ignore
 const AROUND = {
   $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object',
-  properties: { ok: { type: 'boolean' }, applied: { type: 'boolean' }, action: { type: 'string', enum: ['fix', 'retry', 'ask', 'bug'] }, state: { type: 'string' }, result: {}, next: { type: 'array', items: STEP }, issues: { type: 'array', items: ISSUE } },
-  required: ['ok'], additionalProperties: false,
+  properties: { ok: { type: 'boolean' }, code: { type: 'string', enum: ['OK', 'PLANNED', 'APPLIED', 'REFUSED'] }, action: { type: 'string', enum: ['none', 'fix', 'retry', 'ask', 'bug'] }, state: { type: 'string' }, result: {}, issues: { type: 'array', items: ISSUE }, next: { type: 'array', items: STEP } },
+  required: ['ok', 'code', 'action', 'state', 'result', 'issues', 'next'], additionalProperties: false,
 };
 
 // The whole object with the fields it always has, or a cut of it.
@@ -128,6 +128,7 @@ test('schema alone names every command with its input, the schemas, the stored k
   assert.deepEqual(
     Object.entries(schema?.actions ?? {}).map(([action, { exitCode }]) => [action, exitCode]),
     [
+      ['none', 0],
       ['fix', 1],
       ['ask', 1],
       ['retry', 1],
@@ -152,6 +153,29 @@ test('schema alone names every command with its input, the schemas, the stored k
       ['DECLARATION', 'bug'],
     ],
   );
+});
+
+test('schema lists none first among the actions, with exit code 0', async () => {
+  const { result } = answerIn((await run(hello, ['schema'])).stdout, z.any());
+  assert.deepEqual(Object.keys(result.actions), ['none', 'fix', 'ask', 'retry', 'bug']);
+  assert.deepEqual(result.actions.none.exitCode, 0);
+});
+
+test('answer of schema <command> is one object with the seven keys required', async () => {
+  const { result } = answerIn((await run(hello, ['schema', 'greet'])).stdout, z.any());
+  assert.deepEqual(result.answer.required, [
+    'ok',
+    'code',
+    'action',
+    'state',
+    'result',
+    'issues',
+    'next',
+  ]);
+  assert.deepEqual(result.answer.properties.code.enum, ['OK', 'PLANNED', 'APPLIED', 'REFUSED']);
+  assert.deepEqual(result.answer.properties.action.enum, ['none', 'fix', 'retry', 'ask', 'bug']);
+  assert.deepEqual(result.answer.properties.result.anyOf.at(-1), { type: 'null' });
+  assert.equal('applied' in result.answer.properties, false);
 });
 
 test('schema alone names the options adx gives each kind of command, and the limits a call meets', async () => {
@@ -233,13 +257,18 @@ test('schema of a command shows its input as JSON Schema, what it takes and its 
     answer: z.object({
       properties: z.object({
         result: z.object({
-          anyOf: z.array(z.object({ properties: z.record(z.string(), z.unknown()) })),
+          anyOf: z.tuple([
+            z.object({
+              anyOf: z.array(z.object({ properties: z.record(z.string(), z.unknown()) })),
+            }),
+            z.object({ type: z.literal('null') }),
+          ]),
         }),
       }),
     }),
   });
   const shown = Shown.parse(result);
-  const keys = Object.keys(shown.answer.properties.result.anyOf[0]?.properties ?? {});
+  const keys = Object.keys(shown.answer.properties.result.anyOf[0].anyOf[0]?.properties ?? {});
   assert.deepEqual(
     [shown.command, shown.input.required, shown.lists, keys, shown.example],
     ['hello greet', ['name'], ['lang'], ['greeting'], { name: 'Ada' }],
@@ -264,7 +293,10 @@ test('schema of a command shows the schema of its whole answer, the result whole
   const schema = z.fromJSONSchema(answer);
   assert.deepEqual(answer, {
     ...AROUND,
-    properties: { ...AROUND.properties, result: wholeOrCut(greeting, ['greeting']) },
+    properties: {
+      ...AROUND.properties,
+      result: { anyOf: [wholeOrCut(greeting, ['greeting']), { type: 'null' }] },
+    },
   });
   const calls = [
     ['greet', '--name', 'Ada'],
@@ -369,18 +401,21 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
     },
     additionalProperties: false,
   };
+  // the answer's result takes null beside the command's own: a string as a second type, any other
+  // schema as a second branch of anyOf
+  const orNull = (result: unknown) => ({ anyOf: [result, { type: 'null' }] });
   const results: [string, unknown][] = [
-    ['codes', { type: 'array', items: wholeOrCut(item, ['code', 'name']) }],
-    ['maybe', { anyOf: [wholeOrCut(found, ['code']), { type: 'null' }] }],
-    ['range', wholeOrCut(range, ['from', 'to'])],
-    ['fixed', wholeOrCut(item, ['code', 'name'])],
-    ['some', { type: 'array', items: wholeOrCut(found, ['code']) }],
-    ['word', { type: 'string' }],
+    ['codes', orNull({ type: 'array', items: wholeOrCut(item, ['code', 'name']) })],
+    ['maybe', orNull({ anyOf: [wholeOrCut(found, ['code']), { type: 'null' }] })],
+    ['range', orNull(wholeOrCut(range, ['from', 'to']))],
+    ['fixed', orNull(wholeOrCut(item, ['code', 'name']))],
+    ['some', orNull({ type: 'array', items: wholeOrCut(found, ['code']) })],
+    ['word', { type: ['string', 'null'] }],
     // a default and a catch keep the form of the value, so the object is cut
-    ['defaulted', wholeOrCut(found, ['code'])],
-    ['caught', wholeOrCut(found, ['code'])],
-    ['described', described],
-    ['partly', wholeOrCut(partly, ['code', 'tone'])],
+    ['defaulted', orNull(wholeOrCut(found, ['code']))],
+    ['caught', orNull(wholeOrCut(found, ['code']))],
+    ['described', orNull(described)],
+    ['partly', orNull(wholeOrCut(partly, ['code', 'tone']))],
   ];
   for (const [name, result] of results) {
     const answer =
@@ -453,7 +488,10 @@ test('a read is cut by the side of its output that comes out: a pipe into an obj
     [['NOT_IN_LIST', 'fields']],
   );
   assert.deepEqual((await answerOf('named')).result, { name: 'Ada Lovelace' });
-  const around = (result: unknown) => ({ ...AROUND, properties: { ...AROUND.properties, result } });
+  const around = (result: unknown) => ({
+    ...AROUND,
+    properties: { ...AROUND.properties, result: { anyOf: [result, { type: 'null' }] } },
+  });
   assert.deepEqual(await answerOfSchema('named'), around({}));
   // the side a pipe gives out is an object again, so its fields are cut
   const fields = { option: 'fields', values: [{ value: 'name' }] };
@@ -532,14 +570,17 @@ test('schema of an effect shows the answer of either run: what plan answers, and
   const written = { type: 'object', properties: { file: { type: 'string' }, bytes: { type: 'number' }, replaces: { type: 'boolean' }, unchanged: { type: 'boolean', const: true }, changes: { type: 'object', properties: { added: { type: 'array', items: { type: 'string' } }, changed: { type: 'array', items: { type: 'string' } }, removed: { type: 'array', items: { type: 'string' } }, more: { type: 'number' } }, required: ['added', 'changed', 'removed', 'more'], additionalProperties: false } }, required: ['file', 'bytes', 'replaces'], additionalProperties: false };
   assert.deepEqual(await answerOfSchema(declared, 'note'), {
     ...AROUND,
-    properties: { ...AROUND.properties, result: written },
+    properties: { ...AROUND.properties, result: { anyOf: [written, { type: 'null' }] } },
   });
   const answer = await answerOfSchema(declared, 'file');
   // built before deepEqual, which narrows answer to the type of the expected value
   const schema = z.fromJSONSchema(answer);
   // prettier-ignore
   const either = { type: 'object', properties: { project: { type: 'string' }, title: { type: 'string' }, labels: { type: 'array', items: { type: 'string' } }, ticket: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false } }, required: ['project', 'title', 'labels'], additionalProperties: false };
-  assert.deepEqual(answer, { ...AROUND, properties: { ...AROUND.properties, result: either } });
+  assert.deepEqual(answer, {
+    ...AROUND,
+    properties: { ...AROUND.properties, result: { anyOf: [either, { type: 'null' }] } },
+  });
   for (const argv of [['file', '--dry-run'], ['file']]) {
     const { stdout } = await run(declared, argv);
     assert.ok(schema.safeParse(JSON.parse(stdout)).success, argv.join(' '));
@@ -553,7 +594,10 @@ test('schema of an effect shows the answer of either run: what plan answers, and
     required: ['name'],
     additionalProperties: {},
   };
-  assert.deepEqual(looseAnswer, { ...AROUND, properties: { ...AROUND.properties, result: loose } });
+  assert.deepEqual(looseAnswer, {
+    ...AROUND,
+    properties: { ...AROUND.properties, result: { anyOf: [loose, { type: 'null' }] } },
+  });
   for (const argv of [['loose', '--dry-run'], ['loose']]) {
     const { stdout } = await run(declared, argv);
     assert.ok(looseSchema.safeParse(JSON.parse(stdout)).success, argv.join(' '));

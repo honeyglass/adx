@@ -147,7 +147,7 @@ plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${t
 
 - `files.write(file, data)`: merkt eine neue Datei vor. Gibt es die Datei schon, braucht der Aufruf `--replace`. Enthält die Datei dieselben Bytes, wird nichts geschrieben, der Aufruf braucht kein `--replace`, und die Antwort meldet `unchanged: true`. Ein Link am Ziel zählt als Datei, die es gibt, wohin er auch führt; `--replace` ersetzt den Link, nie sein Ziel.
 - `files.update(file, limit, old => next)`: merkt eine Änderung vor. adx liest die Datei selbst, bis zur Grenze, und ruft die Funktion auf. Nimmt kein `--replace`. Fehlt die Datei: `FILE_NOT_FOUND`, Aktion `fix`. Ein Link, ein Verzeichnis oder eine Spezialdatei: `NOT_A_FILE`, und nichts ändert sich. Antwortet die Funktion den Text, den die Datei enthält, wird nichts geschrieben, und die Antwort meldet `replaces: false` und `unchanged: true`.
-- Ein echter Lauf, der nichts schreibt, antwortet trotzdem `applied: true`. `unchanged` steht pro Datei, `applied` für den ganzen Aufruf. Ein Schreiben, das nichts schreibt, setzt keinen Modus.
+- Ein echter Lauf, der nichts schreibt, antwortet trotzdem `code: APPLIED` und `state: Nothing was changed.`. `unchanged` steht pro Datei, `code` für den ganzen Aufruf. Ein Schreiben, das nichts schreibt, setzt keinen Modus.
 - Beide antworten `{ file, bytes, replaces }`, beim Ersetzen auch `changes`.
 - adx schreibt alle vorgemerkten Dateien nach `plan`, alle oder keine. Im Probelauf schreibt adx nichts.
 - `replace: 'always'` am Befehl: für abgeleitete Dateien, die das Tool aus seinen Daten neu baut. Jedes `files.write` des Befehls ersetzt ohne `--replace`, und die Antwort meldet `replaces: true`. Es gilt für alle Dateien des Befehls, also kann ein Befehl, der auch eine gepflegte Datei schreibt, es nicht nutzen.
@@ -516,9 +516,9 @@ Die Eingabe als JSON, als Optionen oder gemischt:
 
 ```console
 $ hello greet --input '{"name":"Ada","lang":"de"}' | cat
-{"ok":true,"result":{"greeting":"Hallo, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hallo, Ada!"},"issues":[],"next":[]}
 $ hello greet --name Ada --input '{"lang":"de"}' | cat
-{"ok":true,"result":{"greeting":"Hallo, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hallo, Ada!"},"issues":[],"next":[]}
 $ hello greet --name Ada --input '{"name":"Bob"}' | jq -r '.issues[0].code'
 REPEATED_OPTION
 ```
@@ -529,7 +529,7 @@ Terminal und Pipe:
 $ hello greet --name Ada
 greeting  Hello, Ada!
 $ hello greet --name Ada | cat
-{"ok":true,"result":{"greeting":"Hello, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hello, Ada!"},"issues":[],"next":[]}
 ```
 
 Eine Ablehnung am Terminal:
@@ -556,8 +556,8 @@ $ hello languages --page 10 | jq -c '.next[0].command'
 Probelauf:
 
 ```console
-$ hello friends add --name ada --lang de --dry-run | jq -c '.applied'
-false
+$ hello friends add --name ada --lang de --dry-run | jq -c '.code'
+"PLANNED"
 $ hello friends add --name ada --lang de --dry-run | jq -r '.next[0].command'
 hello friends add --name ada --lang de
 ```
@@ -597,8 +597,11 @@ Eine Antwort:
 ```json
 {
   "ok": true,
-  "applied": true,
+  "code": "APPLIED",
+  "action": "none",
+  "state": "Written: friends/ada.json.",
   "result": {},
+  "issues": [],
   "next": [{ "description": "...", "command": "...", "requires": ["..."] }]
 }
 ```
@@ -608,8 +611,10 @@ Eine Ablehnung:
 ```json
 {
   "ok": false,
+  "code": "REFUSED",
   "action": "fix",
   "state": "Nothing was changed.",
+  "result": null,
   "issues": [
     {
       "code": "UNKNOWN_OPTION",
@@ -618,11 +623,12 @@ Eine Ablehnung:
       "hint": "Use an option the command lists",
       "command": "hello schema greet"
     }
-  ]
+  ],
+  "next": []
 }
 ```
 
-Eine Ablehnung hält nur Probleme. `next` gehört zu einem Erfolg.
+Jede Antwort hat diese sieben Schlüssel. Eine Ablehnung hat `result: null` und `next: []`; ein Erfolg hat `issues: []`.
 
 Was adx jedem Tool noch gibt:
 
@@ -645,7 +651,7 @@ Exit-Codes und Aktionen:
 
 | Exit | Aktion  | Bedeutung                         |
 | :--- | :------ | :-------------------------------- |
-| 0    |         | Erfolg                            |
+| 0    | `none`  | Erfolg                            |
 | 1    | `fix`   | der Aufrufer ändert die Eingabe   |
 | 1    | `ask`   | nur die Person kann es lösen      |
 | 1    | `retry` | ein späterer Aufruf kann gelingen |

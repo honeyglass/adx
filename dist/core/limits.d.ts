@@ -4,8 +4,8 @@
  * CHAIN_LIMIT, STDIN_LIMIT: the errors of a cause chain firstIn reads, the stdin --input - reads.
  * SAID_LINES, SAID_CHARACTERS, STRUCK: how much of what the other side of a failed run or
  * request said its message quotes, and what a secret in it is struck out with.
- * NOTHING_CHANGED, UNKNOWN_STATE, UNRAISED_PARTS, REFUSING_KEY: what a refusal left, the parts of
- * an issue made without a code, and the key of a call while it answers a refusal.
+ * NOTHING_CHANGED, UNKNOWN_STATE, UNSEEN_STATE, UNRAISED_PARTS, REFUSING_KEY: what a call left, the
+ * parts of an issue made without a code, and the key of a call while it answers a refusal.
  * BUSY_STATUSES, ACCESS_STATUSES, NETWORK_CODES: how issueOf sorts an error nobody mapped.
  * MOCKS_ONLY_VARIABLE, MOCK_ORIGINS_VARIABLE, KIT_ORIGIN, PROGRAM_ROUTE, KIT_TOKEN: what the test
  * kit and a tool it runs as a program agree on.
@@ -76,6 +76,8 @@ export declare const STRUCK = "***";
 export declare const NOTHING_CHANGED = "Nothing was changed.";
 /** What an error left when nobody said: adx cannot know what the call changed before it. */
 export declare const UNKNOWN_STATE = "The call stopped at an error; what it changed before is not known.";
+/** What a real run left whose apply ran with no file written and no request sent: adx sees no more. */
+export declare const UNSEEN_STATE = "The call was applied; what it changed beside files and requests is not known.";
 /** The statuses a later call may pass: a definition, the guide's row of action retry. */
 export declare const BUSY_STATUSES: Set<number>;
 /** The statuses that refuse access: a definition, the guide's row of ACCESS_REFUSED. */

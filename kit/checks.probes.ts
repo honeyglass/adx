@@ -173,7 +173,7 @@ async function dryRuns(probing: Probing, known: Known) {
     const { answer } = answerIn(called.stdout);
     const line = probing.line(called);
     if (called.exitCode !== 0 && reached(probing, called)) findings.push(refused(probing, called));
-    if (called.exitCode === 0 && answer?.applied !== false) findings.push(`${line} applied it`);
+    if (called.exitCode === 0 && answer?.code !== 'PLANNED') findings.push(`${line} applied it`);
     if (called.changed.length > 0)
       findings.push(`${line} changed ${called.changed.join(', ')} (${probing.watched})`);
     const sends = called.sent.filter(route => route.startsWith('GET ') === false);
@@ -368,7 +368,7 @@ async function exits(probing: Probing) {
       const expected = answer.ok ? 0 : answer.action === 'bug' ? 2 : 1;
       return called.exitCode === expected
         ? []
-        : [`${line} exited ${called.exitCode} for action ${answer.action ?? 'ok'}`];
+        : [`${line} exited ${called.exitCode} for action ${answer.action}`];
     });
 }
 

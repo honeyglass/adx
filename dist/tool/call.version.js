@@ -12,6 +12,7 @@
  * @example if (namesVersion(tokens)) return versionAnswer(spec);
  */
 import { rootValues, unchangedBy } from '#command';
+import { successAnswer } from '#core';
 import { VERSION_OPTION } from "./limits.js";
 /** @returns whether the call is --version alone, without a value */
 export function namesVersion(tokens) {
@@ -23,7 +24,7 @@ export function namesVersion(tokens) {
 }
 /** @returns the version as the result, which a person at a terminal reads alone on its line */
 export const versionAnswer = (spec) => ({
-    answer: { ok: true, result: spec.version },
+    answer: successAnswer(spec.version),
 });
 /**
  * @param tool - the name of the tool

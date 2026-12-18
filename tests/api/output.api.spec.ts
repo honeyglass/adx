@@ -22,7 +22,11 @@ const hello = tool({
 
 test('--output forces the form of every call, whatever stdout is', async () => {
   const json = await run(hello, ['greet', '--name', 'Ada', '--output', 'json'], { tty: true });
-  assert.equal(json.stdout, '{"ok":true,"result":{"greeting":"Hello, Ada!"}}\n');
+  assert.equal(
+    json.stdout,
+    '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+      '"result":{"greeting":"Hello, Ada!"},"issues":[],"next":[]}\n',
+  );
   const text = await run(hello, ['greet', '--name', 'Ada', '--output=text']);
   assert.equal(text.stdout, 'Hello, Ada!\n');
   const alone = await run(hello, ['--output', 'text']);

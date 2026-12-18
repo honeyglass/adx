@@ -88,7 +88,7 @@ test('a call in the process writes and reads the data of the home and the variab
   const moved = join(made.directory, 'moved');
   mkdirSync(moved);
   const added = await inProcess(add, { name: 'a' }, { ...made, env: {} });
-  assert.deepEqual([added.answer.ok, added.answer.applied], [true, true]);
+  assert.deepEqual([added.answer.ok, added.answer.code], [true, 'APPLIED']);
   assert.equal(existsSync(join(made.home, '.notes/notes/a.md')), true);
   const counted = await inProcess(count, {}, { ...made, env: {} });
   assert.deepEqual(counted.answer.result, { notes: 1 });
@@ -179,10 +179,10 @@ test('the dry run, replace and a moved root come as fields of the input', async 
   const around = { ...made, env: {} };
   const file = join(made.home, '.notes/notes/b.md');
   const dry = await inProcess(add, { name: 'b', dryRun: true }, around);
-  assert.deepEqual([dry.answer.ok, dry.answer.applied], [true, false]);
+  assert.deepEqual([dry.answer.ok, dry.answer.code], [true, 'PLANNED']);
   assert.equal(existsSync(file), false);
   const real = await inProcess(add, { name: 'b', dryRun: false }, around);
-  assert.deepEqual([real.answer.ok, real.answer.applied], [true, true]);
+  assert.deepEqual([real.answer.ok, real.answer.code], [true, 'APPLIED']);
   assert.equal(existsSync(file), true);
   for (const input of [
     { name: 'b', text: 'y' },
@@ -191,7 +191,7 @@ test('the dry run, replace and a moved root come as fields of the input', async 
     assert.equal((await inProcess(add, input, around)).answer.ok, false);
   }
   const replaced = await inProcess(add, { name: 'b', text: 'y', replace: true }, around);
-  assert.deepEqual([replaced.answer.ok, replaced.answer.applied], [true, true]);
+  assert.deepEqual([replaced.answer.ok, replaced.answer.code], [true, 'APPLIED']);
   assert.equal(readFileSync(file, 'utf8'), 'y');
   const moved = join(made.directory, 'moved');
   mkdirSync(moved);

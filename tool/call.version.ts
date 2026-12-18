@@ -13,6 +13,7 @@
  */
 import { rootValues, unchangedBy } from '#command';
 import type { Answered } from '#command';
+import { successAnswer } from '#core';
 import type { Issue, Step, Token } from '#core';
 import type { ResolvedSpec } from './tool.ts';
 import { VERSION_OPTION } from './limits.ts';
@@ -30,7 +31,7 @@ export function namesVersion(tokens: readonly Token[]) {
 
 /** @returns the version as the result, which a person at a terminal reads alone on its line */
 export const versionAnswer = (spec: ResolvedSpec): Answered => ({
-  answer: { ok: true, result: spec.version },
+  answer: successAnswer(spec.version),
 });
 
 /**

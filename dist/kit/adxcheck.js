@@ -13,7 +13,7 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { repeatedOption, unexpectedArgument, unknownCommand, unknownOption } from '#command';
-import { answerOfError, answerOfRefused, exitCodeOf, fileNotFound, invalidInput, missingValue, NOTHING_CHANGED, refusedWith, withHint, } from '#core';
+import { answerOfError, answerOfRefused, exitCodeOf, fileNotFound, invalidInput, missingValue, NOTHING_CHANGED, refusedWith, successAnswer, withHint, } from '#core';
 import { notADirectory } from '#files';
 import { lineOf } from '#steps';
 import { textOf } from '#tool';
@@ -39,7 +39,7 @@ import { ruleLines } from "./rules.js";
 export async function adxcheck(args, tty) {
     const asked = await askedOf(args);
     if ('started' in asked)
-        return written({ ok: true, result: ADXCHECK_STARTED, next: [ADXCHECK_FIRST_STEP] }, tty);
+        return written(successAnswer(ADXCHECK_STARTED, { next: [ADXCHECK_FIRST_STEP] }), tty);
     if ('issues' in asked)
         return refusal(asked.issues, formOf(asked.form, tty));
     const text = formOf(asked.form, tty);
@@ -63,7 +63,7 @@ export async function adxcheck(args, tty) {
     }));
     if (text)
         return { exitCode: 0, stdout: reportOf(data), stderr: '' };
-    return written({ ok: true, result: { rules } }, false);
+    return written(successAnswer({ rules }), false);
 }
 // Every mistake of the call comes back in one answer, as adx answers its own.
 async function askedOf(args) {

@@ -81,7 +81,12 @@ test('a command with global: false refuses the global option', async () => {
 test('invoke takes the global fields in the input', async () => {
   assert.deepEqual(await labels.invoke({ project: 'web' }), {
     ok: true,
+    code: 'OK',
+    action: 'none',
+    state: 'Nothing was changed.',
     result: { project: 'web', team: undefined },
+    issues: [],
+    next: [],
   });
 });
 

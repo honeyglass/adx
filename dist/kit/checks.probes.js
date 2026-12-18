@@ -148,7 +148,7 @@ async function dryRuns(probing, known) {
         const line = probing.line(called);
         if (called.exitCode !== 0 && reached(probing, called))
             findings.push(refused(probing, called));
-        if (called.exitCode === 0 && answer?.applied !== false)
+        if (called.exitCode === 0 && answer?.code !== 'PLANNED')
             findings.push(`${line} applied it`);
         if (called.changed.length > 0)
             findings.push(`${line} changed ${called.changed.join(', ')} (${probing.watched})`);
@@ -327,7 +327,7 @@ async function exits(probing) {
         const expected = answer.ok ? 0 : answer.action === 'bug' ? 2 : 1;
         return called.exitCode === expected
             ? []
-            : [`${line} exited ${called.exitCode} for action ${answer.action ?? 'ok'}`];
+            : [`${line} exited ${called.exitCode} for action ${answer.action}`];
     });
 }
 /** A call the closed network refused shows nothing of a rule, so it breaks none. */

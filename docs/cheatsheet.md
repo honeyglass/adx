@@ -147,7 +147,7 @@ plan: ({ file, text }, { files }) => files.update(file, LIMIT, old => `${old}${t
 
 - `files.write(file, data)`: stages a new file. If the file exists already, the call needs `--replace`. If the file holds the same bytes, nothing is written, the call needs no `--replace`, and the answer says `unchanged: true`. A link at the target counts as a file that exists, wherever it leads; `--replace` replaces the link, never its target.
 - `files.update(file, limit, old => next)`: stages a change. adx reads the file itself, up to the limit, and calls the function. Takes no `--replace`. A missing file: `FILE_NOT_FOUND`, action `fix`. A link, a directory or a special file: `NOT_A_FILE`, and nothing changes. If the function answers the text the file holds, nothing is written, and the answer says `replaces: false` and `unchanged: true`.
-- A real run that writes nothing still answers `applied: true`. `unchanged` stands per file, `applied` for the whole call. A write that writes nothing sets no mode.
+- A real run that writes nothing still answers `code: APPLIED` and `state: Nothing was changed.`. `unchanged` stands per file, `code` for the whole call. A write that writes nothing sets no mode.
 - Both answer `{ file, bytes, replaces }`, and `changes` too on a replace.
 - adx writes all staged files after `plan`, all or none. On a dry run adx writes nothing.
 - `replace: 'always'` on the command: for derived files, ones the tool builds again from its data. Every `files.write` of the command replaces without `--replace`, and the answer says `replaces: true`. It covers all files of the command, so a command that also writes a kept file cannot use it.
@@ -516,9 +516,9 @@ The input as JSON, as options, or mixed:
 
 ```console
 $ hello greet --input '{"name":"Ada","lang":"de"}' | cat
-{"ok":true,"result":{"greeting":"Hallo, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hallo, Ada!"},"issues":[],"next":[]}
 $ hello greet --name Ada --input '{"lang":"de"}' | cat
-{"ok":true,"result":{"greeting":"Hallo, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hallo, Ada!"},"issues":[],"next":[]}
 $ hello greet --name Ada --input '{"name":"Bob"}' | jq -r '.issues[0].code'
 REPEATED_OPTION
 ```
@@ -529,7 +529,7 @@ Terminal and pipe:
 $ hello greet --name Ada
 greeting  Hello, Ada!
 $ hello greet --name Ada | cat
-{"ok":true,"result":{"greeting":"Hello, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hello, Ada!"},"issues":[],"next":[]}
 ```
 
 A refusal at a terminal:
@@ -556,8 +556,8 @@ $ hello languages --page 10 | jq -c '.next[0].command'
 A dry run:
 
 ```console
-$ hello friends add --name ada --lang de --dry-run | jq -c '.applied'
-false
+$ hello friends add --name ada --lang de --dry-run | jq -c '.code'
+"PLANNED"
 $ hello friends add --name ada --lang de --dry-run | jq -r '.next[0].command'
 hello friends add --name ada --lang de
 ```
@@ -597,8 +597,11 @@ An answer:
 ```json
 {
   "ok": true,
-  "applied": true,
+  "code": "APPLIED",
+  "action": "none",
+  "state": "Written: friends/ada.json.",
   "result": {},
+  "issues": [],
   "next": [{ "description": "...", "command": "...", "requires": ["..."] }]
 }
 ```
@@ -608,8 +611,10 @@ A refusal:
 ```json
 {
   "ok": false,
+  "code": "REFUSED",
   "action": "fix",
   "state": "Nothing was changed.",
+  "result": null,
   "issues": [
     {
       "code": "UNKNOWN_OPTION",
@@ -618,11 +623,12 @@ A refusal:
       "hint": "Use an option the command lists",
       "command": "hello schema greet"
     }
-  ]
+  ],
+  "next": []
 }
 ```
 
-A refusal holds issues only. `next` belongs to a success.
+Every answer has these seven keys. A refusal has `result: null` and `next: []`; a success has `issues: []`.
 
 What else adx gives every tool:
 
@@ -645,7 +651,7 @@ Exit codes and actions:
 
 | Exit | Action  | Meaning                      |
 | :--- | :------ | :--------------------------- |
-| 0    |         | success                      |
+| 0    | `none`  | success                      |
 | 1    | `fix`   | the caller fixes the input   |
 | 1    | `ask`   | only the person can solve it |
 | 1    | `retry` | a later call may succeed     |

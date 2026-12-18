@@ -158,7 +158,7 @@ test('a run writes its files, starts the program and answers the file it left, o
   work = copy;
   const dry = await run(kit, ['go', '--out', 'a.txt', '--dry-run'], { programs: all });
   const planned = answerIn(dry.stdout, Result);
-  assert.deepEqual([planned.applied, planned.result?.bytes], [false, 2]);
+  assert.deepEqual([planned.code, planned.result?.bytes], ['PLANNED', 2]);
 });
 
 test('the program is looked for at its paths, in order, and nowhere else', async () => {

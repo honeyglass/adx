@@ -10,6 +10,7 @@
  *
  * @example return helpOf({ command: 'hello greet', description, fields, options, example });
  */
+import { successAnswer } from '#core';
 import type { OptionType } from '#core';
 import type { Answered } from './answered.ts';
 import { optionName } from './argv.ts';
@@ -34,7 +35,7 @@ export type Help = {
 };
 
 export function helpOf(help: Help): Answered {
-  return { answer: { ok: true, result: helpFacts(help) }, text: () => textOf(help) };
+  return { answer: successAnswer(helpFacts(help)), text: () => textOf(help) };
 }
 
 export function helpFacts(help: Help) {

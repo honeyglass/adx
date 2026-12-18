@@ -24,6 +24,7 @@ export const SKILL_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const SCHEMA_COMMAND = 'schema';
 /** What each action asks the caller to do, in the order of the guide's table of actions. */
 export const ACTIONS = [
+    ['none', 'the call succeeded: read result and next'],
     ['fix', 'the caller fixes the input: change the call and run it again'],
     ['ask', 'only the person can solve it: stop and ask'],
     ['retry', 'a later call may succeed: call again later'],

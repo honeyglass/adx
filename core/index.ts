@@ -1,8 +1,8 @@
 /**
  * What every feature of adx shares: the answer, its actions and exit codes, issues and refusals.
  *
- * Answer, answerSchema, Action, exitCodeOf, ...: the answer and its shape, who acts after a
- * refusal, its exit code.
+ * Answer, answerSchema, Action, exitCodeOf, successAnswer, ...: the answer and its shape, who acts
+ * after a refusal, its exit code.
  * Issue, atField, actionOfIssue, ...: an issue, its place, root, action, command, hint and step.
  * Code, code, factsOf, invalidInput, ...: a code a tool declares and raises, and the shared codes.
  * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
@@ -23,7 +23,7 @@ export type { Answer } from './answer.ts';
 export { answerSchema } from './answer.schema.ts';
 export { entered, Held, isHeld, isRefusing, refusing, valueOf } from './call.ts';
 export { listing, unlisted } from './call.listed.ts';
-export { exitCodeOf, refusalAnswer } from './answer.ts';
+export { exitCodeOf, refusalAnswer, successAnswer } from './answer.ts';
 export type { Code } from './code.ts';
 export { code, codesMade, factsOf } from './code.ts';
 export {
@@ -76,6 +76,7 @@ export {
   PROGRAM_ROUTE,
   STDIN_LIMIT,
   UNKNOWN_STATE,
+  UNSEEN_STATE,
 } from './limits.ts';
 export { nameIssue } from './names.ts';
 export { wordsOf } from './words.ts';

@@ -46,6 +46,7 @@ import {
   serverBusy,
   serverRefused,
   storedInvalid,
+  successAnswer,
   systemRefused,
   urlNotAllowed,
 } from '#core';
@@ -174,7 +175,7 @@ function overviewOf(spec: ResolvedSpec) {
   const actions = Object.fromEntries(
     ACTIONS.map(([action, description]) => [
       action,
-      { exitCode: exitCodeOf({ ok: false, action }), description },
+      { exitCode: exitCodeOf({ action }), description },
     ]),
   );
   const roots = spec.roots.map(root => {
@@ -228,7 +229,7 @@ function commandSchemaOf(runner: Runner) {
   };
 }
 
-const answer = (result: unknown): Answered => ({ answer: { ok: true, result } });
+const answer = (result: unknown): Answered => ({ answer: successAnswer(result) });
 
 // `schema` answers the same in every directory, so the option of a root changes nothing here.
 function optionIssues(tokens: readonly Token[], every: Step, roots: readonly string[]) {

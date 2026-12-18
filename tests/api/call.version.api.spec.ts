@@ -17,7 +17,14 @@ const hello = tool({ name: 'hello', version: '0.1.0', description: 'x', commands
 
 test('the tool called with --version answers its version', async () => {
   const piped = await run(hello, ['--version']);
-  assert.deepEqual([piped.exitCode, piped.stdout], [0, '{"ok":true,"result":"0.1.0"}\n']);
+  assert.deepEqual(
+    [piped.exitCode, piped.stdout],
+    [
+      0,
+      '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+        '"result":"0.1.0","issues":[],"next":[]}\n',
+    ],
+  );
   const shown = await run(hello, ['--version'], { tty: true });
   assert.equal(shown.stdout, '0.1.0\n');
 });

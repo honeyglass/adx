@@ -13,7 +13,7 @@
  * @example if (namesSchema(spec, tokens)) return schemaAnswer(spec, tokens);
  */
 import { commandWords, invalidJson, missingInput, optionBeforeCommand, refused, repeatedOption, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, } from '#command';
-import { accessRefused, codesMade, declaration, exitCodeOf, factsOf, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, movable, networkFailed, notInList, serverBusy, serverRefused, storedInvalid, systemRefused, urlNotAllowed, } from '#core';
+import { accessRefused, codesMade, declaration, exitCodeOf, factsOf, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, movable, networkFailed, notInList, serverBusy, serverRefused, storedInvalid, successAnswer, systemRefused, urlNotAllowed, } from '#core';
 import { alreadyExists, descriptionOf, notADirectory, notAFile, pathOutside, pathRefused, rootNotFound, rootOptions, shownLocation, } from '#files';
 import { envMissing, nameOf, variablesOf } from '#remote';
 import { declaredOf, shownOf } from '#program';
@@ -120,7 +120,7 @@ function overviewOf(spec) {
     }));
     const actions = Object.fromEntries(ACTIONS.map(([action, description]) => [
         action,
-        { exitCode: exitCodeOf({ ok: false, action }), description },
+        { exitCode: exitCodeOf({ action }), description },
     ]));
     const roots = spec.roots.map(root => {
         const [{ variable } = {}] = rootOptions([root]);
@@ -170,7 +170,7 @@ function commandSchemaOf(runner) {
         answer: jsonSchemaOf(runner.answer(), 'output'),
     };
 }
-const answer = (result) => ({ answer: { ok: true, result } });
+const answer = (result) => ({ answer: successAnswer(result) });
 // `schema` answers the same in every directory, so the option of a root changes nothing here.
 function optionIssues(tokens, every, roots) {
     const values = rootValues(tokens, roots);
