@@ -22,7 +22,7 @@
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
 import { followsOf, refused, runnerOf, stepsOfAfter } from '#command';
-import { answerOfError, answerOfRefused, commandStep, Issue, issueAnswer, listing, NOTHING_CHANGED, Refused, refusedOf, refusedWith, refusing, schemaPlaceOf, stepsOf, UNKNOWN_STATE, UNSEEN_STATE, verifyOf, withNext, withSteps, } from '#core';
+import { answerOfError, answerOfRefused, commandStep, Issue, issueAnswer, listing, NOTHING_CHANGED, Refused, refusedOf, refusedWith, refusing, schemaPlaceOf, stepsOf, UNKNOWN_STATE, verifyOf, withNext, withSteps, } from '#core';
 import { Located, staging, within } from '#files';
 import { firstPage, listSteps } from '#list';
 import { Runs } from '#program';
@@ -162,7 +162,7 @@ function leftBy(refused, writer, line) {
     return state === '' ? refused : refusedOf(refused, state);
 }
 // A dry run names the same call for real, with the --replace it was given. The state says what
-// the call left; a real run whose apply ran with nothing adx saw left says that adx cannot know.
+// the call left; with nothing adx saw left, it is the state the runner answered.
 async function succeeded(spec, call, context, writer, line) {
     const answered = await call.runner.answered(call.input, call.run, writer);
     if (answered.ran === undefined)
@@ -183,8 +183,7 @@ async function succeeded(spec, call, context, writer, line) {
         ];
     const next = await Promise.all(steps.map(step => stepAnswer(step, context)));
     const left = leftText(writer, line);
-    const unseen = answered.answer.code === 'APPLIED' && call.runner.spec.apply !== undefined;
-    const state = left !== '' ? left : unseen ? UNSEEN_STATE : NOTHING_CHANGED;
+    const state = left !== '' ? left : answered.answer.state;
     return { ...answered, answer: { ...answered.answer, state, next } };
 }
 // The steps of a page read the page as the call answers it, so a key it cut names no detail.

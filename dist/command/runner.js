@@ -19,7 +19,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema, callStep, checkedBy, declaration, factsOf, issueAnswer, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, withNext, withVerify, } from '#core';
+import { answerSchema, callStep, checkedBy, declaration, factsOf, issueAnswer, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withVerify, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
@@ -492,7 +492,9 @@ export class Runner {
      * plan staged are written after it, before apply, and never on a dry run; --replace is known
      * only to a plan that stages a write, since it changes nothing on any other (rule 15). A refusal
      * out of apply keeps apply.verify beside it, the call that shows what apply left, which the tool
-     * names when a request may have taken effect.
+     * names when a request may have taken effect. A real run whose apply ran says that what it
+     * changed beside files and requests is not known, listed or not; the tool that lists it puts
+     * the files written and the requests sent it saw in that place.
      */
     async #effect(input, run, writer) {
         const { plan, apply } = this.spec;
@@ -521,7 +523,8 @@ export class Runner {
         const result = isRecord(planned)
             ? { ...planned, ...(isRecord(applied) ? applied : {}) }
             : planned;
-        const answer = successAnswer(result, { code: 'APPLIED' });
+        const state = apply === undefined ? NOTHING_CHANGED : UNSEEN_STATE;
+        const answer = successAnswer(result, { code: 'APPLIED', state });
         return { answer, ...this.#text(), ran: { result, input } };
     }
     // An effect without apply adds nothing, so it has no apply.output to check. Only a refusal gets
