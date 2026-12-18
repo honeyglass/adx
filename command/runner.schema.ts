@@ -197,8 +197,8 @@ export function enumValuesOf(schema: Obj, field: string): PossibleValue[] | unde
 
 /**
  * A value an enum field does not list is a value outside its list, as for a source of `values`
- * (rule 13). Every other issue is INVALID_INPUT, with its schema place in the input, so the tool
- * names the schema its part lies in.
+ * (rule 13). Every other issue is INVALID_INPUT, with its schema place, so the tool names the
+ * schema its part lies in.
  */
 function zodIssues(schema: Obj, issue: z.core.$ZodIssue, value: unknown): Issue[] {
   const listed = listedPath(schema, issue.path);
