@@ -1002,11 +1002,10 @@ export const create = effect({
   }),
   example: { title: 'Pay button overlaps the footer', label: ['bug'] },
   values: {
-    label: async ({ project }) => {
-      if (project === undefined) return requires('project');
+    label: requires(['project'], async ({ project }) => {
       const all = await api.get(['projects', project, 'labels'], Named);
       return all.map(l => ({ value: l.name, description: l.description }));
-    },
+    }),
   },
   replace: false,
   plan: {
@@ -1026,7 +1025,7 @@ export const create = effect({
 });
 ```
 
-- The labels belong to a project, so their source needs the project first and says so with `requires`. The source stands in `values`, and adx types its input from the command: `project` is a string or `undefined`, and `requires('projekt')` does not compile.
+- The labels belong to a project, so their source always needs the project first and names it once, in `requires(['project'], source)`. adx refuses a call without the project with `MISSING_VALUE`, and calls the source only with it, so `project` is a string there. The source stands in `values`, and adx types its input from the command: `requires(['projekt'], ...)` does not compile.
 - `plan.run` answers what will be sent. That is the answer of the dry run. `plan.output` is its schema, every `effect` declares one, and `plan.run` must answer what it declares.
 - `apply.run` returns only what the real run adds. The real run answers what `plan.run` returned and what `apply.run` returned, joined: everything the dry run answered, plus `ticket`. So an agent that read the dry run can read the real answer with the same code. `apply.output` declares the second part, and `apply.run` must answer what it declares. A field stands in `plan.output` or in `apply.output`, never in both, and `apply.output` names every field `apply.run` adds: a field it does not name could replace a checked field of `plan.output`. `schema` shows the answer of either run, with the keys of `apply.output` optional.
 - `act` exists only in the `ctx` of `apply.run`, and adx never calls `apply.run` on a dry run. `act` only sends. Files are staged in `plan`, so no refusal for a file can come after a send.
@@ -1097,7 +1096,7 @@ $ tracker ticket show --project checkout-web --id CW-999 | jq -c '.issues[0] | {
 
 `tracker ticket show --project checkout-web --id`, with the key left empty, answers the same `command` with the code `MISSING_VALUE`. 73 keys are too many to print, so adx points at the list.
 
-**Labels need the project first.** The label source returned `requires('project')`. adx refuses with one issue `MISSING_VALUE` at the missing field, and the step in its `next` lists the values:
+**Labels need the project first.** The label source stands in `requires(['project'], ...)`, and the call gives no project. adx refuses with one issue `MISSING_VALUE` at the missing field, and the step in its `next` lists the values:
 
 ```console
 $ tracker ticket create --label | jq -c '.issues[] | {code, path, command: .next[0].command}'
@@ -1173,16 +1172,13 @@ plan: {
 - `timeout` holds for one try with all its redirects, and a redirect after the timeout ran out is not followed. A busy server is tried again, as for any read.
 - A public remote has `get` alone. It takes no `auth`, and `post`, `put`, `patch` and `delete` do not compile on it: a call cannot send to a URL an agent picked. On `Remote` alone, the type a tool lists its remotes as, nothing compiles, so neither form passes for the other.
 
-**A list that needs two fields.** The milestones of `tracker` belong to a team of a project. Their source stands in `tickets/schedule.ts`. It has a name, so it says which fields it reads, with adx's type `Source`. It names every field that is surely missing at that point:
+**A list that needs two fields.** The milestones of `tracker` belong to a team of a project. Their source stands in `tickets/schedule.ts`. It always needs both fields, so it names them once, in `requires`. adx answers one issue for each of them that is missing, and calls the source only with both:
 
 ```ts
-const milestones: Source<{ project: string; team: string }> = async ({ project, team }) => {
-  if (project === undefined && team === undefined) return requires('project', 'team');
-  if (project === undefined) return requires('project');
-  if (team === undefined) return requires('team');
+const milestones = requires(['project', 'team'], async ({ project, team }) => {
   const path = ['projects', project, 'teams', team, 'milestones'];
   return (await api.get(path, Named)).map(m => ({ value: m.name }));
-};
+});
 ```
 
 `ticket schedule` puts a ticket into a milestone. Its input has the fields `id`, `team` and `milestone`. `keyOf(tickets)` says that `id` takes a key of the list. Unlike `detailOf`, it does not make this the command that shows one item. `team` has a named source too, `teams`:
@@ -1209,7 +1205,7 @@ Give --project first: the values of --team depend on it
 
 adx asks the source of each missing field what that source needs in turn. The teams need the project, which is missing too. So the step of the second issue has no `command`: adx names a command only when it runs as it stands. Once the project is given, the issue for `team` names `tracker ticket schedule --project checkout-web --team`.
 
-Name only what is surely missing. Whether a second field is needed can depend on the value of the first: if only some projects had teams, the source would return `requires('project')` first. `requires` takes fields the source reads: `requires('tema')` does not compile, and the compiler reports it at the source.
+`requires(fields, source)` is for a source that always needs the same fields; a source whose need depends on a value returns `requires(...)` where it finds out. In `requires(fields, source)` the source reads its fields as text; a field that is no text names its type once, as in `requires<'kind', Kind>(['kind'], source)`. Name only what is surely missing. Whether a second field is needed can depend on the value of the first: if only some projects had teams, the source would return `requires('project')` first. `requires` takes fields the source reads: `requires('tema')` does not compile, and the compiler reports it at the source.
 
 **A command without the project.** `global` holds for every command, and one command can deviate. `whoami`, in `user/whoami.ts`, takes no global field. It has no input at all, so its refusal concerns no field and uses `.issue(message)`:
 
@@ -2354,7 +2350,7 @@ In its own repository, Node runs the `.ts` file as it is. Add `#!/usr/bin/env no
 - **The seed of `invoke` takes any name in the types.** A command does not know the roots of its tool as a type, so `add.invoke(input, { seed: { hoem: 'a' } })` compiles; its answer refuses the name, as `INVALID_INPUT` at `seed.hoem`.
 - **Two tools in one process share their codes.** Every `code()` lands in one list per process, and `schema` prints it all. A test that builds two tools in one file sees the codes of the other in each, and "Hints that run" can name a code of the other tool as never raised. A code name made with two actions or hints, or named like one of adx's, is a `DECLARATION` error at startup, in every tool of the process. A program runs one tool, so its list is its own.
 - **An `after` that no tool lists can go unseen.** adx sees an `after` once its file has loaded, so an `after` in a file that nothing imports is never made, and nothing reports it. adx tells the tool an `after` belongs to by a command it names: one it follows, or for a code one that a step of it names. An `after` for a code whose steps name no command belongs to no tool adx can tell, and is not reported. The start of every tool in a process reads every `after` for a code that was made, so one that throws, answers no list or holds a step that `command.step()`, `schema.step()` or `step()` did not make refuses each tool of the process.
-- **A named source without `Source` reports a typo in `requires` far from it.** A source written in `values`, and a named source typed with `Source<...>`, report the typo at the source. A named source with a parameter type of its own reports it at the `values` line that uses the source, in about ten lines and without a suggestion.
+- **A named source without `Source` reports a typo in `requires` far from it.** A source written in `values`, and a named source typed with `Source<...>`, report the typo at the source. A named source with a parameter type of its own reports it at the `values` line that uses the source, in about ten lines and without a suggestion. A named `requires(fields, source)` reports a typo in its list at the `values` line that uses it too, in an error that ends with the field.
 - **Some facts only show at startup, at the call or in a test.** An `id()` field without a source, an example that fails a `.regex()`, a root left out of `roots`, a root without `description`, a path field without `label`, a file of `root.file()` or a list of `root.list()` without `at` or `label` (at the call that makes it), an `outFile` of a root that only reads, a `readOnly` that is no boolean, a fixed path of a root that is not absolute or a URL that names no path, a write into a root that only reads (at the call that stages it), a kind left out of `stored` (at the call that reads or writes it), a field named like a root, an `after` for a code whose step names a command no tool lists, a step from `start`, `next` or `after` to a command no tool lists or to a name `schema` does not know (at the call that writes it), a `plan.output` beside `apply` that is no `z.object()` but answers an object, such as a transform or a union of objects, an `output`, `item`, `plan.output` or `apply.output` with a kind adx cannot walk, such as a map or a set, a command left out of `commands`, and a mock route that does not match the path in `api.get`.
 - **A stored file written around its kind has no number.** A file written with `JSON.stringify` in place of `Friend.stringify` lacks `"version"`, and the next read takes it for version 1.
 - **A status of a send is mapped by hand.** `on` exists for `get` only. For a send, take the error with `$try` and read `status(error)`, as [Errors you did not map](#6-what-every-tool-gets) shows.

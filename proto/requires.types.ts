@@ -29,6 +29,22 @@ effect({
   },
 });
 
+// A typo in the fields a source always needs stands at its line too.
+effect({
+  description: 'x',
+  input,
+  example: { team: 'web', milestone: 'm1', sprint: 's1' },
+  values: {
+    team: () => toValues(['web']),
+    // @ts-expect-error tema is no field of this command
+    milestone: requires(['project', 'tema'], async ({ project }) => toValues([project])),
+  },
+  plan: {
+    output: z.object({}),
+    run: () => ({}),
+  },
+});
+
 // A source that reads a field the command does not have does not compile where it is used.
 const other: Source<{ region: string }> = ({ region }) =>
   region === undefined ? requires('region') : toValues([]);

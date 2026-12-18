@@ -211,10 +211,10 @@ global: { project: 'optional' },
 - `existing(source)`: a new name. `source` answers the names that already exist. `existing` refuses nothing.
 - `keyOf(list)`: the field takes a key of that list. A list the tool does not list is a `DECLARATION` error at startup.
 - `detailOf(list)`: like `keyOf`, and this command shows one item in full.
-- `requires('project')`: what a source returns when it needs another field first.
-- `requires('project', 'team')`: several fields. adx refuses with one issue `MISSING_VALUE` per field, in one answer.
+- `requires(['project', 'team'], source)`: around a source that always needs other fields first. adx refuses with one issue `MISSING_VALUE` per listed field that is missing, in one answer, and calls `source` only with all of them. The fields are text; another type is named once: `requires<'kind', Kind>(['kind'], source)`.
+- `requires('project')`: what a source returns when whether it needs another field depends on a value. `requires('project', 'team')` names several, and adx refuses as above.
 - `(input, { refuse }) => refuse(...issues)`: a source that refuses the call with what keeps it from listing, such as `NO_CV`. The answer has the action of the first issue. Such an issue at the source's own field names no call that lists that field.
-- `Source<{ project: string }>`: the type of a named source. It names the fields the source reads. A source written straight into `values` needs no type.
+- `Source<{ project: string }>`: the type of a named source. It names the fields the source reads. A source written straight into `values`, or in `requires(fields, source)`, needs no type.
 
 ```ts
 values: { name: existing(friendNames), lang: languageValues },

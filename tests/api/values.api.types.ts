@@ -32,6 +32,49 @@ export const typo: Source<Fields> = async ({ project }) =>
 // @ts-expect-error requires takes at least one field
 requires();
 
+// A source that always needs other fields names them once, in requires(fields, source).
+const wrappedMilestones = requires(['project', 'team'], async ({ project, team }) => [
+  { value: `${project}/${team}/m1` },
+]);
+read({
+  description: 'x',
+  input: z.object({ project: z.string(), team: z.string(), milestone: z.string() }),
+  example: { project: 'a', team: 'b', milestone: 'c' },
+  values: { milestone: wrappedMilestones },
+  output: z.object({}),
+  run: () => ({}),
+});
+// A source in requires(fields, source) always gets its fields, so it names none as missing.
+// @ts-expect-error a need that depends on a value is a source that returns requires()
+requires(['project'], () => requires('project'));
+// Written in `values`, the source reads its fields as text, whatever the other fields hold.
+read({
+  description: 'x',
+  input: z.object({ project: z.string(), label: z.array(z.string()), milestone: z.string() }),
+  example: { project: 'a', label: [], milestone: 'c' },
+  values: { milestone: requires(['project'], ({ project }) => [{ value: project.toUpperCase() }]) },
+  output: z.object({}),
+  run: () => ({}),
+});
+read({
+  description: 'x',
+  input: z.object({ project: z.number(), milestone: z.string() }),
+  example: { project: 1, milestone: 'c' },
+  // @ts-expect-error the source reads project as text, the command takes a number
+  values: { milestone: requires(['project'], ({ project }) => [{ value: project.toUpperCase() }]) },
+  output: z.object({}),
+  run: () => ({}),
+});
+read({
+  description: 'x',
+  input: z.object({ milestone: z.string() }),
+  example: { milestone: 'c' },
+  // @ts-expect-error the source needs a field the command does not take
+  values: { milestone: wrappedMilestones },
+  output: z.object({}),
+  run: () => ({}),
+});
+
 const input = z.object({ team: z.string(), milestone: z.string() });
 
 // A source written in `values` gets its fields from the command, the global ones too.

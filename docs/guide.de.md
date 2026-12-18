@@ -1002,11 +1002,10 @@ export const create = effect({
   }),
   example: { title: 'Pay button overlaps the footer', label: ['bug'] },
   values: {
-    label: async ({ project }) => {
-      if (project === undefined) return requires('project');
+    label: requires(['project'], async ({ project }) => {
       const all = await api.get(['projects', project, 'labels'], Named);
       return all.map(l => ({ value: l.name, description: l.description }));
-    },
+    }),
   },
   replace: false,
   plan: {
@@ -1026,7 +1025,7 @@ export const create = effect({
 });
 ```
 
-- Die Labels gehören zu einem Projekt. Ihre Quelle braucht also zuerst das Projekt und sagt das mit `requires`. Die Quelle steht in `values`, und adx typisiert ihre Eingabe aus dem Befehl: `project` ist ein String oder `undefined`, und `requires('projekt')` kompiliert nicht.
+- Die Labels gehören zu einem Projekt. Ihre Quelle braucht also immer zuerst das Projekt und nennt es einmal, in `requires(['project'], source)`. adx lehnt einen Aufruf ohne Projekt mit `MISSING_VALUE` ab und ruft die Quelle nur mit ihm auf, also ist `project` dort ein String. Die Quelle steht in `values`, und adx typisiert ihre Eingabe aus dem Befehl: `requires(['projekt'], ...)` kompiliert nicht.
 - `plan.run` antwortet, was gesendet wird. Das ist die Antwort des Probelaufs. `plan.output` ist ihr Schema, jeder Effekt deklariert eines, und `plan.run` muss antworten, was es deklariert.
 - `apply.run` gibt nur zurück, was der echte Lauf hinzufügt. Der echte Lauf antwortet, was `plan.run` zurückgegeben hat und was `apply.run` zurückgegeben hat, zusammengeführt: alles, was der Probelauf geantwortet hat, und dazu `ticket`. So kann ein Agent, der den Probelauf gelesen hat, die echte Antwort mit demselben Code lesen. `apply.output` deklariert den zweiten Teil, und `apply.run` muss antworten, was es deklariert. Ein Feld steht in `plan.output` oder in `apply.output`, nie in beiden, und `apply.output` nennt jedes Feld, das `apply.run` hinzufügt: Ein Feld, das es nicht nennt, könnte ein geprüftes Feld von `plan.output` ersetzen. `schema` zeigt die Antwort beider Läufe, mit den Schlüsseln von `apply.output` optional.
 - `act` gibt es nur im `ctx` von `apply.run`, und adx ruft `apply.run` im Probelauf nie auf. `act` sendet nur. Dateien werden in `plan` vorgemerkt. So kann keine Ablehnung wegen einer Datei nach einem Senden kommen.
@@ -1097,7 +1096,7 @@ $ tracker ticket show --project checkout-web --id CW-999 | jq -c '.issues[0] | {
 
 `tracker ticket show --project checkout-web --id`, mit leerem Schlüssel, antwortet mit demselben `command` und dem Code `MISSING_VALUE`. 73 Schlüssel sind zu viele zum Ausgeben, also zeigt adx auf die Liste.
 
-**Labels brauchen zuerst das Projekt.** Die Label-Quelle hat `requires('project')` zurückgegeben. adx lehnt mit einem Problem `MISSING_VALUE` am fehlenden Feld ab, und der Schritt in dessen `next` listet die Werte:
+**Labels brauchen zuerst das Projekt.** Die Label-Quelle steht in `requires(['project'], ...)`, und der Aufruf gibt kein Projekt. adx lehnt mit einem Problem `MISSING_VALUE` am fehlenden Feld ab, und der Schritt in dessen `next` listet die Werte:
 
 ```console
 $ tracker ticket create --label | jq -c '.issues[] | {code, path, command: .next[0].command}'
@@ -1173,16 +1172,13 @@ plan: {
 - `timeout` gilt für einen Versuch mit allen seinen Weiterleitungen, und einer Weiterleitung nach Ablauf des Zeitlimits folgt adx nicht mehr. Ein beschäftigter Server wird erneut versucht, wie bei jedem Lesen.
 - Ein öffentlicher Remote hat nur `get`. Er nimmt kein `auth`, und `post`, `put`, `patch` und `delete` kompilieren auf ihm nicht: ein Aufruf kann nicht an eine URL senden, die ein Agent gewählt hat. Auf `Remote` allein, dem Typ, als den ein Tool seine Remotes aufzählt, kompiliert nichts, also gilt keine Form als die andere.
 
-**Eine Liste, die zwei Felder braucht.** Die Meilensteine von `tracker` gehören zu einem Team eines Projekts. Ihre Quelle steht in `tickets/schedule.ts`. Sie hat einen Namen, also sagt sie mit dem Typ `Source` von adx, welche Felder sie liest. Sie nennt jedes Feld, das an dieser Stelle sicher fehlt:
+**Eine Liste, die zwei Felder braucht.** Die Meilensteine von `tracker` gehören zu einem Team eines Projekts. Ihre Quelle steht in `tickets/schedule.ts`. Sie braucht immer beide Felder, also nennt sie sie einmal, in `requires`. adx antwortet ein Problem für jedes davon, das fehlt, und ruft die Quelle nur mit beiden auf:
 
 ```ts
-const milestones: Source<{ project: string; team: string }> = async ({ project, team }) => {
-  if (project === undefined && team === undefined) return requires('project', 'team');
-  if (project === undefined) return requires('project');
-  if (team === undefined) return requires('team');
+const milestones = requires(['project', 'team'], async ({ project, team }) => {
   const path = ['projects', project, 'teams', team, 'milestones'];
   return (await api.get(path, Named)).map(m => ({ value: m.name }));
-};
+});
 ```
 
 `ticket schedule` legt ein Ticket in einen Meilenstein. Seine Eingabe hat die Felder `id`, `team` und `milestone`. `keyOf(tickets)` sagt, dass `id` einen Schlüssel der Liste nimmt. Anders als `detailOf` macht es diesen Befehl nicht zu dem, der einen Eintrag zeigt. `team` hat auch eine Quelle mit Namen, `teams`:
@@ -1209,7 +1205,7 @@ Give --project first: the values of --team depend on it
 
 adx fragt die Quelle jedes fehlenden Feldes, was diese Quelle ihrerseits braucht. Die Teams brauchen das Projekt, und das fehlt auch. Darum hat der Schritt des zweiten Problems kein `command`: adx nennt einen Befehl nur, wenn er so läuft, wie er dasteht. Ist das Projekt gegeben, nennt das Problem für `team` den Befehl `tracker ticket schedule --project checkout-web --team`.
 
-Nenne nur, was sicher fehlt. Ob ein zweites Feld nötig ist, kann vom Wert des ersten abhängen: Hätten nur manche Projekte Teams, gäbe die Quelle zuerst `requires('project')` zurück. `requires` nimmt Felder, die die Quelle liest: `requires('tema')` kompiliert nicht, und der Compiler meldet es an der Quelle.
+`requires(fields, source)` ist für eine Quelle, die immer dieselben Felder braucht; eine Quelle, deren Bedarf von einem Wert abhängt, gibt `requires(...)` dort zurück, wo sie es feststellt. In `requires(fields, source)` liest die Quelle ihre Felder als Text; ein Feld, das kein Text ist, nennt seinen Typ einmal, wie in `requires<'kind', Kind>(['kind'], source)`. Nenne nur, was sicher fehlt. Ob ein zweites Feld nötig ist, kann vom Wert des ersten abhängen: Hätten nur manche Projekte Teams, gäbe die Quelle zuerst `requires('project')` zurück. `requires` nimmt Felder, die die Quelle liest: `requires('tema')` kompiliert nicht, und der Compiler meldet es an der Quelle.
 
 **Ein Befehl ohne das Projekt.** `global` gilt für jeden Befehl, und ein Befehl kann abweichen. `whoami`, in `user/whoami.ts`, nimmt kein globales Feld. Er hat gar keine Eingabe. Seine Ablehnung betrifft also kein Feld und nutzt `.issue(message)`:
 
@@ -2354,7 +2350,7 @@ In seinem eigenen Repository führt Node die `.ts`-Datei aus, wie sie ist. Ergä
 - **Der Seed von `invoke` nimmt in den Typen jeden Namen.** Ein Befehl kennt die Roots seines Tools nicht als Typ, also kompiliert `add.invoke(input, { seed: { hoem: 'a' } })`; seine Antwort lehnt den Namen ab, als `INVALID_INPUT` an `seed.hoem`.
 - **Zwei Tools in einem Prozess teilen ihre Codes.** Jedes `code()` landet in einer Liste pro Prozess, und `schema` gibt sie ganz aus. Ein Test, der zwei Tools in einer Datei baut, sieht in jedem die Codes des anderen, und "Hints that run" kann einen Code des anderen Tools als nie ausgelöst nennen. Ein Codename, der mit zwei Aktionen oder Hinweisen angelegt ist oder wie einer von adx heißt, ist beim Start ein `DECLARATION`-Fehler, in jedem Tool des Prozesses. Ein Programm führt ein Tool aus, also ist seine Liste seine eigene.
 - **Ein `after`, das kein Tool listet, kann unbemerkt bleiben.** adx sieht ein `after`, sobald seine Datei geladen ist, also wird ein `after` in einer Datei, die nichts importiert, nie angelegt, und nichts meldet es. adx erkennt das Tool, zu dem ein `after` gehört, an einem Befehl, den es nennt: einem, dem es folgt, oder bei einem Code einem, den einer seiner Schritte nennt. Ein `after` für einen Code, dessen Schritte keinen Befehl nennen, gehört zu keinem Tool, das adx erkennen kann, und wird nicht gemeldet. Der Start jedes Tools in einem Prozess liest jedes `after` für einen Code, das angelegt wurde, also lehnt eines, das wirft, mit keiner Liste antwortet oder einen Schritt hält, den nicht `command.step()`, `schema.step()` oder `step()` gemacht hat, jedes Tool des Prozesses ab.
-- **Eine Quelle mit Namen und ohne `Source` meldet einen Tippfehler in `requires` weit weg.** Eine Quelle, die in `values` steht, und eine Quelle mit Namen und dem Typ `Source<...>` melden den Tippfehler an der Quelle. Eine Quelle mit Namen und einem eigenen Parametertyp meldet ihn an der `values`-Zeile, die die Quelle benutzt, in etwa zehn Zeilen und ohne Vorschlag.
+- **Eine Quelle mit Namen und ohne `Source` meldet einen Tippfehler in `requires` weit weg.** Eine Quelle, die in `values` steht, und eine Quelle mit Namen und dem Typ `Source<...>` melden den Tippfehler an der Quelle. Eine Quelle mit Namen und einem eigenen Parametertyp meldet ihn an der `values`-Zeile, die die Quelle benutzt, in etwa zehn Zeilen und ohne Vorschlag. Eine Quelle mit Namen aus `requires(fields, source)` meldet einen Tippfehler in ihrer Liste ebenfalls an der `values`-Zeile, die sie benutzt, in einem Fehler, der mit dem Feld endet.
 - **Manche Tatsachen zeigen sich erst beim Start, beim Aufruf oder in einem Test.** Ein `id()`-Feld ohne Quelle, ein Beispiel, das ein `.regex()` nicht erfüllt, ein Root, der in `roots` fehlt, ein Root ohne `description`, ein Pfadfeld ohne `label`, eine Datei aus `root.file()` oder eine Liste aus `root.list()` ohne `at` oder `label` (beim Aufruf, der sie anlegt), ein `outFile` eines Roots, der nur liest, ein `readOnly`, das kein Boolean ist, ein fester Pfad eines Roots, der nicht absolut ist, oder eine URL, die keinen Pfad nennt, ein Schreiben in einen Root, der nur liest (beim Aufruf, der es vormerkt), eine Datenart, die in `stored` fehlt (beim Aufruf, der sie liest oder schreibt), ein Feld, das wie ein Root heißt, ein `after` für einen Code, dessen Schritt einen Befehl nennt, den kein Tool listet, ein Schritt aus `start`, `next` oder `after` zu einem Befehl, den kein Tool listet, oder zu einem Namen, den `schema` nicht kennt (beim Aufruf, der ihn schreibt), ein `plan.output` neben `apply`, das kein `z.object()` ist, aber ein Objekt antwortet, etwa eine Transformation oder eine Union von Objekten, ein `output`, `item`, `plan.output` oder `apply.output` mit einer Art, die adx nicht durchlaufen kann, etwa eine Map oder ein Set, ein Befehl, der in `commands` fehlt, und eine Mock-Route, die nicht zum Pfad in `api.get` passt.
 - **Eine gespeicherte Datei, die an ihrer Datenart vorbei geschrieben wurde, hat keine Nummer.** Einer Datei, die mit `JSON.stringify` statt mit `Friend.stringify` geschrieben wurde, fehlt `"version"`, und das nächste Lesen hält sie für Version 1.
 - **Ein Status eines Sendens wird von Hand zugeordnet.** `on` gibt es nur für `get`. Bei einem Senden nimmst du den Fehler mit `$try` und liest `status(error)`, wie [Fehler, die du nicht zugeordnet hast](#6-was-jedes-tool-bekommt) zeigt.

@@ -17,7 +17,6 @@ import {
   tool,
   Written,
 } from '@honeyglass/adx';
-import type { Source } from '@honeyglass/adx';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 
@@ -40,15 +39,16 @@ const Friend = z.object({
   name: id().describe("the friend's short name"),
   kind: z.enum(['colleague', 'relative']).describe('how you know the friend'),
 });
+type Kind = z.output<typeof Friend>['kind'];
 
-// The friends of one kind, so a call that names the kind lists only those.
-const friendValues: Source<{ kind: z.output<typeof Friend>['kind'] }> = async ({ kind }) => {
-  if (kind === undefined) return requires('kind');
+// The friends of one kind, so a call that names the kind lists only those. The kind is no text,
+// so the source names its type once.
+const friendValues = requires<'kind', Kind>(['kind'], async ({ kind }) => {
   const all = await Promise.all(
     (await friendNames()).map(name => friendFile(name).json(LIMIT, Friend)),
   );
   return all.filter(f => f.kind === kind).map(f => ({ value: f.name }));
-};
+});
 
 // What a card to a friend says, by the kind of friend: a colleague gets a short one.
 const CARD_BY_KIND = {

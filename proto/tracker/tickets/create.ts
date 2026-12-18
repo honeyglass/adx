@@ -14,11 +14,10 @@ export const create = effect({
   }),
   example: { title: 'Pay button overlaps the footer', label: ['bug'] },
   values: {
-    label: async ({ project }) => {
-      if (project === undefined) return requires('project');
+    label: requires(['project'], async ({ project }) => {
       const all = await api.get(['projects', project, 'labels'], Named);
       return all.map(l => ({ value: l.name, description: l.description }));
-    },
+    }),
   },
   replace: false,
   plan: {
