@@ -15,7 +15,6 @@
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import {
-  atField,
   linkOf,
   nameIssue,
   NOTHING_CHANGED,
@@ -194,7 +193,7 @@ export function besideOf(program: Program, rel: unknown, at: string): string {
     const code = codeOf(found.error);
     const message = `${label}: ${step} failed with ${code}`;
     const cause = saidAnew(message, { syscall: step, code }, found.error);
-    throw refusedWith([atField(systemRefused.issue(message), [at])], NOTHING_CHANGED, cause);
+    throw refusedWith([systemRefused.issue(message).at(at)], NOTHING_CHANGED, cause);
   }
   if (found.data !== undefined) return found.data;
   throw failing(declared, at, `${label} has no directory ${quoted(rel)} beside its program`);

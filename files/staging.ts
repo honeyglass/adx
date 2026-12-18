@@ -16,7 +16,6 @@
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import {
   aboutFile,
-  atField,
   declaration,
   issueAnswer,
   NOTHING_CHANGED,
@@ -292,7 +291,7 @@ function checkedIssues(value: Handle | Tree | RemoteHandle, path: Path<string>):
   // nothing passes in silence
   const standsBeside = error instanceof Refused && error.issues.length > 0 && error.kind !== 'bug';
   if (error === null)
-    return issue === undefined ? [] : [issue.path === undefined ? atField(issue, path) : issue];
+    return issue === undefined ? [] : [issue.path === undefined ? issue.at(path) : issue];
   if (standsBeside) return error.issues;
   throw error;
 }

@@ -15,7 +15,7 @@
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { atField, declaration, factsOf, Held, isRefusing, issueOf, nearestIssues, networkFailed, NOTHING_CHANGED, quoted, refusedWith, serverRefused, saidPart, secondsPart, timeoutError, UNKNOWN_STATE, urlNotAllowed, } from '#core';
+import { declaration, factsOf, Held, isRefusing, issueOf, nearestIssues, networkFailed, NOTHING_CHANGED, quoted, refusedWith, serverRefused, saidPart, secondsPart, timeoutError, UNKNOWN_STATE, urlNotAllowed, } from '#core';
 import { defer, lastValueFrom, mergeMap, once, timed, tries } from "./exchange.rxjs.js";
 import { lineNow } from "./line.js";
 import { RETRY_STATUSES, REDIRECT_STATUSES, PAUSE_MS, RESPONSE_TYPES, RETRIES } from "./limits.js";
@@ -131,7 +131,7 @@ export async function fetched(remote, url, responseType, options) {
     const reading = { line, remote, at, ...line.limits(remote) };
     const oneTry = defer(() => hopsFrom(reading, asked.url, Date.now(), undefined));
     const { response: incoming, target, ms, } = await lastValueFrom(again(line, remote, oneTry, undefined));
-    const place = (issue) => atField(issue, [at]);
+    const place = (issue) => issue.at(at);
     if ('unreached' in incoming) {
         throw refused(place(unreachedIssue(incoming, target, ms)), incoming.unreached);
     }
@@ -175,7 +175,7 @@ function hopsFrom(reading, address, started, first) {
             return once({ response, target, ms });
         if (count === redirects) {
             const message = `${target.what} led on more than ${redirects} times${afterPart(target, ms)}`;
-            throw refused(atField(serverRefused.issue(message), [at]));
+            throw refused(serverRefused.issue(message).at(at));
         }
         const url = first?.url ?? target.outgoing.url;
         return hopsFrom(reading, next, started, { url, count: count + 1 });

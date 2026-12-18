@@ -20,8 +20,6 @@ import { shown, trySync$ } from '@honeyglass/utils/ts';
 import {
   aboutFile,
   actionOfIssue,
-  atField,
-  atRoot,
   declaration,
   factsOf,
   inputTooLarge,
@@ -457,7 +455,8 @@ class Placed {
     };
     const placed = (issue: Issue) => {
       if (issue.path !== undefined || at === undefined) return issue;
-      return isPath(at) ? atField(issue, at) : atRoot(issue, at);
+      // TypeScript picks no overload of `at` for a union, so each branch narrows to one.
+      return isPath(at) ? issue.at(at) : issue.at(at);
     };
     // A bug of the tool, such as a stored kind it does not list, is no refusal of the file. A file
     // no field chose, in a root at a fixed path, is one the tool ships. A field's path is checked

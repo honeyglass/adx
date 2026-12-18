@@ -1,5 +1,4 @@
 import { urlNotAllowed } from "./issues.js";
-import { atField } from "./issue.js";
 import { quoted } from "./words.quote.js";
 import { refusedWith } from "./refused.js";
 import { NOTHING_CHANGED } from "./limits.js";
@@ -44,7 +43,7 @@ export function publicAddressOf(address, network, place) {
     const message = place.from === undefined
         ? `${said ?? 'the value'} ${problem}`
         : `${place.from}: the URL a redirect led on to ${problem}${said === undefined ? '' : `: ${quoted(said)}`}`;
-    throw refusedWith([atField(urlNotAllowed.issue(message), place.at)], NOTHING_CHANGED);
+    throw refusedWith([urlNotAllowed.issue(message).at(place.at)], NOTHING_CHANGED);
 }
 const withoutFragment = (address) => address.href.slice(0, address.href.length - address.hash.length);
 /**

@@ -12,7 +12,7 @@
  * @example const text = await new RemoteHandle(web, 'https://jobs.example.com/1', 'posting').text(4096);
  */
 import { $try, shown, trySync$ } from '@honeyglass/utils/ts';
-import { atField, declaration, inputTooLarge, NOTHING_CHANGED, placedAnew, publicAddressOf, Refused, refusedWith, } from '#core';
+import { declaration, inputTooLarge, NOTHING_CHANGED, placedAnew, publicAddressOf, Refused, refusedWith, } from '#core';
 import { located } from "./located.js";
 export class RemoteHandle {
     typed;
@@ -75,7 +75,7 @@ export class RemoteHandle {
     #tooLarge(limit, at) {
         const name = this.#label === undefined ? shown(this.typed) : `The ${this.#label} ${shown(this.typed)}`;
         const issue = inputTooLarge.issue(`${name} holds more than ${limit} bytes`);
-        return refusedWith([atField(issue, at)], NOTHING_CHANGED);
+        return refusedWith([issue.at(at)], NOTHING_CHANGED);
     }
     // The get of a remote takes the field alone, so an issue at the field moves to the whole place.
     // Only the call places a value of its input; one a handler parsed itself has no place, and its
@@ -92,7 +92,7 @@ export class RemoteHandle {
             return data;
         if (error instanceof Refused === false)
             throw error;
-        const placed = (issue) => issue.path?.length === 1 && issue.path[0] === field ? atField(issue, at) : issue;
+        const placed = (issue) => issue.path?.length === 1 && issue.path[0] === field ? issue.at(at) : issue;
         const [first, ...rest] = error.issues.map(placed);
         if (first === undefined)
             throw error;

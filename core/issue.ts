@@ -1,14 +1,14 @@
 /**
  * One issue of a refusal: a code at a field, at a place below it, or at no field.
  *
- * Path: the place of an issue, a field first.
- * Issue, Parts: what a code raises, and what it holds beside its code and path.
+ * Path, isPath: the place of an issue, a field first, and whether a place `at` takes is one.
+ * Issue, Parts: what a code raises, which `at` moves to another place, and what it holds beside
+ * its code and path.
  * withNext, withSteps, stepsOf: the issue with a step, unless it names one of its own, the issue
  * with other steps in place of its own, and its steps.
  * withHint, asBug: the issue with a hint of its own in place of its code's, and as a bug.
- * atField: the issue at a place of the input, once the field that named it is known.
- * atRoot, rootOf, inDirectory: the issue at a root, the root it stands at, and its message ended
- * with the directory of that root.
+ * rootOf, inDirectory: the root the issue stands at, and its message ended with the directory of
+ * that root.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
  * SchemaPlace, placed, placeOf: where an INVALID_INPUT issue stands in the schema that failed.
  * partsOf: what the issue holds beside its code and path, for the answer that writes it.
@@ -24,6 +24,10 @@ import type { Step } from './step.ts';
 import { UNRAISED_PARTS } from './limits.ts';
 
 export type Path<P extends string> = readonly [P, ...(string | number)[]];
+
+/** A root is the one object `at` takes that is no list. */
+export const isPath = (place: string | Path<string> | Root): place is Path<string> =>
+  Array.isArray(place);
 
 /**
  * Where an INVALID_INPUT issue stands in the schema that failed, so the tool that answers it can
@@ -66,6 +70,24 @@ export class Issue<P extends string = string> {
   /** One step, behind those the issue already names. */
   next(step: Step): Issue<P> {
     return new Issue(this.code, this.path, { ...partsOf(this), steps: [...stepsOf(this), step] });
+  }
+
+  /**
+   * The same issue at another place: a field, a path below a field, or a root.
+   *
+   * At a field or a path the issue leaves its root behind, so its message does not end with the
+   * directory of a root it no longer stands at. At a root it holds the root, since a handler gets
+   * no path of one: the call ends its message with the directory of the root where the answer is
+   * written.
+   */
+  at<At extends string>(path: At): Issue<At>;
+  at<const At extends string>(path: readonly [At, ...(string | number)[]]): Issue<At>;
+  at(root: Root): Issue<never>;
+  at(place: string | Path<string> | Root): Issue {
+    const { root, ...parts } = partsOf(this);
+    if (isPath(place)) return new Issue(this.code, place, parts);
+    if (typeof place === 'string') return new Issue(this.code, [place], parts);
+    return new Issue(this.code, [place.name], { ...parts, root: place });
   }
 }
 
@@ -110,32 +132,6 @@ export const withHint = (issue: Issue, hint: string) =>
  */
 export const asBug = (issue: Issue, hint: string) =>
   new Issue(issue.code, issue.path, { ...partsOf(issue), action: 'bug', hint });
-
-/**
- * For an issue of a value that came from a field, such as a file whose path the input named.
- *
- * An issue at a root leaves the root behind, so its message does not end with the directory of a
- * root it no longer stands at.
- *
- * @param issue - an issue at no field, at a root, or at a place it is moved from
- * @param path - the field, and the place below it
- * @returns the issue at that place
- */
-export function atField<const P extends string>(issue: Issue, path: Path<P>): Issue<P> {
-  const { root, ...parts } = partsOf(issue);
-  return new Issue(issue.code, path, parts);
-}
-
-/**
- * A handler gets no path of a root, so the issue holds the root, and the call ends its message
- * with the directory of the root where the answer is written.
- *
- * @param issue - an issue, such as the one of a directory no field names
- * @param root - the root it concerns
- * @returns the issue at the name of the root
- */
-export const atRoot = (issue: Issue, root: Root): Issue =>
-  new Issue(issue.code, [root.name], { ...partsOf(issue), root });
 
 /** @returns the root the issue stands at, or undefined for one at a field or at none */
 export const rootOf = (issue: Issue) => partsOf(issue).root;

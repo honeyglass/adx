@@ -1,4 +1,4 @@
-import { atRoot, Issue } from "./issue.js";
+import { isPath, Issue } from "./issue.js";
 import { DECLARATION_FACTS } from "./limits.js";
 /**
  * The one registry of the process, which code() fills and nothing empties: each code, in the
@@ -29,8 +29,6 @@ export function factsOf(declared) {
         throw new TypeError('factsOf reads only a code that code() made');
     return facts;
 }
-// A root is the one object `.at` takes that is no list.
-const isPath = (path) => Array.isArray(path);
 class Declared {
     #facts;
     constructor(facts) {
@@ -43,7 +41,7 @@ class Declared {
             return new Issue(this.#facts.code, path, this.#partsOf(message));
         if (typeof path === 'string')
             return new Issue(this.#facts.code, [path], this.#partsOf(message));
-        return atRoot(this.issue(message), path);
+        return this.issue(message).at(path);
     }
     issue(message) {
         if (typeof message !== 'string')

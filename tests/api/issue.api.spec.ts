@@ -6,7 +6,6 @@ import { test } from 'node:test';
 import { z } from 'zod';
 import { trySync$ } from '@honeyglass/utils/ts';
 import {
-  atField,
   code,
   envDir,
   issueAnswer,
@@ -37,10 +36,10 @@ const show = read({
   output: z.object({}),
   run: ({ place }, { refuse }) => {
     const found = blockIssue();
-    if (place === 'below') return refuse(atField(found, ['profile', ...(found.path ?? [])]));
+    if (place === 'below') return refuse(found.at(['profile', ...(found.path ?? [])]));
     if (place === 'made') return refuse(unknownBlock.at(['profile', 'blocks', 'nobody'], 'x'));
-    if (place === 'item') return refuse(atField(unknownBlock.issue('taken'), ['label', 0]));
-    return refuse(atField(unknownBlock.at(home, 'the data directory holds no CV'), ['profile']));
+    if (place === 'item') return refuse(unknownBlock.issue('taken').at(['label', 0]));
+    return refuse(unknownBlock.at(home, 'the data directory holds no CV').at(['profile']));
   },
 });
 
@@ -89,13 +88,14 @@ test('an issue at a root placed at a field stands at the field alone, its messag
 
 test('issueAnswer answers an issue as the answer writes it, its path with dots', () => {
   const found = blockIssue().next(step('ask the person for the block'));
-  assert.deepEqual(issueAnswer(atField(found, ['profile', 'blocks', 'nobody'])), {
+  assert.deepEqual(issueAnswer(found.at(['profile', 'blocks', 'nobody'])), {
     code: 'UNKNOWN_BLOCK',
     path: 'profile.blocks.nobody',
     message: 'the profile has no block nobody',
     hint: 'Pass a block id the profile has',
     next: [{ description: 'ask the person for the block' }],
   });
+  assert.deepEqual(issueAnswer(found.at('profile')).path, 'profile');
   assert.deepEqual(issueAnswer(unknownBlock.issue('the profile has no block nobody')), {
     code: 'UNKNOWN_BLOCK',
     message: 'the profile has no block nobody',

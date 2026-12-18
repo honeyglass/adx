@@ -13,7 +13,6 @@
  */
 import { $try, shown, trySync$ } from '@honeyglass/utils/ts';
 import {
-  atField,
   declaration,
   inputTooLarge,
   NOTHING_CHANGED,
@@ -92,7 +91,7 @@ export class RemoteHandle implements RemoteFile {
     const name =
       this.#label === undefined ? shown(this.typed) : `The ${this.#label} ${shown(this.typed)}`;
     const issue = inputTooLarge.issue(`${name} holds more than ${limit} bytes`);
-    return refusedWith([atField(issue, at)], NOTHING_CHANGED);
+    return refusedWith([issue.at(at)], NOTHING_CHANGED);
   }
 
   // The get of a remote takes the field alone, so an issue at the field moves to the whole place.
@@ -109,7 +108,7 @@ export class RemoteHandle implements RemoteFile {
     if (error === null) return data;
     if (error instanceof Refused === false) throw error;
     const placed = (issue: Issue) =>
-      issue.path?.length === 1 && issue.path[0] === field ? atField(issue, at) : issue;
+      issue.path?.length === 1 && issue.path[0] === field ? issue.at(at) : issue;
     const [first, ...rest] = error.issues.map(placed);
     if (first === undefined) throw error;
     throw placedAnew(error, [first, ...rest], error);

@@ -12,7 +12,7 @@
  * @example const issues = new Located(spec, surroundings, { home: '/tmp/h' }, ['name']).issues();
  */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { actionOfIssue, atRoot, declaration, entered, factsOf, inDirectory, invalidInput, nameIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedWith, saidAnew, rootOf, systemRefused, UNKNOWN_STATE, valueOf, } from '#core';
+import { actionOfIssue, declaration, entered, factsOf, inDirectory, invalidInput, nameIssue, NOTHING_CHANGED, pathErrorOf, Refused, refusedWith, saidAnew, rootOf, systemRefused, UNKNOWN_STATE, valueOf, } from '#core';
 import { fixedPathOf, followsCwd, placeOf, shippedIssue } from "./roots.js";
 import { rootNotFound } from "./issues.js";
 /**
@@ -68,7 +68,7 @@ export class Located {
             return where;
         // A root is found before any file is written, so nothing was changed yet. The directory of a
         // root at a fixed path is the tool's own, whatever use meets it.
-        const placed = actionOfIssue(where) === 'bug' ? where : shippedIssue(root, atRoot(where, root));
+        const placed = actionOfIssue(where) === 'bug' ? where : shippedIssue(root, where.at(root));
         throw refusedWith([placed], NOTHING_CHANGED, systemCauses.get(where));
     }
     /**
@@ -88,7 +88,7 @@ export class Located {
             const unseeded = seeded.includes(root.name) ? [unseededIssue(root)] : [];
             if ('directory' in where)
                 return unseeded;
-            return [actionOfIssue(where) === 'bug' ? where : atRoot(where, root), ...unseeded];
+            return [actionOfIssue(where) === 'bug' ? where : where.at(root), ...unseeded];
         });
     }
     /**
