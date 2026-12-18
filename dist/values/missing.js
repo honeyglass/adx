@@ -32,8 +32,8 @@ export function missingIssues(command, needed, known) {
             throw own.error;
         if (own.data?.kind === 'requires')
             return firstNeeded(command, issue, field, own.data.fields);
-        const listed = listStep(command, field, known.given);
-        return listed === undefined ? issue : issue.next(listed);
+        const valuesStep = listStep(command, field, known.given);
+        return valuesStep === undefined ? issue : issue.next(valuesStep);
     });
     return Promise.all(each);
 }
