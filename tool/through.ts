@@ -41,6 +41,7 @@ import {
   UNSEEN_STATE,
   verifyOf,
   withNext,
+  withSteps,
 } from '#core';
 import type { Step, Surroundings, Writer } from '#core';
 import { Located, staging, within } from '#files';
@@ -291,7 +292,8 @@ function helped(spec: ResolvedSpec, call: Call, issues: readonly Issue[], contex
       const steps = [...stepsOf(issue), ...stepsAfter(spec, issue.code)];
       const step = steps.length > 0 ? undefined : derivedStep(spec, call, issue, context);
       const next = step === undefined ? steps : [step];
-      return issueAnswer(issue, await Promise.all(next.map(one => stepAnswer(one, context))));
+      const written = await Promise.all(next.map(one => stepAnswer(one, context)));
+      return { ...issueAnswer(withSteps(issue, [])), next: written };
     }),
   );
 }

@@ -34,11 +34,12 @@ test('a step given to an issue keeps its code and path', () => {
   assert.deepEqual(issue.path, ['style']);
 });
 
-test('the compiler says what is missing where an issue is raised without a message', () => {
+test('the compiler says what is missing where an issue is raised without a message, and refuses steps given to issueAnswer', () => {
   const said = diagnosticsOf('proto/examples/refuse.types.ts');
-  assert.equal(said.length, 3);
-  for (const message of said)
+  assert.equal(said.length, 4);
+  for (const message of said.slice(0, 3))
     assert.match(message, /an issue needs a message of its own: say what is wrong in this call/);
+  assert.match(said[3] ?? '', /Expected 1 arguments, but got 2/);
 });
 
 test('a tool without types that raises an issue without a message answers a DECLARATION bug', async () => {
