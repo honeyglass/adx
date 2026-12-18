@@ -151,14 +151,14 @@ export type Joinable<PlanOutputSchema extends Schema, ApplyOutputSchema extends 
 } : {
     readonly "apply's output is no z.object(), whose fields join plan's": never;
 };
-export interface EffectSpec<Input extends Obj, GlobalInput extends Obj, Use = {}, PlanOutputSchema extends Schema = Schema, ApplyOutputSchema extends Schema = never, Lists extends Field<Input> = never> extends Common<Input, GlobalInput, Use, Merged<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, TakenBy['effect'], Lists> {
+export interface EffectSpec<Input extends Obj, GlobalInput extends Obj, Use = {}, PlanOutputSchema extends Schema = Schema, ApplyOutputSchema extends Schema = never, Lists extends Field<Input> = never, Replace extends false | 'always' | undefined = undefined> extends Common<Input, GlobalInput, Use, Merged<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, TakenBy['effect'], Lists> {
     /**
      * Every effect takes `--replace`. `false` switches the option off, and `schema` does not list it.
      * `'always'` switches it off too, and is for a command that writes derived files, ones the tool
      * builds again from what it stores: every `files.write` of the command replaces an existing file
-     * without the option, and `schema` shows it.
+     * without the option, and `schema` shows it. Either way, invoke takes no field `replace`.
      */
-    replace?: false | 'always';
+    replace?: Replace;
     /** The dry run: what it answers, and the handler that plans it. */
     plan: PlanSpec<Input, GlobalInput, Use, PlanOutputSchema>;
     /**

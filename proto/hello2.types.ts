@@ -153,6 +153,12 @@ effect({
     run: ({ name }) => ({ name }),
   },
 });
+const plan = { output: z.object({}), run: () => ({}) };
+void effect({ description: 'x', plan }).invoke({ replace: true });
+// @ts-expect-error an effect with replace: false takes no --replace
+void effect({ description: 'x', replace: false, plan }).invoke({ replace: true });
+// @ts-expect-error nor does one with replace: 'always'
+void effect({ description: 'x', replace: 'always', plan }).invoke({ replace: true });
 effect({
   description: 'x',
   input: z.object({ name: id() }),

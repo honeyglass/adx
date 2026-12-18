@@ -18,8 +18,14 @@ export interface Kinds<GlobalInput extends Obj> {
     /** `run` answers the input form of `output`, and its answer is the output form. */
     read<Input extends Obj = Empty, OutputSchema extends Schema = Schema, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: ReadSpec<Input, GlobalInput, Use, OutputSchema, Lists> & Exampled<Input>): Command<Input, ResultOf<OutputSchema>, GlobalInput, Use, ResultOf<OutputSchema>, Lists, TakenBy['read']>;
     list<Input extends Obj = Empty, ItemSchema extends Obj = Empty, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: ListSpec<Input, GlobalInput, ItemSchema, Use, Lists> & Exampled<Input>): ListCommand<Input, ItemSchema, GlobalInput, Use, Lists>;
-    /** `plan.run` answers the input form of `plan.output`, and `apply.run` that of `apply.output`. */
-    effect<Input extends Obj = Empty, PlanOutputSchema extends Schema = Schema, ApplyOutputSchema extends Schema = never, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: EffectSpec<Input, GlobalInput, Use, PlanOutputSchema, ApplyOutputSchema, Lists> & Exampled<Input>): Command<Input, Either<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, GlobalInput, Use, Merged<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, Lists, TakenBy['effect']>;
+    /**
+     * `plan.run` answers the input form of `plan.output`, and `apply.run` that of `apply.output`.
+     * An effect whose `replace` is `false` or `'always'` takes no `--replace`, so invoke takes no
+     * field `replace` of it.
+     */
+    effect<Input extends Obj = Empty, PlanOutputSchema extends Schema = Schema, ApplyOutputSchema extends Schema = never, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never, Replace extends false | 'always' | undefined = undefined>(spec: EffectSpec<Input, GlobalInput, Use, PlanOutputSchema, ApplyOutputSchema, Lists, Replace> & Exampled<Input>): Command<Input, Either<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, GlobalInput, Use, Merged<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, Lists, [
+        Replace
+    ] extends [undefined] ? TakenBy['effect'] : Exclude<TakenBy['effect'], 'replace'>>;
 }
 /**
  * Each kind is a property, not a method, so `const { read } = project` keeps its global input.
@@ -29,7 +35,7 @@ export declare class Makers<GlobalInput extends Obj> implements Kinds<GlobalInpu
     constructor(global: Shared | undefined);
     readonly read: <Input extends Obj = Empty, OutputSchema extends Schema = Schema, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: ReadSpec<Input, GlobalInput, Use, OutputSchema, Lists> & Exampled<Input>) => CommandValue<Input, ResultOf<OutputSchema>, GlobalInput, Use, ResultOf<OutputSchema>, Lists, "fields">;
     readonly list: <Input extends Obj = Empty, ItemSchema extends Obj = Empty, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: ListSpec<Input, GlobalInput, ItemSchema, Use, Lists> & Exampled<Input>) => ListValue<Input, ItemSchema, GlobalInput, Use, Lists>;
-    readonly effect: <Input extends Obj = Empty, PlanOutputSchema extends Schema = Schema, ApplyOutputSchema extends Schema = never, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never>(spec: EffectSpec<Input, GlobalInput, Use, PlanOutputSchema, ApplyOutputSchema, Lists> & Exampled<Input>) => CommandValue<Input, Either<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, GlobalInput, Use, Merged<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, Lists, "replace" | "dryRun">;
+    readonly effect: <Input extends Obj = Empty, PlanOutputSchema extends Schema = Schema, ApplyOutputSchema extends Schema = never, const Use extends GlobalUse<GlobalInput> = {}, Lists extends Field<Input> = never, Replace extends false | "always" | undefined = undefined>(spec: EffectSpec<Input, GlobalInput, Use, PlanOutputSchema, ApplyOutputSchema, Lists, Replace> & Exampled<Input>) => CommandValue<Input, Either<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, GlobalInput, Use, Merged<ResultOf<PlanOutputSchema>, Checked<ApplyOutputSchema>>, Lists, [Replace] extends [undefined] ? "replace" | "dryRun" : "dryRun">;
 }
 /** For a tool without global input. A tool with one takes the three from its `global(...)`. */
 export declare const read: Kinds<Empty>['read'];
