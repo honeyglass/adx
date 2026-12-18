@@ -18,7 +18,7 @@ const greet = read({
   run: ({ name }, { refuse }) => {
     const [first, ...rest] = [
       ...(name.trim() === '' ? [blankName.at('name', 'The name holds no letter')] : []),
-      ...(name.length < 2 ? [shortName.at('name', 'The name has one letter')] : []),
+      ...(name.length < 2 ? [shortName.at('name', 'The name holds fewer than two letters')] : []),
     ];
     if (first !== undefined) return refuse(first, ...rest);
     ran.push(name);

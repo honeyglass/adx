@@ -88,7 +88,8 @@ read({
   example: { name: 'Ada' },
   output: z.object({ greeting: z.string() }),
   // @ts-expect-error a command has no check: its handler refuses with refuse
-  check: ({ name }) => (name === '' ? [blankName.at('name', 'The name is blank')] : []),
+  check: ({ name }: { name: string }) =>
+    name === '' ? [blankName.at('name', 'The name is blank')] : [],
   run: ({ name }) => ({ greeting: name }),
 });
 read({
