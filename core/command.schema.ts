@@ -11,15 +11,17 @@
  * intersection, so it keeps the type Zod gives it. An effect without `apply.output` has no schema
  * of what `apply` adds, and `effect()` refuses an `apply` without it itself.
  *
- * @example export type All<I extends Obj, G extends Obj, U> = In<I> & Use<In<G>, U>;
+ * @example export type All<I extends Obj, G extends Obj, U> = In<I> & Used<In<G>, U>;
  */
 import type { z } from 'zod';
 
 export type Schema = z.ZodType;
-export type Checked<S extends Schema> = z.output<S>;
+export type Checked<AnySchema extends Schema> = z.output<AnySchema>;
 export type Obj = z.ZodObject;
 export type Empty = z.ZodObject<{}>;
-type Plain<T> = string extends keyof T ? unknown : T;
-export type In<S extends Obj> = Plain<z.output<S>>;
-export type Given<S extends Schema> = Plain<z.input<S>>;
-export type Unchecked<S extends Schema> = [S] extends [never] ? unknown : z.input<S>;
+type Plain<Value> = string extends keyof Value ? unknown : Value;
+export type In<AnySchema extends Obj> = Plain<z.output<AnySchema>>;
+export type Given<AnySchema extends Schema> = Plain<z.input<AnySchema>>;
+export type Unchecked<AnySchema extends Schema> = [AnySchema] extends [never]
+  ? unknown
+  : z.input<AnySchema>;

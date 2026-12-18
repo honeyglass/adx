@@ -14,9 +14,9 @@ import { RefusalError } from '@honeyglass/utils/ts';
 import type { Refusal } from '@honeyglass/utils/ts';
 import type { Issue } from './issue.ts';
 import type { Step } from './step.ts';
-export declare class Refused<P extends string = string> extends RefusalError {
-    readonly issues: readonly Issue<P>[];
-    constructor(r: Refusal, issues?: readonly Issue<P>[]);
+export declare class Refused<At extends string = string> extends RefusalError {
+    readonly issues: readonly Issue<At>[];
+    constructor(r: Refusal, issues?: readonly Issue<At>[]);
 }
 /**
  * @param issues - the issues of one call, at least one
@@ -24,7 +24,7 @@ export declare class Refused<P extends string = string> extends RefusalError {
  * @param cause - the error that led to the refusal, kept whole
  * @returns the refusal, with the action of its first issue
  */
-export declare function refusedWith<P extends string>(issues: readonly [Issue<P>, ...Issue<P>[]], state: string, cause?: unknown): Refused<P>;
+export declare function refusedWith<At extends string>(issues: readonly [Issue<At>, ...Issue<At>[]], state: string, cause?: unknown): Refused<At>;
 /**
  * Placing an issue changes no action, so the kind of the refusal stays, and a bug stays a bug.
  * Only an issue adx says anew, such as a system error on a path the caller chose, may bring
@@ -37,7 +37,7 @@ export declare function refusedWith<P extends string>(issues: readonly [Issue<P>
  * @param cause - the error the refusal stands for
  * @returns the refusal with those issues
  */
-export declare function placedAnew<P extends string>(refused: Refused, issues: readonly [Issue<P>, ...Issue<P>[]], cause: unknown): Refused<P>;
+export declare function placedAnew<At extends string>(refused: Refused, issues: readonly [Issue<At>, ...Issue<At>[]], cause: unknown): Refused<At>;
 /**
  * The one refuse of every handler and every source: what was refused stopped before adx changed
  * anything, and the refusal has the action of its first issue.
@@ -45,7 +45,7 @@ export declare function placedAnew<P extends string>(refused: Refused, issues: r
  * @param issues - the issues of the refusal, at least one
  * @returns the refusal, which a handler or a source returns
  */
-export declare const refuse: <P extends string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
+export declare const refuse: <At extends string>(...issues: [Issue<At>, ...Issue<At>[]]) => Refused<At>;
 /**
  * The tool names the verify only when a request of the call may have taken effect, which only it
  * knows, so the runner keeps the step beside the refusal and changes none of its issues.

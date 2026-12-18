@@ -17,7 +17,7 @@ import type { Issue } from './issue.ts';
 import type { Refused } from './refused.ts';
 import type { Step, Target } from './step.ts';
 
-type Maybe<T> = T | Promise<T>;
+type Maybe<Value> = Value | Promise<Value>;
 
 export type PossibleValue = { value: string; description?: string };
 
@@ -25,17 +25,19 @@ export const requirementBrand: unique symbol = Symbol('requirement');
 export const existingBrand: unique symbol = Symbol('existing');
 export const refBrand: unique symbol = Symbol('ref');
 
-export interface Requirement<K extends string> {
-  readonly [requirementBrand]: K;
+export interface Requirement<Field extends string> {
+  readonly [requirementBrand]: Field;
 }
-export type Source<I> = (
-  input: Partial<I>,
+export type Source<Fields> = (
+  input: Partial<Fields>,
   ctx: {
-    refuse: <P extends keyof I & string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
+    refuse: <At extends keyof Fields & string>(
+      ...issues: [Issue<At>, ...Issue<At>[]]
+    ) => Refused<At>;
   },
-) => Maybe<PossibleValue[] | Requirement<keyof I & string> | Refused<keyof I & string>>;
-export interface Existing<I> {
-  readonly [existingBrand]: (input: Partial<I>) => Maybe<string[]>;
+) => Maybe<PossibleValue[] | Requirement<keyof Fields & string> | Refused<keyof Fields & string>>;
+export interface Existing<Fields> {
+  readonly [existingBrand]: (input: Partial<Fields>) => Maybe<string[]>;
 }
 export interface ListRef {
   readonly [refBrand]: 'key' | 'detail';
@@ -47,7 +49,7 @@ export interface ListRef {
 type Asking = {
   ask(
     input: Readonly<Record<string, unknown>>,
-    ctx: { refuse: <P extends string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P> },
+    ctx: { refuse: <At extends string>(...issues: [Issue<At>, ...Issue<At>[]]) => Refused<At> },
   ): Maybe<PossibleValue[] | Requirement<string> | Refused>;
 }['ask'];
 

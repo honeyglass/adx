@@ -23,7 +23,7 @@ const step = z.strictObject({
  * @param result - the schema of the result of one command
  * @returns the schema of the answer, every key required: a result that is none is null
  */
-export function answerSchema<S extends Schema>(result: S) {
+export function answerSchema<ResultSchema extends Schema>(result: ResultSchema) {
   return z.strictObject({
     ok: z.boolean(),
     code: z.enum(['OK', 'PLANNED', 'APPLIED', 'REFUSED']),

@@ -40,14 +40,14 @@ type Dots = '.' | '..';
  * none is empty, `.` or `..`, and it holds no NUL. A literal that names none is `never`, so it
  * does not compile; a text that is no literal is checked where its path is built, at the run.
  */
-export type Inside<R extends string> = string extends R ? R : R extends '' | `/${string}` | `${string}/` | `${string}//${string}` | `${string}\0${string}` | Dots | `${Dots}/${string}` | `${string}/${Dots}` | `${string}/${Dots}/${string}` ? never : R;
+export type Inside<Relative extends string> = string extends Relative ? Relative : Relative extends '' | `/${string}` | `${string}/` | `${string}//${string}` | `${string}\0${string}` | Dots | `${Dots}/${string}` | `${string}/${Dots}` | `${string}/${Dots}/${string}` ? never : Relative;
 /** A text that names a directory beside a program: relative, `..` allowed, and without NUL. */
-export type Beside<R extends string> = string extends R ? R : R extends '' | `/${string}` | `${string}\0${string}` ? never : R;
+export type Beside<Relative extends string> = string extends Relative ? Relative : Relative extends '' | `/${string}` | `${string}\0${string}` ? never : Relative;
 /** The files a run writes and the directories it links in, by their place in the directory. */
 type Inputs = Readonly<Record<string, Uint8Array | LinkedDir<true>>>;
 /** Each key that names no place inside the directory of the run makes its entry `never`. */
-export type InsideKeys<P> = {
-    readonly [K in keyof P]: K extends string ? [Inside<K>] extends [never] ? never : unknown : unknown;
+export type InsideKeys<Entries> = {
+    readonly [Key in keyof Entries]: Key extends string ? [Inside<Key>] extends [never] ? never : unknown : unknown;
 };
 export interface Program {
     /**
@@ -56,15 +56,15 @@ export interface Program {
      * writes and the directories it links in before the start, and only the variables of `env` reach
      * the program.
      */
-    run<const T extends string, const P extends Inputs>(options: {
+    run<const Target extends string, const Entries extends Inputs>(options: {
         at: string;
         args: readonly Arg[];
-        inputs: P & InsideKeys<P>;
-        target: T & Inside<T>;
+        inputs: Entries & InsideKeys<Entries>;
+        target: Target & Inside<Target>;
         env: Readonly<Record<string, Arg>>;
     }): Promise<Uint8Array>;
     /** A directory beside the program, relative to the directory its file really lies in. */
-    dir<const R extends string>(path: R & Beside<R>): LinkedDir<true>;
+    dir<const Relative extends string>(path: Relative & Beside<Relative>): LinkedDir<true>;
 }
 /** @returns the value that stands for the place; nothing is checked until the run */
 export declare function runDirAt(path: string | undefined): RunDir;
@@ -84,7 +84,7 @@ export type Link = {
     readonly directory: (at: string) => string;
 };
 /** @returns the value that stands for the directory; nothing is looked up until the run */
-export declare function linkedDir<R extends boolean>(link: Link): LinkedDir<R>;
+export declare function linkedDir<ReadOnly extends boolean>(link: Link): LinkedDir<ReadOnly>;
 /** @returns where a directory of linkedDir lies, or undefined for any other value */
 export declare const linkOf: (value: unknown) => Link | undefined;
 /**

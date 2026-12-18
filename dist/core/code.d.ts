@@ -22,8 +22,8 @@ import type { Root } from './files.ts';
 import { Issue } from './issue.ts';
 import type { Action } from './answer.action.ts';
 export interface Code {
-    at<P extends string>(path: P, message: string): Issue<P>;
-    at<const P extends string>(path: readonly [P, ...(string | number)[]], message: string): Issue<P>;
+    at<At extends string>(path: At, message: string): Issue<At>;
+    at<const At extends string>(path: readonly [At, ...(string | number)[]], message: string): Issue<At>;
     at(root: Root, message: string): Issue<never>;
     at(this: {
         readonly 'an issue needs a message of its own: say what is wrong in this call, the hint of its code says what to do': never;

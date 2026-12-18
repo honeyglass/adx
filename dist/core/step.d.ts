@@ -33,13 +33,13 @@ export interface Step {
     readonly [made]: true;
 }
 /**
- * `L` names the fields the step can list: those with a source in the `values` of the command.
- * `N` names the fields `requires` takes. A field is listed or required, never both.
+ * `Lists` names the fields the step can list: those with a source in the `values` of the command.
+ * `Requires` names the fields `requires` takes. A field is listed or required, never both.
  */
-export interface CommandStep<I, L extends string = never, N extends string = keyof I & string> extends Step {
-    requires<K extends N = never>(...fields: K[]): CommandStep<I, Exclude<L, K>, N>;
-    carry(...fields: (keyof I & string)[]): CommandStep<I, L, N>;
-    lists<K extends L>(field: K): CommandStep<I, L, Exclude<N, K>>;
+export interface CommandStep<Fields, Lists extends string = never, Requires extends string = keyof Fields & string> extends Step {
+    requires<Field extends Requires = never>(...fields: Field[]): CommandStep<Fields, Exclude<Lists, Field>, Requires>;
+    carry(...fields: (keyof Fields & string)[]): CommandStep<Fields, Lists, Requires>;
+    lists<Field extends Lists>(field: Field): CommandStep<Fields, Lists, Exclude<Requires, Field>>;
 }
 /** The type of an option: no value, a string, a number read from its text, or --input only. */
 export type OptionType = 'boolean' | 'string' | 'number' | 'json';
@@ -93,7 +93,7 @@ export type StepParts = {
  * not what the command does, as a following page; and the values it takes from the call
  * @returns the step, which requires, carries and lists nothing yet
  */
-export declare function commandStep<I, L extends string>(target: Target, given: Readonly<Record<string, unknown>>, parts?: Partial<Pick<StepParts, 'options' | 'description' | 'fromCall'>>): CommandStep<I, L>;
+export declare function commandStep<Fields, Lists extends string>(target: Target, given: Readonly<Record<string, unknown>>, parts?: Partial<Pick<StepParts, 'options' | 'description' | 'fromCall'>>): CommandStep<Fields, Lists>;
 /** @returns whether a maker of this file made the value */
 export declare const isStep: (value: unknown) => value is Step;
 /** @returns the parts of a step to a command, or undefined for any other step */

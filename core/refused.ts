@@ -17,10 +17,10 @@ import type { Issue } from './issue.ts';
 import type { Step } from './step.ts';
 import { NOTHING_CHANGED } from './limits.ts';
 
-export class Refused<P extends string = string> extends RefusalError {
-  readonly issues: readonly Issue<P>[];
+export class Refused<At extends string = string> extends RefusalError {
+  readonly issues: readonly Issue<At>[];
 
-  constructor(r: Refusal, issues: readonly Issue<P>[] = []) {
+  constructor(r: Refusal, issues: readonly Issue<At>[] = []) {
     super(r);
     this.issues = issues;
   }
@@ -32,8 +32,8 @@ export class Refused<P extends string = string> extends RefusalError {
  * @param cause - the error that led to the refusal, kept whole
  * @returns the refusal, with the action of its first issue
  */
-export function refusedWith<P extends string>(
-  issues: readonly [Issue<P>, ...Issue<P>[]],
+export function refusedWith<At extends string>(
+  issues: readonly [Issue<At>, ...Issue<At>[]],
   state: string,
   cause?: unknown,
 ) {
@@ -52,9 +52,9 @@ export function refusedWith<P extends string>(
  * @param cause - the error the refusal stands for
  * @returns the refusal with those issues
  */
-export function placedAnew<P extends string>(
+export function placedAnew<At extends string>(
   refused: Refused,
-  issues: readonly [Issue<P>, ...Issue<P>[]],
+  issues: readonly [Issue<At>, ...Issue<At>[]],
   cause: unknown,
 ) {
   const [was] = refused.issues;
@@ -64,9 +64,9 @@ export function placedAnew<P extends string>(
   return refusedAs(kind, issues, state, cause);
 }
 
-function refusedAs<P extends string>(
+function refusedAs<At extends string>(
   kind: Refusal['kind'],
-  issues: readonly [Issue<P>, ...Issue<P>[]],
+  issues: readonly [Issue<At>, ...Issue<At>[]],
   state: string,
   cause: unknown,
 ) {
@@ -89,7 +89,7 @@ function refusedAs<P extends string>(
  * @param issues - the issues of the refusal, at least one
  * @returns the refusal, which a handler or a source returns
  */
-export const refuse = <P extends string>(...issues: [Issue<P>, ...Issue<P>[]]) =>
+export const refuse = <At extends string>(...issues: [Issue<At>, ...Issue<At>[]]) =>
   refusedWith(issues, NOTHING_CHANGED);
 
 const verifies = new WeakMap<object, Step>();

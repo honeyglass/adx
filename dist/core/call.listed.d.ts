@@ -5,10 +5,10 @@ import type { Scope } from './types.ts';
  * @param work - the call, which reads stored texts
  * @returns what the work answers; its error is thrown as it came
  */
-export declare const listing: <T>(scope: Scope, tool: {
+export declare const listing: <Returned>(scope: Scope, tool: {
     name: string;
     stored: readonly object[];
-}, work: () => Promise<T>) => Promise<T>;
+}, work: () => Promise<Returned>) => Promise<Returned>;
 /**
  * @param kind - the stored kind a handler uses
  * @param use - what the handler does with it, for the message

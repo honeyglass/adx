@@ -40,7 +40,7 @@ import type {
   Step,
   TakenBy,
   Unchecked,
-  Use,
+  Used,
 } from '#core';
 import type { Entry } from './command.ts';
 
@@ -57,7 +57,7 @@ export type Field<S extends Obj> = string extends keyof Checked<S>
  */
 export type GlobalUse<G extends Obj> = false | { readonly [K in Field<G>]?: 'optional' };
 type GlobalField<G extends Obj, U> = [U] extends [false] ? never : Field<G>;
-export type All<I extends Obj, G extends Obj, U> = In<I> & Use<In<G>, U>;
+export type All<I extends Obj, G extends Obj, U> = In<I> & Used<In<G>, U>;
 export type Fields<I extends Obj, G extends Obj, U> = Field<I> | GlobalField<G, U>;
 type Out<O, I extends Obj, G extends Obj, U> = Maybe<O | Refused<Fields<I, G, U>>>;
 /** A result as its schema parsed it; an object without fields has none to read. */
