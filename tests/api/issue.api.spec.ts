@@ -104,7 +104,7 @@ test('issueAnswer answers an issue as the answer writes it, its path with dots',
   });
 });
 
-test('issueAnswer alone writes a step for the person, and refuses a step to a command or to schema', () => {
+test('issueAnswer alone writes a step for the person, and refuses a step to a command or to schema, and a line that is no plain call', () => {
   const asked = unknownBlock.issue().next(step('ask the person for the block'));
   assert.deepEqual(issueAnswer(asked).next, [{ description: 'ask the person for the block' }]);
   // only a call of the tool writes their line, so without it they are a bug of the tool
@@ -117,4 +117,12 @@ test('issueAnswer alone writes a step for the person, and refuses a step to a co
       helping.description,
     );
   }
+  // a line by hand runs as one plain call only, so a second command never rides along
+  const piped = { description: 'lists the blocks', command: 'blocks list | cat' };
+  const { error } = trySync$(() => issueAnswer(unknownBlock.issue().next(piped)));
+  assert.ok(error instanceof Refused);
+  assert.deepEqual(
+    error.issues.map(issue => [issue.code, issueAnswer(issue).message]),
+    [['DECLARATION', "a step names the command 'blocks list | cat', which is no plain call"]],
+  );
 });
