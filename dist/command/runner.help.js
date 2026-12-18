@@ -1,21 +1,5 @@
-/**
- * The answer of --help: what a command takes, made from its declaration, as facts and as text.
- *
- * AdxOption, Help: an option adx gives a command, with what it does, and what help reads.
- * helpOf: the facts, and the text a person at a terminal reads.
- * helpFacts: the facts alone, which `schema <command>` shows too.
- *
- * There is no help text to write: the words, `description`, the fields with their `.describe()`, the
- * options of adx and the example all come from the command.
- *
- * @example return helpOf({ command: 'hello greet', description, fields, options, example });
- */
-import { successAnswer } from '#core';
 import { optionName } from "./argv.js";
 import { GAP } from "./limits.js";
-export function helpOf(help) {
-    return { answer: successAnswer(helpFacts(help)), text: () => textOf(help) };
-}
 // The fields of the input stand first among the options, then the options of adx.
 export function helpFacts(help) {
     return {
@@ -42,7 +26,7 @@ function fieldFacts(field) {
         ...(field.lists ? { lists: true } : {}),
     };
 }
-function textOf(help) {
+export function helpText(help) {
     const rows = [...help.fields.map(fieldRow), ...help.options.map(optionRow)];
     const width = Math.max(...rows.map(([left]) => left.length)) + GAP;
     const lines = rows.map(([left, right]) => `  ${left.padEnd(width)}${right}`.trimEnd());

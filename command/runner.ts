@@ -8,7 +8,7 @@
  * Runner: read, a call from its tokens; ready, a call from an input that holds the options of
  * adx as fields; answered, its handler run, or the values of an option given alone; through, for
  * invoke; what a step and the sources read of the command; what `schema` shows of it, the
- * schema of its answer included; and the input as a step carries it.
+ * schema of its answer included; the text of --help; and the input as a step carries it.
  *
  * adx checks in layers: the arguments, then the schema, then each path of a file against the
  * disk, then each value against its list, then `check`, then the handler, then its result against
@@ -60,7 +60,7 @@ import { argumentsOf, optionName } from './argv.ts';
 import type { Option, Read } from './argv.ts';
 import { oneLine } from './escape.ts';
 import { itemsOf, namesIn, namesOf, picked, pickedItems } from './runner.fields.ts';
-import { helpFacts, helpOf } from './runner.help.ts';
+import { helpFacts, helpText } from './runner.help.ts';
 import type { AdxOption, Help } from './runner.help.ts';
 import {
   acceptsValue,
@@ -323,13 +323,14 @@ export class Runner implements Sourced {
    * @param tokens - the tokens of the call after the command words
    * @param before - the issues of the tokens before the command words
    * @param stdin - what the call reads from stdin, read only for `--input -` and never for --help
-   * @returns the answer when the call ends before its handler, else the call ready for it
+   * @returns the answer when the call ends before its handler, `help` for --help in a call without
+   * a mistake, which the tool answers, else the call ready for it
    */
   async read(
     tokens: readonly Token[],
     before: readonly Issue[],
     stdin: Stdin,
-  ): Promise<Answered | Ready> {
+  ): Promise<Answered | Ready | { help: true }> {
     const fields = fieldsOf(this.input);
     const listable = this.#listable(fields);
     // the options of adx alone: an effect may have an input field fields
@@ -344,7 +345,7 @@ export class Runner implements Sourced {
         : { input: read.given, issues: [] };
     const [first, ...rest] = this.#shown([...before, ...read.issues, ...json.issues]);
     if (first !== undefined) return refused([first, ...rest]);
-    if (read.adx.help === true) return this.#help(fields);
+    if (read.adx.help === true) return { help: true };
     const run = this.#runOf(read);
     const [beside, ...others] = this.#shown(besideListed(read));
     if (beside !== undefined) return refused([beside, ...others]);
@@ -529,8 +530,9 @@ export class Runner implements Sourced {
   }
 
   /**
-   * @returns what `schema <command>` shows beside its input: the facts of --help, the listing of
-   * a list, and `replace` of an effect whose every write replaces
+   * @returns what `schema <command>` and --help as JSON show beside the input and the answer: the
+   * facts of the help text, the listing of a list, and `replace` of an effect whose every write
+   * replaces
    */
   schemaFacts() {
     return {
@@ -540,6 +542,11 @@ export class Runner implements Sourced {
         : {}),
       ...(this.spec.replace === 'always' ? { replace: 'always' } : {}),
     };
+  }
+
+  /** @returns the text of --help, which a person at a terminal reads */
+  helpText(): string {
+    return helpText(this.#facts(fieldsOf(this.input)));
   }
 
   /**
@@ -734,10 +741,6 @@ export class Runner implements Sourced {
     if (run.fields !== undefined || text === undefined) return { answer, ran };
     const lines = () => itemsOf(result).map(item => oneLine(text.call(this.spec, item)));
     return { answer, text: () => lines().join('\n'), ran };
-  }
-
-  #help(fields: readonly FieldOf[]) {
-    return helpOf(this.#facts(fields));
   }
 
   #facts(fields: readonly FieldOf[]): Help {
