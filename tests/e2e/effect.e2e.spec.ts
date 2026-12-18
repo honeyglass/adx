@@ -50,5 +50,10 @@ test('other content under a taken name needs --replace', async t => {
   assert.equal(shown.code, 'PLANNED');
   assert.equal(shown.result?.replaces, true);
   assert.deepEqual(shown.result?.changes.changed, ['lang']);
-  assert.equal(shown.next?.[0]?.command, 'hello friends add --name ada --lang en --replace');
+  assert.deepEqual(shown.next, [
+    {
+      description: 'the same call for real',
+      command: 'hello friends add --name ada --lang en --replace',
+    },
+  ]);
 });

@@ -178,6 +178,7 @@ async function succeeded(spec, call, context, writer, line) {
             commandStep(call.runner, {}, {
                 fromCall: context.input,
                 options: replacing ? [{ option: 'replace' }] : [],
+                description: 'the same call for real',
             }),
         ]
         : [

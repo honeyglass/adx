@@ -530,7 +530,7 @@ changes   {"added":[],"changed":["lang"],"removed":[],"more":0}
 code      PLANNED
 
 Next:
-  hello friends add --name ada --lang en --replace   remembers a friend
+  hello friends add --name ada --lang en --replace   the same call for real
 ```
 
 Without `--dry-run` the same call replaces the file. Whether an agent may replace the person's data is for its skill to say. Most skills ask the person first.
