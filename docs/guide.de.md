@@ -120,7 +120,7 @@ In einer Pipe zu einem anderen Programm antwortet derselbe Aufruf mit JSON:
 
 ```console
 $ node hello.ts greet --name Ada | cat
-{"ok":true,"result":{"greeting":"Hello, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hello, Ada!"},"issues":[],"next":[]}
 ```
 
 Der Aufruf mit zwei Fehlern wird mit beiden abgelehnt. So sieht eine Person die Ablehnung:
@@ -206,14 +206,14 @@ commands: { greet },
 $ hello greet --name Ada --lang de
 Hallo, Ada!
 $ hello greet --input '{"name":"Ada","lang":"de"}' | cat
-{"ok":true,"result":{"greeting":"Hallo, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hallo, Ada!"},"issues":[],"next":[]}
 ```
 
 Optionen und `--input` gehen in einem Aufruf zusammen. Beide füllen dasselbe Objekt. So kann ein Agent JSON an einen Befehl anhängen, den das Tool vorgeschlagen hat, ohne ihn umzuschreiben. Ein Feld, das beide geben, wird abgelehnt:
 
 ```console
 $ hello greet --name Ada --input '{"lang":"de"}' | cat
-{"ok":true,"result":{"greeting":"Hallo, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hallo, Ada!"},"issues":[],"next":[]}
 $ hello greet --name Ada --input '{"name":"Bob"}' | jq -r '.issues[0].code'
 REPEATED_OPTION
 ```
@@ -303,12 +303,13 @@ const noFormal = code(
 
 Die Aktion sagt dem Aufrufer, was als Nächstes zu tun ist:
 
-| Aktion  | Exit | Bedeutung                         |
-| :------ | :--- | :-------------------------------- |
-| `fix`   | 1    | der Aufrufer ändert die Eingabe   |
-| `ask`   | 1    | nur die Person kann es lösen      |
-| `retry` | 1    | ein späterer Aufruf kann gelingen |
-| `bug`   | 2    | das Tool ist kaputt               |
+| Aktion  | Exit | Bedeutung                                     |
+| :------ | :--- | :-------------------------------------------- |
+| `none`  | 0    | der Aufruf ist gelungen: lies result und next |
+| `fix`   | 1    | der Aufrufer ändert die Eingabe               |
+| `ask`   | 1    | nur die Person kann es lösen                  |
+| `retry` | 1    | ein späterer Aufruf kann gelingen             |
+| `bug`   | 2    | das Tool ist kaputt                           |
 
 Jeder Handler bekommt `(input, ctx)`. Die Eingabe steht vorn, und `ctx` hält, was dieser Handler nutzen darf. Hier ist das `refuse`. `run` gibt entweder seine Antwort oder eine Ablehnung zurück, und `.at()` nennt das Feld:
 
@@ -482,8 +483,8 @@ commands: {
 - Die Gruppe macht den Aufruf `hello friends add`, und `hello friends` allein listet ihre Befehle.
 
 ```console
-$ hello friends add --name ada --lang de --dry-run | jq -c '.applied, .result'
-false
+$ hello friends add --name ada --lang de --dry-run | jq -c '.code, .result'
+"PLANNED"
 {"file":"friends/ada.json","bytes":26,"replaces":false}
 $ hello friends add --name ada --lang de --dry-run | jq -r '.next[0].command'
 hello friends add --name ada --lang de
@@ -494,12 +495,12 @@ $ hello friends add --name ada --lang de
 file      friends/ada.json
 bytes     26
 replaces  false
-applied   true
+code      APPLIED
 ```
 
-Der Probelauf und der echte Lauf antworten mit denselben Feldern. Nur `applied` unterscheidet sich. adx gibt `--dry-run` jedem `effect`, für jede Kombination von Argumenten, und es lässt sich nicht abschalten. Befehle aus `read` und `list` lehnen es ab wie jede unbekannte Option.
+Der Probelauf und der echte Lauf antworten mit denselben Feldern. Nur `code` unterscheidet sich. adx gibt `--dry-run` jedem `effect`, für jede Kombination von Argumenten, und es lässt sich nicht abschalten. Befehle aus `read` und `list` lehnen es ab wie jede unbekannte Option.
 
-Derselbe Aufruf noch einmal schreibt nichts. Die Datei enthält diese Bytes schon, also kann nichts verloren gehen, und der Aufruf braucht kein `--replace`. Die Antwort meldet `unchanged: true`, auch im Probelauf. Der echte Lauf antwortet trotzdem `applied: true`, weil die Datei danach im gewünschten Zustand ist:
+Derselbe Aufruf noch einmal schreibt nichts. Die Datei enthält diese Bytes schon, also kann nichts verloren gehen, und der Aufruf braucht kein `--replace`. Die Antwort meldet `unchanged: true`, auch im Probelauf. Der echte Lauf antwortet trotzdem `code: APPLIED` und `state: Nothing was changed.`, weil die Datei danach im gewünschten Zustand ist:
 
 ```console
 $ hello friends add --name ada --lang de | jq -c '.result'
@@ -523,7 +524,7 @@ file      friends/ada.json
 bytes     26
 replaces  true
 changes   {"added":[],"changed":["lang"],"removed":[],"more":0}
-applied   false
+code      PLANNED
 
 Next:
   hello friends add --name ada --lang en --replace   remembers a friend
@@ -1049,8 +1050,8 @@ $ tracker ticket create --project checkout-web --label | jq -c '[.result.values[
 **Ein Ticket erstellen.** Der Probelauf prüft die Labels gegen den Server und sendet nichts. Der echte Lauf antwortet mit denselben Feldern und fügt das Ticket hinzu:
 
 ```console
-$ tracker ticket create --project checkout-web --title 'Totals round twice' --label bug --dry-run | jq -c '.applied, .result'
-false
+$ tracker ticket create --project checkout-web --title 'Totals round twice' --label bug --dry-run | jq -c '.code, .result'
+"PLANNED"
 {"project":"checkout-web","title":"Totals round twice","labels":["bug"]}
 $ tracker ticket create --project checkout-web --title 'Totals round twice' --label bug | jq -c '.result | keys'
 ["labels","project","ticket","title"]
@@ -1805,8 +1806,8 @@ $ cat ~/.hello/friends/ada.json
 {"name":"ada","lang":"de"}
 $ hello friends show --name ada | jq -c '.result'
 {"name":"ada","langs":["de"]}
-$ hello friends learn --name ada --lang eo | jq -c '.applied'
-true
+$ hello friends learn --name ada --lang eo | jq -c '.code'
+"APPLIED"
 $ cat ~/.hello/friends/ada.json
 {"version":2,"name":"ada","langs":["de","eo"]}
 ```
@@ -2072,7 +2073,7 @@ Routing und Hilfe kommen aus der Befehlstabelle von adx, die die `commands` dein
 
 - `--input '{...}'`, an jedem Befehl: die Eingabe als ein Objekt. `--input -` liest sie von stdin.
 - `--output text` oder `--output json`, an jedem Befehl: erzwingt die Form. Sonst Text am Terminal, JSON in der Pipe.
-- `--dry-run`, an jedem `effect`: führt nur `plan` aus und antwortet `"applied": false`.
+- `--dry-run`, an jedem `effect`: führt nur `plan` aus und antwortet `"code": "PLANNED"`.
 - `--replace`, an einem `effect` ohne `replace: false` oder `replace: 'always'`: erlaubt `files.write`, eine vorhandene Datei zu ersetzen.
 - `--fields a,b`, an einer `list` und an einem `read`: die genannten Felder, jedes ganz. Allein listet es die Felder. Ein `output`, das den ganzen Wert ändern kann, etwa eines, das mit `.transform()` endet, hat keine Felder zum Kürzen; eines, das mit einem `.pipe()` in ein Objekt endet, wird nach den Feldern dieses Objekts gekürzt, und eine Transformation an einem Feld hält das Kürzen nicht auf.
 - `--page <cursor>`, an einer `list`: die Seite, die die vorige Antwort genannt hat.
@@ -2109,8 +2110,11 @@ Jeder Befehl in einem Schritt oder in einem Problem ist vollständig. So kann ei
 ```json
 {
   "ok": true,
-  "applied": true,
+  "code": "APPLIED",
+  "action": "none",
+  "state": "Written: friends/ada.json.",
   "result": {},
+  "issues": [],
   "next": [{ "description": "...", "command": "...", "requires": ["..."] }]
 }
 ```
@@ -2118,13 +2122,16 @@ Jeder Befehl in einem Schritt oder in einem Problem ist vollständig. So kann ei
 ```json
 {
   "ok": false,
+  "code": "REFUSED",
   "action": "fix",
   "state": "Nothing was changed.",
-  "issues": [{ "code": "...", "path": "...", "message": "...", "hint": "...", "command": "..." }]
+  "result": null,
+  "issues": [{ "code": "...", "path": "...", "message": "...", "hint": "...", "command": "..." }],
+  "next": []
 }
 ```
 
-`applied` erscheint nur bei Befehlen, die etwas ändern. Der echte Lauf eines Effekts antwortet mit allem, was sein Probelauf geantwortet hat, und dazu mit dem, was `apply` zurückgegeben hat. Eine Ablehnung hält nur Probleme: `next` gehört zu einem Erfolg. Der `path` eines Problems ist ein Feld oder eine Stelle darunter, mit Punkten geschrieben, etwa `people.2.name`, oder der Name eines Roots. Ein Problem aus `.issue()` hat keinen `path`, und `command` steht nur dort, wo ein Befehl hilft. Exit-Codes: 0 Erfolg, 1 eine Ablehnung der Aktion `fix`, `ask` oder `retry`, 2 die Aktion `bug`. adx prüft das Ergebnis jedes Handlers gegen sein Schema, bevor es antwortet; ein Ergebnis außerhalb davon ist ein `DECLARATION`-Bug, Exit-Code 2.
+Jede Antwort hat diese sieben Schlüssel. `code` ist `OK` für einen Befehl, der liest, `PLANNED` für einen Probelauf, `APPLIED` für einen echten Lauf und `REFUSED` für eine Ablehnung. `action` sagt, wer als Nächstes handelt, und ist nach einem Erfolg `none`. `state` sagt in einem Satz, was der Aufruf geändert hat: die Dateien, die er geschrieben, und die Anfragen, die er gesendet hat, oder `Nothing was changed.`; nach einem echten Lauf, dessen `apply` etwas geändert hat, das adx nicht sieht, sagt es, dass nicht bekannt ist, was er neben Dateien und Anfragen geändert hat. Eine Ablehnung hat `result: null` und ihre Probleme in `issues`; ein Erfolg hat `issues: []`. Der echte Lauf eines Effekts antwortet mit allem, was sein Probelauf geantwortet hat, und dazu mit dem, was `apply` zurückgegeben hat. Der `path` eines Problems ist ein Feld oder eine Stelle darunter, mit Punkten geschrieben, etwa `people.2.name`, oder der Name eines Roots. Ein Problem aus `.issue()` hat keinen `path`, und `command` steht nur dort, wo ein Befehl hilft. Exit-Codes: 0 Erfolg, 1 eine Ablehnung der Aktion `fix`, `ask` oder `retry`, 2 die Aktion `bug`. adx prüft das Ergebnis jedes Handlers gegen sein Schema, bevor es antwortet; ein Ergebnis außerhalb davon ist ein `DECLARATION`-Bug, Exit-Code 2.
 
 **Dateien**
 
@@ -2139,7 +2146,7 @@ return files.write(file, names, { mode: 0o644 });
 - Ein Schreiben, das nichts schreibt, setzt auch keinen Modus, auch wenn sein `mode` vom Modus der Datei abweicht.
 - adx folgt keinem Link unterhalb des Verzeichnisses eines Roots. Jeder Teil eines Pfads wird genommen, wie er steht: Ein Verzeichnis auf dem Weg muss ein Verzeichnis sein, und ein Link, eine Datei oder eine Spezialdatei dort ist `NOT_A_DIRECTORY`, auch ein Link, der zu einem Verzeichnis im Root oder ins Leere führt. Ein Link am Ziel eines `files.write` zählt als Datei, die es gibt, auch einer, der ins Leere oder aus dem Root hinausführt: Ohne `--replace` ist er `ALREADY_EXISTS`, und mit `--replace` ersetzt das Schreiben den Link selbst, nie die Datei, zu der er führt. Ein Lesen und `files.update` lehnen einen Link, ein Verzeichnis oder eine Spezialdatei (eine Pipe, einen Socket, ein Gerät) mit `NOT_A_FILE` ab. Das Verzeichnis des Roots selbst findet adx über seinen echten Ort, der Root darf also ein Link sein.
 - `root.list(dir, suffix, { at, label })` nennt jeden Eintrag des Verzeichnisses, dessen Name auf das Suffix endet, was er auch ist: eine Datei, ein Verzeichnis, ein Link, eine Spezialdatei. Das Lesen eines Eintrags, der keine reguläre Datei ist, wird mit `NOT_A_FILE` abgelehnt. So fällt ein kaputter Eintrag nie ohne ein Wort weg. `at` und `label` sind die von `root.file`, für jeden Eintrag: Eine Liste, nach der ein Feld fragt, etwa die Profile von `--profile`, sagt `{ at: 'profile', label: 'profile' }`, eine Liste ohne Feld `{ at: home, label: 'friend' }`. Ein fehlendes Verzeichnis ist eine leere Liste, außer in einem Root an einem festen Pfad, wo es von der Aktion `bug` abgelehnt wird; eine Datei, ein Link oder eine Spezialdatei an der Stelle des Verzeichnisses oder auf seinem Weg ist `NOT_A_DIRECTORY` am Root, denn kein Feld nennt das Verzeichnis einer Liste, und ebenso ein Fehler des Systems an diesem Verzeichnis. Eine Ablehnung des Roots selbst steht ebenfalls am Root, was ihn auch nutzt, eine Datei, eine Liste oder ein Pfadfeld, und am Start eines Aufrufs: ein Verzeichnis des Roots, das kein Verzeichnis ist, `NOT_A_DIRECTORY`, ein Verzeichnis, das der Aufruf nicht findet, etwa eine Markierung, die nirgends liegt, `ROOT_NOT_FOUND` ohne Verzeichnis in der Meldung, und ein Fehler des Systems am Verzeichnis des Roots oder auf dem Weg zu ihm, `SYSTEM_REFUSED`. Ein anderer Wert eines Feldes hilft dort nicht, darum hängt keine Liste eines Feldes daran.
-- Ein echter Lauf, in dem jede Datei unverändert bleibt, antwortet trotzdem `applied: true`, weil die Dateien danach im gewünschten Zustand sind. `unchanged` steht pro Datei, `applied` für den ganzen Aufruf.
+- Ein echter Lauf, in dem jede Datei unverändert bleibt, antwortet trotzdem `code: APPLIED` und `state: Nothing was changed.`, weil die Dateien danach im gewünschten Zustand sind. `unchanged` steht pro Datei, `code` für den ganzen Aufruf.
 - `files.write` und `files.update` antworten `{ file, bytes, replaces }`. Ersetzt die Datei eine andere, fügt adx `changes` hinzu:
 
 ```console

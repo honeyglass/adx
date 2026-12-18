@@ -64,11 +64,13 @@ const hello = tool({
   },
 });
 
-test('a call through a pipe answers one JSON document and exit code 0', async () => {
+test('a success answers the seven keys: code OK, action none, nothing changed', async () => {
   const ran = await run(hello, ['greet', '--name', 'Ada']);
   assert.deepEqual(ran, {
     exitCode: 0,
-    stdout: '{"ok":true,"result":{"greeting":"Hello, Ada!"}}\n',
+    stdout:
+      '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+      '"result":{"greeting":"Hello, Ada!"},"issues":[],"next":[]}\n',
     stderr: '',
   });
 });
@@ -82,7 +84,31 @@ test('a call at a terminal answers text, one field on a line', async () => {
 test('a result without fields prints as its JSON at a terminal, and no result prints nothing', async () => {
   assert.equal((await run(hello, ['empty'], { tty: true })).stdout, '{}\n');
   assert.equal((await run(hello, ['nothing'], { tty: true })).stdout, '');
-  assert.equal((await run(hello, ['nothing'])).stdout, '{"ok":true}\n');
+});
+
+test('a success without a result answers null, never no key', async () => {
+  assert.equal(
+    (await run(hello, ['nothing'])).stdout,
+    '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+      '"result":null,"issues":[],"next":[]}\n',
+  );
+});
+
+test('a refusal, a bug and an unknown command answer the same seven keys', async () => {
+  const keys = ['ok', 'code', 'action', 'state', 'result', 'issues', 'next'];
+  for (const [argv, action, exitCode] of [
+    [['nope'], 'fix', 1],
+    [['busy'], 'retry', 1],
+    [['crash'], 'bug', 2],
+  ] as const) {
+    const ran = await run(hello, argv);
+    const answer = JSON.parse(ran.stdout);
+    assert.deepEqual(Object.keys(answer), keys);
+    assert.deepEqual(
+      [answer.ok, answer.code, answer.action, answer.result, answer.next, ran.exitCode],
+      [false, 'REFUSED', action, null, [], exitCode],
+    );
+  }
 });
 
 test('the text form escapes control characters, the JSON keeps them', async () => {
@@ -166,7 +192,13 @@ test('what a handler writes with console stands before the answer in stdout and 
   const { exitCode, stdout, stderr } = await run(hello, ['noisy']);
   assert.deepEqual(
     { exitCode, stdout, stderr },
-    { exitCode: 0, stdout: 'debug\n{"ok":true,"result":{"done":true}}\n', stderr: 'working\n' },
+    {
+      exitCode: 0,
+      stdout:
+        'debug\n{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+        '"result":{"done":true},"issues":[],"next":[]}\n',
+      stderr: 'working\n',
+    },
   );
 });
 

@@ -17,6 +17,7 @@
  *
  * @example const routed = route(spec.commands, tokens, spec.name, ['home']);
  */
+import { successAnswer } from '#core';
 import type { Issue, Token } from '#core';
 import type { Answered } from './answered.ts';
 import { argumentsOf } from './argv.ts';
@@ -231,7 +232,7 @@ export function listed(table: Table, words: readonly string[]): Answered {
   const width = Math.max(0, ...commands.map(({ command }) => command.length)) + GAP;
   const text = () =>
     commands.map(({ command, description }) => `${command.padEnd(width)}${description}\n`).join('');
-  return { answer: { ok: true, result: { commands } }, text };
+  return { answer: successAnswer({ commands }), text };
 }
 
 /**

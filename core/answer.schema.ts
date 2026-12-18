@@ -14,34 +14,30 @@ import type { Schema } from './command.schema.ts';
 
 /**
  * @param result - the schema of the result of one command
- * @returns the schema of the answer, every key optional but ok
+ * @returns the schema of the answer, every key required: a result that is none is null
  */
 export function answerSchema<S extends Schema>(result: S) {
   return z.strictObject({
     ok: z.boolean(),
-    applied: z.boolean().optional(),
-    action: z.enum(['fix', 'retry', 'ask', 'bug']).optional(),
-    state: z.string().optional(),
-    result: result.optional(),
-    next: z
-      .array(
-        z.strictObject({
-          description: z.string(),
-          command: z.string().optional(),
-          requires: z.array(z.string()).optional(),
-        }),
-      )
-      .optional(),
-    issues: z
-      .array(
-        z.strictObject({
-          code: z.string(),
-          path: z.string().optional(),
-          message: z.string(),
-          hint: z.string(),
-          command: z.string().optional(),
-        }),
-      )
-      .optional(),
+    code: z.enum(['OK', 'PLANNED', 'APPLIED', 'REFUSED']),
+    action: z.enum(['none', 'fix', 'retry', 'ask', 'bug']),
+    state: z.string(),
+    result: result.nullable(),
+    issues: z.array(
+      z.strictObject({
+        code: z.string(),
+        path: z.string().optional(),
+        message: z.string(),
+        hint: z.string(),
+        command: z.string().optional(),
+      }),
+    ),
+    next: z.array(
+      z.strictObject({
+        description: z.string(),
+        command: z.string().optional(),
+        requires: z.array(z.string()).optional(),
+      }),
+    ),
   });
 }

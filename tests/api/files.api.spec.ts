@@ -170,7 +170,7 @@ test('a dry run answers the write and changes nothing; the real run writes it wi
   assert.deepEqual(await readdir(data), []);
   const real = await call(data, ...ADA);
   assert.equal(real.exitCode, 0);
-  assert.equal(answerIn(real.stdout, Written).applied, true);
+  assert.equal(answerIn(real.stdout, Written).code, 'APPLIED');
   const file = join(data, 'friends', 'ada.json');
   assert.equal(await readFile(file, 'utf8'), '{"name":"ada","lang":"de"}');
   assert.equal(await modeOf(file), 0o600);
@@ -183,7 +183,7 @@ test('the same bytes again write nothing and need no --replace', async t => {
   const file = join(data, 'friends', 'ada.json');
   await chmod(file, 0o640);
   const again = answerIn((await call(data, ...ADA)).stdout, Written);
-  assert.equal(again.applied, true);
+  assert.equal(again.code, 'APPLIED');
   assert.deepEqual(again.result, {
     file: 'friends/ada.json',
     bytes: 26,
@@ -268,10 +268,17 @@ test("replace: 'always' replaces without the option, sets its given mode again a
 test('the same bytes with a mode write nothing and set no mode', async t => {
   const data = await directory(t);
   const argv = ['export', '--file', 'public/names.txt', '--names', 'ada'];
-  await call(data, ...argv);
+  const first = answerIn((await call(data, ...argv)).stdout, Written);
+  assert.deepEqual([first.code, first.state], ['APPLIED', 'Written: public/names.txt.']);
+  const dry = answerIn((await call(data, ...argv, '--dry-run')).stdout, Written);
+  assert.deepEqual(
+    [dry.code, dry.state, dry.result?.unchanged],
+    ['PLANNED', 'Nothing was changed.', true],
+  );
   const file = join(data, 'public', 'names.txt');
   await chmod(file, 0o755);
   const again = answerIn((await call(data, ...argv)).stdout, Written);
+  assert.deepEqual([again.code, again.state], ['APPLIED', 'Nothing was changed.']);
   assert.equal(again.result?.unchanged, true);
   assert.equal(await modeOf(file), 0o755);
 });

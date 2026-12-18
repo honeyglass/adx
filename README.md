@@ -67,8 +67,10 @@ $ node hello.ts greet --nmae Ada again | jq
 ```json
 {
   "ok": false,
+  "code": "REFUSED",
   "action": "fix",
   "state": "Nothing was changed.",
+  "result": null,
   "issues": [
     {
       "code": "UNKNOWN_OPTION",
@@ -84,7 +86,8 @@ $ node hello.ts greet --nmae Ada again | jq
       "hint": "Remove the argument, or pass it as the value of an option",
       "command": "hello schema greet"
     }
-  ]
+  ],
+  "next": []
 }
 ```
 

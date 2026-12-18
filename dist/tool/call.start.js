@@ -10,6 +10,7 @@
  * @example if (routed.words.length === 0) return started(spec);
  */
 import { commandsIn } from '#command';
+import { successAnswer } from '#core';
 import { everySchema, stepAnswer } from '#steps';
 import { knows } from "./schema.js";
 import { columns } from "./text.js";
@@ -39,5 +40,5 @@ export async function started(spec, directories) {
     };
     const rows = commands.map(({ command, description }) => [command, description]);
     const text = () => `${spec.name} ${spec.version}: ${spec.description}\n\nCommands:\n${columns(rows)}`;
-    return { answer: { ok: true, result, ...(next.length > 0 ? { next } : {}) }, text };
+    return { answer: successAnswer(result, { next }), text };
 }

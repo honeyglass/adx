@@ -15,7 +15,9 @@
  * written or a request sent, the state of a refusal adds what the call left, to the state its
  * refusal says: each file written, and each request responded, refused or sent without a
  * response. Only after a send, which may have taken effect, does an issue name the verify of
- * the command.
+ * the command. The state of a success says the same of what the call left, else that nothing was
+ * changed; a real run whose `apply` ran with no file written and no request sent says that what
+ * it changed beside them is not known.
  *
  * @example const answered = await through(spec, { runner, input, run }, around);
  */
@@ -33,6 +35,7 @@ import {
   refusedOf,
   refusing,
   stepOf,
+  UNSEEN_STATE,
   verifyOf,
   withCommand,
 } from '#core';
@@ -154,10 +157,10 @@ async function answeredIn(spec: ResolvedSpec, call: Call, roots: Located, line: 
       ),
   });
   const writer = call.runner.spec.apply === undefined ? staged : readied(staged, line);
-  const { data, error } = await $try(() => succeeded(spec, call, context, writer));
+  const { data, error } = await $try(() => succeeded(spec, call, context, writer, line));
   if (error === null) return data;
   if (error instanceof Refused === false) throw error;
-  const refused = leftBy(refusedOf(error), [...writtenText(writer), ...line.state()]);
+  const refused = leftBy(refusedOf(error), writer, line);
   const verify = line.sent() ? verifyOf(error) : undefined;
   const placed = roots.placed(refused.issues);
   const own = verify === undefined ? placed : placed.map(i => withCommand(i, verify));
@@ -189,21 +192,35 @@ const writtenText = (writer: Writer) => {
   return files.length === 0 ? [] : [`Written: ${files.map(shown).join(', ')}.`];
 };
 
-// What the call left stands after the state the refusal says; "nothing was changed" goes.
-function leftBy(refused: Refused, left: readonly string[]) {
-  if (left.length === 0) return refused;
-  const own = readRefusal(refused.message)?.state;
-  const keep = own === undefined || own === NOTHING_CHANGED ? [] : [own];
-  return refusedOf(refused, [...keep, ...left].join(' '));
+// The one sentence of what a call left: what it says itself, then each file written, then each
+// request; empty when the call wrote no file and sent no request.
+function leftText(writer: Writer, line: Line, said: readonly string[] = []) {
+  const left = [...writtenText(writer), ...line.state()];
+  return left.length === 0 ? '' : [...said, ...left].join(' ');
 }
 
-// A dry run names the same call for real, with the --replace it was given.
-async function succeeded(spec: ResolvedSpec, call: Call, context: Context, writer: Writer) {
+// What the call left stands after the state the refusal says; "nothing was changed" goes.
+function leftBy(refused: Refused, writer: Writer, line: Line) {
+  const own = readRefusal(refused.message)?.state;
+  const keep = own === undefined || own === NOTHING_CHANGED ? [] : [own];
+  const state = leftText(writer, line, keep);
+  return state === '' ? refused : refusedOf(refused, state);
+}
+
+// A dry run names the same call for real, with the --replace it was given. The state says what
+// the call left; a real run whose apply ran with nothing adx saw left says that adx cannot know.
+async function succeeded(
+  spec: ResolvedSpec,
+  call: Call,
+  context: Context,
+  writer: Writer,
+  line: Line,
+) {
   const answered = await call.runner.answered(call.input, call.run, writer);
   if (answered.ran === undefined) return answered;
   const replacing = call.run.replace && call.runner.spec.replace === undefined;
   const steps =
-    answered.answer.applied === false
+    answered.answer.code === 'PLANNED'
       ? [
           commandStep(
             call.runner,
@@ -219,8 +236,10 @@ async function succeeded(spec: ResolvedSpec, call: Call, context: Context, write
           ...stepsAfter(spec, call.runner, answered.ran),
         ];
   const next = await Promise.all(steps.map(step => stepAnswer(step, context)));
-  if (next.length === 0) return answered;
-  return { ...answered, answer: { ...answered.answer, next } };
+  const left = leftText(writer, line);
+  const unseen = answered.answer.code === 'APPLIED' && call.runner.spec.apply !== undefined;
+  const state = left !== '' ? left : unseen ? UNSEEN_STATE : NOTHING_CHANGED;
+  return { ...answered, answer: { ...answered.answer, state, next } };
 }
 
 // The steps of a page read the page as the call answers it, so a key it cut names no detail.

@@ -159,7 +159,7 @@ test('a listed kind whose numbers do not run from the newest down, or whose sche
     stored('friend', 2.5, FriendV2),
   ];
   for (const kind of kinds) assert.deepEqual(await answerOf(kind), [2, 'bug', ['DECLARATION']]);
-  assert.deepEqual(await answerOf(Friend), [0, undefined, undefined]);
+  assert.deepEqual(await answerOf(Friend), [0, 'none', []]);
 });
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the files of the test' });

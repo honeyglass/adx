@@ -8,8 +8,10 @@ import { read, tool } from '@honeyglass/adx';
 
 const refusal = {
   ok: false,
+  code: 'REFUSED',
   action: 'fix',
   state: 'Nothing was changed.',
+  result: null,
   issues: [
     {
       code: 'UNKNOWN_OPTION',
@@ -19,6 +21,7 @@ const refusal = {
       command: 'fieldless schema show',
     },
   ],
+  next: [],
 };
 
 if (process.argv.slice(2).join(' ') === 'show --fields') {

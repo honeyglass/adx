@@ -11,8 +11,10 @@ const api = remote('tracker', {
 
 const lookalike = {
   ok: false,
+  code: 'REFUSED',
   action: 'bug',
   state: 'The call stopped at an error; what it changed before is not known.',
+  result: null,
   issues: [
     {
       code: 'DECLARATION',
@@ -20,6 +22,7 @@ const lookalike = {
       hint: 'Stop and tell the person: the declaration of the tool is wrong where the message says',
     },
   ],
+  next: [],
 };
 
 const show = read({

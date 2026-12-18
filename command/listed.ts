@@ -8,6 +8,7 @@
  *
  * @example return listedAnswer('lang', { values: [{ value: 'en' }, { value: 'de' }] });
  */
+import { successAnswer } from '#core';
 import type { PossibleValue } from '#core';
 import type { Answered } from './answered.ts';
 import { oneLine } from './escape.ts';
@@ -29,7 +30,7 @@ export function listedAnswer(
       : ['existing', listed.existing];
   const width = Math.max('option'.length, label.length) + GAP;
   return {
-    answer: { ok: true, result: { option, ...listed } },
+    answer: successAnswer({ option, ...listed }),
     text: () =>
       `${'option'.padEnd(width)}${option}\n${label.padEnd(width)}${oneLine(words.join(', '))}\n`,
   };

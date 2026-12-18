@@ -120,7 +120,7 @@ Piped into another program, the same call answers JSON:
 
 ```console
 $ node hello.ts greet --name Ada | cat
-{"ok":true,"result":{"greeting":"Hello, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hello, Ada!"},"issues":[],"next":[]}
 ```
 
 The call with two mistakes is refused with both. This is the refusal as a person sees it:
@@ -206,14 +206,14 @@ commands: { greet },
 $ hello greet --name Ada --lang de
 Hallo, Ada!
 $ hello greet --input '{"name":"Ada","lang":"de"}' | cat
-{"ok":true,"result":{"greeting":"Hallo, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hallo, Ada!"},"issues":[],"next":[]}
 ```
 
 Options and `--input` work in one call. Both fill the same object, so an agent can append JSON to a command the tool proposed, without rewriting it. A field given by both is refused:
 
 ```console
 $ hello greet --name Ada --input '{"lang":"de"}' | cat
-{"ok":true,"result":{"greeting":"Hallo, Ada!"}}
+{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.","result":{"greeting":"Hallo, Ada!"},"issues":[],"next":[]}
 $ hello greet --name Ada --input '{"name":"Bob"}' | jq -r '.issues[0].code'
 REPEATED_OPTION
 ```
@@ -303,12 +303,13 @@ const noFormal = code(
 
 The action tells the caller what to do next:
 
-| Action  | Exit | Meaning                      |
-| :------ | :--- | :--------------------------- |
-| `fix`   | 1    | the caller fixes the input   |
-| `ask`   | 1    | only the person can solve it |
-| `retry` | 1    | a later call may succeed     |
-| `bug`   | 2    | the tool broke               |
+| Action  | Exit | Meaning                                  |
+| :------ | :--- | :--------------------------------------- |
+| `none`  | 0    | the call succeeded: read result and next |
+| `fix`   | 1    | the caller fixes the input               |
+| `ask`   | 1    | only the person can solve it             |
+| `retry` | 1    | a later call may succeed                 |
+| `bug`   | 2    | the tool broke                           |
 
 Every handler takes `(input, ctx)`. The input comes first, and `ctx` holds what this handler may use. Here that is `refuse`. `run` returns either its answer or a refusal, and `.at()` names the field:
 
@@ -482,8 +483,8 @@ commands: {
 - The group makes the call `hello friends add`, and `hello friends` alone lists its commands.
 
 ```console
-$ hello friends add --name ada --lang de --dry-run | jq -c '.applied, .result'
-false
+$ hello friends add --name ada --lang de --dry-run | jq -c '.code, .result'
+"PLANNED"
 {"file":"friends/ada.json","bytes":26,"replaces":false}
 $ hello friends add --name ada --lang de --dry-run | jq -r '.next[0].command'
 hello friends add --name ada --lang de
@@ -494,12 +495,12 @@ $ hello friends add --name ada --lang de
 file      friends/ada.json
 bytes     26
 replaces  false
-applied   true
+code      APPLIED
 ```
 
-The dry run and the real run answer the same fields. Only `applied` differs. adx gives `--dry-run` to every `effect`, for every combination of arguments, and it cannot be switched off. Commands made with `read` and `list` refuse it like any unknown option.
+The dry run and the real run answer the same fields. Only `code` differs. adx gives `--dry-run` to every `effect`, for every combination of arguments, and it cannot be switched off. Commands made with `read` and `list` refuse it like any unknown option.
 
-The same call again writes nothing. The file already holds these bytes, so nothing can be lost, and the call needs no `--replace`. The answer says `unchanged: true`, on a dry run too. The real run still answers `applied: true`, because the file is in the wanted state afterwards:
+The same call again writes nothing. The file already holds these bytes, so nothing can be lost, and the call needs no `--replace`. The answer says `unchanged: true`, on a dry run too. The real run still answers `code: APPLIED` and `state: Nothing was changed.`, because the file is in the wanted state afterwards:
 
 ```console
 $ hello friends add --name ada --lang de | jq -c '.result'
@@ -523,7 +524,7 @@ file      friends/ada.json
 bytes     26
 replaces  true
 changes   {"added":[],"changed":["lang"],"removed":[],"more":0}
-applied   false
+code      PLANNED
 
 Next:
   hello friends add --name ada --lang en --replace   remembers a friend
@@ -1049,8 +1050,8 @@ $ tracker ticket create --project checkout-web --label | jq -c '[.result.values[
 **Creating a ticket.** The dry run checks the labels against the server, and sends nothing. The real run answers the same fields and adds the ticket:
 
 ```console
-$ tracker ticket create --project checkout-web --title 'Totals round twice' --label bug --dry-run | jq -c '.applied, .result'
-false
+$ tracker ticket create --project checkout-web --title 'Totals round twice' --label bug --dry-run | jq -c '.code, .result'
+"PLANNED"
 {"project":"checkout-web","title":"Totals round twice","labels":["bug"]}
 $ tracker ticket create --project checkout-web --title 'Totals round twice' --label bug | jq -c '.result | keys'
 ["labels","project","ticket","title"]
@@ -1805,8 +1806,8 @@ $ cat ~/.hello/friends/ada.json
 {"name":"ada","lang":"de"}
 $ hello friends show --name ada | jq -c '.result'
 {"name":"ada","langs":["de"]}
-$ hello friends learn --name ada --lang eo | jq -c '.applied'
-true
+$ hello friends learn --name ada --lang eo | jq -c '.code'
+"APPLIED"
 $ cat ~/.hello/friends/ada.json
 {"version":2,"name":"ada","langs":["de","eo"]}
 ```
@@ -2072,7 +2073,7 @@ Routing and help come from adx's own command table, which the `commands` of your
 
 - `--input '{...}'`, on every command: input as one object. `--input -` reads it from stdin.
 - `--output text` or `--output json`, on every command: forces the form. Otherwise text at a terminal, JSON when piped.
-- `--dry-run`, on every `effect`: runs `plan` only and answers `"applied": false`.
+- `--dry-run`, on every `effect`: runs `plan` only and answers `"code": "PLANNED"`.
 - `--replace`, on an `effect` without `replace: false` or `replace: 'always'`: allows `files.write` to replace an existing file.
 - `--fields a,b`, on a `list` and on a `read`: the named fields, each whole. Alone, it lists the fields. An `output` that may change the whole value, such as one that ends in `.transform()`, has no fields to cut; one that ends in a `.pipe()` into an object is cut by the fields of that object, and a transform on one field does not stop the cut.
 - `--page <cursor>`, on a `list`: the page the previous answer named.
@@ -2109,8 +2110,11 @@ Every command in a step or in an issue is complete, so an agent can run it word 
 ```json
 {
   "ok": true,
-  "applied": true,
+  "code": "APPLIED",
+  "action": "none",
+  "state": "Written: friends/ada.json.",
   "result": {},
+  "issues": [],
   "next": [{ "description": "...", "command": "...", "requires": ["..."] }]
 }
 ```
@@ -2118,13 +2122,16 @@ Every command in a step or in an issue is complete, so an agent can run it word 
 ```json
 {
   "ok": false,
+  "code": "REFUSED",
   "action": "fix",
   "state": "Nothing was changed.",
-  "issues": [{ "code": "...", "path": "...", "message": "...", "hint": "...", "command": "..." }]
+  "result": null,
+  "issues": [{ "code": "...", "path": "...", "message": "...", "hint": "...", "command": "..." }],
+  "next": []
 }
 ```
 
-`applied` appears only on commands that change something. The real run of an effect answers everything its dry run answered, plus what `apply` returned. A refusal holds issues only: `next` belongs to a success. The `path` of an issue is a field, or a place below it written with dots, such as `people.2.name`, or the name of a root. An issue from `.issue()` has no `path`, and `command` stands only where a command helps. Exit codes: 0 success, 1 a refusal with action `fix`, `ask` or `retry`, 2 action `bug`. adx checks the result of every handler against its schema before it answers; a result outside it is a `DECLARATION` bug, exit code 2.
+Every answer has these seven keys. `code` is `OK` for a command that reads, `PLANNED` for a dry run, `APPLIED` for a real run and `REFUSED` for a refusal. `action` says who acts next, and is `none` after a success. `state` says in one sentence what the call changed: the files it wrote and the requests it sent, or `Nothing was changed.`; after a real run whose `apply` changed something adx does not see, it says that what it changed beside files and requests is not known. A refusal has `result: null` and its problems in `issues`; a success has `issues: []`. The real run of an effect answers everything its dry run answered, plus what `apply` returned. The `path` of an issue is a field, or a place below it written with dots, such as `people.2.name`, or the name of a root. An issue from `.issue()` has no `path`, and `command` stands only where a command helps. Exit codes: 0 success, 1 a refusal with action `fix`, `ask` or `retry`, 2 action `bug`. adx checks the result of every handler against its schema before it answers; a result outside it is a `DECLARATION` bug, exit code 2.
 
 **Files**
 
@@ -2139,7 +2146,7 @@ return files.write(file, names, { mode: 0o644 });
 - A write that writes nothing sets no mode either, also when its `mode` differs from the mode of the file.
 - adx follows no link below the directory of a root. Each part of a path is taken as it stands: a directory on the way must be a directory, and a link, a file or a special file there is `NOT_A_DIRECTORY`, also a link that leads to a directory inside the root or nowhere. A link at the target of a `files.write` counts as a file that exists, also one that leads nowhere or out of the root: without `--replace` it is `ALREADY_EXISTS`, and with it the write replaces the link itself, never the file it leads to. A read and `files.update` refuse a link, a directory or a special file (a pipe, a socket, a device) with `NOT_A_FILE`. The directory of the root itself is found by its real place, so the root may be a link.
 - `root.list(dir, suffix, { at, label })` names every entry of the directory whose name ends in the suffix, whatever it is: a file, a directory, a link, a special file. The read of one that is no regular file is refused with `NOT_A_FILE`, so a broken entry is never left out without a word. `at` and `label` are those of `root.file` for every entry: a list a field asks for, such as the profiles of `--profile`, says `{ at: 'profile', label: 'profile' }`, a list no field asks for `{ at: home, label: 'friend' }`. A missing directory is an empty list, except in a root at a fixed path, where it is refused, action `bug`; a file, a link or a special file at the place of the directory, or on its way, is `NOT_A_DIRECTORY` at the root, since no field names the directory of a list, and so is a system error of that directory. A refusal of the root itself stands at the root too, whatever used it, a file, a list or a path field, and at the start of a call: a directory of the root that is no directory, `NOT_A_DIRECTORY`, a directory the call cannot find, such as a marker found nowhere, `ROOT_NOT_FOUND` without a directory in its message, and a system error of the directory of the root or of the way to it, `SYSTEM_REFUSED`. Another value of a field cannot help there, so no list of a field attaches.
-- A real run in which every file is unchanged still answers `applied: true`, because the files are in the wanted state afterwards. `unchanged` stands per file, and `applied` for the whole call.
+- A real run in which every file is unchanged still answers `code: APPLIED` and `state: Nothing was changed.`, because the files are in the wanted state afterwards. `unchanged` stands per file, and `code` for the whole call.
 - `files.write` and `files.update` answer `{ file, bytes, replaces }`. When the file replaces one, adx adds `changes`:
 
 ```console

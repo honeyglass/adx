@@ -13,7 +13,15 @@ const endWith = (text: string) => {
   return process.exit(0);
 };
 
-const named = { ok: true, result: {}, next: [{ description: 'pipes', command: 'raw x | cat' }] };
+const named = {
+  ok: true,
+  code: 'OK',
+  action: 'none',
+  state: 'Nothing was changed.',
+  result: {},
+  issues: [],
+  next: [{ description: 'pipes', command: 'raw x | cat' }],
+};
 
 const show = read({
   description: 'names a line that is no plain call',

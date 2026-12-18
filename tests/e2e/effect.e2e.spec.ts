@@ -17,13 +17,13 @@ const hello = (home: string, ...argv: string[]) => program(EFFECT, argv, { home 
 test('a dry run stages the friend, and the real run writes it', async t => {
   const home = await scratch(t);
   const dry = answerIn((await hello(home, ...ADA, '--dry-run')).stdout, z.unknown());
-  assert.equal(dry.applied, false);
+  assert.equal(dry.code, 'PLANNED');
   assert.deepEqual(dry.result, WRITTEN);
   assert.equal(dry.next?.[0]?.command, 'hello friends add --name ada --lang de');
   assert.equal(existsSync(join(home, '.hello')), false);
   const real = await hello(home, ...ADA);
   assert.equal(real.exitCode, 0);
-  assert.equal(answerIn(real.stdout, z.unknown()).applied, true);
+  assert.equal(answerIn(real.stdout, z.unknown()).code, 'APPLIED');
   const file = join(home, '.hello', 'friends', 'ada.json');
   assert.equal(await readFile(file, 'utf8'), '{"name":"ada","lang":"de"}');
   const again = answerIn((await hello(home, ...ADA)).stdout, z.unknown());
@@ -44,7 +44,7 @@ test('other content under a taken name needs --replace', async t => {
     changes: z.object({ changed: z.array(z.string()) }),
   });
   const shown = answerIn((await hello(home, ...en, '--replace', '--dry-run')).stdout, Replaced);
-  assert.equal(shown.applied, false);
+  assert.equal(shown.code, 'PLANNED');
   assert.equal(shown.result?.replaces, true);
   assert.deepEqual(shown.result?.changes.changed, ['lang']);
   assert.equal(shown.next?.[0]?.command, 'hello friends add --name ada --lang en --replace');

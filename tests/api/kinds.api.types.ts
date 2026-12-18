@@ -14,6 +14,8 @@ const project = global({
   example: { project: 'checkout-web' },
 });
 const noProject = code('NO_PROJECT', 'fix', 'Pass --project');
+// @ts-expect-error none is the action of a success, no code has it
+code('NOTHING', 'none', 'Do nothing');
 const Item = z.object({ code: z.string(), name: z.string() });
 
 // The global field is typed into the handler of every kind.
@@ -223,7 +225,9 @@ const sent = effect({
   plan: () => ({ planned: 1 }),
   apply: (_, { planned }) => ({ sent: planned.planned }),
 });
-export const answered: Promise<{ result?: { planned: number; sent?: number } }> = sent.invoke({});
+export const answered: Promise<{ result: { planned: number; sent?: number } | null }> = sent.invoke(
+  {},
+);
 // A handler answers what its schema takes, also where the schema names no field or takes other fields.
 read({ description: 'x', output: z.object({}), run: () => ({}) });
 read({ description: 'x', output: z.object({}), run: async () => ({}) });

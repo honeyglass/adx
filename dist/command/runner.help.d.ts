@@ -1,15 +1,3 @@
-/**
- * The answer of --help: what a command takes, made from its declaration, as facts and as text.
- *
- * AdxOption, Help: an option adx gives a command, with what it does, and what help reads.
- * helpOf: the facts, and the text a person at a terminal reads.
- * helpFacts: the facts alone, which `schema <command>` shows too.
- *
- * There is no help text to write: the words, `description`, the fields with their `.describe()`, the
- * options of adx and the example all come from the command.
- *
- * @example return helpOf({ command: 'hello greet', description, fields, options, example });
- */
 import type { OptionType } from '#core';
 import type { Answered } from './answered.ts';
 import type { FieldOf } from './runner.schema.ts';

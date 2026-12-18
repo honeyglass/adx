@@ -191,7 +191,7 @@ export class Line {
     sent() {
         return this.#sent.length > 0;
     }
-    /** @returns one sentence per outcome of the sends of the call, for the state of a refusal */
+    /** @returns one sentence per outcome of the sends of the call, for the state of its answer */
     state() {
         return OUTCOMES.flatMap(([outcome, words]) => {
             const labels = this.#sent.filter(sent => sent.outcome === outcome).map(sent => sent.label);

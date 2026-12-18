@@ -299,7 +299,7 @@ test('an option without its value lists the values of its source, as JSON and as
       exitCode: 0,
       ok: true,
       result: { option: 'lang', values: LANGS },
-      next: undefined,
+      next: [],
     },
   );
   const { stdout } = await run(hello, ['greet', '--name', 'Ada', '--lang'], { tty: true });
@@ -324,7 +324,7 @@ test('an enum is a fixed list: alone it lists its values, and a value outside is
 
 test('a value outside the list of its source is refused with the call that lists the values', async () => {
   const outside = await answerOf(hello, 'greet', '--name', 'Ada', '--lang', 'xx');
-  assert.deepEqual([outside.exitCode, outside.action, outside.next], [1, 'fix', undefined]);
+  assert.deepEqual([outside.exitCode, outside.action, outside.next], [1, 'fix', []]);
   assert.deepEqual(
     outside.issues?.map(i => [i.code, i.path, i.command]),
     [['NOT_IN_LIST', 'lang', 'hello greet --name Ada --lang']],

@@ -14,7 +14,11 @@ test('greets Ada in one JSON document', async t => {
   const home = await scratch(t);
   const { exitCode, stdout } = await hello(home, 'greet', '--name', 'Ada');
   assert.equal(exitCode, 0);
-  assert.equal(stdout, '{"ok":true,"result":{"greeting":"Hello, Ada!"}}\n');
+  assert.equal(
+    stdout,
+    '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+      '"result":{"greeting":"Hello, Ada!"},"issues":[],"next":[]}\n',
+  );
 });
 
 test('a reader that leaves before the answer ends the call quietly', async t => {

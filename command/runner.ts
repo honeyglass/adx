@@ -33,6 +33,7 @@ import {
   refuse,
   refusedWith,
   shownPathOf,
+  successAnswer,
   UNKNOWN_STATE,
   withCommand,
   withVerify,
@@ -436,9 +437,9 @@ export class Runner implements Sourced {
     if (this.kind === 'list') return this.#page(answered, run, input);
     const result = this.#checked(this.spec.output, answered, 'output', NOTHING_CHANGED);
     const ran = { result, input };
-    if (run.fields === undefined) return { answer: { ok: true, result }, ...this.#text(), ran };
+    if (run.fields === undefined) return { answer: successAnswer(result), ...this.#text(), ran };
     // The author's text reads the whole answer; a cut one prints in adx's own form.
-    return { answer: { ok: true, result: picked(result, run.fields) }, ran };
+    return { answer: successAnswer(picked(result, run.fields)), ran };
   }
 
   // A result outside the schema its command declares is the command's bug,
@@ -648,13 +649,14 @@ export class Runner implements Sourced {
     if (run.dryRun === false) await writer?.commit();
     if (run.dryRun) {
       const ran = { result: planned, input };
-      return { answer: { ok: true, applied: false, result: planned }, ...this.#text(), ran };
+      return { answer: successAnswer(planned, { code: 'PLANNED' }), ...this.#text(), ran };
     }
     const applied = await this.#applied(input, planned);
     const result = isRecord(planned)
       ? { ...planned, ...(isRecord(applied) ? applied : {}) }
       : planned;
-    return { answer: { ok: true, applied: true, result }, ...this.#text(), ran: { result, input } };
+    const answer = successAnswer(result, { code: 'APPLIED' });
+    return { answer, ...this.#text(), ran: { result, input } };
   }
 
   // An effect without apply adds nothing, so it has no applied to check. Only a refusal gets the
@@ -732,7 +734,7 @@ export class Runner implements Sourced {
     const listing = item === undefined ? undefined : listingOf(item);
     const result = this.#checked(listing, answered, 'item', NOTHING_CHANGED);
     const ran = { result, input };
-    const answer = { ok: true, result: pickedItems(result, run.fields ?? this.#outline()) };
+    const answer = successAnswer(pickedItems(result, run.fields ?? this.#outline()));
     const text = this.spec.text;
     if (run.fields !== undefined || text === undefined) return { answer, ran };
     const lines = () => itemsOf(result).map(item => oneLine(text.call(this.spec, item)));

@@ -108,7 +108,7 @@ export declare class Line {
     ready(): void;
     /** @returns whether the call sent a request, which may have taken effect */
     sent(): boolean;
-    /** @returns one sentence per outcome of the sends of the call, for the state of a refusal */
+    /** @returns one sentence per outcome of the sends of the call, for the state of its answer */
     state(): string[];
 }
 /** @throws a bug refusal, DECLARATION, for a remote used while no call of its tool runs */

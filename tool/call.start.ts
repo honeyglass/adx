@@ -11,6 +11,7 @@
  */
 import { commandsIn } from '#command';
 import type { Answered } from '#command';
+import { successAnswer } from '#core';
 import type { Moved } from '#files';
 import { everySchema, stepAnswer } from '#steps';
 import { knows } from './schema.ts';
@@ -51,5 +52,5 @@ export async function started(
   const rows = commands.map(({ command, description }): [string, string] => [command, description]);
   const text = () =>
     `${spec.name} ${spec.version}: ${spec.description}\n\nCommands:\n${columns(rows)}`;
-  return { answer: { ok: true, result, ...(next.length > 0 ? { next } : {}) }, text };
+  return { answer: successAnswer(result, { next }), text };
 }

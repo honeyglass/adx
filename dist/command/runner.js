@@ -20,7 +20,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema, checkedBy, declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, UNKNOWN_STATE, withCommand, withVerify, } from '#core';
+import { answerSchema, checkedBy, declaration, issueAnswer, NOTHING_CHANGED, movable, notInList, placeOf, Refused, refuse, refusedWith, shownPathOf, successAnswer, UNKNOWN_STATE, withCommand, withVerify, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
@@ -316,9 +316,9 @@ export class Runner {
         const result = this.#checked(this.spec.output, answered, 'output', NOTHING_CHANGED);
         const ran = { result, input };
         if (run.fields === undefined)
-            return { answer: { ok: true, result }, ...this.#text(), ran };
+            return { answer: successAnswer(result), ...this.#text(), ran };
         // The author's text reads the whole answer; a cut one prints in adx's own form.
-        return { answer: { ok: true, result: picked(result, run.fields) }, ran };
+        return { answer: successAnswer(picked(result, run.fields)), ran };
     }
     // A result outside the schema its command declares is the command's bug,
     // named at each place it fails.
@@ -511,13 +511,14 @@ export class Runner {
             await writer?.commit();
         if (run.dryRun) {
             const ran = { result: planned, input };
-            return { answer: { ok: true, applied: false, result: planned }, ...this.#text(), ran };
+            return { answer: successAnswer(planned, { code: 'PLANNED' }), ...this.#text(), ran };
         }
         const applied = await this.#applied(input, planned);
         const result = isRecord(planned)
             ? { ...planned, ...(isRecord(applied) ? applied : {}) }
             : planned;
-        return { answer: { ok: true, applied: true, result }, ...this.#text(), ran: { result, input } };
+        const answer = successAnswer(result, { code: 'APPLIED' });
+        return { answer, ...this.#text(), ran: { result, input } };
     }
     // An effect without apply adds nothing, so it has no applied to check. Only a refusal gets the
     // verify; any other error, a bug, flies on as it came.
@@ -588,7 +589,7 @@ export class Runner {
         const listing = item === undefined ? undefined : listingOf(item);
         const result = this.#checked(listing, answered, 'item', NOTHING_CHANGED);
         const ran = { result, input };
-        const answer = { ok: true, result: pickedItems(result, run.fields ?? this.#outline()) };
+        const answer = successAnswer(pickedItems(result, run.fields ?? this.#outline()));
         const text = this.spec.text;
         if (run.fields !== undefined || text === undefined)
             return { answer, ran };

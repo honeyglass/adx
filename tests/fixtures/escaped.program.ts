@@ -8,4 +8,14 @@ const overview = {
   roots: [{ root: '../../adx-escaped', variable: 'ESCAPED_HOME' }],
 };
 
-process.stdout.write(`${JSON.stringify({ ok: true, result: overview })}\n`);
+const answer = {
+  ok: true,
+  code: 'OK',
+  action: 'none',
+  state: 'Nothing was changed.',
+  result: overview,
+  issues: [],
+  next: [],
+};
+
+process.stdout.write(`${JSON.stringify(answer)}\n`);

@@ -2,27 +2,33 @@ import { z } from 'zod';
 import type { Failure } from '#core';
 export declare const Answer: z.ZodObject<{
     ok: z.ZodBoolean;
-    applied: z.ZodOptional<z.ZodBoolean>;
-    action: z.ZodOptional<z.ZodEnum<{
+    code: z.ZodEnum<{
+        OK: "OK";
+        PLANNED: "PLANNED";
+        APPLIED: "APPLIED";
+        REFUSED: "REFUSED";
+    }>;
+    action: z.ZodEnum<{
+        none: "none";
         fix: "fix";
         retry: "retry";
         ask: "ask";
         bug: "bug";
-    }>>;
-    state: z.ZodOptional<z.ZodString>;
-    result: z.ZodOptional<z.ZodUnknown>;
-    next: z.ZodOptional<z.ZodArray<z.ZodObject<{
-        description: z.ZodString;
-        command: z.ZodOptional<z.ZodString>;
-        requires: z.ZodOptional<z.ZodArray<z.ZodString>>;
-    }, z.core.$strict>>>;
-    issues: z.ZodOptional<z.ZodArray<z.ZodObject<{
+    }>;
+    state: z.ZodString;
+    result: z.ZodNullable<z.ZodUnknown>;
+    issues: z.ZodArray<z.ZodObject<{
         code: z.ZodString;
         path: z.ZodOptional<z.ZodString>;
         message: z.ZodString;
         hint: z.ZodString;
         command: z.ZodOptional<z.ZodString>;
-    }, z.core.$strict>>>;
+    }, z.core.$strict>>;
+    next: z.ZodArray<z.ZodObject<{
+        description: z.ZodString;
+        command: z.ZodOptional<z.ZodString>;
+        requires: z.ZodOptional<z.ZodArray<z.ZodString>>;
+    }, z.core.$strict>>;
 }, z.core.$strict>;
 export type Answer = z.output<typeof Answer>;
 export declare const Started: z.ZodObject<{
@@ -76,22 +82,22 @@ export declare const Listed: z.ZodObject<{
 export declare function answerIn(stdout: string): {
     answer: {
         ok: boolean;
-        applied?: boolean | undefined;
-        action?: "fix" | "retry" | "ask" | "bug" | undefined;
-        state?: string | undefined;
-        result?: unknown;
-        next?: {
-            description: string;
-            command?: string | undefined;
-            requires?: string[] | undefined;
-        }[] | undefined;
-        issues?: {
+        code: "OK" | "PLANNED" | "APPLIED" | "REFUSED";
+        action: "none" | "fix" | "retry" | "ask" | "bug";
+        state: string;
+        result: unknown;
+        issues: {
             code: string;
             message: string;
             hint: string;
             path?: string | undefined;
             command?: string | undefined;
-        }[] | undefined;
+        }[];
+        next: {
+            description: string;
+            command?: string | undefined;
+            requires?: string[] | undefined;
+        }[];
     } | undefined;
     beside: string;
 };

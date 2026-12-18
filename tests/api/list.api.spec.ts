@@ -185,7 +185,7 @@ test('a server cursor passes through to the handler and into the step', async ()
     { description: 'the following page', command: 'hello tickets --page eyJvIjo1MH0' },
   ]);
   const second = await answerOf('tickets', '--page', 'eyJvIjo1MH0');
-  assert.deepEqual(second.next, undefined);
+  assert.deepEqual(second.next, []);
   const dashed = await answerOf('tickets', '--page=-x');
   assert.equal(dashed.exitCode, 0);
   assert.deepEqual(cursors, ['', 'eyJvIjo1MH0', '-x']);
@@ -227,7 +227,7 @@ test('a page whose items do not show the key names no command for one item', asy
     description: 'x',
     commands: { keyless, show },
   });
-  assert.equal(answerIn((await run(tooled, ['keyless'])).stdout, z.unknown()).next, undefined);
+  assert.deepEqual(answerIn((await run(tooled, ['keyless'])).stdout, z.unknown()).next, []);
 });
 
 test('a path rides along in the steps of a list as adx shows it, relative to its root', async t => {
@@ -299,7 +299,7 @@ test('a list with no item names no command for one item', async () => {
   });
   const tooled = tool({ name: 'x', version: '0.1.0', description: 'x', commands: { empty, show } });
   const { exitCode, stdout } = await run(tooled, ['empty']);
-  assert.deepEqual([exitCode, answerIn(stdout, z.unknown()).next], [0, undefined]);
+  assert.deepEqual([exitCode, answerIn(stdout, z.unknown()).next], [0, []]);
 });
 
 test('--fields answers the named fields of each item, each whole', async () => {
@@ -379,7 +379,7 @@ test('schema of a list shows its listing and options; help names the cursor', as
   // prettier-ignore
   const item = { type: 'object', properties: { code: { type: 'string', description: 'the language code' }, name: { type: 'string' }, hello: { type: 'string' }, formal: { type: 'string' } }, additionalProperties: false };
   // prettier-ignore
-  assert.deepEqual(Around.parse(shown.answer).properties.result, { type: 'object', properties: { items: { type: 'array', items: { anyOf: [{ ...item, required: ['code', 'name', 'hello'] }, item] } }, nextCursor: { type: 'string' }, total: { type: 'number' } }, required: ['items'], additionalProperties: false });
+  assert.deepEqual(Around.parse(shown.answer).properties.result, { anyOf: [{ type: 'object', properties: { items: { type: 'array', items: { anyOf: [{ ...item, required: ['code', 'name', 'hello'] }, item] } }, nextCursor: { type: 'string' }, total: { type: 'number' } }, required: ['items'], additionalProperties: false }, { type: 'null' }] });
   const schema = z.fromJSONSchema(shown.answer);
   for (const argv of [['languages'], ['languages', '--fields', 'hello']]) {
     const { stdout } = await run(hello, argv);

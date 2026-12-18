@@ -1,3 +1,14 @@
+/**
+ * The answer of an option given without its value: the option, and what it lists (rule 13).
+ *
+ * listedAnswer: the values it takes, or the names that already exist, with their text.
+ *
+ * --fields alone and the option of a field with a source answer alike, so an agent reads both
+ * the same way.
+ *
+ * @example return listedAnswer('lang', { values: [{ value: 'en' }, { value: 'de' }] });
+ */
+import { successAnswer } from '#core';
 import { oneLine } from "./escape.js";
 import { GAP } from "./limits.js";
 /**
@@ -12,7 +23,7 @@ export function listedAnswer(option, listed) {
         : ['existing', listed.existing];
     const width = Math.max('option'.length, label.length) + GAP;
     return {
-        answer: { ok: true, result: { option, ...listed } },
+        answer: successAnswer({ option, ...listed }),
         text: () => `${'option'.padEnd(width)}${option}\n${label.padEnd(width)}${oneLine(words.join(', '))}\n`,
     };
 }

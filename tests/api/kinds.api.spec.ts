@@ -83,7 +83,8 @@ test('text sets the terminal form of a read, and JSON stays whole', async () => 
   );
   assert.equal(
     (await run(hello, ['greet', '--name', 'Ada'])).stdout,
-    '{"ok":true,"result":{"greeting":"Hello, Ada!"}}\n',
+    '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+      '"result":{"greeting":"Hello, Ada!"},"issues":[],"next":[]}\n',
   );
 });
 
@@ -92,7 +93,8 @@ test('a list answers what its handler returns for the page', async () => {
   assert.equal(exitCode, 0);
   assert.equal(
     stdout,
-    '{"ok":true,"result":{"items":[{"code":"de","name":"German"}],"total":2}}\n',
+    '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+      '"result":{"items":[{"code":"de","name":"German"}],"total":2},"issues":[],"next":[]}\n',
   );
 });
 
@@ -106,7 +108,11 @@ test('a read and a list refuse --dry-run as an unknown option', async () => {
 
 test('a list that names no page size gets a page of 50', async () => {
   const { stdout } = await run(hello, ['sized']);
-  assert.equal(stdout, '{"ok":true,"result":{"items":[],"total":50}}\n');
+  assert.equal(
+    stdout,
+    '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+      '"result":{"items":[],"total":50},"issues":[],"next":[]}\n',
+  );
 });
 
 test('an effect with applied and no apply, beside an output that is no object, or with a key in both, or a command without output or item, or an apply without applied, is a DECLARATION error at startup', async () => {

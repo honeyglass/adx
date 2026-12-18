@@ -7,7 +7,9 @@ import { answerIn } from '../utils/answer.ts';
 import { PROTO, program, scratch } from '../utils/program.ts';
 
 const READ = join(PROTO, 'examples', 'read.ts');
-const HALLO = '{"ok":true,"result":{"greeting":"Hallo, Ada!"}}\n';
+const HALLO =
+  '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+  '"result":{"greeting":"Hallo, Ada!"},"issues":[],"next":[]}\n';
 
 const hello = (home: string, ...argv: string[]) => program(READ, argv, { home });
 
@@ -34,7 +36,7 @@ test('takes stdin up to 1048576 characters, and refuses one more', async t => {
   const of = (length: number) => `{"name":"${'😀'.repeat(length - 11)}"}`;
   // the input at the limit passes
   const limit = await piped(home, of(1_048_576));
-  assert.deepEqual([limit.exitCode, codeOf(limit.stdout)], [0, undefined]);
+  assert.deepEqual([limit.exitCode, codeOf(limit.stdout)], [0, []]);
   assert.deepEqual(codeOf((await piped(home, of(1_048_577))).stdout), ['INPUT_TOO_LARGE']);
 });
 

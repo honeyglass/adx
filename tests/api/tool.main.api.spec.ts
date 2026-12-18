@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { read, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
+import { answerIn } from '../utils/answer.ts';
 import { program, scratch } from '../utils/program.ts';
 
 const LOST = fileURLToPath(new URL('../fixtures/lost.program.ts', import.meta.url));
@@ -43,11 +44,12 @@ test('a rejection no await reaches, before the answer, is the one bug answer wit
   assert.equal(exitCode, 2);
   const lines = stdout.trimEnd().split('\n');
   assert.equal(lines.length, 1);
-  const answer = JSON.parse(lines[0] ?? '');
+  const answer = answerIn(lines[0] ?? '', z.unknown());
   assert.deepEqual(
-    [answer.ok, answer.action, answer.issues.map((i: { code: string }) => i.code)],
+    [answer.ok, answer.action, answer.issues.map(i => i.code)],
     [false, 'bug', ['INTERNAL_ERROR']],
   );
+  assert.deepEqual([answer.code, answer.result, answer.next], ['REFUSED', null, []]);
   assert.match(stderr, /lost before the answer/);
 });
 
@@ -58,7 +60,14 @@ test('an error no await reaches, after the answer, goes to stderr with exit 2', 
     ['thrown', /SyntaxError/],
   ] as const) {
     const { exitCode, stdout, stderr } = await afterAnswer(command, home);
-    assert.deepEqual([exitCode, stdout], [2, '{"ok":true,"result":{"done":true}}\n']);
+    assert.deepEqual(
+      [exitCode, stdout],
+      [
+        2,
+        '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+          '"result":{"done":true},"issues":[],"next":[]}\n',
+      ],
+    );
     assert.match(stderr, said);
   }
 });
@@ -80,7 +89,9 @@ test('the first lost error ends the program, beside an open timer and when it co
 test('while a call runs, every other write to stdout goes to stderr, so stdout holds its JSON answer alone', async t => {
   const home = await scratch(t);
   const { exitCode, stdout, stderr } = await program(CHATTY, ['say'], { home });
-  const answer = '{"ok":true,"result":{"said":true}}\n';
+  const answer =
+    '{"ok":true,"code":"OK","action":"none","state":"Nothing was changed.",' +
+    '"result":{"said":true},"issues":[],"next":[]}\n';
   assert.deepEqual([exitCode, stdout], [0, `${answer}${answer}`]);
   assert.equal(stderr, 'a line of console.log\na write to stdout\n'.repeat(2));
 });

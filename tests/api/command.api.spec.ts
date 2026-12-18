@@ -40,7 +40,12 @@ tool({ name: 'hello', version: '0.1.0', description: 'greets', commands: { greet
 test('invoke answers the object the tool prints', async () => {
   assert.deepEqual(await greet.invoke({ name: 'Ada' }), {
     ok: true,
+    code: 'OK',
+    action: 'none',
+    state: 'Nothing was changed.',
     result: { greeting: 'Hello, Ada!' },
+    issues: [],
+    next: [],
   });
 });
 
@@ -131,6 +136,8 @@ test('a result outside its schema is a DECLARATION bug, and one that fits leaves
       [message],
     ]);
   }
+  const declared = answerIn((await run(checked, ['greet', '--say', 'extra'])).stdout, z.unknown());
+  assert.deepEqual([declared.code, declared.result, declared.next], ['REFUSED', null, []]);
   // the check runs before --fields cuts, so a cut that would drop the key refuses all the same
   assert.deepEqual(await refusal('greet', '--say', 'extra', '--fields', 'greeting'), [
     2,
@@ -234,14 +241,24 @@ test('a dry run answers the plan, applies nothing, and names the call for real',
   const { exitCode, stdout } = await run(hello, ['friends', 'add', '--name', 'ada', '--dry-run']);
   assert.equal(exitCode, 0);
   const next = JSON.stringify([REAL_RUN]);
-  assert.equal(stdout, `{"ok":true,"applied":false,"result":{"name":"ada"},"next":${next}}\n`);
+  const HEAD = '"action":"none","state":"Nothing was changed."';
+  assert.equal(
+    stdout,
+    `{"ok":true,"code":"PLANNED",${HEAD},"result":{"name":"ada"},"issues":[],"next":${next}}\n`,
+  );
   assert.deepEqual(sent, []);
 });
 
 test('the real run answers the plan plus what apply returns', async () => {
   sent.length = 0;
   const { stdout } = await run(hello, ['friends', 'add', '--name', 'ada']);
-  assert.equal(stdout, '{"ok":true,"applied":true,"result":{"name":"ada","id":"ada-1"}}\n');
+  // its apply ran, and adx saw no file written and no request sent
+  const UNSEEN = 'The call was applied; what it changed beside files and requests is not known.';
+  assert.equal(
+    stdout,
+    `{"ok":true,"code":"APPLIED","action":"none","state":"${UNSEEN}",` +
+      '"result":{"name":"ada","id":"ada-1"},"issues":[],"next":[]}\n',
+  );
   assert.deepEqual(sent, ['ada']);
 });
 
@@ -261,20 +278,23 @@ test('invoke runs a dry run when asked to', async () => {
   sent.length = 0;
   assert.deepEqual(await add.invoke({ name: 'ada' }, { dryRun: true }), {
     ok: true,
-    applied: false,
+    code: 'PLANNED',
+    action: 'none',
+    state: 'Nothing was changed.',
     result: { name: 'ada' },
+    issues: [],
     next: [REAL_RUN],
   });
   assert.deepEqual(sent, []);
 });
 
-test('at a terminal, an effect prints its text and whether it applied', async () => {
+test('at a terminal, an effect prints its text and its code, PLANNED or APPLIED', async () => {
   const { stdout } = await run(hello, ['note', '--word', 'hi'], { tty: true });
-  assert.equal(stdout, 'noted hi\napplied  true\n');
+  assert.equal(stdout, 'noted hi\ncode  APPLIED\n');
   const fields = await run(hello, ['friends', 'add', '--name', 'ada', '--dry-run'], { tty: true });
   assert.equal(
     fields.stdout,
-    'name     ada\napplied  false\n\nNext:\n  hello friends add --name ada   remembers a friend\n',
+    'name  ada\ncode  PLANNED\n\nNext:\n  hello friends add --name ada   remembers a friend\n',
   );
 });
 
