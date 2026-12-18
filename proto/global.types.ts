@@ -55,7 +55,7 @@ const version = plain({
 });
 const team = global({ input: z.object({ team: z.string() }), example: { team: 'core' } });
 const members = team.read({
-  description: 'lists the members of a team',
+  description: 'names the team',
   output: z.object({ team: z.string() }),
   run: ({ team }) => ({ team }),
 });
