@@ -134,7 +134,7 @@ async function answer(job: () => Promise<Uint8Array>, options: RunOptions = { pr
 
 /** The first issue of a refused call, with the action and the state of its answer. */
 async function refusal(job: () => Promise<Uint8Array>, options?: RunOptions) {
-  const { action, state, issues = [] } = await answer(job, options);
+  const { action, state, issues } = await answer(job, options);
   const [first] = issues;
   assert.ok(first !== undefined, 'the call was not refused');
   return { action, state, ...first };
@@ -489,7 +489,7 @@ test('a declaration that lacks a part or has one without its form is refused at 
     ],
     commands: {},
   });
-  const { issues = [] } = answerIn((await run(wrong, ['schema'])).stdout, z.unknown());
+  const { issues } = answerIn((await run(wrong, ['schema'])).stdout, z.unknown());
   assert.deepEqual(
     issues.map(issue => [issue.code, issue.message]),
     [
