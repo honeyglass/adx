@@ -22,7 +22,7 @@
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
 import { followsOf, refused, runnerOf, stepsOfAfter } from '#command';
-import { answerOfError, answerOfRefused, commandStep, Issue, issueAnswer, listing, NOTHING_CHANGED, Refused, refusedOf, refusedWith, refusing, schemaPlaceOf, stepsOf, UNKNOWN_STATE, UNSEEN_STATE, verifyOf, withNext, } from '#core';
+import { answerOfError, answerOfRefused, commandStep, Issue, issueAnswer, listing, NOTHING_CHANGED, Refused, refusedOf, refusedWith, refusing, schemaPlaceOf, stepsOf, UNKNOWN_STATE, UNSEEN_STATE, verifyOf, withNext, withSteps, } from '#core';
 import { Located, staging, within } from '#files';
 import { firstPage, listSteps } from '#list';
 import { Runs } from '#program';
@@ -231,7 +231,8 @@ function helped(spec, call, issues, context) {
         const steps = [...stepsOf(issue), ...stepsAfter(spec, issue.code)];
         const step = steps.length > 0 ? undefined : derivedStep(spec, call, issue, context);
         const next = step === undefined ? steps : [step];
-        return issueAnswer(issue, await Promise.all(next.map(one => stepAnswer(one, context))));
+        const written = await Promise.all(next.map(one => stepAnswer(one, context)));
+        return { ...issueAnswer(withSteps(issue, [])), next: written };
     }));
 }
 function derivedStep(spec, call, issue, context) {
