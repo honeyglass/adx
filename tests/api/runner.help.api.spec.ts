@@ -31,7 +31,6 @@ const tracker = tool({
   name: 'tracker',
   version: '0.1.0',
   description: 'x',
-  global: project,
   commands: {
     friends: {
       add,

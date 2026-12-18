@@ -61,12 +61,11 @@ adx braucht Node 24.2 oder neuer.
 
 - `tool({ name, version, description, commands })`: legt das Tool an.
 - Jeder Name, den das Tool vergibt, hat eine Form, sonst beim Start ein `DECLARATION`-Fehler: Der Name des Tools hat die Form eines Skill-Namens, ein Root und eine Datenart sind Buchstaben, Ziffern und `-`, ein Code ist Großbuchstaben, Ziffern und `_`, und eine Variable Buchstaben, Ziffern und `_`, keine Ziffer zuerst. Die Version ist ein Token nach RFC 9110, etwa `2.1.0-rc.1`, ohne Leerzeichen. Kein Root heißt wie eine Option von adx, etwa `input` oder `version`.
-- `commands`: die Tabelle der Befehle. Ein Schlüssel ist ein Wort des Aufrufs, und eine Tabelle in der Tabelle ist eine Gruppe: `friends: { add }` ist `hello friends add`. Kein Befehl und keine Gruppe oben in der Befehlstabelle darf `schema` heißen, sonst ein `DECLARATION`-Fehler beim Start.
+- `commands`: die Tabelle der Befehle. Ein Schlüssel ist ein Wort des Aufrufs, und eine Tabelle in der Tabelle ist eine Gruppe: `friends: { add }` ist `hello friends add`. Kein Befehl und keine Gruppe oben in der Befehlstabelle darf `schema` heißen, sonst ein `DECLARATION`-Fehler beim Start. Das Tool nimmt die globale Eingabe, für die seine Befehle gemacht sind (siehe Globale Eingabe).
 - `skill`: optional, der Name des Agent-Skills, der in `~/.claude/skills/<name>/SKILL.md` liegt: Kleinbuchstaben, Ziffern und Bindestriche, höchstens 64 Zeichen, sonst beim Start ein `DECLARATION`-Fehler. Das Tool öffnet die Datei nie. Nur das Testkit liest ihr Frontmatter.
 - `roots`, `remotes`: die Verzeichnisse und Server, die das Tool nutzen darf.
 - `programs`: die Programme, die das Tool ausführt. adx führt kein anderes aus, und `schema` listet jedes mit seinen Pfaden und Grenzen.
 - `stored`: jede Datenart, die das Tool speichert, mit ihrer Version.
-- `global`: die Eingabe, die jeder Befehl teilt, deklariert mit `global({...})` (siehe unten).
 - `schemas`: Schemas, die ein Aufrufer schreibt und die kein Befehl als Ganzes nimmt, jedes unter einem Namen (siehe Ablehnungen).
 - `start`: die ersten Schritte der Startantwort, als Funktion.
 - `next`: Schritte nach einem Befehl oder einem Code, die in ein anderes Verzeichnis führen, mit `after` (siehe Schritte).
@@ -189,7 +188,7 @@ apply: {
 
 ### Globale Eingabe
 
-- `const project = global({ input, example, values })`, und im Tool `global: project`: Jeder Befehl nimmt die Felder, etwa `--project`. `values` nimmt jede Quelle außer `keyOf` und `detailOf`, die dort nicht kompilieren.
+- `const project = global({ input, example, values })`: Jeder Befehl nimmt die Felder, etwa `--project`. Das Tool nennt keine globale Eingabe: Es nimmt die, für die seine Befehle gemacht sind, und eine Tabelle, die zwei mischt, kompiliert nicht. `values` nimmt jede Quelle außer `keyOf` und `detailOf`, die dort nicht kompilieren.
 - `project.read`, `project.list`, `project.effect`: die drei Arten, mit den globalen Feldern in jedem Handler typisiert. Ein Tool ohne globale Eingabe nimmt die drei direkt aus adx.
 - `global: false` an einem Befehl: Er nimmt kein globales Feld (etwa `whoami`). Ein eigenes Feld darf den Namen eines globalen Feldes haben; adx trägt seinen Wert nur über `.carry`, das ihn an diesem Feld prüft, in ein globales Feld.
 - `global: { project: 'optional' }`: Das Feld darf fehlen. `run` sieht `string | undefined`.
@@ -447,7 +446,6 @@ export const tracker = tool({
   version: '1.2.0',
   description: 'reads and files tickets',
   remotes: [api],
-  global: project,
   commands: {
     ticket: { list: tickets, show, create, schedule, close },
     whoami,
@@ -741,6 +739,7 @@ adx baut 15 Regeln ein. Regel 6 ist die des Autors.
 - Ein Kind, das die Prozessgruppe des Programms verlässt, etwa ein Daemon, läuft nach dem Lauf weiter, und was es in das Verzeichnis des Laufs schreibt, während adx das Verzeichnis entfernt, hält das Verzeichnis: Der Lauf antwortet `SYSTEM_REFUSED`. Ein Datei-Flag wie `chflags uchg` hält das Verzeichnis eines Laufs, ebenso ein Verzeichnis, das das Programm tiefer sperrt als der längste Pfad, den das System annimmt. Ein Tool, das den Listener von adx für eine Unterbrechung selbst entfernt, etwa mit `removeAllListeners`, hinterlässt bei einer Unterbrechung, was ein hartes Beenden hinterlässt. Ein Programm, das den Pfad des Verzeichnisses in anderer Form schreibt, behält ihn in einer Meldung.
 - Der Skill wird nicht gegen das Tool geprüft.
 - `on` gibt es nur für `get`. Den Fehler eines Sendens nimmst du mit `$try` und liest seinen Status mit `status(error)`.
+- Zwei globale Eingaben in einem Tool, oder Befehle mit und ohne eine, lesen sich als `Index signature for type 'string' is missing in type 'Command<…>'`, und der Compiler kann auf einen Befehl jeder der beiden zeigen.
 - Zwei Dateien, die einander beim Laden brauchen (`detailOf`, `keyOf`), scheitern an der Reihenfolge der Importe.
 - Ein `verify` nennt einen Befehl seines eigenen Verzeichnisses. Ein `next` lässt sich mit `after` an das Tool verlegen, und die Schritte eines Problems, in seinem `next`, auch.
 - Ein `after` in einer Datei, die nichts importiert, wird nie angelegt, also meldet es nichts. Ein `after` für einen Code, dessen Schritte keinen Befehl nennen, gehört zu keinem Tool, das adx erkennen kann, und wird nicht gemeldet. Der Start jedes Tools in einem Prozess liest jedes `after` für einen Code, das angelegt wurde, also lehnt eines, das wirft, mit keiner Liste antwortet oder einen Schritt hält, den nicht `command.step()`, `schema.step()` oder `step()` gemacht hat, jedes Tool des Prozesses ab.

@@ -94,17 +94,17 @@ project.read({
   run: () => ({}),
 });
 
-// The tool takes the same global, and its table takes only commands built for it.
-tool({ name: 't', version: '1', description: 'x', global: project, commands: { labels, whoami } });
+// The tool takes its global input from its commands: they are all made for the same one.
+tool({ name: 't', version: '1', description: 'x', commands: { labels, whoami } });
 const version = read({
   description: 'x',
   output: z.object({ version: z.string() }),
   run: () => ({ version: '1' }),
 });
-// @ts-expect-error a command built without the global cannot stand in a tool with one
-tool({ name: 't', version: '1', description: 'x', global: project, commands: { version } });
-// @ts-expect-error a command built for a global needs a tool with that global
-tool({ name: 't', version: '1', description: 'x', commands: { labels } });
+// @ts-expect-error a plain command beside commands of a global input
+tool({ name: 't', version: '1', description: 'x', commands: { labels, version } });
+// @ts-expect-error the tool has no global: its commands carry it
+tool({ name: 't', version: '1', description: 'x', global: project, commands: { labels } });
 // @ts-expect-error a tool lists its commands
 tool({ name: 't', version: '1', description: 'x' });
 

@@ -1,6 +1,6 @@
 // What must and must not compile in global.ts. The typecheck reads this file, and nothing runs it.
 import { z } from 'zod';
-import { detailOf, global, keyOf, list, read as plain, tool } from '@honeyglass/adx';
+import { after, detailOf, global, keyOf, list, read as plain, tool } from '@honeyglass/adx';
 import { labels, noProject, project, renumber, whoami } from './global.ts';
 
 const { read } = project;
@@ -47,26 +47,47 @@ read({
   run: () => ({}),
 });
 
-// The tool's table takes only commands built for its global.
+// The tool takes its global input from its commands: they are all made for the same one.
 const version = plain({
   description: 'x',
   output: z.object({ version: z.string() }),
   run: () => ({ version: '1.2.0' }),
 });
+const team = global({ input: z.object({ team: z.string() }), example: { team: 'core' } });
+const members = team.read({
+  description: 'lists the members of a team',
+  output: z.object({ team: z.string() }),
+  run: ({ team }) => ({ team }),
+});
+// a tool with global input, a group and an after compiles without `global`
 tool({
-  name: 'tracker',
-  version: '1.2.0',
+  name: 'a',
+  version: '1',
   description: 'x',
-  global: project,
-  // @ts-expect-error a command built without the global cannot stand in a tool with one
-  commands: { version },
+  commands: { labels, user: { whoami } },
+  next: [after(whoami, () => [labels.step()])],
 });
 tool({
-  name: 'tracker',
-  version: '1.2.0',
+  name: 'b',
+  version: '1',
   description: 'x',
-  // @ts-expect-error a command built for a global needs a tool with that global
+  // @ts-expect-error the tool has no global: its commands carry it
+  global: project,
   commands: { labels },
+});
+// @ts-expect-error two global inputs in one table
+tool({ name: 'c', version: '1', description: 'x', commands: { labels, members } });
+// @ts-expect-error a plain command beside commands of a global input
+tool({ name: 'd', version: '1', description: 'x', commands: { labels, version } });
+// @ts-expect-error two global inputs, the second in a group
+tool({ name: 'e', version: '1', description: 'x', commands: { labels, team: { members } } });
+tool({
+  name: 'f',
+  version: '1',
+  description: 'x',
+  commands: { labels },
+  // @ts-expect-error an after of another global input
+  next: [after(members, () => [])],
 });
 // A global field goes to every kind of command, so it takes no name of an option adx gives one.
 global({

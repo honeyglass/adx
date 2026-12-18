@@ -298,7 +298,6 @@ test('a field named like an option adx gives the command is a DECLARATION error'
     name: 'clash',
     version: '0.1.0',
     description: 'x',
-    global: project,
     commands: { each, change },
   });
   const refused = await answerOf(globals, 'change', '--cursor', 'a');
@@ -493,7 +492,6 @@ test('a global example that fails the global input is a DECLARATION error of eac
     name: 'tracker',
     version: '0.1.0',
     description: 'x',
-    global: project,
     commands: { labels, whoami },
   });
   const { exitCode, issues } = await answerOf(tracker, 'whoami');

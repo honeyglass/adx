@@ -393,7 +393,6 @@ test('a step carries the global fields a call takes into a command that takes th
     name: 'tracker',
     version: '1.0.0',
     description: 'files tickets',
-    global: project,
     commands: { labels, whoami, rename, ticket },
     next: [after(noTeam, () => [ticket.step()])],
   });

@@ -3,7 +3,6 @@ import { tool } from '@honeyglass/adx';
 import { whoami } from '../account/whoami.ts';
 import { apps } from '../apps/list.ts';
 import { status } from '../apps/status.ts';
-import { app } from '../core/app.ts';
 import { home } from '../core/home.ts';
 import { api } from '../core/server.ts';
 import { commands as env } from '../env/commands.ts';
@@ -18,7 +17,6 @@ export const ship = tool({
   description: 'releases apps to their environments',
   roots: [home],
   remotes: [api],
-  global: app,
   commands: {
     app: { list: apps },
     release,

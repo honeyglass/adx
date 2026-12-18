@@ -20,7 +20,7 @@ ship/
 ├── bin/
 │   └── ship.ts               the program: runs the tool on the arguments of the call
 ├── cli/
-│   ├── ship.ts               the tool: name, data directory, server, global input, command table, start
+│   ├── ship.ts               the tool: name, data directory, server, command table, start
 │   └── next.ts               the steps that lead from one feature into another
 ├── core/                     what several features share; imports only core/
 │   ├── app.ts                the global input --app, and read, list, effect typed with it
@@ -132,7 +132,8 @@ await ship.main();
 ### The tool table
 
 `cli/ship.ts` is the only file that sees every feature. It names the tool, hands adx the data
-directory and the server, sets the global input, and hangs in the tables:
+directory and the server, and hangs in the tables. It names no global input: the tool takes
+`app`, the one its commands were made for:
 
 ```ts
 export const ship = tool({
@@ -141,7 +142,6 @@ export const ship = tool({
   description: "releases apps to their environments",
   roots: [home],
   remotes: [api],
-  global: app,
   commands: {
     app: { list: apps },
     release,
@@ -384,8 +384,8 @@ gets the command adx derives from the source of the field, here the list of valu
 - `draft` and `promote` from `releases/`, to call two commands on their own.
 - `run` from `@honeyglass/adx/test`, to run one whole call in the process of the test.
 
-The tool comes from `cli/` because only there do the commands have their words, the global input,
-the data directory and the server. `conformance(t, ship, samples)` checks the agent rules on the whole
+The tool comes from `cli/` because only there do the commands have their words, the data directory
+and the server. `conformance(t, ship, samples)` checks the agent rules on the whole
 tool in-process, and `conformance(t, ['node', 'bin/ship.ts'], samples)` checks them on the real
 program. The samples set `SHIP_TOKEN`, the mock server, and `tests/seed` as the data directory, which
 holds the draft `spring` of `shop-web`.

@@ -61,12 +61,11 @@ adx needs Node 24.2 or later.
 
 - `tool({ name, version, description, commands })`: declares the tool.
 - Every name the tool gives has a form, else a `DECLARATION` error at startup: the tool's name has the form of a skill name, a root and a stored kind are letters, digits and `-`, a code is capital letters, digits and `_`, and a variable letters, digits and `_`, no digit first. The version is a token of RFC 9110, such as `2.1.0-rc.1`, no space. No root is named like an option of adx, such as `input` or `version`.
-- `commands`: the table of commands. A key is a word of the call, and a table inside the table is a group: `friends: { add }` is `hello friends add`. No command and no group at the top of the command table may be named `schema`, else a `DECLARATION` error at startup.
+- `commands`: the table of commands. A key is a word of the call, and a table inside the table is a group: `friends: { add }` is `hello friends add`. No command and no group at the top of the command table may be named `schema`, else a `DECLARATION` error at startup. The tool takes the global input its commands were made for (see Global input).
 - `skill`: optional, the name of the agent skill, which lies in `~/.claude/skills/<name>/SKILL.md`: lowercase letters, digits and hyphens, at most 64 characters, else a `DECLARATION` error at startup. The tool never opens the file. Only the test kit reads its frontmatter.
 - `roots`, `remotes`: the directories and servers the tool may use.
 - `programs`: the programs the tool runs. adx runs no other, and `schema` lists each with its paths and limits.
 - `stored`: every kind of data the tool stores, with its version.
-- `global`: the input every command shares, declared with `global({...})` (see below).
 - `schemas`: schemas a caller writes and no command takes whole, each under a name (see Refusals).
 - `start`: the first steps of the start answer, as a function.
 - `next`: steps after a command or a code that lead into another directory, with `after` (see Steps).
@@ -189,7 +188,7 @@ apply: {
 
 ### Global input
 
-- `const project = global({ input, example, values })`, and `global: project` in the tool: every command takes the fields, such as `--project`. `values` takes every source but `keyOf` and `detailOf`, which do not compile there.
+- `const project = global({ input, example, values })`: every command takes the fields, such as `--project`. The tool names no global input: it takes the one its commands were made for, and a table that mixes two does not compile. `values` takes every source but `keyOf` and `detailOf`, which do not compile there.
 - `project.read`, `project.list`, `project.effect`: the three kinds, with the global fields typed into every handler. A tool without global input takes the three straight from adx.
 - `global: false` on a command: it takes no global field (such as `whoami`). A field of its own may have a global field's name; adx carries its value into a global field only through `.carry`, which checks it against that field.
 - `global: { project: 'optional' }`: the field may be missing. `run` sees `string | undefined`.
@@ -447,7 +446,6 @@ export const tracker = tool({
   version: '1.2.0',
   description: 'reads and files tickets',
   remotes: [api],
-  global: project,
   commands: {
     ticket: { list: tickets, show, create, schedule, close },
     whoami,
@@ -741,6 +739,7 @@ adx builds in 15 rules. Rule 6 is the author's.
 - A child that leaves the program's process group, such as a daemon, runs on after the run, and what it writes into the directory of the run while adx removes it keeps the directory: the run answers `SYSTEM_REFUSED`. A file flag such as `chflags uchg` keeps the directory of a run, and so does a directory the program locks deeper than the longest path the system takes. A tool that takes adx's listener for an interrupt away itself, such as with `removeAllListeners`, leaves on an interrupt what a hard kill leaves. A program that writes the directory's path in another form keeps it in a message.
 - The skill is not checked against the tool.
 - `on` exists for `get` only. You take the error of a send with `$try` and read its status with `status(error)`.
+- Two global inputs in one tool, or commands with and without one, read as `Index signature for type 'string' is missing in type 'Command<…>'`, and the compiler may point at a command of either.
 - Two files that need each other while they load (`detailOf`, `keyOf`) break on the import order.
 - A `verify` names a command of its own directory. A `next` can be moved to the tool with `after`, and the steps of an issue, in its `next`, too.
 - An `after` in a file nothing imports is never made, so nothing reports it. An `after` for a code whose steps name no command belongs to no tool adx can tell and is not reported. The start of every tool in a process reads every `after` for a code that was made, so one that throws, answers no list or holds a step that `command.step()`, `schema.step()` or `step()` did not make refuses each tool of the process.

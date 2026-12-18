@@ -645,7 +645,6 @@ test('schema of a command names the global fields it takes', async () => {
     name: 'tracker',
     version: '0.1.0',
     description: 'tracks',
-    global: project,
     commands: {
       show: project.read({
         description: 'shows',
@@ -700,7 +699,6 @@ test('schema of a command marks a global field with a source as global and lists
     name: 'tracker',
     version: '0.1.0',
     description: 'tracks',
-    global: project,
     commands: {
       show: project.read({ description: 'shows', output: z.object({}), run: () => ({}) }),
     },

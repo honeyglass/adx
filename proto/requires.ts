@@ -54,7 +54,6 @@ export const tracker = tool({
   name: 'tracker',
   version: '1.2.0',
   description: 'reads and files tickets',
-  global: project,
   commands: { ticket: { schedule } },
 });
 
