@@ -58,7 +58,7 @@ export function after(values, next) {
 // tool refuses each that it does not list.
 function followedBy(values) {
     if (values.every(isCode))
-        return { commands: [], codes: values.map(made => factsOf(made).code) };
+        return { commands: [], codes: values.map(declared => factsOf(declared).code) };
     return { commands: values, codes: [] };
 }
 class Following {

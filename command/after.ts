@@ -112,7 +112,8 @@ export function after<G extends Obj>(
 // A list mixes no code with a command: one value that is no code makes each a command, and the
 // tool refuses each that it does not list.
 function followedBy(values: readonly object[]) {
-  if (values.every(isCode)) return { commands: [], codes: values.map(made => factsOf(made).code) };
+  if (values.every(isCode))
+    return { commands: [], codes: values.map(declared => factsOf(declared).code) };
   return { commands: values, codes: [] };
 }
 
