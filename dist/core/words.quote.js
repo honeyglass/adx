@@ -1,7 +1,6 @@
 /**
  * A text in quotes for the shell that shows only characters that show.
  *
- * shows: whether every character of a text shows as itself.
  * quoted: the text in single quotes when it shows, else in `$'...'` with the bytes of every other
  * character.
  *
@@ -27,7 +26,7 @@ import { SHOWING } from "./limits.js";
  *
  * @returns whether every character of the text shows as itself
  */
-export const shows = (text) => SHOWING.test(text);
+const shows = (text) => SHOWING.test(text);
 /**
  * One shell word in quotes, each character that does not show written as its bytes.
  *

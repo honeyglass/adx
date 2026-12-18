@@ -62,7 +62,7 @@ export function route(
       const rooted = token.kind === 'option' && roots.includes(token.name);
       const value = values.has(index + 1) ? tokens[index + 1] : undefined;
       const taken = value === undefined ? [token] : [token, value];
-      before.push({ token, words: [tool, ...words], rooted, taken });
+      before.push({ token, call: [tool, ...words], rooted, taken });
       continue;
     }
     // A key the table holds as its own, so a word such as toString finds no command.
@@ -84,8 +84,8 @@ export function route(
   }
   const read = rootDirectories(tokens, roots, tool);
   if (words.length === 0) return alone(table, before, read);
-  const group = [tool, ...words];
-  const issues = before.map(one => (one.rooted ? unchanged(one, group) : withoutCommand(one)));
+  const call = [tool, ...words];
+  const issues = before.map(one => (one.rooted ? unchanged(one, call) : withoutCommand(one)));
   if (issues.length > 0) return { found: 'nothing', issues, directories: directoriesOf(read) };
   return { found: 'group', words, table, directories: {} };
 }
@@ -124,12 +124,12 @@ export const commandWords = (tokens: readonly Token[], roots: readonly string[])
 };
 
 /**
- * An option before the command words, the words of the level it stood at, whether it is the
- * option of a root, and its tokens, with the word it took as its value.
+ * An option before the command words, the words of the call of the level it stood at, the tool
+ * first, whether it is the option of a root, and its tokens, with the word it took as its value.
  */
 type Before = {
   token: Exclude<Token, { kind: 'positional' }>;
-  words: readonly string[];
+  call: readonly string[];
   rooted: boolean;
   taken: readonly Token[];
 };
@@ -176,15 +176,15 @@ const beforeCommand = ({ token }: Before) =>
   optionBeforeCommand.at(pathOf(token), `${rawOf(token)} stands before the command`);
 
 // With no command, the issue names the call that lists the commands of the level it stood at.
-const withoutCommand = ({ token, words }: Before) =>
+const withoutCommand = ({ token, call }: Before) =>
   optionBeforeCommand
-    .at(pathOf(token), `${rawOf(token)} needs a command, and ${words.join(' ')} names none`)
-    .next(callStep('lists the commands', words));
+    .at(pathOf(token), `${rawOf(token)} needs a command, and ${call.join(' ')} names none`)
+    .next(callStep('lists the commands', call));
 
 // A group answers the same in every directory, so the option of a root changes nothing there,
 // wherever it stood among the words of the group.
-const unchanged = ({ token, taken }: Before, group: readonly string[]) =>
-  unchangedBy(token, taken[1], group.join(' ')).next(callStep('lists the commands', group));
+const unchanged = ({ token, taken }: Before, call: readonly string[]) =>
+  unchangedBy(token, taken[1], call.join(' ')).next(callStep('lists the commands', call));
 
 /**
  * One issue per option, each naming its value, as a command answers an option it does not take.
@@ -213,19 +213,20 @@ export function unchangedBy(
 }
 
 function unknownWord(tool: string, words: readonly string[], word: string) {
-  const place = [tool, ...words];
+  const call = [tool, ...words];
+  const place = call.join(' ');
   return unknownCommand
-    .issue(`${place.join(' ')} has no command ${word}`)
-    .next(callStep('lists the commands', place));
+    .issue(`${place} has no command ${word}`)
+    .next(callStep('lists the commands', call));
 }
 
 /**
  * @param table - the table of the group, the whole table for the tool alone
- * @param words - the words of the group, the tool's name first
+ * @param call - the words of the call of the group, the tool first
  * @returns every command below the group, each with its words and what it does
  */
-export function listed(table: Table, words: readonly string[]): Answered {
-  const commands = commandsIn(table, words);
+export function listed(table: Table, call: readonly string[]): Answered {
+  const commands = commandsIn(table, call);
   const width = Math.max(0, ...commands.map(({ command }) => command.length)) + GAP;
   const text = () =>
     commands.map(({ command, description }) => `${command.padEnd(width)}${description}\n`).join('');
@@ -234,17 +235,18 @@ export function listed(table: Table, words: readonly string[]): Answered {
 
 /**
  * @param table - the table of a group, or of the tool
- * @param words - the words before the table's own
- * @returns each command below it, with its words and what it does, in the order of the table
+ * @param call - the words of the call of the table, the tool first
+ * @returns each command below it, with the words of its call and what it does, in the order of
+ * the table
  */
 export function commandsIn(
   table: Table,
-  words: readonly string[],
+  call: readonly string[],
 ): { command: string; description: string }[] {
   return Object.entries(table).flatMap(([word, entry]) => {
     const runner = runnerOf(entry);
     if (runner !== undefined)
-      return [{ command: [...words, word].join(' '), description: runner.spec.description }];
-    return isTable(entry) ? commandsIn(entry, [...words, word]) : [];
+      return [{ command: [...call, word].join(' '), description: runner.spec.description }];
+    return isTable(entry) ? commandsIn(entry, [...call, word]) : [];
   });
 }

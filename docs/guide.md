@@ -382,7 +382,7 @@ $ hello greet --name Ada --lang eo --style formal | jq -c '.action, .issues[0].m
 - `issueAnswer(issue)` answers an issue as the answer writes it, `{ code, path, message, hint, next }`, for a tool that shows issues inside a successful answer, such as the findings of a linter.
 
 > [!WARNING]
-> `issueAnswer(issue)` writes a step for the person and a step that holds its line as they stand. An issue whose step names a command, such as `language.step()`, or `schema`, is refused as a `DECLARATION` bug: only a call of the tool writes that line.
+> `issueAnswer(issue)` writes a step for the person as it stands. An issue whose step names a command, such as `language.step()`, or `schema`, is refused as a `DECLARATION` bug: only a call of the tool writes that line.
 
 When a code is raised at a field that has a source, adx gives the issue a step in its `next` for you: the call that lists the field's values. It does so for an issue at the field itself, and at one item of a field that holds a list, since the list says what each item may be. An issue at a deeper part gets none: the list does not help with it. [Commands adx names](#6-what-every-tool-gets) says what such a command carries.
 
@@ -600,7 +600,7 @@ $ hello friends add --name bob --lang de | jq -c '.next[0]'
 
 - adx derives `requires`: the required fields of `greet` that the step leaves open.
 - You write `.requires('style')` only for an optional field the step still needs. It takes fields of the target command: `.requires('nmae')` does not compile.
-- adx quotes every value for the shell. A step is made by `command.step(input)`, `schema.step(name)` or `step(text)`, so the command exists and its options fit its fields; whether the call succeeds is decided when it runs.
+- adx quotes every value for the shell. A step is made by `command.step(input)`, `schema.step(name)` or `step(text)`, so the command exists and its options fit its fields; whether the call succeeds is decided when it runs. In a tool without types, a step written by hand is a `DECLARATION` error.
 - `next` runs only after a real run. A dry run answers the step that runs the same call for real.
 
 Let the steps follow the facts of the answer, and return none when nothing follows. A step for the person, such as an upload by hand, is `step('upload the file in the web console')`: it has a `description` and no `command`.

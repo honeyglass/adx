@@ -42,8 +42,11 @@ export function commandStep(target, given, parts = {}) {
         options: parts.options ?? [],
     });
 }
-/** A step that needs no parts of a command: to `schema`, to a call of adx's own, or for the person. */
-class Said {
+/**
+ * A step that holds only its description, and no parts of a command: one to `schema`, to a call of
+ * adx's own, or for the person. The table holds what it was made of.
+ */
+class Described {
     description;
     constructor(description, origin) {
         this.description = description;
@@ -59,20 +62,20 @@ export const partsOfStep = (step) => {
     return origin?.kind === 'command' ? origin.parts : undefined;
 };
 /** A step for the person: it has a description and no command. */
-export const step = (description) => new Said(description, { kind: 'person' });
+export const step = (description) => new Described(description, { kind: 'person' });
 /**
  * @param description - what the step does
  * @param name - a schema or a command by its words, '' for every command
  * @returns the step to `schema` with that name
  */
-export const schemaStep = (description, name) => new Said(description, { kind: 'schema', name });
+export const schemaStep = (description, name) => new Described(description, { kind: 'schema', name });
 /** @returns the name a step to `schema` shows, '' for every command, undefined for any other step */
 export const schemaNameOf = (step) => {
     const origin = originOf(step);
     return origin?.kind === 'schema' ? origin.name : undefined;
 };
 /** A step to a call of adx's own, by its words, the program first: `['hello', 'schema', 'greet']`. */
-export const callStep = (description, words) => new Said(description, { kind: 'call', words: [...words] });
+export const callStep = (description, words) => new Described(description, { kind: 'call', words: [...words] });
 /** @returns the words of a step callStep made, or undefined for any other step */
 export const wordsOfStep = (step) => {
     const origin = originOf(step);

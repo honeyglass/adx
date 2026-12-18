@@ -245,7 +245,7 @@ export class Runner implements Sourced {
     return fieldsOf(this.input).map(({ field }) => field);
   }
 
-  get call() {
+  get call(): readonly [string, ...string[]] | undefined {
     const place = this.places[0];
     return place === undefined ? undefined : [place.tool, ...place.words.split(' ')];
   }
@@ -574,10 +574,10 @@ export class Runner implements Sourced {
 
   /** @returns the step to what the command takes, or undefined while no tool lists it */
   schemaStep(): Step | undefined {
-    const place = this.places[0];
-    if (place === undefined) return undefined;
-    const words = [place.tool, 'schema', ...place.words.split(' ')];
-    return callStep(`shows what ${this.name} takes`, words);
+    const call = this.call;
+    if (call === undefined) return undefined;
+    const [tool, ...words] = call;
+    return callStep(`shows what ${this.name} takes`, [tool, 'schema', ...words]);
   }
 
   // The step to the call that lists the fields of the answer, or undefined while no tool lists it.

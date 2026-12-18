@@ -58,16 +58,17 @@ export declare function unchangedBy(token: Exclude<Token, {
 }>, after: Token | undefined, place: string): Issue<string>;
 /**
  * @param table - the table of the group, the whole table for the tool alone
- * @param words - the words of the group, the tool's name first
+ * @param call - the words of the call of the group, the tool first
  * @returns every command below the group, each with its words and what it does
  */
-export declare function listed(table: Table, words: readonly string[]): Answered;
+export declare function listed(table: Table, call: readonly string[]): Answered;
 /**
  * @param table - the table of a group, or of the tool
- * @param words - the words before the table's own
- * @returns each command below it, with its words and what it does, in the order of the table
+ * @param call - the words of the call of the table, the tool first
+ * @returns each command below it, with the words of its call and what it does, in the order of
+ * the table
  */
-export declare function commandsIn(table: Table, words: readonly string[]): {
+export declare function commandsIn(table: Table, call: readonly string[]): {
     command: string;
     description: string;
 }[];

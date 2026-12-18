@@ -430,11 +430,11 @@ export class Runner {
     }
     /** @returns the step to what the command takes, or undefined while no tool lists it */
     schemaStep() {
-        const place = this.places[0];
-        if (place === undefined)
+        const call = this.call;
+        if (call === undefined)
             return undefined;
-        const words = [place.tool, 'schema', ...place.words.split(' ')];
-        return callStep(`shows what ${this.name} takes`, words);
+        const [tool, ...words] = call;
+        return callStep(`shows what ${this.name} takes`, [tool, 'schema', ...words]);
     }
     // The step to the call that lists the fields of the answer, or undefined while no tool lists it.
     #fieldsStep() {
