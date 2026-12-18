@@ -385,10 +385,10 @@ gets the command adx derives from the source of the field, here the list of valu
 - `run` from `@honeyglass/adx/test`, to run one whole call in the process of the test.
 
 The tool comes from `cli/` because only there do the commands have their words, the data directory
-and the server. `conformance(t, ship, samples)` checks the agent rules on the whole
-tool in-process, and `conformance(t, ['node', 'bin/ship.ts'], samples)` checks them on the real
-program. The samples set `SHIP_TOKEN`, the mock server, and `tests/seed` as the data directory, which
-holds the draft `spring` of `shop-web`.
+and the server. `conformance(t, ship, samples)` checks the agent rules on the whole tool in-process,
+and `conformance(t, ['node', 'bin/ship.ts'], samples)` checks them on the real program. The samples
+set `SHIP_TOKEN`, the mock server, and `tests/seed` as the data directory, which holds the draft
+`spring` of `shop-web`.
 
 The two command tests call `.invoke(input, options)` with `app` in the input:
 
