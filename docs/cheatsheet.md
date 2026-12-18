@@ -272,7 +272,7 @@ Layers: the arguments, the schema, each value against its list, `check`, the han
 - adx derives `requires`: the required fields the step leaves open.
 - `.requires('style')`: only for an optional field the step still needs.
 - `step('upload the file')`: a step for the person, without a command.
-- `{ description, command }`: a step by hand; its command must be one plain call of the tool, else a `DECLARATION` error.
+- Only `command.step()`, `schema.step()` and `step()` make a step: one written by hand, `{ description, command }`, does not compile.
 - A value with a character that does not show, such as a line break or U+202E, stands in a command as its bytes in `$'...'`, the data directory too. A letter, a combining mark, a number, punctuation, a symbol and the plain space show as themselves, so `'Jürgen.png'` (u and U+0308, as macOS writes it) keeps its decomposed ü.
 - `schema.step('person')`: a step to adx's own command `schema`, for a registered schema or a command. A name `schema` does not know is a `DECLARATION` error: at startup in a `hint`, else when a call writes the step.
 - When nothing follows, `next` returns no step.

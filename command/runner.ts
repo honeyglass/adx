@@ -22,6 +22,7 @@
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
 import {
   answerSchema,
+  callStep,
   checkedBy,
   declaration,
   issueAnswer,
@@ -378,7 +379,7 @@ export class Runner implements Sourced {
       directories: read.directories,
     };
     if (read.options.fields === undefined) return { input: read.input, run };
-    const lists = `${this.#call()} --fields`;
+    const lists = this.#fieldsStep();
     const named = namesOf(read.options.fields, this.#answerFields(), { command: this.name, lists });
     const [unknown, ...others] = this.#shown(named.issues);
     if (unknown !== undefined) return refused([unknown, ...others]);
@@ -575,10 +576,15 @@ export class Runner implements Sourced {
   schemaStep(): Step | undefined {
     const place = this.places[0];
     if (place === undefined) return undefined;
-    return {
-      description: `shows what ${this.name} takes`,
-      command: `${place.tool} schema ${place.words}`,
-    };
+    const words = [place.tool, 'schema', ...place.words.split(' ')];
+    return callStep(`shows what ${this.name} takes`, words);
+  }
+
+  // The step to the call that lists the fields of the answer, or undefined while no tool lists it.
+  #fieldsStep() {
+    const call = this.call;
+    if (call === undefined) return undefined;
+    return callStep('lists the fields of the answer', [...call, '--fields']);
   }
 
   // The options of adx a run takes, and the directory of each root option, by its root.
@@ -610,7 +616,7 @@ export class Runner implements Sourced {
     const fields = this.#answerFields();
     if (read.listed === 'fields') return listedAnswer('fields', { values: fields });
     if (typeof read.adx.fields !== 'string') return { input, run };
-    const lists = `${this.#call()} --fields`;
+    const lists = this.#fieldsStep();
     const named = namesOf(namesIn(read.adx.fields), fields, { command: this.name, lists });
     const [wrong, ...more] = this.#shown(named.issues);
     if (wrong !== undefined) return refused([wrong, ...more]);

@@ -18,6 +18,11 @@ export declare function answerOfError(error: unknown): {
     err: string;
 };
 /**
+ * An issue holds a step that only a call writes, or a value no maker of a step made, where no call
+ * writes it, such as in the refusal of a command no tool lists: writing the issue refuses with a
+ * DECLARATION, which the answer carries instead. Its issue holds no step, so it writes, and no
+ * caller sees a throw.
+ *
  * @param refused - a refusal of adx
  * @param issues - its issues as the answer writes them, the refusal's own by default
  * @returns the answer, and for a bug the error chain as text for stderr

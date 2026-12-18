@@ -14,7 +14,7 @@
  * @example const issues = await missingIssues(command, new Map([['project', 'milestone']]), known);
  */
 import { $try } from '@honeyglass/utils/ts';
-import { isHeld, missingValue, refusing, withHint } from '#core';
+import { isHeld, missingValue, refusing, step, withHint } from '#core';
 import { asked } from "./ask.js";
 import { listStep, optionText } from "./liststep.js";
 /**
@@ -41,5 +41,5 @@ export function missingIssues(command, needed, known) {
 function firstNeeded(command, issue, field, first) {
     const names = first.map(name => optionText(command, name)).join(' and ');
     const hint = `Give ${names} first: the values of ${optionText(command, field)} depend on it`;
-    return withHint(issue.next({ description: `gives ${names} first` }), hint);
+    return withHint(issue.next(step(`gives ${names} first`)), hint);
 }

@@ -16,6 +16,7 @@ import { repeatedOption, unexpectedArgument, unknownCommand, unknownOption } fro
 import {
   answerOfError,
   answerOfRefused,
+  callStep,
   exitCodeOf,
   fileNotFound,
   invalidInput,
@@ -25,9 +26,8 @@ import {
   successAnswer,
   withHint,
 } from '#core';
-import type { Answer, Code, Issue, Ran } from '#core';
+import type { Answer, Code, Issue, Ran, Step } from '#core';
 import { notADirectory } from '#files';
-import { lineOf } from '#steps';
 import { textOf } from '#tool';
 import type { Cleanup } from './caller.ts';
 import { checksOf } from './checks.ts';
@@ -86,7 +86,7 @@ export async function adxcheck(args: readonly string[], tty: boolean): Promise<R
     // the code loads only here: importing the kit adds no code, and a refusal adds RULE_NOT_MET to
     // its process, as core/code.ts says of any code
     const { ruleNotMet } = await import('./issues.ts');
-    const again = lineOf(['adxcheck', ...args]);
+    const again = callStep('checks the tool again', ['adxcheck', ...args]);
     return refusal(
       broken.map(line => issueOf(line, again, ruleNotMet)),
       text,
@@ -226,9 +226,9 @@ function withSkillFile(outcomes: Map<string, Outcome>, samples: Samples) {
 
 // The finding begins with the call that did not meet the rule, as text: running it would run
 // the tool.
-function issueOf({ rule, reason, finding, next }: RuleLine, again: string, ruleNotMet: Code) {
+function issueOf({ rule, reason, finding, next }: RuleLine, again: Step, ruleNotMet: Code) {
   const issue = withHint(ruleNotMet.issue(`${rule}: ${finding ?? reason ?? ''}`), next ?? '');
-  return issue.next({ description: 'checks the tool again', command: again });
+  return issue.next(again);
 }
 
 // The names stand in one column, as wide as the longest needs, and the statuses in another.

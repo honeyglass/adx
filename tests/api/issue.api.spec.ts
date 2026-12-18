@@ -88,13 +88,13 @@ test('an issue at a root placed at a field stands at the field alone, its messag
 });
 
 test('issueAnswer answers an issue as the answer writes it, its path with dots', () => {
-  const found = blockIssue().next({ description: 'lists the blocks', command: 'blocks list' });
+  const found = blockIssue().next(step('ask the person for the block'));
   assert.deepEqual(issueAnswer(atField(found, ['profile', 'blocks', 'nobody'])), {
     code: 'UNKNOWN_BLOCK',
     path: 'profile.blocks.nobody',
     message: 'the profile has no block nobody',
     hint: 'Pass a block id the profile has',
-    next: [{ description: 'lists the blocks', command: 'blocks list' }],
+    next: [{ description: 'ask the person for the block' }],
   });
   assert.deepEqual(issueAnswer(unknownBlock.issue()), {
     code: 'UNKNOWN_BLOCK',
@@ -104,7 +104,7 @@ test('issueAnswer answers an issue as the answer writes it, its path with dots',
   });
 });
 
-test('issueAnswer alone writes a step for the person, and refuses a step to a command or to schema, and a line that is no plain call', () => {
+test('issueAnswer alone writes a step for the person, and refuses a step to a command or to schema, and a step no function of adx made', () => {
   const asked = unknownBlock.issue().next(step('ask the person for the block'));
   assert.deepEqual(issueAnswer(asked).next, [{ description: 'ask the person for the block' }]);
   // only a call of the tool writes their line, so without it they are a bug of the tool
@@ -117,12 +117,18 @@ test('issueAnswer alone writes a step for the person, and refuses a step to a co
       helping.description,
     );
   }
-  // a line by hand runs as one plain call only, so a second command never rides along
-  const piped = { description: 'lists the blocks', command: 'blocks list | cat' };
-  const { error } = trySync$(() => issueAnswer(unknownBlock.issue().next(piped)));
+  // a tool without types passes a step by hand
+  const byHand: unknown = { description: 'lists the blocks', command: 'blocks list | cat' };
+  // @ts-expect-error a step is made by command.step(), schema.step() or step(), not by hand
+  const { error } = trySync$(() => issueAnswer(unknownBlock.issue().next(byHand)));
   assert.ok(error instanceof Refused);
   assert.deepEqual(
     error.issues.map(issue => [issue.code, issueAnswer(issue).message]),
-    [['DECLARATION', "a step names the command 'blocks list | cat', which is no plain call"]],
+    [
+      [
+        'DECLARATION',
+        'a step of the issue UNKNOWN_BLOCK was not made by command.step(), schema.step() or step()',
+      ],
+    ],
   );
 });

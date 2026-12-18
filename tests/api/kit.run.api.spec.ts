@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { z } from 'zod';
 import { RefusalError } from '@honeyglass/utils/ts';
 import type { Refusal } from '@honeyglass/utils/ts';
-import { code, failed, read, Refused, tool } from '@honeyglass/adx';
+import { code, failed, read, Refused, schema, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
@@ -27,7 +27,7 @@ const noFormal = code('NO_FORMAL_GREETING', 'fix', 'Greet casually');
 
 const atPart = noFormal
   .at(['people', 1, 'lang'], 'Esperanto has no formal greeting')
-  .next({ description: 'shows the input', command: 'hello schema greet' });
+  .next(schema.step('greet'));
 
 const hello = tool({
   name: 'hello',
@@ -108,7 +108,7 @@ test('a refusal prints the head, then its issues, each with its steps', async ()
       '  message  Esperanto has no formal greeting',
       '  hint     Greet casually',
       '  next:',
-      '    description  shows the input',
+      '    description  shows the schema of greet',
       '    command      hello schema greet',
       '',
     ].join('\n'),
@@ -126,7 +126,7 @@ test('two issues stand one empty line apart, and an issue without a path prints 
       '  message  Esperanto has no formal greeting',
       '  hint     Greet casually',
       '  next:',
-      '    description  shows the input',
+      '    description  shows the schema of greet',
       '    command      hello schema greet',
       '',
       '  code     NO_FORMAL_GREETING',
@@ -230,7 +230,7 @@ test('an issue answers its path with dots and its step whole, in next', async ()
     path: 'people.1.lang',
     message: 'Esperanto has no formal greeting',
     hint: 'Greet casually',
-    next: [{ description: 'shows the input', command: 'hello schema greet' }],
+    next: [{ description: 'shows the schema of greet', command: 'hello schema greet' }],
   });
 });
 

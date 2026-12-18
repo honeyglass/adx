@@ -18,20 +18,23 @@ import type { Answered, Runner } from '#command';
 import {
   answerOfError,
   answerOfRefused,
+  callStep,
   exitCodeOf,
   internalError,
   listing,
   movable,
   refusedWith,
+  step,
   stepOf,
   UNKNOWN_STATE,
+  wordsOfStep,
 } from '#core';
 import type { Around, Issue, Ran, Surroundings, Token } from '#core';
 import { Located, rootOptions, within } from '#files';
 import type { Moved } from '#files';
 import { Runs } from '#program';
 import { Line } from '#remote';
-import { lineOf, optionWords } from '#steps';
+import { optionWords } from '#steps';
 import { helpAnswer, namesSchema, schemaAnswer } from './schema.ts';
 import { setupIssues } from './call.setup.ts';
 import { started } from './call.start.ts';
@@ -122,15 +125,19 @@ function inDirectories(
   return [...issues.map(issue => inMoved(issue, spec.name, moved)), ...failed];
 }
 
-const namesAlone = (issue: Issue, tool: string) => stepOf(issue)?.command === tool;
+const namesAlone = (issue: Issue, tool: string) => {
+  const named = stepOf(issue);
+  const words = named === undefined ? undefined : wordsOfStep(named);
+  return words?.length === 1 && words[0] === tool;
+};
 
 function inMoved(issue: Issue, tool: string, moved: readonly Moved[] | undefined) {
-  const step = stepOf(issue);
-  if (step === undefined || namesAlone(issue, tool) === false) return issue;
-  if (moved === undefined) return issue.next({ description: step.description });
+  const named = stepOf(issue);
+  if (named === undefined || namesAlone(issue, tool) === false) return issue;
+  if (moved === undefined) return issue.next(step(named.description));
   if (moved.length === 0) return issue;
   const words = moved.flatMap(({ option, directory }) => optionWords(option, directory));
-  return issue.next({ description: step.description, command: lineOf([tool, ...words]) });
+  return issue.next(callStep(named.description, [tool, ...words]));
 }
 
 // Help, --fields alone and a mistake in the arguments end the call before its handler.

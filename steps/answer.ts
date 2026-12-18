@@ -3,11 +3,11 @@
  *
  * Context, stepAnswer: the call that answers a step, and the step written out for that call.
  *
- * A command written by hand goes out only as one plain call of the tool that answers; #core
- * writes it, and a step for the person, as staticStepAnswer, since neither needs more of the call.
- * The line of a step to a command or to `schema` is written here, where the call is known.
+ * A step to a call of adx's own and a step for the person need no more of the call: #core writes
+ * them, as staticStepAnswer, and refuses a value no maker of a step made. The line of a step to a
+ * command or to `schema` is written here, where the call is known.
  *
- * @example await stepAnswer(greet.step(), { tool: 'hello', input, global: [], directories: [], knowsSchema });
+ * @example await stepAnswer(greet.step(), { tool: 'hello', place: 'hello add', input, global: [], directories: [], knowsSchema });
  */
 import {
   declaration,
@@ -16,22 +16,22 @@ import {
   optionWords,
   partsOfStep,
   staticStepAnswer,
-  quoted,
   refusedWith,
   schemaNameOf,
   UNKNOWN_STATE,
-  wordsOf as plainCallOf,
 } from '#core';
 import type { NextStep, Step, StepParts, TargetField } from '#core';
 
 /**
- * `tool` names the tool that answers; `input` is the input of the call as its caller gave it;
- * `global` names the global fields its command takes, as `schema` shows them; `directories` holds
- * each root the call moved, by its option, so a named command lands there too; `knowsSchema` says
- * whether the tool's `schema` shows a name.
+ * `tool` names the tool that answers; `place` the call the step stands in, such as `hello add`;
+ * `input` is the input of the call as its caller gave it; `global` names the global fields its
+ * command takes, as `schema` shows them; `directories` holds each root the call moved, by its
+ * option, so a named command lands there too; `knowsSchema` says whether the tool's `schema`
+ * shows a name.
  */
 export type Context = {
   tool: string;
+  place: string;
   input: Readonly<Record<string, unknown>>;
   global: readonly string[];
   directories: readonly { option: string; directory: string }[];
@@ -58,7 +58,7 @@ export type Context = {
  * @param context - the call that answers it
  * @returns the step as the answer writes it; a step from step() has no command
  * @throws a bug refusal, DECLARATION, for a step to a command that no tool lists, to a name
- * `schema` does not know, or with a command by hand that is no plain call of the tool
+ * `schema` does not know, or for a value no maker of a step made
  */
 export async function stepAnswer(step: Step, context: Context): Promise<NextStep> {
   const parts = partsOfStep(step);
@@ -72,11 +72,7 @@ export async function stepAnswer(step: Step, context: Context): Promise<NextStep
     const words = name === '' ? [] : name.split(' ');
     return { description: step.description, command: lineOf([context.tool, 'schema', ...words]) };
   }
-  if (step.command !== undefined && plainCallOf(step.command)?.[0] !== context.tool) {
-    const message = `a step names the command ${quoted(step.command)}, which is no plain call of ${context.tool}`;
-    throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
-  }
-  return staticStepAnswer(step);
+  return staticStepAnswer(step, context.place);
 }
 
 async function commandAnswer(parts: StepParts, context: Context): Promise<NextStep> {

@@ -23,6 +23,6 @@ export { kitOrigins, noProgramLead } from "./remote.kit.js";
 export { linkedDir, linkOf, runDirAt, runPlaceOf } from "./program.js";
 export { firstIn, isHttpResponse } from "./refused.cause.js";
 export { issueOf, pathErrorOf } from "./refused.unmapped.js";
-export { commandStep, partsOfStep, schemaNameOf, schemaStep, staticStepAnswer } from "./step.js";
+export { callStep, commandStep, isStep, partsOfStep, schemaNameOf, schemaStep, staticStepAnswer, step, wordsOfStep, } from "./step.js";
 export { Written } from "./files.schema.js";
 export { movable, shownAs, shownPathOf } from "./files.js";

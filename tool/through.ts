@@ -136,6 +136,7 @@ async function answeredIn(spec: ResolvedSpec, call: Call, roots: Located, line: 
   const input = call.runner.shown(isRecord(call.input) ? call.input : {});
   const context = {
     tool: spec.name,
+    place: `${spec.name} ${call.runner.name}`,
     input,
     global: call.runner
       .fields()

@@ -13,9 +13,8 @@
  */
 import { $try } from '@honeyglass/utils/ts';
 import { repeatedOption, unexpectedArgument, unknownCommand, unknownOption } from '#command';
-import { answerOfError, answerOfRefused, exitCodeOf, fileNotFound, invalidInput, missingValue, NOTHING_CHANGED, refusedWith, successAnswer, withHint, } from '#core';
+import { answerOfError, answerOfRefused, callStep, exitCodeOf, fileNotFound, invalidInput, missingValue, NOTHING_CHANGED, refusedWith, successAnswer, withHint, } from '#core';
 import { notADirectory } from '#files';
-import { lineOf } from '#steps';
 import { textOf } from '#tool';
 import { checksOf } from "./checks.js";
 import { CONTROL, ENV_PAIR, ADXCHECK_FIRST_STEP, REPORT_GAP, REPORT_NAME, REPORT_STATUS, SEED_PAIR, ADXCHECK_STARTED, VALUED_OPTIONS, } from "./limits.js";
@@ -53,7 +52,7 @@ export async function adxcheck(args, tty) {
         // the code loads only here: importing the kit adds no code, and a refusal adds RULE_NOT_MET to
         // its process, as core/code.ts says of any code
         const { ruleNotMet } = await import("./issues.js");
-        const again = lineOf(['adxcheck', ...args]);
+        const again = callStep('checks the tool again', ['adxcheck', ...args]);
         return refusal(broken.map(line => issueOf(line, again, ruleNotMet)), text);
     }
     const rules = data.map(({ rule, status, reason }) => ({
@@ -192,7 +191,7 @@ function withSkillFile(outcomes, samples) {
 // the tool.
 function issueOf({ rule, reason, finding, next }, again, ruleNotMet) {
     const issue = withHint(ruleNotMet.issue(`${rule}: ${finding ?? reason ?? ''}`), next ?? '');
-    return issue.next({ description: 'checks the tool again', command: again });
+    return issue.next(again);
 }
 // The names stand in one column, as wide as the longest needs, and the statuses in another.
 function reportOf(lines) {

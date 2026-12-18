@@ -12,7 +12,7 @@
  *
  * @example const read = formOf(around.tokens, spec.name);
  */
-import { missingValue, notInListAt } from '#core';
+import { callStep, missingValue, notInListAt } from '#core';
 import { listedAnswer } from "./listed.js";
 import { OUTPUT_FORMS, OUTPUT_OPTION } from "./limits.js";
 import { repeatedOption } from "./issues.js";
@@ -62,10 +62,7 @@ function taken(tokens) {
         values.push(undefined);
     return { rest, values };
 }
-const listing = (tool) => ({
-    description: 'lists the forms of the answer',
-    command: `${tool} --${OUTPUT_OPTION}`,
-});
+const listing = (tool) => callStep('lists the forms of the answer', [tool, `--${OUTPUT_OPTION}`]);
 const outside = (value, tool) => notInListAt([OUTPUT_OPTION], value).next(listing(tool));
 // A call that lists the forms asks nothing else, as an option of a field that lists its values.
 const alone = (tool) => missingValue

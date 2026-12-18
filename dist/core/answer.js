@@ -22,12 +22,13 @@ import { NOTHING_CHANGED, UNKNOWN_STATE } from "./limits.js";
 import { staticStepAnswer } from "./step.js";
 /**
  * Without the steps, the step the issue holds is written as it stands: a step for the person, or
- * one that holds its line. Only a call writes the line of a step to a command or to `schema`.
+ * one to a call of adx's own. Only a call writes the line of a step to a command or to `schema`.
  *
  * @param issue - an issue of a refusal
  * @param next - its steps as the answer writes them, written out for the call
  * @returns its code, its path with dots, its message and hint, and its steps
- * @throws a bug refusal, DECLARATION, without the steps, for a step whose line only a call writes
+ * @throws a bug refusal, DECLARATION, without the steps, for a step whose line only a call writes,
+ * and for a value no maker of a step made
  */
 export function issueAnswer(issue, next) {
     const { message, hint, step } = partsOf(issue);
@@ -36,7 +37,7 @@ export function issueAnswer(issue, next) {
         ...(issue.path === undefined ? {} : { path: issue.path.join('.') }),
         message,
         hint,
-        next: next ?? (step === undefined ? [] : [staticStepAnswer(step)]),
+        next: next ?? (step === undefined ? [] : [staticStepAnswer(step, `the issue ${issue.code}`)]),
     };
 }
 export function exitCodeOf(answer) {

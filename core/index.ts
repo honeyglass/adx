@@ -8,9 +8,10 @@
  * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
  * layersOf, isObject, takesOtherKeys, checkedBy, ...: what adx reads of a Zod schema, and checks.
  * Command, Schema, Listing, Source, ...: a command as a value, what it takes, its list and sources.
- * Step, CommandStep, commandStep, Target, partsOfStep, ...: a next move, and one to a command.
- * schemaStep, schemaNameOf, staticStepAnswer: a step to `schema`, and a static step, whose line
- * needs no call, written as the answer writes it.
+ * Step, isStep, step, CommandStep, commandStep, Target, partsOfStep, ...: a next move, whether
+ * adx made it, one for the person, and one to a command.
+ * schemaStep, schemaNameOf, callStep, wordsOfStep, staticStepAnswer: a step to `schema`, one to a
+ * call of adx's own, and a static step, whose line needs no call, written as the answer writes it.
  * Remote, Network, Mock, publicAddressOf, KIT_TOKEN, ...: remotes, the network, and the test kit.
  * Program, Programs, RunCall, RunResult, ...: a declared program, and the port that runs it.
  * entered, listing, refusing, Surroundings, Ran, ...: the call that runs, what it gets and leaves.
@@ -178,7 +179,17 @@ export type {
   Target,
   TargetField,
 } from './step.ts';
-export { commandStep, partsOfStep, schemaNameOf, schemaStep, staticStepAnswer } from './step.ts';
+export {
+  callStep,
+  commandStep,
+  isStep,
+  partsOfStep,
+  schemaNameOf,
+  schemaStep,
+  staticStepAnswer,
+  step,
+  wordsOfStep,
+} from './step.ts';
 export type {
   Around,
   Disk,

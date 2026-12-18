@@ -12,7 +12,7 @@
  *
  * @example const read = formOf(around.tokens, spec.name);
  */
-import { missingValue, notInListAt } from '#core';
+import { callStep, missingValue, notInListAt } from '#core';
 import type { Issue, Token } from '#core';
 import type { Answered } from './answered.ts';
 import { listedAnswer } from './listed.ts';
@@ -69,10 +69,8 @@ function taken(tokens: readonly Token[]) {
   return { rest, values };
 }
 
-const listing = (tool: string) => ({
-  description: 'lists the forms of the answer',
-  command: `${tool} --${OUTPUT_OPTION}`,
-});
+const listing = (tool: string) =>
+  callStep('lists the forms of the answer', [tool, `--${OUTPUT_OPTION}`]);
 
 const outside = (value: string, tool: string) =>
   notInListAt([OUTPUT_OPTION], value).next(listing(tool));

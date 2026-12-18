@@ -3,13 +3,13 @@
  *
  * Context, stepAnswer: the call that answers a step, and the step written out for that call.
  *
- * A command written by hand goes out only as one plain call of the tool that answers; #core
- * writes it, and a step for the person, as staticStepAnswer, since neither needs more of the call.
- * The line of a step to a command or to `schema` is written here, where the call is known.
+ * A step to a call of adx's own and a step for the person need no more of the call: #core writes
+ * them, as staticStepAnswer, and refuses a value no maker of a step made. The line of a step to a
+ * command or to `schema` is written here, where the call is known.
  *
- * @example await stepAnswer(greet.step(), { tool: 'hello', input, global: [], directories: [], knowsSchema });
+ * @example await stepAnswer(greet.step(), { tool: 'hello', place: 'hello add', input, global: [], directories: [], knowsSchema });
  */
-import { declaration, isDecimal, lineOf, optionWords, partsOfStep, staticStepAnswer, quoted, refusedWith, schemaNameOf, UNKNOWN_STATE, wordsOf as plainCallOf, } from '#core';
+import { declaration, isDecimal, lineOf, optionWords, partsOfStep, staticStepAnswer, refusedWith, schemaNameOf, UNKNOWN_STATE, } from '#core';
 /**
  * The step written out for the call that answers it.
  *
@@ -30,7 +30,7 @@ import { declaration, isDecimal, lineOf, optionWords, partsOfStep, staticStepAns
  * @param context - the call that answers it
  * @returns the step as the answer writes it; a step from step() has no command
  * @throws a bug refusal, DECLARATION, for a step to a command that no tool lists, to a name
- * `schema` does not know, or with a command by hand that is no plain call of the tool
+ * `schema` does not know, or for a value no maker of a step made
  */
 export async function stepAnswer(step, context) {
     const parts = partsOfStep(step);
@@ -45,11 +45,7 @@ export async function stepAnswer(step, context) {
         const words = name === '' ? [] : name.split(' ');
         return { description: step.description, command: lineOf([context.tool, 'schema', ...words]) };
     }
-    if (step.command !== undefined && plainCallOf(step.command)?.[0] !== context.tool) {
-        const message = `a step names the command ${quoted(step.command)}, which is no plain call of ${context.tool}`;
-        throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
-    }
-    return staticStepAnswer(step);
+    return staticStepAnswer(step, context.place);
 }
 async function commandAnswer(parts, context) {
     const { target } = parts;

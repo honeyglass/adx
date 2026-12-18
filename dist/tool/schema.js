@@ -15,7 +15,7 @@
  * @example if (namesSchema(spec, tokens)) return schemaAnswer(spec, tokens);
  */
 import { commandWords, invalidJson, missingInput, optionBeforeCommand, refused, repeatedOption, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, } from '#command';
-import { accessRefused, codesMade, declaration, exitCodeOf, factsOf, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, movable, networkFailed, notInList, serverBusy, serverRefused, storedInvalid, successAnswer, systemRefused, urlNotAllowed, } from '#core';
+import { accessRefused, callStep, codesMade, declaration, exitCodeOf, factsOf, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, movable, networkFailed, notInList, serverBusy, serverRefused, storedInvalid, successAnswer, systemRefused, urlNotAllowed, } from '#core';
 import { alreadyExists, descriptionOf, notADirectory, notAFile, pathOutside, pathRefused, rootNotFound, rootOptions, shownLocation, } from '#files';
 import { envMissing, nameOf, variablesOf } from '#remote';
 import { declaredOf, shownOf } from '#program';
@@ -80,12 +80,8 @@ export const namesSchema = (spec, tokens) => commandWords(tokens, movable(rootOp
  * @returns the answer of `schema`, or the refusal of an option or of a name it does not know
  */
 export function schemaAnswer(spec, tokens) {
-    const every = {
-        description: 'shows every command and its input',
-        command: `${spec.name} schema`,
-    };
     const roots = movable(rootOptions(spec.roots)).map(({ name }) => name);
-    const [option, ...more] = optionIssues(tokens, every, roots);
+    const [option, ...more] = optionIssues(tokens, spec.name, roots);
     if (option !== undefined)
         return refused([option, ...more]);
     const name = commandWords(tokens, roots).slice(1).join(' ');
@@ -93,7 +89,7 @@ export function schemaAnswer(spec, tokens) {
         return answer(overviewOf(spec));
     const target = schemaTargetOf(spec, name);
     if (target === undefined)
-        return refused([unknownName(name, every)]);
+        return refused([unknownName(spec.name, name)]);
     if (target.schema !== undefined)
         return answer({ schema: jsonSchemaOf(target.schema, 'input') });
     return answer(commandSchemaOf(target.runner));
@@ -202,20 +198,22 @@ function commandSchemaOf(runner) {
 }
 const answer = (result) => ({ answer: successAnswer(result) });
 // `schema` answers the same in every directory, so the option of a root changes nothing here.
-function optionIssues(tokens, every, roots) {
+function optionIssues(tokens, tool, roots) {
     const values = rootValues(tokens, roots);
     return tokens.flatMap((token, index) => {
         if (token.kind === 'positional')
             return [];
         const value = values.has(index + 1) ? tokens[index + 1] : undefined;
         const issue = roots.includes(pathOf(token))
-            ? unchangedBy(token, value, `${every.command}`)
+            ? unchangedBy(token, value, `${tool} ${SCHEMA_COMMAND}`)
             : unknownOption.at(pathOf(token), `schema takes no option ${rawOf(token)}`);
-        return [issue.next(every)];
+        return [issue.next(everySchemaOf(tool))];
     });
 }
-const unknownName = (name, every) => unknownCommand
-    .issue(`${every.command} knows no ${name}: it shows a command or a schema`)
-    .next(every);
+const unknownName = (tool, name) => unknownCommand
+    .issue(`${tool} ${SCHEMA_COMMAND} knows no ${name}: it shows a command or a schema`)
+    .next(everySchemaOf(tool));
+// Each refusal of `schema` names `schema` alone, the call that shows every command.
+const everySchemaOf = (tool) => callStep('shows every command and its input', [tool, SCHEMA_COMMAND]);
 const rawOf = (token) => (token.kind === 'option' ? token.rawName : '--');
 const pathOf = (token) => (token.kind === 'option' ? token.name : '--');

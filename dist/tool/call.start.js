@@ -23,6 +23,7 @@ export async function started(spec, directories) {
     const steps = (await spec.start?.()) ?? [everySchema];
     const next = await Promise.all(steps.map(step => stepAnswer(step, {
         tool: spec.name,
+        place: spec.name,
         input: {},
         global: [],
         directories,
