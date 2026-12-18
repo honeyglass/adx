@@ -211,10 +211,10 @@ global: { project: 'optional' },
 - `existing(source)`: ein neuer Name. `source` antwortet mit den vorhandenen Namen. `existing` lehnt nichts ab.
 - `keyOf(list)`: Das Feld nimmt einen Schlüssel dieser Liste. Eine Liste, die das Tool nicht listet, ist beim Start ein `DECLARATION`-Fehler.
 - `detailOf(list)`: wie `keyOf`, und dieser Befehl zeigt einen Eintrag ganz.
-- `requires('project')`: Rückgabe einer Quelle, die erst ein anderes Feld braucht.
-- `requires('project', 'team')`: mehrere Felder. adx lehnt mit einem Problem `MISSING_VALUE` pro Feld ab, in einer Antwort.
+- `requires(['project', 'team'], source)`: um eine Quelle, die immer erst andere Felder braucht. adx lehnt mit einem Problem `MISSING_VALUE` pro genanntem Feld ab, das fehlt, in einer Antwort, und ruft `source` nur mit allen auf. Die Felder sind Text; einen anderen Typ nennt man einmal: `requires<'kind', Kind>(['kind'], source)`.
+- `requires('project')`: Rückgabe einer Quelle, wenn von einem Wert abhängt, ob sie ein anderes Feld braucht. `requires('project', 'team')` nennt mehrere, und adx lehnt wie oben ab.
 - `(input, { refuse }) => refuse(...issues)`: eine Quelle, die den Aufruf mit dem ablehnt, was sie am Listen hindert, etwa `NO_CV`. Die Antwort hat die Aktion des ersten Problems. Ein solches Problem am eigenen Feld der Quelle nennt keinen Aufruf, der dieses Feld listet.
-- `Source<{ project: string }>`: der Typ einer Quelle mit Namen. Er nennt die Felder, die sie liest. Eine Quelle direkt in `values` braucht keinen Typ.
+- `Source<{ project: string }>`: der Typ einer Quelle mit Namen. Er nennt die Felder, die sie liest. Eine Quelle direkt in `values` oder in `requires(fields, source)` braucht keinen Typ.
 
 ```ts
 values: { name: existing(friendNames), lang: languageValues },

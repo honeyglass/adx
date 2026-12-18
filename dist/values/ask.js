@@ -18,7 +18,7 @@
 import { $try, readRefusal } from '@honeyglass/utils/ts';
 import { declaration, raisedFrom, Refused, refuse, refusedWith, UNKNOWN_STATE } from '#core';
 import { existingOf } from "./existing.js";
-import { requiresOf } from "./requires.js";
+import { isGiven, requiresOf } from "./requires.js";
 import { refOf } from "./ref.js";
 /**
  * The one place where adx runs a source.
@@ -54,7 +54,7 @@ export async function asked(field, source, input) {
     const fields = typeof answer === 'object' && answer !== null ? requiresOf(answer) : undefined;
     if (fields === undefined)
         throw broken(`the source of ${field} answered no possible values and no requires()`);
-    const got = fields.filter(name => Object.hasOwn(input, name) && input[name] !== undefined);
+    const got = fields.filter(name => isGiven(input, name));
     if (got.length > 0)
         throw broken(`the source of ${field} needs ${got.join(', ')}, which it got`);
     return { kind: 'requires', fields };

@@ -1,4 +1,5 @@
-// A source names every field that is surely missing, in one `requires`.
+// A source names the fields it needs: once around it when the need is fixed, where it finds out
+// when the need depends on a value.
 import { z } from 'zod';
 import { global, id, requires, tool } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
@@ -14,13 +15,10 @@ const toValues = (names: string[]) => names.map(value => ({ value }));
 // A named source says which fields it reads, with the type `Source`.
 type Fields = { project: string; team: string };
 
-// Both fields are surely missing: one answer names both.
-const milestones: Source<Fields> = async ({ project, team }) => {
-  if (project === undefined && team === undefined) return requires('project', 'team');
-  if (project === undefined) return requires('project');
-  if (team === undefined) return requires('team');
-  return toValues([`${project}/${team}/m1`]);
-};
+// The milestones always need both fields: adx answers each one that is missing.
+const milestones = requires(['project', 'team'], async ({ project, team }) =>
+  toValues([`${project}/${team}/m1`]),
+);
 
 // Whether the second field is needed depends on the first: name only what is surely missing.
 const sprints: Source<Fields> = async ({ project, team }) => {

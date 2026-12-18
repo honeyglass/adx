@@ -9,6 +9,7 @@ import {
   envUrl,
   existing,
   global,
+  id,
   keyOf,
   list,
   read,
@@ -153,8 +154,24 @@ const hello = tool({
   ],
 });
 
+// visit, with its source written as requires(fields, source), in a tool of the same name.
+const wrappedHello = tool({
+  name: 'hello',
+  version: '0.1.0',
+  description: 'greets people',
+  commands: {
+    visit: read({
+      description: 'visits a city',
+      input: z.object({ region: z.string().optional(), city: z.string() }),
+      values: { city: requires(['region'], ({ region }) => [{ value: `${region}-a` }]) },
+      output: z.object({ city: z.string() }),
+      run: ({ city }) => ({ city }),
+    }),
+  },
+});
+
 const project = global({
-  input: z.object({ project: z.string() }),
+  input: z.object({ project: id() }),
   example: { project: 'web' },
   values: { project: () => [{ value: 'web' }, { value: 'shop' }] },
 });
@@ -232,6 +249,41 @@ const tracker = tool({
   version: '1.0.0',
   description: 'files tickets',
   commands: { tickets, show, schedule, plan, archive },
+});
+
+// schedule, with its sources written as requires(fields, source), in a tool of the same name.
+// A command stands in one tool, so this tool has a list of tickets of its own.
+const wrappedTickets = project.list({
+  description: 'lists the tickets',
+  input: z.object({ state: z.string().optional() }),
+  item: z.object({ id: z.string() }),
+  key: 'id',
+  fields: [],
+  run: () => ({ items: [] }),
+});
+
+const wrappedTracker = tool({
+  name: 'tracker',
+  version: '1.0.0',
+  description: 'files tickets',
+  commands: {
+    tickets: wrappedTickets,
+    schedule: project.effect({
+      description: 'puts a ticket into a milestone',
+      input: z.object({ id: z.string(), team: z.string(), milestone: z.string() }),
+      values: {
+        id: keyOf(wrappedTickets),
+        team: requires(['project'], ({ project }) => [{ value: `${project}-core` }]),
+        milestone: requires(['project', 'team'], ({ project, team }) => [
+          { value: `${project}/${team}/m1` },
+        ]),
+      },
+      plan: {
+        output: z.object({ id: z.string(), milestone: z.string() }),
+        run: ({ id, milestone }) => ({ id, milestone }),
+      },
+    }),
+  },
 });
 
 const boom = code('BOOM', 'fix', 'Try another value');
@@ -439,6 +491,18 @@ test('a source that needs another field refuses with MISSING_VALUE at it, before
   assert.deepEqual(await issuesOf(hello, 'visit', '--city', 'rome'), [
     ['MISSING_VALUE', 'region', undefined],
   ]);
+  for (const argv of [
+    ['visit', '--city'],
+    ['visit', '--region', 'north', '--city'],
+    ['visit', '--city', 'rome'],
+    ['visit', '--region', 'north', '--city', 'north-a'],
+  ]) {
+    assert.deepEqual(
+      await answerOf(wrappedHello, ...argv),
+      await answerOf(hello, ...argv),
+      argv.join(' '),
+    );
+  }
 });
 
 test('every field a source needs is one issue; a field whose own list needs another names no command', async () => {
@@ -461,6 +525,23 @@ test('every field a source needs is one issue; a field whose own list needs anot
     option: 'milestone',
     values: [{ value: 'shop/shop-core/m1' }],
   });
+  const both = ['--project', 'shop', '--team', 'shop-core'];
+  for (const fields of [
+    ['--milestone'],
+    ['--project', 'shop', '--milestone'],
+    [...both, '--milestone'],
+    [...both, '--id', 'CW-1', '--milestone', 'shop/shop-core/m1'],
+    ['--project', 'no good', '--team'],
+  ]) {
+    const wrapped = await answerOf(wrappedTracker, 'schedule', ...fields);
+    assert.deepEqual(wrapped, await answerOf(tracker, 'schedule', ...fields), fields.join(' '));
+  }
+  // a needed field the schema refuses answers the issue of the schema, and no MISSING_VALUE
+  const invalid = await answerOf(wrappedTracker, 'schedule', '--project', 'no good', '--team');
+  assert.deepEqual(
+    invalid.issues.map(issue => [issue.code, issue.path]),
+    [['INVALID_INPUT', 'project']],
+  );
 });
 
 test('a global field lists the values of the source its global input names', async () => {
