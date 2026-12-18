@@ -165,8 +165,8 @@ export declare class Runner implements Sourced {
     exampleIssues(): Issue[];
     /**
      * @returns what `schema <command>` and --help as JSON show beside the input and the answer: the
-     * facts of the help text, the listing of a list, and `replace` of an effect whose every write
-     * replaces
+     * command with its description, its options and its example, the listing of a list, and
+     * `replace` of an effect whose every write replaces
      */
     schemaFacts(): {
         replace?: string | undefined;
