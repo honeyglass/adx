@@ -7,6 +7,8 @@ export function code(name, action, hint) {
     return declared;
 }
 export const codesMade = () => made;
+/** A code is one that code() made: the one registry of the process knows each. */
+export const isCode = (value) => made.some(declared => declared === value);
 /** An issue without a message repeats the hint of its code, so one issue tells all three. */
 export function factsOf(declared) {
     const issue = declared.issue();

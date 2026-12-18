@@ -5,14 +5,17 @@
  * After, after: the steps that follow one command or each command of a list, or every issue of
  * one code or of each code of a list.
  * followsOf: the commands or the codes an after follows, and its function, for the tool.
+ * stepsOfAfter: the steps its function answers, or the DECLARATION issue of one that answers no
+ * list.
  *
  * Nothing is checked when after() is called: the call checks that the tool lists each command,
  * and the start each step after a code.
  *
  * @example tool({ ..., next: [after(whoami, () => [tickets.step()]), after(frozen, () => [envs.step()])] });
  */
-import { codesMade, factsOf } from '#core';
-import type { Code, Step } from '#core';
+import { declaration, factsOf, isCode } from '#core';
+import type { Code, Issue, Step } from '#core';
+import { runnerOf } from './command.ts';
 import type { AnyCommand, Command, GlobalOf, InputOf, RealOf } from './command.ts';
 import type { All, Obj } from './types.ts';
 
@@ -24,19 +27,47 @@ export interface After<G extends Obj> {
 
 /**
  * What an after follows: commands or codes, never both, and its function. The function as a
- * method, so the one of every typed after fits it without a cast.
+ * method, so the one of every typed after fits it without a cast. It answers unknown, since one
+ * given where the types do not look may answer no list: stepsOfAfter reads it.
  */
 type Follows = {
   commands: readonly object[];
   /** The names of the codes, the one every issue of a code carries. */
   codes: readonly string[];
-  next(result: unknown, input: unknown): readonly Step[];
+  next(result: unknown, input: unknown): unknown;
 };
 
 const followed = new WeakMap<object, Follows>();
 
 /** @returns the commands or the codes and the function of an after, or undefined for any other value */
 export const followsOf = (value: object) => followed.get(value);
+
+/**
+ * The one check of what the function of an after answers, for the start and for the call: a
+ * function given where the types do not look may answer one step alone. Each step of the list is
+ * checked where it is written.
+ *
+ * @param follows - the commands or the codes of an after, and its function
+ * @param tool - the name of the tool, which names a command the after follows
+ * @param ran - the result and the input of the command it follows; nothing for a code
+ * @returns the steps, or the DECLARATION issue of a function that answers no list
+ */
+export function stepsOfAfter(
+  follows: Follows,
+  tool: string,
+  ran: { result: unknown; input: unknown } = { result: undefined, input: undefined },
+): readonly Step[] | Issue {
+  const steps = follows.next(ran.result, ran.input);
+  if (Array.isArray(steps)) return steps;
+  return declaration.issue(`${aboutOf(follows, tool)} answers no list of steps`);
+}
+
+// An after is named by the first code or command it follows, as each of its messages names it.
+function aboutOf({ commands: [command], codes: [code] }: Follows, tool: string) {
+  if (code !== undefined) return `the after for ${code}`;
+  const words = command === undefined ? undefined : runnerOf(command)?.name;
+  return words === undefined ? 'an after' : `an after for ${tool} ${words}`;
+}
 
 /**
  * Next steps for a command, given where the tool is put together. They follow the steps of the
@@ -74,8 +105,6 @@ function followedBy(values: readonly object[]) {
   if (values.every(isCode)) return { commands: [], codes: values.map(made => factsOf(made).code) };
   return { commands: values, codes: [] };
 }
-
-const isCode = (value: object): value is Code => codesMade().some(made => made === value);
 
 class Following<G extends Obj> implements After<G> {
   declare readonly [follows]: (global: G) => G;

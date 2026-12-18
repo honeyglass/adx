@@ -2,7 +2,7 @@ export { answerSchema } from "./answer.schema.js";
 export { entered, Held, isHeld, isRefusing, refusing, valueOf } from "./call.js";
 export { listing, unlisted } from "./call.listed.js";
 export { exitCodeOf, issueAnswer, refusalAnswer, successAnswer } from "./answer.js";
-export { code, codesMade, factsOf } from "./code.js";
+export { code, codesMade, factsOf, isCode } from "./code.js";
 export { accessRefused, declaration, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, networkFailed, notInList, notInListAt, serverBusy, serverRefused, storedInvalid, systemRefused, urlNotAllowed, } from "./issues.js";
 export { isDecimal } from "./words.decimal.js";
 export { codePointsIn } from "./length.js";

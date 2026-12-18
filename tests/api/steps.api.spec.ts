@@ -95,7 +95,7 @@ const lost = code('LOST', 'bug', 'Tell the person');
 
 const crash = read({
   description: 'breaks',
-  input: z.object({ which: z.enum(['own', 'hinted']) }),
+  input: z.object({ which: z.enum(['own', 'followed']) }),
   output: z.object({}),
   run: ({ which }, { refuse }) =>
     which === 'own'
@@ -294,11 +294,16 @@ test('several after for one code, and one after for several codes, follow in the
     output: z.object({}),
     run: (_, { refuse }) => refuse(noFriends.issue()),
   });
+  const naming = read({
+    description: 'names a friend',
+    output: z.object({}),
+    run: (_, { refuse }) => refuse(taken.issue()),
+  });
   const both = tool({
     name: 'hello',
     version: '0.1.0',
     description: 'x',
-    commands: { friends: { add: adding, list: listing, count: counting } },
+    commands: { friends: { add: adding, list: listing, count: counting, name: naming } },
     next: [
       after(noFriends, () => [adding.step()]),
       after([noFriends, taken], () => [listing.step()]),
@@ -309,6 +314,11 @@ test('several after for one code, and one after for several codes, follow in the
     issue?.next.map(step => step.command),
     ['hello friends add', 'hello friends list'],
   );
+  // TAKEN is the later code of its list, and only that after follows it
+  const [named] = answerIn((await run(both, ['friends', 'name'])).stdout, z.unknown()).issues;
+  assert.deepEqual(named?.next, [
+    { description: 'lists the friends', command: 'hello friends list' },
+  ]);
 });
 
 test('a refusal with action bug names the command of its issue, and the after of its code', async () => {
@@ -319,8 +329,8 @@ test('a refusal with action bug names the command of its issue, and the after of
     [2, 'bug', 'hello show --cv x'],
   );
   assert.match(own.stderr, /BROKEN/);
-  const hinted = await answerOf(hello, 'crash', '--which', 'hinted');
-  assert.equal(hinted.issues[0]?.next[0]?.command, 'hello show');
+  const followed = await answerOf(hello, 'crash', '--which', 'followed');
+  assert.equal(followed.issues[0]?.next[0]?.command, 'hello show');
 });
 
 test('carry takes a field of the refused call only when the target accepts its value', async () => {
@@ -578,6 +588,40 @@ test('an after for a command or a code that names a command the tool does not li
   const stepped = tool({ name: 'hello', version: '0.1.0', description: 'x', commands: { named } });
   const answered = await answerOf(stepped, 'named');
   assert.deepEqual([answered.exitCode, answered.issues?.map(i => i.code)], [2, ['DECLARATION']]);
+});
+
+test('an after for a code whose function answers no list of steps is a DECLARATION error at the start', async () => {
+  const listed = greetOne();
+  const unlisted = tool({
+    name: 'hello',
+    version: '0.1.0',
+    description: 'x',
+    commands: { greet: listed },
+    // @ts-expect-error a tool without types answers one step, not a list
+    next: [after(noFriends, () => listed.step())],
+  });
+  const answer = await answerOf(unlisted, 'greet');
+  assert.deepEqual(
+    [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.message])],
+    [2, 'bug', [['DECLARATION', 'the after for NO_FRIENDS answers no list of steps']]],
+  );
+});
+
+test('an after for a command whose function answers no list of steps is a DECLARATION error when the call writes its steps', async () => {
+  const listed = greetOne();
+  const unlisted = tool({
+    name: 'hello',
+    version: '0.1.0',
+    description: 'x',
+    commands: { greet: listed },
+    // @ts-expect-error a tool without types answers one step, not a list
+    next: [after(listed, () => listed.step())],
+  });
+  const answer = await answerOf(unlisted, 'greet');
+  assert.deepEqual(
+    [answer.exitCode, answer.action, answer.issues?.map(i => [i.code, i.message])],
+    [2, 'bug', [['DECLARATION', 'an after for hello greet answers no list of steps']]],
+  );
 });
 
 test('a step to schema with a name schema does not know is a DECLARATION error', async () => {

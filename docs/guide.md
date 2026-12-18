@@ -1264,7 +1264,7 @@ after(frozen, () => [envs.step()]),
 - `after` takes a code, or a list of codes, and a function that answers the steps. adx adds them to every issue of the code, behind the steps the issue names itself.
 - Several `after` for one code follow in the order of `next`, as for a command. A list mixes no code with a command: `after([frozen, set], next)` does not compile.
 - An issue that names no step and has no `after` for its code gets the command adx derives, such as from the source of the field.
-- The function gets nothing, so adx calls it at startup. A step to a command the tool does not list, or to a name `schema` does not know, is a `DECLARATION` error, and so is a step from `step()`: the steps of an issue, in its `next`, name a command.
+- The function gets nothing, so adx calls it at startup. A step to a command the tool does not list, or to a name `schema` does not know, is a `DECLARATION` error, and so is a step from `step()`: the issues of the code need a command.
 
 The command that helps often needs to know what the refused call worked on. `hello friends greet` greets a friend as a colleague or as a relative, and refuses a friend of the other kind with `WRONG_KIND`. The command that helps lists the friends of the kind that call named. The step takes the kind from the refused call, with `.carry`, and names `--name` without a value, with `.lists`:
 

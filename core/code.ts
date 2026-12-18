@@ -3,7 +3,8 @@
  *
  * Code, code: the declared code, and the function that declares it.
  * factsOf: the name, action and hint of a code, as `schema` lists them.
- * codesMade: every code code() made in the process, in the order it made them.
+ * codesMade, isCode: every code code() made in the process, in the order it made them, and
+ * whether code() made a value.
  *
  * Nothing is checked when code() is called: a tool declares its codes when its files load. Each
  * code() also registers its code in the one registry of the process, so `schema` lists codes a
@@ -37,6 +38,9 @@ export function code(name: string, action: Action, hint: string): Code {
 }
 
 export const codesMade = (): readonly Code[] => made;
+
+/** A code is one that code() made: the one registry of the process knows each. */
+export const isCode = (value: unknown): value is Code => made.some(declared => declared === value);
 
 /** An issue without a message repeats the hint of its code, so one issue tells all three. */
 export function factsOf(declared: Code) {

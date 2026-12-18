@@ -109,7 +109,10 @@ export type Scene = {
 /** The input of a call as its options and --input gave it, and what the run is asked for. */
 export type Ready = { input: Record<string, unknown>; run: Run };
 
-/** The tool answers an invoke of its command with the steps after it and the hints of its codes. */
+/**
+ * The tool answers an invoke of its command with the steps after it, and with the steps of each
+ * after for the codes of its issues.
+ */
 export type Through = (call: {
   runner: Runner;
   input: unknown;

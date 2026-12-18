@@ -22,8 +22,8 @@
  * @example const answered = await through(spec, { runner, input, run }, around);
  */
 import { $try, readRefusal, shown } from '@honeyglass/utils/ts';
-import { followsOf, refused, runnerOf } from '#command';
-import { answerOfError, answerOfRefused, commandStep, issueAnswer, listing, NOTHING_CHANGED, placeOf, Refused, refusedOf, refusing, stepsOf, UNSEEN_STATE, verifyOf, withNext, } from '#core';
+import { followsOf, refused, runnerOf, stepsOfAfter } from '#command';
+import { answerOfError, answerOfRefused, commandStep, Issue, issueAnswer, listing, NOTHING_CHANGED, placeOf, Refused, refusedOf, refusedWith, refusing, stepsOf, UNKNOWN_STATE, UNSEEN_STATE, verifyOf, withNext, } from '#core';
 import { Located, staging, within } from '#files';
 import { firstPage, listSteps } from '#list';
 import { Runs } from '#program';
@@ -209,6 +209,7 @@ const listCall = (call, context) => ({
 });
 // The steps of every after of the tool that follows the command that ran, or the code of an
 // issue, in the order of the tool's `next`. The function of an after for a code takes nothing.
+// A function that answers no list is a bug of the tool, answered as a step no maker made is.
 function stepsAfter(spec, followed, ran = { result: undefined, input: undefined }) {
     return spec.next.flatMap(after => {
         const follows = followsOf(after);
@@ -217,7 +218,12 @@ function stepsAfter(spec, followed, ran = { result: undefined, input: undefined 
         const listed = typeof followed === 'string'
             ? follows.codes.includes(followed)
             : follows.commands.some(command => runnerOf(command) === followed);
-        return listed ? follows.next(ran.result, ran.input) : [];
+        if (listed === false)
+            return [];
+        const steps = stepsOfAfter(follows, spec.name, ran);
+        if (steps instanceof Issue)
+            throw refusedWith([steps], UNKNOWN_STATE);
+        return steps;
     });
 }
 // An issue names its own steps first, then those of each after for its code. Only an issue with
