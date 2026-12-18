@@ -26,12 +26,14 @@ import type { Checked, Issue, Path, Schema } from '#core';
  * @returns the checked value with `issues: null`, or `data: null` with at least one issue
  * @throws a bug refusal, DECLARATION, for a schema of a kind the check cannot look into
  */
-export function check<S extends Schema, const P extends string>(
-  schema: S,
+export function check<PartSchema extends Schema, const At extends string>(
+  schema: PartSchema,
   value: unknown,
-  path: Path<P>,
+  path: Path<At>,
   options?: { as: Schema },
-): { data: Checked<S>; issues: null } | { data: null; issues: [Issue<P>, ...Issue<P>[]] } {
+):
+  | { data: Checked<PartSchema>; issues: null }
+  | { data: null; issues: [Issue<At>, ...Issue<At>[]] } {
   const parsed = schema.safeParse(value);
   const failures = [
     ...unknownKeysIn(schema, value),

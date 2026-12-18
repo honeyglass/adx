@@ -6,7 +6,7 @@ import type { Inside, RunDir, RunPart } from '#core';
  * @returns the value that stands for the place in an argument or in a value of `env`
  */
 export declare function runDir(): RunDir;
-export declare function runDir<const R extends string>(path: R & Inside<R>): RunDir;
+export declare function runDir<const Relative extends string>(path: Relative & Inside<Relative>): RunDir;
 /**
  * The directory itself is only `runDir()`: an empty text names no place, as the port has it too.
  *

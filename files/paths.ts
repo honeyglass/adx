@@ -163,7 +163,7 @@ export const noDirectory = (name: string, entry: Entry) =>
  * @returns the result
  * @throws its issue as a refusal; nothing was changed, since files change only after plan
  */
-export function openedOrThrown<T>(at: T | Issue): T {
+export function openedOrThrown<Value>(at: Value | Issue): Value {
   if (at instanceof Issue) throw refusedWith([at], NOTHING_CHANGED);
   return at;
 }
@@ -175,7 +175,7 @@ export function openedOrThrown<T>(at: T | Issue): T {
  * @returns what the work answers
  * @throws its refusal as it came, and any other error as a refusal that changed nothing
  */
-export function readOrThrown<T>(work: () => T): T {
+export function readOrThrown<Returned>(work: () => Returned): Returned {
   const { data, error } = trySync$(work);
   if (error === null) return data;
   if (error instanceof Refused) throw error;

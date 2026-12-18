@@ -15,7 +15,7 @@ import { answerSchema } from '#core';
  * @param result - the schema of the result, z.unknown() where the test reads none of it
  * @returns the answer; a test fails when stdout holds no JSON or no answer of this schema
  */
-export function answerIn<R extends z.ZodType>(stdout: string, result: R) {
+export function answerIn<ResultSchema extends z.ZodType>(stdout: string, result: ResultSchema) {
   const json = trySync$(() => JSON.parse(stdout));
   assert.equal(json.error, null, `stdout holds no JSON: ${stdout.slice(0, 200)}`);
   const answer = answerSchema(result).safeParse(json.data);

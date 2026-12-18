@@ -27,19 +27,19 @@ import { called } from './through.ts';
 /** A brand on the type level only, which no value has. */
 declare const rootsOf: unique symbol;
 
-/** `N` names the tool's roots, so the seed of the test kit takes only those. */
-export interface Tool<N extends string = string> {
+/** `RootName` names the tool's roots, so the seed of the test kit takes only those. */
+export interface Tool<RootName extends string = string> {
   /**
    * Runs one call. It is the outermost function: a refusal that reaches it is answered by its
    * action, and any other error once, here, as a bug with exit code 2. It never rejects.
    */
   main(): Promise<void>;
-  readonly [rootsOf]?: N;
+  readonly [rootsOf]?: RootName;
 }
 
-type Maybe<T> = T | Promise<T>;
+type Maybe<Value> = Value | Promise<Value>;
 
-export interface ToolSpec<G extends Obj, N extends string = string> {
+export interface ToolSpec<GlobalInput extends Obj, RootName extends string = string> {
   name: string;
   version: string;
   description: string;
@@ -50,14 +50,14 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
    * skill.
    */
   skill?: string;
-  roots?: (Root & { readonly name: N })[];
+  roots?: (Root & { readonly name: RootName })[];
   remotes?: Remote[];
   /** Every program the tool runs; adx runs no other, and `schema` lists them. */
   programs?: Program[];
   /** Every kind of data the tool keeps, so `schema` shows its version and the test kit checks it. */
   stored?: Stored<any, any>[];
   /** Every command of the tool; the global input they were made for is the tool's. */
-  commands: Commands<G>;
+  commands: Commands<GlobalInput>;
   /**
    * Schemas a caller writes and no command takes whole, each under the word that names it.
    * `schema` lists the names, `schema <name>` prints one, and an `INVALID_INPUT` issue inside one
@@ -65,7 +65,7 @@ export interface ToolSpec<G extends Obj, N extends string = string> {
    */
   schemas?: Schemas;
   /** Steps `after` a command or a code, for the steps that cross directories. */
-  next?: After<NoInfer<G>>[];
+  next?: After<NoInfer<GlobalInput>>[];
   /** The first steps of the start answer (the tool called alone). */
   start?: () => Maybe<Step[]>;
 }
@@ -89,9 +89,9 @@ export type ResolvedSpec = {
 /** A tool knows its spec; the table lets run() of the test kit find it from the tool alone. */
 const specs = new WeakMap<object, ResolvedSpec>();
 
-export function tool<G extends Obj = Empty, N extends string = never>(
-  spec: ToolSpec<G, N>,
-): Tool<N> {
+export function tool<GlobalInput extends Obj = Empty, RootName extends string = never>(
+  spec: ToolSpec<GlobalInput, RootName>,
+): Tool<RootName> {
   const resolved: ResolvedSpec = {
     name: spec.name,
     version: spec.version,

@@ -28,32 +28,40 @@ import type { Checked, Issue, Schema, Stored } from '#core';
 import { newerVersion } from './issues.ts';
 
 /** One format: its number, its schema, and the read of its fields up to the current format. */
-type Format<T> = {
+type Format<Current> = {
   readonly version: number;
   readonly schema: Schema;
-  read(fields: unknown): { data: T } | { failure: string };
+  read(fields: unknown): { data: Current } | { failure: string };
 };
 
-class Kind<T, Oldest> implements Stored<T, Oldest> {
+class Kind<Current, Oldest> implements Stored<Current, Oldest> {
   readonly name: string;
   readonly version: number;
-  readonly formats: readonly [Format<T>, ...Format<T>[]];
-  readonly #up: (old: Oldest) => T;
+  readonly formats: readonly [Format<Current>, ...Format<Current>[]];
+  readonly #up: (old: Oldest) => Current;
 
-  constructor(name: string, formats: readonly [Format<T>, ...Format<T>[]], up: (old: Oldest) => T) {
+  constructor(
+    name: string,
+    formats: readonly [Format<Current>, ...Format<Current>[]],
+    up: (old: Oldest) => Current,
+  ) {
     this.name = name;
     this.version = formats[0].version;
     this.formats = formats;
     this.#up = up;
   }
 
-  migrate<S extends Schema>(version: number, schema: S, up: (old: Checked<S>) => Oldest) {
-    const toCurrent = (old: Checked<S>) => this.#up(up(old));
+  migrate<FormatSchema extends Schema>(
+    version: number,
+    schema: FormatSchema,
+    up: (old: Checked<FormatSchema>) => Oldest,
+  ) {
+    const toCurrent = (old: Checked<FormatSchema>) => this.#up(up(old));
     return new Kind(this.name, [...this.formats, formatOf(version, schema, toCurrent)], toCurrent);
   }
 
   // The number of the kind wins over a `version` the value carries, and stands first.
-  stringify(value: T) {
+  stringify(value: Current) {
     const refusal = unlisted(this, 'writes');
     if (refusal !== undefined) throw refusal;
     return JSON.stringify(
@@ -61,7 +69,7 @@ class Kind<T, Oldest> implements Stored<T, Oldest> {
     );
   }
 
-  parse(text: string): T {
+  parse(text: string): Current {
     const { name } = this;
     const refusal = unlisted(this, 'reads');
     if (refusal !== undefined) throw refusal;
@@ -89,7 +97,7 @@ class Kind<T, Oldest> implements Stored<T, Oldest> {
   }
 
   // The steps up are the tool's code, so an item they answer is checked like a stored one.
-  #current(value: T, from: number) {
+  #current(value: Current, from: number) {
     const read = this.formats[0].read(value);
     if ('data' in read) return read.data;
     const message = `the step up from version ${from} of the stored kind ${this.name} answers no ${this.name} of version ${this.version}: ${read.failure}`;
@@ -97,12 +105,12 @@ class Kind<T, Oldest> implements Stored<T, Oldest> {
   }
 }
 
-export function stored<S extends Schema>(
+export function stored<FormatSchema extends Schema>(
   name: string,
   version: number,
-  schema: S,
-): Stored<Checked<S>> {
-  const same = (value: Checked<S>) => value;
+  schema: FormatSchema,
+): Stored<Checked<FormatSchema>> {
+  const same = (value: Checked<FormatSchema>) => value;
   return new Kind(name, [formatOf(version, schema, same)], same);
 }
 
@@ -114,11 +122,11 @@ export const isVersion = (version: unknown): version is number =>
   typeof version === 'number' && Number.isSafeInteger(version) && version >= 1;
 
 // The step up runs on fields that passed the schema of their format only.
-function formatOf<S extends Schema, T>(
+function formatOf<FormatSchema extends Schema, Current>(
   version: number,
-  schema: S,
-  toCurrent: (old: Checked<S>) => T,
-): Format<T> {
+  schema: FormatSchema,
+  toCurrent: (old: Checked<FormatSchema>) => Current,
+): Format<Current> {
   return {
     version,
     schema,

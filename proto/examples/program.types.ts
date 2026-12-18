@@ -80,7 +80,7 @@ void soffice.run({ at: 'docx', args: [], inputs: { f: mixed }, target: 'cv.pdf',
 const [first] = [assets, home].map(each => each.dir('x'));
 // @ts-expect-error nor does an array of them
 void soffice.run({ at: 'docx', args: [], inputs: { f: first! }, target: 'cv.pdf', env: {} });
-function linked<R extends Root<true> | Root<false>>(of: R) {
+function linked<Value extends Root<true> | Root<false>>(of: Value) {
   return soffice.run({
     at: 'docx',
     args: [],

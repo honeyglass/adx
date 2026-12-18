@@ -238,7 +238,10 @@ const note = effect({
   text: result => `noted ${result.word}`,
 });
 
-const odd = <S extends z.ZodType>(output: S, planned: z.input<S>) =>
+const odd = <OutputSchema extends z.ZodType>(
+  output: OutputSchema,
+  planned: z.input<OutputSchema>,
+) =>
   effect({
     description: 'plans no object',
     plan: { output, run: () => planned },

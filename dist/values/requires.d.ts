@@ -1,10 +1,10 @@
 import type { Issue, PossibleValue, Refused, Requirement, Source } from '#core';
-type Maybe<T> = T | Promise<T>;
+type Maybe<Value> = Value | Promise<Value>;
 /**
  * Returned by a source whose need depends on a value: the fields that are missing now.
  * Name every field that is surely missing at this point; adx refuses with one issue per field.
  */
-export declare function requires<K extends string>(...fields: [K, ...K[]]): Requirement<K>;
+export declare function requires<Field extends string>(...fields: [Field, ...Field[]]): Requirement<Field>;
 /**
  * Around a source that always needs other fields first. adx refuses with one MISSING_VALUE per
  * listed field that is missing, and calls `source` only with all of them.

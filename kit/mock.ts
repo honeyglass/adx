@@ -30,9 +30,9 @@ export function mock(
  * The files the program leaves, by their place in the directory of the run, or how its run fails.
  * A key that names no place inside the directory does not compile, as a key of `inputs`.
  */
-export function mock<const L extends Leaves>(
+export function mock<const Entries extends Leaves>(
   program: Program,
-  leaves: (L & InsideKeys<L>) | Exit | 'missing' | 'timeout',
+  leaves: (Entries & InsideKeys<Entries>) | Exit | 'missing' | 'timeout',
 ): { readonly program: Program };
 export function mock(of: Remote | Program, stands: unknown): Mock {
   return isProgram(of) ? standing(of, stands) : routed(of, stands);

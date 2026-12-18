@@ -37,17 +37,17 @@ export declare const cwd: RootSource;
  * @example const files = root('files', envDir('NOTES_FILES', '~'), { description, readOnly: true });
  * @example const assets = root('assets', new URL('../assets', import.meta.url), { description, readOnly: true });
  */
-export declare function root<N extends string, const R extends boolean = false>(name: N, from: RootSource, options: {
+export declare function root<RootName extends string, const ReadOnly extends boolean = false>(name: RootName, from: RootSource, options: {
     description: string;
-    readOnly?: R;
-}): Root<R> & {
-    readonly name: N;
+    readOnly?: ReadOnly;
+}): Root<ReadOnly> & {
+    readonly name: RootName;
 };
-export declare function root<N extends string>(name: N, from: string | URL, options: {
+export declare function root<RootName extends string>(name: RootName, from: string | URL, options: {
     description: string;
     readOnly: true;
 }): Root<true> & {
-    readonly name: N;
+    readonly name: RootName;
 };
 /**
  * An allow-list: a root takes a write only when `readOnly` is left out or `false`. Any other

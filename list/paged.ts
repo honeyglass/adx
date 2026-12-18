@@ -20,7 +20,7 @@ import { OFFSET } from './limits.ts';
  * @returns the items of the page, `nextCursor` while items follow, and `total`
  * @throws a refusal NOT_IN_LIST at `cursor` for a cursor paged never names
  */
-export function paged<T>(all: readonly T[], page: Page): Listing<T> {
+export function paged<Item>(all: readonly Item[], page: Page): Listing<Item> {
   const start = offsetOf(page.cursor);
   const end = start + page.size;
   const nextCursor = end < all.length ? { nextCursor: `${end}` } : {};

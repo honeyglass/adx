@@ -83,7 +83,10 @@ export function answerIn(stdout: string) {
 }
 
 /** @returns the result parsed by the schema, or undefined for one of another shape */
-export const resultOf = <S extends z.ZodType>(answer: Answer | undefined, schema: S) => {
+export const resultOf = <ResultSchema extends z.ZodType>(
+  answer: Answer | undefined,
+  schema: ResultSchema,
+) => {
   const parsed = schema.safeParse(answer?.result);
   return parsed.success ? parsed.data : undefined;
 };

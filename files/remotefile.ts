@@ -97,7 +97,7 @@ export class RemoteHandle implements RemoteFile {
   // The get of a remote takes the field alone, so an issue at the field moves to the whole place.
   // Only the call places a value of its input; one a handler parsed itself has no place, and its
   // URL no check before it, so it is not read. The message repeats no URL, which may hold a user.
-  async #within<T>(read: (at: Path<string>) => Promise<T>) {
+  async #within<Returned>(read: (at: Path<string>) => Promise<Returned>) {
     const at = this.#at;
     if (at === undefined) {
       const message = `a remote file${this.#label === undefined ? '' : ` of the label ${this.#label}`} was read outside the input of the call, which alone places it at a field`;

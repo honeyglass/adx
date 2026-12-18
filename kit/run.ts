@@ -19,7 +19,7 @@ import type { Tool } from '#tool';
 export type { Samples } from '#core';
 
 /** What run() reads of the surroundings of a call. */
-export interface RunOptions<N extends string = string> extends Samples<N> {
+export interface RunOptions<RootName extends string = string> extends Samples<RootName> {
   /** The working directory of the call. Without it, a fresh scratch directory. */
   cwd?: string;
   /** The text the call reads from stdin, or `null` when nothing is piped in. Default `null`. */
@@ -40,10 +40,10 @@ export interface RunOptions<N extends string = string> extends Samples<N> {
  * @returns the exit code, and what the call wrote to stdout and stderr
  * @throws a fix RefusalError for a tool that tool() did not make
  */
-export async function run<N extends string>(
-  tool: Tool<N>,
+export async function run<RootName extends string>(
+  tool: Tool<RootName>,
   argv: readonly string[],
-  options: RunOptions<NoInfer<N>> = {},
+  options: RunOptions<NoInfer<RootName>> = {},
 ): Promise<Ran> {
   const spec = specOf(tool);
   if (spec === undefined) {

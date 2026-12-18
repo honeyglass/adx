@@ -20,10 +20,10 @@ export declare function request(method: Request['method'], parts: Parts): Reques
  * @returns the checked response, or the value of a status `on` names
  * @throws a refusal of the request, action by the guide's table, after the last try
  */
-export declare function read<S extends Schema, O extends On>(remote: Remote, path: Path, schema: S, options: {
+export declare function read<ResponseSchema extends Schema, Statuses extends On>(remote: Remote, path: Path, schema: ResponseSchema, options: {
     query?: Query;
-    on?: O;
-}): Promise<Checked<S> | O[keyof O]>;
+    on?: Statuses;
+}): Promise<Checked<ResponseSchema> | Statuses[keyof Statuses]>;
 export declare const act: Act;
 /**
  * What `get` of a public remote answers, after the redirects the remote follows itself.

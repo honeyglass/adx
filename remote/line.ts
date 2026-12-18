@@ -87,7 +87,7 @@ export class Line {
     this.#fields = fields;
   }
 
-  run<T>(work: () => Promise<T>) {
+  run<Returned>(work: () => Promise<Returned>) {
     return entered(this.#around.scope, Line, this, work);
   }
 

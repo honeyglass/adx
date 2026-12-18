@@ -41,11 +41,11 @@ export function remote(name: string, spec: AtServer | Open): Remote<false> | Rem
 }
 
 class Server implements Remote<false> {
-  get<S extends Schema, const O extends On = {}>(
+  get<ResponseSchema extends Schema, const Statuses extends On = {}>(
     path: Path,
-    schema: S,
-    options: { query?: Query; on?: O } = {},
-  ): Promise<Checked<S> | O[keyof O]> {
+    schema: ResponseSchema,
+    options: { query?: Query; on?: Statuses } = {},
+  ): Promise<Checked<ResponseSchema> | Statuses[keyof Statuses]> {
     return read(this, path, schema, options);
   }
 

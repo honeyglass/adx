@@ -18,19 +18,19 @@
 import { requirementBrand } from '#core';
 import type { Issue, PossibleValue, Refused, Requirement, Source } from '#core';
 
-type Maybe<T> = T | Promise<T>;
+type Maybe<Value> = Value | Promise<Value>;
 
 const requiredBy = new WeakMap<object, readonly string[]>();
 
-class Required<K extends string> implements Requirement<K> {
-  declare readonly [requirementBrand]: K;
+class Required<Field extends string> implements Requirement<Field> {
+  declare readonly [requirementBrand]: Field;
 }
 
 /**
  * Returned by a source whose need depends on a value: the fields that are missing now.
  * Name every field that is surely missing at this point; adx refuses with one issue per field.
  */
-export function requires<K extends string>(...fields: [K, ...K[]]): Requirement<K>;
+export function requires<Field extends string>(...fields: [Field, ...Field[]]): Requirement<Field>;
 /**
  * Around a source that always needs other fields first. adx refuses with one MISSING_VALUE per
  * listed field that is missing, and calls `source` only with all of them.
@@ -71,8 +71,10 @@ const isSource = (value: unknown): value is Source<Record<string, unknown>> =>
 // DECLARATION, whether it stands in `values` or a source returns it.
 const misshaped = (): undefined => undefined;
 
-function requirement<K extends string>(fields: readonly [K, ...K[]]): Requirement<K> {
-  const made = new Required<K>();
+function requirement<Field extends string>(
+  fields: readonly [Field, ...Field[]],
+): Requirement<Field> {
+  const made = new Required<Field>();
   requiredBy.set(made, fields);
   return made;
 }

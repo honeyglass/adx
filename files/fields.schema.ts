@@ -113,11 +113,11 @@ const isList = (roots: Roots): roots is readonly [Root, ...Root[]] => Array.isAr
  * directory goes there in an absolute form, so its use answers the refusal of that root, as a path
  * inside it does.
  */
-function placed<T extends File | Dir>(
+function placed<Returned extends File | Dir>(
   roots: readonly [Root, ...Root[]],
   rel: string,
-  made: (root: Root, given: string, named: Pick<Named, 'typed'>) => T,
-): T {
+  made: (root: Root, given: string, named: Pick<Named, 'typed'>) => Returned,
+): Returned {
   const [first] = roots;
   if (roots.length === 1) return made(first, rel, {});
   const at = rootIn(roots, rel);
@@ -144,9 +144,9 @@ export const rootsOf = (schema: object) => fields.get(schema)?.roots ?? [];
 /** @returns the remote of an inFile that takes an address, for the transform of one, else undefined */
 export const remoteOf = (schema: object) => fields.get(schema)?.remote;
 
-function path<T>(
+function path<Returned>(
   label: string | undefined,
-  made: (rel: string) => T,
+  made: (rel: string) => Returned,
   field: { roots: readonly Root[]; writes: boolean; remote?: Remote<true> },
 ) {
   const transform = z.transform(made);

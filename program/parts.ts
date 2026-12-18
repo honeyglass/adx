@@ -25,7 +25,7 @@ import type { Inside, RunDir, RunPart } from '#core';
  * @returns the value that stands for the place in an argument or in a value of `env`
  */
 export function runDir(): RunDir;
-export function runDir<const R extends string>(path: R & Inside<R>): RunDir;
+export function runDir<const Relative extends string>(path: Relative & Inside<Relative>): RunDir;
 export function runDir(path?: string): RunDir {
   return runDirAt(path);
 }

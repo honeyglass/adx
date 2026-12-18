@@ -5,4 +5,4 @@ import type { Listing, Page } from '#core';
  * @returns the items of the page, `nextCursor` while items follow, and `total`
  * @throws a refusal NOT_IN_LIST at `cursor` for a cursor paged never names
  */
-export declare function paged<T>(all: readonly T[], page: Page): Listing<T>;
+export declare function paged<Item>(all: readonly Item[], page: Page): Listing<Item>;
