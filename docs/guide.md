@@ -651,7 +651,7 @@ $ hello schema | jq -c '.result.actions.ask, .result.codes[0]'
 {"code":"UNKNOWN_COMMAND","action":"fix","hint":"Use a command the tool lists"}
 ```
 
-`hello schema greet` shows what one command takes. Its `options` list what a call can give: an entry with `field` is a field of the input, `global` marks a global field, and `lists` one whose option alone lists its values. A field only `--input` takes has `field` and no `option`. `fields` names only fields of the output: the ones `--fields` takes, and `listing.fields`, the outline of a list. `hello greet --help` answers the same JSON as `hello schema greet`; at a terminal it prints a text for people instead: the options with what each takes, and the example.
+`hello schema greet` shows what one command takes. Its `options` list what a call can give: an entry with `field` is a field of the input, `global` marks a global field, and `lists` one whose option alone lists its values. A field only `--input` takes has `field` and no `option`. `fields` names only fields of the output: the ones `--fields` takes, and `listing.fields`, the outline of a list. `hello greet --help` answers the same JSON as `hello schema greet`; at a terminal it prints a text for people instead: the command with its description, the options with what each takes, and the example.
 
 What is no step belongs in an agent skill: when to use the tool, the flow of a typical task, when to stop and ask the person. A skill is a Markdown manual for agents. It is the one Agent DX rule adx does not build in: the skill is yours, and the tool never opens, embeds or prints it.
 
