@@ -23,6 +23,7 @@ import {
   declaration,
   factsOf,
   inputTooLarge,
+  isPath,
   issueAnswer,
   nearestIssues,
   NOTHING_CHANGED,
@@ -71,9 +72,6 @@ export type Named = { at?: Place; label?: string; typed?: string };
 
 /** A field with the parts below it, or a root for a file no field names. */
 export type Place = Path<string> | Root;
-
-// A root is the one place that is no list.
-const isPath = (at: Place): at is Path<string> => Array.isArray(at);
 
 export class Handle implements File {
   readonly root: Root;

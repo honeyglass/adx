@@ -1,6 +1,36 @@
-import { UNRAISED_PARTS } from "./limits.js";
+import { DECLARATION_FACTS, UNRAISED_PARTS } from "./limits.js";
 /** A root is the one object `at` takes that is no list. */
 export const isPath = (place) => Array.isArray(place);
+/**
+ * A tool without types may pass `at` any value. A path is a list with a field first, then keys and
+ * indexes; a root is an object with a name, the one part `at` reads of it. Whether the tool lists
+ * the root is checked where the answer is written.
+ *
+ * @param value - what a call of `at` got for its place
+ * @returns whether it is a field, a path below a field, or a root
+ */
+export function isPlace(value) {
+    if (typeof value === 'string')
+        return true;
+    if (Array.isArray(value)) {
+        const [field, ...below] = value;
+        return (typeof field === 'string' && below.every(part => ['string', 'number'].includes(typeof part)));
+    }
+    return (typeof value === 'object' && value !== null && 'name' in value && typeof value.name === 'string');
+}
+/**
+ * The DECLARATION in place of an issue that a tool without types placed at no field, path or root.
+ * It stands at no place, as one raised without a message does: it speaks of the tool's
+ * declaration, not of the input, and nothing throws where the issue is made.
+ *
+ * @param code - the code of the issue that was placed
+ * @returns the DECLARATION issue at no place
+ */
+export function unplaced(code) {
+    const { action, hint } = DECLARATION_FACTS;
+    const message = `an issue of the code ${code} was placed at no field, path or root`;
+    return new Issue(DECLARATION_FACTS.code, undefined, { action, message, hint });
+}
 const partsByIssue = new WeakMap();
 export class Issue {
     code;
@@ -15,6 +45,8 @@ export class Issue {
         return new Issue(this.code, this.path, { ...partsOf(this), steps: [...stepsOf(this), step] });
     }
     at(place) {
+        if (isPlace(place) === false)
+            return unplaced(this.code);
         const { root, ...parts } = partsOf(this);
         if (isPath(place))
             return new Issue(this.code, place, parts);
