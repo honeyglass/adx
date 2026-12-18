@@ -1,7 +1,6 @@
 // proto/hello2.ts as a program, with the answers of the guide's "Basics" that its data gives.
 //
-// hello2 keeps 4 languages where the guide speaks of 42, so a list has one page and no step to
-// the next one.
+// hello2 keeps the guide's 42 languages, so its list of them has more than one page.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -15,13 +14,20 @@ const Items = z.object({ items: z.array(z.unknown()) });
 
 const hello = (home: string, ...argv: string[]) => program(HELLO2, argv, { home });
 
-test('lists the languages in an outline, and names the command for one', async t => {
+test('lists the languages in an outline, page by page, and names the command for one', async t => {
   const home = await scratch(t);
-  const listed = answerIn((await hello(home, 'languages')).stdout, Items);
-  assert.deepEqual(listed.result?.items[0], { code: 'ar', name: 'Arabic' });
+  const Page = Items.extend({ total: z.number() });
+  const listed = answerIn((await hello(home, 'languages')).stdout, Page);
+  assert.deepEqual(
+    [listed.result?.items[0], listed.result?.total],
+    [{ code: 'ar', name: 'Arabic' }, 42],
+  );
   assert.deepEqual(listed.next, [
+    { description: 'the following page', command: 'hello languages --cursor 10' },
     { description: 'shows one language in full', command: 'hello language', requires: ['lang'] },
   ]);
+  const second = answerIn((await hello(home, 'languages', '--cursor', '10')).stdout, Page);
+  assert.equal(second.next[0]?.command, 'hello languages --cursor 20');
   const named = answerIn((await hello(home, 'languages', '--fields', 'code,formal')).stdout, Items);
   assert.deepEqual(named.result?.items[0], { code: 'ar', formal: 'As-salamu alaykum' });
   const Values = z.object({ values: z.array(z.object({ value: z.string() })) });
