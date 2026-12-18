@@ -19,9 +19,9 @@ export declare const builtFor: unique symbol;
 export declare const realRun: unique symbol;
 export type Used<GlobalFields, Use> = [Use] extends [false] ? {} : Omit<GlobalFields, keyof Use> & Partial<Pick<GlobalFields, keyof Use & keyof GlobalFields>>;
 /**
- * What a caller passes of the global fields `GlobalFields` beside the command's own fields
- * `OwnFields`: a command with `global: false` refuses each global field it has no own field of that
- * name for, so passing one does not compile.
+ * What a caller passes of `GlobalFields` beside the command's `OwnFields`: a command with
+ * `global: false` refuses each global field it has no own field of that name for, so passing one
+ * does not compile.
  */
 export type UseGiven<GlobalFields, Use, OwnFields> = [Use] extends [false] ? {
     [Key in Exclude<keyof GlobalFields, keyof OwnFields>]?: never;
