@@ -168,7 +168,7 @@ export function diagnosticsOf(file: string): string[] {
   const { options, errors } = configOf(dirname(found));
   if (errors.length > 0) {
     const said = errors.map(messageOf).join('; ');
-    throw new Error(`the tsconfig.json above ${file} has errors: ${said}`);
+    throw new Error(`the tsconfig.json of the package of ${file} has errors: ${said}`);
   }
   const host = ts.createCompilerHost(options);
   const readFile = host.readFile.bind(host);
@@ -179,8 +179,9 @@ export function diagnosticsOf(file: string): string[] {
 }
 
 /**
- * The tsconfig.json nearest above the file, looked for up to the nearest directory with a
- * package.json and no further, so no file of the machine outside the package counts.
+ * The tsconfig.json of the package of the file: looked for from the file's directory up to the
+ * nearest directory with a package.json and no further, so no file of the machine outside the
+ * package counts.
  *
  * @param file - the file, as diagnosticsOf got it
  * @param directory - the directory to look in, the file's own first
