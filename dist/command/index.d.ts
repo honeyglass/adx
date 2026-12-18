@@ -15,12 +15,13 @@
  * escaped, oneLine: text escaped for a terminal.
  * After, after, followsOf, stepsOfAfter: the steps after a command or a code, given at the tool,
  * and the check that its function answers a list.
+ * aftersMade: every after after() made in the process.
  * unknownCommand, optionBeforeCommand, ...: the codes command/ raises, which `schema` lists.
  *
  * @example import { declarationIssues, route } from '#command';
  */
 export type { After } from './after.ts';
-export { after, followsOf, stepsOfAfter } from './after.ts';
+export { after, aftersMade, followsOf, stepsOfAfter } from './after.ts';
 export { refused } from './answered.ts';
 export { optionName } from './argv.ts';
 export type { Answered } from './answered.ts';

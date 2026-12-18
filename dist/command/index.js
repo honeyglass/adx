@@ -1,4 +1,4 @@
-export { after, followsOf, stepsOfAfter } from "./after.js";
+export { after, aftersMade, followsOf, stepsOfAfter } from "./after.js";
 export { refused } from "./answered.js";
 export { optionName } from "./argv.js";
 export { runnerOf } from "./command.js";
