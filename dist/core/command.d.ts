@@ -1,7 +1,7 @@
 /**
  * A command as a value, so every feature can name one.
  *
- * Use, UseGiven: how one command takes the global fields.
+ * Used, UseGiven: how one command takes the global fields.
  * Samples: what invoke takes beside the input, what only the test knows of the surroundings.
  * AdxFields: the options of adx an input may hold as fields, which invoke takes.
  * TakenBy: the options of adx each kind takes beside those every command takes.
@@ -17,17 +17,17 @@ import type { Mock } from './remote.ts';
 import type { CommandStep } from './step.ts';
 export declare const builtFor: unique symbol;
 export declare const realRun: unique symbol;
-export type Use<T, U> = [U] extends [false] ? {} : Omit<T, keyof U> & Partial<Pick<T, keyof U & keyof T>>;
+export type Used<GlobalFields, Use> = [Use] extends [false] ? {} : Omit<GlobalFields, keyof Use> & Partial<Pick<GlobalFields, keyof Use & keyof GlobalFields>>;
 /**
- * What a caller passes of the global fields `T` beside the command's own fields `I`: a command
- * with `global: false` refuses each global field it has no own field of that name for, so passing
- * one does not compile.
+ * What a caller passes of the global fields `GlobalFields` beside the command's own fields
+ * `OwnFields`: a command with `global: false` refuses each global field it has no own field of that
+ * name for, so passing one does not compile.
  */
-export type UseGiven<T, U, I> = [U] extends [false] ? {
-    [K in Exclude<keyof T, keyof I>]?: never;
-} : Use<T, U>;
+export type UseGiven<GlobalFields, Use, OwnFields> = [Use] extends [false] ? {
+    [Key in Exclude<keyof GlobalFields, keyof OwnFields>]?: never;
+} : Used<GlobalFields, Use>;
 /** What only the test knows of a tool's surroundings, for invoke, run() and conformance. */
-export interface Samples<N extends string = string> {
+export interface Samples<RootName extends string = string> {
     /** The mocks that answer in place of the servers of their remotes, and of the programs. */
     mocks?: Mock[];
     /** The variables of the call; none of the process reaches it. */
@@ -37,7 +37,7 @@ export interface Samples<N extends string = string> {
      * root without one starts empty; a name that is no root of the tool is refused.
      */
     seed?: {
-        readonly [K in N]?: string;
+        readonly [Key in RootName]?: string;
     };
     /**
      * The repository's SKILL.md, relative to the test's working directory. Only the check "agent skill"
@@ -59,24 +59,24 @@ export interface TakenBy {
     effect: 'dryRun' | 'replace';
 }
 /**
- * `R` is the answer of a real run, which `next` and `after` get. `L` names the fields with a
- * source in `values`, which a step can list. `Taken` names the options of adx the kind is given,
- * which invoke takes as fields of its input.
+ * `Result` is the answer of a real run, which `next` and `after` get. `Lists` names the fields
+ * with a source in `values`, which a step can list. `Taken` names the options of adx the kind is
+ * given, which invoke takes as fields of its input.
  */
-export interface Command<I extends Obj, O, G extends Obj = Empty, U = {}, R = O, L extends string = never, Taken extends keyof AdxFields = never> {
+export interface Command<Input extends Obj, Output, GlobalInput extends Obj = Empty, Use = {}, Result = Output, Lists extends string = never, Taken extends keyof AdxFields = never> {
     /** Only the global input the command was built for counts in the command table. */
-    readonly [builtFor]: (global: G) => G;
+    readonly [builtFor]: (global: GlobalInput) => GlobalInput;
     /** The words that call the command, such as `ticket list`. The tool that lists it sets them. */
     readonly name: string;
-    readonly [realRun]?: R;
+    readonly [realRun]?: Result;
     /** A field the step gives a value is not one it can list, so `.lists` of it does not compile. */
-    step<K extends keyof (Given<I> & UseGiven<Given<G>, U, Given<I>>) = never>(input?: Pick<Partial<Given<I> & UseGiven<Given<G>, U, Given<I>>>, K>): CommandStep<Given<I> & UseGiven<Given<G>, U, Given<I>>, Exclude<L, K>>;
-    invoke(input: Given<I> & UseGiven<Given<G>, U, Given<I>> & {
+    step<Gives extends keyof (Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>) = never>(input?: Pick<Partial<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>>, Gives>): CommandStep<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>, Exclude<Lists, Gives>>;
+    invoke(input: Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>> & {
         readonly [Key in Taken]?: AdxFields[Key];
-    }, samples?: Samples): Promise<Answer<O>>;
+    }, samples?: Samples): Promise<Answer<Output>>;
 }
-export interface ListCommand<I extends Obj, T extends Obj, G extends Obj = Empty, U = {}, L extends string = never> extends Command<I, Listing<In<T>>, G, U, Listing<In<T>>, L, TakenBy['list']> {
-    readonly item: T;
+export interface ListCommand<Input extends Obj, ItemSchema extends Obj, GlobalInput extends Obj = Empty, Use = {}, Lists extends string = never> extends Command<Input, Listing<In<ItemSchema>>, GlobalInput, Use, Listing<In<ItemSchema>>, Lists, TakenBy['list']> {
+    readonly item: ItemSchema;
 }
 /** Any list, whatever it takes and lists, as keyOf takes it. */
 export type AnyList = ListCommand<any, any, any, any>;

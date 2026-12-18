@@ -18,14 +18,14 @@ export type HttpResponse = { status: number; headers: object };
  * @param pick - an answer for one error of the chain, or undefined to go on to its cause
  * @returns the first answer, or undefined when no error of the chain gives one
  */
-export function firstIn<T>(error: unknown, pick: (link: object) => T | undefined) {
+export function firstIn<Value>(error: unknown, pick: (link: object) => Value | undefined) {
   return pickIn(error, pick, 0);
 }
 
-function pickIn<T>(link: unknown, pick: (link: object) => T | undefined, depth: number) {
+function pickIn<Value>(link: unknown, pick: (link: object) => Value | undefined, depth: number) {
   if (depth === CHAIN_LIMIT) return undefined;
   if (typeof link !== 'object' || link === null) return undefined;
-  const picked: T | undefined = pick(link);
+  const picked: Value | undefined = pick(link);
   if (picked !== undefined) return picked;
   return pickIn('cause' in link ? link.cause : undefined, pick, depth + 1);
 }

@@ -25,8 +25,11 @@ import type { Action } from './answer.action.ts';
 import { DECLARATION_FACTS } from './limits.ts';
 
 export interface Code {
-  at<P extends string>(path: P, message: string): Issue<P>;
-  at<const P extends string>(path: readonly [P, ...(string | number)[]], message: string): Issue<P>;
+  at<At extends string>(path: At, message: string): Issue<At>;
+  at<const At extends string>(
+    path: readonly [At, ...(string | number)[]],
+    message: string,
+  ): Issue<At>;
   at(root: Root, message: string): Issue<never>;
   at(
     this: {
@@ -83,8 +86,8 @@ class Declared implements Code {
     this.#facts = facts;
   }
 
-  at<P extends string>(path: P, message: string): Issue<P>;
-  at<const P extends string>(path: Path<P>, message: string): Issue<P>;
+  at<At extends string>(path: At, message: string): Issue<At>;
+  at<const At extends string>(path: Path<At>, message: string): Issue<At>;
   at(root: Root, message: string): Issue<never>;
   at(
     this: {

@@ -26,7 +26,7 @@ import type { Action } from './answer.action.ts';
 import type { Step } from './step.ts';
 import { DECLARATION_FACTS, UNRAISED_PARTS } from './limits.ts';
 
-export type Path<P extends string> = readonly [P, ...(string | number)[]];
+export type Path<At extends string> = readonly [At, ...(string | number)[]];
 
 /** A root is the one object `at` takes that is no list. */
 export const isPath = (place: string | Path<string> | Root): place is Path<string> =>
@@ -94,19 +94,19 @@ export type Parts = {
 
 const partsByIssue = new WeakMap<Issue, Parts>();
 
-export class Issue<P extends string = string> {
+export class Issue<At extends string = string> {
   readonly code: string;
   /** Absent, not undefined, on an issue at no field, so the answer has no path. */
-  declare readonly path?: Path<P>;
+  declare readonly path?: Path<At>;
 
-  constructor(code = 'INTERNAL_ERROR', path?: Path<P>, parts = UNRAISED_PARTS) {
+  constructor(code = 'INTERNAL_ERROR', path?: Path<At>, parts = UNRAISED_PARTS) {
     this.code = code;
     if (path !== undefined) this.path = path;
     partsByIssue.set(this, parts);
   }
 
   /** One step, behind those the issue already names. */
-  next(step: Step): Issue<P> {
+  next(step: Step): Issue<At> {
     return new Issue(this.code, this.path, { ...partsOf(this), steps: [...stepsOf(this), step] });
   }
 
@@ -149,8 +149,8 @@ export const withNext = (issue: Issue, step: Step) =>
  * @param steps - the steps it names in place of its own
  * @returns the issue with those steps
  */
-export const withSteps = <P extends string>(issue: Issue<P>, steps: readonly Step[]) =>
-  new Issue<P>(issue.code, issue.path, { ...partsOf(issue), steps });
+export const withSteps = <At extends string>(issue: Issue<At>, steps: readonly Step[]) =>
+  new Issue<At>(issue.code, issue.path, { ...partsOf(issue), steps });
 
 /**
  * For an issue whose next move depends on the call, such as a field to give first.
@@ -193,8 +193,8 @@ export const inDirectory = (issue: Issue, directory: string) =>
  * @param schemaPlace - where it stands in the schema that failed
  * @returns the issue with its schema place
  */
-export const withSchemaPlace = <P extends string>(issue: Issue<P>, schemaPlace: SchemaPlace) =>
-  new Issue<P>(issue.code, issue.path, { ...partsOf(issue), schemaPlace });
+export const withSchemaPlace = <At extends string>(issue: Issue<At>, schemaPlace: SchemaPlace) =>
+  new Issue<At>(issue.code, issue.path, { ...partsOf(issue), schemaPlace });
 
 /**
  * The mark stands on a copy made for the one refusal of the source, never on the issue the author
@@ -204,8 +204,8 @@ export const withSchemaPlace = <P extends string>(issue: Issue<P>, schemaPlace: 
  * @param field - the field whose source it is
  * @returns a copy of the issue with the same code, path and parts, marked with the field
  */
-export const raisedFrom = <P extends string>(issue: Issue<P>, field: string) =>
-  new Issue<P>(issue.code, issue.path, { ...partsOf(issue), raisedBy: field });
+export const raisedFrom = <At extends string>(issue: Issue<At>, field: string) =>
+  new Issue<At>(issue.code, issue.path, { ...partsOf(issue), raisedBy: field });
 
 /** @returns the field whose source raised the issue, or undefined for one no source raised */
 export const raisedBy = (issue: Issue) => partsOf(issue).raisedBy;

@@ -12,8 +12,8 @@ export interface Page {
     readonly size: number;
 }
 /** A missing `nextCursor` ends the list. */
-export interface Listing<T> {
-    items: T[];
+export interface Listing<Item> {
+    items: Item[];
     nextCursor?: string;
     total?: number;
 }

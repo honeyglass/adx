@@ -26,7 +26,12 @@ let calls: Scope | undefined;
  * @param work - the call, which reads the value
  * @returns what the work answers; its error is thrown as it came
  */
-export function entered<T>(scope: Scope, key: object, value: unknown, work: () => Promise<T>) {
+export function entered<Returned>(
+  scope: Scope,
+  key: object,
+  value: unknown,
+  work: () => Promise<Returned>,
+) {
   calls = scope;
   return scope.run(key, value, work);
 }
@@ -38,7 +43,7 @@ export const valueOf = (key: object) => calls?.get(key);
  * @param work - the part of a call that answers a refusal
  * @returns what the work answers, while every remote of the call is blocked
  */
-export const refusing = <T>(work: () => Promise<T>) =>
+export const refusing = <Returned>(work: () => Promise<Returned>) =>
   calls === undefined ? work() : calls.run(REFUSING_KEY, true, work);
 
 export const isRefusing = () => valueOf(REFUSING_KEY) === true;

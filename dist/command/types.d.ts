@@ -19,7 +19,7 @@
  *
  * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
  */
-import type { Act, AdxFields, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Schema, Source, Step, TakenBy, Unchecked, Use } from '#core';
+import type { Act, AdxFields, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Obj, Page, Refused, Schema, Source, Step, TakenBy, Unchecked, Used } from '#core';
 import type { Entry } from './command.ts';
 export type { AdxFields, Empty, Given, In, Obj, TakenBy, UseGiven } from '#core';
 export type Maybe<T> = T | Promise<T>;
@@ -32,7 +32,7 @@ export type GlobalUse<G extends Obj> = false | {
     readonly [K in Field<G>]?: 'optional';
 };
 type GlobalField<G extends Obj, U> = [U] extends [false] ? never : Field<G>;
-export type All<I extends Obj, G extends Obj, U> = In<I> & Use<In<G>, U>;
+export type All<I extends Obj, G extends Obj, U> = In<I> & Used<In<G>, U>;
 export type Fields<I extends Obj, G extends Obj, U> = Field<I> | GlobalField<G, U>;
 type Out<O, I extends Obj, G extends Obj, U> = Maybe<O | Refused<Fields<I, G, U>>>;
 /** A result as its schema parsed it; an object without fields has none to read. */

@@ -34,11 +34,11 @@ export interface Request {
   readonly method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 }
 
-type PathGet = <S extends Schema, const O extends On = {}>(
+type PathGet = <ResponseSchema extends Schema, const Statuses extends On = {}>(
   path: Path,
-  schema: S,
-  options?: { query?: Query; on?: O },
-) => Promise<Checked<S> | O[keyof O]>;
+  schema: ResponseSchema,
+  options?: { query?: Query; on?: Statuses },
+) => Promise<Checked<ResponseSchema> | Statuses[keyof Statuses]>;
 
 interface UrlGet {
   (url: string, responseType: 'bytes', options: { at: string }): Promise<Uint8Array>;
@@ -69,12 +69,12 @@ export interface Remote<out Public extends boolean = boolean> {
 export interface Auth {}
 
 export interface Act {
-  send<S extends Schema, const Statuses extends On = {}>(
+  send<ResponseSchema extends Schema, const Statuses extends On = {}>(
     label: string,
     request: Request,
-    schema: S,
+    schema: ResponseSchema,
     options?: { on?: Statuses },
-  ): Promise<Checked<S> | Statuses[keyof Statuses]>;
+  ): Promise<Checked<ResponseSchema> | Statuses[keyof Statuses]>;
 }
 
 export type RemoteMock = { readonly remote: Remote };

@@ -25,8 +25,8 @@ import { NOTHING_CHANGED, UNKNOWN_STATE } from './limits.ts';
 import type { Refused } from './refused.ts';
 import { staticStepAnswer } from './step.ts';
 
-export interface Answer<O> extends Omit<Checked<ReturnType<typeof answerSchema>>, 'result'> {
-  result: O | null;
+export interface Answer<Output> extends Omit<Checked<ReturnType<typeof answerSchema>>, 'result'> {
+  result: Output | null;
 }
 
 /** One issue of a refusal, as the answer writes it. */

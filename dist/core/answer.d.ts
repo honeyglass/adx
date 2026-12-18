@@ -2,8 +2,8 @@ import type { Issue } from './issue.ts';
 import type { answerSchema } from './answer.schema.ts';
 import type { Checked } from './command.schema.ts';
 import type { Refused } from './refused.ts';
-export interface Answer<O> extends Omit<Checked<ReturnType<typeof answerSchema>>, 'result'> {
-    result: O | null;
+export interface Answer<Output> extends Omit<Checked<ReturnType<typeof answerSchema>>, 'result'> {
+    result: Output | null;
 }
 /** One issue of a refusal, as the answer writes it. */
 export type AnswerIssue = Answer<unknown>['issues'][number];

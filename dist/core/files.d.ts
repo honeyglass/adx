@@ -21,12 +21,12 @@ import type { Checked, Schema } from './command.schema.ts';
 import type { Written } from './files.schema.ts';
 import type { Issue } from './issue.ts';
 import type { LinkedDir } from './program.ts';
-export interface Stored<T, Oldest = T> {
+export interface Stored<Current, Oldest = Current> {
     readonly name: string;
     readonly version: number;
-    migrate<S extends Schema>(version: number, schema: S, up: (old: Checked<S>) => Oldest): Stored<T, Checked<S>>;
-    stringify(value: T): string;
-    parse(text: string): T;
+    migrate<FormatSchema extends Schema>(version: number, schema: FormatSchema, up: (old: Checked<FormatSchema>) => Oldest): Stored<Current, Checked<FormatSchema>>;
+    stringify(value: Current): string;
+    parse(text: string): Current;
 }
 export interface File {
     readonly path: string;
@@ -38,8 +38,8 @@ export interface File {
     readonly exists: boolean;
     text(limit: number): Promise<string>;
     bytes(limit: number): Promise<Uint8Array>;
-    json<T>(limit: number, schema: Stored<T, any>): Promise<T>;
-    json<S extends Schema>(limit: number, schema: S): Promise<Checked<S>>;
+    json<Current>(limit: number, schema: Stored<Current, any>): Promise<Current>;
+    json<FileSchema extends Schema>(limit: number, schema: FileSchema): Promise<Checked<FileSchema>>;
 }
 /**
  * Whether anything stands at a URL takes a request, so a remote file has no `exists`; adx reads

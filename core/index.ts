@@ -124,7 +124,7 @@ export type {
   ListCommand,
   Samples,
   TakenBy,
-  Use,
+  Used,
   UseGiven,
 } from './command.ts';
 export type { Checked, Empty, Given, In, Obj, Schema, Unchecked } from './command.schema.ts';

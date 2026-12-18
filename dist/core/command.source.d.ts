@@ -16,7 +16,7 @@
 import type { Issue } from './issue.ts';
 import type { Refused } from './refused.ts';
 import type { Step, Target } from './step.ts';
-type Maybe<T> = T | Promise<T>;
+type Maybe<Value> = Value | Promise<Value>;
 export type PossibleValue = {
     value: string;
     description?: string;
@@ -24,14 +24,14 @@ export type PossibleValue = {
 export declare const requirementBrand: unique symbol;
 export declare const existingBrand: unique symbol;
 export declare const refBrand: unique symbol;
-export interface Requirement<K extends string> {
-    readonly [requirementBrand]: K;
+export interface Requirement<Field extends string> {
+    readonly [requirementBrand]: Field;
 }
-export type Source<I> = (input: Partial<I>, ctx: {
-    refuse: <P extends keyof I & string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
-}) => Maybe<PossibleValue[] | Requirement<keyof I & string> | Refused<keyof I & string>>;
-export interface Existing<I> {
-    readonly [existingBrand]: (input: Partial<I>) => Maybe<string[]>;
+export type Source<Fields> = (input: Partial<Fields>, ctx: {
+    refuse: <At extends keyof Fields & string>(...issues: [Issue<At>, ...Issue<At>[]]) => Refused<At>;
+}) => Maybe<PossibleValue[] | Requirement<keyof Fields & string> | Refused<keyof Fields & string>>;
+export interface Existing<Fields> {
+    readonly [existingBrand]: (input: Partial<Fields>) => Maybe<string[]>;
 }
 export interface ListRef {
     readonly [refBrand]: 'key' | 'detail';
@@ -42,7 +42,7 @@ export interface ListRef {
  */
 type Asking = {
     ask(input: Readonly<Record<string, unknown>>, ctx: {
-        refuse: <P extends string>(...issues: [Issue<P>, ...Issue<P>[]]) => Refused<P>;
+        refuse: <At extends string>(...issues: [Issue<At>, ...Issue<At>[]]) => Refused<At>;
     }): Maybe<PossibleValue[] | Requirement<string> | Refused>;
 }['ask'];
 /** A value of `values`, or an enum's fixed list as a source. */

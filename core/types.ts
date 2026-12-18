@@ -87,7 +87,7 @@ export interface Disk {
  */
 export interface Scope {
   /** Runs the work with the value under the key, beside the values the call holds already. */
-  run<T>(key: object, value: unknown, work: () => Promise<T>): Promise<T>;
+  run<Returned>(key: object, value: unknown, work: () => Promise<Returned>): Promise<Returned>;
   /** The value under the key in the call that runs, or undefined. */
   get(key: object): unknown;
 }

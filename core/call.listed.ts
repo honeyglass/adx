@@ -33,10 +33,10 @@ class Listed {
  * @param work - the call, which reads stored texts
  * @returns what the work answers; its error is thrown as it came
  */
-export const listing = <T>(
+export const listing = <Returned>(
   scope: Scope,
   tool: { name: string; stored: readonly object[] },
-  work: () => Promise<T>,
+  work: () => Promise<Returned>,
 ) => entered(scope, Listed, new Listed(tool.name, tool.stored), work);
 
 /**

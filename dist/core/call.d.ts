@@ -21,14 +21,14 @@ import type { Scope } from './types.ts';
  * @param work - the call, which reads the value
  * @returns what the work answers; its error is thrown as it came
  */
-export declare function entered<T>(scope: Scope, key: object, value: unknown, work: () => Promise<T>): Promise<T>;
+export declare function entered<Returned>(scope: Scope, key: object, value: unknown, work: () => Promise<Returned>): Promise<Returned>;
 /** @returns the value under the key in the call that runs, or undefined */
 export declare const valueOf: (key: object) => unknown;
 /**
  * @param work - the part of a call that answers a refusal
  * @returns what the work answers, while every remote of the call is blocked
  */
-export declare const refusing: <T>(work: () => Promise<T>) => Promise<T>;
+export declare const refusing: <Returned>(work: () => Promise<Returned>) => Promise<Returned>;
 export declare const isRefusing: () => boolean;
 /** A request that the block held back; the source that asked for it cannot tell its response. */
 export declare class Held extends RefusalError {

@@ -24,7 +24,7 @@
 import type { Root } from './files.ts';
 import type { Action } from './answer.action.ts';
 import type { Step } from './step.ts';
-export type Path<P extends string> = readonly [P, ...(string | number)[]];
+export type Path<At extends string> = readonly [At, ...(string | number)[]];
 /** A root is the one object `at` takes that is no list. */
 export declare const isPath: (place: string | Path<string> | Root) => place is Path<string>;
 /**
@@ -68,13 +68,13 @@ export type Parts = {
     /** The root the issue stands at; its path is the name of the root. */
     root?: Root;
 };
-export declare class Issue<P extends string = string> {
+export declare class Issue<At extends string = string> {
     readonly code: string;
     /** Absent, not undefined, on an issue at no field, so the answer has no path. */
-    readonly path?: Path<P>;
-    constructor(code?: string, path?: Path<P>, parts?: Parts);
+    readonly path?: Path<At>;
+    constructor(code?: string, path?: Path<At>, parts?: Parts);
     /** One step, behind those the issue already names. */
-    next(step: Step): Issue<P>;
+    next(step: Step): Issue<At>;
     /**
      * The same issue at another place: a field, a path below a field, or a root.
      *
@@ -104,7 +104,7 @@ export declare const withNext: (issue: Issue, step: Step) => Issue<string>;
  * @param steps - the steps it names in place of its own
  * @returns the issue with those steps
  */
-export declare const withSteps: <P extends string>(issue: Issue<P>, steps: readonly Step[]) => Issue<P>;
+export declare const withSteps: <At extends string>(issue: Issue<At>, steps: readonly Step[]) => Issue<At>;
 /**
  * For an issue whose next move depends on the call, such as a field to give first.
  *
@@ -136,7 +136,7 @@ export declare const inDirectory: (issue: Issue, directory: string) => Issue<str
  * @param schemaPlace - where it stands in the schema that failed
  * @returns the issue with its schema place
  */
-export declare const withSchemaPlace: <P extends string>(issue: Issue<P>, schemaPlace: SchemaPlace) => Issue<P>;
+export declare const withSchemaPlace: <At extends string>(issue: Issue<At>, schemaPlace: SchemaPlace) => Issue<At>;
 /**
  * The mark stands on a copy made for the one refusal of the source, never on the issue the author
  * made: the same object raised by a handler, or in another call, keeps the list of its field.
@@ -145,7 +145,7 @@ export declare const withSchemaPlace: <P extends string>(issue: Issue<P>, schema
  * @param field - the field whose source it is
  * @returns a copy of the issue with the same code, path and parts, marked with the field
  */
-export declare const raisedFrom: <P extends string>(issue: Issue<P>, field: string) => Issue<P>;
+export declare const raisedFrom: <At extends string>(issue: Issue<At>, field: string) => Issue<At>;
 /** @returns the field whose source raised the issue, or undefined for one no source raised */
 export declare const raisedBy: (issue: Issue) => string | undefined;
 /** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */

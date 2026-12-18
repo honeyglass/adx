@@ -15,7 +15,7 @@ import type { Schema } from './command.schema.ts';
  * @param result - the schema of the result of one command
  * @returns the schema of the answer, every key required: a result that is none is null
  */
-export declare function answerSchema<S extends Schema>(result: S): z.ZodObject<{
+export declare function answerSchema<ResultSchema extends Schema>(result: ResultSchema): z.ZodObject<{
     ok: z.ZodBoolean;
     code: z.ZodEnum<{
         OK: "OK";
@@ -31,7 +31,7 @@ export declare function answerSchema<S extends Schema>(result: S): z.ZodObject<{
         bug: "bug";
     }>;
     state: z.ZodString;
-    result: z.ZodNullable<S>;
+    result: z.ZodNullable<ResultSchema>;
     issues: z.ZodArray<z.ZodObject<{
         code: z.ZodString;
         path: z.ZodOptional<z.ZodString>;
