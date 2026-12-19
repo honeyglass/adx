@@ -7,7 +7,7 @@
  * @example const written = writtenAnswer(answered, toolStep);
  */
 import { internalError, lineOf, refusedWith, SCHEMA_COMMAND, UNKNOWN_STATE } from '#core';
-/** @returns the name of the tool of a command: its words, without the tool's name, joined by `_` */
+/** @returns the name of the tool of a command: the words of the command joined by `_` */
 export const toolName = (words) => words.join('_');
 /**
  * A step for the person has neither a tool nor arguments. A step to `schema` names the tool
@@ -15,7 +15,7 @@ export const toolName = (words) => words.join('_');
  *
  * A step to a command names the tool of its command, and its arguments hold the fields in one
  * order: each value the step gives, as it is, under its field; each directory the call moved,
- * under its option, the name of its root, since a client may start the tool anew for each call;
+ * under its option, the name of its root, since a client may start the server anew for each call;
  * and last the options of adx, in the order fields, cursor, replace, dryRun, each as given.
  * `requires` stands only when it names a field.
  *
