@@ -10,7 +10,7 @@ the start answer of the tool called alone, to a group, or to `--version`. It ans
 what `schema <command>` answers, and its help text at a terminal. `main()` runs one call as a
 program and loads `node/` only then. A call inside the process takes a command and its input object,
 with the options of adx as fields of that object, in place of the arguments, and answers in the
-surroundings its caller hands in.
+surroundings its caller hands in, and in the form its caller writes.
 
 tool/ combines features: it imports `#core` and the features. The root's `index.ts` passes `tool`
 on to the authors of tools.

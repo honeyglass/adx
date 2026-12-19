@@ -1,10 +1,11 @@
-import type { Answer, Issue } from '#core';
+import type { Answer, Issue, ResolvedStep } from '#core';
 /**
+ * `answer` holds each step resolved, which the way the answer leaves through writes in its form.
  * `ran` is set on a success of a command: its whole result, and the input its handler got.
  * `err` is what stderr gets, the error chain of a refusal with action bug.
  */
 export type Answered = {
-    answer: Answer<unknown>;
+    answer: Answer<unknown, ResolvedStep>;
     text?: (result: unknown) => string;
     ran?: {
         result: unknown;

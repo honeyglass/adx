@@ -14,14 +14,14 @@
  * @example const [wrong, ...more] = setupIssues(spec, around.network, around.disk);
  */
 import { ADX_OPTIONS, aftersMade, declarationIssues, followsOf, isWord, optionName, runnerOf, runnersIn, stepsOfAfter, MISSING_SCHEMAS, } from '#command';
-import { codesMade, declaration, factsOf, isId, isObject, Issue, isStep, keysOf, nameIssue, partsOfStep, schemaNameOf, schemasIn, takesOtherKeys, unknownKindsIn, unmadeStepIssue, } from '#core';
+import { codesMade, declaration, factsOf, isId, isObject, Issue, isStep, keysOf, nameIssue, partsOfStep, SCHEMA_COMMAND, schemaNameOf, schemasIn, takesOtherKeys, unknownKindsIn, unmadeStepIssue, } from '#core';
 import { descriptionOf, fixedIssue, isReadOnly, isUnnamed, locationIssue, markerIssue, readOnlyIssue, remoteOf, rootOptions, rootsOf, writtenRoot, } from '#files';
 import * as program from '#program';
 import * as remote from '#remote';
 import { kindIssues } from '#stored';
 import { refOf } from '#values';
 import { detailsOf } from "./detail.js";
-import { SCHEMA_COMMAND, SKILL_NAME, VERSION_OPTION } from "./limits.js";
+import { SKILL_NAME, VERSION_OPTION } from "./limits.js";
 import { ADX_CODES, knows } from "./schema.js";
 /**
  * One DECLARATION issue per mistake of the setup that the compiler cannot see.

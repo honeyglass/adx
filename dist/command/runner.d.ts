@@ -1,4 +1,4 @@
-import type { Act, Declared, Issue, RootOption, Samples, Schema, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '#core';
+import type { Act, Answer, Declared, Issue, ResolvedStep, RootOption, Samples, Schema, Sourced, Sources, Stdin, Step, TargetField, Token, Writer } from '#core';
 import type { Answered } from './answered.ts';
 import type { Obj, Shared, Spec } from './types.ts';
 export type Kind = 'read' | 'list' | 'effect';
@@ -23,13 +23,17 @@ export type Ready = {
 /**
  * The tool answers an invoke of its command as a call of the tool: its setup checked first, then
  * the fields of adx read from the input, with the steps after it, and with the steps of each after
- * for the codes of its issues.
+ * for the codes of its issues, each step written by `write`. It never rejects.
  */
-export type Through = (call: {
+export type Through = <Next>(call: {
     runner: Runner;
     input: unknown;
     samples: Samples;
-}) => Promise<Answered>;
+    write: (step: ResolvedStep) => Next | undefined;
+}) => Promise<{
+    answer: Answer<unknown, Next>;
+    err: string;
+}>;
 /**
  * `tool` is the name of the tool, `words` the words of the command in its table, `sources` the
  * port through which the command asks the sources of its fields, `roots` the tool's roots, and
@@ -115,13 +119,19 @@ export declare class Runner implements Sourced {
     ready(given: unknown): Answered | Ready;
     /**
      * invoke answers as the tool that lists the command, and as the command alone before one does;
-     * both read the fields of adx from the input.
+     * both read the fields of adx from the input, and write each step with the writer of invoke.
      *
      * @param input - the input of the call, with the options of adx as fields
      * @param samples - the variables, the seed and the mocks of the test that invokes the command
-     * @returns the answer; a refusal and a bug are thrown
+     * @param write - the writer of the way: one resolved step in its form, or undefined to leave it
+     * out
+     * @returns the answer, and what stderr gets; for the command alone, a refusal and a bug are
+     * thrown
      */
-    through(input: unknown, samples: Samples): Promise<Answered>;
+    through<Next>(input: unknown, samples: Samples, write: (step: ResolvedStep) => Next | undefined): Promise<{
+        answer: Answer<unknown, Next>;
+        err: string;
+    }>;
     /**
      * The answer of the handler, once the schema, the paths and the lists passed.
      *
@@ -193,9 +203,10 @@ export declare class Runner implements Sourced {
     /**
      * The answer of the command, not the answers of an option given alone or of --help.
      *
+     * @param step - the schema of one step as the way that shows the answer writes it
      * @returns the schema of that answer, with the result whole or as --fields may cut it
      */
-    answer(): Schema;
+    answer(step: Schema): Schema;
     /** @returns the fields of an item that the outline of a list leaves out */
     hidden(): string[];
     /** The size of every page of a list: its own, or 50. */

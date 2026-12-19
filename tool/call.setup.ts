@@ -36,6 +36,7 @@ import {
   keysOf,
   nameIssue,
   partsOfStep,
+  SCHEMA_COMMAND,
   schemaNameOf,
   schemasIn,
   takesOtherKeys,
@@ -61,7 +62,7 @@ import * as remote from '#remote';
 import { kindIssues } from '#stored';
 import { refOf } from '#values';
 import { detailsOf } from './detail.ts';
-import { SCHEMA_COMMAND, SKILL_NAME, VERSION_OPTION } from './limits.ts';
+import { SKILL_NAME, VERSION_OPTION } from './limits.ts';
 import { ADX_CODES, knows } from './schema.ts';
 import type { ResolvedSpec } from './tool.ts';
 

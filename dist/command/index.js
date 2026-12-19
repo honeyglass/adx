@@ -3,6 +3,8 @@ export { refused } from "./answered.js";
 export { optionName } from "./argv.js";
 export { runnerOf } from "./command.js";
 export { global } from "./global.js";
+export { lineStep } from "./line.js";
+export { LineStep } from "./line.schema.js";
 export { formOf } from "./output.js";
 export { effect, list, read } from "./kinds.js";
 export { commandsIn, commandWords, listed, rootValues, route, unchangedBy } from "./route.js";

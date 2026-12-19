@@ -7,7 +7,7 @@
  * PlanSpec, ApplySpec: the two groups of an effect, plan and apply.
  * step, schema, after, Step, CommandStep, After: the steps after a command or a code.
  * code, Code, Issue, issueAnswer, check: codes, and the issues a tool raises.
- * Answer, Action, Refused, failed: what invoke answers, a refusal.
+ * Answer, LineStep, Action, Refused, failed: what invoke answers, each step as a line, a refusal.
  * requires, existing, Requirement, Existing, PossibleValue, Source: where values come from.
  * paged, Page, Listing, keyOf, detailOf, ListRef: a list's page, and a field for its key.
  * root, envDir, marker, cwd, Root, RootSource, Dir: the directories a tool may use.

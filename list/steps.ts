@@ -15,7 +15,7 @@
  * @example const steps = listSteps(answer.result, { target, given, fields, key }, detail);
  */
 import { commandStep, isRecord } from '#core';
-import type { Step, StepOption, Target } from '#core';
+import type { AdxFields, Step, Target } from '#core';
 
 /**
  * `given` is the input as a step carries it; `fields` the names --fields gave, if any; `key` the
@@ -64,20 +64,19 @@ export const firstPage = (call: Call) =>
   );
 
 function pageStep(call: Call, cursor: string) {
-  const options = [...fieldsOf(call), { option: 'cursor', value: cursor }];
   return commandStep(
     call.target,
     {},
     {
       fromCall: call.given,
-      options,
+      options: { ...fieldsOf(call), cursor },
       description: 'the following page',
     },
   );
 }
 
-const fieldsOf = (call: Call): StepOption[] =>
-  call.fields === undefined ? [] : [{ option: 'fields', value: call.fields.join(',') }];
+const fieldsOf = (call: Call): Partial<AdxFields> =>
+  call.fields === undefined ? {} : { fields: call.fields };
 
 function detailStep(detail: Detail, given: Readonly<Record<string, unknown>>) {
   const fromCall = Object.fromEntries(

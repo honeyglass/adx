@@ -6,11 +6,12 @@ core/ or two features raise, and the types and ports the features meet at.
 A feature imports `#core` and nothing of another feature, so whatever two features need stands
 here: the answer every call writes, the `Refused` that carries the issues of a refusal, the steps an
 answer names, and the types of a command, a root, a remote and a program. Only core/ makes a step,
-so a step names a command that exists. A step for the person and a step to a call of adx's own need
-no call, so core/ writes them as the answer does, and writes a line of shell words; the line of a
-step to a command or to `schema` needs the call, and steps/ writes it. Where adx reaches the
-system, core/ holds the port, such as the network a remote sends through, and `node/` holds the
-adapter behind it.
+so a step names a command that exists, and core/ resolves the steps that need no call: a step for
+the person and a step to a call of adx's own; steps/ resolves a step to a command or to `schema`
+for its call. core/ writes no step in the form of a way: each way writes an answer with
+`writtenAnswer` and its own writer, such as the command line, which writes a step as a line.
+Where adx reaches the system, core/ holds the port, such as the network a remote sends through,
+and `node/` holds the adapter behind it.
 
 core/ imports only core/. Zod enters through the `*.schema.ts` files,
 and `unbash` through `words.unbash.ts`.

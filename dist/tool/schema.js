@@ -14,14 +14,14 @@
  *
  * @example if (namesSchema(spec, tokens)) return schemaAnswer(spec, tokens);
  */
-import { commandWords, invalidJson, missingInput, optionBeforeCommand, refused, repeatedOption, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, } from '#command';
-import { accessRefused, callStep, codesMade, declaration, exitCodeOf, factsOf, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, movable, networkFailed, notInList, serverBusy, serverRefused, storedInvalid, successAnswer, systemRefused, urlNotAllowed, } from '#core';
+import { commandWords, invalidJson, LineStep, missingInput, optionBeforeCommand, refused, repeatedOption, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, } from '#command';
+import { accessRefused, callStep, codesMade, declaration, exitCodeOf, factsOf, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, movable, networkFailed, notInList, SCHEMA_COMMAND, serverBusy, serverRefused, storedInvalid, successAnswer, systemRefused, urlNotAllowed, } from '#core';
 import { alreadyExists, descriptionOf, notADirectory, notAFile, pathOutside, pathRefused, rootNotFound, rootOptions, shownLocation, } from '#files';
 import { envMissing, nameOf, variablesOf } from '#remote';
 import { declaredOf, shownOf } from '#program';
 import { jsonSchemaOf } from '#schemas';
 import { newerVersion } from '#stored';
-import { ACTIONS, LIMITS, SCHEMA_COMMAND } from "./limits.js";
+import { ACTIONS, LIMITS } from "./limits.js";
 /** In the order of the guide's list of adx's codes: those of action fix, then ask, retry, bug. */
 export const ADX_CODES = [
     unknownCommand,
@@ -193,7 +193,7 @@ function commandSchemaOf(runner) {
         description,
         input: jsonSchemaOf(runner.input, 'input'),
         ...facts,
-        answer: jsonSchemaOf(runner.answer(), 'output'),
+        answer: jsonSchemaOf(runner.answer(LineStep), 'output'),
     };
 }
 const answer = (result) => ({ answer: successAnswer(result) });

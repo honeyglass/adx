@@ -1,26 +1,21 @@
 import type { Issue } from './issue.ts';
-import type { answerSchema } from './answer.schema.ts';
-import type { Checked } from './command.schema.ts';
+import type { Answer, AnswerIssue } from './answer.schema.ts';
 import type { Refused } from './refused.ts';
-export interface Answer<Output> extends Omit<Checked<ReturnType<typeof answerSchema>>, 'result'> {
-    result: Output | null;
-}
-/** One issue of a refusal, as the answer writes it. */
-export type AnswerIssue = Answer<unknown>['issues'][number];
-/** One step of an answer, in its next or in the next of an issue. */
-export type NextStep = Answer<unknown>['next'][number];
+import type { ResolvedStep } from './step.ts';
 /**
- * Each step the issue holds is written as it stands: a step for the person, or one to a call of
- * adx's own. Only a call writes the line of a step to a command or to `schema`.
+ * Each step the issue holds is written for the person. Only a call writes a step to a command,
+ * to `schema` or to a call of adx's own.
  *
  * @param issue - an issue of a refusal
  * @returns its code, its path with dots, its message and hint, and its steps
- * @throws a bug refusal, DECLARATION, for a step whose line only a call writes, and for a value no
+ * @throws a bug refusal, DECLARATION, for a step that only a call writes, and for a value no
  * maker of a step made
  */
-export declare function issueAnswer(issue: Issue): AnswerIssue;
+export declare function issueAnswer(issue: Issue): AnswerIssue<{
+    description: string;
+}>;
 export type ExitCode = 0 | 1 | 2;
-export declare function exitCodeOf(answer: Pick<Answer<unknown>, 'action'>): ExitCode;
+export declare function exitCodeOf(answer: Pick<Answer<unknown, unknown>, 'action'>): ExitCode;
 /**
  * @param result - the result of the call; none is null
  * @param parts - the code of a dry run or a real run, what the call left, and the steps after it
@@ -29,11 +24,13 @@ export declare function exitCodeOf(answer: Pick<Answer<unknown>, 'action'>): Exi
 export declare function successAnswer<Output>(result: Output, parts?: {
     code?: 'PLANNED' | 'APPLIED';
     state?: string;
-    next?: Answer<Output>['next'];
-}): Answer<Output>;
+    next?: readonly ResolvedStep[];
+}): Answer<Output, ResolvedStep>;
 /**
  * @param refused - the refusal of a call
- * @param issues - its issues as the answer writes them, the refusal's own by default
+ * @param issues - its issues with their steps resolved, the refusal's own by default
  * @returns the answer of the refusal
+ * @throws a bug refusal, DECLARATION, for a step of its own issues that only a call resolves, and
+ * for a value no maker of a step made
  */
-export declare function refusalAnswer(refused: Refused, issues?: readonly AnswerIssue[]): Answer<never>;
+export declare function refusalAnswer(refused: Refused, issues?: readonly AnswerIssue<ResolvedStep>[]): Answer<never, ResolvedStep>;

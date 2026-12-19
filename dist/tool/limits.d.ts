@@ -5,8 +5,6 @@ import type { Action } from '#core';
  * `~/.claude/skills/`, so no `/`, `.` or other sign reaches the path.
  */
 export declare const SKILL_NAME: RegExp;
-/** The word of adx's own command. */
-export declare const SCHEMA_COMMAND = "schema";
 /** What each action asks the caller to do, in the order of the guide's table of actions. */
 export declare const ACTIONS: readonly (readonly [Action | 'none', string])[];
 /** Each limit a call meets, from the one constant that sets it. */

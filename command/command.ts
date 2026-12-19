@@ -3,7 +3,8 @@
  *
  * Entry: a command as the command table sees it; only the global input it was made for counts.
  * Command, ListCommand: a command and a list as values.
- * CommandValue, ListValue: the value, with the words that call it, its steps and invoke.
+ * CommandValue, ListValue: the value, with the words that call it, its steps, and invoke, which
+ * writes each step as a line.
  * AnyCommand, RealOf, InputOf, GlobalOf: any command, and what its real run answers and takes.
  * runnerOf: the runner behind a value of the table, for the tool; undefined for a group.
  *
@@ -14,8 +15,10 @@
  * @example const answer = await greet.invoke({ name: 'Ada' });
  */
 import { $try } from '@honeyglass/utils/ts';
-import { answerOfError, builtFor, commandStep, realRun } from '#core';
-import type { Answer, CommandStep, Listing, Samples } from '#core';
+import { answerOfError, builtFor, commandStep, personStep, realRun, writtenAnswer } from '#core';
+import type { Answer, CommandStep, Listing, ResolvedStep, Samples } from '#core';
+import { lineStep } from './line.ts';
+import type { LineStep } from './line.schema.ts';
 import { Runner } from './runner.ts';
 import type { Kind } from './runner.ts';
 import type {
@@ -65,7 +68,7 @@ export interface Command<
         readonly [Key in Taken]?: AdxFields[Key];
       },
     samples?: Pick<Samples, 'env' | 'mocks' | 'seed'>,
-  ): Promise<Answer<Output>>;
+  ): Promise<Answer<Output, LineStep>>;
 }
 
 export interface ListCommand<
@@ -132,9 +135,10 @@ export class CommandValue<
   }
 
   /**
-   * Answers as the tool prints it: a refusal and a bug resolve as an answer, never reject. The
-   * options of adx the command takes are fields of the input, as on every way without a command
-   * line.
+   * Answers as the tool prints it, each step as a line of the tool that lists the command, or only
+   * a step for the person while no tool lists it: a refusal and a bug resolve as an answer, never
+   * reject. The options of adx the command takes are fields of the input, as on every way without
+   * a command line.
    */
   invoke(
     input: Given<Input> &
@@ -142,13 +146,16 @@ export class CommandValue<
         readonly [Key in Taken]?: AdxFields[Key];
       },
     samples?: Pick<Samples, 'env' | 'mocks' | 'seed'>,
-  ): Promise<Answer<Output>>;
+  ): Promise<Answer<Output, LineStep>>;
   async invoke(
     input: unknown,
     samples: Pick<Samples, 'env' | 'mocks' | 'seed'> = {},
-  ): Promise<Answer<unknown>> {
-    const { data, error } = await $try(() => this.#runner.through(input, samples));
-    return error === null ? data.answer : answerOfError(error).answer;
+  ): Promise<Answer<unknown, LineStep>> {
+    const [tool] = this.#runner.call ?? [];
+    const write: (step: ResolvedStep) => LineStep =
+      tool === undefined ? personStep : step => lineStep(step, tool);
+    const { data, error } = await $try(() => this.#runner.through(input, samples, write));
+    return error === null ? data.answer : writtenAnswer(answerOfError(error), write).answer;
   }
 }
 

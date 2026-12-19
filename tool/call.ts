@@ -13,7 +13,7 @@
  * @example const ran = await call(spec, { tokens: tokensOf(['greet']), tty: false, stdin });
  */
 import { $try } from '@honeyglass/utils/ts';
-import { formOf, listed, refused, route } from '#command';
+import { formOf, lineStep, listed, refused, route } from '#command';
 import type { Answered, Runner } from '#command';
 import {
   answerOfError,
@@ -30,6 +30,7 @@ import {
   UNKNOWN_STATE,
   withSteps,
   wordsOfStep,
+  writtenAnswer,
 } from '#core';
 import type { Around, Issue, Ran, Step, Surroundings, Token } from '#core';
 import { Located, rootOptions, within } from '#files';
@@ -52,11 +53,10 @@ import { besideVersion, namesVersion, versionAnswer } from './call.version.ts';
 export async function call(spec: ResolvedSpec, around: Around): Promise<Ran> {
   const read = formOf(around.tokens, spec.name);
   const tty = ttyOf(read, around);
-  const answering = async () => written(await answered(spec, around, read), tty);
+  const answering = async () => written(await answered(spec, around, read), tty, spec.name);
   const { data, error } = await $try(answering);
   if (error === null) return data;
-  const { answer, err } = answerOfError(error);
-  return { ...written({ answer }, tty), stderr: err };
+  return written(answerOfError(error), tty, spec.name);
 }
 
 /**
@@ -70,8 +70,8 @@ export async function call(spec: ResolvedSpec, around: Around): Promise<Ran> {
  */
 export function lostAnswer(spec: ResolvedSpec, around: Around, error: unknown): Ran {
   const issue = internalError.issue('the tool broke on an error that no call awaited');
-  const { answer, err } = answerOfRefused(refusedWith([issue], UNKNOWN_STATE, error));
-  return { ...written({ answer }, ttyOf(formOf(around.tokens, spec.name), around)), stderr: err };
+  const answered = answerOfRefused(refusedWith([issue], UNKNOWN_STATE, error));
+  return written(answered, ttyOf(formOf(around.tokens, spec.name), around), spec.name);
 }
 
 // The form --output forces, else text at a terminal.
@@ -173,8 +173,10 @@ async function startedIn(
   return within(roots, () => listing(around.scope, spec, work));
 }
 
-// Text at a terminal, else one JSON document, so a program that reads the answer parses it.
-function written({ answer, text, err }: Answered, tty: boolean): Ran {
-  const stdout = tty ? textOf(answer, text) : `${JSON.stringify(answer)}\n`;
-  return { exitCode: exitCodeOf(answer), stdout, stderr: err ?? '' };
+// Each step written as a line of the tool, then text at a terminal, else one JSON document, so a
+// program that reads the answer parses it.
+function written(answered: Answered, tty: boolean, tool: string): Ran {
+  const { answer, err } = writtenAnswer(answered, step => lineStep(step, tool));
+  const stdout = tty ? textOf(answer, answered.text) : `${JSON.stringify(answer)}\n`;
+  return { exitCode: exitCodeOf(answer), stdout, stderr: err };
 }

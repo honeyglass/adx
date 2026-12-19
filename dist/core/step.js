@@ -1,7 +1,6 @@
 import { declaration } from "./issues.js";
 import { UNKNOWN_STATE } from "./limits.js";
 import { refusedWith } from "./refused.js";
-import { lineOf } from "./words.line.js";
 /**
  * @param target - a command
  * @returns how a message names the command: its call, such as `hello greet`, or what it does while
@@ -45,7 +44,7 @@ export function commandStep(target, given, parts = {}) {
         required: [],
         carried: [],
         listed: undefined,
-        options: parts.options ?? [],
+        options: parts.options ?? {},
     });
 }
 /**
@@ -96,25 +95,37 @@ export const wordsOfStep = (step) => {
  * @returns the DECLARATION issue of a value no maker of a step made
  */
 export const unmadeStepIssue = (owner) => declaration.issue(`a step of ${owner} was not made by command.step(), schema.step() or step()`);
+// The DECLARATION issue of a step that only a call of the tool writes, where no call does.
+const uncalledStepIssue = (description) => declaration.issue(`a step names the command that ${description}, and only a call of the tool writes its line`);
 /**
- * The line of a call of adx's own is written from its words, so each value stands as one word.
- *
  * @param step - a static step: one for the person, or one to a call of adx's own
  * @param owner - what the step belongs to, as the message of a value no maker of a step made names
  * it
- * @returns the step as the answer writes it
- * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, whose line only a
- * call of the tool writes, and for a value no maker of a step made
+ * @returns a step for the person or to a call of adx's own, as an answer holds it
+ * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, which only a call
+ * of the tool resolves, and for a value no maker of a step made
  */
 export function staticStepAnswer(step, owner) {
     const origin = isStep(step) ? originOf(step) : undefined;
     if (origin === undefined)
         throw refusedWith([unmadeStepIssue(owner)], UNKNOWN_STATE);
     if (origin.kind === 'command' || origin.kind === 'schema') {
-        const message = `a step names the command that ${step.description}, and only a call of the tool writes its line`;
-        throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
+        throw refusedWith([uncalledStepIssue(step.description)], UNKNOWN_STATE);
     }
     if (origin.kind === 'person')
+        return { kind: 'person', description: step.description };
+    return { kind: 'call', description: step.description, words: origin.words };
+}
+/**
+ * Where no tool answers, such as for invoke of a command no tool lists, a step for the person is
+ * the only one a way can write.
+ *
+ * @param step - a resolved step
+ * @returns the step for the person as every way writes it
+ * @throws a bug refusal, DECLARATION, for any other step: only a call of the tool writes it
+ */
+export function personStep(step) {
+    if (step.kind === 'person')
         return { description: step.description };
-    return { description: step.description, command: lineOf(origin.words) };
+    throw refusedWith([uncalledStepIssue(step.description)], UNKNOWN_STATE);
 }

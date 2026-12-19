@@ -11,7 +11,7 @@
  * BUSY_STATUSES, ACCESS_STATUSES, NETWORK_CODES: how issueOf sorts an error nobody mapped.
  * MOCKS_ONLY_VARIABLE, MOCK_ORIGINS_VARIABLE, KIT_ORIGIN, PROGRAM_ROUTE, KIT_TOKEN: what the test
  * kit and a tool it runs as a program agree on.
- * NAME_FORMS, DECIMAL: the form of each name a tool gives, and of a number on the command line.
+ * NAME_FORMS, DECIMAL, SCHEMA_COMMAND: the forms of each name and number, and the word `schema`.
  * NOT_ONE_LINE, LAYOUT_CHARACTERS, KNOWN_SCHEMA_KINDS: the characters off one line, the layout of
  * many lines, and the kinds of schema the walks know.
  * SHOWING, WORD_CONTROL, TRAILING_BACKSLASH, LINE_BLANK, BARE, QUOTED_PLACEHOLDER: the characters
@@ -137,6 +137,8 @@ export declare const LAYOUT_CHARACTERS: RegExp;
 export declare const KNOWN_SCHEMA_KINDS: Set<string>;
 /** A sign, digits, and a fraction: the one form argv reads and a step writes. */
 export declare const DECIMAL: RegExp;
+/** The word of adx's own command. */
+export declare const SCHEMA_COMMAND = "schema";
 /** The characters that show: letters, marks, numbers, punctuation, symbols and the plain space. */
 export declare const SHOWING: RegExp;
 /** The controls of ASCII but the tab, which parts words, and the line feed, which parts lines. */

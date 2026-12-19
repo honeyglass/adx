@@ -1,7 +1,8 @@
 /**
  * What the test kit reads of a tool's answers, which come from outside: from stdout of a call.
  *
- * Answer, answerIn: one answer of adx, and the answer the last line of stdout holds.
+ * Answer, answerIn: one answer of adx as the command line writes it, and the answer the last line
+ * of stdout holds.
  * Started, Overview, Facts: the results of the start answer, of `schema`, and of
  * `schema <command>`, as far as the probes read them.
  * isField: whether an entry of the options of `schema <command>` is a field of the input.
@@ -18,8 +19,9 @@
  */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { z } from 'zod';
+import { LineStep } from '#command';
 import { answerSchema, checkedBy } from '#core';
-export const Answer = answerSchema(z.unknown());
+export const Answer = answerSchema(z.unknown(), LineStep);
 export const Started = z.object({ name: z.string(), skill: z.string().nullable().optional() });
 export const Overview = z.object({
     commands: z.array(z.object({ command: z.string() })),

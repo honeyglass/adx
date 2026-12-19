@@ -8,11 +8,12 @@ command the words name, reads its options and `--input`, or the same options as 
 object for a call inside the process, checks the input against the schema in layers, runs the
 handler, and checks its result against the schema the command declares for it. It also answers an
 option given without its value, makes the facts and the text of `--help`, reads `--output`, and
-checks the command table of a tool.
+checks the command table of a tool. It writes an answer as the command line does, each step as a
+line an agent runs word for word, and `invoke` answers in that form.
 
-command/ imports only `#core`; Zod enters through `runner.schema.ts`. `tool/` puts the commands of
-a tool together, and the root's `index.ts` passes `read`, `list`, `effect`, `global` and `after`
-on to the authors of tools.
+command/ imports only `#core`; Zod enters through `runner.schema.ts` and `line.schema.ts`.
+`tool/` puts the commands of a tool together, and the root's `index.ts` passes `read`, `list`,
+`effect`, `global` and `after` on to the authors of tools.
 
 ## Example
 

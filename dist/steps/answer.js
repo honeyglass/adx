@@ -1,34 +1,35 @@
 /**
- * A step as the answer writes it: what it does, its command line, and the fields it still needs.
+ * A step resolved for the call that answers it: what it names, what it gives and what it still
+ * needs.
  *
- * Context, stepAnswer: the call that answers a step, and the step written out for that call.
+ * Context, stepAnswer: the call that answers a step, and the step resolved for that call.
  *
- * A step to a call of adx's own and a step for the person need no more of the call: #core writes
- * them, as staticStepAnswer, and refuses a value no maker of a step made. The line of a step to a
- * command or to `schema` is written here, where the call is known.
+ * A step to a call of adx's own and a step for the person need no more of the call: #core
+ * resolves them, as staticStepAnswer, and refuses a value no maker of a step made. A step to a
+ * command or to `schema` is resolved here, where the call is known. Each way writes the resolved
+ * step in its own form.
  *
  * @example await stepAnswer(greet.step(), { tool: 'hello', place: 'hello add', input, global: [], directories: [], knowsSchema });
  */
-import { callText, declaration, isDecimal, lineOf, optionWords, partsOfStep, staticStepAnswer, refusedWith, schemaNameOf, UNKNOWN_STATE, } from '#core';
+import { callText, declaration, partsOfStep, staticStepAnswer, refusedWith, schemaNameOf, UNKNOWN_STATE, } from '#core';
 /**
- * The step written out for the call that answers it.
+ * The step resolved for the call that answers it.
  *
  * A step to a command carries the fields it gives, the global fields that the call and the command
  * both take, and the fields it carries as far as the command would take the call's values
  * together. A field the call has as its own passed no check of the global field of that name, so
  * it reaches a global field of the command only as a carried one. The global fields stand first,
- * then the command's own in the order of its schema, then what only --input takes, then each
- * directory the call moved, since a variable set for one shell call does not reach the next; a
- * listed field comes after them, alone, with no value, so the call lists its values, and the
- * options of adx come last. `requires` names each required field the line leaves open, and each
- * the step names, but never a listed one.
+ * then the command's own in the order of its schema. The step carries each directory the call
+ * moved, and a listed field with no value, so the call lists its values, beside the options of adx
+ * it gives. `requires` names each required field the step leaves open, and each the step names,
+ * but never a listed one.
  *
  * A step to `schema` names a schema or a command the tool's `schema` knows; a step made in a
- * function, such as in `next`, is checked here, where the answer writes it out.
+ * function, such as in `next`, is checked here, where the call resolves it.
  *
  * @param step - a step a command, an issue, an after or the tool named
  * @param context - the call that answers it
- * @returns the step as the answer writes it; a step from step() has no command
+ * @returns the step as the answer holds it; a step from step() names no command
  * @throws a bug refusal, DECLARATION, for a step to a command that no tool lists, to a name
  * `schema` does not know, or for a value no maker of a step made
  */
@@ -42,8 +43,7 @@ export async function stepAnswer(step, context) {
             const message = `a step names ${context.tool} schema ${name}, and schema knows no ${name}`;
             throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
         }
-        const words = name === '' ? [] : name.split(' ');
-        return { description: step.description, command: lineOf([context.tool, 'schema', ...words]) };
+        return { kind: 'schema', description: step.description, name };
     }
     return staticStepAnswer(step, context.place);
 }
@@ -60,21 +60,21 @@ async function commandAnswer(parts, context) {
     ];
     const values = await valuesOf(parts, fields, context);
     const listed = fields.find(field => field.field === parts.listed);
-    const words = [
-        ...target.call,
-        ...optionsOf(fields, values),
-        ...context.directories.flatMap(({ option, directory }) => optionWords(option, directory)),
-        ...(listed?.option === undefined ? [] : [`--${listed.option}`]),
-        ...parts.options.flatMap(({ option, value }) => value === undefined ? [`--${option}`] : optionWords(option, value)),
-    ];
     const requires = fields
         .filter(field => field.required || parts.required.includes(field.field))
         .filter(field => values.has(field.field) === false && field !== listed)
         .map(field => field.field);
     return {
+        kind: 'command',
         description: parts.description,
-        command: lineOf(words),
-        ...(requires.length > 0 ? { requires } : {}),
+        call: target.call,
+        given: fields
+            .filter(field => values.has(field.field))
+            .map(field => ({ field, value: values.get(field.field) })),
+        directories: context.directories,
+        ...(listed === undefined ? {} : { listed }),
+        options: parts.options,
+        requires,
     };
 }
 // The step's own value wins. A value a derived step takes from the call, and a global field of
@@ -112,33 +112,3 @@ async function valuesOf(parts, fields, context) {
     return values;
 }
 const valueIn = (record, field) => Object.hasOwn(record, field) ? record[field] : undefined;
-// A value no option can write, such as false or an object, goes into one --input after them.
-function optionsOf(fields, values) {
-    const given = fields
-        .filter(field => values.has(field.field))
-        .map(field => ({
-        field: field.field,
-        value: values.get(field.field),
-        words: wordsOf(field, values.get(field.field)),
-    }));
-    const options = given.flatMap(({ words }) => words ?? []);
-    const rest = given.filter(({ words }) => words === undefined);
-    if (rest.length === 0)
-        return options;
-    const json = Object.fromEntries(rest.map(({ field, value }) => [field, value]));
-    return [...options, '--input', JSON.stringify(json)];
-}
-// A boolean is true or absent; an array field takes its option once per string or number.
-function wordsOf(field, value) {
-    const option = field.option;
-    if (option === undefined)
-        return undefined;
-    if (field.type === 'boolean')
-        return value === true ? [`--${option}`] : undefined;
-    if (field.repeats && Array.isArray(value) && value.length > 0 && value.every(isWord)) {
-        return value.flatMap(item => optionWords(option, `${item}`));
-    }
-    return isWord(value) ? optionWords(option, `${value}`) : undefined;
-}
-// A number argv would not read as one, such as 1e21, goes into --input, which keeps it a number.
-const isWord = (value) => typeof value === 'string' || (typeof value === 'number' && isDecimal(`${value}`));

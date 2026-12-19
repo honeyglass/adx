@@ -39,14 +39,13 @@ export const firstPage = (call) => commandStep(call.target, {}, {
     description: 'the first page',
 });
 function pageStep(call, cursor) {
-    const options = [...fieldsOf(call), { option: 'cursor', value: cursor }];
     return commandStep(call.target, {}, {
         fromCall: call.given,
-        options,
+        options: { ...fieldsOf(call), cursor },
         description: 'the following page',
     });
 }
-const fieldsOf = (call) => call.fields === undefined ? [] : [{ option: 'fields', value: call.fields.join(',') }];
+const fieldsOf = (call) => call.fields === undefined ? {} : { fields: call.fields };
 function detailStep(detail, given) {
     const fromCall = Object.fromEntries(Object.entries(given).filter(([key]) => key !== detail.field));
     return commandStep(detail.target, {}, { fromCall }).requires(detail.field);

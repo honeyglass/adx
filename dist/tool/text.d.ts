@@ -1,3 +1,4 @@
+import type { LineStep } from '#command';
 import type { Answer } from '#core';
 /**
  * @param answer - the answer of the call
@@ -5,7 +6,7 @@ import type { Answer } from '#core';
  * @returns the text for the terminal, one empty line between two blocks, every control character
  *   escaped
  */
-export declare function textOf(answer: Answer<unknown>, shown?: (result: unknown) => string): string;
+export declare function textOf(answer: Answer<unknown, LineStep>, shown?: (result: unknown) => string): string;
 /**
  * @param rows - the first column and the second of each row
  * @returns one indented line per row, the first column padded to the longest

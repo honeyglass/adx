@@ -12,7 +12,7 @@
  */
 import { z } from 'zod';
 import { code, effect, global, list, read, tool } from '@honeyglass/adx';
-import type { Answer, ApplySpec } from '@honeyglass/adx';
+import type { Answer, ApplySpec, LineStep } from '@honeyglass/adx';
 
 const project = global({
   input: z.object({ project: z.string() }),
@@ -341,10 +341,13 @@ const draft = effect({
 assert<
   Equal<
     Awaited<ReturnType<typeof close.invoke>>,
-    Answer<{ id: string; state: 'closed' } & Partial<{ ticket: { id: string; state: string } }>>
+    Answer<
+      { id: string; state: 'closed' } & Partial<{ ticket: { id: string; state: string } }>,
+      LineStep
+    >
   >
 >(true);
-assert<Equal<Awaited<ReturnType<typeof draft.invoke>>, Answer<{ text: string }>>>(true);
+assert<Equal<Awaited<ReturnType<typeof draft.invoke>>, Answer<{ text: string }, LineStep>>>(true);
 
 effect({
   description: 'x',

@@ -1,8 +1,8 @@
 /**
  * What every feature of adx shares: the answer, its actions and exit codes, issues and refusals.
  *
- * Answer, answerSchema, Action, exitCodeOf, successAnswer, ...: the answer and its shape, who acts
- * after a refusal, its exit code.
+ * Answer, answerSchema, Action, exitCodeOf, successAnswer, writtenAnswer, ...: the answer and its
+ * shape, who acts after a refusal, its exit code, and the answer as a way writes it.
  * Issue, actionOfIssue, ...: an issue, its place, root, action, command, hint and steps.
  * Code, code, factsOf, isCode, invalidInput, ...: a code a tool declares and raises, whether code()
  * made a value, and the shared codes.
@@ -12,9 +12,10 @@
  * and sources.
  * Step, isStep, step, CommandStep, commandStep, Target, callText, partsOfStep, ...: a next move,
  * whether adx made it, one for the person, one to a command, and how a message names a command.
- * schemaStep, schemaNameOf, callStep, wordsOfStep, staticStepAnswer, unmadeStepIssue: a step to
- * `schema`, one to a call of adx's own, a static step, whose line needs no call, written as the
- * answer writes it, and the issue of a value no maker of a step made.
+ * schemaStep, schemaNameOf, callStep, wordsOfStep, unmadeStepIssue: a step to `schema`, one to a
+ * call of adx's own, and the issue of a value no maker of a step made.
+ * ResolvedStep, staticStepAnswer, personStep: a step as an answer holds it, in the form of no way;
+ * a static step, which needs no call, resolved; the step for the person, as every way writes it.
  * Remote, Network, Mock, publicAddressOf, KIT_TOKEN, ...: remotes, the network, and the test kit.
  * Program, Programs, RunCall, RunResult, ...: a declared program, and the port that runs it.
  * entered, listing, refusing, Surroundings, Ran, ...: the call that runs, what it gets and leaves.
@@ -23,11 +24,12 @@
  * File, Root, Writer, Written, shownAs, ...: roots and files, the writes of one call, and what a
  * write answers.
  * wordsOf, BARE, quoted, isDecimal, nameIssue, ...: the words, numbers and names of a command line.
+ * SCHEMA_COMMAND: the word of adx's own command `schema`.
  * lineOf, optionWords: words as one line a shell reads word for word, and the words of an option.
  *
  * @example import { code, Refused } from '#core';
  */
-export type { Answer, AnswerIssue, NextStep } from './answer.ts';
+export type { Answer, AnswerIssue } from './answer.schema.ts';
 export { answerSchema } from './answer.schema.ts';
 export { entered, Held, isHeld, isRefusing, refusing, valueOf } from './call.ts';
 export { listing, unlisted } from './call.listed.ts';
@@ -54,7 +56,14 @@ export {
 export { isDecimal } from './words.decimal.ts';
 export { codePointsIn } from './length.ts';
 export type { Listing, Page } from './command.listing.ts';
-export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew } from './refused.failed.ts';
+export {
+  answerOfError,
+  answerOfRefused,
+  failed,
+  refusedOf,
+  saidAnew,
+  writtenAnswer,
+} from './refused.failed.ts';
 export type { Path, SchemaPlace } from './issue.ts';
 export {
   inDirectory,
@@ -81,6 +90,7 @@ export {
   MOCKS_ONLY_VARIABLE,
   NOTHING_CHANGED,
   PROGRAM_ROUTE,
+  SCHEMA_COMMAND,
   STDIN_LIMIT,
   UNKNOWN_STATE,
   UNSEEN_STATE,
@@ -177,8 +187,8 @@ export type { PathError } from './refused.unmapped.ts';
 export type {
   CommandStep,
   OptionType,
+  ResolvedStep,
   Step,
-  StepOption,
   StepParts,
   Target,
   TargetField,
@@ -189,6 +199,7 @@ export {
   commandStep,
   isStep,
   partsOfStep,
+  personStep,
   schemaNameOf,
   schemaStep,
   staticStepAnswer,
