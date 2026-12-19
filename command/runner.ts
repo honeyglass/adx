@@ -570,7 +570,7 @@ export class Runner implements Sourced {
   }
 
   /** @returns the step to what the command takes, or undefined while no tool lists it */
-  schemaStep(): Step | undefined {
+  schemaCallStep(): Step | undefined {
     const call = this.call;
     if (call === undefined) return undefined;
     const [tool, ...words] = call;
@@ -818,7 +818,7 @@ export class Runner implements Sourced {
   // Each of adx's own issues names the call that shows what the command takes, but one with a
   // schema place, whose command the tool names.
   #shown(issues: readonly Issue[]) {
-    const step = this.schemaStep();
+    const step = this.schemaCallStep();
     if (step === undefined) return [...issues];
     return issues.map(issue =>
       schemaPlaceOf(issue) === undefined ? withNext(issue, step) : issue,

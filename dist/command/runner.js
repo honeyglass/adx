@@ -426,7 +426,7 @@ export class Runner {
         return this.spec.pageSize ?? PAGE_SIZE;
     }
     /** @returns the step to what the command takes, or undefined while no tool lists it */
-    schemaStep() {
+    schemaCallStep() {
         const call = this.call;
         if (call === undefined)
             return undefined;
@@ -664,7 +664,7 @@ export class Runner {
     // Each of adx's own issues names the call that shows what the command takes, but one with a
     // schema place, whose command the tool names.
     #shown(issues) {
-        const step = this.schemaStep();
+        const step = this.schemaCallStep();
         if (step === undefined)
             return [...issues];
         return issues.map(issue => schemaPlaceOf(issue) === undefined ? withNext(issue, step) : issue);

@@ -201,5 +201,5 @@ export declare class Runner implements Sourced {
     /** The size of every page of a list: its own, or 50. */
     pageSize(): number;
     /** @returns the step to what the command takes, or undefined while no tool lists it */
-    schemaStep(): Step | undefined;
+    schemaCallStep(): Step | undefined;
 }
