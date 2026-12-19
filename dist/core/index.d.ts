@@ -12,8 +12,9 @@
  * and sources.
  * Step, isStep, step, CommandStep, commandStep, Target, callText, partsOfStep, ...: a next move,
  * whether adx made it, one for the person, one to a command, and how a message names a command.
- * schemaStep, schemaNameOf, callStep, wordsOfStep, unmadeStepIssue: a step to `schema`, one to a
- * call of adx's own, and the issue of a value no maker of a step made.
+ * schemaStep, schemaNameOf, knownSchemaStep, callStep, wordsOfStep, fieldsStep, unmadeStepIssue: a
+ * step to `schema` by a name a call checks, and that name; one by a name adx knows; one to a call
+ * of adx's own; one to the fields of an answer; and the issue of a value no maker of a step made.
  * ResolvedStep, staticStepAnswer, personStep: a step as an answer holds it, in the form of no way;
  * a static step, which needs no call, resolved; the step for the person, as every way writes it.
  * Remote, Network, Mock, publicAddressOf, KIT_TOKEN, ...: remotes, the network, and the test kit.
@@ -66,7 +67,7 @@ export type { Arg, Beside, Inside, InsideKeys, Laid, Link, LinkedDir, Play, Prog
 export { issueOf, pathErrorOf } from './refused.unmapped.ts';
 export type { PathError } from './refused.unmapped.ts';
 export type { CommandStep, OptionType, ResolvedStep, Step, StepParts, Target, TargetField, } from './step.ts';
-export { callStep, callText, commandStep, isStep, partsOfStep, personStep, schemaNameOf, schemaStep, staticStepAnswer, step, unmadeStepIssue, wordsOfStep, } from './step.ts';
+export { callStep, callText, commandStep, fieldsStep, isStep, knownSchemaStep, partsOfStep, personStep, schemaNameOf, schemaStep, staticStepAnswer, step, unmadeStepIssue, wordsOfStep, } from './step.ts';
 export { isRecord } from './types.ts';
 export type { Around, Disk, Entry, Maybe, Piped, Ran, Scope, Stdin, Surroundings, Token, } from './types.ts';
 export type { Changes, Dir, File, FileWriter, RemoteFile, Root, RootOption, RootSource, Stored, Writer, } from './files.ts';

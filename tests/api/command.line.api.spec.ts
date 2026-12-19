@@ -6,12 +6,15 @@ import { lineStep, LineStep } from '#command';
 import {
   answerSchema,
   callStep,
+  fieldsStep,
   Issue,
   issueAnswer,
+  knownSchemaStep,
   personStep,
   refusalAnswer,
   Refused,
   refusedWith,
+  schemaStep,
   staticStepAnswer,
   step,
   successAnswer,
@@ -49,6 +52,28 @@ test('a step for the person, to a call of adx and to schema are written as a lin
     description: 'shows all',
     command: 'hello schema',
   });
+});
+
+test('a step to a name schema knows and a step to the fields of an answer resolve without a call, and a name to check does not', () => {
+  const takes = knownSchemaStep('shows what greet takes', 'greet');
+  assert.deepEqual(lineStep(staticStepAnswer(takes, 'x'), 'hello'), {
+    description: 'shows what greet takes',
+    command: 'hello schema greet',
+  });
+  const every = knownSchemaStep('shows every command and its input', '');
+  assert.deepEqual(lineStep(staticStepAnswer(every, 'x'), 'hello'), {
+    description: 'shows every command and its input',
+    command: 'hello schema',
+  });
+  const listed = field('fields', 'string');
+  const fields = fieldsStep('lists the fields of the answer', ['hello', 'languages'], listed);
+  assert.deepEqual(lineStep(staticStepAnswer(fields, 'x'), 'hello'), {
+    description: 'lists the fields of the answer',
+    command: 'hello languages --fields',
+  });
+  const { error } = trySync$(() => staticStepAnswer(schemaStep('shows a schema', 'nope'), 'x'));
+  assert.ok(error instanceof Refused);
+  assert.deepEqual([error.kind, error.issues.map(issue => issue.code)], ['bug', ['DECLARATION']]);
 });
 
 test('a step to a command is written with its values, its directories, its list and its options, in that order', () => {

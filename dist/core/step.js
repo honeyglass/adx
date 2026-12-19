@@ -49,7 +49,7 @@ export function commandStep(target, given, parts = {}) {
 }
 /**
  * A step that holds only its description, and no parts of a command: one to `schema`, to a call of
- * adx's own, or for the person. The table holds what it was made of.
+ * adx's own, to the fields of an answer, or for the person. The table holds what it was made of.
  */
 class Described {
     description;
@@ -70,19 +70,26 @@ export const partsOfStep = (step) => {
 export const step = (description) => new Described(description, { kind: 'person' });
 /**
  * @param description - what the step does
- * @param name - a schema or a command by its words, '' for every command
+ * @param name - a schema or a command by its words, '' for every command, which the call that
+ * answers the step checks
  * @returns the step to `schema` with that name
  */
-export const schemaStep = (description, name) => new Described(description, { kind: 'schema', name });
+export const schemaStep = (description, name) => new Described(description, { kind: 'schema', name, known: false });
 /**
- * @returns the name a step to `schema` shows, '' for every command, undefined for any other step
+ * A step to `schema` with a name adx knows by the way the step is made: the words of the command
+ * the step belongs to, or '' for every command. No call checks it, so it resolves without one.
+ */
+export const knownSchemaStep = (description, name) => new Described(description, { kind: 'schema', name, known: true });
+/**
+ * @returns the name of a step schemaStep made, which the call that answers it checks, '' for every
+ * command, undefined for any other step
  */
 export const schemaNameOf = (step) => {
     const origin = originOf(step);
-    return origin?.kind === 'schema' ? origin.name : undefined;
+    return origin?.kind === 'schema' && origin.known === false ? origin.name : undefined;
 };
 /**
- * A step to a call of adx's own, by its words, the program first: `['hello', 'schema', 'greet']`.
+ * A step to a call of adx's own, by its words, the program first: `['hello', '--version']`.
  */
 export const callStep = (description, words) => new Described(description, { kind: 'call', words: [...words] });
 /** @returns the words of a step callStep made, or undefined for any other step */
@@ -91,6 +98,12 @@ export const wordsOfStep = (step) => {
     return origin?.kind === 'call' ? origin.words : undefined;
 };
 /**
+ * A step to the call that lists the fields a command answers, by the words of the command, the
+ * tool first, and the field of adx that lists them, with its option as the command reads it: on
+ * the command line the option `--fields` alone.
+ */
+export const fieldsStep = (description, call, listed) => new Described(description, { kind: 'fields', call: [...call], listed });
+/**
  * @param owner - what the step belongs to, such as a call, an issue or an after
  * @returns the DECLARATION issue of a value no maker of a step made
  */
@@ -98,23 +111,45 @@ export const unmadeStepIssue = (owner) => declaration.issue(`a step of ${owner} 
 // The DECLARATION issue of a step that only a call of the tool writes, where no call does.
 const uncalledStepIssue = (description) => declaration.issue(`a step names the command that ${description}, and only a call of the tool writes its line`);
 /**
- * @param step - a static step: one for the person, or one to a call of adx's own
+ * A step to the fields of an answer names the command and lists the field it was made with, with
+ * no value, so the call lists the fields; it gives nothing.
+ *
+ * @param step - a static step: one for the person, to a call of adx's own, to `schema` by a name
+ * adx knows, or to the fields of an answer
  * @param owner - what the step belongs to, as the message of a value no maker of a step made names
  * it
- * @returns a step for the person or to a call of adx's own, as an answer holds it
- * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, which only a call
- * of the tool resolves, and for a value no maker of a step made
+ * @returns the step as an answer holds it
+ * @throws a bug refusal, DECLARATION, for a step to a command or to `schema` by a name a call
+ * checks, which only a call of the tool resolves, and for a value no maker of a step made
  */
 export function staticStepAnswer(step, owner) {
     const origin = isStep(step) ? originOf(step) : undefined;
     if (origin === undefined)
         throw refusedWith([unmadeStepIssue(owner)], UNKNOWN_STATE);
-    if (origin.kind === 'command' || origin.kind === 'schema') {
-        throw refusedWith([uncalledStepIssue(step.description)], UNKNOWN_STATE);
+    const { description } = step;
+    switch (origin.kind) {
+        case 'person':
+            return { kind: 'person', description };
+        case 'call':
+            return { kind: 'call', description, words: origin.words };
+        case 'schema':
+            if (origin.known)
+                return { kind: 'schema', description, name: origin.name };
+            throw refusedWith([uncalledStepIssue(description)], UNKNOWN_STATE);
+        case 'fields':
+            return {
+                kind: 'command',
+                description,
+                call: origin.call,
+                given: [],
+                directories: [],
+                listed: origin.listed,
+                options: {},
+                requires: [],
+            };
+        case 'command':
+            throw refusedWith([uncalledStepIssue(description)], UNKNOWN_STATE);
     }
-    if (origin.kind === 'person')
-        return { kind: 'person', description: step.description };
-    return { kind: 'call', description: step.description, words: origin.words };
 }
 /**
  * Where no tool answers, such as for invoke of a command no tool lists, a step for the person is

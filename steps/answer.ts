@@ -4,10 +4,11 @@
  *
  * Context, stepAnswer: the call that answers a step, and the step resolved for that call.
  *
- * A step to a call of adx's own and a step for the person need no more of the call: #core
- * resolves them, as staticStepAnswer, and refuses a value no maker of a step made. A step to a
- * command or to `schema` is resolved here, where the call is known. Each way writes the resolved
- * step in its own form.
+ * A step for the person, a step to a call of adx's own, and adx's own steps to `schema` and to
+ * the fields need no more of the call: #core resolves them, as staticStepAnswer, and refuses a
+ * value no maker of a step made. A step to a command, and a step to `schema` by a name an author
+ * gives, are resolved here, where the call is known. Each way writes the resolved step in its own
+ * form.
  *
  * @example await stepAnswer(greet.step(), { tool: 'hello', place: 'hello add', input, global: [], directories: [], knowsSchema });
  */
@@ -50,8 +51,9 @@ export type Context = {
  * it gives. `requires` names each required field the step leaves open, and each the step names,
  * but never a listed one.
  *
- * A step to `schema` names a schema or a command the tool's `schema` knows; a step made in a
- * function, such as in `next`, is checked here, where the call resolves it.
+ * A step to `schema` by a name an author gives names a schema or a command the tool's `schema`
+ * knows; a step made in a function, such as in `next`, is checked here, where the call resolves
+ * it. adx's own steps to `schema` name the command they belong to, or nothing, and need no check.
  *
  * @param step - a step a command, an issue, an after or the tool named
  * @param context - the call that answers it

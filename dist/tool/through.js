@@ -253,5 +253,5 @@ function schemaStepOf(spec, runner, issue) {
     if (place === undefined)
         return undefined;
     const name = schemaNameAt(spec.schemas, place);
-    return name === undefined ? runner.schemaCallStep() : schema.step(name);
+    return name === undefined ? runner.schemaStep() : schema.step(name);
 }

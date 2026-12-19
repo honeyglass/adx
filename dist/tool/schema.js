@@ -10,16 +10,18 @@
  *
  * Each form of `schema` prints the JSON Schema of the same Zod schema adx checks with, so the two
  * never differ. `schema` comes before the command table, and takes no option: it answers the same
- * in every directory, so the option of a root changes nothing here and is refused as such.
+ * in every directory, so the option of a root changes nothing here and is refused as such. Each
+ * refusal of `schema` names `schema` alone, the call that shows every command.
  *
  * @example if (namesSchema(spec, tokens)) return schemaAnswer(spec, tokens);
  */
 import { commandWords, invalidJson, LineStep, missingInput, optionBeforeCommand, refused, repeatedOption, rootValues, runnersIn, SHARED_OPTIONS, unchangedBy, unexpectedArgument, unexpectedValue, unknownCommand, unknownOption, } from '#command';
-import { accessRefused, callStep, codesMade, declaration, exitCodeOf, factsOf, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, movable, networkFailed, notInList, SCHEMA_COMMAND, serverBusy, serverRefused, storedInvalid, successAnswer, systemRefused, urlNotAllowed, } from '#core';
+import { accessRefused, codesMade, declaration, exitCodeOf, factsOf, fileNotFound, inputTooLarge, internalError, invalidInput, missingValue, movable, networkFailed, notInList, SCHEMA_COMMAND, serverBusy, serverRefused, storedInvalid, successAnswer, systemRefused, urlNotAllowed, } from '#core';
 import { alreadyExists, descriptionOf, notADirectory, notAFile, pathOutside, pathRefused, rootNotFound, rootOptions, shownLocation, } from '#files';
 import { envMissing, nameOf, variablesOf } from '#remote';
 import { declaredOf, shownOf } from '#program';
 import { jsonSchemaOf } from '#schemas';
+import { everySchema } from '#steps';
 import { newerVersion } from '#stored';
 import { ACTIONS, LIMITS } from "./limits.js";
 /** In the order of the guide's list of adx's codes: those of action fix, then ask, retry, bug. */
@@ -207,13 +209,11 @@ function optionIssues(tokens, tool, roots) {
         const issue = roots.includes(pathOf(token))
             ? unchangedBy(token, value, `${tool} ${SCHEMA_COMMAND}`)
             : unknownOption.at(pathOf(token), `schema takes no option ${rawOf(token)}`);
-        return [issue.next(everySchemaOf(tool))];
+        return [issue.next(everySchema)];
     });
 }
 const unknownName = (tool, name) => unknownCommand
     .issue(`${tool} ${SCHEMA_COMMAND} knows no ${name}: it shows a command or a schema`)
-    .next(everySchemaOf(tool));
-// Each refusal of `schema` names `schema` alone, the call that shows every command.
-const everySchemaOf = (tool) => callStep('shows every command and its input', [tool, SCHEMA_COMMAND]);
+    .next(everySchema);
 const rawOf = (token) => (token.kind === 'option' ? token.rawName : '--');
 const pathOf = (token) => (token.kind === 'option' ? token.name : '--');
