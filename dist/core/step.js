@@ -1,4 +1,4 @@
-import { declaration } from "./issues.js";
+import { declaration, internalError } from "./issues.js";
 import { UNKNOWN_STATE } from "./limits.js";
 import { refusedWith } from "./refused.js";
 /**
@@ -157,10 +157,12 @@ export function staticStepAnswer(step, owner) {
  *
  * @param step - a resolved step
  * @returns the step for the person as every way writes it
- * @throws a bug refusal, DECLARATION, for any other step: only a call of the tool writes it
+ * @throws a bug refusal, INTERNAL_ERROR, for any other step: only adx makes one that reaches here,
+ * and no way writes it where no tool answers
  */
 export function personStep(step) {
     if (step.kind === 'person')
         return { description: step.description };
-    throw refusedWith([uncalledStepIssue(step.description)], UNKNOWN_STATE);
+    const message = `a step names the command that ${step.description}, and no way writes it where no tool answers`;
+    throw refusedWith([internalError.issue(message)], UNKNOWN_STATE);
 }

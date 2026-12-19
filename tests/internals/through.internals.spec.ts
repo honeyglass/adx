@@ -324,12 +324,12 @@ test('a writer that refuses after a real run is answered as its bug, with the st
     answer.issues.map(issue => [issue.code, issue.message, issue.next]),
     [
       [
-        'DECLARATION',
-        'a step names the command that counts the notes, and only a call of the tool writes its line',
+        'INTERNAL_ERROR',
+        'a step names the command that counts the notes, and no way writes it where no tool answers',
         [],
       ],
     ],
   );
-  assert.match(err, /the call was refused with DECLARATION/);
+  assert.match(err, /the call was refused with INTERNAL_ERROR/);
   assert.equal(existsSync(join(made.home, '.notes/notes/b.md')), true);
 });

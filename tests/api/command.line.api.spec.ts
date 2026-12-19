@@ -118,6 +118,8 @@ test('where no tool answers, only a step for the person is written', () => {
   assert.deepEqual(personStep({ kind: 'person', description: 'ask the person' }), {
     description: 'ask the person',
   });
+  const asked = new Issue().next(step('ask the person'));
+  assert.deepEqual(issueAnswer(asked).next, [{ description: 'ask the person' }]);
   const { error } = trySync$(() =>
     personStep({ kind: 'schema', description: 'shows the schema of person', name: 'person' }),
   );
@@ -128,8 +130,8 @@ test('where no tool answers, only a step for the person is written', () => {
       'bug',
       [
         [
-          'DECLARATION',
-          'a step names the command that shows the schema of person, and only a call of the tool writes its line',
+          'INTERNAL_ERROR',
+          'a step names the command that shows the schema of person, and no way writes it where no tool answers',
         ],
       ],
     ],
@@ -137,7 +139,6 @@ test('where no tool answers, only a step for the person is written', () => {
 });
 
 test('an answer is written with the writer of its way, in the order of its keys, and fits the schema of that way', () => {
-  const asked = new Issue().next(step('ask the person'));
   const answer = successAnswer({ n: 1 }, { next: [staticStepAnswer(step('one'), 'x')] });
   const written = writtenAnswer({ answer }, resolved => lineStep(resolved, 'hello'));
   assert.equal(written.err, '');
@@ -155,7 +156,6 @@ test('an answer is written with the writer of its way, in the order of its keys,
     answerSchema(z.object({ n: z.number() }), LineStep).safeParse(written.answer).success,
     true,
   );
-  assert.deepEqual(issueAnswer(asked).next, [{ description: 'ask the person' }]);
 });
 
 test('a step the writer leaves out is dropped, in next and in the next of an issue, and the err handed in passes through', () => {
@@ -194,12 +194,15 @@ test('a writer that refuses is answered as the bug of the tool, with the state t
     written.issues.map(issue => [issue.code, issue.message, issue.next]),
     [
       [
-        'DECLARATION',
-        'a step names the command that shows the schema of person, and only a call of the tool writes its line',
+        'INTERNAL_ERROR',
+        'a step names the command that shows the schema of person, and no way writes it where no tool answers',
         [],
       ],
     ],
   );
   assert.ok(err.startsWith('the chain of a bug\n'), err);
-  assert.match(err.slice('the chain of a bug\n'.length), /the call was refused with DECLARATION/);
+  assert.match(
+    err.slice('the chain of a bug\n'.length),
+    /the call was refused with INTERNAL_ERROR/,
+  );
 });
