@@ -11,7 +11,7 @@ resolves a step for the call that answers it: the values it gives, the fields it
 directories the call moved and the fields it still needs, and checks the name of a step to
 `schema` an author gives. A step for the person, a step to a call of adx's own, and adx's own steps
 to `schema` and to the fields of an answer, are resolved by `#core`, which resolves them the same
-way where no call is known. The line is written by `command/`.
+way where no call is known. The line is written by `command/`, the form of MCP by `mcp/`.
 
 steps/ imports only `#core`.
 
