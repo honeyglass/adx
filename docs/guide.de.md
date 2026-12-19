@@ -12,7 +12,7 @@ Die Idee: Der Agent urteilt, das Tool prüft. Ein Agent kann sich irren, ohne es
 
 Was ein Tool auf adx tut, ohne Code von dir:
 
-- **JSON in der Pipe, Text am Terminal.** `hello greet --name Ada | jq` bekommt ein JSON-Dokument. Derselbe Aufruf am Terminal gibt dieselben Schlüssel als Text aus, den Kopf zuerst.
+- **JSON in der Pipe, Text am Terminal.** `hello greet --name Ada | jq` bekommt ein JSON-Dokument. Derselbe Aufruf am Terminal gibt dieselben Schlüssel als Text aus, den Kopf zuerst, und lässt einen Block weg, der nichts enthält.
 - **Alle Fehler auf einmal, jeder mit seiner Lösung.** Alle Fehler eines Aufrufs kommen in einer Antwort zurück. Jeder nennt sein Feld, seine Lösung und, wo einer hilft, einen Befehl zum Ausführen.
 - **Nichts geht still durch.** Ein unbekannter Befehl, eine unbekannte Option, ein unbekanntes Wort oder ein unbekanntes Eingabefeld wird abgelehnt. adx rät nie.
 - **Optionen, die ihre Werte listen.** `--lang` ohne Wert antwortet mit den Sprachen, die das Tool kennt.
@@ -185,7 +185,7 @@ Der Rest dieser Anleitung schreibt `hello` für `node hello.ts`. [Wie wird ein T
 1. `read` hat einen Befehl gemacht, der nur liest, und der Schlüssel `greet` in `commands` ist das Wort, das ihn aufruft. Seine Eingabe ist ein Zod-Schema. `.describe()` gibt jedem Feld den Text, den `schema` und `--help` ausgeben.
 2. `run` bekommt die geprüfte Eingabe. Ihr Typ, `{ name: string }`, kommt aus dem Schema. Du schreibst ihn nie. Schreibst du `({ nmae })`, lehnt der Compiler es ab.
 3. adx hat aus dem Feld `name` die Option `--name` gemacht. Ein Feld ohne `.optional()` oder `.default()` ist Pflicht. Dieselbe Eingabe geht auch als Ganzes hinein, als `--input '{"name":"Ada"}'`.
-4. `output` ist das Schema der Antwort. Deine Funktion hat einen Wert zurückgegeben, und adx hat ihn an `output` geprüft und geschrieben: am Terminal als Text mit denselben Schlüsseln wie das JSON, den Kopf zuerst; ein JSON-Dokument in der Pipe. Dein Code schreibt nie selbst auf stdout.
+4. `output` ist das Schema der Antwort. Deine Funktion hat einen Wert zurückgegeben, und adx hat ihn an `output` geprüft und geschrieben: am Terminal als Text mit denselben Schlüsseln wie das JSON, den Kopf zuerst, ohne einen Block, der nichts enthält; ein JSON-Dokument in der Pipe. Dein Code schreibt nie selbst auf stdout.
 5. Der fehlerhafte Aufruf hat deine Funktion nie erreicht. adx hat jedes Argument gelesen, jeden Fehler gesammelt und alle zusammen mit Exit-Code 1 beantwortet.
 6. `example` ist eine gültige Eingabe, typisiert durch dasselbe Schema. adx prüft sie beim Start, gibt sie in `hello schema greet` aus, und das Testkit nutzt sie als Aufruf, der gelingen muss.
 7. `import.meta.main` ist nur wahr, wenn Node diese Datei startet. So kann ein Test `hello` importieren, ohne es auszuführen.

@@ -2,7 +2,8 @@
  * The terminal form of an answer, for a person at a terminal.
  *
  * textOf: the keys of the JSON in its order: a head of four lines, ok, code, action and state,
- * then the blocks result, issues and next, each only when it holds something.
+ * then the blocks result, issues and next, each only when it holds something: result not when it
+ * is null or its text is empty, issues and next not when they hold no entry.
  * columns: rows of two columns, the first padded, as the start answer shows its commands.
  *
  * The text leaves for the terminal here, so here every control character is escaped, in a
@@ -39,7 +40,8 @@ const headText = ({ ok, code, action, state }) => rowsText([
     ['state', state],
 ]);
 // The text the command has of its own, else one field on a line, else the JSON of the value. No
-// result prints no block, as the JSON says null.
+// result prints no block, as the JSON says null, and neither does a result whose text is empty,
+// such as "" or a text of the command that is '', while the JSON keeps that result.
 function resultText(result, shown) {
     if (result === null)
         return '';
@@ -48,7 +50,7 @@ function resultText(result, shown) {
         (fields.length > 0
             ? rowsText(fields.map(([key, value]) => [key, valueText(value)]))
             : valueText(result));
-    return `result:\n${lineOf(indented(text))}`;
+    return text === '' ? '' : `result:\n${lineOf(indented(text))}`;
 }
 // A block of entries prints its key, then each entry indented by two, one empty line between two
 // entries; no entry prints no block.
@@ -87,7 +89,7 @@ const indented = (text) => text
     .map(line => (line === '' ? line : `  ${line}`))
     .join('\n');
 // A text that does not end its last line gets the line break the terminal needs.
-const lineOf = (text) => (text === '' || text.endsWith('\n') ? text : `${text}\n`);
+const lineOf = (text) => (text.endsWith('\n') ? text : `${text}\n`);
 const valueText = (value) => (typeof value === 'string' ? value : JSON.stringify(value));
 /**
  * @param rows - the first column and the second of each row
