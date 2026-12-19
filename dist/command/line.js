@@ -33,8 +33,8 @@ export function lineStep(step, tool) {
         return { description: step.description, command: lineOf([tool, SCHEMA_COMMAND, ...words]) };
     }
     const { fields, cursor, replace, dryRun } = step.options;
-    // Each option of adx has its words here, in this order, so a field AdxFields gains does not
-    // compile until the line writes it.
+    // Each option of adx has its words here, in this order; `& string` keeps no modifier of
+    // AdxFields, so every key it gains, required or optional, must be written here.
     const adx = {
         fields: fields === undefined ? [] : optionWords(optionName('fields'), fields.join(',')),
         cursor: cursor === undefined ? [] : optionWords(optionName('cursor'), cursor),
