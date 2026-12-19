@@ -62,6 +62,15 @@ const hello = tool({
       greeting: 'Hello, Ada\u001b[2J\u0007\u009b!',
     })),
     nothing: answering(z.undefined(), () => undefined),
+    blank: answering(z.string(), () => ''),
+    untold: read({
+      description: 'tells nothing',
+      input: z.object({}),
+      example: {},
+      output: z.object({ greeting: z.string() }),
+      run: () => ({ greeting: 'Hello, Ada!' }),
+      text: () => '',
+    }),
     verse: answering(z.object({ text: z.string() }), () => ({ text: 'one\ntwo\u001b[2J' })),
     noisy: answering(z.object({ done: z.boolean() }), () => {
       console.log('debug');
@@ -90,9 +99,12 @@ test('a call at a terminal prints the head, then the result, one field on a line
   assert.equal(stdout, `${HEAD}\nresult:\n  greeting  Hello, Ada!\n`);
 });
 
-test('a result without fields prints as its JSON, and no result prints no block', async () => {
+test('a result without fields prints as its JSON, and no result or one whose text is empty prints no block, while its JSON keeps it', async () => {
   assert.equal((await run(hello, ['empty'], { tty: true })).stdout, `${HEAD}\nresult:\n  {}\n`);
   assert.equal((await run(hello, ['nothing'], { tty: true })).stdout, HEAD);
+  assert.equal((await run(hello, ['blank'], { tty: true })).stdout, HEAD);
+  assert.equal((await run(hello, ['untold'], { tty: true })).stdout, HEAD);
+  assert.equal(answerIn((await run(hello, ['blank'])).stdout, z.string()).result, '');
 });
 
 test('a refusal prints the head, then its issues, each with its steps', async () => {

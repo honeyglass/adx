@@ -12,7 +12,7 @@ The idea: the agent judges, and the tool checks. An agent can be wrong without n
 
 What a tool built on adx does, without code from you:
 
-- **JSON when piped, text at a terminal.** `hello greet --name Ada | jq` gets one JSON document. The same call at a terminal prints the same keys as text, the head first.
+- **JSON when piped, text at a terminal.** `hello greet --name Ada | jq` gets one JSON document. The same call at a terminal prints the same keys as text, the head first, and leaves out a block that holds nothing.
 - **Every mistake at once, each with its fix.** All mistakes of a call come back in one answer. Each names its field, its fix and, where one helps, a command to run.
 - **Nothing passes silently.** An unknown command, option, word or input field is refused. adx never guesses.
 - **Options that list their values.** `--lang` given without a value answers the languages the tool knows.
@@ -185,7 +185,7 @@ The rest of this guide writes `hello` for `node hello.ts`. [How is a tool shippe
 1. `read` made a command that only reads, and the key `greet` in `commands` is the word that calls it. Its input is a Zod schema. `.describe()` gives each field the text that `schema` and `--help` print.
 2. `run` receives the parsed input. Its type, `{ name: string }`, comes from the schema. You never write it. Write `({ nmae })` and the compiler refuses it.
 3. adx made the option `--name` from the field `name`. A field without `.optional()` or `.default()` is required. The same input also goes in whole as `--input '{"name":"Ada"}'`.
-4. `output` is the schema of the answer. Your function returned a value, and adx checked it against `output` and wrote it: at a terminal as text with the same keys as the JSON, the head first; one JSON document when piped. Your code never writes to stdout itself.
+4. `output` is the schema of the answer. Your function returned a value, and adx checked it against `output` and wrote it: at a terminal as text with the same keys as the JSON, the head first, without a block that holds nothing; one JSON document when piped. Your code never writes to stdout itself.
 5. The bad call never reached your function. adx read every argument, collected every mistake, and answered them together with exit code 1.
 6. `example` is a valid input, typed by the same schema. adx checks it at startup, prints it in `hello schema greet`, and the test kit uses it as a call that must succeed.
 7. `import.meta.main` is true only when Node starts this file, so a test can import `hello` without running it.
