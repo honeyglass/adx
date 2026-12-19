@@ -213,7 +213,7 @@ export const raisedBy = (issue: Issue) => partsOf(issue).raisedBy;
 /** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */
 export const schemaPlaceOf = (issue: Issue) => partsOf(issue).schemaPlace;
 
-/** @returns the steps the issue names, in the order they were given, which the answer writes out */
+/** @returns the steps the issue names, in the order they were given, as the answer resolves them */
 export const stepsOf = (issue: Issue): readonly Step[] => partsOf(issue).steps ?? [];
 
 /** The action of the code that raised the issue. */

@@ -1,10 +1,12 @@
 // The kit reads a command a tool names with wordsOf, and a refused line is "no plain call of one
 // program" in conformance. No public call hands the kit a line by itself, so this test takes
 // wordsOf and lineOf from #core, with which the kit reads and adx writes the command of a step,
-// and from #steps stepAnswer, which writes out a step to a call of adx for the call.
+// from #steps stepAnswer, which resolves a step for its call, and from #command lineStep, which
+// writes it as a line.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { callStep, Issue, issueAnswer, lineOf, optionWords, wordsOf } from '#core';
+import { lineStep } from '#command';
+import { callStep, lineOf, optionWords, staticStepAnswer, wordsOf } from '#core';
 import { stepAnswer } from '#steps';
 
 test('a line that runs more or other than one call of a program is no plain call', () => {
@@ -155,7 +157,7 @@ test("a word in $'...' is a plain call only in the form adx writes", () => {
   for (const line of lines) assert.equal(wordsOf(line), undefined, JSON.stringify(line));
 });
 
-test('a step to a call of adx goes out written from its words, a character that does not show as its bytes, through stepAnswer and through issueAnswer alone', async () => {
+test('a step to a call of adx goes out written from its words, a character that does not show as its bytes, through stepAnswer and through staticStepAnswer alone', async () => {
   const context = {
     tool: 'hello',
     place: 'hello greet',
@@ -169,6 +171,6 @@ test('a step to a call of adx goes out written from its words, a character that 
     description: 'greets',
     command: "hello greet --name 'Ada O'\\''Hara' $'bidi\\342\\200\\256evil'",
   };
-  assert.deepEqual(await stepAnswer(called, context), written);
-  assert.deepEqual(issueAnswer(new Issue().next(called)).next, [written]);
+  assert.deepEqual(lineStep(await stepAnswer(called, context), 'hello'), written);
+  assert.deepEqual(lineStep(staticStepAnswer(called, 'the issue X'), 'hello'), written);
 });

@@ -1,5 +1,6 @@
 import { builtFor, realRun } from '#core';
 import type { Answer, CommandStep, Listing, Samples } from '#core';
+import type { LineStep } from './line.schema.ts';
 import { Runner } from './runner.ts';
 import type { Kind } from './runner.ts';
 import type { AdxFields, All, Empty, Given, In, Obj, Shared, Spec, TakenBy, UseGiven } from './types.ts';
@@ -18,7 +19,7 @@ export interface Command<Input extends Obj, Output, GlobalInput extends Obj = Em
     step<Gives extends keyof (Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>) = never>(input?: Pick<Partial<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>>, Gives>): CommandStep<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>, Exclude<Lists, Gives>>;
     invoke(input: Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>> & {
         readonly [Key in Taken]?: AdxFields[Key];
-    }, samples?: Pick<Samples, 'env' | 'mocks' | 'seed'>): Promise<Answer<Output>>;
+    }, samples?: Pick<Samples, 'env' | 'mocks' | 'seed'>): Promise<Answer<Output, LineStep>>;
 }
 export interface ListCommand<Input extends Obj, ItemSchema extends Obj, GlobalInput extends Obj = Empty, Use = {}, Lists extends string = never> extends Command<Input, Listing<In<ItemSchema>>, GlobalInput, Use, Listing<In<ItemSchema>>, Lists, TakenBy['list']> {
     readonly item: ItemSchema;
@@ -39,13 +40,14 @@ export declare class CommandValue<Input extends Obj, Output, GlobalInput extends
     /** A field the step gives a value is not one it can list, so `.lists` of it does not compile. */
     step<Gives extends keyof (Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>) = never>(input?: Pick<Partial<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>>, Gives>): CommandStep<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>, Exclude<Lists, Gives>>;
     /**
-     * Answers as the tool prints it: a refusal and a bug resolve as an answer, never reject. The
-     * options of adx the command takes are fields of the input, as on every way without a command
-     * line.
+     * Answers as the tool prints it, each step as a line of the tool that lists the command, or only
+     * a step for the person while no tool lists it: a refusal and a bug resolve as an answer, never
+     * reject. The options of adx the command takes are fields of the input, as on every way without
+     * a command line.
      */
     invoke(input: Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>> & {
         readonly [Key in Taken]?: AdxFields[Key];
-    }, samples?: Pick<Samples, 'env' | 'mocks' | 'seed'>): Promise<Answer<Output>>;
+    }, samples?: Pick<Samples, 'env' | 'mocks' | 'seed'>): Promise<Answer<Output, LineStep>>;
 }
 /** Any command, whatever it takes and answers. */
 export type AnyCommand = Command<any, any, any, any, any>;

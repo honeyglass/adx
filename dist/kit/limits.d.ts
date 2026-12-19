@@ -1,3 +1,23 @@
+/**
+ * The constants of kit/.
+ *
+ * PROBE: the word the probes give where a call must not know it.
+ * STORED_FILE, STORED_FILE_BYTES, STORED_FAILURE: the file of the fingerprints of stored kinds,
+ * how much of it the kit reads, and what the kit says of a schema that left its fingerprint.
+ * FRONTMATTER, FRONTMATTER_BYTES: the frontmatter of a skill, and how much of the skill the kit
+ * reads to find it.
+ * REPORT_NAME, REPORT_GAP, REPORT_STATUS: the columns of adxcheck report, as the guide shows it.
+ * VALUED_OPTIONS, ENV_PAIR, SEED_PAIR, CONTROL: the options of adxcheck that take a value, the
+ * forms of --env and --seed, and a control character.
+ * ADXCHECK_STARTED, ADXCHECK_FIRST_STEP: the start answer of adxcheck, and its first step, a line.
+ * UNFIT_INPUT_CODES, UNKNOWN_CALL_CODES: the codes of a field without a fitting value, and of an
+ * unknown call.
+ * NO_ROUTE, KIT_VARIABLES: what the kit's origin answers off its route, and the variables it sets.
+ * RULES: the 16 rules of the README, each with the checks of conformance that cover it.
+ *
+ * @example const other = await probing.alone({ argv: ['schema', '--output', PROBE] });
+ */
+import type { LineStep } from '#command';
 import type { Incoming } from '#core';
 import type { Rule } from './rules.ts';
 /** A command, option, word and field no tool has, since a tool names none with this prefix. */
@@ -29,11 +49,7 @@ export declare const ADXCHECK_STARTED: {
         description: string;
     }[];
 };
-export declare const ADXCHECK_FIRST_STEP: {
-    description: string;
-    command: string;
-    requires: string[];
-};
+export declare const ADXCHECK_FIRST_STEP: LineStep;
 /** The frontmatter of a skill: its first line, then `name` and `description`, then its end. */
 export declare const FRONTMATTER: RegExp;
 export declare const STORED_FAILURE: {

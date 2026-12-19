@@ -2,7 +2,8 @@
  * What runs one command: its options, its layers of checks, and its handler.
  *
  * Kind, Run, Ready: the three kinds, what a run is asked for, and a call ready for its handler.
- * Place, Through: where a tool lists a command, and how that tool answers an invoke of it.
+ * Place, Through: where a tool lists a command, and how that tool answers an invoke of it, each
+ * step written by the writer of the way.
  * SHARED_OPTIONS: the options adx gives some command, and to which, for `schema`.
  * Runner: read, a call from its tokens; ready, a call from an input that holds the options of
  * adx as fields; answered, its handler run, or the values of an option given alone; through, for
@@ -19,7 +20,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema, callStep, callText, checkedBy, declaration, factsOf, isRecord, issueAnswer, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withVerify, } from '#core';
+import { answerSchema, callStep, callText, checkedBy, declaration, factsOf, isRecord, issueAnswer, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withVerify, writtenAnswer, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
@@ -259,18 +260,22 @@ export class Runner {
     }
     /**
      * invoke answers as the tool that lists the command, and as the command alone before one does;
-     * both read the fields of adx from the input.
+     * both read the fields of adx from the input, and write each step with the writer of invoke.
      *
      * @param input - the input of the call, with the options of adx as fields
      * @param samples - the variables, the seed and the mocks of the test that invokes the command
-     * @returns the answer; a refusal and a bug are thrown
+     * @param write - the writer of the way: one resolved step in its form, or undefined to leave it
+     * out
+     * @returns the answer, and what stderr gets; for the command alone, a refusal and a bug are
+     * thrown
      */
-    async through(input, samples) {
+    async through(input, samples, write) {
         const place = this.places[0];
         if (place !== undefined)
-            return place.through({ runner: this, input, samples });
+            return place.through({ runner: this, input, samples, write });
         const read = this.ready(input);
-        return 'answer' in read ? read : this.answered(read.input, read.run, undefined);
+        const answered = 'answer' in read ? read : await this.answered(read.input, read.run, undefined);
+        return writtenAnswer(answered, write);
     }
     /**
      * The answer of the handler, once the schema, the paths and the lists passed.
@@ -409,10 +414,11 @@ export class Runner {
     /**
      * The answer of the command, not the answers of an option given alone or of --help.
      *
+     * @param step - the schema of one step as the way that shows the answer writes it
      * @returns the schema of that answer, with the result whole or as --fields may cut it
      */
-    answer() {
-        return answerSchema(resultOf(this.spec, this.kind));
+    answer(step) {
+        return answerSchema(resultOf(this.spec, this.kind), step);
     }
     /** @returns the fields of an item that the outline of a list leaves out */
     hidden() {

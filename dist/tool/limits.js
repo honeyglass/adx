@@ -2,8 +2,7 @@
  * The constants of tool/.
  *
  * SKILL_NAME: the form of the name a tool gives its skill.
- * SCHEMA_COMMAND, VERSION_OPTION: the word of adx's own command, and the name of the option
- * --version.
+ * VERSION_OPTION: the name of the option --version.
  * ACTIONS, LIMITS: what each action asks the caller, and each limit a call meets, for `schema`.
  * GAP, COLUMN_GAP, CONTROL: the spaces between the columns of the terminal form, and the control
  * characters it escapes.
@@ -20,8 +19,6 @@ import { PAUSE_MS, REDIRECTS, RESPONSE_BYTES, RETRIES, TIMEOUT_MS } from '#remot
  * `~/.claude/skills/`, so no `/`, `.` or other sign reaches the path.
  */
 export const SKILL_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
-/** The word of adx's own command. */
-export const SCHEMA_COMMAND = 'schema';
 /** What each action asks the caller to do, in the order of the guide's table of actions. */
 export const ACTIONS = [
     ['none', 'the call succeeded: read result and next'],

@@ -8,9 +8,8 @@
  * @example const action = actionOf(error.kind);
  */
 import type { Refusal } from '@honeyglass/utils/ts';
-import type { answerSchema } from './answer.schema.ts';
-import type { Checked } from './command.schema.ts';
-export type Action = Exclude<Checked<ReturnType<typeof answerSchema>>['action'], 'none'>;
+import type { Answer } from './answer.schema.ts';
+export type Action = Exclude<Answer<unknown, unknown>['action'], 'none'>;
 /**
  * A refusal of kind blocked becomes ask: an answer has no blocked, and only the person can open
  * a route that is shut.

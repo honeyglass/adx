@@ -150,7 +150,7 @@ export declare const raisedFrom: <At extends string>(issue: Issue<At>, field: st
 export declare const raisedBy: (issue: Issue) => string | undefined;
 /** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */
 export declare const schemaPlaceOf: (issue: Issue) => SchemaPlace | undefined;
-/** @returns the steps the issue names, in the order they were given, which the answer writes out */
+/** @returns the steps the issue names, in the order they were given, as the answer resolves them */
 export declare const stepsOf: (issue: Issue) => readonly Step[];
 /** The action of the code that raised the issue. */
 export declare const actionOfIssue: (issue: Issue) => Action;

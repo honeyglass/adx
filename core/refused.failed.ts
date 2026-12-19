@@ -5,6 +5,8 @@
  * failed: the same for an author's effect that is no file and no request.
  * answerOfError, answerOfRefused: the answer of an error or a refusal, and what stderr gets for
  * a bug.
+ * writtenAnswer: the answer as a way writes it, each step in its form; a refusal of the writer is
+ * answered as the bug it is.
  * saidAnew: the cause of a refusal that says a system error anew, the original kept apart.
  *
  * A refusal of adx keeps its issues. A RefusalError keeps its kind, and its reason and next
@@ -16,13 +18,14 @@
  */
 import { causeText, readRefusal, RefusalError, trySync$ } from '@honeyglass/utils/ts';
 import { refusalAnswer } from './answer.ts';
-import type { AnswerIssue } from './answer.ts';
+import type { Answer, AnswerIssue } from './answer.schema.ts';
 import { firstIn } from './refused.cause.ts';
 import { Issue } from './issue.ts';
 import { actionOf } from './answer.action.ts';
 import { Refused, refusedWith } from './refused.ts';
 import { UNKNOWN_STATE } from './limits.ts';
 import { issueOf } from './refused.unmapped.ts';
+import type { ResolvedStep } from './step.ts';
 
 /**
  * @param state - what the failed call left, as whole sentences on one line
@@ -38,23 +41,23 @@ export function failed(state: string, cause: unknown): Refused {
  * main(), Command.invoke and called answer every error through it, so all give the same answer.
  *
  * @param error - any thrown value
- * @returns the answer, and for a bug the error chain as text for stderr
+ * @returns the answer, its steps resolved, and for a bug the error chain as text for stderr
  */
 export function answerOfError(error: unknown) {
   return answerOfRefused(refusedOf(error));
 }
 
 /**
- * An issue holds a step that only a call writes, or a value no maker of a step made, where no call
- * writes it, such as in the refusal of a command no tool lists: writing the issue refuses with a
- * DECLARATION, which the answer carries instead. Its issue holds no step, so it writes, and no
- * caller sees a throw.
+ * An issue holds a step that only a call resolves, or a value no maker of a step made, where no
+ * call resolves it, such as in the refusal of a command no tool lists: resolving the issue refuses
+ * with a DECLARATION, which the answer carries instead. Its issue holds no step, so it resolves,
+ * and no caller sees a throw.
  *
  * @param refused - a refusal of adx
- * @param issues - its issues as the answer writes them, the refusal's own by default
- * @returns the answer, and for a bug the error chain as text for stderr
+ * @param issues - its issues with their steps resolved, the refusal's own by default
+ * @returns the answer, its steps resolved, and for a bug the error chain as text for stderr
  */
-export function answerOfRefused(refused: Refused, issues?: readonly AnswerIssue[]) {
+export function answerOfRefused(refused: Refused, issues?: readonly AnswerIssue<ResolvedStep>[]) {
   const written = trySync$(() => refusalAnswer(refused, issues));
   if (written.error instanceof Refused) return answerOfRefused(written.error);
   if (written.error !== null) throw written.error;
@@ -62,6 +65,40 @@ export function answerOfRefused(refused: Refused, issues?: readonly AnswerIssue[
   const kept = original === undefined ? '' : `\nCaused by: ${causeText(original)}`;
   const err = refused.kind === 'bug' ? `${causeText(refused)}${kept}\n` : '';
   return { answer: written.data, err };
+}
+
+/**
+ * Each way writes its answer here as it leaves, in the order of its keys, so the answer of every
+ * way holds the same steps, each in the form of that way. A step the writer answers undefined for
+ * has no form on that way and is left out. A writer that refuses a step is a bug of the tool: the
+ * call answers that refusal, with the state the answer held, so a step that cannot be written
+ * never hides what the call changed, and stderr gets its chain after the err handed in.
+ *
+ * @param answered - the answer with its steps resolved, and what stderr gets so far
+ * @param write - the writer of the way: one resolved step in its form, or undefined to leave it out
+ * @returns the answer with each step written, and what stderr gets
+ * @throws any error of the writer that is no refusal of adx, as it came
+ */
+export function writtenAnswer<Output, Next>(
+  answered: { answer: Answer<Output, ResolvedStep>; err?: string },
+  write: (step: ResolvedStep) => Next | undefined,
+): { answer: Answer<Output, Next>; err: string } {
+  const err = answered.err ?? '';
+  const steps = (resolved: readonly ResolvedStep[]) =>
+    resolved.flatMap(step => {
+      const one = write(step);
+      return one === undefined ? [] : [one];
+    });
+  const written = <Result>(answer: Answer<Result, ResolvedStep>): Answer<Result, Next> => ({
+    ...answer,
+    issues: answer.issues.map(issue => ({ ...issue, next: steps(issue.next) })),
+    next: steps(answer.next),
+  });
+  const done = trySync$(() => written(answered.answer));
+  if (done.error === null) return { answer: done.data, err };
+  if (done.error instanceof Refused === false) throw done.error;
+  const refusal = answerOfRefused(refusedOf(done.error, answered.answer.state));
+  return { answer: written(refusal.answer), err: `${err}${refusal.err}` };
 }
 
 /**

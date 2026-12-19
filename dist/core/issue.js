@@ -121,7 +121,7 @@ export const raisedFrom = (issue, field) => new Issue(issue.code, issue.path, { 
 export const raisedBy = (issue) => partsOf(issue).raisedBy;
 /** @returns where an INVALID_INPUT issue stands in the schema that failed, else undefined */
 export const schemaPlaceOf = (issue) => partsOf(issue).schemaPlace;
-/** @returns the steps the issue names, in the order they were given, which the answer writes out */
+/** @returns the steps the issue names, in the order they were given, as the answer resolves them */
 export const stepsOf = (issue) => partsOf(issue).steps ?? [];
 /** The action of the code that raised the issue. */
 export const actionOfIssue = (issue) => partsOf(issue).action;

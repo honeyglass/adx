@@ -13,8 +13,8 @@
  * @example const ran = await call(spec, { tokens: tokensOf(['greet']), tty: false, stdin });
  */
 import { $try } from '@honeyglass/utils/ts';
-import { formOf, listed, refused, route } from '#command';
-import { answerOfError, answerOfRefused, callStep, exitCodeOf, internalError, listing, movable, optionWords, refusedWith, step, stepsOf, UNKNOWN_STATE, withSteps, wordsOfStep, } from '#core';
+import { formOf, lineStep, listed, refused, route } from '#command';
+import { answerOfError, answerOfRefused, callStep, exitCodeOf, internalError, listing, movable, optionWords, refusedWith, step, stepsOf, UNKNOWN_STATE, withSteps, wordsOfStep, writtenAnswer, } from '#core';
 import { Located, rootOptions, within } from '#files';
 import { Runs } from '#program';
 import { Line } from '#remote';
@@ -32,12 +32,11 @@ import { besideVersion, namesVersion, versionAnswer } from "./call.version.js";
 export async function call(spec, around) {
     const read = formOf(around.tokens, spec.name);
     const tty = ttyOf(read, around);
-    const answering = async () => written(await answered(spec, around, read), tty);
+    const answering = async () => written(await answered(spec, around, read), tty, spec.name);
     const { data, error } = await $try(answering);
     if (error === null)
         return data;
-    const { answer, err } = answerOfError(error);
-    return { ...written({ answer }, tty), stderr: err };
+    return written(answerOfError(error), tty, spec.name);
 }
 /**
  * Such an error, a timer that throws or a promise nobody awaits, is a bug whatever it holds, so
@@ -50,8 +49,8 @@ export async function call(spec, around) {
  */
 export function lostAnswer(spec, around, error) {
     const issue = internalError.issue('the tool broke on an error that no call awaited');
-    const { answer, err } = answerOfRefused(refusedWith([issue], UNKNOWN_STATE, error));
-    return { ...written({ answer }, ttyOf(formOf(around.tokens, spec.name), around)), stderr: err };
+    const answered = answerOfRefused(refusedWith([issue], UNKNOWN_STATE, error));
+    return written(answered, ttyOf(formOf(around.tokens, spec.name), around), spec.name);
 }
 // The form --output forces, else text at a terminal.
 const ttyOf = (read, around) => 'form' in read && read.form !== undefined ? read.form === 'text' : around.tty;
@@ -136,8 +135,10 @@ async function startedIn(spec, around, directories) {
     const work = () => line.run(() => runs.run(() => started(spec, roots.moved())));
     return within(roots, () => listing(around.scope, spec, work));
 }
-// Text at a terminal, else one JSON document, so a program that reads the answer parses it.
-function written({ answer, text, err }, tty) {
-    const stdout = tty ? textOf(answer, text) : `${JSON.stringify(answer)}\n`;
-    return { exitCode: exitCodeOf(answer), stdout, stderr: err ?? '' };
+// Each step written as a line of the tool, then text at a terminal, else one JSON document, so a
+// program that reads the answer parses it.
+function written(answered, tty, tool) {
+    const { answer, err } = writtenAnswer(answered, step => lineStep(step, tool));
+    const stdout = tty ? textOf(answer, answered.text) : `${JSON.stringify(answer)}\n`;
+    return { exitCode: exitCodeOf(answer), stdout, stderr: err };
 }

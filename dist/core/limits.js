@@ -157,6 +157,8 @@ export const KNOWN_SCHEMA_KINDS = new Set([
 ]);
 /** A sign, digits, and a fraction: the one form argv reads and a step writes. */
 export const DECIMAL = /^[+-]?\d+(\.\d+)?$/;
+/** The word of adx's own command. */
+export const SCHEMA_COMMAND = 'schema';
 /** The characters that show: letters, marks, numbers, punctuation, symbols and the plain space. */
 export const SHOWING = /^[[\p{L}\p{M}\p{N}\p{P}\p{S} ]--\p{Default_Ignorable_Code_Point}]*$/v;
 /** The controls of ASCII but the tab, which parts words, and the line feed, which parts lines. */

@@ -13,7 +13,8 @@
  * page of a list around its item.
  * optionsIn: the options of adx a call without a command line gives as fields of its input.
  *
- * Of command/, only this file imports Zod; types.ts and kinds.ts name a schema by core's names.
+ * Of command/, only this file and line.schema.ts import Zod; types.ts and kinds.ts name a schema
+ * by core's names.
  * It decides what Zod leaves open: which option a field becomes, by an allow-list of types, that
  * the global fields come first, that an unknown key or a line break stands before Zod's own
  * issues, and that a value an enum does not list is NOT_IN_LIST.

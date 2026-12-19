@@ -13,8 +13,9 @@
  * @example process.stdout.write(textOf(answer));
  */
 import { escaped, oneLine } from '#command';
+import type { LineStep } from '#command';
 import { isRecord } from '#core';
-import type { Answer, AnswerIssue, NextStep } from '#core';
+import type { Answer, AnswerIssue } from '#core';
 import { COLUMN_GAP, CONTROL, GAP } from './limits.ts';
 
 /**
@@ -23,7 +24,7 @@ import { COLUMN_GAP, CONTROL, GAP } from './limits.ts';
  * @returns the text for the terminal, one empty line between two blocks, every control character
  *   escaped
  */
-export function textOf(answer: Answer<unknown>, shown?: (result: unknown) => string) {
+export function textOf(answer: Answer<unknown, LineStep>, shown?: (result: unknown) => string) {
   const blocks = [
     headText(answer),
     resultText(answer.result, shown),
@@ -36,7 +37,7 @@ export function textOf(answer: Answer<unknown>, shown?: (result: unknown) => str
     .replace(CONTROL, escaped);
 }
 
-const headText = ({ ok, code, action, state }: Answer<unknown>) =>
+const headText = ({ ok, code, action, state }: Answer<unknown, LineStep>) =>
   rowsText([
     ['ok', String(ok)],
     ['code', code],
@@ -65,7 +66,7 @@ function blockText(key: string, entries: readonly string[]) {
   return `${key}:\n${entries.map(indented).join('\n')}`;
 }
 
-function issueText({ code, path, message, hint, next }: AnswerIssue) {
+function issueText({ code, path, message, hint, next }: AnswerIssue<LineStep>) {
   const rows = rowsText([
     ['code', code],
     ['path', path],
@@ -77,7 +78,7 @@ function issueText({ code, path, message, hint, next }: AnswerIssue) {
 
 // A line break or a tab in a step would break its lines, so both are escaped here, as every other
 // control character is.
-function stepText({ description, command, requires }: NextStep) {
+function stepText({ description, command, requires }: LineStep) {
   return rowsText([
     ['description', oneLine(description)],
     ['command', command === undefined ? undefined : oneLine(command)],

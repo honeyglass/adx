@@ -9,7 +9,7 @@
  * REPORT_NAME, REPORT_GAP, REPORT_STATUS: the columns of adxcheck report, as the guide shows it.
  * VALUED_OPTIONS, ENV_PAIR, SEED_PAIR, CONTROL: the options of adxcheck that take a value, the
  * forms of --env and --seed, and a control character.
- * ADXCHECK_STARTED, ADXCHECK_FIRST_STEP: the start answer of adxcheck, and its first step.
+ * ADXCHECK_STARTED, ADXCHECK_FIRST_STEP: the start answer of adxcheck, and its first step, a line.
  * UNFIT_INPUT_CODES, UNKNOWN_CALL_CODES: the codes of a field without a fitting value, and of an
  * unknown call.
  * NO_ROUTE, KIT_VARIABLES: what the kit's origin answers off its route, and the variables it sets.
@@ -17,6 +17,7 @@
  *
  * @example const other = await probing.alone({ argv: ['schema', '--output', PROBE] });
  */
+import type { LineStep } from '#command';
 import { MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE } from '#core';
 import type { Incoming } from '#core';
 import type { Rule } from './rules.ts';
@@ -61,7 +62,7 @@ export const ADXCHECK_STARTED = {
   ],
 };
 
-export const ADXCHECK_FIRST_STEP = {
+export const ADXCHECK_FIRST_STEP: LineStep = {
   description: 'reports on a tool, its command line after --, such as -- node bin/tool.ts',
   command: 'adxcheck report',
   requires: ['command'],

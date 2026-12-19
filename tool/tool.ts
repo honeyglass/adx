@@ -109,9 +109,9 @@ export function tool<GlobalInput extends Obj = Empty, RootName extends string = 
     name: resolved.name,
     // An allow-list: invoke reads its variables, seed and mocks, and nothing else a value beside
     // them holds, such as the working directory or the programs run() takes.
-    through: ({ runner, input, samples: { env, seed, mocks } }) =>
+    through: ({ runner, input, samples: { env, seed, mocks }, write }) =>
       inScratch(resolved, { env, seed, mocks }, around =>
-        called(resolved, { runner, input }, around),
+        called(resolved, { runner, input }, around, write),
       ),
     sources,
     roots,

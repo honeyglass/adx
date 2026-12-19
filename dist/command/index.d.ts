@@ -9,6 +9,7 @@
  * name, a group called alone, the refusal of a root's option on a call whose answer no directory
  * changes, and the one reading of the words before a command.
  * Answered, refused, Form, formOf: what a command answers, with its terminal form, and --output.
+ * lineStep, LineStep: the form of the command line, a step as a line an agent runs word for word.
  * Runner, runnerOf, Ready, Run: what runs a command, the call ready for its handler, and its run.
  * ADX_OPTIONS, SHARED_OPTIONS: the options adx gives, by name and as `schema` lists them.
  * optionName: the option of a field, its name in kebab case.
@@ -30,6 +31,8 @@ export { optionName } from './argv.ts';
 export type { Answered } from './answered.ts';
 export { runnerOf } from './command.ts';
 export { global } from './global.ts';
+export { lineStep } from './line.ts';
+export { LineStep } from './line.schema.ts';
 export { formOf } from './output.ts';
 export type { Form } from './output.ts';
 export type { Global } from './global.ts';

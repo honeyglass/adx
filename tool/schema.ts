@@ -17,6 +17,7 @@
 import {
   commandWords,
   invalidJson,
+  LineStep,
   missingInput,
   optionBeforeCommand,
   refused,
@@ -46,6 +47,7 @@ import {
   movable,
   networkFailed,
   notInList,
+  SCHEMA_COMMAND,
   serverBusy,
   serverRefused,
   storedInvalid,
@@ -70,7 +72,7 @@ import { declaredOf, shownOf } from '#program';
 import { jsonSchemaOf } from '#schemas';
 import { newerVersion } from '#stored';
 import type { ResolvedSpec } from './tool.ts';
-import { ACTIONS, LIMITS, SCHEMA_COMMAND } from './limits.ts';
+import { ACTIONS, LIMITS } from './limits.ts';
 
 /** In the order of the guide's list of adx's codes: those of action fix, then ask, retry, bug. */
 export const ADX_CODES = [
@@ -254,7 +256,7 @@ function commandSchemaOf(runner: Runner) {
     description,
     input: jsonSchemaOf(runner.input, 'input'),
     ...facts,
-    answer: jsonSchemaOf(runner.answer(), 'output'),
+    answer: jsonSchemaOf(runner.answer(LineStep), 'output'),
   };
 }
 

@@ -12,8 +12,8 @@
  * @example const ran = await adxcheck(['report', '--', 'node', 'bin/tracker.ts']);
  */
 import { $try } from '@honeyglass/utils/ts';
-import { repeatedOption, unexpectedArgument, unknownCommand, unknownOption } from '#command';
-import { answerOfError, answerOfRefused, callStep, exitCodeOf, fileNotFound, invalidInput, missingValue, NOTHING_CHANGED, refusedWith, successAnswer, withHint, } from '#core';
+import { lineStep, repeatedOption, unexpectedArgument, unknownCommand, unknownOption, } from '#command';
+import { answerOfError, answerOfRefused, callStep, exitCodeOf, fileNotFound, invalidInput, missingValue, NOTHING_CHANGED, refusedWith, successAnswer, withHint, writtenAnswer, } from '#core';
 import { notADirectory } from '#files';
 import { textOf } from '#tool';
 import { checksOf } from "./checks.js";
@@ -38,16 +38,18 @@ import { ruleLines } from "./rules.js";
 export async function adxcheck(args, options = {}) {
     const tty = options.tty ?? false;
     const asked = await askedOf(args);
-    if ('started' in asked)
-        return written(successAnswer(ADXCHECK_STARTED, { next: [ADXCHECK_FIRST_STEP] }), tty);
+    if ('started' in asked) {
+        // its first step is a line of adxcheck, which has the command line only
+        const started = successAnswer(ADXCHECK_STARTED);
+        const { answer } = writtenAnswer({ answer: started }, adxcheckLineStep);
+        return printed({ ...answer, next: [ADXCHECK_FIRST_STEP] }, tty);
+    }
     if ('issues' in asked)
         return refusal(asked.issues, formOf(asked.form, tty));
     const text = formOf(asked.form, tty);
     const { data, error } = await $try(() => linesOf(asked));
-    if (error !== null) {
-        const { answer, err } = answerOfError(error);
-        return { ...written(answer, text), stderr: err };
-    }
+    if (error !== null)
+        return written(answerOfError(error), text);
     const broken = data.filter(line => line.status === 'not met');
     if (asked.mode === 'run' && broken.length > 0) {
         // the code loads only here: importing the kit adds no code, and a refusal adds RULE_NOT_MET to
@@ -61,7 +63,7 @@ export async function adxcheck(args, options = {}) {
         status,
         ...(reason === undefined ? {} : { reason }),
     }));
-    return written(successAnswer({ rules }), text, () => reportOf(data));
+    return written({ answer: successAnswer({ rules }) }, text, () => reportOf(data));
 }
 // Every mistake of the call comes back in one answer, as adx answers its own.
 async function askedOf(args) {
@@ -212,12 +214,18 @@ function refusal(issues, text) {
     const [first, ...rest] = issues;
     if (first === undefined)
         return { exitCode: 0, stdout: '', stderr: '' };
-    const { answer } = answerOfRefused(refusedWith([first, ...rest], NOTHING_CHANGED));
-    return written(answer, text);
+    return written(answerOfRefused(refusedWith([first, ...rest], NOTHING_CHANGED)), text);
+}
+// The one writer of adxcheck: a step as a line of adxcheck, which has the command line only.
+const adxcheckLineStep = (step) => lineStep(step, 'adxcheck');
+// Each step written as a line of adxcheck, then printed, with the error chain of a bug for stderr.
+function written(answered, text, shown) {
+    const { answer, err } = writtenAnswer(answered, adxcheckLineStep);
+    return { ...printed(answer, text, shown), stderr: err };
 }
 // Text at a terminal, else one JSON document, as a tool of adx answers. The report is the text of
 // its result.
-const written = (answer, text, shown) => ({
+const printed = (answer, text, shown) => ({
     exitCode: exitCodeOf(answer),
     stdout: text ? textOf(answer, shown) : `${JSON.stringify(answer)}\n`,
     stderr: '',

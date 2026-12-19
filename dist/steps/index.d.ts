@@ -3,8 +3,8 @@
  *
  * schema: a step to `schema`.
  * everySchema: the step to `schema` alone.
- * stepAnswer, Context: a step written out for the call that answers it.
- * #core makes every other step and writes the words of a line; this door passes nothing of it on.
+ * stepAnswer, Context: a step resolved for the call that answers it.
+ * #core makes every other step and resolves a static one; this door passes nothing of it on.
  *
  * @example import { schema, stepAnswer } from '#steps';
  */

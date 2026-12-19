@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { z } from 'zod';
 import { effect, envDir, list, read, root, tool, Written } from '../../index.ts';
-import { runnerOf } from '#command';
+import { lineStep, runnerOf } from '#command';
+import { personStep } from '#core';
 import type { Surroundings } from '#core';
 import { specOf } from '#tool';
 import { scratch } from '../../node/scratch.ts';
@@ -67,12 +68,22 @@ const broken = read({
     throw thrown[what];
   },
 });
+const noted = effect({
+  description: 'adds a note and names the count',
+  input: z.object({ name: z.string() }),
+  example: { name: 'a' },
+  plan: {
+    output: Written,
+    run: ({ name }, { files }) => files.write(noteFile(name), 'x'),
+  },
+  next: () => [count.step()],
+});
 const notes = tool({
   name: 'notes',
   version: '0.1.0',
   description: 'keeps notes',
   roots: [home, assets],
-  commands: { add, count, broken, fixed, pages, turn },
+  commands: { add, count, broken, fixed, noted, pages, turn },
 });
 
 function inProcess(
@@ -83,7 +94,7 @@ function inProcess(
   const spec = specOf(notes);
   const runner = runnerOf(command);
   assert.ok(spec !== undefined && runner !== undefined);
-  return called(spec, { runner, input }, around);
+  return called(spec, { runner, input }, around, step => lineStep(step, 'notes'));
 }
 
 test('a call in the process writes and reads the data of the home and the variables it was handed', async t => {
@@ -149,7 +160,9 @@ test('a broken setup refuses the call before its handler runs', async t => {
   const spec = specOf(named);
   const runner = runnerOf(hidden);
   assert.ok(spec !== undefined && runner !== undefined);
-  const { answer } = await called(spec, { runner, input: {} }, { ...made, env: {} });
+  const { answer } = await called(spec, { runner, input: {} }, { ...made, env: {} }, step =>
+    lineStep(step, 'named'),
+  );
   const issues = answer.issues;
   assert.deepEqual([answer.ok, answer.action], [false, 'bug']);
   assert.ok(issues.length > 0);
@@ -292,4 +305,31 @@ test('a field of the command that has the name of an option it does not take rea
   t.after(() => made.remove());
   const { answer } = await inProcess(turn, { cursor: 2 }, { ...made, env: {} });
   assert.deepEqual(answer.result, { turned: 2 });
+});
+
+test('a writer that refuses after a real run is answered as its bug, with the state the call left', async t => {
+  const made = scratch(undefined);
+  t.after(() => made.remove());
+  const spec = specOf(notes);
+  const runner = runnerOf(noted);
+  assert.ok(spec !== undefined && runner !== undefined);
+  // personStep writes no step to a command, so as the writer of this call it refuses
+  const around = { ...made, env: {} };
+  const { answer, err } = await called(spec, { runner, input: { name: 'b' } }, around, personStep);
+  assert.deepEqual(
+    [answer.ok, answer.action, answer.state, answer.result],
+    [false, 'bug', 'Written: notes/b.md.', null],
+  );
+  assert.deepEqual(
+    answer.issues.map(issue => [issue.code, issue.message, issue.next]),
+    [
+      [
+        'DECLARATION',
+        'a step names the command that counts the notes, and only a call of the tool writes its line',
+        [],
+      ],
+    ],
+  );
+  assert.match(err, /the call was refused with DECLARATION/);
+  assert.equal(existsSync(join(made.home, '.notes/notes/b.md')), true);
 });

@@ -1,5 +1,6 @@
 /**
- * A next move: a step for the person, or a step to a command that the answer writes out later.
+ * A next move: a step for the person, or a step to a command, which the call that answers it
+ * resolves.
  *
  * Step, isStep: what every step has, what it does, and whether a maker of this file made a value.
  * step: a step for the person, such as an upload by hand: it has a description and no command.
@@ -7,30 +8,31 @@
  * lists.
  * Target, TargetField, OptionType: what a step reads of the command it names, and an option's type.
  * callText: how a message names a command, by its call or, while no tool lists it, by what it does.
- * StepOption, StepParts, partsOfStep: an option of adx a step gives, and what a step to a
- * command holds.
+ * StepParts, partsOfStep: what a step to a command holds, the options of adx it gives as fields.
  * schemaStep, schemaNameOf: a step to adx's own command `schema`, and the name it shows.
  * callStep, wordsOfStep: a step to a call of adx's own, such as `hello --version`, and its words.
- * staticStepAnswer: a static step, whose line needs no call, written as the answer writes it.
+ * ResolvedStep: a step as an answer holds it, what it names and gives, in the form of no way.
+ * staticStepAnswer: a static step, which needs no call, resolved as the answer holds it.
+ * personStep: the step for the person, as every way writes it.
  * unmadeStepIssue: the DECLARATION issue of a value no maker of a step made.
  *
  * Only the makers of this file make a step, so the command a step names exists and its options
- * fit its fields. A step is made before its command line can be known: the tool that lists the
- * command, the global fields of the call and the fields a refusal carries come from the call that
- * answers it. So a step keeps what it was made of in a table beside it, and the answer writes the
- * line. The step then has only the members an author reads, as an Issue has. A step to `schema`
- * keeps its name in the table the same way, since only the call knows the tool. A static step, one
- * for the person or one to a call of adx's own, needs no call: the answer writes it as it stands.
- * A value the table does not know is a value no maker of a step made, such as a step written by
- * hand in a tool without types.
+ * fit its fields. A step is made before its call can be known: the tool that lists the command,
+ * the global fields of the call and the fields a refusal carries come from the call that answers
+ * it. So a step keeps what it was made of in a table beside it, and the call resolves it. The step
+ * then has only the members an author reads, as an Issue has. A step to `schema` keeps its name in
+ * the table the same way, since only the call checks it against the tool. A static step, one for
+ * the person or one to a call of adx's own, needs no call: core/ resolves it as it stands. core/
+ * writes no step in the form of a way: each way writes a resolved step in its own form, such as
+ * the line of the command line. A value the table does not know is a value no maker of a step
+ * made, such as a step written by hand in a tool without types.
  *
  * @example const step = commandStep(runner, { lang: 'de' }).requires('style');
  */
-import type { NextStep } from './answer.ts';
+import type { AdxFields } from './command.ts';
 import { declaration } from './issues.ts';
 import { UNKNOWN_STATE } from './limits.ts';
 import { refusedWith } from './refused.ts';
-import { lineOf } from './words.line.ts';
 
 declare const made: unique symbol;
 
@@ -97,13 +99,10 @@ export interface Target {
 export const callText = (target: Target) =>
   target.call === undefined ? `the command that ${target.description}` : target.call.join(' ');
 
-/** An option of adx, without its dashes, such as `replace`, or `cursor` with its value. */
-export type StepOption = { option: string; value?: string };
-
 /**
  * `given` holds the values the step gives; `fromCall` the values a step adx derives takes from the
  * call, which the answer lets into a global field only when the call takes it too; `options` are
- * options of adx the call gives, such as `replace`, written after the fields.
+ * the options of adx the step gives, each as the field a call takes, such as `replace: true`.
  */
 export type StepParts = {
   description: string;
@@ -113,7 +112,7 @@ export type StepParts = {
   required: readonly string[];
   carried: readonly string[];
   listed: string | undefined;
-  options: readonly StepOption[];
+  options: Readonly<Partial<AdxFields>>;
 };
 
 // What a maker made a step of: the parts of a step to a command, the name of a step to `schema`,
@@ -178,7 +177,7 @@ export function commandStep<Fields, Lists extends string>(
     required: [],
     carried: [],
     listed: undefined,
-    options: parts.options ?? [],
+    options: parts.options ?? {},
   });
 }
 
@@ -246,23 +245,64 @@ export const wordsOfStep = (step: Step): readonly string[] | undefined => {
 export const unmadeStepIssue = (owner: string) =>
   declaration.issue(`a step of ${owner} was not made by command.step(), schema.step() or step()`);
 
+/** A step as an answer holds it before a way wrote it: what it names and gives, in no form. */
+export type ResolvedStep =
+  | { readonly kind: 'person'; readonly description: string }
+  | { readonly kind: 'call'; readonly description: string; readonly words: readonly string[] }
+  | { readonly kind: 'schema'; readonly description: string; readonly name: string }
+  | {
+      readonly kind: 'command';
+      readonly description: string;
+      /** The name of the tool that lists the command, then the words of the command. */
+      readonly call: readonly string[];
+      /**
+       * Each field the step gives a value, the global fields first, then in the order of the
+       * schema.
+       */
+      readonly given: readonly { readonly field: TargetField; readonly value: unknown }[];
+      /** Each root the call moved, by its option, as the call that answers holds them. */
+      readonly directories: readonly { readonly option: string; readonly directory: string }[];
+      /** The field whose values the step lists, in place of a run. */
+      readonly listed?: TargetField;
+      /** The options of adx the step gives, each as the field a call takes. */
+      readonly options: Readonly<Partial<AdxFields>>;
+      /** Each field the caller still gives. */
+      readonly requires: readonly string[];
+    };
+
+// The DECLARATION issue of a step that only a call of the tool writes, where no call does.
+const uncalledStepIssue = (description: string) =>
+  declaration.issue(
+    `a step names the command that ${description}, and only a call of the tool writes its line`,
+  );
+
 /**
- * The line of a call of adx's own is written from its words, so each value stands as one word.
- *
  * @param step - a static step: one for the person, or one to a call of adx's own
  * @param owner - what the step belongs to, as the message of a value no maker of a step made names
  * it
- * @returns the step as the answer writes it
- * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, whose line only a
- * call of the tool writes, and for a value no maker of a step made
+ * @returns a step for the person or to a call of adx's own, as an answer holds it
+ * @throws a bug refusal, DECLARATION, for a step to a command or to `schema`, which only a call
+ * of the tool resolves, and for a value no maker of a step made
  */
-export function staticStepAnswer(step: Step, owner: string): NextStep {
+export function staticStepAnswer(step: Step, owner: string): ResolvedStep {
   const origin = isStep(step) ? originOf(step) : undefined;
   if (origin === undefined) throw refusedWith([unmadeStepIssue(owner)], UNKNOWN_STATE);
   if (origin.kind === 'command' || origin.kind === 'schema') {
-    const message = `a step names the command that ${step.description}, and only a call of the tool writes its line`;
-    throw refusedWith([declaration.issue(message)], UNKNOWN_STATE);
+    throw refusedWith([uncalledStepIssue(step.description)], UNKNOWN_STATE);
   }
-  if (origin.kind === 'person') return { description: step.description };
-  return { description: step.description, command: lineOf(origin.words) };
+  if (origin.kind === 'person') return { kind: 'person', description: step.description };
+  return { kind: 'call', description: step.description, words: origin.words };
+}
+
+/**
+ * Where no tool answers, such as for invoke of a command no tool lists, a step for the person is
+ * the only one a way can write.
+ *
+ * @param step - a resolved step
+ * @returns the step for the person as every way writes it
+ * @throws a bug refusal, DECLARATION, for any other step: only a call of the tool writes it
+ */
+export function personStep(step: ResolvedStep): { description: string } {
+  if (step.kind === 'person') return { description: step.description };
+  throw refusedWith([uncalledStepIssue(step.description)], UNKNOWN_STATE);
 }
