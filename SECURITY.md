@@ -340,6 +340,9 @@ only the person widens one.
 - **The form of MCP writes only the kinds of step it lists** (`mcp/step.ts`): a step to a
   command, to `schema`, and for the person. A step that lists is left out, and any other is
   answered as a bug, so no line for a shell reaches a caller that has none.
+- **A step writes every option of adx it gives** (`command/line.ts`, `mcp/step.ts`): the options
+  stand in one closed record, so a form that leaves out `dryRun` or `replace` does not compile.
+  An agent runs a step word for word, so a preview cannot become a real write.
 - **The test kit runs a command a tool names only as one plain call of that tool**
   (`core/words.ts`, `kit/probing.ts`). A pipe, a list, a redirect, an expansion or a line that
   shells read differently is a finding, never run.
