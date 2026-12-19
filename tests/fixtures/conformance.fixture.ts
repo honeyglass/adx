@@ -1,5 +1,6 @@
-// The tools of tools.ts under conformance; conformance.api.spec.ts runs this file in a scratch
-// working directory and reads which probes fail. Each path is absolute for that reason.
+// The tools of tools.ts under conformance; conformance.api.spec.ts runs each test of this file in a
+// process and a scratch working directory of its own, and reads which probes fail. Each path is
+// absolute for that reason.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -81,3 +82,11 @@ test('hello as a program beside a local server', async t => {
 test('taking', t => conformance(t, tools.taking, { seed: { here: join(here, 'taken') } }));
 // a root at a fixed path, which the kit reads as it is
 test('shipped', t => conformance(t, tools.shipped));
+// three calls one after the other in one process and one working directory, with the samples and
+// mocks of this file: what the kit keeps of a call, and the file leaky leaves in the working
+// directory, neither fail hello after it nor hide the same leak of leaky again
+test('leaky, hello and leaky again in one process, each judged as alone', async t => {
+  await t.test('leaky', t => conformance(t, tools.leaky, mocks));
+  await t.test('hello', t => conformance(t, tools.hello, samples));
+  await t.test('leaky again', t => conformance(t, tools.leaky, mocks));
+});
