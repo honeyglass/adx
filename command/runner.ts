@@ -22,13 +22,14 @@
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
 import {
   answerSchema,
-  callStep,
   callText,
   checkedBy,
   declaration,
   factsOf,
+  fieldsStep,
   isRecord,
   issueAnswer,
+  knownSchemaStep,
   NOTHING_CHANGED,
   movable,
   notInList,
@@ -584,18 +585,25 @@ export class Runner implements Sourced {
   }
 
   /** @returns the step to what the command takes, or undefined while no tool lists it */
-  schemaCallStep(): Step | undefined {
-    const call = this.call;
-    if (call === undefined) return undefined;
-    const [tool, ...words] = call;
-    return callStep(`shows what ${this.name} takes`, [tool, 'schema', ...words]);
+  schemaStep(): Step | undefined {
+    if (this.call === undefined) return undefined;
+    return knownSchemaStep(`shows what ${this.name} takes`, this.name);
   }
 
   // The step to the call that lists the fields of the answer, or undefined while no tool lists it.
+  // The field `fields` of adx lists them, with its option made as that of every other field.
   #fieldsStep() {
     const call = this.call;
     if (call === undefined) return undefined;
-    return callStep('lists the fields of the answer', [...call, '--fields']);
+    const listed: TargetField = {
+      field: 'fields',
+      option: optionName('fields'),
+      type: 'string',
+      repeats: false,
+      required: false,
+      global: false,
+    };
+    return fieldsStep('lists the fields of the answer', call, listed);
   }
 
   // The options of adx a run takes, and the directory of each root option, by its root.
@@ -832,7 +840,7 @@ export class Runner implements Sourced {
   // Each of adx's own issues names the call that shows what the command takes, but one with a
   // schema place, whose command the tool names.
   #shown(issues: readonly Issue[]) {
-    const step = this.schemaCallStep();
+    const step = this.schemaStep();
     if (step === undefined) return [...issues];
     return issues.map(issue =>
       schemaPlaceOf(issue) === undefined ? withNext(issue, step) : issue,

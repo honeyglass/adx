@@ -29,8 +29,9 @@ export type Context = {
  * it gives. `requires` names each required field the step leaves open, and each the step names,
  * but never a listed one.
  *
- * A step to `schema` names a schema or a command the tool's `schema` knows; a step made in a
- * function, such as in `next`, is checked here, where the call resolves it.
+ * A step to `schema` by a name an author gives names a schema or a command the tool's `schema`
+ * knows; a step made in a function, such as in `next`, is checked here, where the call resolves
+ * it. adx's own steps to `schema` name the command they belong to, or nothing, and need no check.
  *
  * @param step - a step a command, an issue, an after or the tool named
  * @param context - the call that answers it

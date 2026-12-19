@@ -8,9 +8,10 @@ person, which has a description and no command. A step to `schema` points at adx
 A step is made only by `command.step()`, `schema.step()` or `step()`, so the command it names
 exists and its options fit its fields; a value no maker made is a `DECLARATION` error. steps/
 resolves a step for the call that answers it: the values it gives, the fields it carries, the
-directories the call moved and the fields it still needs. A step for the person, and a step to a
-call of adx's own, are resolved by `#core`, which resolves them the same way where no call is
-known. The line is written by `command/`.
+directories the call moved and the fields it still needs, and checks the name of a step to
+`schema` an author gives. A step for the person, a step to a call of adx's own, and adx's own steps
+to `schema` and to the fields of an answer, are resolved by `#core`, which resolves them the same
+way where no call is known. The line is written by `command/`.
 
 steps/ imports only `#core`.
 
