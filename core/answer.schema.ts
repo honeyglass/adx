@@ -13,7 +13,7 @@ import { z } from 'zod';
 import type { Schema } from './command.schema.ts';
 
 // One shape for a step, in next and in the next of an issue.
-const step = z.strictObject({
+const NextStep = z.strictObject({
   description: z.string(),
   command: z.string().optional(),
   requires: z.array(z.string()).optional(),
@@ -36,9 +36,9 @@ export function answerSchema<ResultSchema extends Schema>(result: ResultSchema) 
         path: z.string().optional(),
         message: z.string(),
         hint: z.string(),
-        next: z.array(step),
+        next: z.array(NextStep),
       }),
     ),
-    next: z.array(step),
+    next: z.array(NextStep),
   });
 }
