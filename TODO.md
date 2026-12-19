@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 94 -->
+<!-- last item number: 95 -->
 
 ## Next
 
@@ -15,6 +15,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #9 Decide where the fingerprint file adx.stored.json lies (decision 37); it covers the fingerprint of a tool's stored formats and the case that adx itself changes its own format; until then the conformance probe "stored data" stays a todo and packageDirectory() in kit/checks.package.ts answers undefined (added 2026-11-24)
       'kit/checks.package.ts', 'kit/conformance.ts'
+
+- [ ] #95 Let the kit see a file that a call rewrites with the same size within one step of the file system clock: the snapshot of a directory compares the kind, the size and `mtimeMs` of each entry (`node/snapshot.ts:44`), taken before each call (`kit/caller.ts:127`), so two writes of one file in one clock step, with its size unchanged, look like no write, and Linux stamps file times from a coarse clock; a dry run that rewrites a file this way passes the probe of dry runs (found by the review of the conformance test, 2026-12-19) (added 2026-12-19)
+      'node/snapshot.ts', 'kit/caller.ts'
 
 ## Programs and remotes
 
