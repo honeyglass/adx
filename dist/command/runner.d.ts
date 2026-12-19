@@ -23,7 +23,8 @@ export type Ready = {
 /**
  * The tool answers an invoke of its command as a call of the tool: its setup checked first, then
  * the fields of adx read from the input, with the steps after it, and with the steps of each after
- * for the codes of its issues, each step written by `write`. It never rejects.
+ * for the codes of its issues, each step written by `write`. It rejects with a refusal of the
+ * samples, such as a seed that names no root, and invoke answers it.
  */
 export type Through = <Next>(call: {
     runner: Runner;
@@ -125,8 +126,9 @@ export declare class Runner implements Sourced {
      * @param samples - the variables, the seed and the mocks of the test that invokes the command
      * @param write - the writer of the way: one resolved step in its form, or undefined to leave it
      * out
-     * @returns the answer, and what stderr gets; for the command alone, a refusal and a bug are
-     * thrown
+     * @returns the answer, and what stderr gets
+     * @throws a refusal of the samples, such as a seed that names no root, as the tool that lists
+     * the command; a refusal and a bug, for the command alone; invoke answers each
      */
     through<Next>(input: unknown, samples: Samples, write: (step: ResolvedStep) => Next | undefined): Promise<{
         answer: Answer<unknown, Next>;

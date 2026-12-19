@@ -266,8 +266,9 @@ export class Runner {
      * @param samples - the variables, the seed and the mocks of the test that invokes the command
      * @param write - the writer of the way: one resolved step in its form, or undefined to leave it
      * out
-     * @returns the answer, and what stderr gets; for the command alone, a refusal and a bug are
-     * thrown
+     * @returns the answer, and what stderr gets
+     * @throws a refusal of the samples, such as a seed that names no root, as the tool that lists
+     * the command; a refusal and a bug, for the command alone; invoke answers each
      */
     async through(input, samples, write) {
         const place = this.places[0];
