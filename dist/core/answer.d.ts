@@ -3,13 +3,15 @@ import type { Answer, AnswerIssue } from './answer.schema.ts';
 import type { Refused } from './refused.ts';
 import type { ResolvedStep } from './step.ts';
 /**
- * Each step the issue holds is written for the person. Only a call writes a step to a command,
- * to `schema` or to a call of adx's own.
+ * Each step the issue holds is written for the person. Only a call writes a step to a command, or
+ * to `schema` by a name it checks.
  *
  * @param issue - an issue of a refusal
  * @returns its code, its path with dots, its message and hint, and its steps
- * @throws a bug refusal, DECLARATION, for a step that only a call writes, and for a value no
- * maker of a step made
+ * @throws a bug refusal, DECLARATION, for a step to a command or to `schema` by a name a call
+ * checks, which only a call writes, and for a value no maker of a step made; INTERNAL_ERROR for a
+ * step only adx makes, such as one to a call of adx's own, which no way writes where no tool
+ * answers
  */
 export declare function issueAnswer(issue: Issue): AnswerIssue<{
     description: string;

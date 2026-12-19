@@ -201,7 +201,8 @@ export declare function staticStepAnswer(step: Step, owner: string): ResolvedSte
  *
  * @param step - a resolved step
  * @returns the step for the person as every way writes it
- * @throws a bug refusal, DECLARATION, for any other step: only a call of the tool writes it
+ * @throws a bug refusal, INTERNAL_ERROR, for any other step: only adx makes one that reaches here,
+ * and no way writes it where no tool answers
  */
 export declare function personStep(step: ResolvedStep): {
     description: string;
