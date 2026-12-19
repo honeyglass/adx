@@ -2,14 +2,14 @@
  * A command as a value: what read(), list() and effect() return, and a tool lists in its table.
  *
  * Entry: a command as the command table sees it; only the global input it was made for counts.
- * Command, ListCommand: the types of core/, passed on.
+ * Command, ListCommand: a command and a list as values.
  * CommandValue, ListValue: the value, with the words that call it, its steps and invoke.
  * AnyCommand, RealOf, InputOf, GlobalOf: any command, and what its real run answers and takes.
  * runnerOf: the runner behind a value of the table, for the tool; undefined for a group.
  *
- * A command carries only the members of the Command interface of core/; what runs a call stays
- * in a table beside it, so the tool reaches it and an author does not. Its type is that interface,
- * so a type of the class, such as its private runner, never shows in the API.
+ * A command carries only the members of the Command interface; what runs a call stays in a table
+ * beside it, so the tool reaches it and an author does not. Its type is that interface, so a type
+ * of the class, such as its private runner, never shows in the API.
  *
  * @example const answer = await greet.invoke({ name: 'Ada' });
  */

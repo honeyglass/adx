@@ -1,9 +1,28 @@
 import { builtFor, realRun } from '#core';
-import type { Answer, Command, CommandStep, Listing, ListCommand, Samples } from '#core';
+import type { Answer, CommandStep, Listing, Samples } from '#core';
 import { Runner } from './runner.ts';
 import type { Kind } from './runner.ts';
 import type { AdxFields, All, Empty, Given, In, Obj, Shared, Spec, TakenBy, UseGiven } from './types.ts';
-export type { Command, ListCommand } from '#core';
+/**
+ * `Result` is the answer of a real run, which `next` and `after` get. `Lists` names the fields
+ * with a source in `values`, which a step can list. `Taken` names the options of adx the kind is
+ * given, which invoke takes as fields of its input.
+ */
+export interface Command<Input extends Obj, Output, GlobalInput extends Obj = Empty, Use = {}, Result = Output, Lists extends string = never, Taken extends keyof AdxFields = never> {
+    /** Only the global input the command was built for counts in the command table. */
+    readonly [builtFor]: (global: GlobalInput) => GlobalInput;
+    /** The words that call the command, such as `ticket list`. The tool that lists it sets them. */
+    readonly name: string;
+    readonly [realRun]?: Result;
+    /** A field the step gives a value is not one it can list, so `.lists` of it does not compile. */
+    step<Gives extends keyof (Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>) = never>(input?: Pick<Partial<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>>, Gives>): CommandStep<Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>>, Exclude<Lists, Gives>>;
+    invoke(input: Given<Input> & UseGiven<Given<GlobalInput>, Use, Given<Input>> & {
+        readonly [Key in Taken]?: AdxFields[Key];
+    }, samples?: Pick<Samples, 'env' | 'mocks' | 'seed'>): Promise<Answer<Output>>;
+}
+export interface ListCommand<Input extends Obj, ItemSchema extends Obj, GlobalInput extends Obj = Empty, Use = {}, Lists extends string = never> extends Command<Input, Listing<In<ItemSchema>>, GlobalInput, Use, Listing<In<ItemSchema>>, Lists, TakenBy['list']> {
+    readonly item: ItemSchema;
+}
 export interface Entry<GlobalInput extends Obj> {
     readonly [builtFor]: (global: GlobalInput) => GlobalInput;
 }

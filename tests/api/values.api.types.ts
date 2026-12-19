@@ -159,3 +159,5 @@ read({
 const greet = read({ description: 'x', output: z.object({}), run: () => ({}) });
 // @ts-expect-error a read is no list
 keyOf(greet);
+// @ts-expect-error a value with an item and a step that no list() made is no list
+keyOf({ item: z.object({}), step: () => greet.step() });
