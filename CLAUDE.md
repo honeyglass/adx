@@ -7,7 +7,9 @@ The repository holds its guide, its design notes, examples, and the code with it
 
 - docs/: the user guide (`guide.md`, and `guide.de.md`, its German translation), the cheat sheet
   (`cheatsheet.md`, and `cheatsheet.de.md`, its German translation), and `mcp-and-code-mode.md`,
-  the study of MCP and code mode.
+  the study of MCP and code mode. The guide and the cheat sheet wait for their restructure
+  (TODO.md #104): until it is done, do not read or change them; the code, its tests and `proto/`
+  say what the API is.
 - proto/: the examples. `@honeyglass/adx` resolves to dist/, the build, through the
   exports of package.json, and the example files use it as an author would.
 - tsconfig.json: names the code at the root; `pnpm run build` builds it, with each file it
@@ -40,14 +42,10 @@ The repository holds its guide, its design notes, examples, and the code with it
 
 ## Changing the API
 
-- A change starts in the code with its tests, then `guide.md`, `guide.de.md`, `cheatsheet.md`,
-  `cheatsheet.de.md` and the examples in `proto/`, in the same change.
+- A change starts in the code with its tests, then the examples in `proto/`, in the same change.
 - The reason of a change stands in its commit message.
-- Every `ts` block of the guide and of the cheat sheet stands line for line in a file of `proto/`.
-  A case that must not compile stands behind `@ts-expect-error`, in a file `<name>.types.ts`
-  beside the file it checks: the typecheck reads it, and nothing runs it.
-- `guide.de.md` says what `guide.md` says, and `cheatsheet.de.md` what `cheatsheet.md` says, each
-  with the same code blocks.
+- A case of `proto/` that must not compile stands behind `@ts-expect-error`, in a file
+  `<name>.types.ts` beside the file it checks: the typecheck reads it, and nothing runs it.
 - The 16 Agent DX rules are defined in honeyglass/skills, `adx/cli/references/rules.md`; read them
   there. The README lists each in one line, with its source; a change of a rule there changes that
   line too. Copy nothing more of them here.

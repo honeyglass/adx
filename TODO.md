@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 103 -->
+<!-- last item number: 104 -->
 
 ## Next
 
@@ -69,7 +69,7 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       'command/types.ts', 'core/command.ts', 'tests/api/kinds.api.types.ts'
 - [ ] #92 Let a handler answer a command whose `output` is a `.catchall(z.never())` object: `{ id: string }` is not assignable to `Out<{ [x: string]: never; id: string }>`, for a read and for an effect alike, so such a schema, which parses like `z.strictObject`, cannot be used, though `Joinable` takes it like a strict object; older than the nested effect (found by the review of stage 4, task 4, of the plan of 2026-12-17, 2026-12-18) (added 2026-12-18)
       'command/types.ts'
-- [ ] #102 Refuse a field name that is not lowerCamelCase, such as `home-town`, `home_town` or `home.town`, at the start as a `DECLARATION`: a field name has a form of its own, a lowercase letter first, then letters and digits, an allow-list as every other name of a tool has (`NAME_FORMS` of `core/limits.ts`, `ONE_WORD` of `command/limits.ts` for a key of the command table); the message is `the field "home-town" is no name of letters and digits, a lowercase letter first`, and the types refuse it too where a probe shows it compiles well; today such a name is accepted with no word, reaches the command line as an option (`--home_town`, `--home.town`) and an issue path (`home.town` reads like a key of `home`); its own change after #69, with a test and a sentence in the guide and the cheat sheet, both languages (the person, 2026-12-20) (added 2026-12-20)
+- [ ] #102 Refuse a field name that is not lowerCamelCase, such as `home-town`, `home_town` or `home.town`, at the start as a `DECLARATION`: a field name has a form of its own, a lowercase letter first, then letters and digits, an allow-list as every other name of a tool has (`NAME_FORMS` of `core/limits.ts`, `ONE_WORD` of `command/limits.ts` for a key of the command table); the message is `the field "home-town" is no name of letters and digits, a lowercase letter first`, and the types refuse it too where a probe shows it compiles well; today such a name is accepted with no word, reaches the command line as an option (`--home_town`, `--home.town`) and an issue path (`home.town` reads like a key of `home`); its own change after #69, with a test; its sentence in the guide and the cheat sheet waits for #104 (the person, 2026-12-20) (added 2026-12-20)
       after:#69
       'command/runner.ts', 'command/argv.ts', 'command/limits.ts'
 
@@ -176,6 +176,9 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #94 Make README.md's line on SECURITY.md true: it says "SECURITY.md says how to report a vulnerability", and SECURITY.md says no such thing; how a vulnerability is reported (such as a private security advisory of the repository) is the person's decision (the final review of the plan of 2026-12-17) (added 2026-12-19)
       'README.md', 'SECURITY.md'
+
+- [ ] #104 Restructure the docs, docs/guide.md, docs/cheatsheet.md and their German twins: they describe the API only (what an author writes, what a caller passes, what a tool answers, what the kit reports), never adx's internals; they are written for a person to read, short and plain, and so that an agent gets a quick overview and finds the one file it needs; split them by the proposal of the docs split, which stands beside the drafts with the internals taken out (reviewed: guide 2365 lines, cheat sheet 741, the German twins not yet); the cheat sheet, English and German, becomes the one overview page of the new structure, in place of an index file of its own: one section per topic file with its link, and below it only the calls, each with one line on what it does, so it reads like the contents of a handbook; explanations and examples stand in the topic files only; bring in the places of the guide and the cheat sheet the listing call of #69 leaves stale, since #69 changes no doc (section 10 of its plan names them); then decide which docs rule CLAUDE.md gets back, since until this item is done the guide and the cheat sheet neither change with the code nor are read by an agent; related: #31, #54 (the person, 2026-12-20) (added 2026-12-20)
+      '~/.claude/notes/adx-docs/restructure/', '~/.claude/notes/adx-mcp-code-mode/2026-12-20-plan-69-listing.md', 'docs/', 'CLAUDE.md'
 
 ## MCP and code mode
 
