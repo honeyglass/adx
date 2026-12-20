@@ -1,7 +1,7 @@
 # TODO
 
 Open work on adx, the toolkit for command-line tools that AI agents drive.
-<!-- last item number: 95 -->
+<!-- last item number: 103 -->
 
 ## Next
 
@@ -65,8 +65,13 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
       'command/runner.schema.ts', 'tool/schema.ts'
 - [ ] #86 Find a way that a literal in a handler's answer compiles without `as const`: `plan: ({ id }) => ({ id, state: 'closed' })` fails today (`plan: { output, run: ({ id }) => ({ id, state: 'closed' }) }` once the plan of 2026-12-17 is built), since the literal widens to `string` against a schema that takes only `'closed'`, in a `read` too; `NoInfer` on the answer and inferring from the schema's input form were tried, and neither keeps the literal while it still refuses a wrong one (proposal 2.14 of the simplification walk-through, 2026-12-17) (added 2026-12-17)
       'proto/tracker/tickets/close.ts', 'core/command.ts'
+- [ ] #96 Expand the compiler checks of adx, as done with the sentences the compiler shows an author (`Free` of `command/types.ts`): refuse more mistakes of an author in the types, each with a sentence that says what is wrong and what to write instead, so a tool declared in code fails in the editor and not at its start; first list the mistakes adx refuses only at the start or at a run today that the types can hold, then build them one by one, each with a case behind `@ts-expect-error` in a `*.types.ts` file; #77, #86 and #92 are three of them, and #89 holds the sentences in one place (the person, 2026-12-19) (added 2026-12-19)
+      'command/types.ts', 'core/command.ts', 'tests/api/kinds.api.types.ts'
 - [ ] #92 Let a handler answer a command whose `output` is a `.catchall(z.never())` object: `{ id: string }` is not assignable to `Out<{ [x: string]: never; id: string }>`, for a read and for an effect alike, so such a schema, which parses like `z.strictObject`, cannot be used, though `Joinable` takes it like a strict object; older than the nested effect (found by the review of stage 4, task 4, of the plan of 2026-12-17, 2026-12-18) (added 2026-12-18)
       'command/types.ts'
+- [ ] #102 Refuse a field name that is not lowerCamelCase, such as `home-town`, `home_town` or `home.town`, at the start as a `DECLARATION`: a field name has a form of its own, a lowercase letter first, then letters and digits, an allow-list as every other name of a tool has (`NAME_FORMS` of `core/limits.ts`, `ONE_WORD` of `command/limits.ts` for a key of the command table); the message is `the field "home-town" is no name of letters and digits, a lowercase letter first`, and the types refuse it too where a probe shows it compiles well; today such a name is accepted with no word, reaches the command line as an option (`--home_town`, `--home.town`) and an issue path (`home.town` reads like a key of `home`); its own change after #69, with a test and a sentence in the guide and the cheat sheet, both languages (the person, 2026-12-20) (added 2026-12-20)
+      after:#69
+      'command/runner.ts', 'command/argv.ts', 'command/limits.ts'
 
 ## Design reviews
 
@@ -220,6 +225,26 @@ Open work on adx, the toolkit for command-line tools that AI agents drive.
 
 - [ ] #91 Stop the doubled `null` in `answer` of `schema <command>`: since every answer has `result: null` for no result (the plan of 2026-12-17, stage 1, task 1), Zod's `.nullable()` writes `type: ['string', 'null']` for a primitive result and `anyOf: [<result>, { type: 'null' }]` for any other, and a result that is nullable already gets `null` twice (`anyOf: [{ anyOf: [<result>, null] }, null]`), so an agent and an MCP host read two forms of one fact; decided with #64 (the person, 2026-12-19): no rewrite, Zod stays the one writer of every JSON Schema adx prints and its two forms stay, and adx only stops the doubled `null`, so a result that takes `null` already is not wrapped again (the review of stage 1, task 1, 2026-12-18) (added 2026-12-18)
       'core/answer.schema.ts', 'tests/api/tool.schema.api.spec.ts'
+
+- [x] #97 Make the type of a written step carry its rule: `ToolStep` admits `{ description, tool }` and `{ description, arguments }`, and `LineStep` admits `requires` without `command`, so a branch of its writer that forgets the key compiles and the schema accepts such a step; make each a union of two strict objects (`{ description }`, and the step with its `command` or its `tool` and `arguments`, and `requires` where it has one), so the type checker refuses the mistake; the shape is one an author or an agent sees, so it is the person's decision, decided before #69 is built, with #98, since `LineStep` is public and `ToolStep` becomes public through `invoke` with #69 (the person, 2026-12-20); decided: the step for the person declares the keys it never has as `never` (`command`, `tool`, `arguments`, `requires`), since a plain union does not refuse `{ description, requires }` at compile time and breaks reading `step.command`; built with #69 (the person, 2026-12-20) (the review of #61, task 4, 2026-12-19) (added 2026-12-19, done 2026-12-20)
+      'mcp/step.schema.ts', 'command/line.schema.ts'
+
+- [x] #98 Decide the name the argument of the step to `schema` carries over MCP: the step names a command `friends add` as the tool `friends_add` and as `{ name: 'friends add' }` of the step to `schema`, so an agent that reads only MCP learns the tool name from one and the words from the other; the words with a space, the tool name or the key as the author writes it are the variants, and the name is one an agent sees, so it is the person's decision, with the plan of #64 (the review of #61, task 4, 2026-12-19); since `invoke` writes its steps in the form of MCP (the person, 2026-12-20), an author meets this name through `invoke` too, so it is decided before #69 is built; decided: the name of its tool, `friends_add`, which `schema` over MCP takes (the person, 2026-12-20), built with #69 and #64 (added 2026-12-19, done 2026-12-20)
+      'mcp/step.ts'
+
+- [ ] #99 Examine the bound of 50 values that a refusal names (#69) together with #88 (an author brings an HTTP client of their own to a remote), to find how the bound can be optimised without filling the context of an agent: #69 builds it as adx's own bound, `VALUES_LIMIT`, a constant of its own beside the size of a page a list gets (the person, 2026-12-20), whose 50 no measure of real lists gives (the person, 2026-12-19); the bound holds per issue, not per answer, and several issues at one field each repeat the list (one per unknown name of `fields`, one per item outside a list); #69 keeps the list on each issue, so an issue without values always means a longer list, and this item examines whether an answer names a list once, which moves the values off the issue (the person, 2026-12-20) (added 2026-12-19)
+      after:#69
+      '~/.claude/notes/adx-mcp-code-mode/2026-12-19-step-69-candidate-questions.md'
+
+- [ ] #100 Show every output only the word of its way, the option on the command line and the field over MCP, so that no output shows both: the outputs already built that show both, such as the entries of `options` in `schema <command>` (`option` and `field`), change with it, and so do the planned outputs not yet built; an Opus agent checks where each one stands, and the listing answer of #69 is the first; the rule is wider than words: each way gets only what is meant for it, so an entry that exists for one way only (`--input`, `--output`, `--help`, `--mcp` in `schema` over MCP, a hint that tells a caller who writes fields to add an option) stays out of the other way; the system keeps the rule, not the author's care (the person fears it would be forgotten): the types refuse a text that names a field or an option as plain words, so a door must write each such part, and a test over every command of the proto tools checks that no answer over MCP shows a word of the command line and none on the command line shows a word only fields have (the person, 2026-12-19); #69 builds that test over one tool of its own with a command of each kind, since the layout test refuses a test that imports `proto/` and the form of MCP has no program before #64, so the test over every proto tool as a program on both ways joins with #64; the plan of #69 defers to this item what it names under "Open for the coordinator", point 6, among them how `issueAnswer`, a public function with no way, answers an issue whose message is in parts (#69 refuses it as a bug of adx no call reaches), and `core/` then has to be cut, since it holds 15 jobs after #69 (added 2026-12-19)
+      '~/.claude/notes/adx-mcp-code-mode/2026-12-19-words-of-the-way-check.md', '~/.claude/notes/adx-mcp-code-mode/2026-12-19-plan-69-listing.md'
+
+- [ ] #101 Refuse a step `.lists(name)` that a tool without types gives for a name its command has no field for: today it resolves to a step that runs the command, and next to the steps of #69, which say what they list, it is the one step that says what the command does while its author meant a listing; refuse it as a `DECLARATION` where the step is resolved (an older fault, noticed in the plan review of #69) (added 2026-12-19)
+      after:#69
+      '~/.claude/notes/adx-mcp-code-mode/2026-12-19-plan-69-review.md', 'steps/answer.ts'
+
+- [ ] #103 Decide whether reading an answer gets a simpler access, such as `refused.get('issues').get(0).hint` in place of `refused.issues[0]?.hint`, for a command with and without arguments, on success and on failure; discuss once MCP (#64) and code mode are built (the person, 2026-12-20) (added 2026-12-20)
+      after:#64
 
 ## Research
 
