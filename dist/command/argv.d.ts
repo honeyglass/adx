@@ -1,10 +1,15 @@
-import type { Issue, OptionType, Token } from '#core';
-/** `field` is set for the option of a field, and absent for an option of adx such as --input. */
+import type { Issue, OptionType, PossibleValue, Token } from '#core';
+/**
+ * `field` is set for the option of a field, and absent for an option of adx such as --input;
+ * `values` for an enum whose field has no source in `values`, and absent for any field with one,
+ * since no source runs for an issue here.
+ */
 export type Option = {
     name: string;
     type: OptionType;
     repeats: boolean;
     field?: string;
+    values?: readonly PossibleValue[];
 };
 export type Read = {
     /** The value of each field an option gave, by the name of the field. */

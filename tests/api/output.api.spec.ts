@@ -21,6 +21,11 @@ const hello = tool({
   },
 });
 
+const FORMS = [
+  { value: 'text', description: 'text for a person' },
+  { value: 'json', description: 'one JSON document for a program' },
+];
+
 test('--output forces the form of every call, whatever stdout is', async () => {
   const json = await run(hello, ['greet', '--name', 'Ada', '--output', 'json'], { tty: true });
   assert.equal(
@@ -51,18 +56,15 @@ test('--output alone lists the two forms, and beside anything else is refused', 
   ]) {
     const beside = answerIn((await run(hello, argv)).stdout, z.unknown());
     assert.deepEqual(
-      beside.issues.map(i => [i.code, i.path, i.next[0]?.command]),
-      [['MISSING_VALUE', 'output', 'hello --output']],
+      beside.issues.map(i => [i.code, i.path, i.values, i.next[0]?.command]),
+      [['MISSING_VALUE', 'output', FORMS, 'hello --output']],
     );
   }
   const { exitCode, stdout } = await run(hello, ['--output']);
   assert.equal(exitCode, 0);
   assert.deepEqual(answerIn(stdout, z.unknown()).result, {
     option: 'output',
-    values: [
-      { value: 'text', description: 'text for a person' },
-      { value: 'json', description: 'one JSON document for a program' },
-    ],
+    values: FORMS,
   });
 });
 
@@ -72,8 +74,8 @@ test('another form, or --output twice, is refused and never falls back', async (
   assert.match(other.stdout, /^ok {6}false\ncode {4}REFUSED\naction {2}fix\n/);
   const outside = answerIn((await run(hello, ['greet', '--output', 'xml'])).stdout, z.unknown());
   assert.deepEqual(
-    outside.issues.map(i => [i.code, i.path, i.next[0]?.command]),
-    [['NOT_IN_LIST', 'output', 'hello --output']],
+    outside.issues.map(i => [i.code, i.path, i.values, i.next[0]?.command]),
+    [['NOT_IN_LIST', 'output', FORMS, 'hello --output']],
   );
   const twice = await run(hello, ['greet', '--output', 'json', '--output', 'text']);
   assert.deepEqual(

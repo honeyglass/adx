@@ -1,35 +1,54 @@
 /**
  * The values of a call checked against the lists of their sources, after the schema passed.
  *
- * judged, outside: one NOT_IN_LIST issue per value outside its list, one MISSING_VALUE issue per
- * field a list needs first, and the fields that passed, which a source may get.
+ * judged: what the sources say of the given fields, and which missing fields they need first.
+ * needsRefused: whether the fields a source needs first refuse the call.
+ * outside: the issues of judged, and one MISSING_VALUE issue per missing field a list needs first.
  * isListed: whether a list holds a value.
  *
- * A source gets a value of another field only once that value stands in its own list, so a
- * value outside its list never reaches a source, nor a server behind it. Fields are judged in
- * rounds: a source that needs a given field not judged yet waits for it, and one that waits for
- * a refused value is not asked again, since that value's issue already names the mistake.
+ * Where the source of a field answers possible values, another source gets the value the caller
+ * gave only once it is one of them, so a value refused here reaches no source, nor a server.
  *
- * Only a field the caller gave is checked: a default is the tool's own choice. A value of a
- * field that holds a list is checked one by one, and an issue stands at its index. The source
- * existing() and a key of a list refuse nothing here.
+ * Only a field the caller gave is checked: a default is the tool's own choice, and reaches a source
+ * as it is. The source existing() and a key of a list refuse no value here.
  *
  * @example const issues = await outside(command, { given, checked: input });
  */
-import { notInListAt } from '#core';
+import { notInListAt, withValues } from '#core';
 import { asked } from "./ask.js";
 import { listStepAt } from "./liststep.js";
 import { missingIssues } from "./missing.js";
-/** @returns the issues of the values a call gave; none when every value stands in its list */
-export async function outside(command, known) {
-    return (await judged(command, known)).issues;
-}
 /**
+ * judged() only names the missing fields: their issues make a refusal, whose sources send no
+ * request, and the check of a step after a success is none.
+ *
  * @param command - the command of the call
  * @param known - the input of the call
- * @returns the issues, and the checked input without a value outside its list
+ * @returns the issues of the values outside their lists, and of the missing fields
  */
-export async function judged(command, known) {
+export async function outside(command, known) {
+    const { issues, needed, accepted } = await judged(command, known, asked);
+    const missing = await missingIssues(command, needed, { given: known.given, checked: accepted });
+    return [...issues, ...missing];
+}
+/**
+ * The given fields are judged in rounds, until a round judges none.
+ *
+ * A source that needs a given field not judged yet waits for it, and is asked again in the next
+ * round. Where that field was refused, it adds no second issue, since the call gave the field.
+ *
+ * Unknown is only a field whose source adx cannot ask, since a request was held back, and one that
+ * needs only unknown fields first. A source that refuses by itself makes its field refused, as it
+ * refuses the real call.
+ *
+ * @param command - the command of the call
+ * @param known - the input of the call
+ * @param ask - how a source is asked: asked() itself, whose refusal refuses the call, or a function
+ * that answers the refusal
+ * @returns the issues, each missing field a list needs first with a field whose list needs it, the
+ * accepted input, which a source may get, and the unknown fields; any other judged field is refused
+ */
+export async function judged(command, known, ask) {
     const open = new Set(command
         .fields()
         .map(({ field }) => field)
@@ -37,31 +56,52 @@ export async function judged(command, known) {
     const accepted = Object.fromEntries(Object.entries(known.checked).filter(([field]) => open.has(field) === false));
     const issues = [];
     const needed = new Map();
+    const unknown = new Set();
     let progress = true;
     while (open.size > 0 && progress) {
         progress = false;
         for (const field of [...open]) {
-            const answer = await asked(command, field, accepted);
+            const answer = await ask(command, field, accepted);
             const names = answer.kind === 'requires' ? answer.fields : [];
             if (names.some(name => open.has(name)))
                 continue;
             open.delete(field);
             progress = true;
+            if (answer.kind === 'refused')
+                continue;
+            if (answer.kind === 'held' || (names.length > 0 && needsRefused(names, unknown) === false)) {
+                unknown.add(field);
+                continue;
+            }
             for (const name of names) {
                 if (Object.hasOwn(known.given, name) || needed.has(name))
                     continue;
                 needed.set(name, field);
             }
-            const wrong = answer.kind === 'values' ? outsideOf(command, field, known, answer.values) : [];
+            const wrong = answer.kind === 'values' ? outsideOf(command, field, known, answer) : [];
             issues.push(...wrong);
             if (names.length === 0 && wrong.length === 0)
                 accepted[field] = known.checked[field];
         }
     }
-    const missing = await missingIssues(command, needed, { given: known.given, checked: accepted });
-    return { issues: [...issues, ...missing], accepted };
+    return { issues, needed, accepted, unknown };
 }
-function outsideOf(command, field, known, values) {
+/**
+ * A source got every accepted field, so the call has accepted none of those it needs.
+ *
+ * @param names - the fields the source needs first
+ * @param unknown - the unknown fields of the call
+ * @returns whether the need refuses the call; one of unknown fields alone says nothing
+ */
+export const needsRefused = (names, unknown) => names.some(name => unknown.has(name) === false);
+/**
+ * One NOT_IN_LIST issue per value outside the list; each item of a field that holds a list is
+ * checked by itself, and its issue stands at its index.
+ *
+ * An issue gets the list the check read, but not one a source answered after a request of the call
+ * was held back, since that list may be none a server gave.
+ */
+function outsideOf(command, field, known, { values, afterHold }) {
     const value = known.checked[field];
     const placed = Array.isArray(value)
         ? value.map((item, index) => [[field, index], item])
@@ -69,7 +109,8 @@ function outsideOf(command, field, known, values) {
     return placed
         .filter(([, item]) => isListed(item, values) === false)
         .map(([path, item]) => {
-        const issue = notInListAt(path, item);
+        const refused = notInListAt(path, item);
+        const issue = afterHold ? refused : withValues(refused, values);
         const step = listStepAt(command, issue, known.given);
         return step === undefined ? issue : issue.next(step);
     });

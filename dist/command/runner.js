@@ -20,7 +20,7 @@
  * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
  */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema, callText, checkedBy, declaration, factsOf, fieldsStep, isRecord, issueAnswer, knownSchemaStep, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withVerify, writtenAnswer, } from '#core';
+import { answerSchema, callText, checkedBy, declaration, factsOf, fieldsStep, isRecord, issueAnswer, knownSchemaStep, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withValues, withVerify, writtenAnswer, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
@@ -151,21 +151,36 @@ export class Runner {
      * @returns the source of the field, or undefined for a field without one
      */
     sourceOf(field) {
+        const declared = this.#declaredSourceOf(field);
+        if (declared !== undefined)
+            return declared;
+        const values = this.enumValuesOf(field);
+        return values === undefined ? undefined : () => values;
+    }
+    // The source in `values` of the command, else in `values` of the global input.
+    #declaredSourceOf(field) {
         const own = valueIn(this.spec.values, field);
         if (own !== undefined)
             return own;
-        const shared = this.#takesGlobal(field) ? valueIn(this.#global?.values, field) : undefined;
-        if (shared !== undefined)
-            return shared;
-        const values = enumValuesOf(this.input, field);
-        return values === undefined ? undefined : () => values;
+        return this.#takesGlobal(field) ? valueIn(this.#global?.values, field) : undefined;
+    }
+    /**
+     * A source in `values` may list fewer values than the enum of its field, and an issue names none
+     * of the values that source leaves out.
+     *
+     * @returns the values of an enum field, or undefined for another and for one with such a source
+     */
+    enumValuesOf(field) {
+        return this.#declaredSourceOf(field) === undefined
+            ? enumValuesOf(this.input, field)
+            : undefined;
     }
     /**
      * The one place that decides the values a step carries: each passes the schema of its field,
      * and the sources take them together, as one call. A command no tool lists has no sources to
      * ask, so every value stays out.
      *
-     * @param carried - the values of the refused call for the fields the step carries
+     * @param carried - the values of the call for the fields the step carries
      * @param beside - the other fields a real call of the step would hold
      * @param listed - the field the step lists, whose source gets the values too
      * @returns the carried values a real call of the command would take
@@ -563,8 +578,17 @@ export class Runner {
     #optionsOf(fields) {
         const options = new Map();
         for (const { field, type, repeats } of fields) {
-            if (type !== 'json')
-                options.set(optionName(field), { name: optionName(field), type, repeats, field });
+            if (type === 'json')
+                continue;
+            const name = optionName(field);
+            const values = this.enumValuesOf(field);
+            options.set(name, {
+                name,
+                type,
+                repeats,
+                field,
+                ...(values === undefined ? {} : { values }),
+            });
         }
         for (const { option, type } of this.#adxOptions()) {
             options.set(option.slice(2), { name: option.slice(2), type, repeats: false });
@@ -664,14 +688,19 @@ export class Runner {
         const global = this.#global?.input.shape;
         return global !== undefined && this.spec.global !== false && Object.hasOwn(global, field);
     }
-    // A value outside its list names the call that lists the values; every other issue of the
-    // input names the call that shows what the command takes.
+    // A value outside its list gets the values of its enum and the call that lists them. Where a
+    // source in `values` stands at the field it gets that call alone, since the source did not run.
+    // Every other issue of the input names the call that shows what the command takes.
     #inputIssues(issues, given) {
         const sources = this.#sources();
         const listed = issues.map(issue => {
-            const listing = issue.code === NOT_IN_LIST;
-            const step = listing ? sources?.listStep(this, issue, given) : undefined;
-            return step === undefined ? issue : withNext(issue, step);
+            const field = issue.code === NOT_IN_LIST ? issue.path?.[0] : undefined;
+            if (field === undefined)
+                return issue;
+            const values = this.enumValuesOf(field);
+            const named = values === undefined ? issue : withValues(issue, values);
+            const step = sources?.listStep(this, issue, given);
+            return step === undefined ? named : withNext(named, step);
         });
         return this.#shown(listed);
     }

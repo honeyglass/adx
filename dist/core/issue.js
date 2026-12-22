@@ -1,4 +1,4 @@
-import { DECLARATION_FACTS, UNRAISED_PARTS } from "./limits.js";
+import { DECLARATION_FACTS, UNRAISED_PARTS, VALUES_LIMIT } from "./limits.js";
 /** A root is the one object `at` takes that is no list. */
 export const isPath = (place) => Array.isArray(place);
 /**
@@ -31,6 +31,10 @@ export function unplaced(code) {
     const message = `an issue of the code ${code} was placed at no field, path or root`;
     return new Issue(DECLARATION_FACTS.code, undefined, { action, message, hint });
 }
+// What only adx gives an issue stands under a key this file keeps: the values of its field.
+// It is no member of Parts, so no argument of the constructor reaches it, with types or without,
+// and no declaration shows it; a copy of the parts keeps it.
+const namedValues = Symbol('values');
 const partsByIssue = new WeakMap();
 export class Issue {
     code;
@@ -73,6 +77,23 @@ export const withNext = (issue, step) => stepsOf(issue).length === 0 ? issue.nex
  * @returns the issue with those steps
  */
 export const withSteps = (issue, steps) => new Issue(issue.code, issue.path, { ...partsOf(issue), steps });
+/**
+ * The one entry of an issue's values.
+ *
+ * @param issue - an issue at a field with a list
+ * @param values - the whole list adx holds for that field
+ * @returns the issue with those values, or as it was for a list longer than VALUES_LIMIT
+ */
+export function withValues(issue, values) {
+    if (values.length > VALUES_LIMIT)
+        return issue;
+    const kept = { ...partsOf(issue), [namedValues]: values };
+    return new Issue(issue.code, issue.path, kept);
+}
+/** @returns the values the issue names for its field, or undefined for one that names none */
+export function valuesOf(issue) {
+    return partsByIssue.get(issue)?.[namedValues];
+}
 /**
  * For an issue whose next move depends on the call, such as a field to give first.
  *
@@ -126,7 +147,7 @@ export const stepsOf = (issue) => partsOf(issue).steps ?? [];
 /** The action of the code that raised the issue. */
 export const actionOfIssue = (issue) => partsOf(issue).action;
 /**
- * @returns the parts of the issue; an object of the shape of an Issue that no constructor made has
- * none
+ * @returns the parts of the issue, for the answer that writes it; an object of the shape of an
+ * Issue that no constructor made has none
  */
 export const partsOf = (issue) => partsByIssue.get(issue) ?? UNRAISED_PARTS;

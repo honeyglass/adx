@@ -11,7 +11,7 @@
  *
  * @example const answer = picked(result, ['code', 'formal']);
  */
-import { notInList } from '#core';
+import { notInList, withValues } from '#core';
 /**
  * @param value - the value of --fields, names joined by commas
  * @returns the names, each trimmed, without the empty ones
@@ -27,14 +27,16 @@ export function namesIn(value) {
  * @param fields - the fields of the answer
  * @param call - the words of the command, and the step to the call that lists the fields, none
  * while no tool lists the command
- * @returns the names, and a NOT_IN_LIST issue for each name no field has
+ * @returns the names, and a NOT_IN_LIST issue for each name no field has, with the fields as its
+ * values, as far as withValues() names a list
  */
 export function namesOf(names, fields, call) {
     const known = new Set(fields.map(field => field.value));
     const issues = names
         .filter(name => known.has(name) === false)
         .map(name => {
-        const issue = notInList.at('fields', `${call.command} answers no field ${name}`);
+        const message = `${call.command} answers no field ${name}`;
+        const issue = withValues(notInList.at('fields', message), fields);
         return call.lists === undefined ? issue : issue.next(call.lists);
     });
     return { names, issues };

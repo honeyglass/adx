@@ -1,13 +1,11 @@
 /**
  * The constants of core/.
  *
- * CHAIN_LIMIT, STDIN_LIMIT: the errors of a cause chain firstIn reads, the stdin --input - reads.
- * SAID_LINES, SAID_CHARACTERS, STRUCK: how much of what the other side of a failed run or
- * request said its message quotes, and what a secret in it is struck out with.
- * NOTHING_CHANGED, UNKNOWN_STATE, UNSEEN_STATE, UNRAISED_PARTS, REFUSING_KEY: what a call left, the
- * parts of an issue made without a code, and the key of a call while it answers a refusal.
- * DECLARATION_FACTS: the name, action and hint of DECLARATION, which a raise without a message
- * answers too.
+ * CHAIN_LIMIT, STDIN_LIMIT, VALUES_LIMIT: the most causes read, characters of stdin, values named.
+ * SAID_LINES, SAID_CHARACTERS, STRUCK: what a message quotes of the other side, and of a secret.
+ * NOTHING_CHANGED, UNKNOWN_STATE, UNSEEN_STATE: what a call left.
+ * UNRAISED_PARTS, DECLARATION_FACTS: what an issue made without a code, or a message, holds.
+ * REFUSING_KEY, HELD_KEY: the keys of a call: that it answers a refusal, and its record of a hold.
  * BUSY_STATUSES, ACCESS_STATUSES, NETWORK_CODES: how issueOf sorts an error nobody mapped.
  * MOCKS_ONLY_VARIABLE, MOCK_ORIGINS_VARIABLE, KIT_ORIGIN, PROGRAM_ROUTE, KIT_TOKEN: what the test
  * kit and a tool it runs as a program agree on.
@@ -27,6 +25,12 @@ export const CHAIN_LIMIT = 10;
 /** A mebibyte of text, far beyond the input of any command, so only a mistake reaches it. */
 export const STDIN_LIMIT = 1_048_576;
 
+/**
+ * Fifty values, the longest list an issue names: it names a list whole or not at all, so a refusal
+ * does not fill the context of an agent, and none reads a part of a list as the whole.
+ */
+export const VALUES_LIMIT = 50;
+
 /** Twenty: the last lines of the other side's text hold the error, and a message stays short. */
 export const SAID_LINES = 20;
 
@@ -38,6 +42,12 @@ export const SAID_CHARACTERS = 2_000;
 
 /** The key a call holds true under while it answers a refusal; only its identity counts. */
 export const REFUSING_KEY = {};
+
+/**
+ * The key a call keeps its record `{ isHeld, outer }` under: whether a request was held back, and
+ * the record of the call it runs inside, if any.
+ */
+export const HELD_KEY = {};
 
 /** The parts of an issue made with no parts, such as `new Issue()`: the maker has a bug. */
 export const UNRAISED_PARTS: Parts = {

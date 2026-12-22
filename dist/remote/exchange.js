@@ -8,14 +8,14 @@
  * fetched: what `get` of a public remote answers: the bytes or the text at a URL a field
  * named, after its redirects, tried again as a read is, with every refusal at that field.
  *
- * While adx answers a refusal no request goes out: a read or a send then throws Held, and the
- * source that asked for it cannot tell its response. The message of a failed request quotes the
- * text the server responded, its token struck out.
+ * While adx answers a refusal no request goes out: holdIfRefusing() of core/ then holds back a
+ * read or a send, and the source that asked for it cannot tell its response. The message of a
+ * failed request quotes the text the server responded, its token struck out.
  *
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */
 import { trySync$ } from '@honeyglass/utils/ts';
-import { declaration, factsOf, Held, isRefusing, issueOf, nearestIssues, networkFailed, NOTHING_CHANGED, quoted, refusedWith, serverRefused, saidPart, secondsPart, timeoutError, UNKNOWN_STATE, urlNotAllowed, } from '#core';
+import { declaration, factsOf, holdIfRefusing, issueOf, nearestIssues, networkFailed, NOTHING_CHANGED, quoted, refusedWith, serverRefused, saidPart, secondsPart, timeoutError, UNKNOWN_STATE, urlNotAllowed, } from '#core';
 import { defer, lastValueFrom, mergeMap, once, timed, tries } from "./exchange.rxjs.js";
 import { lineNow } from "./line.js";
 import { RETRY_STATUSES, REDIRECT_STATUSES, PAUSE_MS, RESPONSE_TYPES, RETRIES } from "./limits.js";
@@ -223,8 +223,7 @@ function leadsTo(line, incoming, from) {
 }
 function lineReady() {
     const line = lineNow();
-    if (isRefusing())
-        throw new Held();
+    holdIfRefusing();
     return line;
 }
 // An empty body is no value, as for a 204; the server's other fields are dropped, as Zod does.

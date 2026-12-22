@@ -2,8 +2,10 @@
  * The values of the call that runs, which a feature reads without a call at hand.
  *
  * entered, valueOf: runs work of a call with a value under a key, and the value of the call now.
- * refusing, isRefusing, Held, isHeld: runs work while a refusal is answered, whether that is so
- * now, and the refusal of a request held back meanwhile, so a refusal never sends a request.
+ * refusing, holdIfRefusing: runs work while a refusal is answered, and holds back a request made
+ * meanwhile, so a refusal never sends one.
+ * hasHeld, throwIfHeld, isHeld: whether a request of the call was held back, a throw for it while a
+ * refusal is answered, and whether an error is that of a request held back.
  *
  * A handler reads a file or a server through a value it imported, such as home.file(...) or
  * api.get(...), with no call at hand, so each call keeps its values in the store of its
@@ -29,9 +31,30 @@ export declare const valueOf: (key: object) => unknown;
  * @returns what the work answers, while every remote of the call is blocked
  */
 export declare const refusing: <Returned>(work: () => Promise<Returned>) => Promise<Returned>;
-export declare const isRefusing: () => boolean;
+/**
+ * The one place that holds a request back, so none is held back without its record.
+ *
+ * The hold is recorded here, not read from the error it throws: code of an author asked for the
+ * request, and may catch that error and answer as if a server had. The record is one for the whole
+ * call: a module of the author may share one request between sources, so a hold in one of them says
+ * nothing about which others it reaches. The record of each outer call is marked too, since a
+ * source may call another command.
+ *
+ * @throws the refusal of the request, while a refusal is answered
+ */
+export declare function holdIfRefusing(): void;
+/** @returns whether a request of the call that runs, or of a call inside it, was held back */
+export declare function hasHeld(): boolean;
+/**
+ * It throws in no live call, which can ask the server itself.
+ *
+ * @throws the refusal of a request held back, while a refusal is answered and once the call that
+ * runs held one back
+ */
+export declare function throwIfHeld(): void;
 /** A request that the block held back; the source that asked for it cannot tell its response. */
-export declare class Held extends RefusalError {
+declare class Held extends RefusalError {
     constructor();
 }
 export declare const isHeld: (error: unknown) => error is Held;
+export {};

@@ -1,20 +1,16 @@
 /**
  * One issue of a refusal: a code at a field, at a place below it, or at no field.
  *
- * Path, isPath: the place of an issue, a field first, and whether a place `at` takes is one.
- * isPlace, unplaced: whether a value is a place `at` takes, and the DECLARATION in place of an
- * issue placed at none.
- * Issue, Parts: what a code raises, which `at` moves to another place, and what it holds beside
- * its code and path.
- * withNext, withSteps, stepsOf: the issue with a step, unless it names one of its own, the issue
- * with other steps in place of its own, and its steps.
+ * Issue, Parts, partsOf, actionOfIssue: what a code raises, what it holds beside its code and
+ * path, and its action.
+ * Path, isPath, isPlace, unplaced: the place of an issue, a field first, whether a value is one
+ * or any place `at` takes, and the DECLARATION in place of an issue placed at none.
+ * withNext, withSteps, stepsOf: the issue with a step it lacks, with others, and its steps.
+ * withValues, valuesOf: the issue with the values of its field, and those values.
  * withHint, asBug: the issue with a hint of its own in place of its code's, and as a bug.
- * rootOf, inDirectory: the root the issue stands at, and its message ended with the directory of
- * that root.
+ * rootOf, inDirectory: the root the issue stands at, and its message with that root's directory.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
- * SchemaPlace, withSchemaPlace, schemaPlaceOf: where an INVALID_INPUT issue stands in the schema
- * that failed.
- * partsOf: what the issue holds beside its code and path, for the answer that writes it.
+ * SchemaPlace, withSchemaPlace, schemaPlaceOf: where an INVALID_INPUT issue stands in its schema.
  *
  * The parts stay in a table beside the issue, not in private fields: an Issue then has only the
  * members an author reads, and no part shows in its type.
@@ -23,8 +19,9 @@
  */
 import type { Root } from './files.ts';
 import type { Action } from './answer.action.ts';
+import type { PossibleValue } from './answer.schema.ts';
 import type { Step } from './step.ts';
-import { DECLARATION_FACTS, UNRAISED_PARTS } from './limits.ts';
+import { DECLARATION_FACTS, UNRAISED_PARTS, VALUES_LIMIT } from './limits.ts';
 
 export type Path<At extends string> = readonly [At, ...(string | number)[]];
 
@@ -92,7 +89,12 @@ export type Parts = {
   root?: Root;
 };
 
-const partsByIssue = new WeakMap<Issue, Parts>();
+// What only adx gives an issue stands under a key this file keeps: the values of its field.
+// It is no member of Parts, so no argument of the constructor reaches it, with types or without,
+// and no declaration shows it; a copy of the parts keeps it.
+const namedValues = Symbol('values');
+type Kept = Parts & { readonly [namedValues]?: readonly PossibleValue[] };
+const partsByIssue = new WeakMap<Issue, Kept>();
 
 export class Issue<At extends string = string> {
   readonly code: string;
@@ -151,6 +153,27 @@ export const withNext = (issue: Issue, step: Step) =>
  */
 export const withSteps = <At extends string>(issue: Issue<At>, steps: readonly Step[]) =>
   new Issue<At>(issue.code, issue.path, { ...partsOf(issue), steps });
+
+/**
+ * The one entry of an issue's values.
+ *
+ * @param issue - an issue at a field with a list
+ * @param values - the whole list adx holds for that field
+ * @returns the issue with those values, or as it was for a list longer than VALUES_LIMIT
+ */
+export function withValues<At extends string>(
+  issue: Issue<At>,
+  values: readonly PossibleValue[],
+): Issue<At> {
+  if (values.length > VALUES_LIMIT) return issue;
+  const kept: Kept = { ...partsOf(issue), [namedValues]: values };
+  return new Issue<At>(issue.code, issue.path, kept);
+}
+
+/** @returns the values the issue names for its field, or undefined for one that names none */
+export function valuesOf(issue: Issue): readonly PossibleValue[] | undefined {
+  return partsByIssue.get(issue)?.[namedValues];
+}
 
 /**
  * For an issue whose next move depends on the call, such as a field to give first.
@@ -220,7 +243,7 @@ export const stepsOf = (issue: Issue): readonly Step[] => partsOf(issue).steps ?
 export const actionOfIssue = (issue: Issue) => partsOf(issue).action;
 
 /**
- * @returns the parts of the issue; an object of the shape of an Issue that no constructor made has
- * none
+ * @returns the parts of the issue, for the answer that writes it; an object of the shape of an
+ * Issue that no constructor made has none
  */
-export const partsOf = (issue: Issue) => partsByIssue.get(issue) ?? UNRAISED_PARTS;
+export const partsOf = (issue: Issue): Parts => partsByIssue.get(issue) ?? UNRAISED_PARTS;

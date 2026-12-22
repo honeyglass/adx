@@ -18,6 +18,12 @@ const project = global({
 
 const toValues = (names: string[]): PossibleValue[] => names.map(value => ({ value }));
 
+// A possible value holds a text and at most its description.
+// @ts-expect-error id is no key of a possible value
+export const extraKey: PossibleValue = { value: 'a', id: 1 };
+// @ts-expect-error a description is a text
+export const noText: PossibleValue = { value: 'a', description: 5 };
+
 // A named source says which fields it reads, and names every field that is surely missing.
 type Fields = { project: string; team: string };
 export const milestones: Source<Fields> = async ({ project, team }) => {

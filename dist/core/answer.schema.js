@@ -1,6 +1,7 @@
 /**
  * The shape of every answer adx writes, around the result of one command and the step of a way.
  *
+ * PossibleValue: one value a field takes, in a listing answer and in `values` of an issue.
  * Answer, AnswerIssue: the answer as the schema checks it, of a success or of a refusal, all seven
  * keys in the order of the schema, `Output` its result and `Next` one step in the form of the way
  * that writes it; and one issue of it.
@@ -14,6 +15,12 @@
  * @example const parsed = answerSchema(z.unknown(), LineStep).safeParse(json);
  */
 import { z } from 'zod';
+import { VALUES_LIMIT } from "./limits.js";
+/** One value a field takes, as a source answers it and as a listing and an issue show it. */
+export const PossibleValue = z.strictObject({
+    value: z.string(),
+    description: z.string().optional(),
+});
 /**
  * @param result - the schema of the result of one command
  * @param step - the schema of one step as the way writes it, in next and in the next of an issue
@@ -31,6 +38,7 @@ export function answerSchema(result, step) {
             path: z.string().optional(),
             message: z.string(),
             hint: z.string(),
+            values: z.array(PossibleValue).max(VALUES_LIMIT).optional(),
             next: z.array(step),
         })),
         next: z.array(step),

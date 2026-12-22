@@ -1,7 +1,7 @@
 /**
  * Where the values of a field come from, and the port through which a command asks its sources.
  *
- * PossibleValue, Source, Requirement, Existing, ListRef: the types of a source.
+ * Source, Requirement, Existing, ListRef: the types of a source.
  * requirementBrand, existingBrand, refBrand: their brands, real symbols, so values/ makes branded values.
  * Declared: any source as adx calls it, whatever input its command types.
  * Sourced, Known, Listed, Sources: a command as its sources see it, the input it knows, the
@@ -13,14 +13,11 @@
  *
  * @example const listed = await place.sources.listed(runner, 'lang', { given, checked });
  */
+import type { PossibleValue } from './answer.schema.ts';
 import type { Issue } from './issue.ts';
 import type { Refused } from './refused.ts';
 import type { Step, Target } from './step.ts';
 import type { Maybe } from './types.ts';
-export type PossibleValue = {
-    value: string;
-    description?: string;
-};
 export declare const requirementBrand: unique symbol;
 export declare const existingBrand: unique symbol;
 export declare const refBrand: unique symbol;
@@ -50,6 +47,8 @@ export type Declared = Asking | Existing<never> | ListRef;
 export interface Sourced extends Target {
     /** The source of the field: in `values`, in `values` of the global input, or its enum. */
     sourceOf(field: string): Declared | undefined;
+    /** The values of an enum field; undefined for another, and for one with a source in `values`. */
+    enumValuesOf(field: string): readonly PossibleValue[] | undefined;
 }
 export type Known = {
     /** The input as the caller gave it, which a command adx derives carries. */

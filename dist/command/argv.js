@@ -13,7 +13,7 @@
  *
  * @example const read = argumentsOf(tokens, options, { command: 'greet', listable: new Set() });
  */
-import { isDecimal, missingValue } from '#core';
+import { isDecimal, missingValue, withValues } from '#core';
 import { repeatedOption, unexpectedArgument, unexpectedValue, unknownOption } from "./issues.js";
 /**
  * @param tokens - the tokens after the command words
@@ -85,7 +85,8 @@ function alone(read, waiting, call) {
             return;
         }
         const message = `${token.rawName} came without a value, and --${read.listed} lists its values`;
-        read.issues.push(missingValue.at(pathOf(waiting), message));
+        const issue = missingValue.at(pathOf(waiting), message);
+        read.issues.push(option.values === undefined ? issue : withValues(issue, option.values));
         return;
     }
     const message = `${token.rawName} came without a value`;

@@ -65,8 +65,8 @@ test('lists the values of an option, and refuses one outside', async t => {
   const issue = answerIn(outside.stdout, z.unknown()).issues[0];
   assert.equal(outside.exitCode, 1);
   assert.deepEqual(
-    [issue?.code, issue?.next[0]?.command],
-    ['NOT_IN_LIST', 'hello greet --name Ada --lang'],
+    [issue?.code, issue?.values?.map(v => v.value), issue?.next[0]?.command],
+    ['NOT_IN_LIST', ['en', 'de', 'eo'], 'hello greet --name Ada --lang'],
   );
 });
 

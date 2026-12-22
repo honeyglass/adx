@@ -13,12 +13,22 @@
  *
  * @example const read = argumentsOf(tokens, options, { command: 'greet', listable: new Set() });
  */
-import { isDecimal, missingValue } from '#core';
-import type { Issue, OptionType, Token } from '#core';
+import { isDecimal, missingValue, withValues } from '#core';
+import type { Issue, OptionType, PossibleValue, Token } from '#core';
 import { repeatedOption, unexpectedArgument, unexpectedValue, unknownOption } from './issues.ts';
 
-/** `field` is set for the option of a field, and absent for an option of adx such as --input. */
-export type Option = { name: string; type: OptionType; repeats: boolean; field?: string };
+/**
+ * `field` is set for the option of a field, and absent for an option of adx such as --input;
+ * `values` for an enum whose field has no source in `values`, and absent for any field with one,
+ * since no source runs for an issue here.
+ */
+export type Option = {
+  name: string;
+  type: OptionType;
+  repeats: boolean;
+  field?: string;
+  values?: readonly PossibleValue[];
+};
 
 export type Read = {
   /** The value of each field an option gave, by the name of the field. */
@@ -110,7 +120,8 @@ function alone(read: Read, waiting: Waiting, call: Call) {
       return;
     }
     const message = `${token.rawName} came without a value, and --${read.listed} lists its values`;
-    read.issues.push(missingValue.at(pathOf(waiting), message));
+    const issue = missingValue.at(pathOf(waiting), message);
+    read.issues.push(option.values === undefined ? issue : withValues(issue, option.values));
     return;
   }
   const message = `${token.rawName} came without a value`;

@@ -323,8 +323,33 @@ only the person widens one.
   body is read, and a public read answers bytes or text only (`remote/limits.ts`,
   `node/network.ts`). A server that stalls or floods cannot hold the call, and a small
   compressed body cannot unpack without end.
-- **While a call answers a refusal, every remote is blocked** (`tool/through.ts`), so a source a
-  step asks for its values sends no request where nothing was meant to change.
+- **While a call answers a refusal, every remote is blocked** (`core/call.ts`, `tool/through.ts`,
+  `values/missing.ts`), so a source a step asks for its values sends no request where nothing was
+  meant to change. The hold is recorded where the request is held back, once for the whole call
+  and for each call around it (`core/call.listed.ts`), and read where adx runs a source
+  (`values/ask.ts`). From then on, while a refusal is answered, no source in `values` of the call
+  gives an issue values or lets a step carry a value, whether it caught the error of the hold,
+  called a command that was held back, shares the request of another source, or sent none. The
+  values of an enum without such a source come from its schema, so they still count. A live call
+  can ask the server itself, so a hold by itself refuses none; where such a call is refused for a
+  value, its issue still names no list a source answered after the hold (`values/outside.ts`).
+  The record ends with its call: where a module of the author keeps the error of a hold, a live
+  call around the held-back one, and a later call in the same process, get what the source makes
+  of it as its own answer: the error, which refuses the call, or a list in its place, which the
+  values are checked against.
+- **A refusal names the values of a field only from a list adx holds without a request for it**
+  (`core/issue.ts`, `values/outside.ts`, `values/missing.ts`, `command/runner.ts`,
+  `command/runner.fields.ts`, `command/output.ts`, `command/argv.ts`): the list the check of the
+  value read before a request of the call was held back, an enum without a source, the fields of
+  an answer, the forms of `--output`, or what a source gave while every remote was blocked and
+  before such a hold. No request is sent for it, a list a server gave may stand in it, and a list
+  of more than 50 values stands in none. Only adx gives an issue its values: the parts an author
+  hands `new Issue(…)` hold none.
+- **What a source answers as a list is checked against the shape of its entries**
+  (`values/ask.schema.ts`): a possible value has `value`, a text, and at most `description`, a
+  text; an existing name is a text. Any other key or type is refused where the source runs, as a
+  `DECLARATION`, and adx writes what the check read, never the entry itself. So no value under
+  another key reaches a listing answer or an issue; the refusal names the key.
 - **Text for a terminal escapes every control character but the line break and the tab**
   (`tool/text.ts`, `tool/limits.ts`, `command/escape.ts`). The property is the Unicode category
   Cc, so no value from a server, a file or a caller moves the cursor or rewrites what the person

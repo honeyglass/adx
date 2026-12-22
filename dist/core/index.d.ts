@@ -1,38 +1,25 @@
 /**
  * What every feature of adx shares: the answer, its actions and exit codes, issues and refusals.
  *
- * Answer, answerSchema, Action, exitCodeOf, successAnswer, writtenAnswer, ...: the answer and its
- * shape, who acts after a refusal, its exit code, and the answer as a way writes it.
- * Issue, actionOfIssue, ...: an issue, its place, root, action, command, hint and steps.
- * Code, code, factsOf, isCode, invalidInput, ...: a code a tool declares and raises, whether code()
- * made a value, and the shared codes.
+ * Answer, Action, PossibleValue, writtenAnswer, ...: the answer, its parts, and what writes it.
+ * Issue, Code, code, notInList, ...: an issue, its parts, and the codes that raise one.
  * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
  * layersOf, isObject, takesOtherKeys, checkedBy, ...: what adx reads of a Zod schema, and checks.
- * AnyList, Schema, Listing, Source, ...: any list as keyOf takes it, what a command takes, its list
- * and sources.
- * Step, isStep, step, CommandStep, commandStep, Target, callText, partsOfStep, ...: a next move,
- * whether adx made it, one for the person, one to a command, and how a message names a command.
- * schemaStep, schemaNameOf, knownSchemaStep, callStep, wordsOfStep, fieldsStep, unmadeStepIssue: a
- * step to `schema` by a name a call checks, and that name; one by a name adx knows; one to a call
- * of adx's own; one to the fields of an answer; and the issue of a value no maker of a step made.
- * ResolvedStep, staticStepAnswer, personStep: a step as an answer holds it, in the form of no way;
- * a static step, which needs no call, resolved; the step for the person, as every way writes it.
- * Remote, Network, Mock, publicAddressOf, KIT_TOKEN, ...: remotes, the network, and the test kit.
- * Program, Programs, RunCall, RunResult, ...: a declared program, and the port that runs it.
+ * AnyList, Schema, Listing, Source, ...: what a command takes and lists, and its sources.
+ * Step, step, commandStep, ResolvedStep, ...: a next move, its makers, and it resolved.
+ * Remote, Network, Program, KIT_TOKEN, ...: remotes, programs, their ports, and the test kit.
  * entered, listing, refusing, Surroundings, Ran, ...: the call that runs, what it gets and leaves.
- * STDIN_LIMIT, codePointsIn: the most characters `--input -` reads from stdin, and their count.
- * Maybe, isRecord: a value or its promise, and whether a value is an object of keys, no list.
- * File, Root, Writer, Written, shownAs, ...: roots and files, the writes of one call, and what a
- * write answers.
- * wordsOf, BARE, quoted, isDecimal, nameIssue, ...: the words, numbers and names of a command line.
- * SCHEMA_COMMAND: the word of adx's own command `schema`.
- * lineOf, optionWords: words as one line a shell reads word for word, and the words of an option.
+ * File, Root, Writer, Written, shownAs, ...: roots and files, and the writes of one call.
+ * wordsOf, lineOf, isDecimal, nameIssue, ...: the words, numbers and names of a command line.
+ * codePointsIn, STDIN_LIMIT, Maybe, isRecord: the length of a text, and shapes every feature meets.
+ *
+ * The file each name comes from says in its header what the name is.
  *
  * @example import { code, Refused } from '#core';
  */
 export type { Answer, AnswerIssue } from './answer.schema.ts';
-export { answerSchema } from './answer.schema.ts';
-export { entered, Held, isHeld, isRefusing, refusing, valueOf } from './call.ts';
+export { answerSchema, PossibleValue } from './answer.schema.ts';
+export { entered, hasHeld, holdIfRefusing, isHeld, refusing, throwIfHeld, valueOf, } from './call.ts';
 export { listing, unlisted } from './call.listed.ts';
 export { exitCodeOf, issueAnswer, refusalAnswer, successAnswer } from './answer.ts';
 export type { Code } from './code.ts';
@@ -43,9 +30,9 @@ export { codePointsIn } from './length.ts';
 export type { Listing, Page } from './command.listing.ts';
 export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew, writtenAnswer, } from './refused.failed.ts';
 export type { Path, SchemaPlace } from './issue.ts';
-export { inDirectory, isPath, Issue, actionOfIssue, raisedBy, raisedFrom, rootOf, schemaPlaceOf, stepsOf, withNext, withSteps, withHint, withSchemaPlace, asBug, } from './issue.ts';
+export { inDirectory, isPath, Issue, actionOfIssue, raisedBy, raisedFrom, rootOf, schemaPlaceOf, stepsOf, withNext, withSteps, withHint, withValues, withSchemaPlace, asBug, } from './issue.ts';
 export type { Action } from './answer.action.ts';
-export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, SCHEMA_COMMAND, STDIN_LIMIT, UNKNOWN_STATE, UNSEEN_STATE, } from './limits.ts';
+export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, SCHEMA_COMMAND, STDIN_LIMIT, UNKNOWN_STATE, UNSEEN_STATE, VALUES_LIMIT, } from './limits.ts';
 export { nameIssue } from './names.ts';
 export { wordsOf } from './words.ts';
 export { quoted } from './words.quote.ts';
@@ -57,7 +44,7 @@ export { baseOf, brokenLinesIn, checkedBy, failuresOf, ID, isId, isObject, keysO
 export { builtFor, realRun } from './command.ts';
 export type { AdxFields, AnyList, Samples, TakenBy, Used, UseGiven } from './command.ts';
 export type { Checked, Empty, Given, In, Obj, Schema, Unchecked } from './command.schema.ts';
-export type { Declared, Existing, Known, Listed, ListRef, PossibleValue, Requirement, Source, Sourced, Sources, } from './command.source.ts';
+export type { Declared, Existing, Known, Listed, ListRef, Requirement, Source, Sourced, Sources, } from './command.source.ts';
 export { existingBrand, refBrand, requirementBrand } from './command.source.ts';
 export type { Act, Address, Auth, Incoming, Mock, Network, NotPublic, On, Outgoing, ProgramMock, Remote, RemoteMock, Request, Unreached, } from './remote.ts';
 export { kitMark, noMockLead, publicAddressOf, timeoutError, withoutUser } from './remote.ts';

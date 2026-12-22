@@ -21,6 +21,7 @@ import {
 import type { Source } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { RefusalError } from '@honeyglass/utils/ts';
+import { Issue, issueAnswer } from '#core';
 import { answerIn } from '../utils/answer.ts';
 
 const HEAD = 'ok      true\ncode    OK\naction  none\nstate   Nothing was changed.\n';
@@ -435,6 +436,35 @@ const strict = tool({
   next: [after(boom, () => [flaky.step().carry('a', 'b')])],
 });
 
+// Lists of several sizes, and an enum whose source lists fewer values than it.
+const many = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({ value: `v${index}` }));
+const sized = read({
+  description: 'picks from lists of several sizes',
+  input: z.object({
+    few: z.string().optional(),
+    more: z.string().optional(),
+    none: z.string().optional(),
+    twice: z.string().optional(),
+    tone: z.enum(['calm', 'glad']).optional(),
+  }),
+  values: {
+    few: () => many(50),
+    more: () => many(51),
+    none: () => [],
+    twice: () => [{ value: 'a' }, { value: 'a' }],
+    tone: () => [{ value: 'calm' }],
+  },
+  output: z.object({}),
+  run: () => ({}),
+});
+const picker = tool({
+  name: 'picker',
+  version: '0.1.0',
+  description: 'picks',
+  commands: { pick: sized },
+});
+
 const answerOf = async (made: typeof hello, ...argv: string[]) => {
   const { exitCode, stdout } = await run(made, argv);
   return { exitCode, ...answerIn(stdout, z.unknown()) };
@@ -471,8 +501,15 @@ test('an enum is a fixed list: alone it lists its values, and a value outside is
   const outside = await answerOf(hello, 'greet', '--name', 'Ada', '--style', 'shy');
   assert.equal(outside.exitCode, 1);
   assert.deepEqual(
-    outside.issues.map(i => [i.code, i.path, i.next[0]?.command]),
-    [['NOT_IN_LIST', 'style', 'hello greet --name Ada --style']],
+    outside.issues.map(i => [i.code, i.path, i.values, i.next[0]?.command]),
+    [
+      [
+        'NOT_IN_LIST',
+        'style',
+        [{ value: 'casual' }, { value: 'formal' }, { value: 'loud' }, { value: 'quiet' }],
+        'hello greet --name Ada --style',
+      ],
+    ],
   );
 });
 
@@ -496,6 +533,403 @@ test('each value of an array field is checked, enum or source, at its place in t
   assert.deepEqual(await issuesOf(hello, 'tag', '--label', 'bug', '--label', 'nope'), [
     ['NOT_IN_LIST', 'label.1', 'hello tag --label'],
   ]);
+});
+
+test('an issue at a field with a list names the values of a source, and at an item of a list those of a source or an enum', async () => {
+  const lang = await answerOf(hello, 'greet', '--name', 'Ada', '--lang', 'xx');
+  assert.deepEqual(
+    lang.issues.map(i => [i.code, i.path, i.values, i.next[0]?.command]),
+    [['NOT_IN_LIST', 'lang', LANGS, 'hello greet --name Ada --lang']],
+  );
+  const label = await answerOf(hello, 'tag', '--label', 'bug', '--label', 'nope');
+  assert.deepEqual(
+    label.issues.map(i => [i.code, i.path, i.values]),
+    [['NOT_IN_LIST', 'label.1', [{ value: 'bug' }, { value: 'docs' }]]],
+  );
+  const mood = await answerOf(hello, 'tag', '--label', 'bug', '--mood', 'sad');
+  assert.deepEqual(
+    mood.issues.map(i => [i.code, i.path, i.values]),
+    [['NOT_IN_LIST', 'mood.0', [{ value: 'calm' }, { value: 'glad' }]]],
+  );
+});
+
+test('two items outside one list each name the whole list', async () => {
+  const both = await answerOf(hello, 'tag', '--label', 'nope', '--label', 'none');
+  const labels = [{ value: 'bug' }, { value: 'docs' }];
+  assert.deepEqual(
+    both.issues.map(i => [i.code, i.path, i.values]),
+    [
+      ['NOT_IN_LIST', 'label.0', labels],
+      ['NOT_IN_LIST', 'label.1', labels],
+    ],
+  );
+});
+
+test('an issue names a list of fifty values whole and one of fifty-one not at all, and keeps its step', async () => {
+  const few = await answerOf(picker, 'pick', '--few', 'x');
+  assert.deepEqual(
+    few.issues.map(i => [i.code, i.values?.length, i.values?.[49], i.next[0]?.command]),
+    [['NOT_IN_LIST', 50, { value: 'v49' }, 'picker pick --few']],
+  );
+  const more = await answerOf(picker, 'pick', '--more', 'x');
+  assert.deepEqual(
+    more.issues.map(i => [i.code, i.values, i.next[0]?.command]),
+    [['NOT_IN_LIST', undefined, 'picker pick --more']],
+  );
+});
+
+test('an empty list is named as an empty list, and a value a source gave twice stands twice', async () => {
+  const none = await answerOf(picker, 'pick', '--none', 'x');
+  assert.deepEqual(
+    none.issues.map(i => [i.code, i.values]),
+    [['NOT_IN_LIST', []]],
+  );
+  const { stdout } = await run(picker, ['pick', '--none', 'x'], { tty: true });
+  assert.match(stdout, /\n  hint     Use a value the list answers\n  values   \n/);
+  const twice = await answerOf(picker, 'pick', '--twice', 'x');
+  assert.deepEqual(
+    twice.issues.map(i => i.values),
+    [[{ value: 'a' }, { value: 'a' }]],
+  );
+});
+
+test('an enum with a source names no values where only its schema refused, and those of the source where the list did', async () => {
+  const shy = await answerOf(picker, 'pick', '--tone', 'shy');
+  assert.deepEqual(
+    shy.issues.map(i => [i.code, i.values, i.next[0]?.command]),
+    [['NOT_IN_LIST', undefined, 'picker pick --tone']],
+  );
+  const glad = await answerOf(picker, 'pick', '--tone', 'glad');
+  assert.deepEqual(
+    glad.issues.map(i => [i.code, i.values]),
+    [['NOT_IN_LIST', [{ value: 'calm' }]]],
+  );
+});
+
+test('an enum of the global input with a source, and one with existing, name no values where only the schema refused', async () => {
+  const toned = global({
+    input: z.object({ tone: z.enum(['calm', 'glad']).optional() }),
+    example: {},
+    values: { tone: () => [{ value: 'calm' }] },
+  });
+  const say = toned.read({
+    description: 'says a word',
+    input: z.object({ mood: z.enum(['shy', 'loud']).optional() }),
+    values: { mood: existing(() => ['loud']) },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const says = tool({
+    name: 'says',
+    version: '0.1.0',
+    description: 'x',
+    commands: { say },
+  });
+  for (const option of ['tone', 'mood']) {
+    const answer = await answerOf(says, 'say', `--${option}`, 'x');
+    assert.deepEqual(
+      answer.issues.map(i => [i.code, i.path, i.values, i.next[0]?.command]),
+      [['NOT_IN_LIST', option, undefined, `says say --${option}`]],
+    );
+  }
+});
+
+test('a rule beside an enum changes no list: the listing, the issue and the schema name each value, and a call with a value the rule refuses gets its reason', async () => {
+  const notLoud = (value: unknown) => value !== 'loud';
+  const reason = 'the neighbours sleep';
+  const tone = z.enum(['calm', 'glad', 'loud']);
+  const hum = read({
+    description: 'hums a tune',
+    input: z.object({
+      inner: tone.refine(notLoud, reason).optional(),
+      outer: tone.optional().refine(notLoud, reason),
+      items: z.array(tone.refine(notLoud, reason)).optional(),
+    }),
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const hums = tool({ name: 'hums', version: '0.1.0', description: 'x', commands: { hum } });
+  const names = ['calm', 'glad', 'loud'];
+  const values = names.map(value => ({ value }));
+  const { result } = answerIn((await run(hums, ['schema', 'hum'])).stdout, z.any());
+  const { inner, outer, items } = result.input.properties;
+  assert.deepEqual([inner.enum, outer.enum, items.items.enum], [names, names, names]);
+  for (const [option, path] of [
+    ['inner', 'inner'],
+    ['outer', 'outer'],
+    ['items', 'items.0'],
+  ] as const) {
+    const listed = await answerOf(hums, 'hum', `--${option}`);
+    assert.deepEqual(listed.result, { option, values });
+    const outside = await answerOf(hums, 'hum', `--${option}`, 'x');
+    assert.deepEqual(
+      outside.issues.map(i => [i.code, i.path, i.values]),
+      [['NOT_IN_LIST', path, values]],
+    );
+    const ruled = await answerOf(hums, 'hum', `--${option}`, 'loud');
+    assert.deepEqual(
+      ruled.issues.map(i => [i.code, i.path, i.message, i.values]),
+      [['INVALID_INPUT', path, reason, undefined]],
+    );
+  }
+});
+
+test('a rule of an enum that throws for one value breaks only a call that gives it, and each listing and issue names every value', async () => {
+  const tone = z.enum(['calm', 'glad', 'loud']).refine(value => {
+    if (value === 'loud') throw new Error('the rule broke');
+    return true;
+  });
+  const hum = read({
+    description: 'hums a tune',
+    input: z.object({ tone: tone.optional(), note: z.string().optional() }),
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const rest = read({ description: 'rests', output: z.object({}), run: () => ({}) });
+  const hums = tool({
+    name: 'hums',
+    version: '0.1.0',
+    description: 'x',
+    commands: { hum, rest },
+  });
+  const calls = [
+    ['hum'],
+    ['hum', '--note', 'a'],
+    ['hum', '--help'],
+    ['hum', '--tone', 'calm'],
+    ['hum', '--tone', 'loud'],
+    ['rest'],
+  ];
+  const codes = calls.map(async argv => {
+    const { exitCode, issues } = await answerOf(hums, ...argv);
+    return [argv.join(' '), exitCode, issues.map(i => i.code)];
+  });
+  assert.deepEqual(await Promise.all(codes), [
+    ['hum', 0, []],
+    ['hum --note a', 0, []],
+    ['hum --help', 0, []],
+    ['hum --tone calm', 0, []],
+    ['hum --tone loud', 2, ['INTERNAL_ERROR']],
+    ['rest', 0, []],
+  ]);
+  const values = [{ value: 'calm' }, { value: 'glad' }, { value: 'loud' }];
+  assert.deepEqual((await answerOf(hums, 'hum', '--tone')).result, { option: 'tone', values });
+  const outside = await answerOf(hums, 'hum', '--tone', 'x');
+  assert.deepEqual(
+    outside.issues.map(i => [i.code, i.path, i.values]),
+    [['NOT_IN_LIST', 'tone', values]],
+  );
+});
+
+test('a command no tool lists names the values of its enum', async () => {
+  const alone = read({
+    description: 'stands in no tool',
+    input: z.object({ tone: z.enum(['calm', 'glad']) }),
+    example: { tone: 'calm' },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  // @ts-expect-error shy is no value of the enum; a tool without types sends it
+  const answer = await alone.invoke({ tone: 'shy' });
+  assert.deepEqual(
+    answer.issues.map(i => [i.code, i.path, i.values, i.next]),
+    [['NOT_IN_LIST', 'tone', [{ value: 'calm' }, { value: 'glad' }], []]],
+  );
+});
+
+test('the text form prints the values of an issue as one row after its hint, each control character escaped', async () => {
+  const { stdout } = await run(hello, ['greet', '--name', 'Ada', '--style', 'shy'], { tty: true });
+  assert.match(
+    stdout,
+    /\n  hint     Use a value the list answers\n  values   casual, formal, loud, quiet\n/,
+  );
+  const marked = await run(strict, ['mark', '--mark', 'x'], { tty: true });
+  assert.match(marked.stdout, /\n  values   a\\u\{1b\}\[31m\\u\{a\}b\n/);
+});
+
+test('a list in place of a source, which only a tool without types can write, is none: no issue and no listing names an entry of it', async () => {
+  const shut = read({
+    description: 'takes any shelf',
+    input: z.object({ shelf: z.string().optional() }),
+    values: {
+      // @ts-expect-error a source is a function, existing(), keyOf() or detailOf()
+      shelf: [{ value: 'a', id: 1 }],
+    },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const shuts = tool({ name: 'shuts', version: '0.1.0', description: 'x', commands: { shut } });
+  const alone = await answerOf(shuts, 'shut', '--shelf');
+  assert.deepEqual(
+    alone.issues.map(i => [i.code, i.path, i.values]),
+    [['MISSING_VALUE', 'shelf', undefined]],
+  );
+  assert.equal((await answerOf(shuts, 'shut', '--shelf', 'x')).code, 'OK');
+});
+
+test('a source that answers a list with a value of another shape is a DECLARATION that says where, for a check and for a listing', async () => {
+  // held as unknown, so only the check at run time meets them
+  const extra: unknown = [{ value: 'a' }, { value: 'b', id: 1 }];
+  const noText: unknown = [{ value: 'a', description: 5 }];
+  const odd = read({
+    description: 'takes a value of an odd list',
+    input: z.object({ kind: z.string().optional(), note: z.string().optional() }),
+    values: {
+      // @ts-expect-error a tool without types answers any value
+      kind: () => extra,
+      // @ts-expect-error a tool without types answers any value
+      note: () => noText,
+    },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const odds = tool({ name: 'odds', version: '0.1.0', description: 'x', commands: { odd } });
+  const shape = 'answered a possible value of another shape';
+  for (const argv of [
+    ['odd', '--kind', 'a'],
+    ['odd', '--kind'],
+  ]) {
+    const answer = await answerOf(odds, ...argv);
+    assert.deepEqual(
+      [answer.action, answer.issues.map(i => [i.code, i.message])],
+      [
+        'bug',
+        [
+          [
+            'DECLARATION',
+            `the source of kind ${shape}, at 1.id: a possible value declares no field id`,
+          ],
+        ],
+      ],
+      argv.join(' '),
+    );
+  }
+  const note = await answerOf(odds, 'odd', '--note');
+  assert.deepEqual(
+    [
+      note.action,
+      note.issues.map(i => [
+        i.code,
+        i.message.startsWith(`the source of note ${shape}, at 0.description: `),
+      ]),
+    ],
+    ['bug', [['DECLARATION', true]]],
+  );
+});
+
+test('an existing() that answers a name of another shape, or no list, is a DECLARATION that says so, for a check and for a listing', async () => {
+  // held as unknown, so only the check at run time meets them
+  const answers: [unknown, string][] = [
+    [[{ secret: 'x' }], 'an existing name of another shape, at 0: '],
+    [['ada', 7], 'an existing name of another shape, at 1: '],
+    [['ada', undefined], 'an existing name of another shape, at 1: '],
+    [undefined, 'no existing names'],
+    [null, 'no existing names'],
+    ['ada', 'no existing names'],
+    [{ 0: 'ada', length: 1 }, 'no existing names'],
+  ];
+  for (const [index, [answered, said]] of answers.entries()) {
+    const add = read({
+      description: 'takes a new name',
+      input: z.object({ name: z.string().optional() }),
+      values: {
+        // @ts-expect-error a tool without types answers any value
+        name: existing(() => answered),
+      },
+      output: z.object({}),
+      run: () => ({}),
+    });
+    const adds = tool({ name: 'adds', version: '0.1.0', description: 'x', commands: { add } });
+    for (const argv of [
+      ['add', '--name', 'new'],
+      ['add', '--name'],
+    ]) {
+      const answer = await answerOf(adds, ...argv);
+      assert.deepEqual(
+        [
+          answer.action,
+          answer.result,
+          answer.issues.map(i => [
+            i.code,
+            i.message.startsWith(`the source of name answered ${said}`),
+          ]),
+        ],
+        ['bug', null, [['DECLARATION', true]]],
+        `${index}: ${argv.join(' ')}`,
+      );
+    }
+  }
+});
+
+test('a listing of existing() answers each name as its source gave it, and an empty list as an empty one', async () => {
+  const add = read({
+    description: 'takes a new name in a new group',
+    input: z.object({ name: z.string().optional(), group: z.string().optional() }),
+    values: { name: existing(() => ['bob', 'ada', 'bob', '']), group: existing(() => []) },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const adds = tool({ name: 'adds', version: '0.1.0', description: 'x', commands: { add } });
+  assert.deepEqual((await answerOf(adds, 'add', '--name')).result, {
+    option: 'name',
+    existing: [{ value: 'bob' }, { value: 'ada' }, { value: 'bob' }, { value: '' }],
+  });
+  assert.deepEqual((await answerOf(adds, 'add', '--group')).result, {
+    option: 'group',
+    existing: [],
+  });
+  assert.equal((await answerOf(adds, 'add', '--name', 'ada')).code, 'OK');
+});
+
+test('a listing and an issue write only what the check read of a value, for an entry of a class too', async () => {
+  class Hidden {
+    #value = 'q';
+    get value() {
+      return this.#value;
+    }
+  }
+  class Telling {
+    value = 'q';
+    toJSON() {
+      return { value: this.value, secret: 's3' };
+    }
+  }
+  const lend = read({
+    description: 'lends a value',
+    input: z.object({ kind: z.string().optional() }),
+    values: { kind: () => [new Hidden(), new Telling()] },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const lends = tool({ name: 'lends', version: '0.1.0', description: 'x', commands: { lend } });
+  const values = [{ value: 'q' }, { value: 'q' }];
+  assert.deepEqual((await answerOf(lends, 'lend', '--kind')).result, { option: 'kind', values });
+  const { stdout } = await run(lends, ['lend', '--kind', 'x']);
+  assert.deepEqual(JSON.parse(stdout).issues[0].values, values);
+});
+
+test('a listing answer keeps the keys of a value in the order its source wrote them', async () => {
+  const swapped = read({
+    description: 'lists a value whose description stands first',
+    input: z.object({ kind: z.string().optional() }),
+    values: { kind: () => [{ description: 'the first', value: 'a' }] },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const swaps = tool({ name: 'swaps', version: '0.1.0', description: 'x', commands: { swapped } });
+  const { stdout } = await run(swaps, ['swapped', '--kind']);
+  assert.match(stdout, /"values":\[\{"description":"the first","value":"a"\}\]/);
+});
+
+test('an author gives an issue no values: the parts of an issue take none', () => {
+  const sneaked = new Issue('X', ['f'], {
+    action: 'fix',
+    message: 'm',
+    hint: 'h',
+    // @ts-expect-error only adx gives an issue the values of its field
+    values: [{ value: 'a' }],
+  });
+  assert.equal('values' in issueAnswer(sneaked), false);
 });
 
 test('values are checked after the schema and before the handler', async () => {
@@ -603,10 +1037,15 @@ test('a source that needs another field refuses with MISSING_VALUE at it, before
 test('every field a source needs is one issue; a field whose own list needs another names no command', async () => {
   const answer = await answerOf(tracker, 'schedule', '--milestone');
   assert.deepEqual(
-    answer.issues.map(i => [i.code, i.path, i.next[0]?.command]),
+    answer.issues.map(i => [i.code, i.path, i.values, i.next[0]?.command]),
     [
-      ['MISSING_VALUE', 'project', 'tracker schedule --project'],
-      ['MISSING_VALUE', 'team', undefined],
+      [
+        'MISSING_VALUE',
+        'project',
+        [{ value: 'web' }, { value: 'shop' }],
+        'tracker schedule --project',
+      ],
+      ['MISSING_VALUE', 'team', undefined, undefined],
     ],
   );
   // the hint names the field to give first
@@ -1079,4 +1518,29 @@ test('an option alone lists its values only as the one thing the call asks', asy
   assert.deepEqual(await issuesOf(hello, 'friends', 'add', '--name', '--dry-run'), [
     ['UNKNOWN_OPTION', 'dry-run', 'hello schema friends add'],
   ]);
+});
+
+test('an enum option without a value beside another listing names the values of its enum, and a source names none', async () => {
+  const style = await answerOf(hello, 'greet', '--lang', '--style');
+  assert.deepEqual(
+    style.issues.map(i => [i.code, i.path, i.values]),
+    [
+      [
+        'MISSING_VALUE',
+        'style',
+        [{ value: 'casual' }, { value: 'formal' }, { value: 'loud' }, { value: 'quiet' }],
+      ],
+    ],
+  );
+  const town = await answerOf(hello, 'greet', '--lang', '--home-town');
+  assert.deepEqual(
+    town.issues.map(i => [i.code, i.path, i.values]),
+    [['MISSING_VALUE', 'homeTown', undefined]],
+  );
+  // an enum with a source takes only what the source lists, and no source runs for the issue
+  const tone = await answerOf(picker, 'pick', '--few', '--tone');
+  assert.deepEqual(
+    tone.issues.map(i => [i.code, i.path, i.values]),
+    [['MISSING_VALUE', 'tone', undefined]],
+  );
 });

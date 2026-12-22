@@ -66,12 +66,18 @@ function blockText(key: string, entries: readonly string[]) {
   return `${key}:\n${entries.map(indented).join('\n')}`;
 }
 
-function issueText({ code, path, message, hint, next }: AnswerIssue<LineStep>) {
+// The values stand in one row, as a listing answer prints them, so a line break or a tab in one
+// is escaped here; the JSON holds the description of each.
+function issueText({ code, path, message, hint, values, next }: AnswerIssue<LineStep>) {
   const rows = rowsText([
     ['code', code],
     ['path', path],
     ['message', message],
     ['hint', hint],
+    [
+      'values',
+      values === undefined ? undefined : oneLine(values.map(({ value }) => value).join(', ')),
+    ],
   ]);
   return `${rows}${blockText('next', next.map(stepText))}`;
 }

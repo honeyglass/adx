@@ -1,20 +1,16 @@
 /**
  * One issue of a refusal: a code at a field, at a place below it, or at no field.
  *
- * Path, isPath: the place of an issue, a field first, and whether a place `at` takes is one.
- * isPlace, unplaced: whether a value is a place `at` takes, and the DECLARATION in place of an
- * issue placed at none.
- * Issue, Parts: what a code raises, which `at` moves to another place, and what it holds beside
- * its code and path.
- * withNext, withSteps, stepsOf: the issue with a step, unless it names one of its own, the issue
- * with other steps in place of its own, and its steps.
+ * Issue, Parts, partsOf, actionOfIssue: what a code raises, what it holds beside its code and
+ * path, and its action.
+ * Path, isPath, isPlace, unplaced: the place of an issue, a field first, whether a value is one
+ * or any place `at` takes, and the DECLARATION in place of an issue placed at none.
+ * withNext, withSteps, stepsOf: the issue with a step it lacks, with others, and its steps.
+ * withValues, valuesOf: the issue with the values of its field, and those values.
  * withHint, asBug: the issue with a hint of its own in place of its code's, and as a bug.
- * rootOf, inDirectory: the root the issue stands at, and its message ended with the directory of
- * that root.
+ * rootOf, inDirectory: the root the issue stands at, and its message with that root's directory.
  * raisedFrom, raisedBy: a copy of an issue a source refused with, marked with its field.
- * SchemaPlace, withSchemaPlace, schemaPlaceOf: where an INVALID_INPUT issue stands in the schema
- * that failed.
- * partsOf: what the issue holds beside its code and path, for the answer that writes it.
+ * SchemaPlace, withSchemaPlace, schemaPlaceOf: where an INVALID_INPUT issue stands in its schema.
  *
  * The parts stay in a table beside the issue, not in private fields: an Issue then has only the
  * members an author reads, and no part shows in its type.
@@ -23,6 +19,7 @@
  */
 import type { Root } from './files.ts';
 import type { Action } from './answer.action.ts';
+import type { PossibleValue } from './answer.schema.ts';
 import type { Step } from './step.ts';
 export type Path<At extends string> = readonly [At, ...(string | number)[]];
 /** A root is the one object `at` takes that is no list. */
@@ -106,6 +103,16 @@ export declare const withNext: (issue: Issue, step: Step) => Issue<string>;
  */
 export declare const withSteps: <At extends string>(issue: Issue<At>, steps: readonly Step[]) => Issue<At>;
 /**
+ * The one entry of an issue's values.
+ *
+ * @param issue - an issue at a field with a list
+ * @param values - the whole list adx holds for that field
+ * @returns the issue with those values, or as it was for a list longer than VALUES_LIMIT
+ */
+export declare function withValues<At extends string>(issue: Issue<At>, values: readonly PossibleValue[]): Issue<At>;
+/** @returns the values the issue names for its field, or undefined for one that names none */
+export declare function valuesOf(issue: Issue): readonly PossibleValue[] | undefined;
+/**
  * For an issue whose next move depends on the call, such as a field to give first.
  *
  * @param issue - an issue of a refusal
@@ -155,7 +162,7 @@ export declare const stepsOf: (issue: Issue) => readonly Step[];
 /** The action of the code that raised the issue. */
 export declare const actionOfIssue: (issue: Issue) => Action;
 /**
- * @returns the parts of the issue; an object of the shape of an Issue that no constructor made has
- * none
+ * @returns the parts of the issue, for the answer that writes it; an object of the shape of an
+ * Issue that no constructor made has none
  */
 export declare const partsOf: (issue: Issue) => Parts;

@@ -1,6 +1,7 @@
 /**
  * The shape of every answer adx writes, around the result of one command and the step of a way.
  *
+ * PossibleValue: one value a field takes, in a listing answer and in `values` of an issue.
  * Answer, AnswerIssue: the answer as the schema checks it, of a success or of a refusal, all seven
  * keys in the order of the schema, `Output` its result and `Next` one step in the form of the way
  * that writes it; and one issue of it.
@@ -15,6 +16,14 @@
  */
 import { z } from 'zod';
 import type { Checked, Schema } from './command.schema.ts';
+import { VALUES_LIMIT } from './limits.ts';
+
+/** One value a field takes, as a source answers it and as a listing and an issue show it. */
+export const PossibleValue = z.strictObject({
+  value: z.string(),
+  description: z.string().optional(),
+});
+export type PossibleValue = z.output<typeof PossibleValue>;
 
 /** The answer of one call, `Output` its result, `Next` one step in the form of its way. */
 export interface Answer<Output, Next> extends Checked<
@@ -45,6 +54,7 @@ export function answerSchema<ResultSchema extends Schema, StepSchema extends Sch
         path: z.string().optional(),
         message: z.string(),
         hint: z.string(),
+        values: z.array(PossibleValue).max(VALUES_LIMIT).optional(),
         next: z.array(step),
       }),
     ),

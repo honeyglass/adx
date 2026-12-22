@@ -231,14 +231,22 @@ function stepsAfter(spec, followed, ran = { result: undefined, input: undefined 
 // field `cursor`: adx gives it the option. The list of a field's values helps only an issue at the
 // field or at one item of it, never at a deeper part such as cv.pages, since the list says what
 // the field or each item may be.
-function helped(spec, call, issues, context) {
-    return Promise.all(issues.map(async (issue) => {
+//
+// One issue and one step after the other: once a source's request was held back, no source in
+// `values` counts, so their order alone decides which values a step carries, never which source is
+// faster.
+async function helped(spec, call, issues, context) {
+    const answered = [];
+    for (const issue of issues) {
         const steps = [...stepsOf(issue), ...stepsAfter(spec, issue.code)];
         const step = steps.length > 0 ? undefined : derivedStep(spec, call, issue, context);
-        const next = step === undefined ? steps : [step];
-        const resolved = await Promise.all(next.map(one => stepAnswer(one, context)));
-        return { ...issueAnswer(withSteps(issue, [])), next: resolved };
-    }));
+        const next = [];
+        for (const one of step === undefined ? steps : [step]) {
+            next.push(await stepAnswer(one, context));
+        }
+        answered.push({ ...issueAnswer(withSteps(issue, [])), next });
+    }
+    return answered;
 }
 function derivedStep(spec, call, issue, context) {
     const { runner } = call;

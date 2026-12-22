@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { code, effect, global, read, stored, tool, Written } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
+import { LineStep } from '#command';
+import { answerSchema } from '#core';
 import { answerIn } from '../utils/answer.ts';
 import { program, scratch } from '../utils/program.ts';
 
@@ -85,7 +87,9 @@ const Overview = z.object({
 // prettier-ignore
 const STEP = { type: 'object', properties: { description: { type: 'string' }, command: { type: 'string' }, requires: { type: 'array', items: { type: 'string' } } }, required: ['description'], additionalProperties: false };
 // prettier-ignore
-const ISSUE = { type: 'object', properties: { code: { type: 'string' }, path: { type: 'string' }, message: { type: 'string' }, hint: { type: 'string' }, next: { type: 'array', items: STEP } }, required: ['code', 'message', 'hint', 'next'], additionalProperties: false };
+const VALUE = { type: 'object', properties: { value: { type: 'string' }, description: { type: 'string' } }, required: ['value'], additionalProperties: false };
+// prettier-ignore
+const ISSUE = { type: 'object', properties: { code: { type: 'string' }, path: { type: 'string' }, message: { type: 'string' }, hint: { type: 'string' }, values: { maxItems: 50, type: 'array', items: VALUE }, next: { type: 'array', items: STEP } }, required: ['code', 'message', 'hint', 'next'], additionalProperties: false };
 // prettier-ignore
 const AROUND = {
   $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object',
@@ -229,6 +233,7 @@ test('schema alone names the options adx gives each kind of command, and the lim
     [
       ['stdin', 1_048_576, 'characters'],
       ['page', 50, 'items'],
+      ['issue values', 50, 'values'],
       ['changes', 20, 'entries'],
       ['changes file', 1_048_576, 'bytes'],
       ['name', 255, 'bytes'],
@@ -339,6 +344,19 @@ test('schema of a command shows the schema of its whole answer, the result whole
     const { stdout } = await run(hello, argv);
     assert.ok(schema.safeParse(JSON.parse(stdout)).success, argv.join(' '));
   }
+  // an issue that names fifty values is an answer of adx, and one that names fifty-one is none
+  const refused = JSON.parse((await run(hello, ['greet'])).stdout);
+  const naming = (count: number) => ({
+    ...refused,
+    issues: [
+      { ...refused.issues[0], values: Array.from({ length: count }, () => ({ value: 'a' })) },
+    ],
+  });
+  const written = answerSchema(z.unknown(), LineStep);
+  assert.deepEqual(
+    [50, 51].map(count => written.safeParse(naming(count)).success),
+    [true, false],
+  );
 });
 
 test('the answer schema cuts the result where --fields cuts it, keeps a null the read may answer and the descriptions, and cuts a refined object', async () => {

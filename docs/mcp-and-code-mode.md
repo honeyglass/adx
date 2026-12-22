@@ -110,7 +110,7 @@ Issues:
 
 Each error also says who acts next. The error stops the script, so the model cannot miss it.
 
-Two things follow for adx. First, the issues have to stand in the text. The text form of an adx refusal prints each issue with its hint and its steps. Which text an MCP result carries in `content` is still open. Second, the app decides whether a failed MCP tool call stops the script. Cloudflare's code mode turns it into an error the script can catch, and the docs of Claude Code do not say. So a refusal must read both ways: as an error whose text stands alone, and as a value that says `ok: false` and names its action.
+Two things follow for adx. First, the issues have to stand in the text. The text form of an adx refusal prints each issue with its hint, its values and its steps. Which text an MCP result carries in `content` is still open. Second, the app decides whether a failed MCP tool call stops the script. Cloudflare's code mode turns it into an error the script can catch, and the docs of Claude Code do not say. So a refusal must read both ways: as an error whose text stands alone, and as a value that says `ok: false` and names its action.
 
 In adx a refusal is a `RefusalError` from `@honeyglass/utils`, with the issues of the call added. Only its text crosses MCP, not the error class. `readRefusal` from the same package reads the text back into its fields.
 
@@ -179,7 +179,7 @@ What every way needs:
 - A real call inside the process: a command and an input object in, the answer out. adx has this call. No way into a tool uses it yet: the command line reads its arguments first, and `invoke` of the test kit uses it in a scratch home.
 - A schema for every answer, the answer of an `effect` included. adx has this: `schema <command>` shows it as `answer`, and adx checks each answer against it; a tool with a command that declares no schema of its result does not start.
 - A step as data, for `next` and for the steps of an issue, in the form of each way. adx has this: an answer holds each step without a form, and its way writes it, the command line as a line, MCP as a tool with its arguments; no way serves the form of MCP yet.
-- A refusal whose text stands alone. adx has this: the text form of a refusal prints each issue with its hint and its steps.
+- A refusal whose text stands alone. adx has this: the text form of a refusal prints each issue with its hint, its values and its steps.
 - The options of adx, such as the dry run, as fields of the input. adx has this: the call inside the process takes `dryRun`, `replace`, `fields`, `cursor` and a moved root so.
 
 What MCP adds:

@@ -10,7 +10,7 @@
  * @example if (SKILL_NAME.test(spec.skill) === false) return [declaration.issue(message)];
  */
 import { PAGE_SIZE } from '#command';
-import { STDIN_LIMIT } from '#core';
+import { STDIN_LIMIT, VALUES_LIMIT } from '#core';
 import { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES } from '#files';
 import { PAUSE_MS, REDIRECTS, RESPONSE_BYTES, RETRIES, TIMEOUT_MS } from '#remote';
 /**
@@ -40,6 +40,12 @@ export const LIMITS = [
         most: PAGE_SIZE,
         unit: 'items',
         description: 'one page of a list that names no page size of its own',
+    },
+    {
+        limit: 'issue values',
+        most: VALUES_LIMIT,
+        unit: 'values',
+        description: 'the values an issue names for its field; it names none of a longer list',
     },
     {
         limit: 'changes',

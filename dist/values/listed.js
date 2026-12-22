@@ -16,11 +16,11 @@ import { listStep, optionText } from "./liststep.js";
 import { missingIssues } from "./missing.js";
 import { judged } from "./outside.js";
 export async function listed(command, field, called) {
-    const { issues, accepted } = await judged(command, called);
-    const [wrong, ...others] = issues;
+    const { issues, needed: before, accepted } = await judged(command, called, asked);
+    const known = { given: called.given, checked: accepted };
+    const [wrong, ...others] = [...issues, ...(await missingIssues(command, before, known))];
     if (wrong !== undefined)
         return { issues: [wrong, ...others] };
-    const known = { given: called.given, checked: accepted };
     const answer = await asked(command, field, known.checked);
     switch (answer.kind) {
         case 'values':

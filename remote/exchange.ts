@@ -8,9 +8,9 @@
  * fetched: what `get` of a public remote answers: the bytes or the text at a URL a field
  * named, after its redirects, tried again as a read is, with every refusal at that field.
  *
- * While adx answers a refusal no request goes out: a read or a send then throws Held, and the
- * source that asked for it cannot tell its response. The message of a failed request quotes the
- * text the server responded, its token struck out.
+ * While adx answers a refusal no request goes out: holdIfRefusing() of core/ then holds back a
+ * read or a send, and the source that asked for it cannot tell its response. The message of a
+ * failed request quotes the text the server responded, its token struck out.
  *
  * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
  */
@@ -18,8 +18,7 @@ import { trySync$ } from '@honeyglass/utils/ts';
 import {
   declaration,
   factsOf,
-  Held,
-  isRefusing,
+  holdIfRefusing,
   issueOf,
   nearestIssues,
   networkFailed,
@@ -311,7 +310,7 @@ function leadsTo(line: Line, incoming: Incoming, from: string) {
 
 function lineReady(): Line {
   const line = lineNow();
-  if (isRefusing()) throw new Held();
+  holdIfRefusing();
   return line;
 }
 

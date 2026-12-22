@@ -5,16 +5,19 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
+import { setImmediate } from 'node:timers/promises';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { z } from 'zod';
 import { $try } from '@honeyglass/utils/ts';
 import {
+  after,
   bearer,
   code,
   cwd,
   effect,
   envUrl,
+  existing,
   failed,
   Issue,
   issueAnswer,
@@ -25,6 +28,7 @@ import {
   root,
   tool,
 } from '@honeyglass/adx';
+import type { Entry, Existing, Source, Step } from '@honeyglass/adx';
 import { mock, reply, run } from '@honeyglass/adx/test';
 import { saidPart } from '../../dist/core/refused.said.js';
 import { scratch, tokensOf } from '../../dist/node/index.js';
@@ -724,10 +728,874 @@ test('a source a refusal asks sends no request, and the issue names the call tha
   const { env, seen } = await server(t, () => ({ status: 200, body: ['top'] }));
   const answer = await answerOf(['move', '--slot'], { env });
   assert.deepEqual(
-    answer.issues.map(i => [i.code, i.path, i.next[0]?.command]),
-    [['MISSING_VALUE', 'shelf', 'shop move --shelf']],
+    answer.issues.map(i => [i.code, i.path, i.values, i.next[0]?.command]),
+    [['MISSING_VALUE', 'shelf', undefined, 'shop move --shelf']],
   );
   assert.deepEqual(seen, []);
+});
+
+test('a value outside a list a server gave names that list, which the check read before the refusal', async t => {
+  const { env, seen } = await server(t, () => ({ status: 200, body: ['top'] }));
+  const answer = await answerOf(['move', '--shelf', 'low', '--slot', 's1'], { env });
+  assert.deepEqual(
+    answer.issues.map(i => [i.code, i.path, i.values, i.next[0]?.command]),
+    [['NOT_IN_LIST', 'shelf', [{ value: 'top' }], 'shop move --slot s1 --shelf']],
+  );
+  assert.deepEqual(
+    seen.map(one => one.url),
+    ['/api/shelves'],
+  );
+});
+
+test('a source whose request is held back names no values, whatever it makes of the refusal, and one without a request names its own', async () => {
+  const shelves = () => $try(() => api.get(['shelves'], z.array(z.string())));
+  const moving = (shelf: () => Promise<{ value: string }[]>) =>
+    read({
+      description: 'moves an item to a slot',
+      input: z.object({ shelf: z.string().optional(), slot: z.string() }),
+      example: { shelf: 'top', slot: 's1' },
+      values: {
+        shelf,
+        slot: ({ shelf }) => (shelf === undefined ? requires('shelf') : [{ value: 's1' }]),
+      },
+      output: z.object({}),
+      run: () => ({}),
+    });
+  const mover = tool({
+    name: 'mover',
+    version: '1.0.0',
+    description: 'moves items',
+    remotes: [api],
+    commands: {
+      empty: moving(async () => ((await shelves()).data ?? []).map(value => ({ value }))),
+      fixed: moving(async () => ((await shelves()).data ?? ['low']).map(value => ({ value }))),
+      thrown: moving(async () => {
+        const { data, error } = await shelves();
+        if (error !== null) throw new Error('no shelves');
+        return data.map(value => ({ value }));
+      }),
+      local: moving(async () => [{ value: 'top' }]),
+    },
+  });
+  for (const [command, values] of [
+    ['empty', undefined],
+    ['fixed', undefined],
+    ['thrown', undefined],
+    ['local', [{ value: 'top' }]],
+  ] as const) {
+    const { stdout } = await run(mover, [command, '--slot'], {
+      env: { SHOP_TOKEN: 'tok' },
+      mocks: [mock(api, { 'GET /shelves': ['top'] })],
+    });
+    assert.deepEqual(
+      answerIn(stdout, z.unknown()).issues.map(i => [i.code, i.path, i.values, i.next[0]?.command]),
+      [['MISSING_VALUE', 'shelf', values, `mover ${command} --shelf`]],
+      command,
+    );
+  }
+});
+
+test('a step of a refusal leaves out a value whose source hides that its request was held back, and a step after a success carries one its source read', async () => {
+  const shelves = () => $try(() => api.get(['shelves'], z.array(z.string())));
+  const storing = (shelf: () => Promise<{ value: string }[]>) =>
+    read({
+      description: 'stores an item',
+      input: z.object({ shelf: z.string() }),
+      example: { shelf: 'low' },
+      values: { shelf },
+      output: z.object({}),
+      run: () => ({}),
+    });
+  const fixed = storing(async () => ((await shelves()).data ?? ['low']).map(value => ({ value })));
+  const thrown = storing(async () => {
+    const { data, error } = await shelves();
+    if (error !== null) throw new Error('no shelves');
+    return data.map(value => ({ value }));
+  });
+  const full = code('SHELF_FULL', 'fix', 'Store the item elsewhere');
+  const gone = code('SHELF_GONE', 'fix', 'Store the item elsewhere');
+  const fill = read({
+    description: 'fills a shelf',
+    input: z.object({ shelf: z.string(), fault: z.enum(['full', 'gone']).optional() }),
+    example: { shelf: 'low' },
+    output: z.object({}),
+    run: ({ fault }, { refuse }) => {
+      if (fault === 'full') return refuse(full.at('shelf', 'the shelf is full'));
+      if (fault === 'gone') return refuse(gone.at('shelf', 'the shelf is gone'));
+      return {};
+    },
+    next: () => [thrown.step().carry('shelf')],
+  });
+  const store = tool({
+    name: 'store',
+    version: '1.0.0',
+    description: 'stores items',
+    remotes: [api],
+    commands: { fixed, thrown, fill },
+    next: [
+      after(full, () => [fixed.step().carry('shelf')]),
+      after(gone, () => [thrown.step().carry('shelf')]),
+    ],
+  });
+  const filled = async (...argv: string[]) => {
+    const { stdout } = await run(store, ['fill', '--shelf', 'low', ...argv], {
+      env: { SHOP_TOKEN: 'tok' },
+      mocks: [mock(api, { 'GET /shelves': ['low'] })],
+    });
+    return answerIn(stdout, z.unknown());
+  };
+  const refused = [await filled('--fault', 'full'), await filled('--fault', 'gone')];
+  assert.deepEqual(
+    refused.map(answer => answer.issues.map(i => [i.code, i.next[0]?.command])),
+    [[['SHELF_FULL', 'store fixed']], [['SHELF_GONE', 'store thrown']]],
+  );
+  assert.deepEqual(
+    (await filled()).next.map(step => step.command),
+    ['store thrown --shelf low'],
+  );
+});
+
+// Sources that share the promise of one request, as a module that keeps its response does, and what
+// each makes of the refusal of that request.
+function sharing() {
+  let kept: Promise<string[]> | undefined;
+  const shelves = () => (kept ??= api.get(['shelves'], z.array(z.string())));
+  const listed = (names: readonly string[]) => names.map(value => ({ value }));
+  return {
+    plain: async () => listed(await shelves()),
+    fixed: async () => listed((await $try(shelves)).data ?? ['low']),
+    thrown: async () => {
+      const { data, error } = await $try(shelves);
+      if (error !== null) throw new Error('no shelves');
+      return listed(data);
+    },
+  };
+}
+
+const SHELVES = { env: { SHOP_TOKEN: 'tok' }, mocks: [mock(api, { 'GET /shelves': ['low'] })] };
+
+test('two fields a list needs first whose sources share one held-back request name no values, and each keeps its step', async () => {
+  for (const kind of ['plain', 'fixed', 'thrown'] as const) {
+    const source = sharing()[kind];
+    const move = read({
+      description: 'moves an item to a slot',
+      input: z.object({
+        shelf: z.string().optional(),
+        bay: z.string().optional(),
+        slot: z.string(),
+      }),
+      example: { shelf: 'low', bay: 'low', slot: 's1' },
+      values: {
+        shelf: source,
+        bay: source,
+        slot: requires(['shelf', 'bay'], () => [{ value: 's1' }]),
+      },
+      output: z.object({}),
+      run: () => ({}),
+    });
+    const mover = tool({
+      name: 'mover',
+      version: '1.0.0',
+      description: 'moves items',
+      remotes: [api],
+      commands: { move },
+    });
+    const { stdout } = await run(mover, ['move', '--slot'], SHELVES);
+    assert.deepEqual(
+      answerIn(stdout, z.unknown()).issues.map(i => [i.code, i.path, i.values, i.next[0]?.command]),
+      [
+        ['MISSING_VALUE', 'shelf', undefined, 'mover move --shelf'],
+        ['MISSING_VALUE', 'bay', undefined, 'mover move --bay'],
+      ],
+      kind,
+    );
+  }
+});
+
+test('after a held-back request a refusal names no values of a source, but those of an enum and the field to give first', async () => {
+  const { fixed } = sharing();
+  const move = read({
+    description: 'moves an item to a slot',
+    input: z.object({
+      near: z.string().optional(),
+      shelf: z.string().optional(),
+      far: z.string().optional(),
+      tone: z.enum(['calm', 'glad']).optional(),
+      bay: z.string().optional(),
+      slot: z.string(),
+    }),
+    example: { slot: 's1' },
+    values: {
+      // slower than the source that is held back, whose turn comes only after it
+      near: async () => {
+        await setImmediate();
+        return [{ value: 'n1' }];
+      },
+      shelf: fixed,
+      far: () => [{ value: 'f1' }],
+      bay: requires(['shelf'], () => [{ value: 'b1' }]),
+      slot: requires(['near', 'shelf', 'far', 'tone', 'bay'], () => [{ value: 's1' }]),
+    },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const mover = tool({
+    name: 'mover',
+    version: '1.0.0',
+    description: 'moves items',
+    remotes: [api],
+    commands: { move },
+  });
+  const { stdout } = await run(mover, ['move', '--slot'], SHELVES);
+  assert.deepEqual(
+    answerIn(stdout, z.unknown()).issues.map(i => [
+      i.path,
+      i.values,
+      i.next[0]?.command ?? i.next[0]?.description,
+    ]),
+    [
+      ['near', [{ value: 'n1' }], 'mover move --near'],
+      ['shelf', undefined, 'mover move --shelf'],
+      ['far', undefined, 'mover move --far'],
+      ['tone', [{ value: 'calm' }, { value: 'glad' }], 'mover move --tone'],
+      ['bay', undefined, 'gives --shelf first'],
+    ],
+  );
+});
+
+test('after a held-back request the names of an existing() are dropped before their shape is checked, and before one they are checked', async () => {
+  // held as unknown, so only the check at run time meets it
+  const odd: unknown = [7];
+  const shelf = async () =>
+    (await api.get(['shelves'], z.array(z.string()))).map(value => ({ value }));
+  const codes = async (...needed: ['shelf', 'name'] | ['name', 'shelf']) => {
+    const pick = read({
+      description: 'picks a slot',
+      input: z.object({
+        shelf: z.string().optional(),
+        name: z.string().optional(),
+        slot: z.string(),
+      }),
+      example: { slot: 's1' },
+      values: {
+        shelf,
+        // @ts-expect-error a tool without types answers any value
+        name: existing(() => odd),
+        slot: requires(needed, () => [{ value: 's1' }]),
+      },
+      output: z.object({}),
+      run: () => ({}),
+    });
+    const picker = tool({
+      name: 'picker',
+      version: '1.0.0',
+      description: 'picks',
+      remotes: [api],
+      commands: { pick },
+    });
+    const { stdout } = await run(picker, ['pick', '--slot', 's1'], SHELVES);
+    return codesOf(answerIn(stdout, z.unknown()));
+  };
+  assert.deepEqual(await codes('shelf', 'name'), ['MISSING_VALUE', 'MISSING_VALUE']);
+  assert.deepEqual(await codes('name', 'shelf'), ['DECLARATION']);
+});
+
+test('two steps of a refusal whose sources share one held-back request both leave the value out, one after them carries only the value of an enum, and one before them its own', async () => {
+  for (const kind of ['plain', 'fixed', 'thrown'] as const) {
+    const source = sharing()[kind];
+    const storing = (shelf: typeof source | Existing<{ shelf: string }>) =>
+      read({
+        description: 'stores an item',
+        input: z.object({ shelf: z.string() }),
+        example: { shelf: 'low' },
+        values: { shelf },
+        output: z.object({}),
+        run: () => ({}),
+      });
+    // slower than the source that is held back, whose turn comes only after it
+    const early = storing(async () => {
+      await setImmediate();
+      return [{ value: 'low' }];
+    });
+    const [first, second] = [storing(source), storing(source)];
+    const named = storing(existing(() => ['top']));
+    const hum = read({
+      description: 'hums',
+      input: z.object({ tone: z.enum(['calm', 'glad']) }),
+      example: { tone: 'calm' },
+      output: z.object({}),
+      run: () => ({}),
+    });
+    const packed = code(`SHELF_PACKED_${kind.toUpperCase()}`, 'fix', 'Store the item elsewhere');
+    const fill = read({
+      description: 'fills a shelf',
+      input: z.object({ shelf: z.string(), tone: z.string() }),
+      example: { shelf: 'low', tone: 'calm' },
+      output: z.object({}),
+      run: (_, { refuse }) => refuse(packed.at('shelf', 'the shelf is packed')),
+    });
+    const store = tool({
+      name: 'store',
+      version: '1.0.0',
+      description: 'stores items',
+      remotes: [api],
+      commands: { early, first, second, named, hum, fill },
+      next: [
+        after(packed, () => [
+          early.step().carry('shelf'),
+          first.step().carry('shelf'),
+          second.step().carry('shelf'),
+          named.step().carry('shelf'),
+          hum.step().carry('tone'),
+        ]),
+      ],
+    });
+    const { stdout } = await run(store, ['fill', '--shelf', 'low', '--tone', 'calm'], SHELVES);
+    assert.deepEqual(
+      answerIn(stdout, z.unknown()).issues.map(i => i.next.map(step => step.command)),
+      [
+        [
+          'store early --shelf low',
+          'store first',
+          'store second',
+          'store named',
+          'store hum --tone calm',
+        ],
+      ],
+      kind,
+    );
+  }
+});
+
+test('the check of a step after a success holds no request back, so the step after it carries its value', async () => {
+  const { plain } = sharing();
+  const move = read({
+    description: 'moves an item to a slot',
+    input: z.object({
+      shelf: z.string().optional(),
+      slot: z.string(),
+      note: z.string().optional(),
+    }),
+    example: { shelf: 'low', slot: 's1' },
+    values: { shelf: plain, slot: requires(['shelf'], () => [{ value: 's1' }]) },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const sort = read({
+    description: 'sorts a shelf',
+    input: z.object({ shelf: z.string() }),
+    example: { shelf: 'low' },
+    values: { shelf: plain },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const fill = read({
+    description: 'fills a slot',
+    input: z.object({ shelf: z.string(), note: z.string() }),
+    example: { shelf: 'low', note: 'new' },
+    output: z.object({}),
+    run: () => ({}),
+    // the slot needs the shelf, which the first step does not name
+    next: () => [move.step({ slot: 's1' }).carry('note'), sort.step().carry('shelf')],
+  });
+  const store = tool({
+    name: 'store',
+    version: '1.0.0',
+    description: 'stores items',
+    remotes: [api],
+    commands: { move, sort, fill },
+  });
+  const { stdout } = await run(store, ['fill', '--shelf', 'low', '--note', 'new'], SHELVES);
+  assert.deepEqual(
+    answerIn(stdout, z.unknown()).next.map(step => step.command),
+    ['store move --slot s1 --note new', 'store sort --shelf low'],
+  );
+});
+
+test('a request held back in a call inside a call counts for the outer call too, and a later call inside it still reads', async () => {
+  const shelves = read({
+    description: 'lists the shelves',
+    output: z.array(z.string()),
+    run: () => api.get(['shelves'], z.array(z.string())),
+  });
+  // asks the command and hides its refusal
+  const source = async () => {
+    const { result } = await shelves.invoke({}, SHELVES);
+    return (result ?? ['top']).map(value => ({ value }));
+  };
+  const { fixed } = sharing();
+  const moving = (shelf: typeof source) =>
+    read({
+      description: 'moves an item to a slot',
+      input: z.object({ shelf: z.string().optional(), slot: z.string() }),
+      example: { shelf: 'low', slot: 's1' },
+      values: { shelf, slot: requires(['shelf'], () => [{ value: 's1' }]) },
+      output: z.object({}),
+      run: () => ({}),
+    });
+  const [move, shift] = [moving(source), moving(fixed)];
+  const storing = (shelf: typeof source) =>
+    read({
+      description: 'stores an item',
+      input: z.object({ shelf: z.string() }),
+      example: { shelf: 'low' },
+      values: { shelf },
+      output: z.object({}),
+      run: () => ({}),
+    });
+  const [store, stack] = [storing(source), storing(fixed)];
+  const heavy = code('SHELF_HEAVY', 'fix', 'Store the item elsewhere');
+  const steep = code('SHELF_STEEP', 'fix', 'Store the item elsewhere');
+  const fill = read({
+    description: 'fills a shelf',
+    input: z.object({ shelf: z.string() }),
+    example: { shelf: 'low' },
+    output: z.object({}),
+    run: (_, { refuse }) => refuse(heavy.at('shelf', 'the shelf is heavy')),
+  });
+  const inner: [string, readonly string[]][] = [];
+  const climb = read({
+    description: 'climbs a shelf',
+    input: z.object({ shelf: z.string() }),
+    example: { shelf: 'low' },
+    output: z.object({}),
+    run: async ({ shelf }, { refuse }) => {
+      const held = await shift.invoke({ slot: 's1' }, SHELVES);
+      const live = await store.invoke({ shelf }, SHELVES);
+      for (const { code: answered, issues } of [held, live])
+        inner.push([answered, issues.map(i => i.code)]);
+      return refuse(steep.at('shelf', 'the shelf is steep'));
+    },
+  });
+  const depot = tool({
+    name: 'depot',
+    version: '1.0.0',
+    description: 'stores items',
+    remotes: [api],
+    commands: { shelves, move, shift, store, stack, fill, climb },
+    next: [
+      after(heavy, () => [store.step().carry('shelf')]),
+      after(steep, () => [stack.step().carry('shelf')]),
+    ],
+  });
+  const issuesOf = async (...argv: string[]) =>
+    answerIn((await run(depot, argv, SHELVES)).stdout, z.unknown()).issues.map(i => [
+      i.code,
+      i.values,
+      i.next.map(step => step.command),
+    ]);
+  assert.deepEqual(await issuesOf('move', '--slot'), [
+    ['MISSING_VALUE', undefined, ['depot move --shelf']],
+  ]);
+  assert.deepEqual(await issuesOf('fill', '--shelf', 'top'), [
+    ['SHELF_HEAVY', undefined, ['depot store']],
+  ]);
+  assert.deepEqual(await issuesOf('climb', '--shelf', 'low'), [
+    ['SHELF_STEEP', undefined, ['depot stack']],
+  ]);
+  // the second call inside climb reads the server, though the first was held back
+  assert.deepEqual(inner, [
+    ['REFUSED', ['MISSING_VALUE']],
+    ['OK', []],
+  ]);
+});
+
+test('a request held back in a call a source makes never refuses the live call of that source, and keeps no value out of its step', async () => {
+  const pick = read({
+    description: 'picks a slot',
+    input: z.object({ shelf: z.string().optional(), slot: z.string() }),
+    example: { shelf: 'low', slot: 's1' },
+    values: {
+      shelf: async () =>
+        (await api.get(['shelves'], z.array(z.string()))).map(value => ({ value })),
+      slot: requires(['shelf'], () => [{ value: 's1' }]),
+    },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const label = read({
+    description: 'labels an item',
+    input: z.object({ kind: z.string() }),
+    example: { kind: 'box' },
+    values: { kind: () => [{ value: 'box' }] },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const pack = read({
+    description: 'packs an item',
+    input: z.object({ kind: z.string(), note: z.string().optional() }),
+    example: { kind: 'box' },
+    values: {
+      // the command is refused, and holds a request back while it answers that refusal
+      kind: async () => {
+        const answer = await pick.invoke({ slot: 's1' }, SHELVES);
+        return answer.ok ? [{ value: 'crate' }] : [{ value: 'box' }, { value: 'bag' }];
+      },
+      note: () => [{ value: 'new' }],
+    },
+    output: z.object({}),
+    run: () => ({}),
+    next: () => [label.step().carry('kind')],
+  });
+  const packer = tool({
+    name: 'packer',
+    version: '1.0.0',
+    description: 'packs items',
+    remotes: [api],
+    commands: { pick, label, pack },
+  });
+  const packed = async (...argv: string[]) => {
+    const { stdout } = await run(packer, ['pack', ...argv], SHELVES);
+    const { code: answered, result, issues, next } = answerIn(stdout, z.unknown());
+    const steps = next.map(step => step.command);
+    const named = issues.map(i => [i.code, i.path, i.values, i.next[0]?.command]);
+    return [answered, result, named, steps];
+  };
+  const values = [{ value: 'box' }, { value: 'bag' }];
+  const labels = ['packer label --kind box'];
+  assert.deepEqual(await packed('--kind', 'box'), ['OK', {}, [], labels]);
+  assert.deepEqual(await packed('--kind', 'box', '--note', 'new'), ['OK', {}, [], labels]);
+  assert.deepEqual(await packed('--kind'), ['OK', { option: 'kind', values }, [], []]);
+  assert.deepEqual(await packed('--kind', 'tin'), [
+    'REFUSED',
+    null,
+    [['NOT_IN_LIST', 'kind', undefined, 'packer pack --kind']],
+    [],
+  ]);
+});
+
+test('a value beside one whose source adx cannot ask is carried, after a held-back request and beside a source that refuses by itself', async () => {
+  const shut = code('BOX_SHUT', 'fix', 'Open the box');
+  const { plain } = sharing();
+  const sort = read({
+    description: 'sorts a shelf',
+    input: z.object({ shelf: z.string() }),
+    example: { shelf: 'low' },
+    values: { shelf: plain },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const boxed = (box: Source<{ box?: string }>) =>
+    read({
+      description: 'packs a box',
+      input: z.object({
+        box: z.string().optional(),
+        note: z.string().optional(),
+        tone: z.enum(['calm', 'glad']).optional(),
+      }),
+      values: { box },
+      output: z.object({}),
+      run: () => ({}),
+    });
+  const local = boxed(() => [{ value: 'b1' }]);
+  const refusing = boxed((_, { refuse }) => refuse(shut.issue('the box is shut')));
+  const crowded = code('SHELF_CROWDED', 'fix', 'Store the item elsewhere');
+  const fill = read({
+    description: 'fills a shelf',
+    input: z.object({ shelf: z.string(), note: z.string(), tone: z.string() }),
+    example: { shelf: 'low', note: 'new', tone: 'calm' },
+    output: z.object({}),
+    run: (_, { refuse }) => refuse(crowded.at('shelf', 'the shelf is crowded')),
+  });
+  const store = tool({
+    name: 'store',
+    version: '1.0.0',
+    description: 'stores items',
+    remotes: [api],
+    commands: { sort, local, refusing, fill },
+    next: [
+      after(crowded, () => [
+        refusing.step({ box: 'b1' }).carry('note', 'tone'),
+        sort.step().carry('shelf'),
+        local.step({ box: 'b1' }).carry('note', 'tone'),
+      ]),
+    ],
+  });
+  const argv = ['fill', '--shelf', 'low', '--note', 'new', '--tone', 'calm'];
+  const { stdout } = await run(store, argv, SHELVES);
+  assert.deepEqual(
+    answerIn(stdout, z.unknown()).issues.map(i => i.next.map(step => step.command)),
+    [
+      [
+        'store refusing --box b1 --note new --tone calm',
+        'store sort',
+        'store local --box b1 --note new --tone calm',
+      ],
+    ],
+  );
+});
+
+test('a value that moves another out of its list, or that its own source refuses in the call, stays out of a step', async () => {
+  const shut = code('NOTE_SHUT', 'fix', 'Name the box first');
+  const sealed = code('BOX_SEALED', 'fix', 'Leave the seal out');
+  const pack = read({
+    description: 'packs a box',
+    input: z.object({
+      note: z.string().optional(),
+      tone: z.string().optional(),
+      box: z.string().optional(),
+      seal: z.string().optional(),
+    }),
+    values: {
+      // a call asks the sources in this order, so this one never gets the box
+      note: ({ box }, { refuse }) =>
+        box === undefined ? refuse(shut.at('note', 'the box is not known')) : [{ value: 'new' }],
+      box: ({ tone }) => [{ value: tone === undefined ? 'b1' : 'b2' }],
+      seal: ({ box }, { refuse }) =>
+        box === undefined ? [{ value: 'wax' }] : refuse(sealed.at('seal', 'the box is sealed')),
+    },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const stacked = code('SHELF_STACKED', 'fix', 'Store the item elsewhere');
+  const fill = read({
+    description: 'fills a shelf',
+    input: z.object({ note: z.string(), tone: z.string(), seal: z.string() }),
+    example: { note: 'new', tone: 'calm', seal: 'wax' },
+    output: z.object({}),
+    run: (_, { refuse }) => refuse(stacked.issue('the shelf is stacked')),
+  });
+  const store = tool({
+    name: 'store',
+    version: '1.0.0',
+    description: 'stores items',
+    commands: { pack, fill },
+    next: [
+      after(stacked, () => [
+        pack.step({ box: 'b1' }).carry('tone'),
+        pack.step({ box: 'b1' }).carry('note'),
+        pack.step({ box: 'b1' }).carry('seal'),
+        pack.step().carry('seal'),
+      ]),
+    ],
+  });
+  const argv = ['fill', '--note', 'new', '--tone', 'calm', '--seal', 'wax'];
+  const { stdout } = await run(store, argv);
+  assert.deepEqual(
+    answerIn(stdout, z.unknown()).issues.map(i => i.next.map(step => step.command)),
+    [
+      [
+        'store pack --box b1',
+        'store pack --box b1',
+        'store pack --box b1',
+        'store pack --seal wax',
+      ],
+    ],
+  );
+  // the call with the value is refused, as the step that leaves it out says
+  const called = await run(store, ['pack', '--note', 'new', '--box', 'b1']);
+  assert.deepEqual(codesOf(answerIn(called.stdout, z.unknown())), ['NOTE_SHUT']);
+});
+
+// A tool whose command `fill` is refused, and answers that refusal with the one step.
+async function stepAfterRefusal(
+  target: Entry<z.ZodObject<Record<never, never>>>,
+  step: () => Step,
+) {
+  const wet = code('SHELF_WET', 'fix', 'Store the item elsewhere');
+  const fill = read({
+    description: 'fills a shelf',
+    input: z.object({ note: z.string(), tone: z.string() }),
+    example: { note: 'new', tone: 'calm' },
+    output: z.object({}),
+    run: (_, { refuse }) => refuse(wet.issue('the shelf is wet')),
+  });
+  const store = tool({
+    name: 'store',
+    version: '1.0.0',
+    description: 'stores items',
+    remotes: [api],
+    commands: { target, fill },
+    next: [after(wet, () => [step()])],
+  });
+  const { stdout } = await run(store, ['fill', '--note', 'new', '--tone', 'calm'], SHELVES);
+  return answerIn(stdout, z.unknown()).issues.map(i => i.next.map(({ command }) => command));
+}
+
+const Text = z.string().optional();
+const Tone = z.enum(['calm', 'glad']).optional();
+const readShelves = async () =>
+  (await api.get(['shelves'], z.array(z.string()))).map(value => ({ value }));
+// sends its request only once it gets the note
+const lateShelves = ({ note }: { note?: string | undefined }) =>
+  note === undefined ? [{ value: 'low' }] : readShelves();
+
+test('a request held back between the two checks of a value says nothing against it, whatever the order of the fields', async () => {
+  const answers = { output: z.object({}), run: () => ({}) };
+  const near = () => [{ value: 'n1' }];
+  const rows = {
+    'near before shelf': () => {
+      const target = read({
+        description: 'packs',
+        input: z.object({ near: Text, shelf: Text, note: Text, tone: Tone }),
+        values: { near, shelf: readShelves },
+        ...answers,
+      });
+      const step = target.step({ near: 'n1', shelf: 'low' });
+      return { target, step, given: '--near n1 --shelf low' };
+    },
+    'near after shelf': () => {
+      const target = read({
+        description: 'packs',
+        input: z.object({ shelf: Text, near: Text, note: Text, tone: Tone }),
+        values: { near, shelf: readShelves },
+        ...answers,
+      });
+      const step = target.step({ near: 'n1', shelf: 'low' });
+      return { target, step, given: '--shelf low --near n1' };
+    },
+    'a request only with the value': () => {
+      const target = read({
+        description: 'packs',
+        input: z.object({ shelf: Text, note: Text, tone: Tone }),
+        values: { shelf: lateShelves },
+        ...answers,
+      });
+      return { target, step: target.step({ shelf: 'low' }), given: '--shelf low' };
+    },
+    'a field that needs the one held back': () => {
+      const target = read({
+        description: 'packs',
+        input: z.object({ shelf: Text, bay: Text, note: Text, tone: Tone }),
+        values: { shelf: lateShelves, bay: requires(['shelf'], () => [{ value: 'b1' }]) },
+        ...answers,
+      });
+      const step = target.step({ shelf: 'low', bay: 'b1' });
+      return { target, step, given: '--shelf low --bay b1' };
+    },
+  };
+  for (const [row, made] of Object.entries(rows)) {
+    for (const [carried, text] of [
+      [['note'], '--note new'],
+      [['tone'], '--tone calm'],
+      [['note', 'tone'], '--note new --tone calm'],
+    ] as const) {
+      const { target, step, given } = made();
+      assert.deepEqual(
+        await stepAfterRefusal(target, () => step.carry(...carried)),
+        [[`store target ${given} ${text}`]],
+        `${row}, ${text}`,
+      );
+    }
+  }
+});
+
+test('the field a step lists keeps a value out when its source refuses only with it, and not when its request is held back', async () => {
+  const shut = code('SLOT_SHUT', 'fix', 'Leave the note out');
+  const listing = (slot: Source<{ note?: string; near?: string }>) =>
+    read({
+      description: 'packs',
+      input: z.object({ slot: Text, near: Text, note: Text }),
+      values: { slot },
+      output: z.object({}),
+      run: () => ({}),
+    });
+  const held = listing(lateShelves);
+  const refusing = listing(({ note }, { refuse }) =>
+    note === undefined ? [{ value: 'low' }] : refuse(shut.issue('the slot is shut')),
+  );
+  const needing = listing(({ note }) =>
+    note === undefined ? [{ value: 'low' }] : requires('near'),
+  );
+  const listed = (target: typeof held) =>
+    stepAfterRefusal(target, () => target.step().carry('note').lists('slot'));
+  assert.deepEqual(
+    [await listed(held), await listed(refusing), await listed(needing)],
+    [[['store target --note new --slot']], [['store target --slot']], [['store target --slot']]],
+  );
+});
+
+test('a refusal seen before a request was held back keeps its value out, also once that source can no longer be asked', async () => {
+  const shut = code('SHELF_LOCKED', 'fix', 'Leave the note out');
+  // the shelf refuses the note, then the tone is taken, and its check holds a request back
+  const packing = () =>
+    read({
+      description: 'packs',
+      input: z.object({ note: Text, tone: Tone, shelf: Text, bay: Text }),
+      values: {
+        shelf: ({ note }, { refuse }) =>
+          note === undefined ? [{ value: 'low' }] : refuse(shut.issue('the shelf is locked')),
+        bay: ({ tone }) => (tone === undefined ? [{ value: 'low' }] : readShelves()),
+      },
+      output: z.object({}),
+      run: () => ({}),
+    });
+  const target = packing();
+  const step = target.step({ shelf: 'low', bay: 'low' }).carry('note', 'tone');
+  assert.deepEqual(await stepAfterRefusal(target, () => step), [
+    ['store target --tone calm --shelf low --bay low'],
+  ]);
+  const listed = packing();
+  const listing = listed.step({ bay: 'low' }).carry('note', 'tone').lists('shelf');
+  assert.deepEqual(await stepAfterRefusal(listed, () => listing), [
+    ['store target --tone calm --bay low --shelf'],
+  ]);
+});
+
+test('a neighbour whose source refuses only with a value keeps it out of the step, and one that refuses without it says nothing', async () => {
+  const shut = code('SHELF_SHUT', 'fix', 'Leave the note out');
+  const packing = (shelf: Source<{ note?: string }>) =>
+    read({
+      description: 'packs',
+      input: z.object({ shelf: Text, note: Text }),
+      values: { shelf },
+      output: z.object({}),
+      run: () => ({}),
+    });
+  const always = packing((_, { refuse }) => refuse(shut.issue('the shelf is shut')));
+  const withNote = packing(({ note }, { refuse }) =>
+    note === undefined ? [{ value: 'low' }] : refuse(shut.issue('the shelf is shut')),
+  );
+  const carried = (target: typeof always) =>
+    stepAfterRefusal(target, () => target.step({ shelf: 'low' }).carry('note'));
+  assert.deepEqual(
+    [await carried(always), await carried(withNote)],
+    [[['store target --shelf low --note new']], [['store target --shelf low']]],
+  );
+});
+
+test('a live refusal names no values of a source that answered after a request was held back, but those of one before it and of an enum', async () => {
+  const pick = read({
+    description: 'picks a slot',
+    input: z.object({ shelf: z.string().optional(), slot: z.string() }),
+    example: { shelf: 'low', slot: 's1' },
+    values: { shelf: readShelves, slot: requires(['shelf'], () => [{ value: 's1' }]) },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const pack = read({
+    description: 'packs an item',
+    input: z.object({ near: Text, kind: Text, far: Text, slot: Text, tone: Tone }),
+    values: {
+      near: () => [{ value: 'n1' }],
+      kind: async () => {
+        await pick.invoke({ slot: 's1' }, SHELVES);
+        return [{ value: 'box' }];
+      },
+      far: () => [{ value: 'f1' }],
+      slot: requires(['tone'], () => [{ value: 's1' }]),
+    },
+    output: z.object({}),
+    run: () => ({}),
+  });
+  const packer = tool({
+    name: 'packer',
+    version: '1.0.0',
+    description: 'packs items',
+    remotes: [api],
+    commands: { pick, pack },
+  });
+  const argv = ['pack', '--near', 'x', '--kind', 'x', '--far', 'x', '--slot', 's1'];
+  const { stdout } = await run(packer, argv, SHELVES);
+  assert.deepEqual(
+    answerIn(stdout, z.unknown()).issues.map(i => [i.code, i.path, i.values, i.next.length]),
+    [
+      ['NOT_IN_LIST', 'near', [{ value: 'n1' }], 1],
+      ['NOT_IN_LIST', 'kind', undefined, 1],
+      ['NOT_IN_LIST', 'far', undefined, 1],
+      ['MISSING_VALUE', 'tone', [{ value: 'calm' }, { value: 'glad' }], 1],
+    ],
+  );
 });
 
 test('schema names each remote and its variables, never their values', async () => {

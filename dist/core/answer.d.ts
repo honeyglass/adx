@@ -7,7 +7,7 @@ import type { ResolvedStep } from './step.ts';
  * to `schema` by a name it checks.
  *
  * @param issue - an issue of a refusal
- * @returns its code, its path with dots, its message and hint, and its steps
+ * @returns its code, its path with dots, its message, hint and values, and its steps
  * @throws a bug refusal, DECLARATION, for a step to a command or to `schema` by a name a call
  * checks, which only a call writes, and for a value no maker of a step made; INTERNAL_ERROR for a
  * step only adx makes, such as one to a call of adx's own, which no way writes where no tool

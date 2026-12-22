@@ -1,26 +1,27 @@
 /**
- * The values a step of a refusal carries that the sources of its command would take together,
- * as one call of that command.
+ * The values a step carries, after a success or in a refusal, that the sources of its command
+ * would take together, as one call of that command.
  *
- * accepts: the carried values that fit, each one only when its source can check it and takes it
- * beside the others.
+ * accepts: the carried values that fit, one of a field with a source only when that source can
+ * check it and takes it beside the others.
  *
  * A value stays out of the step when adx cannot check it: a source that needs another field
- * first, a source that refuses, and a key of a list, whose keys adx does not read. It also stays
- * out when it does not fit the values taken before it, in the order of the command's fields: it
- * moves another value out of its list, or the source of the field the step lists takes the call
- * without it and refuses the call with it. A value that waits for another field is asked again
- * once that field is taken, so it is checked beside every value taken by then, also one that
- * comes after it in the order of the fields.
+ * first, a source that refuses, and a key of a list, whose keys adx does not read; and, while a
+ * refusal is answered, any source in `values` once a request of the call was held back. After a
+ * success such a hold by itself keeps no value out. A value also stays out when it does not fit the
+ * values taken before it, in the order of the command's fields. A value that waits for another
+ * field is asked again once that field is taken, so it is checked beside every value taken by then,
+ * also one that comes after it in the order of the fields.
  *
  * @example const taken = await accepts(command, carried, beside, 'block');
  */
 import { $try, RefusalError } from '@honeyglass/utils/ts';
+import { isHeld } from '#core';
 import { asked } from "./ask.js";
-import { isListed, judged } from "./outside.js";
+import { isListed, judged, needsRefused } from "./outside.js";
 /**
  * @param command - the command the step names
- * @param carried - the values of the refused call for the carried fields, each past its schema
+ * @param carried - the values of the call for the fields the step carries, each past its schema
  * @param beside - the other fields the real call would hold, as given and checked
  * @param listed - the field the step lists, if any
  * @returns the carried values, as given, that a real call of the command would take together
@@ -28,14 +29,21 @@ import { isListed, judged } from "./outside.js";
 export async function accepts(command, carried, beside, listed) {
     const taken = {};
     const open = new Set(Object.keys(carried.given));
+    const seen = new Map();
     let call = beside;
     let progress = true;
     while (open.size > 0 && progress) {
         progress = false;
         for (const field of [...open]) {
             const together = withField(call, carried, field);
-            if ((await fits(command, field, call, together, listed)) === false)
+            const { refused, accepted } = await checkedWith(command, field, call, together, listed);
+            // A refusal seen in an earlier round stands until its field is accepted with the value: after
+            // a hold that field is unknown, which takes nothing back.
+            const standing = (seen.get(field) ?? []).filter(name => accepted.includes(name) === false);
+            if (refused.length + standing.length > 0) {
+                seen.set(field, [...refused, ...standing]);
                 continue;
+            }
             taken[field] = carried.given[field];
             open.delete(field);
             call = together;
@@ -51,43 +59,68 @@ const withField = (call, carried, field) => ({
         : call.checked,
 });
 /**
- * The listing of the field the step lists counts against the value only when it takes the call
- * without the value and refuses it with the value: a listing that refuses already, such as one
- * whose source reads a blocked remote, says nothing about the value.
+ * A value stays when its own source takes it, and no field the call takes without it, nor its own,
+ * is refused with it. The field the step lists follows the same rule.
  *
- * @returns whether the call takes the value of the field beside the values before it
+ * A field is refused with the value when its list no longer holds what the call gives it, or when
+ * its source refuses by itself or needs another field first. One the call refuses already without
+ * the value says nothing. Neither does an unknown one, whose source was held back or needs only
+ * unknown fields first: the hold may have begun between the two checks.
+ *
+ * @returns the fields refused with the value beside the values before it, and those that take it,
+ * its own field among them once its source does
  */
-async function fits(command, field, call, together, listed) {
-    const before = await answered(() => judged(command, call));
-    if (before === undefined)
-        return false;
-    const value = together.given[field];
-    const took = await answered(() => takes(command, field, value, before.accepted));
-    if (took !== true)
-        return false;
-    const after = await answered(() => judged(command, together));
-    if (after === undefined)
-        return false;
-    const kept = Object.keys(before.accepted).every(name => Object.hasOwn(after.accepted, name));
-    if (kept === false || listed === undefined)
-        return kept;
-    const without = await answered(() => asked(command, listed, before.accepted));
-    if (without === undefined)
-        return true;
-    return (await answered(() => asked(command, listed, after.accepted))) !== undefined;
+async function checkedWith(command, field, call, together, listed) {
+    const before = await judged(command, call, ask);
+    if ((await takes(command, field, together.given[field], before.accepted)) === false)
+        return { refused: [field], accepted: [] };
+    const after = await judged(command, together, ask);
+    // The field itself too: a call asks the sources in the order of the fields, so its own source may
+    // refuse there what it takes once every other field is known.
+    const refused = [...Object.keys(before.accepted), field]
+        .filter(name => Object.hasOwn(together.checked, name))
+        .filter(name => Object.hasOwn(after.accepted, name) === false)
+        .filter(name => after.unknown.has(name) === false);
+    const accepted = [...Object.keys(after.accepted), field];
+    if (listed === undefined)
+        return { refused, accepted };
+    if ((await refuses(command, listed, before)) !== false)
+        return { refused, accepted };
+    switch (await refuses(command, listed, after)) {
+        case true:
+            return { refused: [...refused, listed], accepted };
+        case false:
+            return { refused, accepted: [...accepted, listed] };
+        default:
+            return { refused, accepted };
+    }
+}
+// Whether the listing of the field is refused beside the judged fields; undefined when unknown.
+async function refuses(command, listed, { accepted, unknown }) {
+    const answer = await ask(command, listed, accepted);
+    switch (answer.kind) {
+        case 'held':
+            return undefined;
+        case 'refused':
+            return true;
+        case 'requires':
+            return needsRefused(answer.fields, unknown) ? true : undefined;
+        default:
+            return false;
+    }
 }
 /**
- * A refusal of a source, such as a busy server, is an answer adx cannot check by: the value stays
- * out, and the refusal being answered stands. Any other error, and a refusal of kind bug, is a bug
- * of the tool and flies on. The kinds that keep a value out are listed, so a new kind fails the
- * type check here.
- *
- * @returns what the work answers, or undefined for a refusal of a kind that keeps a value out
+ * A refusal of a source, such as a busy server, is an answer here, so the answer being written
+ * stands; a request held back is told from it, since it says nothing about the call. Any other
+ * error, and a refusal of kind bug, is a bug of the tool and flies on. The kinds that refuse are
+ * listed, so a new kind fails the type check here.
  */
-async function answered(work) {
-    const { data, error } = await $try(work);
+const ask = async (...question) => {
+    const { data, error } = await $try(() => asked(...question));
     if (error === null)
         return data;
+    if (isHeld(error))
+        return { kind: 'held' };
     if (error instanceof RefusalError === false)
         throw error;
     switch (error.kind) {
@@ -95,17 +128,17 @@ async function answered(work) {
         case 'retry':
         case 'ask':
         case 'blocked':
-            return undefined;
+            return { kind: 'refused' };
         case 'bug':
             throw error;
         default:
             error.kind;
             throw error;
     }
-}
+};
 // The fields beside it reach the source only once they stand in their own lists.
 async function takes(command, field, value, accepted) {
-    const answer = await asked(command, field, accepted);
+    const answer = await ask(command, field, accepted);
     switch (answer.kind) {
         case 'values':
             return Array.isArray(value)

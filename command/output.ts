@@ -8,11 +8,12 @@
  * the start answer, a group, `schema` and every command take it alike. Its value stands in an
  * allow-list: any other value is refused, so the call never falls back to the other form without
  * saying so. Given without a value as the whole call, `tool --output`, it lists its values (rule
- * 13); without a value beside anything else, it is refused and names that call.
+ * 13); without a value beside anything else, it is refused and names that call. Either refusal
+ * names the two forms as its values.
  *
  * @example const read = formOf(around.tokens, spec.name);
  */
-import { callStep, missingValue, notInListAt } from '#core';
+import { callStep, missingValue, notInListAt, withValues } from '#core';
 import type { Issue, Token } from '#core';
 import type { Answered } from './answered.ts';
 import { listedAnswer } from './listed.ts';
@@ -73,15 +74,12 @@ const listing = (tool: string) =>
   callStep('lists the forms of the answer', [tool, `--${OUTPUT_OPTION}`]);
 
 const outside = (value: string, tool: string) =>
-  notInListAt([OUTPUT_OPTION], value).next(listing(tool));
+  withValues(notInListAt([OUTPUT_OPTION], value), OUTPUT_FORMS).next(listing(tool));
 
 // A call that lists the forms asks nothing else, as an option of a field that lists its values.
-const alone = (tool: string) =>
-  missingValue
-    .at(
-      OUTPUT_OPTION,
-      `--${OUTPUT_OPTION} came without a value, and the call asks more than its forms`,
-    )
-    .next(listing(tool));
+const alone = (tool: string) => {
+  const message = `--${OUTPUT_OPTION} came without a value, and the call asks more than its forms`;
+  return withValues(missingValue.at(OUTPUT_OPTION, message), OUTPUT_FORMS).next(listing(tool));
+};
 
 const isForm = (value: string): value is Form => OUTPUT_FORMS.some(form => form.value === value);

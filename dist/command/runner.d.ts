@@ -80,11 +80,21 @@ export declare class Runner implements Sourced {
      */
     sourceOf(field: string): Declared | undefined;
     /**
+     * A source in `values` may list fewer values than the enum of its field, and an issue names none
+     * of the values that source leaves out.
+     *
+     * @returns the values of an enum field, or undefined for another and for one with such a source
+     */
+    enumValuesOf(field: string): {
+        value: string;
+        description?: string | undefined;
+    }[] | undefined;
+    /**
      * The one place that decides the values a step carries: each passes the schema of its field,
      * and the sources take them together, as one call. A command no tool lists has no sources to
      * ask, so every value stays out.
      *
-     * @param carried - the values of the refused call for the fields the step carries
+     * @param carried - the values of the call for the fields the step carries
      * @param beside - the other fields a real call of the step would hold
      * @param listed - the field the step lists, whose source gets the values too
      * @returns the carried values a real call of the command would take

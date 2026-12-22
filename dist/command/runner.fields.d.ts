@@ -9,7 +9,8 @@ export declare function namesIn(value: string): string[];
  * @param fields - the fields of the answer
  * @param call - the words of the command, and the step to the call that lists the fields, none
  * while no tool lists the command
- * @returns the names, and a NOT_IN_LIST issue for each name no field has
+ * @returns the names, and a NOT_IN_LIST issue for each name no field has, with the fields as its
+ * values, as far as withValues() names a list
  */
 export declare function namesOf(names: readonly string[], fields: readonly PossibleValue[], call: {
     command: string;

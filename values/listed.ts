@@ -18,10 +18,10 @@ import { missingIssues } from './missing.ts';
 import { judged } from './outside.ts';
 
 export async function listed(command: Sourced, field: string, called: Known): Promise<Listed> {
-  const { issues, accepted } = await judged(command, called);
-  const [wrong, ...others] = issues;
-  if (wrong !== undefined) return { issues: [wrong, ...others] };
+  const { issues, needed: before, accepted } = await judged(command, called, asked);
   const known = { given: called.given, checked: accepted };
+  const [wrong, ...others] = [...issues, ...(await missingIssues(command, before, known))];
+  if (wrong !== undefined) return { issues: [wrong, ...others] };
   const answer = await asked(command, field, known.checked);
   switch (answer.kind) {
     case 'values':

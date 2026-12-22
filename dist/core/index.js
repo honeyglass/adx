@@ -1,5 +1,5 @@
-export { answerSchema } from "./answer.schema.js";
-export { entered, Held, isHeld, isRefusing, refusing, valueOf } from "./call.js";
+export { answerSchema, PossibleValue } from "./answer.schema.js";
+export { entered, hasHeld, holdIfRefusing, isHeld, refusing, throwIfHeld, valueOf, } from "./call.js";
 export { listing, unlisted } from "./call.listed.js";
 export { exitCodeOf, issueAnswer, refusalAnswer, successAnswer } from "./answer.js";
 export { code, codesMade, factsOf, isCode } from "./code.js";
@@ -7,8 +7,8 @@ export { accessRefused, declaration, fileNotFound, inputTooLarge, internalError,
 export { isDecimal } from "./words.decimal.js";
 export { codePointsIn } from "./length.js";
 export { answerOfError, answerOfRefused, failed, refusedOf, saidAnew, writtenAnswer, } from "./refused.failed.js";
-export { inDirectory, isPath, Issue, actionOfIssue, raisedBy, raisedFrom, rootOf, schemaPlaceOf, stepsOf, withNext, withSteps, withHint, withSchemaPlace, asBug, } from "./issue.js";
-export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, SCHEMA_COMMAND, STDIN_LIMIT, UNKNOWN_STATE, UNSEEN_STATE, } from "./limits.js";
+export { inDirectory, isPath, Issue, actionOfIssue, raisedBy, raisedFrom, rootOf, schemaPlaceOf, stepsOf, withNext, withSteps, withHint, withValues, withSchemaPlace, asBug, } from "./issue.js";
+export { BARE, KIT_ORIGIN, KIT_TOKEN, MOCK_ORIGINS_VARIABLE, MOCKS_ONLY_VARIABLE, NOTHING_CHANGED, PROGRAM_ROUTE, SCHEMA_COMMAND, STDIN_LIMIT, UNKNOWN_STATE, UNSEEN_STATE, VALUES_LIMIT, } from "./limits.js";
 export { nameIssue } from "./names.js";
 export { wordsOf } from "./words.js";
 export { quoted } from "./words.quote.js";

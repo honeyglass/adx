@@ -45,7 +45,7 @@ import {
   withSteps,
   writtenAnswer,
 } from '#core';
-import type { Answer, ResolvedStep, Step, Surroundings, Writer } from '#core';
+import type { Answer, AnswerIssue, ResolvedStep, Step, Surroundings, Writer } from '#core';
 import { Located, staging, within } from '#files';
 import { firstPage, listSteps } from '#list';
 import { Runs } from '#program';
@@ -295,16 +295,22 @@ function stepsAfter(
 // field `cursor`: adx gives it the option. The list of a field's values helps only an issue at the
 // field or at one item of it, never at a deeper part such as cv.pages, since the list says what
 // the field or each item may be.
-function helped(spec: ResolvedSpec, call: Call, issues: readonly Issue[], context: Context) {
-  return Promise.all(
-    issues.map(async issue => {
-      const steps = [...stepsOf(issue), ...stepsAfter(spec, issue.code)];
-      const step = steps.length > 0 ? undefined : derivedStep(spec, call, issue, context);
-      const next = step === undefined ? steps : [step];
-      const resolved = await Promise.all(next.map(one => stepAnswer(one, context)));
-      return { ...issueAnswer(withSteps(issue, [])), next: resolved };
-    }),
-  );
+//
+// One issue and one step after the other: once a source's request was held back, no source in
+// `values` counts, so their order alone decides which values a step carries, never which source is
+// faster.
+async function helped(spec: ResolvedSpec, call: Call, issues: readonly Issue[], context: Context) {
+  const answered: AnswerIssue<ResolvedStep>[] = [];
+  for (const issue of issues) {
+    const steps = [...stepsOf(issue), ...stepsAfter(spec, issue.code)];
+    const step = steps.length > 0 ? undefined : derivedStep(spec, call, issue, context);
+    const next: ResolvedStep[] = [];
+    for (const one of step === undefined ? steps : [step]) {
+      next.push(await stepAnswer(one, context));
+    }
+    answered.push({ ...issueAnswer(withSteps(issue, [])), next });
+  }
+  return answered;
 }
 
 function derivedStep(

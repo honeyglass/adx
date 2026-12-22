@@ -2,6 +2,11 @@
 export const CHAIN_LIMIT = 10;
 /** A mebibyte of text, far beyond the input of any command, so only a mistake reaches it. */
 export const STDIN_LIMIT = 1_048_576;
+/**
+ * Fifty values, the longest list an issue names: it names a list whole or not at all, so a refusal
+ * does not fill the context of an agent, and none reads a part of a list as the whole.
+ */
+export const VALUES_LIMIT = 50;
 /** Twenty: the last lines of the other side's text hold the error, and a message stays short. */
 export const SAID_LINES = 20;
 /**
@@ -11,6 +16,11 @@ export const SAID_LINES = 20;
 export const SAID_CHARACTERS = 2_000;
 /** The key a call holds true under while it answers a refusal; only its identity counts. */
 export const REFUSING_KEY = {};
+/**
+ * The key a call keeps its record `{ isHeld, outer }` under: whether a request was held back, and
+ * the record of the call it runs inside, if any.
+ */
+export const HELD_KEY = {};
 /** The parts of an issue made with no parts, such as `new Issue()`: the maker has a bug. */
 export const UNRAISED_PARTS = {
     action: 'bug',
