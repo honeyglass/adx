@@ -87,8 +87,6 @@ const KEYS = new Set(['description', 'example', 'task']);
 
 /**
  * The skill adx ships, read from its one path; no other file of `.claude/skills/` is read.
- * skills@1.9.0 installs the first SKILL.md named adx it finds, the root's own child folders first,
- * so a SKILL.md named adx in such a folder would be installed in place of this one, unread.
  */
 const SKILL = '.claude/skills/adx/SKILL.md';
 

@@ -10,13 +10,14 @@ The skill holds no API of its own: the pages do. It stops and asks you where onl
 
 ## Install
 
-The skills CLI installs the skill into your project, from the same commit of adx that your `package.json` pins:
+The skill comes with adx, so once adx is installed as the [quickstart](quickstart.md) shows, copy it into your project:
 
 ```sh
-$ pnpm dlx skills@1.9.0 add honeyglass/adx@<sha> --skill adx
+$ mkdir -p .claude/skills
+$ cp -R node_modules/@honeyglass/adx/.claude/skills/adx .claude/skills/
 ```
 
-For `<sha>`, write the full sha that follows `github:honeyglass/adx#` in your `package.json`, as the [quickstart](quickstart.md) installs adx. For Claude Code, the skill then lies in `.claude/skills/adx/` of your project. When you move adx to another commit, run the same line with the new sha, so the skill and the pages it names come from one commit. A skill from another commit can name a page your adx lacks; the agent then stops and tells you.
+For Claude Code, the skill then lies in `.claude/skills/adx/` of your project. When you move adx to another commit, run the same lines again, so the skill and the pages it names come from one commit. A skill from another commit can name a page your adx lacks; the agent then stops and tells you.
 
 ## The skill and your tool's own skill
 
