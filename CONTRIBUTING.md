@@ -28,11 +28,6 @@ adx is in development and not on npm yet. The repository holds:
   docs are being rewritten, so [docs/](docs/) holds no page today.
 - [design/](design/): the sketches of the code-mode study.
 - [proto/](proto/): the examples, which compile against [dist/](dist/) and run in the tests.
-- [.claude/skills/adx/](.claude/skills/adx/): the skill that leads a developer's agent through
-  building a tool with adx, each step on its page. It is written and tested with
-  Anthropic's plugin skill-creator, which you install yourself; its test prompts lie in `evals/evals.json`. Its test runs start a model that writes
-  and runs code, so run them in a project outside the repository. skill-creator's scripts need
-  Python 3.10 or later.
 
 Inside the toolkit, [core/](core/) holds what two features share, [node/](node/) is the one
 directory that imports Node or uses a name only Node's types declare, [tool/](tool/) and [kit/](kit/)

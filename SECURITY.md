@@ -78,12 +78,6 @@ check below from them.
 - **A page of the docs site is source.** VitePress compiles each page as a Vue component, and the
   site's plugins read it too, so a change to a page is read as a change to code. No test reads a
   page: building the site runs what a page holds, and no job of CI builds it.
-- **The skill adx ships steers the agent of every developer who installs it.**
-  `.claude/skills/adx/` is text a coding agent follows in a developer's project, so a change to it
-  is read as a change to code. The skill is written and tested with Anthropic's skill-creator, a
-  plugin each person installs, which the repository neither ships nor pins. Its test runs start a model that writes and runs code with
-  that person's rights, in a project outside the repository and never in CI; nothing sandboxes
-  them.
 - **Only the person changes a default branch or a tag.** Two rulesets of the organization
   honeyglass cover every repository, a new one included: `main: only the person` refuses a push,
   a force push and a deletion on the default branch, and `tags: only the person` refuses

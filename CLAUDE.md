@@ -25,10 +25,6 @@ code with its tests. The docs are being rewritten, so docs/ holds no page today.
 - mocks/: the fakes of the tests, each `<name>.mock.ts`: `server.mock.ts`, a server on 127.0.0.1
   for a tool with a remote. The tests typecheck it; the build leaves it out of dist/.
 - tsconfig.base.json: the base a tool extends as `@honeyglass/adx/tsconfig.json`.
-- .claude/skills/adx/: the skill that leads a developer's agent through building a tool with adx.
-  Each state names the page that teaches it by its path in the installed package,
-  `node_modules/@honeyglass/adx/docs/<page>`. It is written and tested with Anthropic's
-  skill-creator; its test prompts lie in `evals/evals.json`.
 
 ## Layout
 
