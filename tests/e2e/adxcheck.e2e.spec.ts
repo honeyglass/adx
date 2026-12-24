@@ -1,5 +1,6 @@
 // The program adxcheck, as package.json names it under bin, against proto/tracker and the
-// fixture programs, with the answers of the guide's "Testing your tool".
+// fixture programs, with the answers of the guide's "Testing your tool", and against each example
+// of proto/ that no test runs through conformance.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -26,6 +27,23 @@ const BIN = join(
 const TIMEOUT_MS = 60_000;
 
 const TRACKER = ['node', 'proto/tracker/bin/tracker.ts'];
+
+/** The examples without a conformance test, each with the samples its probes need. */
+const EXAMPLES: Record<string, string[]> = {
+  'proto/examples/effect.ts': [],
+  'proto/examples/list.ts': [],
+  'proto/examples/next.ts': [],
+  'proto/examples/parts.ts': [],
+  'proto/examples/paths.ts': ['--seed', 'home=proto/tests/notes'],
+  'proto/examples/read.ts': [],
+  'proto/examples/refuse.ts': [],
+  'proto/examples/remote.ts': [],
+  'proto/examples/schema.ts': ['--skill-file', 'proto/SKILL.md'],
+  'proto/examples/stored.ts': ['--seed', 'home=proto/tests/seed'],
+  'proto/examples/update.ts': ['--seed', 'home=proto/tests/seed'],
+  'proto/examples/values.ts': [],
+  'proto/lintkit.ts': ['--seed', 'module=tests/fixtures/gomod'],
+};
 
 /** A fresh directory that the test removes when it ends. */
 function directory(t: TestContext, name: string) {
@@ -113,6 +131,16 @@ test('report prints one line per rule of the tracker, and no request reaches a l
       '',
     ].join('\n'),
   );
+});
+
+test('each example keeps every agent rule adxcheck probes', { concurrency: 4 }, async t => {
+  const runs = Object.entries(EXAMPLES).map(([file, samples]) =>
+    t.test(file, async t => {
+      const { exitCode, stdout } = await adxcheck(t, 'run', ...samples, '--', 'node', file);
+      assert.equal(exitCode, 0, stdout);
+    }),
+  );
+  await Promise.all(runs);
 });
 
 test('report answers JSON when piped, one entry per rule', async t => {

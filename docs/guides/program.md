@@ -1,7 +1,5 @@
 ---
 description: "Run another program, such as LibreOffice, from a tool: declare its paths, timeout and codes, hand it files in a fresh directory, and read its file back."
-example: "proto/examples/program.ts"
-task: "Build a tool docs that turns a Word file of its root here, the working directory, into a PDF by running LibreOffice, with its paths, a timeout and codes."
 ---
 
 # Running a program

@@ -1,7 +1,5 @@
 ---
 description: "Declare an effect: plan stages its files, it takes --dry-run, and other content for a file that exists needs --replace, unless the tool builds the file again."
-example: "proto/examples/effect.ts"
-task: "Build a tool hello whose command friends add stores a friend as a file in its data directory, and whose dry run shows that file and changes nothing."
 ---
 
 # A command that changes something

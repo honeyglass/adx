@@ -1,7 +1,5 @@
 ---
 description: "Tell adx where an option's values come from, a fixed list or a source, so the option without a value lists them and a value outside the list is refused."
-example: "proto/examples/values.ts"
-task: "Build a tool hello whose command greet takes a language whose values a function gives, so the option alone lists them and another value is refused."
 ---
 
 # Options and their values

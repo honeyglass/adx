@@ -1,7 +1,5 @@
 ---
 description: "Name what follows a success: steps built from a command handle and a partial input, a command that helps at an issue, and the first steps of the tool itself."
-example: "proto/examples/next.ts"
-task: "Build a tool hello that stores friends and greets them, and whose answer after a friend is added names greeting that friend as the next step."
 ---
 
 # Next steps

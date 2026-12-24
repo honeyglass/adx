@@ -1,7 +1,5 @@
 ---
 description: "Keep a tool's data in a directory that lasts between sessions: how to move it, how a command changes a file, and a token read from a variable, never stored."
-example: "proto/examples/update.ts"
-task: "Build a tool hello that keeps each friend as a JSON file named after it in the folder friends of its root home, and changes the language of the friend ada."
 ---
 
 # The data directory

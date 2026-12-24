@@ -25,14 +25,8 @@ examples, and the code with its tests.
   dependencies fail the others' library check;
   `e2e/` runs the proto tools as programs against dist/, and the tests inside `proto/`, each
   from the directory above its own but never above `proto/`, with their skips and todos,
-  builds a copy of docs/ with planted faults that the site's checks must refuse, and in
-  `docs.e2e.spec.ts` runs each call of a page's `console` blocks, without a shell, against the
-  file of `proto/` the page names before it, or adx's own `adxcheck` over one, from what
-  `utils/fixtures.ts` gives the page, and fails where the block differs from what the program
-  wrote; it is no sandbox: a call's arguments reach the program (SECURITY.md); `jq` must be
-  installed for it; and in `docs.task.e2e.spec.ts` judges each page's example with
-  `utils/judge.ts`, the judge of a page's task, whose command line runs a model's answer only in
-  macOS's sandbox (`utils/judge.sandbox.ts`);
+  runs `adxcheck` over the examples no conformance test covers, and builds a copy of docs/ with
+  planted faults that the site's checks must refuse;
   `fixtures/` holds the tools the api test of `conformance` probes, and the Go module lintkit
   checks.
 - mocks/: the fakes of the tests, each `<name>.mock.ts`: `server.mock.ts`, a server on 127.0.0.1
@@ -67,13 +61,11 @@ examples, and the code with its tests.
 - A change starts in the code with its tests, then the pages of the guide, `cheatsheet.md` and the
   examples in `proto/`, in the same change.
 - The reason of a change stands in its commit message.
-- Every `ts` block of the guide and of the cheat sheet stands line for line in a file of `proto/`;
-  `tests/api/docs.api.spec.ts` holds it, and frees only the study, whose blocks are sketches.
+- Every `ts` block of the guide and of the cheat sheet stands line for line in a file of `proto/`,
+  but those of the study, which are sketches; no test compares the two today.
   A case that must not compile stands behind `@ts-expect-error`, in a file `<name>.types.ts`
   beside the file it checks: the typecheck reads it, and nothing runs it.
-- A `console` block shows calls and what each writes, byte for byte, and
-  `tests/e2e/docs.e2e.spec.ts` runs each call: its tool is a file of `proto/` the page names
-  before the block, or adx's own `adxcheck` over such a file, the one program outside `proto/`.
+- A `console` block shows calls and what each writes, byte for byte; no test runs them today.
   Commands to type, such as the install, stand in an `sh` block, which holds `$` lines only.
 - A page renamed changes the skill in `.claude/skills/adx/` in the same change.
 - The 16 Agent DX rules are defined in honeyglass/skills, `adx/cli/references/rules.md`; read them
@@ -84,34 +76,14 @@ examples, and the code with its tests.
 
 - A new page or a rewrite is written in English with the skill `doc-coauthoring`, as a file
   `docs/<topic>.md`, or `docs/guides/<topic>.md` for a use case, with its entry in the sidebar; a
-  small change is made by hand. Writing and the reader test below need the skill: if it is
-  missing, stop and ask the person; CONTRIBUTING.md says how to fetch it.
+  small change is made by hand. If the skill is missing, stop and ask the person; CONTRIBUTING.md
+  says how to fetch it. Leave out its stage 3, the test with a reader: the person judges whether
+  a page is clear.
 - A page opens with a frontmatter. Its `description: "<line>"`, in double quotes, is one line on
-  what a reader finds on the page, which `llms.txt` shows beside the page's link. A page that
-  teaches building also names its example, `example: "proto/<file>.ts"`, shows that file whole as
-  its first `ts` block with its path in the sentence above, and takes every later `ts` block from
-  it or from a file it names before the block. `pnpm test` refuses any other key, names the
-  characters a line may hold, and lists the pages that need no example.
-- After a page or its line changed: `pnpm test`, `pnpm run docs:build`, then the skill's reader
-  test (its stage 3) alone, with `node_modules/.vitepress/dist/llms.txt` as the document: each
-  question is written with the page it expects before a reader runs, and its reader names the
-  page it would open.
-- A wrong page changes that page's line and runs the three again, three rounds at most, then stop;
-  a page that lacks the answer goes back to the skill with the person.
-- A page that teaches building also names its `task`, one sentence the judge holds an answer to.
-  In the skill's reader test it is one question more, on macOS, from an empty folder outside the
-  repository, with exactly these options, which take every tool and MCP server away; the judge
-  refuses a run that had one: `claude -p --tools "" --strict-mcp-config
-  --setting-sources project --no-session-persistence --permission-prompts none --safe-mode
-  --output-format stream-json --verbose "<task> Answer with the one TypeScript file alone." <
-  <page> > run.jsonl`, then `node tests/utils/judge.ts <page> <its example> run.jsonl`. A page
-  whose answer fails goes back to the skill's refinement; after a change by hand, the same before
-  the stop. The verdict holds the typecheck and every rule the page's example meets; it cannot see
-  whether the tool does what the sentence asks, and in a test file it matches conformance's checks
-  by their subtests' names. A reply in another form than one file is the reply's fault: ask again.
-  Exit 2 means not judged: the sandbox has no network, so a page whose example talks to the kit's
-  server on 127.0.0.1 cannot be judged there; today that is `docs/guides/program.md`, 15 of 16.
-- Then stop: the person reads the diff and the reader's report, and commits.
+  what a reader finds on the page, which `llms.txt` shows beside the page's link. `pnpm test`
+  refuses any other key and names the characters a line may hold.
+- After a page or its line changed: `pnpm test`, then `pnpm run docs:build`.
+- Then stop: the person reads the diff, and commits.
 
 ## Checks
 

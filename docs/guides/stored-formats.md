@@ -1,7 +1,5 @@
 ---
 description: "Give one kind of stored data a version: declare each older version with its step to the next, and see how adx refuses a newer file or one that fails its schema."
-example: "proto/examples/stored.ts"
-task: "Build a tool hello that keeps friends in its root home with a version, changes the friend ada stored in the first version, and refuses a newer file."
 ---
 
 # Stored data that changes its format

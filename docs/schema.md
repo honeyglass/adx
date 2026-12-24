@@ -1,7 +1,5 @@
 ---
 description: "See how an agent learns a tool from four answers it gives, name the tool's agent skill, and see what the test kit checks of the skill file."
-example: "proto/examples/schema.ts"
-task: "Build a tool hello with one command greet that names its agent skill hello, so an agent learns the tool from what the tool itself answers."
 ---
 
 # The tool explains itself

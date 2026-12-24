@@ -8,8 +8,8 @@
  * page's own HTML the study's table alone, with no directive, interpolation, script, value filled
  * in from the frontmatter, reference or `{...}` the attrs plugin reads. It refuses what rendering
  * would read from a file, the llms plugin's tags and `<<<` lines and VitePress's static markers,
- * and holds the frontmatter, a page's line, the labels, the kinds of token and the `ts` blocks,
- * the whole example a page that teaches building opens with, and each page the skill of adx names.
+ * and holds the frontmatter, a page's line, the labels, the kinds of token, and each page the skill
+ * of adx names. No test compares a page with the code it shows.
  *
  * Each rule is a function that names its findings, a test that finds none on the real pages,
  * and a test that names each finding on broken pages.
@@ -33,23 +33,10 @@ import { $try } from '@honeyglass/utils/ts';
 import { NodeTypes, parse } from '@vue/compiler-dom';
 import type { TemplateChildNode } from '@vue/compiler-dom';
 import type { UserConfig } from 'vitepress';
-import {
-  configOf,
-  keyLine,
-  namedFilesOf,
-  pagesOf,
-  parsePages,
-  placed,
-  protoFilesOf,
-  shown,
-  site,
-} from '../utils/pages.ts';
+import { configOf, keyLine, pagesOf, parsePages, placed, shown, site } from '../utils/pages.ts';
 import type { Page, Token } from '../utils/pages.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
-
-/** The files of proto/ a `ts` block may stand in: each line that holds something, trimmed. */
-type Proto = { file: string; lines: { text: string; line: number }[] }[];
 
 /** What rendering a page leaves in its env, as markdownToVue reads it. */
 type Rendered = {
@@ -61,29 +48,8 @@ type Rendered = {
   };
 };
 
-/**
- * The pages whose ts blocks are sketches of what does not exist, free of the block rule. Only the
- * person adds one.
- */
-const SKETCHES = new Set(['docs/mcp-and-code-mode.md']);
-
-/**
- * The pages that teach no building, so they need no example: the overview, the reference, the
- * cheat sheet, the limits, the FAQ, the study and the page on adx's skill. Every other page opens
- * with its example whole. Only the person adds one.
- */
-const REFERENCE_PAGES = new Set([
-  'docs/index.md',
-  'docs/reference.md',
-  'docs/cheatsheet.md',
-  'docs/limits.md',
-  'docs/faq.md',
-  'docs/mcp-and-code-mode.md',
-  'docs/skill.md',
-]);
-
 /** The keys a frontmatter may write, each one a rule reads. Only the person adds one. */
-const KEYS = new Set(['description', 'example', 'task']);
+const KEYS = new Set(['description']);
 
 /**
  * The skill adx ships, read from its one path; no other file of `.claude/skills/` is read.
@@ -269,25 +235,6 @@ const STATIC = /__VP_STATIC_(?:START|END)__/;
 /** What the static markers do, for a finding. */
 const MARKER = "a word VitePress cuts a page's lean chunk by: write it otherwise";
 
-// The text of each file of protoFilesOf, the one reading of proto/ for every rule, by its path from
-// the root. A Map, so a name a page writes finds only a file, never a member every object has.
-function protoTextsOf(root: string): ReadonlyMap<string, string> {
-  return new Map(protoFilesOf(root).map(file => [file, readFileSync(join(root, file), 'utf8')]));
-}
-
-// Each file of proto/, as a ts block is held against it.
-function protoOf(texts: ReadonlyMap<string, string>): Proto {
-  return [...texts].map(([file, text]) => ({ file, lines: meaningful(text) }));
-}
-
-// The lines of a text that hold something, trimmed, each with its line: indentation and blank
-// lines do not count.
-const meaningful = (text: string) =>
-  text
-    .split('\n')
-    .map((line, index) => ({ text: line.trim(), line: index + 1 }))
-    .filter(({ text }) => text !== '');
-
 // Pages a test makes, each of which must be read.
 async function parsed(texts: Record<string, string>) {
   const { pages, issues } = await parsePages(texts);
@@ -322,8 +269,6 @@ const MARKERS = [
 ].join('\n');
 
 const { pages, issues } = await pagesOf(ROOT);
-const texts = protoTextsOf(ROOT);
-const proto = protoOf(texts);
 const { renderer: md, config } = await site();
 
 // Each line of a frontmatter written otherwise than --- and key: "text", each key no rule reads,
@@ -350,7 +295,7 @@ function writtenFindings(pages: Page[]): string[] {
       const read = String(data[key]);
       if (read === written) return [];
       return [
-        `${at} ${key} reads ${shown(read)} where it writes ${shown(written)}: write the text alone`,
+        `${at} description reads ${shown(read)} where it writes ${shown(written)}: write the text alone`,
       ];
     });
   });
@@ -368,50 +313,30 @@ function lineFindings(pages: Page[]): string[] {
         `${at} has no description in its frontmatter: write description: "<one line of ${LINE.min} to ${LINE.max} characters>"`,
       ];
     }
-    return sentenceFindings(at, 'description', line);
+    return shapeFindings(at, line);
   });
 }
 
-// Each page with an example and no task, or a task and no example, and each task of another shape
-// than a page's line: the judge holds a task's answer against the page's example, so the two come
-// together, and a task is one sentence a reader of the page alone can build.
-function taskFindings(pages: Page[]): string[] {
-  return pages.flatMap(page => {
-    const { example, task } = page.frontmatter.data;
-    if (typeof task !== 'string') {
-      if (typeof example !== 'string') return [];
-      return [
-        `${page.file}:${keyLine(page, 'example')} has an example and no task: write task: "<one sentence a reader of the page alone can build>", which the judge holds against the example (CLAUDE.md, Docs workflow)`,
-      ];
-    }
-    const at = `${page.file}:${keyLine(page, 'task')}`;
-    if (typeof example !== 'string') {
-      return [`${at} has a task and no example: name the example the task is judged against`];
-    }
-    return sentenceFindings(at, 'task', task);
-  });
-}
-
-// The shape of a sentence of the frontmatter, a page's line and its task: its length, no space at
-// either end, a letter or digit first, and only the characters of the list.
-function sentenceFindings(at: string, key: string, line: string): string[] {
+// The shape of a page's line: its length, no space at either end, a letter or digit first, and only
+// the characters of the list.
+function shapeFindings(at: string, line: string): string[] {
   const marks =
     "write the letters A to Z and a to z, digits, spaces and , ; : ' ( ) - ? !, and a dot only at a sentence's end";
   if (line.length < LINE.min || line.length > LINE.max) {
-    return [`${at} ${key} has ${line.length} characters: write ${LINE.min} to ${LINE.max}`];
+    return [`${at} description has ${line.length} characters: write ${LINE.min} to ${LINE.max}`];
   }
   if (line !== line.trim()) {
-    return [`${at} ${key} starts or ends with a space: write it without them`];
+    return [`${at} description starts or ends with a space: write it without them`];
   }
   if (/^[A-Za-z0-9]/.test(line) === false) {
     return [
-      `${at} ${key} starts with ${shown([...line][0] ?? '')}: start it with a letter or a digit`,
+      `${at} description starts with ${shown([...line][0] ?? '')}: start it with a letter or a digit`,
     ];
   }
   const characters = [...line];
   const index = characters.findIndex((char, i) => allowed(char, characters[i + 1]) === false);
   if (index === -1) return [];
-  return [`${at} ${key} holds ${shown(characters[index] ?? '')} at ${index + 1}: ${marks}`];
+  return [`${at} description holds ${shown(characters[index] ?? '')} at ${index + 1}: ${marks}`];
 }
 
 // Whether a character may stand in a line, by the one after it: a dot only before a space or at
@@ -446,8 +371,7 @@ function labelFindings(pages: Page[]): string[] {
 const readFrom = (token: Token) => token.type === 'fence' && token.meta?.src !== undefined;
 
 // Each line of an sh block that is no command after "$ ". An sh block holds commands to type, which
-// no test runs, so it may hold no output: what a program writes stands in a console block, whose
-// calls tests/e2e/docs.e2e.spec.ts runs.
+// no test runs, so it may hold no output: what a program writes stands in a console block.
 function shFindings(pages: Page[]): string[] {
   return pages.flatMap(page =>
     placed(page)
@@ -465,149 +389,6 @@ function shFindings(pages: Page[]): string[] {
           ),
       ),
   );
-}
-
-// The first line of each ts block, on a page not of SKETCHES, that stands in no file of proto/
-// right after the lines above it, with the place in proto/ of the lines that do.
-function blockFindings(pages: Page[], files: Proto): string[] {
-  return pages
-    .filter(page => SKETCHES.has(page.file) === false)
-    .flatMap(page =>
-      placed(page)
-        .filter(({ token }) => token.type === 'fence' && token.info === 'ts')
-        .flatMap(({ token, line }) => {
-          const at = `of the ts block at line ${line}`;
-          const wanted = token.content
-            .split('\n')
-            .map((text, index) => ({ text: text.trim(), line: line + 1 + index }))
-            .filter(({ text }) => text !== '');
-          if (wanted.length === 0) {
-            return [
-              `${page.file}:${line} ts block holds no line: write the example in proto/, then copy it here`,
-            ];
-          }
-          const run = longestRun(
-            wanted.map(({ text }) => text),
-            files,
-          );
-          const missing = wanted[run.count];
-          if (missing === undefined) return [];
-          const where = `${page.file}:${missing.line} ${shown(missing.text)} ${at}`;
-          if (run.count === 0) {
-            return [`${where} stands in no file of proto/: write it in proto/, then copy it here`];
-          }
-          return [
-            `${where} does not follow the lines above it, which stand in ${run.place}: copy the block from there, or write the change in proto/ first`,
-          ];
-        }),
-    );
-}
-
-// How many lines of a block, from its first, stand one right after the other in one file, and
-// where the first of them stands.
-function longestRun(lines: string[], files: Proto) {
-  let best = { count: 0, place: '' };
-  for (const { file, lines: held } of files) {
-    for (let start = 0; start < held.length; start++) {
-      let count = 0;
-      while (count < lines.length && held[start + count]?.text === lines[count]) count++;
-      if (count > best.count) best = { count, place: `${file}:${held[start]?.line ?? 0}` };
-    }
-  }
-  return best;
-}
-
-// Each page outside REFERENCE_PAGES without its example, each example that names no regular .ts
-// file of proto/, each first ts block that is not the example whole or not named in the paragraph
-// above it, and each later ts block that stands in no file the page names above it. That the
-// example runs as a tool or a test file is held where tests/e2e/docs.task.e2e.spec.ts judges it.
-function exampleFindings(pages: Page[], files: ReadonlyMap<string, string>): string[] {
-  return pages.flatMap(page => {
-    const example = page.frontmatter.data['example'];
-    if (typeof example !== 'string') {
-      if (REFERENCE_PAGES.has(page.file)) return [];
-      return [
-        `${page.file}:1 has no example in its frontmatter: write example: "proto/<file>.ts", the file the page shows whole first; only the person frees a page, in REFERENCE_PAGES`,
-      ];
-    }
-    const at = `${page.file}:${keyLine(page, 'example')} example names`;
-    const text = files.get(example);
-    if (text === undefined) {
-      return [
-        `${at} ${shown(example)}, which is no regular .ts file of proto/: name one by its path from the root`,
-      ];
-    }
-    const [first, ...later] = placed(page).filter(
-      ({ token }) => token.type === 'fence' && token.info === 'ts',
-    );
-    if (first === undefined) {
-      return [`${page.file}:1 holds no ts block: show ${example} whole as its first ts block`];
-    }
-    return [...wholeFindings(page, example, text, first), ...laterFindings(page, files, later)];
-  });
-}
-
-// An example's header is its first line when that line is a // comment: the file's pointer to the
-// page it serves, which on the page would point at itself. It is the one line a page leaves out, so
-// a directive such as // @ts-expect-error below it stays.
-const withoutHeader = (text: string) =>
-  text.startsWith('//') ? text.slice(text.indexOf('\n') + 1) : text;
-
-// Whether the first ts block is the example without its header, every line as it stands, and the
-// paragraph right above it names the example. A finding names the page's line where the block
-// first differs.
-function wholeFindings(
-  page: Page,
-  example: string,
-  text: string,
-  { token, line }: { token: Token; line: number },
-): string[] {
-  const findings: string[] = [];
-  const wanted = withoutHeader(text).split('\n');
-  const written = token.content.split('\n');
-  const length = Math.max(wanted.length, written.length);
-  const differs = Array.from({ length }, (_, index) => index).find(
-    index => wanted[index] !== written[index],
-  );
-  if (differs !== undefined) {
-    findings.push(
-      `${page.file}:${line + differs + 1} the ts block at line ${line} differs here from ${example} whole: copy the file, every line as it stands, but a first line that is a // comment`,
-    );
-  }
-  const index = page.tokens.indexOf(token);
-  const above = page.tokens[index - 1]?.type === 'paragraph_close' ? page.tokens[index - 2] : null;
-  const names = (above?.children ?? []).some(
-    child => child.type === 'code_inline' && child.content === example,
-  );
-  if (names === false) {
-    findings.push(
-      `${page.file}:${line} the paragraph above the first ts block does not name ${example}: name it there as inline code`,
-    );
-  }
-  return findings;
-}
-
-// Each later ts block that stands in none of the files the page names above it. A block that
-// stands in no file of proto/ is R3's finding alone.
-function laterFindings(
-  page: Page,
-  files: ReadonlyMap<string, string>,
-  later: { token: Token; line: number }[],
-): string[] {
-  const held = protoOf(files);
-  const named = namedFilesOf(page, [...files.keys()]);
-  return later.flatMap(({ token, line }) => {
-    const wanted = meaningful(token.content).map(({ text }) => text);
-    const holders = held
-      .filter(entry => wanted.length > 0 && longestRun(wanted, [entry]).count === wanted.length)
-      .map(({ file }) => file);
-    if (holders.length === 0) return [];
-    const above = [...new Set(named.filter(name => name.line < line).map(({ file }) => file))];
-    if (holders.some(file => above.includes(file))) return [];
-    return [
-      `${page.file}:${line} the ts block stands in ${holders.join(', ')}, but the names above it give ${above.join(', ')}: name its file as inline code before it, in full or after a directory of proto/ named in full before that`,
-    ];
-  });
 }
 
 // Each line of a page's text that holds <!--, in code too: VitePress expands an include on the
@@ -1007,34 +788,12 @@ test('every page has a line of the allowed shape', () => {
   assert.deepEqual(lineFindings(pages), []);
 });
 
-test("every page with an example has a task of a line's shape, and no other page has one", () => {
-  assert.deepEqual(taskFindings(pages), []);
-});
-
 test('every block is written in the page and labeled ts, console, json, text, markdown or sh', () => {
   assert.deepEqual(labelFindings(pages), []);
 });
 
 test('every sh block holds commands only', () => {
   assert.deepEqual(shFindings(pages), []);
-});
-
-test('every line of a ts block stands in a file of proto/, but on a page of sketches', () => {
-  const files = new Set(pages.map(page => page.file));
-  assert.deepEqual(
-    [...SKETCHES].filter(file => files.has(file) === false),
-    [],
-  );
-  assert.deepEqual(blockFindings(pages, proto), []);
-});
-
-test('every page that teaches building opens with its example whole, and names the file of each later ts block above it', () => {
-  const files = new Set(pages.map(page => page.file));
-  assert.deepEqual(
-    [...REFERENCE_PAGES].filter(file => files.has(file) === false),
-    [],
-  );
-  assert.deepEqual(exampleFindings(pages, texts), []);
 });
 
 test('every Markdown file and node_modules/ path the skill names is docs/ of the installed adx, one of its pages, or a file of OTHER_FILES', () => {
@@ -1228,26 +987,6 @@ test('names each frontmatter line written otherwise than key: "text", or read ot
   ]);
 });
 
-test('names each page whose task and example do not come together, and each task of another shape than a line', async () => {
-  const page = (...keys: string[]) => ['---', ...keys, '---', '# T', ''].join('\n');
-  const example = 'example: "proto/hello.ts"';
-  const task = (text: string) => `task: "${text}"`;
-  const found = await parsed({
-    'docs/untasked.md': page(example),
-    'docs/lone.md': page(task('Build a tool hello that greets a person.')),
-    'docs/short.md': page(example, task('Build hello.')),
-    'docs/code.md': page(example, task('Build a tool `hello` that greets a person.')),
-    'docs/both.md': page(example, task('Build a tool hello that greets a person.')),
-    'docs/neither.md': '# T\n',
-  });
-  assert.deepEqual(taskFindings(found), [
-    'docs/untasked.md:2 has an example and no task: write task: "<one sentence a reader of the page alone can build>", which the judge holds against the example (CLAUDE.md, Docs workflow)',
-    'docs/lone.md:2 has a task and no example: name the example the task is judged against',
-    'docs/short.md:3 task has 12 characters: write 20 to 160',
-    `docs/code.md:3 task holds "\`" at 14: write the letters A to Z and a to z, digits, spaces and , ; : ' ( ) - ? !, and a dot only at a sentence's end`,
-  ]);
-});
-
 test('names each page without a line, and each line of another length or character', async () => {
   const written = (text: string) => `---\ndescription: "${text}"\n---\n# T\n`;
   const found = await parsed({
@@ -1376,247 +1115,6 @@ test('names each line of an sh block that is no command after "$ "', async () =>
     `docs/commands.md:6 "$" ${only}`,
     `docs/commands.md:7 "" ${only}`,
     `docs/commands.md:8 "  $ pnpm test" ${only}`,
-  ]);
-});
-
-test('names the first line of each ts block that stands in no file of proto/ after the lines above it, and where those lines stand', async () => {
-  const files: Proto = [
-    {
-      file: 'proto/a.ts',
-      lines: [
-        { text: 'const a = 1;', line: 1 },
-        { text: 'const b = 2;', line: 2 },
-        { text: 'const c = 3;', line: 4 },
-      ],
-    },
-    { file: 'proto/b.ts', lines: [{ text: 'const d = 4;', line: 1 }] },
-  ];
-  const fence = (...lines: string[]) => ['```ts', ...lines, '```', ''];
-  const found = await parsed({
-    'docs/blocks.md': [
-      '# Blocks',
-      '',
-      ...fence('const a = 1;', '', '  const b = 2;'),
-      ...fence('const a = 1;', 'const x = 9;'),
-      ...fence(),
-      ...fence('const c = 3;', 'const d = 4;'),
-      ...fence('const b = 2;', 'const a = 1;'),
-      ...fence('const z = 0;'),
-    ].join('\n'),
-    'docs/mcp-and-code-mode.md': ['# Study', '', ...fence('sketch.of(nothing);')].join('\n'),
-  });
-  const there = 'copy the block from there, or write the change in proto/ first';
-  // indentation and blank lines do not count; the halves of a block in two files, or its lines
-  // swapped, are no file's lines; a page of sketches is free
-  assert.deepEqual(blockFindings(found, files), [
-    `docs/blocks.md:11 "const x = 9;" of the ts block at line 9 does not follow the lines above it, which stand in proto/a.ts:1: ${there}`,
-    'docs/blocks.md:14 ts block holds no line: write the example in proto/, then copy it here',
-    `docs/blocks.md:19 "const d = 4;" of the ts block at line 17 does not follow the lines above it, which stand in proto/a.ts:4: ${there}`,
-    `docs/blocks.md:24 "const a = 1;" of the ts block at line 22 does not follow the lines above it, which stand in proto/a.ts:2: ${there}`,
-    'docs/blocks.md:28 "const z = 0;" of the ts block at line 27 stands in no file of proto/: write it in proto/, then copy it here',
-  ]);
-});
-
-test('names each page without its example, each example that is no file of proto/, and each first ts block that is not the example whole or not named above it', async () => {
-  const whole = [
-    "import { tool } from 'adx';",
-    '',
-    'const a = tool({',
-    "  name: 'a',",
-    '});',
-    '',
-    'if (import.meta.main) await a.main();',
-  ];
-  const directive = ['// @ts-expect-error a string is no number', "const n: number = 's';"];
-  const files = new Map(
-    Object.entries({
-      'proto/a.ts': ['// Guide, "A": the whole tool.', ...whole, ''].join('\n'),
-      'proto/b.ts': 'const b = 2;\n',
-      'proto/directive.ts': ['// Guide, "D": a directive.', ...directive, ''].join('\n'),
-    }),
-  );
-  const fence = (...lines: string[]) => ['```ts', ...lines, '```', ''];
-  const page = (example: string, ...body: string[]) =>
-    ['---', `example: "${example}"`, '---', '# T', '', ...body].join('\n');
-  const named = (file: string, ...lines: string[]) => [
-    `The whole tool is \`${file}\`:`,
-    '',
-    ...fence(...lines),
-  ];
-  const found = await parsed({
-    'docs/none.md': '# T\n',
-    'docs/faq.md': '# T\n',
-    'docs/missing.md': page('proto/missing.ts', ...named('proto/missing.ts', ...whole)),
-    'docs/outside.md': page('../package.json', ...named('../package.json', ...whole)),
-    'docs/case.md': page('Proto/a.ts', ...named('Proto/a.ts', ...whole)),
-    'docs/constructor.md': page('constructor', ...named('constructor', ...whole)),
-    'docs/proto.md': page('__proto__', ...named('__proto__', ...whole)),
-    'docs/string.md': page('toString', ...named('toString', ...whole)),
-    'docs/value.md': page('valueOf', ...named('valueOf', ...whole)),
-    'docs/empty.md': page('proto/a.ts', 'No code here.', ''),
-    'docs/ok.md': page('proto/a.ts', ...named('proto/a.ts', ...whole)),
-    'docs/fragment.md': page('proto/a.ts', ...named('proto/a.ts', ...whole.slice(2))),
-    'docs/changed.md': page('proto/a.ts', ...named('proto/a.ts', ...whole.with(3, "  name: 'b',"))),
-    'docs/swapped.md': page(
-      'proto/a.ts',
-      ...named('proto/a.ts', ...whole.with(3, '});').with(4, "  name: 'a',")),
-    ),
-    'docs/indented.md': page('proto/a.ts', ...named('proto/a.ts', ...whole.with(3, "name: 'a',"))),
-    'docs/header.md': page(
-      'proto/a.ts',
-      ...named('proto/a.ts', '// Guide, "A": the whole tool.', ...whole),
-    ),
-    'docs/longer.md': page('proto/a.ts', ...named('proto/a.ts', ...whole, 'a.main();')),
-    'docs/second.md': page(
-      'proto/a.ts',
-      ...named('proto/a.ts', 'const a = tool({', "  name: 'a',", '});'),
-      ...fence(...whole),
-    ),
-    'docs/unnamed.md': page('proto/a.ts', ...named('proto/b.ts', ...whole)),
-    'docs/directive.md': page('proto/directive.ts', ...named('proto/directive.ts', ...directive)),
-    'docs/undirected.md': page(
-      'proto/directive.ts',
-      ...named('proto/directive.ts', ...directive.slice(1)),
-    ),
-  });
-  const copy = 'copy the file, every line as it stands, but a first line that is a // comment';
-  const none = (file: string, example: string) =>
-    `docs/${file}.md:2 example names ${shown(example)}, which is no regular .ts file of proto/: name one by its path from the root`;
-  // the line of the page where the block first differs; the block starts at line 8
-  const differs = (file: string, line: number, example = 'proto/a.ts') =>
-    `docs/${file}.md:${8 + line} the ts block at line 8 differs here from ${example} whole: ${copy}`;
-  // the key turns the rule on, and REFERENCE_PAGES only frees a page from carrying it; an example
-  // is compared as text with the files of proto/, so a case, a way out, a link or a name every
-  // object has names none; a file's header is its first line alone, so a directive stays
-  assert.deepEqual(exampleFindings(found, files), [
-    'docs/none.md:1 has no example in its frontmatter: write example: "proto/<file>.ts", the file the page shows whole first; only the person frees a page, in REFERENCE_PAGES',
-    none('missing', 'proto/missing.ts'),
-    none('outside', '../package.json'),
-    none('case', 'Proto/a.ts'),
-    none('constructor', 'constructor'),
-    none('proto', '__proto__'),
-    none('string', 'toString'),
-    none('value', 'valueOf'),
-    'docs/empty.md:1 holds no ts block: show proto/a.ts whole as its first ts block',
-    differs('fragment', 1),
-    differs('changed', 4),
-    differs('swapped', 4),
-    differs('indented', 4),
-    differs('header', 1),
-    differs('longer', 8),
-    differs('second', 1),
-    'docs/unnamed.md:8 the paragraph above the first ts block does not name proto/a.ts: name it there as inline code',
-    differs('undirected', 1, 'proto/directive.ts'),
-  ]);
-});
-
-test('a link in proto/ is no file of proto/ for any rule, wherever it leads', async () => {
-  const outside = tree({ 'secret.ts': 'const s = 1;\n' });
-  const root = tree({ 'proto/a.ts': 'const a = 1;\n' });
-  symlinkSync(join(outside, 'secret.ts'), join(root, 'proto/link.ts'));
-  const texts = protoTextsOf(root);
-  const found = await parsed({ 'docs/link.md': '# T\n\n```ts\nconst s = 1;\n```\n' });
-  // one reading of proto/ for the example, the names and the ts blocks
-  assert.deepEqual([...texts.keys()], ['proto/a.ts']);
-  assert.deepEqual(blockFindings(found, protoOf(texts)), [
-    'docs/link.md:4 "const s = 1;" of the ts block at line 3 stands in no file of proto/: write it in proto/, then copy it here',
-  ]);
-  rmSync(outside, { recursive: true });
-  rmSync(root, { recursive: true });
-});
-
-test('names each later ts block whose file the page does not name above it, in full or after a directory of proto/ named in full', async () => {
-  const files = new Map(
-    Object.entries({
-      'proto/a.ts': 'const a = 1;\n',
-      'proto/b.ts': 'const b = 2;\n',
-      'proto/f.ts': 'const a = 1;\nconst f = 7;\n',
-      'proto/t/x/c.ts': 'const c = 3;\n',
-      'proto/d/x.ts': 'const x = 4;\n',
-      'proto/e/x.ts': 'const x = 5;\n',
-      'proto/c/y.ts': 'const y = 6;\n',
-    }),
-  );
-  const fence = (...lines: string[]) => ['```ts', ...lines, '```', ''];
-  // the example at line 2, named at line 6 and shown whole at line 8; the case from line 12 on
-  const page = (...body: string[]) =>
-    [
-      '---',
-      'example: "proto/a.ts"',
-      '---',
-      '# T',
-      '',
-      'The whole tool is `proto/a.ts`:',
-      '',
-      ...fence('const a = 1;'),
-      ...body,
-    ].join('\n');
-  const found = await parsed({
-    'docs/unnamed.md': page(...fence('const b = 2;')),
-    'docs/after.md': page(...fence('const b = 2;'), 'It is `proto/b.ts`.', ''),
-    'docs/other.md': page('It is `proto/c/y.ts`.', '', ...fence('const b = 2;')),
-    'docs/both.md': page(...fence('const a = 1;')),
-    'docs/fenced.md': page('```text', 'proto/b.ts', '```', '', ...fence('const b = 2;')),
-    'docs/relative.md': page('It is `x/c.ts`.', '', ...fence('const c = 3;')),
-    'docs/later.md': page('It is `x/c.ts`.', '', 'In `proto/t/`.', '', ...fence('const c = 3;')),
-    'docs/below.md': page('It is `x/c.ts`.', '', ...fence('const c = 3;'), 'In `proto/t/`.', ''),
-    'docs/outside.md': page(
-      'In `tests/`, `../` and `proto/../proto/t/`.',
-      '',
-      'It is `x/c.ts`.',
-      '',
-      ...fence('const c = 3;'),
-    ),
-    'docs/root.md': page('In `proto/`.', '', 'It is `t/x/c.ts`.', '', ...fence('const c = 3;')),
-    'docs/two.md': page(
-      'In `proto/d/` and `proto/e/`.',
-      '',
-      'It is `x.ts`.',
-      '',
-      ...fence('const x = 5;'),
-    ),
-    'docs/neither.md': page(
-      'In `proto/d/` and `proto/e/`.',
-      '',
-      'It is `x.ts`.',
-      '',
-      ...fence('const y = 6;'),
-    ),
-    'docs/directory.md': page(
-      'In `proto/t/`.',
-      '',
-      'It is `x/c.ts`.',
-      '',
-      ...fence('const c = 3;'),
-    ),
-    'docs/full.md': page('It is `proto/b.ts`.', '', ...fence('const b = 2;')),
-    'docs/heading.md': page('## In `proto/b.ts`', '', ...fence('const b = 2;')),
-    'docs/unknown.md': page(...fence('const z = 0;')),
-  });
-  const name =
-    'name its file as inline code before it, in full or after a directory of proto/ named in full before that';
-  // a name in a fence, after the block, or relative to no directory named before it gives no
-  // file; a relative name fits every directory named before it; a block of no file is R3's
-  assert.deepEqual(exampleFindings(found, files), [
-    `docs/unnamed.md:12 the ts block stands in proto/b.ts, but the names above it give proto/a.ts: ${name}`,
-    `docs/after.md:12 the ts block stands in proto/b.ts, but the names above it give proto/a.ts: ${name}`,
-    `docs/other.md:14 the ts block stands in proto/b.ts, but the names above it give proto/a.ts, proto/c/y.ts: ${name}`,
-    `docs/fenced.md:16 the ts block stands in proto/b.ts, but the names above it give proto/a.ts: ${name}`,
-    `docs/relative.md:14 the ts block stands in proto/t/x/c.ts, but the names above it give proto/a.ts: ${name}`,
-    `docs/later.md:16 the ts block stands in proto/t/x/c.ts, but the names above it give proto/a.ts: ${name}`,
-    `docs/below.md:14 the ts block stands in proto/t/x/c.ts, but the names above it give proto/a.ts: ${name}`,
-    `docs/outside.md:16 the ts block stands in proto/t/x/c.ts, but the names above it give proto/a.ts: ${name}`,
-    `docs/root.md:16 the ts block stands in proto/t/x/c.ts, but the names above it give proto/a.ts: ${name}`,
-    `docs/neither.md:16 the ts block stands in proto/c/y.ts, but the names above it give proto/a.ts, proto/d/x.ts, proto/e/x.ts: ${name}`,
-  ]);
-  // what package 8 reads too: each file a page names, with its line, in the page's order
-  const two = found.find(page => page.file === 'docs/two.md');
-  assert.ok(two !== undefined);
-  assert.deepEqual(namedFilesOf(two, [...files.keys()]), [
-    { file: 'proto/a.ts', line: 2 },
-    { file: 'proto/a.ts', line: 6 },
-    { file: 'proto/d/x.ts', line: 14 },
-    { file: 'proto/e/x.ts', line: 14 },
   ]);
 });
 

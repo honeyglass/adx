@@ -1,7 +1,5 @@
 ---
 description: "Wrap a JSON API in a tool cut into directories: a remote that checks each response, a global input, a send no dry run makes, and reading the open web."
-example: "proto/examples/remote.ts"
-task: "Build a tool tracker whose command shows one ticket of a project from a JSON API at an address a variable gives, and checks each response with a schema."
 ---
 
 # Wrapping a remote API

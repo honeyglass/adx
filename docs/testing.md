@@ -1,7 +1,5 @@
 ---
 description: "Test every command with the test kit: conformance probes, mock servers and programs, seeded data, invoke and run, and adxcheck, the same check as a command."
-example: "proto/examples/hello.test.ts"
-task: "Write one test file that declares a small tool hello and checks with the test kit that it keeps the agent rules and that one call answers as expected."
 ---
 
 # Testing your tool

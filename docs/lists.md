@@ -1,7 +1,5 @@
 ---
 description: "Declare a command that returns a long list: an outline by default, more fields with --fields, pages with --page, and a command that shows one item in full."
-example: "proto/examples/list.ts"
-task: "Build a tool hello with a command that lists many languages, an outline by default and one page at a time, and a command that shows one in full."
 ---
 
 # A command that returns a long list

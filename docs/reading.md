@@ -1,7 +1,5 @@
 ---
 description: "Declare a command that only reads, set its terminal form, pass input as options or as JSON, and print the JSON Schema of what it accepts."
-example: "proto/examples/read.ts"
-task: "Build a tool hello whose command greet only reads: it takes a name and one of three languages, and answers the greeting in that language."
 ---
 
 # A command that reads

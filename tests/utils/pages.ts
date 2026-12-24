@@ -7,8 +7,6 @@
  * configOf: the site's config as VitePress loads it, once docs/ holds nothing but pages.
  * site: the repository's config and the renderer made from it, loaded once per run.
  * placed, keyLine: each token of a page with its line, and the line a frontmatter key stands on.
- * protoFilesOf, namedFilesOf: the files of proto/ a page may name, and those it names, each with
- * the line that names it.
  * shown: a text in a finding, with each invisible character written out.
  *
  * A page is a regular .md file below docs/ but docs/.vitepress/, VitePress's own directory, named
@@ -20,7 +18,7 @@
  *
  * @example const { pages, issues } = await pagesOf(ROOT);
  */
-import { lstatSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import type { Dirent } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +30,6 @@ import {
   resolveUserConfig,
 } from 'vitepress';
 import type { MarkdownRenderer, UserConfig } from 'vitepress';
-import { filesOf } from './files.ts';
 
 export type Token = ReturnType<MarkdownRenderer['parse']>[number];
 
@@ -234,61 +231,6 @@ export function placed(page: Page): { token: Token; line: number }[] {
     return [{ token, line: at }, ...children];
   });
 }
-
-/**
- * The one reading of proto/ for every test of the pages: a link is no file of proto/, wherever it
- * leads.
- *
- * @param root - the repository's root
- * @returns the path from the root of each regular .ts file of proto/, sorted
- */
-export function protoFilesOf(root: string): string[] {
-  return filesOf(root, 'proto')
-    .filter(file => file.endsWith('.ts') && lstatSync(join(root, file)).isFile())
-    .sort();
-}
-
-/**
- * A name counts only as inline code, never in a fence or the frontmatter but the key `example`, and
- * only as written: a path is compared as text with `files`, so a case, a `..` or a `./` gives no
- * file. A directory is a code span that ends in `/`; a name after it is joined to it, so
- * `proto/tracker/`, then `tickets/show.ts`, names `proto/tracker/tickets/show.ts`.
- *
- * @param page - a page of pagesOf or parsePages
- * @param files - the paths from the root of the files of proto/ a name may give
- * @returns each file of `files` the page names, with the line that names it, in the page's order:
- * the example first, then each code span that is such a path, or a path relative to a directory
- * named before it, once per directory it fits
- */
-export function namedFilesOf(
-  page: Page,
-  files: readonly string[],
-): { file: string; line: number }[] {
-  const known = new Set(files);
-  const example = page.frontmatter.data['example'];
-  const named =
-    typeof example === 'string' && known.has(example)
-      ? [{ file: example, line: keyLine(page, 'example') }]
-      : [];
-  const directories: string[] = [];
-  for (const { token, line } of placed(page)) {
-    if (token.type !== 'code_inline') continue;
-    const text = token.content;
-    if (known.has(text)) named.push({ file: text, line });
-    else if (writtenAsDirectory(text)) directories.push(text);
-    else {
-      const joined = directories.map(directory => `${directory}${text}`);
-      named.push(...joined.filter(file => known.has(file)).map(file => ({ file, line })));
-    }
-  }
-  return named;
-}
-
-// Whether a code span is written as a directory: it ends in /. It says nothing of what lies there:
-// a join gives a file only when the files hold it, so `tests/` or `proto/../x/` gives none.
-// `proto/` alone counts as none: a full path serves, and "the examples in `proto/`" is prose, after
-// which a reader's `hello.ts` would name proto/hello.ts.
-const writtenAsDirectory = (text: string) => text.endsWith('/') && text !== 'proto/';
 
 /** @returns the line a key of a page's frontmatter is written on, 1 where it is not written */
 export function keyLine(page: Page, key: string): number {

@@ -1,7 +1,5 @@
 ---
 description: "Declare a code with its action and hint, refuse a call at the field that is wrong, check rules across fields, and see the four actions with their exit codes."
-example: "proto/examples/refuse.ts"
-task: "Build a tool hello whose command greet refuses a blank name at its field, with a code of its own that carries an action and a hint."
 ---
 
 # Refusing bad input with a hint

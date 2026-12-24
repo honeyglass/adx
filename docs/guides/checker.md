@@ -1,7 +1,5 @@
 ---
 description: "Build a checker that reads the files of a directory and lists its findings: a root from a marker file, a directory the caller names, one finding in full."
-example: "proto/lintkit.ts"
-task: "Build a tool lintkit whose root module is the nearest folder up that holds a Go module file, and whose command check lists findings in a folder it names."
 ---
 
 # A checker over a codebase

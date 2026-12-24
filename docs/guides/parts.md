@@ -1,7 +1,5 @@
 ---
 description: "Take input that is a list of objects: refuse the one part that is wrong by its path, and register a schema the caller writes, which the schema command prints."
-example: "proto/examples/parts.ts"
-task: "Build a tool hello whose command greets each person of a list in their language and refuses the one person that is wrong by its path in the list."
 ---
 
 # Input that has parts

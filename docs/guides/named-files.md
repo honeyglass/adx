@@ -1,7 +1,5 @@
 ---
 description: "Take files the caller names: one to write, one to read, one anywhere below the home directory or at an https address; a path that leaves the root is refused."
-example: "proto/examples/paths.ts"
-task: "Build a tool notes whose root home holds notes: one command writes a note to a file the caller names, another adds a line to the stored note ideas q3."
 ---
 
 # Files the call names

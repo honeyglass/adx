@@ -1,7 +1,5 @@
 ---
 description: "Install adx from GitHub, write a first tool in one file, and run it at a terminal, piped as JSON, and with a call that has two mistakes."
-example: "proto/hello.ts"
-task: "Build a tool hello whose one command greet takes a name and answers a greeting."
 ---
 
 # Quickstart
