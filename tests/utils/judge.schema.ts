@@ -2,8 +2,8 @@
  * What the judge reads: the transcript of the fresh agent's run, and the rule lines of adxcheck.
  *
  * InitEvent, AssistantEvent, RateLimitEvent, ResultEvent: the four kinds of event a run of
- * `claude -p --output-format stream-json` without tools writes (Claude Code 2.1.345, measured),
- * each with the fields the judge reads.
+ * `claude -p --output-format stream-json` without tools writes, each with the
+ * fields the judge reads.
  * Rules: the result of `adxcheck run --output json` when every probed rule is met.
  *
  * Each schema reads only the fields the judge decides by and lets the others pass: a later

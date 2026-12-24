@@ -216,7 +216,7 @@ const result = (text: string) => ({
   result: text,
 });
 const said = { type: 'assistant', message: { content: [{ type: 'text', text: 'Here it is.' }] } };
-/** The event a run writes between its message and its result, as Claude Code 2.1.345 does. */
+/** The event a run writes between its message and its result. */
 const limited = { type: 'rate_limit_event', rate_limit_info: { status: 'allowed' } };
 
 async function door(home: string, args: string[]) {

@@ -100,8 +100,8 @@ examples, and the code with its tests.
   a page that lacks the answer goes back to the skill with the person.
 - A page that teaches building also names its `task`, one sentence the judge holds an answer to.
   In the skill's reader test it is one question more, on macOS, from an empty folder outside the
-  repository, with exactly the options whose preflight on Claude Code 2.1.345 showed no tool and
-  no MCP server (CONTRIBUTING.md runs it again): `claude -p --tools "" --strict-mcp-config
+  repository, with exactly these options, which take every tool and MCP server away; the judge
+  refuses a run that had one: `claude -p --tools "" --strict-mcp-config
   --setting-sources project --no-session-persistence --permission-prompts none --safe-mode
   --output-format stream-json --verbose "<task> Answer with the one TypeScript file alone." <
   <page> > run.jsonl`, then `node tests/utils/judge.ts <page> <its example> run.jsonl`. A page

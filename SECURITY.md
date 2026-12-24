@@ -111,10 +111,9 @@ check below from them.
   Since the sandbox has no network, a page whose example talks to the kit's server on 127.0.0.1
   cannot be judged there: today that is `docs/guides/program.md`, so 15 of the 16 pages that
   teach building can be. `man sandbox-exec` calls the command deprecated. The model that writes the answer starts with options that take its tools away
-  (CONTRIBUTING.md); their preflight on Claude Code 2.1.345 showed no tool and no MCP server. The
-  judge reads that model's transcript and refuses an answer from a run that had a tool, an MCP
-  server or a tool call, or tried one: it detects after the run and keeps such an answer from
-  being judged and run; it does not undo what such a run did. The function `judge()` that the
+  (CONTRIBUTING.md). The judge reads that model's transcript and refuses an answer from a run that
+  had a tool, an MCP server or a tool call, or tried one: it detects after the run and keeps such
+  an answer from being judged and run; it does not undo what such a run did. The function `judge()` that the
   tests import runs plainly whatever its caller passes, as the other tests run the repository's
   programs: CI runs no model, and in `pnpm test` it runs only the pages' examples and the test's
   own answers. The verdict is a program's: it holds the typecheck and the rules adxcheck probes,

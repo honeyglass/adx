@@ -100,12 +100,10 @@ claude -p --tools "" --strict-mcp-config --setting-sources project --no-session-
 node <repository>/tests/utils/judge.ts docs/<page>.md <the page's example> run.jsonl
 ```
 
-These options were measured on Claude Code 2.1.345. After an update, run the same command once
-with the prompt "Reply with OK and do nothing else": the first line it writes, the init event, must
-show `"tools":[]` and `"mcp_servers":[]`, and the judge refuses a transcript whose run shows either
-or calls a tool. The measured init with `--safe-mode` showed no tool and no MCP server, and still
-listed skills, slash commands, plugins and agents, which nothing can invoke without a tool; it
-named no memory path, and the run read about 1,200 tokens fewer than one without `--safe-mode`.
+These options take every tool and MCP server away, and the judge checks that on each run: the first
+line of the transcript, the init event, must show `"tools":[]` and `"mcp_servers":[]`, and the judge
+refuses a transcript whose run shows either or calls a tool. With `--safe-mode` the init event still
+lists skills, slash commands, plugins and agents, which nothing can invoke without a tool.
 The reply must be the file alone, or the file in one block fenced `ts` or `typescript`; the judge
 refuses any other form as the reply's fault.
 
