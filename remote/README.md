@@ -21,5 +21,3 @@ const web = remote('web', {
   bytes: 65_536,
 });
 ```
-
-The guide: [wrapping a remote API](../docs/guides/remote-api.md).

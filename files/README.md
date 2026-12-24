@@ -17,6 +17,3 @@ files/ imports only `#core`; Zod enters through `fields.schema.ts`, which makes 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 const note = inFile(home, { label: 'note' });
 ```
-
-The guide: [the data directory](../docs/data-directory.md) and
-[files the call names](../docs/guides/named-files.md).

@@ -108,8 +108,7 @@ UNEXPECTED_ARGUMENT at again
 
 > [!IMPORTANT]
 > **Is this like MCP?** No. MCP lets an agent reach tools through a server. A tool built with adx
-> is a plain command-line program. Any agent with a shell can run it. adx has no MCP support today;
-> [a study](docs/mcp-and-code-mode.md) looks at MCP and code mode.
+> is a plain command-line program. Any agent with a shell can run it. adx has no MCP support today.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/terminal-dark.svg"><img src="brand/icons/terminal.svg" width="24" height="24" alt=""></picture> Quickstart
 
@@ -190,7 +189,7 @@ The rules and how to check a tool against them:
 - [ ] Prove adx with a tool that talks to a server, and on Windows.
 - [ ] Review the design: a smaller API, common names, and rules for the agent that builds a tool.
 - [ ] A website for the docs, with an `llms.txt` for agents.
-- [ ] Study whether adx fits MCP and code mode ([the study](docs/mcp-and-code-mode.md)).
+- [ ] Study whether adx fits MCP and code mode.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/wrench-dark.svg"><img src="brand/icons/wrench.svg" width="24" height="24" alt=""></picture> Development
 

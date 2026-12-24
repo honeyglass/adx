@@ -22,5 +22,3 @@ export const soffice = program('soffice', {
   codes: { missing: notInstalled, failed: conversionFailed, timeout: tooSlow },
 });
 ```
-
-The guide: [running a program](../docs/guides/program.md).

@@ -24,18 +24,13 @@ adx is in development and not on npm yet. The repository holds:
 - [tests/](tests/): the api, internals and e2e tests.
 - [mocks/](mocks/): the fakes the tests use, each `<name>.mock.ts`.
 
-- [docs/](docs/): the pages of the site, one per topic: the user guide, the cheat sheet and the
-  study of MCP and code mode. [docs/.vitepress/config.ts](docs/.vitepress/config.ts) builds them
-  all into the site, and its sidebar lists each of them.
-  [tests/api/docs.api.spec.ts](tests/api/docs.api.spec.ts) holds the rules of a page: its
-  frontmatter, the labels of its blocks, and the HTML and Markdown it may hold.
+- [docs/.vitepress/](docs/.vitepress/): the settings of the docs site, which VitePress builds. The
+  docs are being rewritten, so [docs/](docs/) holds no page today.
 - [design/](design/): the sketches of the code-mode study.
-- [proto/](proto/): the examples, which compile against [dist/](dist/) and run in the tests; every
-  `ts` block of the guide stands in one of its files and compiles there.
+- [proto/](proto/): the examples, which compile against [dist/](dist/) and run in the tests.
 - [.claude/skills/adx/](.claude/skills/adx/): the skill that leads a developer's agent through
-  building a tool with adx, each step on its page; the test of the pages holds every Markdown
-  file it names to a page of the installed adx, or to a list only the person adds to. It is written and tested with Anthropic's plugin skill-creator, which you install
-  yourself; its test prompts lie in `evals/evals.json`. Its test runs start a model that writes
+  building a tool with adx, each step on its page. It is written and tested with
+  Anthropic's plugin skill-creator, which you install yourself; its test prompts lie in `evals/evals.json`. Its test runs start a model that writes
   and runs code, so run them in a project outside the repository. skill-creator's scripts need
   Python 3.10 or later.
 
@@ -50,17 +45,16 @@ named `<job>.<kind>.ts`, so the files of a job sort side by side. A directory ke
 test, [tests/api/layout.api.spec.ts](tests/api/layout.api.spec.ts), checks the imports, the jobs
 and parts, the constants, the error codes, where each library enters and where Node is used.
 
-A change to the API changes the toolkit with its tests first, then the guide, the cheat sheet
-and the examples in [proto/](proto/), so they never disagree. The reason of a change stands in
-its commit message.
+A change to the API changes the toolkit with its tests first, then the examples in
+[proto/](proto/), so they never disagree. The reason of a change stands in its commit message.
 
 ## Writing the docs
 
 A page is one file in [docs/](docs/), listed in the sidebar of
 [docs/.vitepress/config.ts](docs/.vitepress/config.ts). It opens with a frontmatter. Its
 `description: "<line>"`, in double quotes, is one line on what a reader finds on the page, the
-line `llms.txt` shows beside the page's link. `pnpm test` refuses any other key and names the
-characters a line may hold.
+line `llms.txt` shows beside the page's link. After a change, `pnpm run docs:build` fails on a dead
+link.
 
 New pages and rewrites are written with Anthropic's skill doc-coauthoring, in a Claude Code session
 that follows [CLAUDE.md](CLAUDE.md). The repository does not ship it, since its folder upstream
@@ -75,8 +69,7 @@ echo .claude/skills/doc-coauthoring/ >> "$(git rev-parse --git-path info/exclude
 ```
 
 Leave out the skill's stage 3, the test with a reader: a person judges whether a page is clear.
-Without the skill, or without Claude, write or change the page by hand, with its line. The checks
-below hold it as any other change.
+Without the skill, or without Claude, write or change the page by hand, with its line.
 
 ## Before you open a pull request
 
@@ -87,7 +80,6 @@ pnpm run build
 pnpm run typecheck
 pnpm test
 pnpm run format:check
-pnpm run docs:build
 ```
 
 Commit [dist/](dist/) as the build leaves it: CI fails when it differs from the build of the toolkit.

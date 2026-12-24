@@ -15,6 +15,3 @@ list/ imports only `#core`.
 const first = paged(['de', 'en', 'eo'], { cursor: '', size: 2 });
 // { items: ['de', 'en'], nextCursor: '2', total: 3 }
 ```
-
-The guide:
-[a command that returns a long list](../docs/lists.md).

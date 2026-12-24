@@ -4,8 +4,7 @@ Six documented supply chain attacks on GitHub Actions between 2024 and 2026 foll
 pattern. Something the workflow depends on is replaced, and the workflow hands it a
 token. These are the rules this repository follows, and each one also stands as a
 comment at the line where it acts: in a workflow, in `pnpm-workspace.yaml`, in
-`.github/dependabot.yml`, in `docs/.vitepress/config.ts`, in `tests/api/docs.api.spec.ts` or
-in `CONTRIBUTING.md`.
+`.github/dependabot.yml`, in `docs/.vitepress/config.ts` or in `CONTRIBUTING.md`.
 The settings of the organization honeyglass act on GitHub, not in a file of this repository:
 the two rulesets, the workflow token's default, the pinning by commit id and pull requests by
 GitHub Actions. The program `organization` of
@@ -77,19 +76,12 @@ check below from them.
   `docs/.vitepress/config.ts` puts it into the site's nav, which renders its text as HTML; the
   build fails when it is set to anything but 40 lowercase hex digits.
 - **A page of the docs site is source.** VitePress compiles each page as a Vue component, and the
-  site's plugins read it too, so a change to a page is read as a change to code.
-  `tests/api/docs.api.spec.ts` keeps the pages plain: it lets through only what today's pages
-  hold, their kinds of Markdown, the study's table as HTML and a frontmatter of plain lines, and
-  refuses each form it knows to run or to read another file. It does not prove a page inert. The
-  job that builds the site has a read-only token and no secret, so a page can change only the site
-  it builds. A local build of a page no test has seen runs what the page holds.
+  site's plugins read it too, so a change to a page is read as a change to code. No test reads a
+  page: building the site runs what a page holds, and no job of CI builds it.
 - **The skill adx ships steers the agent of every developer who installs it.**
   `.claude/skills/adx/` is text a coding agent follows in a developer's project, so a change to it
-  is read as a change to code. `tests/api/docs.api.spec.ts` holds every word of it that names a
-  Markdown file or a path in `node_modules/` to `node_modules/@honeyglass/adx/docs/`, one of its
-  pages there, or a file on a list only the person adds to; it does not judge the text. The skill is
-  written and tested with Anthropic's skill-creator, a plugin each person installs, which the
-  repository neither ships nor pins. Its test runs start a model that writes and runs code with
+  is read as a change to code. The skill is written and tested with Anthropic's skill-creator, a
+  plugin each person installs, which the repository neither ships nor pins. Its test runs start a model that writes and runs code with
   that person's rights, in a project outside the repository and never in CI; nothing sandboxes
   them.
 - **Only the person changes a default branch or a tag.** Two rulesets of the organization

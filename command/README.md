@@ -22,7 +22,3 @@ const greet = read({
   run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
 });
 ```
-
-The guide shows each kind: [a command that reads](../docs/reading.md),
-[a long list](../docs/lists.md) and
-[a change](../docs/effects.md).

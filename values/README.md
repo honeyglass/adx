@@ -17,5 +17,3 @@ values/ imports only `#core`.
 const sprints = async ({ project }: { project?: string }) =>
   project === undefined ? requires('project') : [{ value: `${project}/s1` }];
 ```
-
-The guide: [options and their values](../docs/options.md).
