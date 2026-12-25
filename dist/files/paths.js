@@ -228,6 +228,8 @@ export function cleaned(rel) {
     const parts = partsOf(rel);
     return parts === undefined ? rel : parts.join('/') || '.';
 }
+// Checked before the disk is asked: where the directory is still to be made, the system refuses
+// such a name only in the real run, after the dry run passed.
 function tooLong(name, parts) {
     const { disk } = located();
     const long = parts.find(part => disk.encode(part).length > NAME_BYTES);

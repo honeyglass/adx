@@ -3,6 +3,7 @@ import { UNKNOWN_STATE } from "./limits.js";
 import { refusedWith } from "./refused.js";
 export const callText = (target) => target.call === undefined ? `the command that ${target.description}` : target.call.join(' ');
 const originsByStep = new WeakMap();
+// Each method answers a new step, so a step a tool keeps, such as in an after, never changes.
 class Planned {
     description;
     #parts;

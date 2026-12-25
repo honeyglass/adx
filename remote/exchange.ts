@@ -98,6 +98,7 @@ function isBusy(incoming: Received, on: On | undefined) {
 
 export const act: Act = { send };
 
+// No response is no proof that nothing happened: a second send could do the same thing twice.
 async function send<ResponseSchema extends Schema, Statuses extends On>(
   label: string,
   made: Request,

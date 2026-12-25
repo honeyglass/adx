@@ -124,6 +124,7 @@ const isText = <Key extends string>(error: object, key: Key): error is Record<Ke
   typeof Object.getOwnPropertyDescriptor(error, key)?.value === 'string';
 
 function stage(path: string, bytes: Uint8Array, mode: number) {
+  // Beside the target, not in the temp directory: a rename works only inside one file system.
   const temp = join(dirname(path), `.${randomUUID()}.adx-tmp`);
   const fd = openSync(temp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, mode);
   const { error } = trySync$(() => written(fd, bytes, mode));
@@ -135,6 +136,7 @@ function stage(path: string, bytes: Uint8Array, mode: number) {
 
 function written(fd: number, bytes: Uint8Array, mode: number) {
   for (let done = 0; done < bytes.length;) done += writeSync(fd, bytes, done);
+  // Set again, since the umask of the process takes bits from the mode given to open.
   fchmod(fd, mode);
   fsyncSync(fd);
 }

@@ -220,6 +220,7 @@ export function directoryAt(root: Root, rel: string) {
   });
 }
 
+// Refused past the limit, never cut: a cut text that is written back would lose the rest.
 export function readBytes(file: Handle, limit: number) {
   const { root, kind, name } = file;
   const at = openedOrThrown(found(root, file.path, name, file.chosen));
@@ -234,6 +235,7 @@ export function readBytes(file: Handle, limit: number) {
   return read.data;
 }
 
+// Refused, never repaired: a repaired text that is written back would lose the original bytes.
 export function textOf(file: Handle, bytes: Uint8Array) {
   const text = located().disk.decode(bytes);
   if (text !== undefined) return text;
@@ -243,6 +245,7 @@ export function textOf(file: Handle, bytes: Uint8Array) {
 const tooLarge = (kind: Kind, message: string) =>
   kind === 'in' ? inputTooLarge.issue(message) : storedInvalid.issue(message);
 
+// Each entry is looked at when the walk reaches it, so a walk that stops early costs no more.
 async function* walked(
   root: Root,
   rel: string,

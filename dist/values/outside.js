@@ -8,6 +8,7 @@ export async function outside(command, known) {
     return [...issues, ...missing];
 }
 export async function judged(command, known, ask) {
+    // Only a field the caller gave: a default is the tool's own choice, and reaches a source as it is.
     const open = new Set(command
         .fields()
         .map(({ field }) => field)

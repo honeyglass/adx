@@ -35,6 +35,7 @@ function unlisten() {
     process.off('newListener', added);
     process.off('exit', closeHeld);
 }
+// Node calls this before it adds the new listener, so adx moves to the front only after that.
 function added(event, listener) {
     if (listener === interrupted)
         return;
@@ -42,6 +43,8 @@ function added(event, listener) {
         if (event === signal)
             queueMicrotask(() => putFirst(signal));
 }
+// First, since a listener added with `once` is gone after its call: behind it, adx would count none
+// and end a process that handles the signal itself.
 function putFirst(signal) {
     const listeners = process.listeners(signal);
     if (listeners[0] === interrupted || listeners.includes(interrupted) === false)

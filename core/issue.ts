@@ -47,6 +47,8 @@ export type Parts = {
 
 const namedValues = Symbol('values');
 type Kept = Parts & { readonly [namedValues]?: readonly PossibleValue[] };
+// A table, not private fields: an Issue has only the members an author reads, and its type shows
+// no part.
 const partsByIssue = new WeakMap<Issue, Kept>();
 
 export class Issue<At extends string = string> {

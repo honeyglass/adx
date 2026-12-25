@@ -67,6 +67,7 @@ type Origin =
 
 const originsByStep = new WeakMap<object, Origin>();
 
+// Each method answers a new step, so a step a tool keeps, such as in an after, never changes.
 class Planned<Fields, Lists extends string, Requires extends string> implements CommandStep<
   Fields,
   Lists,

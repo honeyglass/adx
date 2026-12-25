@@ -11,6 +11,7 @@ export class Output {
         if (this.#ended)
             return;
         this.#answered = true;
+        // No process.exit() here: it could cut an answer that still runs through a pipe.
         process.exitCode = ran.exitCode;
         writeTo(process.stdout, ran.stdout, this.#stdout);
         writeTo(process.stderr, ran.stderr);

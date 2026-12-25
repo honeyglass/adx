@@ -270,6 +270,7 @@ export class Runner implements Sourced {
   ): Promise<Answered | Ready | { help: true }> {
     const fields = fieldsOf(this.input);
     const listable = this.#listable(fields);
+    // The options of adx alone: an effect may have an input field of its own named fields.
     const cuts = this.#adxOptions().some(({ option }) => option === '--fields');
     const read = argumentsOf(tokens, this.#optionsOf(fields), {
       command: this.name,

@@ -86,6 +86,7 @@ class Declared implements Code {
     return { action, message, hint };
   }
 
+  // Answered, not thrown: a tool may raise an issue while its files load, where no call catches it.
   #unsaid() {
     const { action, hint } = DECLARATION_FACTS;
     const message = `the code ${this.#facts.code} raised an issue without a message`;

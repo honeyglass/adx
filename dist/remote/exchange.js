@@ -43,6 +43,7 @@ function isBusy(incoming, on) {
     return RETRY_STATUSES.has(incoming.status);
 }
 export const act = { send };
+// No response is no proof that nothing happened: a second send could do the same thing twice.
 async function send(label, made, schema, options = {}) {
     const line = lineReady();
     const parts = requests.get(made);

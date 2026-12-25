@@ -15,6 +15,8 @@ export function unplaced(code) {
     return new Issue(DECLARATION_FACTS.code, undefined, { action, message, hint });
 }
 const namedValues = Symbol('values');
+// A table, not private fields: an Issue has only the members an author reads, and its type shows
+// no part.
 const partsByIssue = new WeakMap();
 export class Issue {
     code;
