@@ -1,6 +1,3 @@
-// A tool whose read refuses --fields alone, as adx did while a read without output took no
-// --fields, so the kit's probe of --fields finds no list of fields to cut by. The refusal is
-// written past adx, which now gives every read --fields.
 import { writeSync } from 'node:fs';
 import process from 'node:process';
 import { z } from 'zod';

@@ -1,27 +1,5 @@
-/**
- * The tokens of a call after its command words, checked one by one against the command's options.
- *
- * Option: one option a command takes, of a field or of adx.
- * Read, argumentsOf: the fields the options give, the values of adx's options, and an issue per
- * mistake.
- * optionName: the option of a field, its name in kebab case: dueDate is due-date.
- *
- * Every mistake is collected and reading goes on, so one answer names them all. An option
- * without `=` takes the next word as its value, unless it is a boolean; an option followed by
- * another option, or by nothing, came without a value. An option nobody lists takes its value
- * too, so the answer names it and the word does not count as a stray argument.
- *
- * @example const read = argumentsOf(tokens, options, { command: 'greet', listable: new Set() });
- */
 import { isDecimal, missingValue, withValues } from '#core';
 import { repeatedOption, unexpectedArgument, unexpectedValue, unknownOption } from "./issues.js";
-/**
- * @param tokens - the tokens after the command words
- * @param options - every option the command takes, by its name without dashes
- * @param call - the words of the command, for the messages, and the options that may come alone
- * @returns what the options give, which listable option came alone, and the issues in the order
- * of the tokens
- */
 export function argumentsOf(tokens, options, call) {
     const read = { given: {}, adx: {}, listed: undefined, seen: new Set(), issues: [] };
     let waiting;
@@ -44,7 +22,6 @@ export function argumentsOf(tokens, options, call) {
         alone(read, waiting, call);
     return read;
 }
-// The option of a token, set at once when it needs no word after it, else waiting for one.
 function opened(read, token, option, call) {
     const waiting = { option, token };
     if (option?.type === 'boolean') {
@@ -92,7 +69,6 @@ function alone(read, waiting, call) {
     const message = `${token.rawName} came without a value`;
     read.issues.push(missingValue.at(pathOf(waiting), message));
 }
-// An option of an array field collects its values in their order.
 function set(read, option, value, token) {
     if (once(read, option, token) === false)
         return;
@@ -101,7 +77,6 @@ function set(read, option, value, token) {
     const before = Object.hasOwn(into, key) ? into[key] : undefined;
     into[key] = option.repeats ? [...(Array.isArray(before) ? before : []), value] : value;
 }
-// Only an option of an array field may come again, with a value or alone.
 function once(read, option, token) {
     if (option.repeats)
         return true;
@@ -114,16 +89,8 @@ function once(read, option, token) {
     return false;
 }
 const strayArgument = (argument, call) => unexpectedArgument.at(argument, `${call.command} takes no argument after its options`);
-// An issue at an option stands at its field, or at the option's name as the call wrote it.
 const pathOf = ({ option, token }) => option?.field ?? token.name;
-// A text that is no plain decimal number stays a text, so the schema refuses it.
 const numberOf = (text) => (isDecimal(text) ? Number(text) : text);
-/**
- * A run of capitals is one word, so baseURL is base-url and Name is name.
- *
- * @param field - the name of a field
- * @returns the name of its option in kebab case, without the dashes
- */
 export const optionName = (field) => field
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')

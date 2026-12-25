@@ -1,19 +1,3 @@
-/**
- * A read and a send of a remote, and the check of every response against its schema.
- *
- * request, act: a request, and the send of `apply`, which alone sends it, never tried again,
- * with a status of `on` answered by its value, counted on the line of the call.
- * read: what `get` answers: tried again on a network error, a 429 or a 503, with a status of
- * `on` answered by its value; the tries run on RxJS, through exchange.rxjs.ts.
- * fetched: what `get` of a public remote answers: the bytes or the text at a URL a field
- * named, after its redirects, tried again as a read is, with every refusal at that field.
- *
- * While adx answers a refusal no request goes out: holdIfRefusing() of core/ then holds back a
- * read or a send, and the source that asked for it cannot tell its response. The message of a
- * failed request quotes the text the server responded, its token struck out.
- *
- * @example const ticket = await read(api, ['tickets', id], Ticket, { on: { 404: undefined } });
- */
 import { trySync$ } from '@honeyglass/utils/ts';
 import {
   declaration,
@@ -61,25 +45,12 @@ type Parts = { remote: Remote; path: Path; body: unknown };
 
 const requests = new WeakMap<Request, Parts>();
 
-/**
- * @param method - the method of the request
- * @param parts - the remote that sends it, the path and the body
- * @returns the request, which only act.send sends
- */
 export function request(method: Request['method'], parts: Parts): Request {
   const made = { method };
   requests.set(made, parts);
   return made;
 }
 
-/**
- * @param remote - the remote that reads
- * @param path - the parts of the path
- * @param schema - the schema of the response
- * @param options - the query, and a value for each status that is no failure here
- * @returns the checked response, or the value of a status `on` names
- * @throws a refusal of the request, action by the guide's table, after the last try
- */
 export async function read<ResponseSchema extends Schema, Statuses extends On>(
   remote: Remote,
   path: Path,
@@ -99,12 +70,6 @@ export async function read<ResponseSchema extends Schema, Statuses extends On>(
   throw refused(statusIssue(line, incoming, target, ms), incoming);
 }
 
-/**
- * The first response that is not busy, or the last one, after RETRIES more tries.
- *
- * Each try subscribes to the request again, after a pause twice the one before. A status that
- * `on` names is a response, even 429 or 503.
- */
 function tried(line: Line, target: Target, on: On | undefined) {
   return again(
     line,
@@ -114,7 +79,6 @@ function tried(line: Line, target: Target, on: On | undefined) {
   );
 }
 
-/** Each subscription of `oneTry` is one try; a try that is not busy, or the last one, answers. */
 function again<Value extends { response: Received }>(
   line: Line,
   remote: Remote,
@@ -134,18 +98,6 @@ function isBusy(incoming: Received, on: On | undefined) {
 
 export const act: Act = { send };
 
-/**
- * A send that went out and got no response may have taken effect, so it is never tried again.
- *
- * A status `on` names counts in the state as the outcome it is: one outside 2xx as refused.
- *
- * @param label - how the state of a refusal names the request
- * @param made - the request, from post, put, patch or delete
- * @param schema - the schema of the response
- * @param options - a value for each status that is no failure here
- * @returns the checked response, or the value of a status `on` names
- * @throws a refusal of the request, action by the guide's table
- */
 async function send<ResponseSchema extends Schema, Statuses extends On>(
   label: string,
   made: Request,
@@ -174,19 +126,6 @@ async function send<ResponseSchema extends Schema, Statuses extends On>(
   return checked(line, incoming, schema, target, ms);
 }
 
-/**
- * What `get` of a public remote answers, after the redirects the remote follows itself.
- *
- * A public remote follows a redirect itself, since the network follows none: each hop's URL
- * passes the checks of the first, and all hops of one try share its timeout.
- *
- * @param remote - the public remote that reads
- * @param url - the whole URL a field of the call named
- * @param responseType - whether the call reads the bytes, or the text, which must be UTF-8
- * @param at - that field, where every refusal of the read stands
- * @returns the bytes or the text of the last response, after its redirects
- * @throws a refusal of the read at the field, action by the guide's table, after the last try
- */
 export async function fetched(
   remote: Remote,
   url: unknown,
@@ -237,9 +176,6 @@ type Reading = {
   redirects: number;
 };
 
-// One try: the first hop, then one per redirect, each with what is left of the timeout. A hop
-// whose timeout ran out does not start: the try ends as a request past its time does, and its
-// message names the first URL alone, since no request went to the next one.
 function hopsFrom(
   reading: Reading,
   address: string,
@@ -267,8 +203,6 @@ function hopsFrom(
   });
 }
 
-// A tool without types can give anything; what no call can fix is the tool's bug. `at` counts
-// only as the options' own key, not one a prototype lends them.
 function askedOf(url: unknown, responseType: unknown, options: unknown) {
   const own = typeof options === 'object' && options !== null && Object.hasOwn(options, 'at');
   const at: unknown = own ? Reflect.get(options, 'at') : '';
@@ -278,11 +212,9 @@ function askedOf(url: unknown, responseType: unknown, options: unknown) {
   throw refused(declaration.issue(message));
 }
 
-// The URL is the caller's, so only its kind shows; the response type and the field are the tool's.
 const shown = (value: unknown) =>
   typeof value === 'string' ? JSON.stringify(value) : kindOf(value);
 
-// The kind of a value as a sentence names it: typeof calls null and an array an object.
 const kindOf = (value: unknown) => {
   if (value === null || value === undefined) return `${value}`;
   if (Array.isArray(value)) return 'an array';
@@ -300,8 +232,6 @@ const isAsked = (read: {
   typeof read.at === 'string' &&
   read.at !== '';
 
-// The URL a redirect leads to, against the one it came from; a location that is no URL
-// goes on as it came, so the check of the next hop refuses it.
 function leadsTo(line: Line, incoming: Incoming, from: string) {
   const location = incoming.headers.location;
   if (REDIRECT_STATUSES.has(incoming.status) === false || location === undefined) return undefined;
@@ -314,10 +244,6 @@ function lineReady(): Line {
   return line;
 }
 
-// An empty body is no value, as for a 204; the server's other fields are dropped, as Zod does.
-// A 2xx adx cannot read is a failed request too: its message ends as that of a refused status.
-// A problem of the schema names keys of the server, so each stands quoted whole, after the
-// seconds: nothing of the server stands outside quotes, where it could pass for a fixed part.
 function checked<ResponseSchema extends Schema>(
   line: Line,
   { body }: Incoming,
@@ -350,16 +276,11 @@ function checked<ResponseSchema extends Schema>(
   throw refused(serverRefused.issue(message), parsed.error);
 }
 
-// The same request gets the same encoding, so it is not tried again; its name is the server's.
 const encodingIssue = (what: string, after: string, encoding: string) =>
   serverRefused.issue(
     `${what} responded in an encoding adx does not read${after}: ${quoted(encoding)}`,
   );
 
-// The guide's table of unmapped errors, in refused.unmapped.ts, picks the code from the response;
-// each caller keeps the response as the cause of its refusal. The status and the seconds of the
-// last try first, then what the server said, quoted, its token struck out, which a body past the
-// limit, in an encoding adx does not read or of no UTF-8 does not give.
 function statusIssue(line: Line, incoming: Incoming, target: Target, ms: number) {
   const { body } = incoming;
   const text = 'tooLarge' in body || 'encoding' in body ? undefined : line.text(body);
@@ -367,9 +288,6 @@ function statusIssue(line: Line, incoming: Incoming, target: Target, ms: number)
   return issueOf(incoming, target.what, `${afterPart(target, ms)}${said}`);
 }
 
-// A request that got no whole response is NETWORK_FAILED, whatever the network raised; each caller
-// keeps that error whole as the cause of its refusal. A known cause names itself, such as
-// ECONNREFUSED; any other still got no whole response.
 function unreachedIssue({ unreached: error }: Unreached, target: Target, ms: number) {
   const known = issueOf(error, target.what, afterPart(target, ms));
   return known.code === NETWORK_FAILED
@@ -377,8 +295,6 @@ function unreachedIssue({ unreached: error }: Unreached, target: Target, ms: num
     : networkFailed.issue(`${target.what}: no whole response came${afterPart(target, ms)}`);
 }
 
-// Nothing was sent: the network connects a public request only to a public address. The host of
-// the first URL is the caller's; one a redirect led on to is the server's, so it is quoted.
 function notPublicIssue({ notPublic }: NotPublic, target: Target, ms: number) {
   const { what, led } = target;
   return urlNotAllowed.issue(
@@ -388,7 +304,6 @@ function notPublicIssue({ notPublic }: NotPublic, target: Target, ms: number) {
   );
 }
 
-// The fixed parts end with the seconds; the URL a redirect led on to follows, quoted.
 const afterPart = (target: Target, ms: number) =>
   `${secondsPart(ms)}${target.led === undefined ? '' : `, led on to ${quoted(target.led)}`}`;
 
@@ -404,5 +319,4 @@ const isKey = <Statuses extends object>(
   status: PropertyKey,
 ): status is keyof Statuses => Object.hasOwn(on, status);
 
-// A failed request changed nothing the call knows of; after a send, the tool names the sends.
 const refused = (issue: Issue, cause?: unknown) => refusedWith([issue], NOTHING_CHANGED, cause);

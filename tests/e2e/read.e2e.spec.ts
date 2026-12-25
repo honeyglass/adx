@@ -1,4 +1,3 @@
-// proto/examples/read.ts as a program, with the answers of the guide's "A command that reads".
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -30,11 +29,9 @@ test('refuses an empty pipe and bytes that are no UTF-8', async t => {
   assert.deepEqual(codeOf((await piped(home, latin1)).stdout), ['INVALID_JSON']);
 });
 
-// '😀' is one character, four bytes and two UTF-16 units, so a count of either refuses the first.
 test('takes stdin up to 1048576 characters, and refuses one more', async t => {
   const home = await scratch(t);
   const of = (length: number) => `{"name":"${'😀'.repeat(length - 11)}"}`;
-  // the input at the limit passes
   const limit = await piped(home, of(1_048_576));
   assert.deepEqual([limit.exitCode, codeOf(limit.stdout)], [0, []]);
   assert.deepEqual(codeOf((await piped(home, of(1_048_577))).stdout), ['INPUT_TOO_LARGE']);

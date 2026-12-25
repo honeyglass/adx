@@ -9,10 +9,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TSC = fileURLToPath(import.meta.resolve('typescript/bin/tsc'));
 
-// dist/package.json, which the build adds to tsc's output so dist/ resolves #<directory> imports.
 const PACKAGE = '{ "type": "module", "imports": { "#*": "./*/index.js" } }\n';
 
-// Every file below a directory, by its path from the directory, with its text.
 async function filesOf(directory: string) {
   const entries = await readdir(directory, { recursive: true, withFileTypes: true });
   const files = entries.filter(entry => entry.isFile()).map(e => join(e.parentPath, e.name));

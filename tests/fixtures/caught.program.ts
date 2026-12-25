@@ -1,9 +1,3 @@
-// A process that hears SIGINT itself and goes on. It runs the stand-in program through the port
-// of adx, as many times at once as its second argument says, and once more as soon as it hears
-// the interrupt, before the runs the interrupt closed have ended. So the test interrupts the
-// first runs and ends the process in the next one.
-// Its arguments: the file each run adds its own name to, for what the stand-in leaves there,
-// and the number of the first runs. Each SIGINT the process hears adds a letter to `.heard`.
 import { appendFileSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -27,7 +21,6 @@ const run = (name: string) =>
 let second: Promise<unknown> | undefined;
 process.on('SIGINT', () => {
   appendFileSync(`${mark}.heard`, 'x');
-  // after the listeners of this signal, and before the exit of a program it ended is seen
   setImmediate(() => {
     second ??= run('second');
   });

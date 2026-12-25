@@ -1,6 +1,3 @@
-// A tool whose handler writes, past adx, an answer whose result holds a key its output does not
-// declare, as a program: adx never sees that answer, so only the kit's answer schema can. The
-// write is synchronous, since process.exit() drops what a pipe has not yet taken.
 import { writeSync } from 'node:fs';
 import process from 'node:process';
 import { z } from 'zod';

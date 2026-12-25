@@ -10,39 +10,18 @@ import { fileURLToPath } from 'node:url';
 
 const FIXTURE = fileURLToPath(new URL('../fixtures/conformance.fixture.ts', import.meta.url));
 
-/**
- * Two minutes for one test of the fixture in its process, from the start of the process to its end:
- * about six times the longest such run inside `pnpm test` on a laptop, and twice that run on a
- * runner three times slower, so only a hang reaches it, however many tests the fixture holds.
- */
 const TIMEOUT_MS = 120_000;
 
-/** One line of TAP that ends a test: its indent, whether it passed, and its name. */
 const RESULT = /^( *)(ok|not ok) \d+ - (.+?)(?: # .*)?$/;
 
-/**
- * @returns the pattern of node:test's `--test-name-pattern` and `--test-skip-pattern` that matches
- * each of the names whole and nothing else; it escapes the syntax characters of ECMAScript's
- * regular expressions (SyntaxCharacter)
- */
 function namePattern(names: string[]) {
   return `^(?:${names.map(name => name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')).join('|')})$`;
 }
 
-/**
- * Runs the tests of the fixture the filter selects in a test runner of its own, since node:test
- * runs no files from inside a test, and in a scratch working directory of its own.
- *
- * @param run - what the process runs, the subject of the sentence of a failure
- * @returns each test that ran, by its name, with the names of the probes that failed in it, a test
- * that failed before any probe ran naming itself, such as the fixture when it does not load; the
- * exit code; and a sentence of what ran and how the process ended, with its output
- */
 async function failedProbes(t: TestContext, filter: string, run: string) {
   const cwd = mkdtempSync(join(tmpdir(), 'adx-conformance-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const env = { ...process.env, NODE_TEST_CONTEXT: undefined };
-  // no process of its own for the file, so the kill of the limit reaches the test that hangs
   const args = ['--test', '--test-isolation=none', '--test-reporter=tap', filter, FIXTURE];
   const ran = spawn(process.execPath, args, {
     cwd,
@@ -78,7 +57,6 @@ test(
   async t => {
     const escaped = join(tmpdir(), 'adx-escaped');
     t.after(() => rmSync(escaped, { recursive: true, force: true }));
-    // each test of the fixture, with the probes that fail in it
     const expected: Record<string, string[]> = {
       hello: [],
       'hello as a program': [],
@@ -100,16 +78,12 @@ test(
       unprintable: ['schema at run time', 'exit codes'],
       unexampled: ['raw JSON input'],
       misgiven: ['hints that run'],
-      // the kit reads the line of each step, and one that is no plain call does not run
       'unquoted as a program': ['hints that run'],
       skilled: [],
       'skilled without a skill file': ['agent skill'],
       'skilled with a bare file': ['agent skill'],
       'skilled with no file': ['agent skill'],
-      // a root that climbs out of the scratch is refused before the kit copies the seed there
       'escaped as a program': ['escaped as a program'],
-      // every call refuses the seed of a root the samples move by its variable, so each probe that
-      // calls fails
       'hello with a seed of a moved root': [
         'start answer',
         'raw JSON input',
@@ -119,13 +93,10 @@ test(
         'input hardening',
       ],
       'hello as a program beside files named like its words': [],
-      // a mock no program can reach is refused before a server starts, and none stays open
       'fixed as a program': ['fixed as a program'],
       'hello as a program beside a local server': [],
       taking: [],
       shipped: [],
-      // each subtest of leaky fails by the one probe it fails alone, the second though the first
-      // left the same file in the working directory, and hello between them fails none, as alone
       'leaky, hello and leaky again in one process, each judged as alone': [
         'dry runs',
         'leaky',

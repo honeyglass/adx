@@ -1,20 +1,3 @@
-/**
- * The mock of a program, as it crosses from the test kit to a tool that runs as a program.
- *
- * servedBy: what the kit answers on its own route, for the mocks of programs it serves.
- * servedPlay: what a tool reads there for a program of its own.
- *
- * The kit answers the route PROGRAM_ROUTE and the name of the program on an origin of its own,
- * which it names first in ADX_MOCK_ORIGINS and which answers nothing else, so the route never
- * meets a route of a remote's mock. The tool asks the first origin of ADX_MOCK_ORIGINS that has
- * the kit's form, KIT_ORIGIN, the allow-list every request under the kit passes. The tool posts
- * the arguments of the run, which is how the kit hears each run. The response is one line of JSON,
- * the head, then the bytes of each file the mock leaves, in the order and of the lengths the
- * head names; the head is text from outside the process, so it is read by a schema. A name
- * without a mock answers 404.
- *
- * @example const play = await servedPlay(around, 'soffice', ['--headless']);
- */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { kitOrigins, PROGRAM_ROUTE } from '#core';
 import type { Incoming, Play, ProgramMock, Surroundings } from '#core';
@@ -24,14 +7,6 @@ import { lineOf } from './line.ts';
 import { Asked, Head } from './served.schema.ts';
 import { LINE_END, MOCK_BYTES, MOCK_MS } from './limits.ts';
 
-/**
- * @param mocks - the mocks of programs the kit serves
- * @param hear - gets each run a mock answers, as one command line
- * @param encode - the UTF-8 bytes of a text
- * @returns what answers a request of the kit's own route: 404 for a name without a mock, 400
- * for a body that names no arguments or a mock that stands for nothing a mock may; and
- * undefined for any other request, which is none of the kit's own
- */
 export function servedBy(
   mocks: readonly ProgramMock[],
   hear: (run: string) => void,
@@ -59,7 +34,6 @@ const answered = (status: number, bytes: Uint8Array): Incoming => ({
   body: { bytes },
 });
 
-// The head, and the bytes of the files after it.
 function servedAnswer(play: Play | 'missing', encode: (text: string) => Uint8Array) {
   const leaves = play !== 'missing' && 'leaves' in play ? play.leaves : [];
   const head = encode(`${JSON.stringify(headOf(play))}\n`);
@@ -82,13 +56,6 @@ function headOf(play: Play | 'missing'): Head {
   return { late: true };
 }
 
-/**
- * @param around - the variables and the network of the call
- * @param name - the name of the program
- * @param args - the arguments of the run, each place by its name, which the kit records
- * @returns what the mock plays; `missing`; `none` when the kit serves no origin or has no mock
- * of that name; or a text that says why the response of the kit could not be read
- */
 export async function servedPlay(
   around: Surroundings,
   name: string,
@@ -96,7 +63,6 @@ export async function servedPlay(
 ): Promise<Play | 'missing' | 'none' | { unread: string }> {
   const [origin] = kitOrigins(around.env);
   if (origin === undefined) return 'none';
-  // nothing aborts the request: MOCK_MS ends it
   const answer = await around.network.send(
     {
       url: `${origin}${PROGRAM_ROUTE}${name}`,
@@ -117,8 +83,6 @@ export async function servedPlay(
   return readPlay(answer.body.bytes, around) ?? { unread: 'the test kit answered no mock' };
 }
 
-// The head up to the first line feed, then each file in the length the head names; a response
-// whose bytes do not add up is none.
 function readPlay(bytes: Uint8Array, around: Surroundings): Play | 'missing' | undefined {
   const end = bytes.indexOf(LINE_END);
   const text = end === -1 ? undefined : around.network.decode(bytes.subarray(0, end));

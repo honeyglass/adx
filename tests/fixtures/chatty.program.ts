@@ -1,5 +1,3 @@
-// A tool whose handler logs with console and writes to stdout itself, as a program called twice
-// in one process, so the test sees where each write of each call lands.
 import process from 'node:process';
 import { z } from 'zod';
 import { read, tool } from '@honeyglass/adx';

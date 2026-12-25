@@ -1,5 +1,3 @@
-// proto/examples/check.ts as a program, with the answers of the guide's "Input that has parts" and
-// "Refusing bad input with a hint".
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';

@@ -61,7 +61,6 @@ test('--fields answers the named fields, each whole, of an object or of each ite
     { name: 'German' },
     { name: 'Esperanto' },
   ]);
-  // invoke takes the fields as a field of its input
   const invoked = await language.invoke({ code: 'de', fields: ['code', 'formal'] });
   assert.deepEqual(invoked.result, { code: 'de', formal: 'Guten Tag' });
 });

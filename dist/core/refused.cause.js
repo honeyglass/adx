@@ -1,20 +1,4 @@
-/**
- * The errors of a cause chain, read by property, so any library's error is read the same way.
- *
- * firstIn: the first answer a function gives for an error of the chain.
- * HttpResponse, isHttpResponse: a server's response, such as a fetch Response, kept as a cause.
- *
- * An HTTP response has a status and headers. The headers tell it from an error of a child process,
- * whose `status` is an exit code.
- *
- * @example const code = firstIn(error, link => (isHttpResponse(link) ? link.status : undefined));
- */
 import { CHAIN_LIMIT } from "./limits.js";
-/**
- * @param error - any thrown value
- * @param pick - an answer for one error of the chain, or undefined to go on to its cause
- * @returns the first answer, or undefined when no error of the chain gives one
- */
 export function firstIn(error, pick) {
     return pickIn(error, pick, 0);
 }

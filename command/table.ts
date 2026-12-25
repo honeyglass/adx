@@ -1,19 +1,3 @@
-/**
- * The command table of a tool: where each command stands, and the setup the compiler cannot see.
- *
- * Table, isTable: a table of words, each a command or a nested table, a group.
- * isWord: whether a key is one word of a call, as a key of the table and of the tool's schemas.
- * placeAll: gives each command the words that call it, its tool's answer, and the sources of its
- * fields, when a tool lists it.
- * declarationIssues: one DECLARATION issue per mistake in the setup of the table.
- * runnersIn: every command the table lists, at any depth.
- *
- * tool() places its commands when its file loads and checks nothing; every call checks the
- * table first, so a mistake shows on the first run. A command that two places list, in one tool
- * or in two, has no one name, so its places are kept for that check.
- *
- * @example placeAll(spec.commands, spec.name);
- */
 import { declaration } from '#core';
 import type { Issue } from '#core';
 import { runnerOf } from './command.ts';
@@ -25,16 +9,9 @@ export type Table = { readonly [word: string]: object };
 
 export const isWord = (key: string) => ONE_WORD.test(key);
 
-/** A value of the table that is an object of objects, which a group is; a command is one too. */
 export const isTable = (value: object): value is Table =>
   Object.values(value).every(entry => typeof entry === 'object' && entry !== null);
 
-/**
- * @param table - the command table, or a group of it
- * @param tool - the name of the tool that lists it, how it answers an invoke of a command, the
- * port to the sources of the fields, the roots of the tool, and the send of its remotes
- * @param words - the words of the group
- */
 export function placeAll(
   table: Table,
   tool: {
@@ -56,12 +33,10 @@ export function placeAll(
   }
 }
 
-/** @returns the issues of the keys, of commands listed in two places, of fields and of examples */
 export function declarationIssues(table: Table): Issue[] {
   return [...keyIssues(table, []), ...[...runnersIn(table)].flatMap(runnerIssues)];
 }
 
-/** @returns the runner of every command the table lists, at any depth, each once */
 export function runnersIn(table: Table): Set<Runner> {
   const runners = Object.values(table).flatMap(entry => {
     const runner = runnerOf(entry);

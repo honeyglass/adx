@@ -1,24 +1,5 @@
-/**
- * What a replace changes: JSON paths when both contents are JSON, else the lines added and removed.
- *
- * changesOf: the changes from the old bytes to the new ones, at most CHANGES_LIMIT per list.
- *
- * A path joins its keys and indexes with dots, as an issue does, such as `langs.1`. A key on one
- * side only is added or removed whole; a value both sides hold, of another kind or value, is
- * changed. Lines count as many times as they stand, so a second equal line is added too. Text
- * changes have no `changed`: a line is added or removed. A file of bytes that are no text, or
- * one too large to read, changed as a whole: its name stands in `changed`.
- *
- * @example const changes = changesOf('{"lang":"de"}', '{"lang":"en"}', 'ada.json');
- */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { CHANGES_LIMIT } from "./limits.js";
-/**
- * @param before - the text the file holds, or undefined when adx reads no text of it
- * @param after - the text the write puts there, or undefined for bytes that are no UTF-8
- * @param file - the file, which changed as a whole when either side is no text
- * @returns the changes, each list cut to the limit, and how many entries the cut left out
- */
 export function changesOf(before, after, file) {
     const lists = { added: [], changed: [], removed: [] };
     if (before === undefined || after === undefined)
@@ -54,7 +35,6 @@ function lineChanges(old, next, lists) {
     lists.added.push(...beyond(next, old));
     lists.removed.push(...beyond(old, next));
 }
-// The lines of one side that the other holds fewer times, in their order.
 function beyond(lines, other) {
     const left = new Map();
     for (const line of other)

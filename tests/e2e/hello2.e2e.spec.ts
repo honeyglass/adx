@@ -1,6 +1,3 @@
-// proto/hello2.ts as a program, with the answers of the guide's "Basics" that its data gives.
-//
-// hello2 keeps the guide's 42 languages, so its list of them has more than one page.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';

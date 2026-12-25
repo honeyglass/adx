@@ -9,7 +9,6 @@ const greet = read({
   description: 'greets one person',
   input: z.object({ name: z.string(), lang: z.enum(['en', 'de']).default('en') }),
   example: { name: 'Ada' },
-  // a greeting of a megabyte is a large document, which a read declares
   output: z.object({ greeting: z.string() }),
   run: ({ name, lang }) => ({ greeting: `${lang === 'de' ? 'Hallo' : 'Hello'}, ${name}!` }),
 });
@@ -135,7 +134,6 @@ test('--input - is refused when nothing is piped in, and when stdin holds no obj
   }
 });
 
-// '😀' is one character and two UTF-16 units, so a count of units would refuse the first call.
 test('--input - takes stdin up to 1048576 characters, and refuses one more', async () => {
   const of = (length: number) => `{"name":"${'😀'.repeat(length - 11)}"}`;
   const atLimit = await run(hello, ['greet', '--input', '-'], { stdin: of(1_048_576) });

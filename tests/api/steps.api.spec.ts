@@ -52,7 +52,6 @@ const find = read({
   run: () => ({ found: 0 }),
 });
 
-// Every form a value takes on the command line, one step each.
 const probe = read({
   description: 'names steps',
   output: z.object({}),
@@ -129,7 +128,6 @@ const hello = tool({
   ],
 });
 
-// A command stands in one tool only, so friends lists an add of its own.
 const remember = effect({
   description: 'remembers a friend',
   input: AddInput,
@@ -288,7 +286,6 @@ test("an after for a code gives every issue of the code its steps, behind the is
     handler.issues.map(i => [i.code, i.path, commandsOf(i)]),
     [['UNKNOWN_BLOCK', 'block', ['hello show --cv jane --block']]],
   );
-  // move names a step of its own, and the after of UNKNOWN_BLOCK follows it
   const own = await answerOf(hello, 'move', '--cv', 'jane', '--block', 'nobody');
   assert.deepEqual(commandsOf(own.issues[0] ?? {}), [
     'hello greet --name x',
@@ -333,7 +330,6 @@ test('several after for one code, and one after for several codes, follow in the
     issue?.next.map(step => step.command),
     ['hello friends add', 'hello friends list'],
   );
-  // TAKEN is the later code of its list, and only that after follows it
   const [named] = answerIn((await run(both, ['friends', 'name'])).stdout, z.unknown()).issues;
   assert.deepEqual(named?.next, [
     { description: 'lists the friends', command: 'hello friends list' },
@@ -389,8 +385,6 @@ test('a step carries the global fields a call takes into a command that takes th
       team === 'none' ? refuse(noTeam.at('team', `The project has no team ${team}`)) : { team },
     next: () => [ticket.step({ id: 7 }), whoami.step()],
   });
-  // its own project never passed the checks of the global one, so it reaches a global field only
-  // through .carry, as far as the field takes it
   const rename = project.read({
     description: 'renames a project',
     global: false,
@@ -427,7 +421,6 @@ test('a step carries the global fields a call takes into a command that takes th
       ['tracker labels --project web', undefined],
     ],
   );
-  // longer than the global field takes: the carried value stays out
   const archived = await answerOf(tracker, 'rename', '--project', 'old-archive');
   assert.deepEqual(
     archived.next?.map(step => [step.command, step.requires]),
@@ -461,7 +454,6 @@ test('a step for the person shows in the next of its issue, an unknown option na
   assert.deepEqual(bare?.next, []);
 });
 
-// A command stands in one tool only, so each tool below lists commands of its own.
 const greetOne = () =>
   read({ description: 'greets one person', output: z.object({}), run: () => ({}) });
 
@@ -578,7 +570,6 @@ test('an after for a command or a code that names a command the tool does not li
     next: () => [stray.step()],
   });
   const twice = code('TWICE', 'fix', 'x');
-  // the function of an after for a code gets nothing, so its steps are checked before the call runs
   const followed = tool({
     name: 'hello',
     version: '0.1.0',
@@ -634,7 +625,6 @@ test('an after that is made and not listed in next is a DECLARATION error on eve
   const none = code('NONE_YET', 'fix', 'Add one first');
   after(greet, () => [count.step()]);
   after(none, () => [count.step()]);
-  // the after is named by the first command this tool lists, not by one of another tool
   const elsewhere = read({ description: 'is elsewhere', output: z.object({}), run: () => ({}) });
   tool({ name: 'other', version: '0.1.0', description: 'x', commands: { there: elsewhere } });
   after([elsewhere, count], () => []);

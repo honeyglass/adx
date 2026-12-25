@@ -1,18 +1,3 @@
-/**
- * The writes of one call: the paths its input names, the files its plan stages, and the commit.
- *
- * Replace, staging: what the command says about replacing, and the writes of one call.
- *
- * A plan stages; nothing is written before it returns, and nothing on a dry run. A write of the
- * same bytes, and an update that answers the same text, stage nothing. Every staged file is
- * written whole beside its place, then all are renamed one after another: a failure before the
- * first rename leaves nothing, and one after it names the files already moved (rule 9). A rename
- * replaces a link at the target; no file is ever written through a link. A root that only reads
- * takes no write: a write or an update of one of its files is the tool's bug, refused before
- * anything is read, so no file and no directory is staged into it.
- *
- * @example const writer = staging({ replace: spec.replace, replacing: run.replace, retry });
- */
 import { shown, trySync$ } from '@honeyglass/utils/ts';
 import { aboutFile, declaration, issueAnswer, NOTHING_CHANGED, Refused, refusedOf, refusedWith, withHint, } from '#core';
 import { changesOf } from "./staging.changes.js";
@@ -23,16 +8,13 @@ import { kindIssue, openedOrThrown, readOrThrown, target } from "./paths.js";
 import { RemoteHandle } from "./remotefile.js";
 import { isReadOnly } from "./roots.js";
 import { alreadyExists } from "./issues.js";
-/** @param call - what the command and the call say about replacing */
 export const staging = (call) => new Staging(call);
 class Staging {
     writes = 0;
     files;
     #call;
     #staged = [];
-    /** The temporary files the commit made, in the order of the staged files. */
     #temps = [];
-    /** Every place the plan wrote or met unchanged, each once, by the name the disk knows it by. */
     #paths = new Set();
     #committed = false;
     constructor(call) {
@@ -58,14 +40,11 @@ class Staging {
     }
     async commit() {
         const made = [];
-        // A failure stands at the place of the file it met.
         const failed = (file, error) => {
             const left = [...removed(this.#temps), ...unmade(made)];
             return file.placed(refusedOf(error, `${NOTHING_CHANGED} ${leftText(left, this.#temps.length)}`));
         };
         const { disk } = located();
-        // Only a directory counts as made; at anything else that appeared since the plan, such as a
-        // link, the make fails, so no file is moved through it.
         for (const staged of this.#staged) {
             for (const directory of staged.directories) {
                 const making = trySync$(() => {
@@ -82,7 +61,6 @@ class Staging {
         }
         for (const staged of this.#staged) {
             const temp = trySync$(() => disk.stage(staged.path, staged.bytes, staged.mode));
-            // The failed one removed its own temporary file, and counts among those removed.
             if (temp.error !== null) {
                 this.#temps.push('');
                 throw failed(staged.file, temp.error);
@@ -120,17 +98,14 @@ class Staging {
             throw this.#taken(at.name, to.rel, to.entry);
         const mode = options.mode ?? (to.entry === 'file' ? readOrThrown(() => disk.mode(to.path)) : FILE_MODE);
         this.#staged.push({ ...to, file: at, bytes, mode });
-        // A link holds no text adx reads, so it changes as a whole.
         const before = to.entry === 'file' ? readOrThrown(() => changedText(to.path)) : undefined;
         const changes = changesOf(before, disk.decode(bytes), to.rel);
         return { ...written, replaces: true, changes };
     }
-    // A file to change must stand and hold UTF-8 text; its mode stays.
     #update(file, limit, change) {
         const at = handleOf(file);
         const old = readBytes(at, limit);
         const text = textOf(at, old);
-        // A stored kind the change reads knows no file, so a refusal of its text is said of it.
         const changed = trySync$(() => change(text));
         if (changed.error !== null)
             throw aboutFile(changed.error, { label: at.label, path: at.path });
@@ -145,7 +120,6 @@ class Staging {
         this.#staged.push({ ...to, file: at, bytes, mode });
         return { ...written, replaces: true, changes: changesOf(text, next, to.rel) };
     }
-    // Two writes of one file in one plan would leave it to their order which one stays.
     #once(to) {
         const place = identityOf(to);
         if (this.#paths.has(place) === false) {
@@ -159,9 +133,6 @@ class Staging {
         const { replace, replacing } = this.#call;
         return replace === 'always' || (replace === undefined && replacing);
     }
-    // The command with --replace --dry-run shows what the replace would lose, so the agent can ask
-    // the person first. A link at the target is taken as a file is, wherever it leads, and a
-    // replace replaces the link.
     #taken(name, rel, entry) {
         const takes = this.#call.replace === undefined;
         const hint = takes ? `add --replace to replace ${rel}` : 'pick another name';
@@ -169,33 +140,21 @@ class Staging {
         const issue = withHint(alreadyExists.issue(`${name} ${stands}`), hint);
         return refusedWith([takes ? issue.next(this.#call.retry()) : issue], NOTHING_CHANGED);
     }
-    // A refusal of a file stands at its field, the one the author named or the one of the input
-    // that holds it. Any other error, such as a bug in the function of an update, flies on as it
-    // came.
     #atField(file, work) {
         return file instanceof Handle ? file.within(work) : work();
     }
 }
-/**
- * The name the disk knows a file by, so two writes that land in one file are found. The path is
- * NFC always, since APFS reads both forms of a name as one; its case is folded only where the
- * file system of the deepest directory that stands folds case, as APFS does and ext4 does not. The
- * upper case first folds `ß` with `SS` too.
- */
+// Two writes can name one file: APFS reads both Unicode forms of a name as one, and folds case.
 function identityOf(to) {
     const { disk } = located();
     const path = to.path.normalize('NFC');
     const standing = disk.parent(to.directories[0] ?? to.path);
     return foldsCase(standing) ? path.toUpperCase().toLowerCase() : path;
 }
-/**
- * A property of the directory's file system, asked of the disk: the directory, or the nearest one above
- * whose name has a case, is found under its name in the other case as itself. A path with no
- * such name counts as folding, which refuses more, never less.
- */
 function foldsCase(directory) {
     const { disk } = located();
     const parent = disk.parent(directory);
+    // No name on the way tells, so it counts as folding, which refuses more, never less.
     if (parent === directory)
         return true;
     const name = directory.slice(parent.endsWith('/') ? parent.length : parent.length + 1);
@@ -207,13 +166,6 @@ function foldsCase(directory) {
     const real = disk.real(directory);
     return real !== undefined && disk.real(disk.join(parent, swapped)) === real;
 }
-/**
- * Every write and update goes through here first, so no other way stages a file into a root that
- * only reads, nor a directory for one, nor a file through a link outside the root at its end.
- *
- * @throws a bug refusal, DECLARATION, for a file no root of adx made, and for a file of a root
- * that only reads
- */
 function handleOf(file) {
     if (file instanceof Handle === false) {
         const issue = declaration.issue('a write names a file that no root of adx made');
@@ -228,16 +180,6 @@ function handleOf(file) {
         throw refusedWith([outside], NOTHING_CHANGED);
     return file;
 }
-/**
- * A refusal the check of one value meets, such as a system error on the way, stands at its field
- * beside the issues of the other values, so one answer names every one (rule 7). Only a field
- * checks its path here; the author's file and a walked entry come at their use.
- *
- * @param value - a handle the input holds
- * @param path - its place in the input
- * @returns the issues of its path or its address, none when it names what its field takes
- * @throws a bug, which ends the call, and any error that is no refusal of adx
- */
 function checkedIssues(value, path) {
     if (value instanceof RemoteHandle)
         return [value.issue()].filter(issue => issue !== undefined);
@@ -246,8 +188,6 @@ function checkedIssues(value, path) {
         return [];
     const checked = trySync$(() => value.within(() => kindIssue(value.root, value.path, kind, value.name)));
     const { data: issue, error } = checked;
-    // the kind decides, as in the answer; a refusal with no issue to show ends the call too, so
-    // nothing passes in silence
     const standsBeside = error instanceof Refused && error.issues.length > 0 && error.kind !== 'bug';
     if (error === null)
         return issue === undefined ? [] : [issue.path === undefined ? issue.at(path) : issue];
@@ -255,7 +195,6 @@ function checkedIssues(value, path) {
         return error.issues;
     throw error;
 }
-// An issue at a root, such as a missing marker, is met by every value of that root: it stands once.
 function distinct(issues) {
     const seen = new Set();
     return issues.filter(issue => {
@@ -266,7 +205,6 @@ function distinct(issues) {
         return true;
     });
 }
-// Each handle the input holds, at any depth, with its place: the field first.
 function* handlesIn(value, path) {
     const [field, ...below] = path;
     const handled = value instanceof Handle || value instanceof Tree || value instanceof RemoteHandle;
@@ -284,7 +222,6 @@ function* handlesIn(value, path) {
     for (const [key, item] of Object.entries(value))
         yield* handlesIn(item, [...path, key]);
 }
-// The sizes first, so a large file of another size is never read.
 function sameAsFile(path, bytes) {
     const { disk } = located();
     if (disk.size(path) !== bytes.length)
@@ -292,20 +229,16 @@ function sameAsFile(path, bytes) {
     const old = disk.read(path, bytes.length);
     return old !== undefined && sameBytes(old, bytes);
 }
-// The text a replace compares with: none for a file past CHANGES_BYTES or of bytes no UTF-8.
 function changedText(path) {
     const { disk } = located();
     const old = disk.read(path, CHANGES_BYTES);
     return old === undefined ? undefined : disk.decode(old);
 }
 const sameBytes = (a, b) => a.length === b.length && a.every((byte, i) => byte === b[i]);
-// Each temporary file removed; those that could not be removed are answered. A failed stage has
-// no name: it removed its own.
 function removed(temps) {
     const { disk } = located();
     return temps.filter(temp => temp !== '' && trySync$(() => disk.remove(temp)).error !== null);
 }
-// The directories the commit made, the deepest first, so "Nothing was changed" holds.
 function unmade(directories) {
     const { disk } = located();
     return [...directories]

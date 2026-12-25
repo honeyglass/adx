@@ -69,7 +69,6 @@ test('--help answers the fields and the options of adx in one list options, and 
         default: 'en',
       },
       { option: '--tags', field: 'tags', type: 'string', repeats: true },
-      // a field only --input takes has no option of its own
       { field: 'people', type: 'json' },
       { option: '--input', type: 'json', description: 'the whole input as one JSON object' },
       {
@@ -85,16 +84,12 @@ test('--help answers the fields and the options of adx in one list options, and 
         description: 'lets a write replace a file that holds other bytes, or a link',
       },
     ],
-    // the example of the whole input, with the global fields of the global example
     example: { project: 'web', name: 'ada' },
   };
-  // input and answer are the JSON Schemas the next test holds against schema
   const { input, answer, ...facts } = z
     .record(z.string(), z.unknown())
     .parse(answerIn(stdout, z.unknown()).result);
-  // as text, so the order of the keys of each entry counts too
   assert.equal(JSON.stringify(facts), JSON.stringify(expected));
-  // a command without a required field of its own has the global example as its own
   const count = await run(tracker, ['friends', 'count', '--help']);
   assert.deepEqual(
     z.object({ example: z.unknown() }).parse(answerIn(count.stdout, z.unknown()).result).example,

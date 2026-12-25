@@ -46,7 +46,6 @@ const friendFile = (name: string) =>
 
 const Friend = z.object({ name: id(), lang: z.string() });
 
-// An id() field needs a source; this one lists the existing names and refuses none.
 const taken = existing(async () =>
   (await home.list('friends', '.json', { at: home, label: 'friend' })).map(file => file.stem),
 );
@@ -168,7 +167,6 @@ const hello = tool({
   commands: { friends: { add, keep, edit }, note, export: exported, pair, nothing, touch, twice },
 });
 
-/** A data directory the test owns, which HELLO_HOME names, removed after the test. */
 async function directory(t: TestContext) {
   const made = await mkdtemp(join(tmpdir(), 'adx-files-'));
   t.after(() => rm(made, { recursive: true, force: true }));
@@ -248,7 +246,6 @@ test('a command without --replace refuses a taken name with "pick another name"'
   await call(data, ...ADA);
   const refused = await call(data, 'friends', 'keep', '--name', 'ada', '--lang', 'en');
   const issue = answerIn(refused.stdout, z.unknown()).issues[0];
-  // the issue stands at the field of the file, so it names the call that lists the field
   assert.deepEqual(
     [issue?.code, issue?.path, issue?.hint, issue?.next[0]?.command],
     [
@@ -353,7 +350,6 @@ test('changes name JSON paths and lines, at most 20 per list, and count the rest
     replace: false,
     plan: {
       output: Written,
-      // no field names ada, so the file stands at the root
       run: (_, { files }) =>
         files.update(home.file('friends/ada.json', { at: home, label: 'friend' }), LIMIT, () =>
           JSON.stringify({ name: 'ada', lang: 'en', langs: ['de', 'en'] }),
@@ -408,7 +404,6 @@ test('every staged file is written, or none: a failed write leaves nothing', asy
     [failed.exitCode, answer.action, answer.issues[0]?.code, answer.state],
     [1, 'fix', 'PATH_REFUSED', 'Nothing was changed. The temporary files were removed.'],
   );
-  // the temporary file the open met is named by its target, the path the caller passed
   assert.deepEqual(
     [answer.issues[0]?.path, answer.issues[0]?.message],
     ['second', 'open of b/two.txt failed with EACCES'],
@@ -442,7 +437,6 @@ test('a plan that writes a link and the file it leads to writes two places: the 
 test('a link that stands at the place of a directory by the commit is never taken as the directory', async t => {
   const data = await directory(t);
   const outside = await directory(t);
-  // the plan stands in for another program that places a link after adx read the path
   const racy = effect({
     description: 'writes a file while a link appears at its directory',
     plan: {
@@ -473,21 +467,17 @@ test('a link that stands at the place of a directory by the commit is never take
 
 test('a rename that fails after the first names the files moved in and those not', async t => {
   const data = await directory(t);
-  // The second file goes where the first one's directory stands by then, so its rename fails.
   const failed = await call(data, 'pair', '--first', 'x/a/b', '--second', 'x/a');
   const answer = answerIn(failed.stdout, z.unknown());
   assert.deepEqual(
     [answer.action, answer.state],
     ['ask', 'Moved in: x/a/b. Not moved: x/a. The temporary file was removed.'],
   );
-  // the rename names its target, not the temporary file it moves; the code differs by system
   assert.match(answer.issues[0]?.message ?? '', /^rename of x\/a failed with E[A-Z]+$/);
   assert.deepEqual(await readdir(join(data, 'x', 'a')), ['b']);
 });
 
 test('a plan that writes one file twice is a DECLARATION error, also by a name the file system folds', async t => {
-  // Unicode normalization always; case only where the file system folds it, as APFS does and
-  // ext4 does not, so the second write would replace the first
   const probe = await directory(t);
   await writeFile(join(probe, 'Probe'), '');
   const foldsCase = existsSync(join(probe, 'probe'));
@@ -517,7 +507,6 @@ test('a plan that writes one file twice is a DECLARATION error, also by a name t
     }
   }
   if (foldsCase) return;
-  // a file system that keeps case keeps both files
   const data = await directory(t);
   const ran = await call(data, 'twice', '--first', 'Notes.txt', '--second', 'notes.txt');
   assert.deepEqual([ran.exitCode, (await readdir(data)).sort()], [0, ['Notes.txt', 'notes.txt']]);
@@ -578,7 +567,6 @@ test('a file that fits no option of a union fails its schema where the nearest o
 test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces the link, never what it leads to', async t => {
   const outside = await directory(t);
   await writeFile(join(outside, 'kept'), 'kept', { mode: 0o640 });
-  // the file inside holds the bytes of the write, so only a write through the link would pass
   const leads: [string, string | undefined][] = [
     ['real.json', '{"name":"ada","lang":"de"}'],
     ['other.json', 'other'],
@@ -597,7 +585,6 @@ test('a link at the target of a write is ALREADY_EXISTS, and --replace replaces 
     assert.deepEqual([refused.action, refused.issues[0]?.code], ['fix', 'ALREADY_EXISTS'], to);
     const dry = answerIn((await call(data, ...ADA, '--replace', '--dry-run')).stdout, Written);
     assert.deepEqual([dry.result?.replaces, (await lstat(link)).isSymbolicLink()], [true, true]);
-    // a link holds no text adx reads, so it changes as a whole
     assert.deepEqual(dry.result?.changes, {
       added: [],
       changed: ['friends/ada.json'],
@@ -662,8 +649,6 @@ test('invoke takes the seed and the variables, and replace in its input', async 
   assert.equal(Written.parse(created.result).replaces, false);
 });
 
-// Notes the caller names, each checked before the handler, in the data directory, in a root
-// whose marker no directory has, and in a root the tool does not list, which is its bug.
 const module = root('module', marker('nothere.mod'), { description: 'holds the module' });
 const stray = root('stray', envDir('STRAY_HOME'), { description: 'holds nothing' });
 const gather = read({
@@ -693,7 +678,6 @@ test('every path issue of a call stands in one answer, one the system refuses to
   await chmod(join(data, 'locked'), 0o000);
   const argv = ['gather', '--notes', 'missing.txt', '--notes', 'locked/x.txt'];
   const ran = await run(notes, [...argv, '--notes', 'link.txt'], { env: { HELLO_HOME: data } });
-  // the rights come back before any assertion, so the directory can be removed
   await chmod(join(data, 'locked'), 0o700);
   const answer = answerIn(ran.stdout, z.unknown());
   assert.deepEqual(
@@ -708,7 +692,6 @@ test('every path issue of a call stands in one answer, one the system refuses to
       ],
     ],
   );
-  // a root without its directory is met by every value in it, and stands once
   const sums = ['gather', '--sums', 'a.sum', '--sums', 'b.sum', '--notes', 'missing.txt'];
   const rooted = await run(notes, sums, { env: { HELLO_HOME: data } });
   assert.deepEqual(
@@ -718,7 +701,6 @@ test('every path issue of a call stands in one answer, one the system refuses to
       ['ROOT_NOT_FOUND', 'module'],
     ],
   );
-  // a bug in the check of one value ends the call alone: no other issue stands beside it
   const strayed = await run(notes, ['gather', '--notes', 'missing.txt', '--stray', 'a.txt'], {
     env: { HELLO_HOME: data },
   });
@@ -777,7 +759,6 @@ test('a refusal of kind bug out of a use of a file or of a remote file stays a b
     'bug',
     [['WRONG_NOTE', 'file']],
   ]);
-  // the mock stands for any error the read of the address meets
   const page = 'https://jobs.example.com/1';
   const failing = heard(mock(web, { [`GET ${page}`]: 'x' }), () => {
     throw broke();

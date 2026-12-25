@@ -1,5 +1,3 @@
-// A call in the process answered in the form of MCP, which no public API reaches yet, so the
-// call is made here from adx's code, around a scratch home of its own.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -63,7 +61,6 @@ const greet = read({
   output: z.object({ greeting: z.string() }),
   run: ({ name }) => ({ greeting: `Hello, ${name}!` }),
 });
-// A refusal whose author names a step that lists, and a step for the person behind it.
 const tooLoud = code('TOO_LOUD', 'fix', 'Greet quietly');
 const shout = read({
   description: 'greets one person loudly',
@@ -224,8 +221,6 @@ test('a root the call moved, by its field or by the variable alone, travels as t
   assert.equal(basename(`${second?.arguments?.home}`), 'moved');
 });
 
-// The gap MCP has until a way without options can list: the step to the call that lists is
-// left out, and the other steps of the issue stay.
 test('a step that lists is left out: the values of a field, the fields of an answer, and one an author made', async t => {
   const made = scratch(undefined);
   t.after(() => made.remove());

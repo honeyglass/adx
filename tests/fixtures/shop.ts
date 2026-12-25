@@ -1,7 +1,3 @@
-// The tool \`shop\` of remote.api.spec.ts: a remote with a token, and commands that read and send.
-// Its tests run it as a program, outside the test kit, so it reaches a local server. The hosts
-// its URL may name come from SHOP_HOSTS, so a test lists its server; a real tool writes them.
-// \`stockroom\` has limits of its own, and \`web\` reads the open web, where no local server lies.
 import { z } from 'zod';
 import {
   after,

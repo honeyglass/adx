@@ -1,12 +1,3 @@
-/**
- * What must and must not compile with issue.at: it takes the places the code's .at() takes, a
- * field, a path or a root, and no message, and a handler's refuse checks its field as it checks
- * the field of the code's .at().
- *
- * The typecheck reads this file, and nothing runs it.
- *
- * @example pnpm run typecheck
- */
 import { z } from 'zod';
 import { code, envDir, read, root } from '@honeyglass/adx';
 

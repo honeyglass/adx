@@ -1,20 +1,3 @@
-/**
- * The probes of conformance: each checks one behavior of the Agent DX rules on every command.
- *
- * Probe, PROBES: a probe, its name, what to do when it fails, and the findings of its calls; all
- * of them, in the order they run.
- *
- * The probes that call come first. One of them checks that a read or a list answers only the
- * field `--fields` names. The last ones read every call made before them: each answer fits the
- * answer schema of its command, each answer is one JSON document, each exit code fits its
- * answer, and each named command runs. The valid calls come from the examples `schema` shows,
- * so the mocks and the seed must answer them. A call that the kit's closed network refused,
- * since no mock stands for its remote, breaks no rule: the probe that made it is not probed in
- * full, and says so, as does a probe that cannot see what it needs, such as the sends of a
- * remote without a mock, or the hint of a code no call raised.
- *
- * @example for (const probe of PROBES) findings.push(...(await probe.findings(probing, known)));
- */
 import { exitCodeOf, saidPart } from '#core';
 import { answerIn, failuresIn, fieldsIn, isField, otherFieldsIn } from './answer.schema.ts';
 import type { Called } from './caller.ts';
@@ -24,15 +7,10 @@ import type { Command, Known, Probing } from './probing.ts';
 
 export type Probe = {
   name: string;
-  /** What the author does when the probe fails. */
   next: string;
-  /** Whether it calls a command only with its example, so it leaves out one without. */
   example?: true;
-  /** Why the tool gives it nothing to call, such as no effect for the dry runs; else undefined. */
   idle?: (known: Known) => string | undefined;
-  /** Why it could not probe all it calls, read once it ran, such as a mock missing; else undefined. */
   unprobed?: (probing: Probing, known: Known) => string | undefined;
-  /** The calls that are its own, when they are no calls it made itself. */
   calls?: (probing: Probing) => readonly Called[];
   findings: (probing: Probing, known: Known) => Promise<string[]>;
 };
@@ -188,7 +166,6 @@ async function dryRuns(probing: Probing, known: Known) {
   return findings;
 }
 
-// A word no tool knows, as a command, an option, a stray argument and a field, and a group alone.
 async function unknowns(probing: Probing, known: Known) {
   const findings = await refusedWith(probing, [PROBE], ['UNKNOWN_COMMAND']);
   for (const command of known.commands) {
@@ -212,7 +189,6 @@ async function unknowns(probing: Probing, known: Known) {
   return findings;
 }
 
-// All mistakes of one call come back in one answer (rule 7).
 async function refusedWith(probing: Probing, argv: string[], codes: readonly string[]) {
   const called = await probing.ask({ argv });
   const issues = answerIn(called.stdout).answer?.issues ?? [];
@@ -222,8 +198,6 @@ async function refusedWith(probing: Probing, argv: string[], codes: readonly str
     : [`${probing.line(called)} was not refused with ${missing.join(' and ')}`];
 }
 
-// An option alone lists its values, or names the fields its list needs first; one without a
-// list is refused as an option without its value.
 async function listing(probing: Probing, known: Known) {
   const findings: string[] = [];
   for (const command of known.commands) {
@@ -262,7 +236,6 @@ async function outside(probing: Probing, known: Known) {
   return findings;
 }
 
-// Every string field takes one visible line, so a control character is refused at the field.
 async function hardening(probing: Probing, known: Known) {
   const findings: string[] = [];
   for (const command of withExample(known)) {
@@ -293,9 +266,6 @@ async function replacing(probing: Probing, known: Known) {
   return findings;
 }
 
-// The listing call is an option alone, which `answer schema` does not read; the first field it
-// lists stands for all, since adx cuts each alike. A call with the field that does not exit 0 is
-// a finding of raw JSON input, which judges the example.
 async function cutting(probing: Probing, known: Known) {
   const findings: string[] = [];
   for (const command of withExample(known).filter(command => isEffect(command) === false)) {
@@ -320,13 +290,11 @@ async function cutting(probing: Probing, known: Known) {
   return findings;
 }
 
-// Each answer so far, and --output, which forces the form, also into text when piped.
 async function piped(probing: Probing) {
   const node = await import('#node');
   const findings = probing.calls.flatMap(called => {
     const { answer, beside } = answerIn(called.stdout);
     const line = probing.line(called);
-    // what the tool wrote to stdout stands quoted, as its stderr does
     if (answer === undefined)
       return [`${line} answered no JSON document${saidPart(called.stdout, [])}`];
     if (beside === '') return [];
@@ -341,8 +309,6 @@ async function piped(probing: Probing) {
   return findings;
 }
 
-// Only a call of a command with its input counts: the answer of --help or of an option alone is
-// none `answer` describes, and an answer that is no JSON is a finding of JSON when piped.
 async function fitting(probing: Probing, known: Known) {
   const schemas = new Map(
     known.commands.map(command => [command.words.join(' '), command.facts.answer]),
@@ -365,11 +331,8 @@ async function exits(probing: Probing) {
     .flatMap(called => {
       const { answer } = answerIn(called.stdout);
       const line = probing.line(called);
-      // what the tool wrote to stderr stands quoted, as adx quotes the other side
       if (called.exitCode === null)
         return [`${line} did not end in time${saidPart(called.stderr, [])}`];
-      // an answer read says what its exit code is; only an exit 2 that fits it, or comes with no
-      // answer, is a call that broke
       if (answer !== undefined && called.exitCode !== exitCodeOf(answer))
         return [`${line} exited ${called.exitCode} for action ${answer.action}`];
       if (called.exitCode === 2)
@@ -378,10 +341,8 @@ async function exits(probing: Probing) {
     });
 }
 
-/** A call the closed network refused shows nothing of a rule, so it breaks none. */
 const reached = (probing: Probing, called: Called) => probing.unreached(called) === undefined;
 
-/** @returns the number of calls in words, such as "1 call" or "7 calls" */
 export const countOf = (count: number) => `${count} ${count === 1 ? 'call' : 'calls'}`;
 
 export const quotedNames = (names: readonly string[]) =>
@@ -397,13 +358,11 @@ const takesReplace = (command: Command) =>
 
 const isList = (command: Command) => command.facts.options.some(o => o.option === '--cursor');
 
-/** A call with the example as its input; an effect runs for real, after its plan. */
 const exampleCall = (command: Command, options: string[] = []) => ({
   argv: [...command.words, '--input', JSON.stringify(command.example), ...options],
   command: command.words.join(' '),
 });
 
-/** A call that must be refused, so an effect runs as a dry run and never writes. */
 const inputCall = (command: Command, input: unknown) => ({
   argv: [
     ...command.words,

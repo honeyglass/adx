@@ -1,5 +1,3 @@
-// A call in the process, which no public API reaches outside the kit's scratch directory, so the
-// call is made here from adx's code, around a scratch home of its own.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +12,6 @@ import { scratch } from '../../node/scratch.ts';
 import { called } from '../../tool/through.ts';
 
 const home = root('home', envDir('NOTES_HOME'), { description: 'holds the notes' });
-// no call moves it, so its name is no field of adx
 const assets = root('assets', import.meta.dirname, {
   description: 'holds the templates',
   readOnly: true,
@@ -313,7 +310,6 @@ test('a writer that refuses after a real run is answered as its bug, with the st
   const spec = specOf(notes);
   const runner = runnerOf(noted);
   assert.ok(spec !== undefined && runner !== undefined);
-  // personStep writes no step to a command, so as the writer of this call it refuses
   const around = { ...made, env: {} };
   const { answer, err } = await called(spec, { runner, input: { name: 'b' } }, around, personStep);
   assert.deepEqual(

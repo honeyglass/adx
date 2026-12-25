@@ -144,7 +144,6 @@ test('an option before the command word is refused with the mistakes after it', 
 });
 
 test('a mistake in the arguments stops the call before the schema is checked', async () => {
-  // name is missing too, yet the schema runs only once the arguments passed
   assert.deepEqual((await issuesOf('echo', 'again')).issues, [['UNEXPECTED_ARGUMENT', 'again']]);
   assert.deepEqual((await issuesOf('echo')).issues, [['INVALID_INPUT', 'name']]);
 });

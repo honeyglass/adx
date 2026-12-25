@@ -94,7 +94,6 @@ test('check answers one INVALID_INPUT issue per problem, at the path plus the pl
     [nested.data, nested.issues?.map(issue => [issue.code, issue.path])],
     [null, [['INVALID_INPUT', ['about', 'lead', 'relatoin']]]],
   );
-  // a part that fits no option of a union fails where the nearest option fails
   assert.deepEqual(
     check(Item, { team: 7 }, ['about']).issues?.map(issue => issue.path),
     [['about', 'team']],
@@ -166,7 +165,6 @@ test('check refuses an unknown key and a line break through a lazy and an inters
     );
   }
   assert.deepEqual(check(Both, { name: 'ada', lead: { relation: 'x' } }, ['about']).issues, null);
-  // after a preprocess, both sides read the value the preprocess made
   const Renamed = z.preprocess(
     value => (isRecord(value) ? { name: value.N, lead: value.L } : value),
     Both,
@@ -179,7 +177,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
 test('a schema kind the check cannot look into is a DECLARATION error, never let through', async () => {
-  // in the input of a command, at startup, whatever the call gives
   const kept = effect({
     description: 'keeps a value',
     input: z.object({ value: z.custom<object>(() => true).optional() }),
@@ -194,7 +191,6 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
     started.issues.map(i => i.code),
     ['DECLARATION'],
   );
-  // in the output of a read, at startup, before any answer reaches it
   const show = read({
     description: 'shows the tags',
     output: z.object({ tags: z.map(z.string(), z.string()) }),
@@ -214,7 +210,6 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
       ],
     ],
   );
-  // in a check of the handler, where the call runs, whose state adx then cannot know
   const peek = effect({
     description: 'peeks into a value',
     input: z.object({ value: z.unknown() }),

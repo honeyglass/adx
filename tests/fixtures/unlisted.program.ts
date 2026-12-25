@@ -1,7 +1,3 @@
-// A tool whose handler writes, past adx, an answer with a step to a command no tool has, as a
-// program: adx refuses such a step where it writes one, so only a program not built on adx names
-// it, and the kit runs it. The write is synchronous, since process.exit() drops what a pipe has
-// not yet taken.
 import { writeSync } from 'node:fs';
 import process from 'node:process';
 import { z } from 'zod';

@@ -1,16 +1,3 @@
-/**
- * --version: the tool called with it alone answers its version.
- *
- * namesVersion, versionAnswer: whether a call is `tool --version`, and its answer.
- * besideVersion: the refusal of the option of a root beside --version alone.
- *
- * The option belongs to the tool alone, so no command takes it, and a field may be named
- * `version`. The version is the same in every directory, so the option of a root beside it changes
- * nothing and is refused as on a group (rule 15). With command words or another
- * option beside it, the call is read as any other.
- *
- * @example if (namesVersion(tokens)) return versionAnswer(spec);
- */
 import { rootValues, unchangedBy } from '#command';
 import type { Answered } from '#command';
 import { callStep, successAnswer } from '#core';
@@ -18,7 +5,6 @@ import type { Issue, Token } from '#core';
 import type { ResolvedSpec } from './tool.ts';
 import { VERSION_OPTION } from './limits.ts';
 
-/** @returns whether the call is --version alone, without a value */
 export function namesVersion(tokens: readonly Token[]) {
   const [token, ...more] = tokens;
   return (
@@ -29,18 +15,10 @@ export function namesVersion(tokens: readonly Token[]) {
   );
 }
 
-/** @returns the version as the field `version` of the result */
 export const versionAnswer = (spec: ResolvedSpec): Answered => ({
   answer: successAnswer({ version: spec.version }),
 });
 
-/**
- * @param tool - the name of the tool
- * @param tokens - every token of the call
- * @param roots - the option of each root a call can move, without its dashes
- * @returns one UNKNOWN_OPTION per option of a root, naming --version alone, when the call is
- * --version beside such options only; none for any other call
- */
 export function besideVersion(
   tool: string,
   tokens: readonly Token[],

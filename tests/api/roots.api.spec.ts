@@ -310,8 +310,6 @@ test('in the test kit a root at an absolute place of its own lies in the scratch
   });
   assert.equal((await run(kit, ['keep'])).exitCode, 0);
   assert.equal(existsSync(place), false);
-  // invoke runs no start check, so a root or tool of no name's form is refused where the directory is
-  // made: in the scratch, `roots/<root>` and `~/.<tool>` would climb out of it
   const away = join(tmpdir(), 'adx-climbed');
   t.after(() => rm(away, { recursive: true, force: true }));
   const climbing = root('../../adx-climbed', envDir('CLIMBING_HOME', place), {
@@ -379,7 +377,6 @@ test('the seed of each root is copied into its directory, and a root without one
   assert.deepEqual(listed.result, { option: 'name', existing: [{ value: 'ada' }] });
   const shown = await answer(['show', '--file', './friends//ada.json'], { seed: { home: seed } });
   assert.deepEqual(shown.result, { file: 'friends/ada.json', text: 'Ada' });
-  // a root of the working directory gets its seed there, and home, named by none, is empty
   const worked = await directory(t);
   await writeFile(join(worked, 'a.txt'), 'here');
   const read = await answer(['here', '--file', 'a.txt'], { seed: { work: worked } });
@@ -394,7 +391,6 @@ test('a seed of a root the tool does not have is refused before a directory is m
     error instanceof Refused &&
     error.issues.map(issue => [issue.code, issue.path?.join('.')]).join() ===
       `INVALID_INPUT,${path}` &&
-    // run() has no answer to read: the refusal names the seed of the test
     error.message.includes('fix the seed the test passes') &&
     error.message.includes('answer') === false;
   const typo = { seed: { hoem: seed } };
@@ -406,15 +402,12 @@ test('a seed of a root the tool does not have is refused before a directory is m
     invoked.issues.map(i => [i.code, i.path]),
     [['INVALID_INPUT', 'seed.hoem']],
   );
-  // the kit fills a working directory only when it made it, never one the test names
   const cwd = await directory(t);
   await assert.rejects(
     run(hello, ['here', '--file', 'a.txt'], { cwd, seed: { work: seed } }),
     refusal('seed.work'),
   );
   assert.deepEqual(await readdir(cwd), []);
-  // nor a directory the call names, by the variable of the root or by its option, in either form:
-  // the call refuses the seed of a root it moved
   const calls: [string[], Parameters<typeof run>[2]][] = [
     [['add', '--name'], { env: { HELLO_HOME: cwd }, seed: { home: seed } }],
     [['add', '--name', '--home', cwd], { seed: { home: seed } }],
@@ -446,7 +439,6 @@ test('a path that leaves its root by its form is PATH_OUTSIDE', async t => {
     const refused = await answer(['show', '--file', file], { env });
     assert.deepEqual([codeOf(refused), refused.issues[0]?.path], ['PATH_OUTSIDE', 'file']);
   }
-  // a backslash is a sign of a name, as POSIX reads one
   assert.equal((await answer(['save', '--file', 'a\\b.txt'], { env })).exitCode, 0);
   assert.deepEqual(await readdir(data), ['a\\b.txt']);
 });
@@ -466,7 +458,6 @@ test('a link or a file on the way of a path is NOT_A_DIRECTORY, for a read, a li
   await writeFile(join(data, 'plain'), '');
   const env = { HELLO_HOME: data };
   for (const way of ['inside', 'out', 'ghost', 'a/ghost', 'loop', 'plain']) {
-    // a file of root.file() stands at its field, the directory of a list at the root
     const cases: [string[], string][] = [
       [['show', '--file', `${way}/ada.json`], 'file'],
       [['has', '--path', `${way}/ada.json`], 'path'],
@@ -531,7 +522,6 @@ test('a walk names every entry with the suffix, enters only directories, and the
   assert.deepEqual([read.action, codeOf(read)], ['fix', 'NOT_A_FILE']);
   const plain = await answer(['lint', '--dir', 'pkg/sub'], { cwd: project });
   assert.deepEqual(plain.result, { texts: ['a'] });
-  // a dir field is a directory reached through directories only
   for (const dir of ['pkg/linked', 'pkg/linked/x', 'pkg/b.go/x']) {
     const refused = await answer(['walk', '--dir', dir], { cwd: project });
     assert.deepEqual([codeOf(refused), refused.issues[0]?.path], ['NOT_A_DIRECTORY', 'dir'], dir);
@@ -549,7 +539,6 @@ test('a file to read must exist and be a regular file, never a link, and a file 
   await symlink(join(outside, 'kept'), join(data, 'friends', 'out.json'));
   await writeFile(join(data, 'plain'), '');
   const env = { HELLO_HOME: data };
-  // a refusal of the read inside the handler stands at the field too
   const cases: [string[], string, string][] = [
     [['show', '--file', 'friends/bob.json'], 'FILE_NOT_FOUND', 'file'],
     [['show', '--file', 'friends'], 'NOT_A_FILE', 'file'],
@@ -663,7 +652,6 @@ test('a marker root is the nearest directory up from the working directory, and 
   await writeFile(join(project, 'pkg', 'readme.md'), '');
   const sub = join(project, 'pkg', 'sub');
   const found = { dir: 'pkg', found: ['pkg/b.go', 'pkg/sub/a.go'] };
-  // as a program, outside the kit, the walk goes up from the working directory
   const ran = await program(MARKED, ['walk', '--dir', './pkg/'], { home: sub });
   assert.deepEqual(answerIn(ran.stdout, z.unknown()).result, found);
   const walked = await answer(['walk', '--dir', './pkg/'], { cwd: project });
@@ -672,13 +660,11 @@ test('a marker root is the nearest directory up from the working directory, and 
     codeOf(await answer(['walk', '--dir', 'go.mod'], { cwd: project })),
     'NOT_A_DIRECTORY',
   );
-  // a link to a directory is no directory: adx follows no link below the root
   await symlink('pkg', join(project, 'linked'));
   assert.equal(
     codeOf(await answer(['walk', '--dir', 'linked'], { cwd: project })),
     'NOT_A_DIRECTORY',
   );
-  // the kit reads no directory above the one the test named
   assert.equal(codeOf(await answer(['walk', '--dir', '.'], { cwd: sub })), 'ROOT_NOT_FOUND');
   const bare = await directory(t);
   assert.equal(codeOf(await answer(['walk', '--dir', '.'], { cwd: bare })), 'ROOT_NOT_FOUND');
@@ -724,7 +710,6 @@ test('an id() field needs a source in values, however the field is written', asy
   );
   const wrapped = named(z.object({ name: id().min(2).optional().describe('the friend') }));
   assert.equal(codeOf(answerIn((await run(wrapped, ['show'])).stdout, z.unknown())), 'DECLARATION');
-  // an id inside a list, a union or a lazy schema is an id field too
   for (const field of [
     z.array(id()),
     z.union([id(), z.number()]),
@@ -737,7 +722,6 @@ test('an id() field needs a source in values, however the field is written', asy
   }
   const plain = named(z.object({ name: z.string() }));
   assert.equal((await run(plain, ['show', '--name', 'ada'])).exitCode, 0);
-  // add of the tool above gives its id() field the source existing(), so hello starts
   assert.equal((await answer(['add', '--name', 'ada', '--dry-run'])).exitCode, 0);
 });
 
@@ -790,7 +774,6 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
   const data = await directory(t);
   await mkdir(join(data, 'friends'));
   await writeFile(join(data, 'friends/ada.json'), '{}');
-  // The answer of the tool alone depends on the directory; those of a group and of schema do not.
   const started = await called(['--home', data]);
   assert.deepEqual(
     [started.exitCode, started.next?.map(step => step.command)],
@@ -830,13 +813,11 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
       [1, [unchanged(place, data)]],
     );
   }
-  // Each option is one issue that names its value, as a command answers an option it lacks.
   const twice = await called(['friends', '--home', data, `--home=${empty}`]);
   assert.deepEqual(
     twice.issues.map(issue => [issue.code, issue.path, issue.message, issue.next[0]?.command]),
     [unchanged('hello friends', data), unchanged('hello friends', empty)],
   );
-  // The directory is the value of --home, never a command word, also before a command.
   const before = await called(['--home', data, 'friends', 'count']);
   assert.deepEqual(
     before.issues.map(issue => issue.code),
@@ -854,7 +835,6 @@ test('the tool called alone takes --home; a group alone and schema refuse it as 
   }
 });
 
-// A tool with a root and a group, without first steps of its own.
 const lone = tool({
   name: 'hello',
   version: '0.1.0',
@@ -875,7 +855,6 @@ const loneIssues = async (argv: string[], env: Record<string, string> = {}) => {
 
 test('a step to the tool alone keeps the directory the call moved, by option or by variable', async t => {
   const data = await directory(t);
-  // The answer of the tool alone depends on the directory, so its step keeps the directory.
   const alone = `hello --home ${data}`;
   const paint = ['UNKNOWN_COMMAND', undefined, 'hello has no command paint'];
   const needs = (option: string) => [
@@ -896,7 +875,6 @@ test('a step to the tool alone keeps the directory the call moved, by option or 
 test('a directory that fails is refused beside the mistake, and the step to the tool alone names no command', async t => {
   const data = await directory(t);
   const paint = ['UNKNOWN_COMMAND', undefined, 'hello has no command paint', undefined];
-  // a refusal of a root itself stands at the root, at the start too
   const missing = (message: string) => ['ROOT_NOT_FOUND', 'home', message, undefined];
   const nope = join(data, 'nope');
   const cases: [string[], Record<string, string>, unknown[][]][] = [
@@ -957,7 +935,6 @@ test('--version refuses the option of a root as changing nothing, and names --ve
   assert.deepEqual(await loneIssues(['--version', `--home=${data}`]), [1, [unchanged]]);
 });
 
-// Every file names its field and its label, and a root says what it holds and can carry an issue.
 const HOMED = fileURLToPath(new URL('../fixtures/homed.program.ts', import.meta.url));
 
 const cvHome = root('home', envDir('CVS_HOME'), { description: 'holds the CVs' });
@@ -1092,7 +1069,6 @@ const strayNone = read({
   run: (_, { refuse }) => refuse(noCv.at(stray, 'The stray directory holds no CV')),
 });
 
-// Each reads cvs/<cv>.json, standing at a place the allow-list refuses, whether the file is there.
 const misplaced = (at: () => string | Root) =>
   read({
     description: 'reads a CV at a wrong place',
@@ -1104,7 +1080,6 @@ const misplaced = (at: () => string | Root) =>
     }),
   });
 
-// Each lists cvs/*.json at a place the allow-list refuses, and reads no entry of the list.
 const miscounted = (at: string | Root) =>
   read({
     description: 'counts the CVs at a wrong place',
@@ -1195,8 +1170,6 @@ const cvs = tool({
   },
 });
 
-// A data directory with a CV of each kind of trouble, and one that is fine; the CVs list in the
-// order of their names, so the first is the directory.
 async function cvData(t: TestContext) {
   const made = await directory(t);
   await mkdir(join(made, 'cvs', 'directory.json'), { recursive: true });
@@ -1237,8 +1210,6 @@ test('every refusal of a file of root.file() stands at its field, and its messag
   for (const [argv, code, message] of cases) {
     assert.deepEqual(await cvIssue(argv, data), [code, 'cv', message], argv.join(' '));
   }
-  // a system error stands there too, its path relative to the root; a file of the tool's own stays
-  // SYSTEM_REFUSED, since another path cannot help
   assert.deepEqual(await cvIssue(['show', '--cv', 'sealed'], data), [
     'SYSTEM_REFUSED',
     'cv',
@@ -1255,8 +1226,6 @@ test('every refusal of a file of root.file() stands at its field, and its messag
     'NOT_A_DIRECTORY',
     'cv',
   ]);
-  // a system error of the commit too, when the file is written and when its directory is made; the
-  // directory stays empty, so the removal of the scratch directory needs no right in it
   const shut = await directory(t);
   await mkdir(join(shut, 'cvs'));
   await chmod(join(shut, 'cvs'), 0o555);
@@ -1269,7 +1238,6 @@ test('every refusal of a file of root.file() stands at its field, and its messag
     [code, path, String(message).startsWith('mkdir of ')],
     ['SYSTEM_REFUSED', 'cv', true],
   );
-  // a path the caller chose that the system refuses is the caller's to change
   assert.deepEqual((await cvIssue(['export', '--out', 'cvs/x.json'], shut)).slice(0, 2), [
     'PATH_REFUSED',
     'out',
@@ -1288,7 +1256,6 @@ test('a read of a path field inside the handler stands at the field, and a dir n
     'file',
     'open of cvs/sealed.json failed with EACCES',
   ]);
-  // a walked entry stands at the field of its directory and is named by its path alone
   const walked = await directory(t);
   await mkdir(join(walked, 'cvs'));
   await symlink('ok.json', join(walked, 'cvs', 'link.json'));
@@ -1311,7 +1278,6 @@ test('an issue at a root stands at its name, its message ending with the directo
     'home',
     `The data directory holds no CV, in ${empty}`,
   ]);
-  // a listed entry that no field names stands at the root, and the directory of a list too
   const data = await cvData(t);
   assert.deepEqual(await cvIssue(['first'], data), [
     'NOT_A_FILE',
@@ -1325,7 +1291,6 @@ test('an issue at a root stands at its name, its message ending with the directo
     'home',
     `cvs is a file, not a directory, in ${flat}`,
   ]);
-  // the directory of the root itself, in its default location outside the test kit
   const home = await directory(t);
   await writeFile(join(home, '.homed'), 'x');
   const ran = await program(HOMED, ['count'], { home });
@@ -1344,7 +1309,6 @@ test('a root at an absolute fixed path is named without its .., and its use take
   const top = await directory(t);
   await mkdir(join(top, 'core'));
   await mkdir(join(top, 'assets'));
-  // written as from import.meta.dirname, since join() would take the .. out
   const assets = root('assets', `${top}/core/../assets`, { description: 'x', readOnly: true });
   const gone = root('gone', `${top}/core/../gone`, { description: 'x', readOnly: true });
   const shipped = (from: Root<true>) =>
@@ -1366,14 +1330,10 @@ test('a root at an absolute fixed path is named without its .., and its use take
     await message('missing'),
     `The file a.md is not in the root assets, in ${top}/assets`,
   );
-  // a second case: the root whose directory is not there
   assert.equal(
     await message('lost'),
     `the root gone lies at ${top}/gone, and no directory is there`,
   );
-  // invoke runs no start check, so the use refuses what the start check refuses: a relative path,
-  // which would name the working directory of the process, and a NUL, which would break the
-  // system call
   for (const written of ['', 'missing/..', '.', `${top}/a\0b`]) {
     const loose = root('loose', written, { description: 'x', readOnly: true });
     const lost = shipped(loose);
@@ -1400,7 +1360,6 @@ test('a root at a file URL reads the directory it named when made, and a URL tha
         text: await from.file('note.md', { at: from, label: 'file' }).text(100),
       }),
     });
-  // written as from import.meta.url, in a file of the tool one directory below
   const written = new URL('../assets', pathToFileURL(join(top, 'core', 'tool.ts')));
   const assets = fixed('assets', written);
   const kit = tool({
@@ -1410,15 +1369,12 @@ test('a root at a file URL reads the directory it named when made, and a URL tha
     roots: [assets],
     commands: { tpl: shipped(assets) },
   });
-  // a later change of the author's URL moves no directory
   await mkdir(join(top, 'other'));
   await writeFile(join(top, 'other', 'note.md'), 'other');
   written.pathname = pathToFileURL(join(top, 'other')).pathname;
   assert.deepEqual(answerIn((await run(kit, ['tpl'])).stdout, z.unknown()).result, { text: 'tpl' });
   const web = fixed('web', new URL('https://example.com/assets'));
-  // a second case: a file URL whose path holds an encoded slash names no path on any system
   const slashed = fixed('slashed', new URL('file:///assets%2Fnotes'));
-  // a message repeats no user of a URL, nor a password, which withoutUser drops with it
   const secret = fixed('secret', new URL('https://ada@example.com/assets'));
   const idle = read({
     description: 'needs no root',
@@ -1458,8 +1414,6 @@ test('a root at a file URL reads the directory it named when made, and a URL tha
       ],
     ],
   );
-  // invoke runs no start check, so the URL reaches the use, which refuses it the same way, and
-  // a NUL the URL encodes never reaches the system
   const nul = fixed('nul', new URL(`${pathToFileURL(top).href}/a%00b`));
   for (const from of [web, nul]) {
     const lost = shipped(from);
@@ -1522,7 +1476,6 @@ test('root.file() and root.list() without label are a DECLARATION error at the c
     },
   });
   const home = await directory(t);
-  // cvs is a directory, and so is the entry cvs/inner.json its list names
   await mkdir(join(home, 'cvs', 'inner.json'), { recursive: true });
   const env = { CVS_HOME: home };
   const answerOf = async (argv: string[]) =>
@@ -1541,9 +1494,6 @@ test('root.file() and root.list() without label are a DECLARATION error at the c
     undefined,
     'the list cvs of the root home has no label',
   ]);
-  // a read that fails stands at the root without at, and answers the same issues as with
-  // { at: home }: a missing file, a directory in place of the file, and an entry of a list that
-  // is a directory
   for (const [command, code] of [
     ['open', 'FILE_NOT_FOUND'],
     ['peek', 'NOT_A_FILE'],
@@ -1600,9 +1550,7 @@ test('schema shows what each root holds and where it lies by default', async () 
 test('a system error of the directory of a list stands at the root, one inside a walk at the dir field', async t => {
   const data = await directory(t);
   await mkdir(join(data, 'cvs'));
-  // both directories are empty, so the removal of the scratch directory needs no right in them
   await chmod(join(data, 'cvs'), 0o000);
-  // its path relative to the root, then the directory of the root, which adx writes
   assert.deepEqual(await cvIssue(['first'], data), [
     'SYSTEM_REFUSED',
     'home',
@@ -1611,7 +1559,6 @@ test('a system error of the directory of a list stands at the root, one inside a
   const walked = await directory(t);
   await mkdir(join(walked, 'top', 'locked'), { recursive: true });
   await chmod(join(walked, 'top', 'locked'), 0o000);
-  // the caller named the directory of the walk, so another one can help
   assert.deepEqual(await cvIssue(['walk', '--directory', 'top'], walked), [
     'PATH_REFUSED',
     'directory',
@@ -1630,16 +1577,13 @@ test('a root the call cannot find stands at the root, without its directory, wha
   assert.deepEqual(await ran(['mod-file']), [...gone, undefined]);
   assert.deepEqual(await ran(['mod-list']), [...gone, undefined]);
   assert.deepEqual(await ran(['mod-path', '--file', 'a.go']), [...gone, undefined]);
-  // a file at a field with a source: no list step of the field attaches
   assert.deepEqual(await ran(['mod-at', '--cv', 'jane']), [...gone, undefined]);
-  // an issue the tool raises at such a root keeps its message without a directory
   assert.deepEqual(await ran(['mod-none']), [
     'NO_MODULE',
     'module',
     'The module holds nothing',
     undefined,
   ]);
-  // the directory of the root that is no directory stands at the root for a path field too
   const home = await directory(t);
   await writeFile(join(home, '.homed'), 'x');
   const shown = await program(HOMED, ['show', '--file', 'notes/a.md'], { home });
@@ -1669,7 +1613,6 @@ test('at stands at the root of the file or a field of the command, else DECLARAT
       ['DECLARATION', undefined, message],
       argv.join(' '),
     );
-    // the same for a file that is not there: the place is checked before the read
     const missing = [argv[0] ?? '', '--cv', 'nobody'];
     const [code, path, said] = await cvIssue(missing, data);
     assert.deepEqual(
@@ -1677,8 +1620,6 @@ test('at stands at the root of the file or a field of the command, else DECLARAT
       ['DECLARATION', undefined, message.replace('ok.json', 'nobody.json')],
     );
   }
-  // a list checks its place at the call, so a list whose entries are never read checks it too,
-  // with entries, with an empty directory, and through a source asked by an empty option
   const listed = (where: string) =>
     `the list cvs of the root home stands at ${where}, which is neither a field of the command nor its root`;
   const bare = await directory(t);

@@ -1,14 +1,3 @@
-/**
- * The codes of command/, which only it and the doors raise, with their actions and hints.
- *
- * unknownCommand, optionBeforeCommand: a word that is no command, and an option before one.
- * unknownOption, unexpectedArgument: an option the command does not take, and a stray argument.
- * unexpectedValue, repeatedOption: a boolean with a value, and a field given twice.
- * invalidJson, missingInput: a --input that holds no JSON object, and a --input - with nothing
- * piped in.
- *
- * @example return refused(invalidJson.at('input', `${source} holds no JSON object`));
- */
 import { code } from '#core';
 
 export const unknownCommand = code('UNKNOWN_COMMAND', 'fix', 'Use a command the tool lists');

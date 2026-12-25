@@ -29,29 +29,14 @@ import type { Project, Import, Source } from '../utils/source.ts';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TYPE_ROOTS = fileURLToPath(new URL('../../node_modules/@types', import.meta.url));
 
-/** The program behind "bin", which takes over the signals of its process. */
 const CLI = 'cli';
 
-/**
- * The directories that combine features: cli/ for "bin", and tool/ and kit/ behind "exports".
- *
- * layout.md names cli/ and the doors so; any other directory with code, but core/ and bin/, is a
- * feature.
- */
 const SHELL = new Set([CLI, 'tool', 'kit']);
 
-/** The directory of the programs package.json names under "bin": no feature, imported by none. */
 const BIN = 'bin';
 
-/** The adapter: the one directory that may import a module of Node or use a name only Node has. */
 const ADAPTER = 'node';
 
-/**
- * The globals of WinterTC's Minimum Common Web API, open to every directory though only Node's
- * types declare them where TypeScript's lib has no DOM: a definition, the index of section 5 of
- * https://min-common-api.proposal.wintertc.org/ (Draft, 31 July 2026, read 2026-12-09), each name
- * written without globalThis. and (). A dotted name opens one member. Only the person adds to it.
- */
 const COMMON_GLOBALS = [
   'AbortController',
   'AbortSignal',
@@ -133,31 +118,20 @@ const COMMON_GLOBALS = [
   'WebAssembly.validate',
 ];
 
-/**
- * The other files Node runs as modules besides .ts, as Node's docs on modules and on type
- * stripping name them. adx writes .ts only, and the reader compiles only .ts.
- */
 const OTHER_MODULES = ['.js', '.mjs', '.cjs', '.mts', '.cts'];
 
-/** The fakes of the tests, which a test reaches by path: mocks/ has no door. */
 const MOCKS = 'mocks';
 
-/** The build, which a test reaches by path or through the package's own name. */
 const DIST = 'dist';
 
-/** The tests that reach the code past its doors, by path. */
 const INTERNALS = 'tests/internals/';
 
-/** The most jobs a directory holds; a directory over it is cut by feature. */
 const JOBS = 15;
 
-/** The files the rule names in every directory: they count as no job, and none is a part. */
 const FIXED = new Set(['index', 'issues', 'limits']);
 
-/** The function that declares an error code: the export `name` of `file`. */
 const CODE = { file: 'core/code.ts', name: 'code' };
 
-/** The literals of ECMAScript, the smallest parts a constant is made of. */
 const LITERALS = new Set([
   ts.SyntaxKind.NumericLiteral,
   ts.SyntaxKind.BigIntLiteral,
@@ -169,16 +143,8 @@ const LITERALS = new Set([
   ts.SyntaxKind.NullKeyword,
 ]);
 
-/**
- * The properties of the global object that no code can write, as ECMAScript 2024 section 19.1
- * defines them: a constant may be made of them as of a literal, so [undefined, false] is one.
- */
 const READ_ONLY_GLOBALS = new Set(['Infinity', 'NaN', 'undefined']);
 
-/**
- * The members of Math in ECMAScript 2024, section 21.3, past Math.random: each gives the same
- * value for the same arguments.
- */
 const MATH = [
   'E',
   'LN10',
@@ -224,11 +190,6 @@ const MATH = [
   'trunc',
 ];
 
-/**
- * The built-ins of the language that make a constant of constants, called, as the tag of a template
- * or read: each gives the same value for the same arguments and changes nothing. Any other
- * built-in makes none, such as Date.now or Math.random. Only the person adds to this list.
- */
 const PURE = new Set([
   'new Date',
   'new Map',
@@ -241,11 +202,6 @@ const PURE = new Set([
   ...MATH.map(member => `Math.${member}`),
 ]);
 
-/**
- * The methods that change the object they are called on, as the ECMAScript specification
- * defines them for Set (add, delete, clear), Map (set, delete, clear) and Array (push, pop, shift,
- * unshift, splice, sort, reverse, fill, copyWithin). A binding called with one is no constant.
- */
 const MUTATING = new Set([
   'add',
   'delete',
@@ -262,20 +218,11 @@ const MUTATING = new Set([
   'copyWithin',
 ]);
 
-/**
- * The libraries that enter only through a part of one kind: zod through <job>.schema.ts files,
- * rxjs through <job>.rxjs.ts files. Such a part may also name a type of its library in a type alias
- * or an interface it exports, the one way that type leaves it. Only the person adds to this list.
- */
 const LIBRARY_PARTS = new Map([
   ['zod', 'schema'],
   ['rxjs', 'rxjs'],
 ]);
 
-/**
- * The binary operators besides the assignments that yield one of their operands, as ECMAScript
- * defines them: &&, ||, ?? and the comma. Every other binary operator yields a primitive.
- */
 const PASSING = new Set([
   ts.SyntaxKind.AmpersandAmpersandToken,
   ts.SyntaxKind.BarBarToken,
@@ -283,13 +230,8 @@ const PASSING = new Set([
   ts.SyntaxKind.CommaToken,
 ]);
 
-/** The most levels refersToLibrary walks into a type; a deeper type counts as undecided. */
 const TYPE_DEPTH = 12;
 
-/**
- * The flags of a type the checker cannot decide: any, unknown, and a conditional, an indexed
- * access, a substitution or a keyof, which a generic leaves open until it is instantiated.
- */
 const UNDECIDED =
   ts.TypeFlags.Any |
   ts.TypeFlags.Unknown |
@@ -298,17 +240,10 @@ const UNDECIDED =
   ts.TypeFlags.Substitution |
   ts.TypeFlags.Index;
 
-/** The library that may enter every file, as layout.md names it. */
 const UTILS = '@honeyglass/utils/ts';
 
-/**
- * The library classes an exported class declaration may extend: errors.md requires every thrown
- * error to be a RefusalError. Any other library class passed on so is refused. Only the person
- * adds to this list.
- */
 const BASE_CLASSES = [{ library: '@honeyglass/utils', name: 'RefusalError' }];
 
-// Each import of one directory that reaches a directory outside the allowed ones, itself among them.
 function crossings(imports: Import[], directory: string, allowed: Set<string>) {
   return imports
     .filter(i => i.from === directory)
@@ -316,13 +251,10 @@ function crossings(imports: Import[], directory: string, allowed: Set<string>) {
     .map(i => `${i.file} imports ${i.spec}`);
 }
 
-// Every directory with code but the root and bin/: the directories layout.md's rules for files
-// speak of.
 function codeDirectories(source: Source) {
   return source.directories.filter(name => name !== '' && name !== BIN);
 }
 
-// Every directory with code that is neither core/, the shell, bin/, nor the root files.
 function features(source: Source) {
   return codeDirectories(source)
     .filter(name => SHELL.has(name) === false)
@@ -333,7 +265,6 @@ function featureCrossings(source: Source) {
   return features(source).flatMap(name => crossings(source.imports, name, new Set(['core', name])));
 }
 
-// Each import of a module of Node, such as node:fs or fs, from outside the adapter.
 function platformImports(imports: Import[]) {
   return imports
     .filter(i => i.from !== ADAPTER)
@@ -341,14 +272,10 @@ function platformImports(imports: Import[]) {
     .map(i => `${i.file} imports ${i.spec}`);
 }
 
-// Each import the list does not allow. A module of Node passes here, and the check of Node decides
-// where it may stand; a library passes by its name, and the checks of libraries decide where.
 function disallowedImports(imports: Import[]) {
   return imports.filter(i => allowed(i) === false).map(i => `${i.file} imports ${i.spec}`);
 }
 
-// The list: a node: module, a bare name that reaches a library, a relative path into the own
-// directory, and #<directory> into any other, reaching its index.ts. No other spec passes.
 function allowed({ from, spec, target, to }: Import) {
   if (spec === null) return false;
   if (target === null) return spec.startsWith('node:') && isBuiltin(spec);
@@ -357,25 +284,20 @@ function allowed({ from, spec, target, to }: Import) {
   return spec === `#${to}` && target === `${to}/index.ts`;
 }
 
-// Each import of bin/ but #cli: a program calls cli/ and nothing else.
 function binImports(imports: Import[]) {
   return imports
     .filter(i => i.from === BIN && i.spec !== `#${CLI}`)
     .map(i => `${i.file} imports ${i.spec}`);
 }
 
-// Each import of cli/ from outside it and bin/, so the signals of a test's process never reach a
-// door or a feature.
 function cliImports(imports: Import[]) {
   return imports
     .filter(i => i.to === CLI && i.from !== CLI && i.from !== BIN)
     .map(i => `${i.file} imports ${i.spec}`);
 }
 
-// A bare specifier, as Node names one: no relative or absolute path, no # import and no URL.
 const isBare = (spec: string) => /^[./#]/.test(spec) === false && URL.canParse(spec) === false;
 
-// Every .ts file of tests/ and mocks/, by its path from the root.
 function testFilesOf(root: string) {
   return ['tests', MOCKS]
     .filter(directory => existsSync(join(root, directory)))
@@ -384,17 +306,12 @@ function testFilesOf(root: string) {
     .sort();
 }
 
-// Each import of tests/ or mocks/ the list of the tests does not allow; code holds the directories
-// with code, '' for the root.
 function disallowedTestImports(imports: Import[], code: string[]) {
   return imports
     .filter(i => allowedInTests(i, code) === false)
     .map(i => `${i.file} imports ${i.spec}`);
 }
 
-// The list of the tests: a node: module; a library by its bare name, or the package's own name,
-// which reaches dist/; a relative path into the own directory, mocks/ or dist/; #<directory>
-// reaching its index.ts; and from an internals test, a relative path to any file of the code.
 function allowedInTests({ file, from, spec, target, to }: Import, code: string[]) {
   if (spec === null) return false;
   if (target === null) return spec.startsWith('node:') && isBuiltin(spec);
@@ -405,12 +322,10 @@ function allowedInTests({ file, from, spec, target, to }: Import, code: string[]
   return file.startsWith(INTERNALS) && code.includes(to);
 }
 
-// Each directory with code that has no index.ts, which #<directory> resolves to.
 function withoutIndex(source: Source, root: string) {
   return codeDirectories(source).filter(name => existsSync(join(root, name, 'index.ts')) === false);
 }
 
-// Each directory with code that holds more jobs than the rule allows.
 function tooManyJobs(source: Source, root: string) {
   return codeDirectories(source)
     .map(name => ({ name, jobs: jobsOf(root, name) }))
@@ -418,9 +333,6 @@ function tooManyJobs(source: Source, root: string) {
     .map(directory => `${directory.name}/ holds ${directory.jobs.length} jobs`);
 }
 
-// The part of each file name before its first dot, so all with.<option>.ts files are one job. A
-// name with nothing before that dot, such as .DS_Store, names no job, and README.md describes the
-// files and is none of them.
 function jobsOf(root: string, directory: string) {
   const names = filesOf(root, directory).map(path => path.slice(directory.length + 1));
   const counted = names.filter(name => {
@@ -431,8 +343,6 @@ function jobsOf(root: string, directory: string) {
   return [...jobs].filter(job => FIXED.has(job) === false);
 }
 
-// Each file named as a job, <job>.ts, that only one other file of its directory imports: a part,
-// which the rule names <job>.<kind>.ts. The door stands for the callers outside.
 function partsNamedAsJobs(source: Source, root: string) {
   return codeDirectories(source)
     .flatMap(name => filesOf(root, name))
@@ -457,15 +367,12 @@ function partOf(path: string, importers: string[]) {
   return importers.length === 1 && beside && basename(importer) !== 'index.ts';
 }
 
-// Each module file of another kind than .ts below the root but dist/ and node_modules/: no check
-// reads it, so it is refused.
 function unreadModules(root: string) {
   return filesOf(root, '')
     .filter(file => OTHER_MODULES.some(kind => file.endsWith(kind)))
     .sort();
 }
 
-// Every file below a directory, by its path from the root; a link counts as a file by its own name.
 function filesOf(root: string, directory: string): string[] {
   return readdirSync(join(root, directory), { withFileTypes: true }).flatMap(entry => {
     const path = directory === '' ? entry.name : `${directory}/${entry.name}`;
@@ -474,18 +381,13 @@ function filesOf(root: string, directory: string): string[] {
   });
 }
 
-// dist/ at the root is the build, node_modules/ anywhere the installed packages, .git/ git's own.
 const skipped = (path: string, name: string) =>
   path === 'dist' || name === 'node_modules' || name === '.git';
 
-// A path from the root with /, as the answers show it.
 const fileOf = (root: string, path: string) => relative(root, path).split(sep).join('/');
 
-// The top-level directory of a path from the root, '' for a file at the root.
 const directoryOf = (path: string) => (path.includes('/') ? (path.split('/')[0] ?? '') : '');
 
-// Each module-level constant of a directory with code outside its limits.ts and issues.ts; the root
-// and bin/ hold no constants of their own.
 function strayConstants(program: ts.Program, files: string[], root: string) {
   const context = { program, changed: changedOf(program, files) };
   return files
@@ -495,10 +397,6 @@ function strayConstants(program: ts.Program, files: string[], root: string) {
     .flatMap(({ path, file }) => constantsOf(context, path).map(name => `${file} ${name}`));
 }
 
-// Each use of the function CODE names but a call that runs once, as the issues.ts of a directory
-// with code loads, by its call or the expression it stands in. Such a call declares the directory's
-// error codes; any other declares one outside it, and any other use, such as const make = code or
-// a function that calls code(), lets any file declare one.
 function strayCodes(code: Project, root: string) {
   const declaring = exportOf(code, join(root, CODE.file), CODE.name);
   if (declaring === undefined) return [];
@@ -512,8 +410,6 @@ function strayCodes(code: Project, root: string) {
   });
 }
 
-// The symbol a module exports under a name, past its aliases; undefined where the module or the
-// name is missing.
 function exportOf(code: Project, path: string, name: string) {
   const checker = code.program.getTypeChecker();
   const source = code.program.getSourceFile(path);
@@ -523,11 +419,6 @@ function exportOf(code: Project, path: string, name: string) {
   return symbol === undefined ? undefined : aliasedOf(code.program, symbol);
 }
 
-// Whether a node uses the value of a symbol: a name, or the string of x['name'], that the checker
-// resolves to it past every alias, so an import under another name counts too, and so does a name
-// taken out of an object, as in const { code } = core. A name in an import or an export only
-// passes it on, one in a type runs nothing, and the name of its declaration, as code in
-// export function code(), uses nothing.
 function usesValue(code: Project, node: ts.Node, symbol: ts.Symbol) {
   const name =
     ts.isIdentifier(node) ||
@@ -542,7 +433,6 @@ function usesValue(code: Project, node: ts.Node, symbol: ts.Symbol) {
   return target === symbol && declared === false;
 }
 
-// Whether a name stands in an import or an export.
 function passedOn(node: ts.Node) {
   const exported = ts.isExportAssignment(node.parent) && node.parent.expression === node;
   const declaration = ts.findAncestor(
@@ -555,8 +445,6 @@ function passedOn(node: ts.Node) {
   return exported || declaration !== undefined;
 }
 
-// The expression a name stands for: the name, or the member it names, as core.code or
-// core['code'].
 function referenceOf(node: ts.Node): ts.Node {
   const parent = node.parent;
   const member =
@@ -565,28 +453,23 @@ function referenceOf(node: ts.Node): ts.Node {
   return member ? parent : node;
 }
 
-// The call whose callee a name is, as in code('X') or core.code('X'); undefined for any other use.
 function callOf(node: ts.Node) {
   const reference = referenceOf(node);
   const call = reference.parent;
   return ts.isCallExpression(call) && call.expression === reference ? call : undefined;
 }
 
-// Whether a function or a class encloses a call, which then runs each time it is called or made.
 const enclosed = (call: ts.Node) =>
   ts.findAncestor(call.parent, node => ts.isFunctionLike(node) || ts.isClassLike(node)) !==
   undefined;
 
-// Whether a file is the issues.ts of a directory with code, which the root and bin/ are not.
 function inIssues(file: string) {
   const directory = directoryOf(file);
   return ['', BIN].includes(directory) === false && file === `${directory}/issues.ts`;
 }
 
-/** The program, and the declaration of each binding the program changes after it. */
 type Context = { program: ts.Program; changed: Set<ts.Node> };
 
-// The names of a file's module-level bindings whose value is a constant.
 function constantsOf(context: Context, path: string) {
   const source = context.program.getSourceFile(path);
   return (source?.statements ?? [])
@@ -595,8 +478,6 @@ function constantsOf(context: Context, path: string) {
     .map(binding => (ts.isExportAssignment(binding) ? 'default' : binding.name.getText(source)));
 }
 
-// The module-level bindings of one statement: each declaration of a const, let or var, the value
-// of export default, and an enum.
 function bindingsOf(
   statement: ts.Statement,
 ): (ts.VariableDeclaration | ts.ExportAssignment | ts.EnumDeclaration)[] {
@@ -606,11 +487,6 @@ function bindingsOf(
   return [];
 }
 
-// A binding at the top of a file of the code whose value is a constant, whatever its keyword: made
-// only of literals, other constants and the pure built-ins, and never changed after it; an enum
-// whose every member is one, and a member of such an enum by its own value. A value a function of
-// adx, a library or Node makes is none. `seen` holds the bindings on the way here, so a cycle ends
-// as no constant.
 function moduleConstant(context: Context, node: ts.Node, seen: Set<ts.Node>): boolean {
   if (seen.has(node) || own(context.program, node) === false) return false;
   if (declarationsIn(node).some(declaration => context.changed.has(declaration))) return false;
@@ -639,7 +515,6 @@ function own(program: ts.Program, node: ts.Node) {
   return source.isDeclarationFile === false && library === false;
 }
 
-// The declarations one binding statement makes: itself, or each name a destructuring takes.
 function declarationsIn(node: ts.Node): ts.Node[] {
   if (ts.isVariableDeclaration(node) === false || ts.isIdentifier(node.name)) return [node];
   return namesIn(node.name).map(name => name.parent);
@@ -652,8 +527,6 @@ function namesIn(name: ts.BindingName): ts.Identifier[] {
   );
 }
 
-// The declaration of every binding the code changes after it, in any of its files: written again,
-// a member written or deleted, or a method called on it that changes the object.
 function changedOf(program: ts.Program, files: string[]) {
   const checker = program.getTypeChecker();
   const changes = files
@@ -662,9 +535,6 @@ function changedOf(program: ts.Program, files: string[]) {
   return new Set<ts.Node>(changes);
 }
 
-// The declarations a name changes: its own binding when the name is written, or the binding a
-// member chain from the name changes. Through a namespace, as in core.LIST.push(1), that is the
-// binding of the first member.
 function changedBy(program: ts.Program, checker: ts.TypeChecker, node: ts.Identifier) {
   if (written(node)) return declarationsOf(program, valueSymbolOf(checker, node));
   const top = memberTop(node);
@@ -681,22 +551,18 @@ function declarationsOf(program: ts.Program, symbol: ts.Symbol | undefined): ts.
   return symbol === undefined ? [] : (aliasedOf(program, symbol).declarations ?? []);
 }
 
-// The outermost member access a chain from one name reaches, such as V.items.push for V.
 function memberTop(node: ts.Node): ts.Node {
   const parent = node.parent;
   const member = ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent);
   return member && parent.expression === node ? memberTop(parent) : node;
 }
 
-// The member a property access names, or the string of x['name']; undefined for any other node.
 function memberOf(node: ts.Node) {
   if (ts.isPropertyAccessExpression(node)) return node.name;
   const named = ts.isElementAccessExpression(node) && ts.isStringLiteral(node.argumentExpression);
   return named ? node.argumentExpression : undefined;
 }
 
-// Whether a member chain changes the object it starts from: it is written or deleted, or it
-// calls a method that changes its object.
 function throughMember(top: ts.Node) {
   const parent = top.parent;
   if (written(top) || ts.isDeleteExpression(parent)) return true;
@@ -704,14 +570,12 @@ function throughMember(top: ts.Node) {
   return ts.isCallExpression(parent) && parent.expression === top && MUTATING.has(method);
 }
 
-// The binding a name stands for; in { name } that is the variable, not the property.
 function valueSymbolOf(checker: ts.TypeChecker, node: ts.Node) {
   const shorthand = ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node;
   if (shorthand) return checker.getShorthandAssignmentValueSymbol(node.parent);
   return checker.getSymbolAtLocation(node);
 }
 
-// Whether a name or a member stands where a value is written to it.
 function written(node: ts.Node): boolean {
   const parent = node.parent;
   if (ts.isBinaryExpression(parent)) {
@@ -728,7 +592,6 @@ function written(node: ts.Node): boolean {
   return destructuring(parent) && written(parent);
 }
 
-// A node through which a destructuring assignment reaches the names it writes.
 function destructuring(node: ts.Node) {
   const list = ts.isArrayLiteralExpression(node) || ts.isObjectLiteralExpression(node);
   const spread = ts.isSpreadElement(node) || ts.isSpreadAssignment(node);
@@ -740,7 +603,6 @@ function destructuring(node: ts.Node) {
 const assignment = (kind: ts.SyntaxKind) =>
   kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment;
 
-// Whether an expression holds only literals, constants and pure built-ins of constants.
 function madeOfConstants(context: Context, node: ts.Node, seen: Set<ts.Node>): boolean {
   const made = (part: ts.Node) => madeOfConstants(context, part, seen);
   const checker = context.program.getTypeChecker();
@@ -781,15 +643,12 @@ function madeOfConstants(context: Context, node: ts.Node, seen: Set<ts.Node>): b
   return false;
 }
 
-// undefined, NaN or Infinity of the global object, never a binding of the code that takes the name.
 function readOnlyGlobal(program: ts.Program, node: ts.Node) {
   if (ts.isIdentifier(node) === false || READ_ONLY_GLOBALS.has(node.text) === false) return false;
   const declarations = program.getTypeChecker().getSymbolAtLocation(node)?.declarations ?? [];
   return declarations.every(d => program.isSourceFileDefaultLibrary(d.getSourceFile()));
 }
 
-// A call of a pure built-in with at least one argument, each a constant. With none, a built-in
-// makes a value of the moment, such as new Date(), or an empty container a file fills.
 function pureCall(
   context: Context,
   node: ts.CallExpression | ts.NewExpression,
@@ -802,9 +661,6 @@ function pureCall(
   return name !== undefined && PURE.has(key ?? '') && given;
 }
 
-// x.y is a constant when x is one, when x names a module and its export y is one, when y is a
-// member of an enum that is one by its own value, as Size.S within Size, or when x.y is a pure
-// built-in itself; never by what a member of any other object is declared as.
 function memberConstant(context: Context, node: ts.PropertyAccessExpression, seen: Set<ts.Node>) {
   const { program } = context;
   if (madeOfConstants(context, node.expression, seen)) return true;
@@ -815,8 +671,6 @@ function memberConstant(context: Context, node: ts.PropertyAccessExpression, see
   return declared && declaredConstant(context, member, seen);
 }
 
-// The dotted name of a global of the language, such as Date or Math.max; undefined for any other
-// expression, and for a name a binding of the code or a library takes.
 function builtInOf(program: ts.Program, node: ts.Expression): string | undefined {
   if (ts.isIdentifier(node)) return global(program, node) ? node.text : undefined;
   if (ts.isPropertyAccessExpression(node) === false) return undefined;
@@ -824,8 +678,6 @@ function builtInOf(program: ts.Program, node: ts.Expression): string | undefined
   return object === undefined ? undefined : `${object}.${node.name.text}`;
 }
 
-// A name TypeScript's own lib declares, and nothing but declaration files beside it, or one the
-// checker declares itself, such as globalThis.
 function global(program: ts.Program, node: ts.Identifier) {
   const symbol = program.getTypeChecker().getSymbolAtLocation(node);
   const declarations = symbol?.declarations ?? [];
@@ -834,7 +686,6 @@ function global(program: ts.Program, node: ts.Identifier) {
   return lib && declarations.every(d => d.getSourceFile().isDeclarationFile);
 }
 
-// Whether an expression names a module, as `import * as core from '#core'` does.
 function moduleOf(program: ts.Program, node: ts.Expression) {
   const symbol = ts.isIdentifier(node)
     ? program.getTypeChecker().getSymbolAtLocation(node)
@@ -843,8 +694,6 @@ function moduleOf(program: ts.Program, node: ts.Expression) {
   return target !== undefined && (target.flags & ts.SymbolFlags.Module) !== 0;
 }
 
-// A name of a constant: a binding of the code whose value is a constant, reached through every
-// import and re-export.
 function declaredConstant(context: Context, symbol: ts.Symbol | undefined, seen: Set<ts.Node>) {
   const declarations = declarationsOf(context.program, symbol);
   const [declaration] = declarations;
@@ -857,19 +706,15 @@ function aliasedOf(program: ts.Program, symbol: ts.Symbol) {
   return alias ? program.getTypeChecker().getAliasedSymbol(symbol) : symbol;
 }
 
-// The library an import names: its scope and name, such as @honeyglass/utils for its /ts.
 function libraryOf(spec: string) {
   const parts = spec.split('/');
   return (spec.startsWith('@') ? parts.slice(0, 2) : parts.slice(0, 1)).join('/');
 }
 
-// Each import that reaches a library, by its bare name.
 function libraryImports(imports: Import[]) {
   return imports.filter(i => i.spec !== null && i.target !== null && i.to === null);
 }
 
-// Each library that more than one file of a directory imports; zod in *.schema.ts files and
-// @honeyglass/utils/ts are the exceptions of the rule.
 function sharedLibraries(imports: Import[]) {
   const counted = libraryImports(imports).filter(i => exception(i) === false);
   const groups = Map.groupBy(counted, i => `${i.from}/ imports ${libraryOf(i.spec ?? '')} in`);
@@ -884,23 +729,17 @@ function exception(i: Import) {
   return schema || i.spec === UTILS;
 }
 
-// Each import of zod or rxjs from a file that is no part of its kind.
 function librariesOutsideParts(imports: Import[]) {
   return libraryImports(imports)
     .filter(i => partFor(libraryOf(i.spec ?? ''), i.file) === false)
     .map(i => `${i.file} imports ${i.spec}`);
 }
 
-// Whether a file may take a library: always, unless the library enters through a part of one
-// kind, such as zod through a <job>.schema.ts file.
 function partFor(library: string, file: string) {
   const kind = LIBRARY_PARTS.get(library);
   return kind === undefined || file.endsWith(`.${kind}.ts`);
 }
 
-// Each library a file passes on by an export, types included, so its API would enter the files
-// that import that one; a part of a library's kind may pass on its library's types in a type alias
-// or an interface, and a class declaration may extend a class that BASE_CLASSES lists.
 function libraryExports(code: Project, root: string) {
   const checker = code.program.getTypeChecker();
   return code.files.flatMap(path => {
@@ -912,9 +751,6 @@ function libraryExports(code: Project, root: string) {
   });
 }
 
-// The library a name passes on: the library it comes from, followed alias by alias, or the library
-// any other declaration of it holds, a .d.ts file of the tree's included; `seen` holds the
-// declarations on the way, so a cycle ends.
 function libraryOfName(
   code: Project,
   symbol: ts.Symbol | undefined,
@@ -930,15 +766,12 @@ function libraryOfName(
     .find(found => found !== undefined);
 }
 
-// A symbol followed alias by alias to its declaration.
 function followed(code: Project, symbol: ts.Symbol): ts.Symbol | undefined {
   if ((symbol.flags & ts.SymbolFlags.Alias) === 0) return symbol;
   const next = code.program.getTypeChecker().getImmediateAliasedSymbol(symbol);
   return next === undefined ? undefined : followed(code, next);
 }
 
-// The library declarations lie in, by the package code.libraries names for their file, past
-// Node's own types, which the checks of Node decide on.
 function libraryIn(code: Project, declarations: ts.Node[]) {
   const library = declarations
     .map(declaration => code.libraries.get(declaration.getSourceFile().fileName))
@@ -946,10 +779,6 @@ function libraryIn(code: Project, declarations: ts.Node[]) {
   return library === '@types/node' ? undefined : library;
 }
 
-// The library an own declaration passes on: anywhere in the types of an alias or an interface, as
-// a type an interface extends, or in any other declaration as a value anywhere, as typeof a value
-// anywhere, such as in the type of a variable or a signature, and as what a namespace exports. A
-// declaration of the platform passes none: the checks of Node decide on Node's.
 function ownLibrary(code: Project, declaration: ts.Node, seen: Set<ts.Node>) {
   if (platformFile(code, declaration.getSourceFile())) return undefined;
   if (ts.isTypeAliasDeclaration(declaration)) return libraryInType(code, declaration, seen);
@@ -963,9 +792,6 @@ function ownLibrary(code: Project, declaration: ts.Node, seen: Set<ts.Node>) {
   );
 }
 
-// The library typeof passes on anywhere in a declaration: a library value's type, which no part
-// names as its own; a library type named in a signature stays the declaration's, as in
-// isSchema(value: unknown, as: z.ZodType).
 function libraryQueried(code: Project, node: ts.Node, seen: Set<ts.Node>) {
   const file = node.getSourceFile().fileName;
   return nodesOf(node)
@@ -974,15 +800,12 @@ function libraryQueried(code: Project, node: ts.Node, seen: Set<ts.Node>) {
     .find(library => library !== undefined);
 }
 
-// The whole declaration a name stands in: the variable or parameter a destructured name comes
-// from, with its type, and any other declaration itself.
 function wholeOf(declaration: ts.Node): ts.Node {
   return ts.isBindingElement(declaration)
     ? ts.walkUpBindingElementsAndPatterns(declaration)
     : declaration;
 }
 
-// The library what a namespace exports passes on, each export read as a name of its own.
 function libraryInNamespace(code: Project, declaration: ts.Node, seen: Set<ts.Node>) {
   if (ts.isModuleDeclaration(declaration) === false) return undefined;
   const checker = code.program.getTypeChecker();
@@ -993,10 +816,6 @@ function libraryInNamespace(code: Project, declaration: ts.Node, seen: Set<ts.No
     .find(library => library !== undefined);
 }
 
-// The library a type passes on, read at every depth with its type arguments and members: typeof a
-// library value, a library type named anywhere, or what an own name it names passes on. In a part
-// of a library, that library's types are the part's own, as z.ZodType or z.output<typeof Answer>
-// in a *.schema.ts file, but typeof a value of it never is, as typeof z.
 function libraryInType(code: Project, node: ts.Node, seen: Set<ts.Node>) {
   const file = node.getSourceFile().fileName;
   return nodesOf(node)
@@ -1004,8 +823,6 @@ function libraryInType(code: Project, node: ts.Node, seen: Set<ts.Node>) {
     .find(library => library !== undefined);
 }
 
-// The library one type node of a file names, by the name it refers to; undefined for a node that
-// refers to none.
 function libraryNamed(code: Project, node: ts.Node, file: string, seen: Set<ts.Node>) {
   const reference = typeReferenceOf(node);
   if (reference === undefined) return undefined;
@@ -1017,8 +834,6 @@ function libraryNamed(code: Project, node: ts.Node, file: string, seen: Set<ts.N
   return translated ? undefined : library;
 }
 
-// The name a type node refers to, and whether it names a type rather than a value: a type
-// reference, typeof, and import('…') with or without typeof.
 function typeReferenceOf(node: ts.Node) {
   if (ts.isTypeReferenceNode(node)) return { name: lastOf(node.typeName), type: true };
   if (ts.isTypeQueryNode(node)) return { name: lastOf(node.exprName), type: false };
@@ -1028,9 +843,6 @@ function typeReferenceOf(node: ts.Node) {
   return { name, type: node.isTypeOf === false };
 }
 
-// The part of an own declaration that holds its value: the initializer of a const, let or var,
-// the whole value a destructured name comes from, the expression of export default, and any other
-// declaration whole, such as a function with its body, a class with its members or a namespace.
 function valueOf(declaration: ts.Node): ts.Node {
   if (ts.isVariableDeclaration(declaration)) return declaration.initializer ?? declaration;
   if (ts.isExportAssignment(declaration)) return declaration.expression;
@@ -1038,32 +850,21 @@ function valueOf(declaration: ts.Node): ts.Node {
   return declaration;
 }
 
-// The library a name holds anywhere in an own value but as the callee of a call or new, as an
-// operand an operator consumes, or as an argument of a call that answers no library: such as z in
-// { z }, [z], () => z, a body or a member, or Script in class extends Script. z.object({}) makes
-// an own value, x instanceof z.ZodType a boolean, and label.replace(UNSAFE_RUN, ' ') a string. A
-// class declaration may extend a class that BASE_CLASSES lists.
 function libraryInValue(code: Project, node: ts.Node, seen: Set<ts.Node>) {
   const checker = code.program.getTypeChecker();
-  return (
-    nodesOf(node)
-      .filter(found => ts.isIdentifier(found) && valueName(found, node))
-      .filter(found => callee(found) === false && consumed(found) === false)
-      .filter(
-        found => extended(found) === false || baseClass(code, symbolOf(checker, found)) === false,
-      )
-      .map(found => ({ found, library: libraryOfName(code, valueSymbolOf(checker, found), seen) }))
-      // the result of a call is walked only for a name that leads to a library
-      .find(({ found, library }) => library !== undefined && answeredOwn(code, found) === false)
-      ?.library
-  );
+  return nodesOf(node)
+    .filter(found => ts.isIdentifier(found) && valueName(found, node))
+    .filter(found => callee(found) === false && consumed(found) === false)
+    .filter(
+      found => extended(found) === false || baseClass(code, symbolOf(checker, found)) === false,
+    )
+    .map(found => ({ found, library: libraryOfName(code, valueSymbolOf(checker, found), seen) }))
+    .find(({ found, library }) => library !== undefined && answeredOwn(code, found) === false)
+    ?.library;
 }
 
 const symbolOf = (checker: ts.TypeChecker, node: ts.Node) => checker.getSymbolAtLocation(node);
 
-// Whether a name stands for a value: not the name a node gives itself or its member, as in
-// x.name, { name: 1 } or (name) => 1, not the key of a destructured member, as in
-// ({ name: n }) => n, and not a name in a type. In { name } it is both.
 function valueName(node: ts.Node, value: ts.Node) {
   const parent = node.parent;
   if (ts.isShorthandPropertyAssignment(parent)) return true;
@@ -1072,8 +873,6 @@ function valueName(node: ts.Node, value: ts.Node) {
   return named === false && key === false && typed(node, value) === false;
 }
 
-// Whether a node stands in a type below the value it belongs to, such as z in x: z.core.$ZodType;
-// what a class extends is a value, though the compiler parses it as a type.
 function typed(node: ts.Node, value: ts.Node): boolean {
   if (node === value || classExtends(node)) return false;
   return ts.isTypeNode(node) || typed(node.parent, value);
@@ -1087,9 +886,6 @@ function classExtends(node: ts.Node) {
   return clause.token === ts.SyntaxKind.ExtendsKeyword && ts.isClassLike(clause.parent);
 }
 
-// Whether a name and its members are the operand of an operator that yields a primitive, as in
-// x instanceof z.ZodType or typeof z; only an assignment and the operators PASSING lists yield an
-// operand itself.
 function consumed(node: ts.Node) {
   const parent = memberTop(node).parent;
   if (ts.isBinaryExpression(parent)) {
@@ -1100,28 +896,20 @@ function consumed(node: ts.Node) {
   return unary || ts.isTypeOfExpression(parent) || ts.isVoidExpression(parent);
 }
 
-// Whether a name begins the callee of a call or new, as z in z.object({}).
 function callee(node: ts.Node) {
   const top = memberTop(node);
   const parent = top.parent;
   return (ts.isCallExpression(parent) || ts.isNewExpression(parent)) && parent.expression === top;
 }
 
-// Whether a name and its members are an argument of a call or new whose result refers to no
-// library, as UNSAFE_RUN in label.replace(UNSAFE_RUN, ' '): the call uses the library value, and
-// what it answers is its own.
 function answeredOwn(code: Project, node: ts.Node) {
   const argument = memberTop(node);
   const call = argument.parent;
-  // the callee is filtered before, so a name a call holds is one of its arguments
   if (ts.isCallExpression(call) === false && ts.isNewExpression(call) === false) return false;
   const result = code.program.getTypeChecker().getTypeAtLocation(call);
   return refersToLibrary(code, result, new Set(), 0) === false;
 }
 
-// Whether a type refers to a library declaration, by its alias, its symbol or a type it is made
-// of. A type the checker cannot decide counts as one, so a call that answers it stays refused;
-// `seen` holds the types on the way, so a cycle ends.
 function refersToLibrary(code: Project, type: ts.Type, seen: Set<ts.Type>, depth: number): boolean {
   if (seen.has(type)) return false;
   if (depth > TYPE_DEPTH || (type.flags & UNDECIDED) !== 0) return true;
@@ -1132,9 +920,6 @@ function refersToLibrary(code: Project, type: ts.Type, seen: Set<ts.Type>, depth
   return partsOf(code, type).some(part => refersToLibrary(code, part, next, depth + 1));
 }
 
-// The types a type is made of: its type arguments, the members of a union or an intersection, the
-// constraint of a type parameter, and for an object type of the code its signatures, index types,
-// bases and properties. The platform's types are opened only to their type arguments.
 function partsOf(code: Project, type: ts.Type): ts.Type[] {
   const checker = code.program.getTypeChecker();
   const references = isReference(type) ? checker.getTypeArguments(type) : [];
@@ -1148,14 +933,11 @@ function partsOf(code: Project, type: ts.Type): ts.Type[] {
   return own ? [...typeArguments, ...membersOf(code, type)] : typeArguments;
 }
 
-// A generic type with its type arguments, such as Promise<typeof z>.
 function isReference(type: ts.Type): type is ts.TypeReference {
   const flags = 'objectFlags' in type ? type.objectFlags : 0;
   return typeof flags === 'number' && (flags & ts.ObjectFlags.Reference) !== 0;
 }
 
-// The types an object type holds: what its signatures take and answer, its index types, its bases
-// and its properties.
 function membersOf(code: Project, type: ts.Type) {
   const checker = code.program.getTypeChecker();
   const signatures = [...type.getCallSignatures(), ...type.getConstructSignatures()];
@@ -1169,7 +951,6 @@ function membersOf(code: Project, type: ts.Type) {
   return [...parameters, ...results, ...indexes, ...bases, ...properties];
 }
 
-// Whether a symbol is the platform's: TypeScript's lib or Node's types declare it.
 function platform(code: Project, symbol: ts.Symbol | undefined) {
   const files = (symbol?.declarations ?? []).map(declaration => declaration.getSourceFile());
   return files.length > 0 && files.every(file => platformFile(code, file));
@@ -1179,8 +960,6 @@ const platformFile = (code: Project, file: ts.SourceFile) =>
   code.program.isSourceFileDefaultLibrary(file) ||
   code.libraries.get(file.fileName) === '@types/node';
 
-// Whether a name is what a class declaration extends, as RefusalError in
-// class Refused extends RefusalError {}.
 function extended(node: ts.Node) {
   const type = node.parent;
   if (ts.isExpressionWithTypeArguments(type) === false || type.expression !== node) return false;
@@ -1189,7 +968,6 @@ function extended(node: ts.Node) {
   return extending && ts.isClassDeclaration(clause.parent);
 }
 
-// Whether a symbol is, past its aliases, a library class that BASE_CLASSES lists.
 function baseClass(code: Project, symbol: ts.Symbol | undefined) {
   const target = symbol === undefined ? undefined : followed(code, symbol);
   if (target === undefined) return false;
@@ -1197,7 +975,6 @@ function baseClass(code: Project, symbol: ts.Symbol | undefined) {
   return BASE_CLASSES.some(base => base.library === library && base.name === target.name);
 }
 
-// The library whose type an interface extends.
 function libraryExtended(code: Project, node: ts.InterfaceDeclaration, seen: Set<ts.Node>) {
   const checker = code.program.getTypeChecker();
   return (node.heritageClauses ?? [])
@@ -1206,14 +983,12 @@ function libraryExtended(code: Project, node: ts.InterfaceDeclaration, seen: Set
     .find(found => found !== undefined);
 }
 
-// The last name of a dotted name, such as ZodType in z.ZodType.
 function lastOf(node: ts.Node): ts.Node {
   if (ts.isQualifiedName(node)) return node.right;
   if (ts.isPropertyAccessExpression(node)) return node.name;
   return node;
 }
 
-// Every node below one, the node itself first.
 function nodesOf(node: ts.Node | undefined, found: ts.Node[] = []) {
   if (node === undefined) return found;
   found.push(node);
@@ -1223,7 +998,6 @@ function nodesOf(node: ts.Node | undefined, found: ts.Node[] = []) {
   return found;
 }
 
-// A package in a temporary directory, made from a map of paths to file contents.
 function tree(files: Record<string, string>) {
   const root = mkdtempSync(join(tmpdir(), 'adx-layout-'));
   for (const [path, text] of Object.entries(files)) {
@@ -1233,12 +1007,10 @@ function tree(files: Record<string, string>) {
   return root;
 }
 
-// An empty file for each letter of jobs, each a job of its own.
 function jobFiles(directory: string, jobs: string) {
   return Object.fromEntries([...jobs].map(job => [`${directory}/${job}.ts`, 'export {};\n']));
 }
 
-// A library in the tree's node_modules/, whose declarations answer every path into it.
 function library(name: string, declarations: string) {
   const exports = { '.': { types: './index.d.ts' }, './*': { types: './index.d.ts' } };
   return {
@@ -1247,8 +1019,6 @@ function library(name: string, declarations: string) {
   };
 }
 
-// The package.json and tsconfig.json of a package with the "imports" line, whose code lies in the
-// directories `include` names.
 function config(include: string[]) {
   return {
     'package.json': JSON.stringify({ type: 'module', imports: { '#*': './*/index.ts' } }),
@@ -1264,7 +1034,6 @@ function config(include: string[]) {
   };
 }
 
-// A package named like adx, whose code breaks every rule once.
 const BROKEN = {
   'package.json': JSON.stringify({
     name: '@honeyglass/adx',
@@ -1350,8 +1119,6 @@ const BROKEN = {
   'unnamed/b.ts': "import '../steps/step.ts';\nexport const argv = process.argv;\n",
 };
 
-// A package with the "imports" line, whose code reaches past the doors in each way the list
-// refuses, and which has a directory without index.ts.
 const BROKEN_DOORS = {
   'package.json': JSON.stringify({
     name: '@honeyglass/adx',
@@ -1389,7 +1156,6 @@ const BROKEN_DOORS = {
   'node_modules/linked/package.json': JSON.stringify({ name: 'linked', types: 'index.d.ts' }),
 };
 
-// A package with a program, whose bin/ imports past cli/ and decides, and whose doors import cli/.
 const BROKEN_BIN = {
   'package.json': JSON.stringify({
     name: 'broken',
@@ -1424,8 +1190,6 @@ const BROKEN_BIN = {
   'tool/call.ts': "import '#cli';\nexport const call = 1;\n",
 };
 
-// A package with tests and fakes that reach the code, the build and each other in each way the list
-// of the tests allows and in each it refuses.
 const BROKEN_TESTS = {
   'package.json': JSON.stringify({
     name: '@honeyglass/adx',
@@ -1497,7 +1261,6 @@ const BROKEN_TESTS = {
   'mocks/other.mock.ts': 'export {};\n',
 };
 
-// A repository with a module file of each other kind, and such files where no check looks.
 const BROKEN_MODULES = {
   'bin/tool.js': 'await main();\n',
   'c.mts': 'export {};\n',
@@ -1510,8 +1273,6 @@ const BROKEN_MODULES = {
   'proto/node_modules/y/index.mjs': 'export {};\n',
 };
 
-// A package with a directory of 15 jobs beside a README.md and a dotfile, one of 16, and a bin/
-// that holds no jobs.
 const BROKEN_JOBS = {
   ...config(['bin', 'full', 'over']),
   ...jobFiles('full', 'abcdefghijklm'),
@@ -1529,8 +1290,6 @@ const BROKEN_JOBS = {
   ...jobFiles('bin', 'abcdefghijklmnop'),
 };
 
-// A package whose read/ holds a part named as a job beside files that are jobs, and a file that
-// only a file of another directory imports, which the list of imports refuses instead.
 const BROKEN_PARTS = {
   ...config(['read', 'tool']),
   'tool/tool.ts': "import { read } from '#read';\nimport { outside } from '../read/outside.ts';\n",
@@ -1553,8 +1312,6 @@ const BROKEN_PARTS = {
   'read/web.ts': 'export const web = 1;\n',
 };
 
-// A package whose list/paged.ts holds a binding of each form a constant can take, and each form
-// that makes none.
 const BROKEN_CONSTANTS = {
   ...config(['bin', 'core', 'list']),
   'core/index.ts': "export { WIDTH } from './limits.ts';\nexport * from './load.ts';\n",
@@ -1642,8 +1399,6 @@ const BROKEN_CONSTANTS = {
   'bin/tool.ts': 'const ROLE = 1;\n',
 };
 
-// A package whose files use the function that declares an error code in each way the rule refuses,
-// beside its calls in the issues.ts of a directory, a function of the same name, and a type.
 const BROKEN_CODES = {
   ...config(['bin', 'core', 'list', 'issues.ts']),
   'core/code.ts': 'export function code(name: string) {\n  return name;\n}\n',
@@ -1692,7 +1447,6 @@ const BROKEN_CODES = {
   'issues.ts': "import { code } from '#core';\nexport const ROOT = code('ROOT');\n",
 };
 
-// The declarations of the libraries the trees below import, made of the names they use.
 const LIBRARIES = {
   ...library(
     'zod',
@@ -1712,7 +1466,6 @@ const LIBRARIES = {
   ),
 };
 
-// A package whose directories import libraries in each way the rule refuses, and in each it allows.
 const BROKEN_LIBRARIES = {
   ...config(['core', 'list', 'node']),
   ...LIBRARIES,
@@ -1729,9 +1482,6 @@ const BROKEN_LIBRARIES = {
   'node/network.rxjs.ts': "import { of } from 'rxjs';\n",
 };
 
-// A package whose files pass a library on by an export in each way the rule refuses, beside the
-// type aliases of zod and rxjs in their parts, a class that extends RefusalError, and the values a
-// library call makes.
 const BROKEN_EXPORTS = {
   ...config(['core', 'list']),
   ...LIBRARIES,
@@ -2024,8 +1774,6 @@ test('names each import and Node name that crosses a boundary', () => {
   const found = sourceOf(root);
   const names = nodeNamesOf(root, ADAPTER, COMMON_GLOBALS);
   rmSync(root, { recursive: true });
-  // a new directory counts as a feature, and a .mts file is read while a .js file is not compiled;
-  // unnamed/ is read too: include does not name it, but index.ts imports it, so the build compiles it
   assert.deepEqual(features(found), ['brand-new', 'command', 'node', 'steps', 'unnamed']);
   assert.deepEqual(featureCrossings(found), [
     'command/list.mts imports ../steps/step.ts',
@@ -2040,28 +1788,16 @@ test('names each import and Node name that crosses a boundary', () => {
     'core/answer.ts imports ../command/read.ts',
     'core/self.ts imports @honeyglass/adx/node',
   ]);
-  // the root's door counts too, and an import in a doc comment is none
   assert.deepEqual(platformImports(found.imports), [
     'brand-new/a.ts imports node:fs/promises',
     'brand-new/a.ts imports path',
     'brand-new/a.ts imports node:os',
     'index.ts imports node:fs',
   ]);
-  // Node's require loads a module under any name; kept in a binding or called with no literal,
-  // no tool can follow it
   assert.deepEqual(
     found.imports.filter(i => i.spec === null).map(i => i.file),
     ['node/load.ts', 'node/load.ts', 'steps/step.ts'],
   );
-  // a name counts in each form that reaches it: a member, a string in x['name'], a name taken out
-  // of an object, and a name in a type; a name TypeScript's lib declares too, as ImportMeta, is no
-  // name only Node has. A common global passes, read through globalThis too, and so does a member
-  // of its types that TypeScript's web lib declares on it, as pathname of what new URL() makes or
-  // now of performance, and of import.meta, as url; a member Node adds, as nodeTiming of
-  // performance or dirname of import.meta, one a dotted name of the list leaves out, as
-  // navigator.platform, and a member of what a common global answers, as unref of a timer, do not,
-  // nor close of a timer, though the web lib names a member close of MessagePort. URLPattern, which
-  // the web lib lacks, opens the members Node's types give it
   assert.deepEqual(
     names.map(n => `${n.file} uses ${n.name}`),
     [
@@ -2097,8 +1833,6 @@ test('names each import and Node name that crosses a boundary', () => {
       'unnamed/b.ts uses argv',
     ],
   );
-  // @types/node from a checkout outside the tree, as pnpm link puts it, lies below no
-  // node_modules/: its package.json names it
   const types = tree({
     'node/package.json': JSON.stringify({ name: '@types/node', types: 'index.d.ts' }),
     'node/index.d.ts': 'declare var process: { argv: string[] };\n',
@@ -2121,8 +1855,6 @@ test('names each import and Node name that crosses a boundary', () => {
 
 test('names each import the list does not allow, and each directory without index.ts', () => {
   const root = tree(BROKEN_DOORS);
-  // an absolute path, a file: URL and a link name the temporary root, so they are made once tree()
-  // made it
   const absolute = join(root, 'core/answer.ts');
   writeFileSync(
     join(root, 'list/absolute.ts'),
@@ -2133,10 +1865,6 @@ test('names each import the list does not allow, and each directory without inde
   const found = sourceOf(root);
   const doorless = withoutIndex(found, root);
   rmSync(root, { recursive: true });
-  // the root's door counts too: it reaches list/ past its index.ts; list/linked.ts reaches core/
-  // through a link, and linked reaches list/ through one in node_modules/; node/write.ts reaches its
-  // own entry through dist/; #list resolves to a file that is no index.ts; #nope, nope and
-  // ./missing.ts reach no file; an import in a doc comment is none
   assert.deepEqual(disallowedImports(found.imports), [
     'core/answer.ts imports #core',
     'index.ts imports ./list/paged.ts',
@@ -2179,8 +1907,6 @@ test('names each constant outside limits.ts and issues.ts by its value, whatever
   const { program, files } = programOf(root);
   const found = strayConstants(program, files, root);
   rmSync(root, { recursive: true });
-  // undefined, NaN and Infinity make constants, a binding that takes the name Infinity does not;
-  // an enum is one when each member is, a member standing for its own value within its enum
   assert.deepEqual(found, [
     'list/paged.ts NAME',
     'list/paged.ts GAP',
@@ -2218,11 +1944,6 @@ test('names each call of code() outside the issues.ts of a directory, and each o
   const root = tree(BROKEN_CODES);
   const found = strayCodes(programOf(root), root);
   rmSync(root, { recursive: true });
-  // the checker resolves each name, past an import under another name and a re-export, and a name
-  // taken out of an object stands for its property; a call in a function or a class of issues.ts
-  // runs whenever another file calls it; the root and bin/ are no directory with code, not even in
-  // an issues.ts of their own, and list/deep/issues.ts is no issues.ts of list/; a function of the
-  // same name, a type, an import and an export pass
   assert.deepEqual(found, [
     "bin/issues.ts code('BIN_TOO')",
     "bin/tool.ts code('BIN')",
@@ -2262,28 +1983,12 @@ test('names a library two files of a directory import, and zod or rxjs outside i
 
 test('names each file that passes a library on by an export, but a part that passes on types of its library', () => {
   const root = tree(BROKEN_EXPORTS);
-  // utils moves out of the tree and is linked back, as pnpm link does: its files then lie below
-  // no node_modules/
   const outside = mkdtempSync(join(tmpdir(), 'adx-layout-'));
   renameSync(join(root, 'node_modules/@honeyglass/utils'), join(outside, 'utils'));
   symlinkSync(join(outside, 'utils'), join(root, 'node_modules/@honeyglass/utils'));
   const found = libraryExports(programOf(root), root);
   rmSync(root, { recursive: true });
   rmSync(outside, { recursive: true });
-  // a class declaration that extends RefusalError of @honeyglass/utils passes; a class expression
-  // or an interface that extends it, a class that extends another class of it or one of the same
-  // name elsewhere do not. A type is read at every depth, its type arguments and members and
-  // import('…') included: a part passes on a type of its library anywhere, as list/table.schema.ts
-  // does, never typeof a library value, nor an own name for one. typeof a library value is read in
-  // any declaration, in the type of a variable, a signature or a class member too, and a namespace
-  // passes on what it exports
-  // A value passes a library on in any declaration: a function's body, a class's member, a
-  // namespace, what a class extends; a value beside a type alias of the same name stays a value.
-  // A declaration file of the tree is read as its own. An operand of instanceof or typeof, a
-  // callee, a type and an argument of a call that answers no library pass nothing on, as in
-  // list/sent.ts and list/grown.ts, whose Tree holds itself; Object.freeze(z), Promise.resolve(z),
-  // id(z) and wrap(Script) answer a library, and loose(z) answers any and box(z) a generic method,
-  // which nothing can decide
   assert.deepEqual(found, [
     'core/held.ts exports @honeyglass/utils',
     'core/lookalike.ts exports unbash',
@@ -2381,7 +2086,6 @@ test('names each import of bin/ but #cli, each statement of bin/ that decides, a
 
 test('names each import of a test or a fake that the list of the tests does not allow', () => {
   const root = tree(BROKEN_TESTS);
-  // a link and an absolute path name the temporary root, so they are made once tree() made it
   symlinkSync('../../core', join(root, 'tests/utils/link'));
   symlinkSync('../../list/paged.ts', join(root, 'node_modules/linked/index.d.ts'));
   const absolute = join(root, 'core/answer.ts');
@@ -2390,11 +2094,6 @@ test('names each import of a test or a fake that the list of the tests does not 
   const found = sourceOf(root);
   const imports = importsIn(root, 'tests', testFilesOf(root));
   rmSync(root, { recursive: true });
-  // the package's own name reaches dist/, as Node resolves it, though the root's tsconfig.json maps
-  // it to index.ts; a test helper and an e2e test reach the code only through a door;
-  // tests/utils/link leads into core/, and linked into list/ through node_modules/; an internals
-  // test reaches any file of the code by a relative path, but no other directory; an import() of
-  // no literal shows as null
   assert.deepEqual(disallowedTestImports(imports, found.directories), [
     'mocks/server.mock.ts imports ../tests/utils/x.ts',
     'mocks/server.mock.ts imports ../core/answer.ts',
@@ -2462,7 +2161,6 @@ test('diagnosticsOf refuses a file whose package has no tsconfig.json, past one 
   );
 });
 
-// What diagnosticsOf throws for hello/case.types.ts of a temporary tree, removed before any assert.
 function thrownBy(files: Record<string, string>) {
   const root = tree(files);
   try {

@@ -13,13 +13,8 @@ import { program, scratch } from '../utils/program.ts';
 const LOST = fileURLToPath(new URL('../fixtures/lost.program.ts', import.meta.url));
 const CHATTY = fileURLToPath(new URL('../fixtures/chatty.program.ts', import.meta.url));
 
-/** Ten seconds, far beyond the tenth of a second one call takes, so only a hang reaches it. */
 const TIMEOUT_MS = 10_000;
 
-/**
- * The call, with a line on stdin once its answer stands on stdout: the signal on which the
- * fixture leaves its late error.
- */
 async function afterAnswer(command: string, home: string) {
   const env = { PATH: process.env.PATH, HOME: home };
   const options = { cwd: home, env, timeout: TIMEOUT_MS, killSignal: 'SIGKILL' as const };
@@ -78,10 +73,8 @@ test('the first lost error ends the program, beside an open timer and when it co
     ['open', 'lost beside an open timer'],
     ['repeated', 'lost again'],
   ] as const) {
-    // program() kills a call that does not end within its time limit, and the test fails
     const { exitCode, stdout, stderr } = await program(LOST, [command], { home });
     assert.deepEqual([exitCode, stdout.trimEnd().split('\n').length], [2, 1]);
-    // one bug, whose cause line names the error once
     assert.equal(stderr.split(`Cause: Error: ${said}`).length - 1, 1);
   }
 });
@@ -114,6 +107,5 @@ test('run in the process of a test leaves no handler on the process, and stdout 
   const { exitCode } = await run(hello, ['greet']);
   await greet.invoke({});
   assert.deepEqual([exitCode, events.map(event => process.listenerCount(event))], [0, before]);
-  // and stdout writes where it wrote before
   assert.equal(process.stdout.write, write);
 });

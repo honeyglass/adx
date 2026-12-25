@@ -2,7 +2,6 @@ import { EXIT_MAX } from "./limits.js";
 const exits = new WeakMap();
 const stands = new WeakMap();
 const hearers = new WeakMap();
-/** A run that ended with the code, a whole number from 0 to 255, and wrote stderr. */
 export function exit(code, stderr = '') {
     const made = { code };
     exits.set(made, stderr);
@@ -11,34 +10,18 @@ export function exit(code, stderr = '') {
 export function mock(program, stood) {
     return standing(program, stood);
 }
-/**
- * The mock of a program, for the test kit, whose own mock() takes a remote too. What it stands
- * for is kept as given and read when a run asks.
- */
 export function standing(program, stood) {
     const made = { program };
     stands.set(made, stood);
     return made;
 }
-/**
- * @param made - a mock of a program that a test made
- * @param hear - gets each run the mock answers, as one command line
- * @returns a mock of the same program that stands for the same
- */
 export function heard(made, hear) {
     const copy = { program: made.program };
     stands.set(copy, stands.get(made));
     hearers.set(copy, hear);
     return copy;
 }
-/** @returns who hears the runs of the mock, or undefined */
 export const hearerOf = (made) => hearers.get(made);
-/**
- * @param made - the mock of the program that runs
- * @returns what the port plays, `missing` for a program at none of its paths, or undefined for
- * a mock that stands for nothing a mock may: a value mock() did not make, or one that is
- * neither files as bytes, an exit() of an exit code, 'missing' nor 'timeout'
- */
 export function playOf(made) {
     const stood = stands.get(made);
     if (stood === 'missing')
@@ -57,5 +40,4 @@ export function playOf(made) {
     }
     return undefined;
 }
-/** An allow-list: the exit codes a process ends with, whole numbers from 0 to EXIT_MAX. */
 const isExitCode = (code) => typeof code === 'number' && Number.isInteger(code) && code >= 0 && code <= EXIT_MAX;

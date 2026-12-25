@@ -1,29 +1,9 @@
-/**
- * The input of a call that comes in whole with --input, beside the fields its options gave.
- *
- * jsonInput: one object of both, or an issue for a text that is no JSON object, for each field
- * both gave and for each key named __proto__; `--input -` reads the text from stdin.
- *
- * Both fill the same object, so an agent can append --input to a command the tool proposed. A
- * field given twice is refused, never decided by order. The text is no JSON for `-`, so the
- * value means stdin and nothing else. JSON.parse keeps a key named __proto__ as a field, which
- * Zod drops from a record without a word, so it is refused wherever it stands.
- *
- * @example const { input, issues } = await jsonInput({ name: 'Ada' }, '{"lang":"de"}', stdin);
- */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { codePointsIn, inputTooLarge, invalidInput, isRecord, STDIN_LIMIT } from '#core';
 import type { Issue, Stdin } from '#core';
 import { FROM_STDIN, PROTO } from './limits.ts';
 import { invalidJson, missingInput, repeatedOption } from './issues.ts';
 
-/**
- * @param given - the fields the options of the call gave
- * @param value - the value of --input
- * @param stdin - what the call reads from stdin, read only for `-`; none for a call that runs
- * nothing, such as --help
- * @returns the input of both, and the issues
- */
 export async function jsonInput(
   given: Record<string, unknown>,
   value: string,
@@ -62,7 +42,6 @@ function withJson(given: Record<string, unknown>, text: string, source: string) 
   return { input: { ...given, ...json }, issues: [...protos, ...issues] };
 }
 
-// Each place of a key named __proto__, the field of the input first.
 function protoPaths(value: unknown, path: (string | number)[]): [string, ...(string | number)[]][] {
   const entries: [string | number, unknown][] = Array.isArray(value)
     ? value.map((item, index) => [index, item])

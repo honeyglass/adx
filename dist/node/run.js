@@ -1,19 +1,3 @@
-/**
- * The programs of the system, as node:child_process and node:fs give them.
- *
- * programs: the port program/ runs a declared program through.
- *
- * A program is found only at a path it was given, absolute, never by a name in PATH. A run gets
- * a fresh directory that only this user enters, removed on every way out, and the variables of
- * the call and no other. The path of the directory stays in this file: each place of the call is
- * checked where its path is built, and what the program wrote comes back with every path of the
- * directory named relative to it.
- *
- * Left when the process itself is killed hard: the directory, and the program, which leads its own
- * group and runs to its own end.
- *
- * @example const result = await programs.run({ args, inputs, target: 'cv.pdf', limit, env, ms, keep, play: { file } });
- */
 import { accessSync, chmodSync, constants, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync, } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
@@ -22,31 +6,11 @@ import { disk } from "./disk.js";
 import { watched } from "./run.held.js";
 import { started } from "./run.started.js";
 import { OWNER_MODE, UNESCAPED_PATH } from "./limits.js";
-/**
- * The port to the programs of the system, each run in a fresh directory of its own.
- *
- * A run gets a fresh directory in the real temp directory of the system, which only this user
- * enters; adx writes the files of the call into it and links its directories in, starts the
- * program there with the variables of the call and no other, reads one file back and removes the
- * directory. The directory is made only at a path that needs no escape, in an argument, a URL or
- * an XML text. It is removed on every way out: after the run, after a step the system refused,
- * after an error nobody expected, and on a signal or an exit of the process while the run is live
- * (run.held.ts), whatever modes the program gave the directories in it. The process leads a group
- * of its own, which ends with it or after its time (run.started.ts).
- *
- * A place of the call is relative to the directory, and each is checked here, where its path is
- * built: its parts are names, so it has no way up and is not absolute, and no part of the way to
- * it is a link, so nothing is written or read through a directory the call linked in. What the
- * program wrote comes back with every path of the directory named relative to it, and a system
- * error by its code and a place relative to the directory.
- */
 export const programs = {
     installed: paths => paths.find(runs),
     directoryOf: file => dirname(realpathSync.native(file)),
     run,
 };
-// An allow-list: an absolute path, so nothing is looked up, at which a regular file stands that
-// this user may run. Anything else, a system error on the way too, is no program.
 function runs(path) {
     if (isAbsolute(path) === false)
         return false;
@@ -75,24 +39,11 @@ async function run(call) {
         return brokenBy(removed.error, 'removing the directory of the run');
     return ran.data;
 }
-/**
- * The removal of the directory of a run, whatever modes the program gave the directories in it: a
- * program decides those inside its own directory, and a directory its owner cannot write or search
- * cannot be emptied. A file flag that forbids the removal, such as `uchg`, stays, and so does a
- * directory the program locked deeper than the longest path the system takes, which no call by a
- * path reaches.
- */
 function cleared(directory) {
     owned(directory);
     rmSync(directory, { recursive: true, force: true });
 }
-/**
- * Gives the owner those rights on the directory and on each directory below it. A property: only what
- * `lstat` calls a directory is entered and changed, so no link is followed out of the tree, and a
- * directory that has the rights is left as it is. An error at one entry ends that entry alone,
- * such as one a child of the program removed meanwhile or one deeper than the longest path the
- * system takes, so every other directory still gets its rights and the removal is still tried.
- */
+// lstat, not stat: a program may leave a link, and its target outside the tree keeps its rights.
 function owned(path) {
     trySync$(() => {
         const stats = lstatSync(path);
@@ -119,8 +70,6 @@ async function ranIn(directory, call) {
             return value;
         env[name] = value;
     }
-    // Before anything is written or started: every place of the call is one inside the directory,
-    // and no place of `inputs` lies below another, whatever the order they come in.
     const places = call.inputs.map(entry => entry.path);
     const outside = [call.target, ...places].find(path => placeIn(directory, path, false) === undefined);
     if (outside !== undefined)
@@ -146,7 +95,6 @@ async function ranIn(directory, call) {
         target,
     };
 }
-// The parts of one argument or one variable joined, a place inside the directory by its path.
 function textOf(directory, parts) {
     const texts = [];
     for (const part of parts) {
@@ -157,7 +105,6 @@ function textOf(directory, parts) {
     }
     return texts.join('');
 }
-// The start, or what a mock plays in its place.
 async function playedIn(directory, given, call) {
     const { play } = call;
     if ('file' in play) {
@@ -167,9 +114,6 @@ async function playedIn(directory, given, call) {
     }
     const quiet = { signal: null, late: false, out: '', err: '', ms: 0 };
     if ('leaves' in play) {
-        // The files a mock leaves pass the checks of `inputs`, with it: a mock may write a file of
-        // `inputs` anew, as a program does, and nothing below one, nor at or below a directory of
-        // `inputs`.
         const left = play.leaves.map(entry => entry.path);
         const outside = left.find(path => placeIn(directory, path, false) === undefined);
         if (outside !== undefined)
@@ -194,7 +138,6 @@ async function playedIn(directory, given, call) {
         return { ...quiet, exit: play.exit, err: play.said };
     return { ...quiet, exit: null, signal: 'SIGKILL', late: true, ms: call.ms };
 }
-// `wx` for a file of the call, so no two entries share a place; a mock writes as a program does.
 function laid(directory, entry, flag) {
     const { path } = entry;
     const absolute = placeIn(directory, path, false);
@@ -230,13 +173,6 @@ function targetFrom(directory, path, limit) {
         return brokenBy(read.error, `reading ${path} in the directory of the run`);
     return read.data;
 }
-/**
- * An allow-list: `path` split at `/`, and each part is a name: not empty, not `.`, not `..`, and
- * with no NUL, which ends every path. So the place is relative and has no way up. `` is the
- * directory itself, for an argument only.
- *
- * @returns the absolute path, or undefined for a text that names none inside the directory
- */
 function placeIn(directory, path, orDirectory) {
     if (path === '')
         return orDirectory ? directory : undefined;
@@ -244,12 +180,6 @@ function placeIn(directory, path, orDirectory) {
     const names = parts.every(part => part !== '' && part !== '.' && part !== '..' && part.includes('\0') === false);
     return names ? join(directory, ...parts) : undefined;
 }
-/**
- * An allow-list of the places together: no place lies below another. The places are paths of
- * names, so one lies below another exactly when it begins with the other and a `/`.
- *
- * @returns the first place that lies below another, with that other, or undefined
- */
 function nested(places) {
     for (const above of places) {
         const below = places.find(place => place.startsWith(`${above}/`));
@@ -258,13 +188,8 @@ function nested(places) {
     }
     return undefined;
 }
-/**
- * A property: every part of the way to a place is a real directory of the run, no link, so the
- * place lies in the directory whatever the call linked in or the program left. With `make`, a
- * directory of the way that is missing is made.
- *
- * @returns whether the way to the place leads through directories of the run alone
- */
+// Each part of the way is a real directory, no link, so the place lies in the run's directory
+// whatever the call linked in or the program left.
 function wayIn(directory, path, make) {
     let at = directory;
     for (const part of path.split('/').slice(0, -1)) {
@@ -277,12 +202,10 @@ function wayIn(directory, path, make) {
     }
     return true;
 }
-// Every path of the directory by its name in it, and the directory itself as `.`.
 const named = (text, directory) => text.replaceAll(`${directory}/`, '').replaceAll(directory, '.');
 const brokenBy = (error, step) => ({
     broken: step,
     code: codeOf(error),
     original: error,
 });
-// The code of a system error, as Node names it; an error without one is said as such.
 const codeOf = (error) => 'code' in error && typeof error.code === 'string' ? error.code : 'an error without a code';

@@ -1,13 +1,8 @@
-// The tool of quoting.program.ts and unquoted.program.ts: its handler of say writes, past adx, an
-// answer that names the given lines, each a call of exact, so a program not built on adx names
-// lines adx never writes, and the kit reads each. The write is synchronous, since process.exit()
-// drops what a pipe has not yet taken.
 import { writeSync } from 'node:fs';
 import process from 'node:process';
 import { z } from 'zod';
 import { read, tool } from '@honeyglass/adx';
 
-/** @param lines - the lines say names, each with the description `takes the value` */
 export const exactly = (lines: readonly string[]) => {
   const named = {
     ok: true,

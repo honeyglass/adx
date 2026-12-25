@@ -1,22 +1,3 @@
-/**
- * What the test kit reads of a tool's answers, which come from outside: from stdout of a call.
- *
- * Answer, answerIn: one answer of adx as the command line writes it, and the answer the last line
- * of stdout holds.
- * Started, Overview, Facts: the results of the start answer, of `schema`, and of
- * `schema <command>`, as far as the probes read them.
- * isField: whether an entry of the options of `schema <command>` is a field of the input.
- * fingerprintsIn: the fingerprints adx.stored.json holds, per kind and version.
- * keysIn: the fields a --input value of a named command gives.
- * Listed, fieldsIn, otherFieldsIn: the fields `--fields` alone lists, and the keys a result cut
- * by `--fields` holds beside the field it names.
- * failuresIn: each place where an answer fails the answer schema its command shows.
- *
- * This is the one file of kit/ that calls Zod. A text that holds no answer of this schema is
- * no answer, and the probe that called says so.
- *
- * @example const answer = answerIn(called.stdout);
- */
 import { trySync$ } from '@honeyglass/utils/ts';
 import { z } from 'zod';
 import { LineStep } from '#command';
@@ -47,16 +28,11 @@ export const Facts = z.object({
     example: z.unknown().optional(),
     answer: z.record(z.string(), z.unknown()),
 });
-/** An entry of the options is a field of the input when it names one. */
 export const isField = (entry) => entry.field !== undefined;
 export const Listed = z.object({
     option: z.literal('fields'),
     values: z.array(z.object({ value: z.string() })),
 });
-/**
- * @param stdout - what a call wrote to stdout
- * @returns the answer of its last line, and what stands before that line
- */
 export function answerIn(stdout) {
     const lines = stdout.endsWith('\n') ? stdout.slice(0, -1) : stdout;
     const cut = lines.lastIndexOf('\n');
@@ -65,62 +41,33 @@ export function answerIn(stdout) {
     const answer = json.error === null ? Answer.safeParse(json.data) : undefined;
     return { answer: answer?.success === true ? answer.data : undefined, beside };
 }
-/** @returns the result parsed by the schema, or undefined for one of another shape */
 export const resultOf = (answer, schema) => {
     const parsed = schema.safeParse(answer?.result);
     return parsed.success ? parsed.data : undefined;
 };
 const Fingerprints = z.record(z.string(), z.record(z.string(), z.string()));
-/**
- * A file that holds no table of fingerprints counts as none, and the kit writes it anew.
- *
- * @param text - the text of adx.stored.json, or undefined when there is none
- * @returns the fingerprint of each version, per kind
- */
 export function fingerprintsIn(text) {
     const json = trySync$(() => JSON.parse(text ?? '{}'));
     const parsed = Fingerprints.safeParse(json.data);
     return parsed.success ? parsed.data : {};
 }
 const Given = z.record(z.string(), z.unknown());
-/** @returns the keys of the object a --input value holds, none for any other text */
 export function keysIn(text) {
     const json = trySync$(() => JSON.parse(text ?? ''));
     const parsed = Given.safeParse(json.data);
     return parsed.success ? Object.keys(parsed.data) : [];
 }
-/** @returns the fields `--fields` alone lists, or undefined for an answer that is no such list */
 export function fieldsIn(answer) {
     return answer?.ok === true
         ? resultOf(answer, Listed)?.values.map(({ value }) => value)
         : undefined;
 }
-/**
- * The objects are the items of a page, the entries of an array, or the result itself, so the
- * `nextCursor` and `total` of a page are never a key beside the field.
- *
- * @param result - the result of an answer cut by `--fields`
- * @param field - the field `--fields` named
- * @param paged - whether the result is a page of a list
- * @returns each key of the objects that is not the field, once, in the order met; none for a
- * result that holds no object
- */
 export function otherFieldsIn(result, field, paged) {
     const value = paged ? Given.safeParse(result).data?.items : result;
     const objects = Array.isArray(value) ? value : [value];
     const keys = objects.flatMap(object => Object.keys(Given.safeParse(object).data ?? {}));
     return [...new Set(keys)].filter(key => key !== field);
 }
-/**
- * The answer schema comes from the tool under test, so one z.fromJSONSchema cannot read is one
- * failure at the top, never a crash of the probe. A key the schema does not declare is worded as
- * the kit's own: `answer declares no field <key>`.
- *
- * @param schema - the JSON Schema of the answer, as `schema <command>` shows it
- * @param answer - one answer of the command
- * @returns each place where the answer fails the schema, or one at the top for a schema that
- * cannot be read
- */
 export function failuresIn(schema, answer) {
     const read = trySync$(() => z.fromJSONSchema(schema));
     if (read.error !== null) {

@@ -1,5 +1,3 @@
-// A tool whose handlers leave an error that no await reaches, as a program. A line on stdin
-// is the signal that the test has read the answer, so the late errors come after it.
 import process from 'node:process';
 import { z } from 'zod';
 import { read, tool } from '@honeyglass/adx';
@@ -11,7 +9,6 @@ const lost = tool({
   version: '0.1.0',
   description: 'loses errors',
   commands: {
-    // the rejection comes while the handler still waits, before the answer
     early: read({
       description: 'rejects before its answer',
       output: z.object({ done: z.boolean() }),
@@ -29,7 +26,6 @@ const lost = tool({
         return { done: true };
       },
     }),
-    // JSON.parse throws in a callback, so nothing catches it
     thrown: read({
       description: 'throws after its answer',
       output: z.object({ done: z.boolean() }),
@@ -38,7 +34,6 @@ const lost = tool({
         return { done: true };
       },
     }),
-    // a timer that stays open keeps the process alive
     open: read({
       description: 'rejects beside an open timer',
       output: z.object({ done: z.boolean() }),
@@ -48,7 +43,6 @@ const lost = tool({
         return { done: true };
       },
     }),
-    // the same error again and again
     repeated: read({
       description: 'rejects every 10 ms',
       output: z.object({ done: z.boolean() }),

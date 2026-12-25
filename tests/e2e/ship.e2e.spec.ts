@@ -1,4 +1,3 @@
-// proto/ship as the program bin/ship.ts against a local server, with the answers of its README.
 import assert from 'node:assert/strict';
 import { cp } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -24,7 +23,6 @@ const env = {
   frozen: false,
 };
 
-// The routes of proto/ship/tests/ship.test.ts that the calls below reach.
 const ROUTES: Routes = {
   'GET /user': { login: 'ada', active: true },
   'GET /apps': [{ key: 'shop-web', name: 'Shop', team: 'checkout' }],
@@ -34,9 +32,6 @@ const ROUTES: Routes = {
   [`GET ${staging}`]: env,
 };
 
-// A call against a server of the routes, its data directory holding the draft spring of shop-web.
-// ship lists no host of its own beside its fallback, so the call runs as the test kit runs a
-// program, with the server as the one mock it serves.
 async function callWith(t: TestContext, routes: Routes): Promise<Call> {
   const home = await scratch(t);
   await cp(join(PROTO, 'ship', 'tests', 'seed'), join(home, '.ship'), { recursive: true });
@@ -72,14 +67,12 @@ test('a frozen environment stops a promotion', async t => {
   assert.equal(exitCode, 1);
   assert.equal(answer.action, 'ask');
   assert.equal(answer.issues[0]?.code, 'ENV_FROZEN');
-  // the after of cli/next.ts: releases/ refuses, and the command lies in env/
   assert.match(answer.issues[0]?.next[0]?.command ?? '', /^ship env list --app shop-web/);
 });
 
 test('a taken draft name needs --replace', async t => {
   const call = await callWith(t, ROUTES);
   const draft = ['release', 'notes', 'draft', '--app', 'shop-web', '--name', 'spring'];
-  // a value that starts with a dash goes in the --name=value form
   const text = ['--text=- gift cards at checkout'];
   const refused = await ship(call, ...draft, ...text);
   assert.equal(refused.exitCode, 1);

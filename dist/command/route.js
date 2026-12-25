@@ -1,36 +1,9 @@
-/**
- * The command words of a call, walked through the command table of its tool.
- *
- * Routed, route: the command the words name with the tokens after them, a group they end at,
- * or the word the table does not hold.
- * listed, commandsIn: the answer of a group called alone, and every command below a table.
- * unchangedBy: the refusal of a root's option on a call whose answer no directory changes.
- * rootValues, commandWords: the one reading of the words before a command, which `schema` shares.
- *
- * Command words come first, options after. An option before the command words is refused, and
- * reading goes on, so the answer also names the mistakes after it. The option of a root takes
- * the word after it as its value, as on a command, so a directory is never read as a command word.
- * The tool called alone takes the options of its roots, since its first steps read the directories.
- * A group called alone answers the same in every directory, so such an option changes nothing there
- * and is refused as unknown (rule 15). A refusal holds the directories the options of the call named,
- * read as the tool alone reads them, so the tool can carry them into a step to the tool alone.
- *
- * @example const routed = route(spec.commands, tokens, spec.name, ['home']);
- */
 import { callStep, successAnswer } from '#core';
 import { argumentsOf } from "./argv.js";
 import { runnerOf } from "./command.js";
 import { isTable } from "./table.js";
 import { GAP } from "./limits.js";
 import { optionBeforeCommand, unknownCommand, unknownOption } from "./issues.js";
-/**
- * @param root - the command table of the tool
- * @param tokens - every token of the call
- * @param tool - the name of the tool, the first word of every command it names
- * @param roots - the option of each root a call can move, without its dashes
- * @returns the command with the tokens after it and the issues before it, the group the words
- * end at, or the issues when there is no command; such a list holds at least one
- */
 export function route(root, tokens, tool, roots) {
     const before = [];
     const words = [];
@@ -46,7 +19,6 @@ export function route(root, tokens, tool, roots) {
             before.push({ token, call: [tool, ...words], rooted, taken });
             continue;
         }
-        // A key the table holds as its own, so a word such as toString finds no command.
         const entry = Object.hasOwn(table, token.value) ? table[token.value] : undefined;
         const runner = entry === undefined ? undefined : runnerOf(entry);
         if (runner !== undefined) {
@@ -55,7 +27,6 @@ export function route(root, tokens, tool, roots) {
         }
         if (entry === undefined || isTable(entry) === false) {
             const read = rootDirectories(tokens, roots, tool);
-            // At the tool alone, whose answer reads the directory, a root option that names none is wrong.
             const own = words.length === 0 ? read.issues : [];
             const issues = [...before.map(beforeCommand), unknownWord(tool, words, token.value), ...own];
             return { found: 'nothing', issues, directories: directoriesOf(read) };
@@ -72,14 +43,6 @@ export function route(root, tokens, tool, roots) {
         return { found: 'nothing', issues, directories: directoriesOf(read) };
     return { found: 'group', words, table, directories: {} };
 }
-/**
- * The one reading of the words before a command: the option of a root without `=` takes the
- * word after it as its value, so that word is no command word.
- *
- * @param tokens - every token of the call
- * @param roots - the option of each root a call can move, without its dashes
- * @returns the index of each token that is the value of a root option
- */
 export function rootValues(tokens, roots) {
     return new Set(tokens.flatMap((token, index) => token.kind === 'option' &&
         roots.includes(token.name) &&
@@ -88,17 +51,10 @@ export function rootValues(tokens, roots) {
         ? [index + 1]
         : []));
 }
-/**
- * @param tokens - every token of the call
- * @param roots - the option of each root a call can move, without its dashes
- * @returns the command words of the call, in their order, without the values of root options
- */
 export const commandWords = (tokens, roots) => {
     const values = rootValues(tokens, roots);
     return tokens.flatMap((token, index) => token.kind === 'positional' && values.has(index) === false ? [token.value] : []);
 };
-// The tool called alone reads the options of its roots as a command reads them, so a missing
-// value or a second one is refused alike; any other option needs a command.
 function alone(table, before, read) {
     const others = before.filter(one => one.rooted === false).map(withoutCommand);
     const issues = [...read.issues, ...others];
@@ -106,37 +62,22 @@ function alone(table, before, read) {
         return { found: 'nothing', issues, directories: directoriesOf(read) };
     return { found: 'group', words: [], table, directories: directoriesOf(read) ?? {} };
 }
-// Every option of a root in the call, with the word it took, read as a command reads them.
 function rootDirectories(tokens, roots, tool) {
     const values = rootValues(tokens, roots);
     const taken = tokens.filter((token, index) => values.has(index) || (token.kind === 'option' && roots.includes(token.name)));
     const options = new Map(roots.map(name => [name, { name, type: 'string', repeats: false }]));
     return argumentsOf(taken, options, { command: tool, listable: new Set() });
 }
-// An option given twice or without a value names no directory the call could carry.
 const directoriesOf = (read) => read.issues.length > 0
     ? undefined
     : Object.fromEntries(Object.entries(read.adx).map(([name, directory]) => [name, `${directory}`]));
 const rawOf = (token) => (token.kind === 'option' ? token.rawName : '--');
 const pathOf = (token) => (token.kind === 'option' ? token.name : '--');
-// Before a command, the issue gets the call that shows what the command takes, as every issue
-// of its arguments does.
 const beforeCommand = ({ token }) => optionBeforeCommand.at(pathOf(token), `${rawOf(token)} stands before the command`);
-// With no command, the issue names the call that lists the commands of the level it stood at.
 const withoutCommand = ({ token, call }) => optionBeforeCommand
     .at(pathOf(token), `${rawOf(token)} needs a command, and ${call.join(' ')} names none`)
     .next(callStep('lists the commands', call));
-// A group answers the same in every directory, so the option of a root changes nothing there,
-// wherever it stood among the words of the group.
 const unchanged = ({ token, taken }, call) => unchangedBy(token, taken[1], call.join(' ')).next(callStep('lists the commands', call));
-/**
- * One issue per option, each naming its value, as a command answers an option it does not take.
- *
- * @param token - the option of a root, as the call wrote it
- * @param after - the word it took as its value, if any
- * @param place - the call whose answer no directory changes, such as `hello friends`
- * @returns UNKNOWN_OPTION for the option of a root on that call, which says to leave it out
- */
 export function unchangedBy(token, after, place) {
     const value = after?.kind === 'positional'
         ? after.value
@@ -153,23 +94,12 @@ function unknownWord(tool, words, word) {
         .issue(`${place} has no command ${word}`)
         .next(callStep('lists the commands', call));
 }
-/**
- * @param table - the table of the group, the whole table for the tool alone
- * @param call - the words of the call of the group, the tool first
- * @returns every command below the group, each with its words and what it does
- */
 export function listed(table, call) {
     const commands = commandsIn(table, call);
     const width = Math.max(0, ...commands.map(({ command }) => command.length)) + GAP;
     const text = () => commands.map(({ command, description }) => `${command.padEnd(width)}${description}\n`).join('');
     return { answer: successAnswer({ commands }), text };
 }
-/**
- * @param table - the table of a group, or of the tool
- * @param call - the words of the call of the table, the tool first
- * @returns each command below it, with the words of its call and what it does, in the order of
- * the table
- */
 export function commandsIn(table, call) {
     return Object.entries(table).flatMap(([word, entry]) => {
         const runner = runnerOf(entry);

@@ -159,7 +159,6 @@ test('an effect with apply and no apply.verify, beside a plan.output that is no 
     // @ts-expect-error apply declares output, as a tool without types gives it
     apply: { run: () => ({ id: 'b' }), verify: () => set.step() },
   });
-  // apply beside a plan without output: the one issue is the missing plan.output
   const added = effect({
     description: 'adds an id to nothing declared',
     // @ts-expect-error plan declares output, as a tool without types gives it
@@ -218,8 +217,6 @@ test('an effect whose apply.output, or whose plan.output beside apply, takes oth
     output: z.object({ filed: z.number() }),
     run: () => ({ filed: 1 }),
   });
-  // a loose apply.output beside a closed plan.output: the real answer would hold fields
-  // plan.output never checked
   const loose = effect({
     description: 'files a name',
     plan: { output: z.object({ name: z.string() }), run: () => ({ name: 'a' }) },
@@ -249,7 +246,6 @@ test('an effect whose apply.output, or whose plan.output beside apply, takes oth
       verify: () => look.step(),
     },
   });
-  // a loose plan.output beside apply: plan could answer a field of apply.output with another type
   const wide = effect({
     description: 'files a wide name',
     plan: { output: z.looseObject({ name: z.string() }), run: () => ({ name: 'a' }) },
@@ -264,7 +260,6 @@ test('an effect whose apply.output, or whose plan.output beside apply, takes oth
     description: 'drafts a name',
     plan: { output: z.looseObject({ name: z.string() }), run: () => ({ name: 'a' }) },
   });
-  // a catchall takes other fields as a loose object does
   const caught = effect({
     description: 'files a caught name',
     plan: {
@@ -278,7 +273,6 @@ test('an effect whose apply.output, or whose plan.output beside apply, takes oth
       verify: () => look.step(),
     },
   });
-  // both mistakes at once: no apply.output, and a loose plan.output beside apply
   const unapplied = effect({
     description: 'files a name without apply.output',
     plan: { output: z.looseObject({ name: z.string() }), run: () => ({ name: 'a' }) },

@@ -1,5 +1,3 @@
-// conformance shows only that the check "agent skill" failed; this test opens the check in dist/
-// to read why, and what to do next, for the file a test names in samples.skillFile.
 import assert from 'node:assert/strict';
 import { chmodSync, existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';

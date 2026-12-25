@@ -1,6 +1,5 @@
 import { optionName } from "./argv.js";
 import { GAP } from "./limits.js";
-// The fields of the input stand first among the options, then the options of adx.
 export function helpFacts(help) {
     return {
         command: help.command,
@@ -12,7 +11,6 @@ export function helpFacts(help) {
         ...(help.example === undefined ? {} : { example: help.example }),
     };
 }
-// A field of --input only has no option.
 function fieldFacts(field) {
     return {
         ...(field.type === 'json' ? {} : { option: optionOf(field.field) }),
@@ -48,6 +46,5 @@ const optionRow = (option) => [
     usageOf(option.option, option.type, option.valueName ?? option.type),
     option.description,
 ];
-// A field has no valueName of its own, so its type stands for the value.
 const usageOf = (option, type, valueName) => type === 'boolean' ? option : `${option} <${valueName}>`;
 const optionOf = (field) => `--${optionName(field)}`;

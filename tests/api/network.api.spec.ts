@@ -31,7 +31,6 @@ const request = (url: string, timeout: number, limit: number) => ({
   public: false,
 });
 
-/** A signal nothing aborts, for a request that runs to its answer. */
 const signal = new AbortController().signal;
 
 test('a body that stalls after its headers ends at the timeout, unreached', async t => {
@@ -45,9 +44,6 @@ test('a body that stalls after its headers ends at the timeout, unreached', asyn
 });
 
 test('an answer, an abort or the timeout ends the request, and leaves no socket, timer or listener', () => {
-  // A server in the process that sends answers only /answer and holds every other connection, so
-  // the process ends at once only when each request closed its socket and cleared its timer of a
-  // minute. The reason of an abort is no Error here, and comes back as it is.
   const sender = new URL('../../dist/node/network.js', import.meta.url).href;
   const script = `import { getEventListeners, once } from 'node:events';
 import { createServer } from 'node:http';
@@ -77,7 +73,6 @@ console.log(JSON.stringify([answered.status, aborted.unreached === reason, early
     encoding: 'utf8',
     timeout: 10_000,
   });
-  // an abort before the send sends nothing: the server never hears /early
   assert.deepEqual(
     [child.signal, child.stdout.trim()],
     [null, '[200,true,true,"TimeoutError",[0,0,0,0],["/answer","/abort","/late"]]'],
@@ -121,7 +116,6 @@ test('a response in gzip, deflate or br is decoded, and the limit counts the dec
       encoding,
     );
   }
-  // ten thousand bytes once decoded, far fewer as sent
   const bomb = await network.send(request(`${url}/gzip`, 1_000, 100), signal);
   assert.deepEqual('body' in bomb ? bomb.body : bomb, { tooLarge: true });
   assert.deepEqual(asked, ['gzip, deflate, br', 'gzip, deflate, br', 'gzip, deflate, br']);
@@ -131,7 +125,6 @@ const bodyIn = (answer: object) => ('body' in answer ? answer.body : answer);
 
 test('an encoded response with no body is its empty body, not a cut stream', async t => {
   const url = await listen(t, (request, response) => {
-    // a 204 that names its length, and a second case: a HEAD-like answer in chunks of nothing
     if (request.url === '/none')
       response.writeHead(204, { 'content-encoding': 'gzip', 'content-length': '0' });
     else response.writeHead(200, { 'content-encoding': 'deflate', 'transfer-encoding': 'chunked' });
@@ -171,14 +164,11 @@ test('deflate without the zlib header is read as raw deflate, and its decoded by
   });
   const answer = await network.send(request(`${url}/small`, 1_000, 100), signal);
   assert.deepEqual(bodyIn(answer), { bytes: Buffer.from('{"a":1}') });
-  // a second case: ten thousand bytes once decoded, far fewer as sent
   const large = await network.send(request(`${url}/large`, 1_000, 100), signal);
   assert.deepEqual(bodyIn(large), { tooLarge: true });
 });
 
 test('zlib and raw deflate are told apart by both halves of the zlib header', async t => {
-  // a raw stream that opens with an empty stored block: a multiple of 31, but no method 8; and
-  // one whose stored block sets padding bits: method 8, but no multiple of 31
   const streams = new Map([
     ['/empty', Buffer.from([0, 0, 0, 0xff, 0xff, 1, 3, 0, 0xfc, 0xff, 0x61, 0x62, 0x63])],
     ['/padded', Buffer.from([0x08, 3, 0, 0xfc, 0xff, 0x61, 0x62, 0x63, 1, 0, 0, 0xff, 0xff])],
@@ -205,7 +195,6 @@ test('the head of a deflate body is read across chunks, when its first chunk is 
 });
 
 test('an encoding name with signs around it other than spaces is outside the allow-list', async t => {
-  // Node takes off the spaces and tabs around a value; a no-break space is part of the name
   const url = await listen(t, (_, response) => {
     response.writeHead(200, { 'content-encoding': '\u00a0gzip\u00a0' });
     response.end(gzipSync(Buffer.from('{"a":1}')));
@@ -260,11 +249,9 @@ test('a read whose name has no public address is not tried again: the lookup is 
 test('an encoding adx does not read is answered at the headers, before any byte of the body', async t => {
   const url = await listen(t, (request, response) => {
     const encoding = decodeURIComponent((request.url ?? '').slice(1));
-    // the headers alone: a read of the body would wait for the timeout
     response.writeHead(200, { 'content-encoding': encoding });
     response.flushHeaders();
   });
-  // one adx never reads, and lists, which adx never decodes, in a second case
   for (const encoding of ['zstd', 'Zstd', 'gzip, gzip', 'gzip, zstd', 'compress']) {
     const started = Date.now();
     const answer = await network.send(request(`${url}/${encoding}`, 2_000, 100), signal);
@@ -338,8 +325,6 @@ test('a certificate is checked even when NODE_TLS_REJECT_UNAUTHORIZED turns it o
   assert.deepEqual(['unreached' in answer, requests], [true, 0]);
 });
 
-// One address inside each block of the definition and of the allow-list, so leaving out any
-// block fails; 255.255.255.255/32 lies inside 240.0.0.0/4 as the registry lists it.
 const NOT_PUBLIC = [
   ['0.0.0.0/8', '0.1.2.3'],
   ['10.0.0.0/8', '10.1.2.3'],
@@ -374,7 +359,6 @@ const NOT_PUBLIC = [
   ['outside 2000::/3: 4000::/3', '[4000::1]'],
 ] as const;
 
-// Just beside the blocks above, so a block drawn too wide fails too.
 const PUBLIC = [
   '8.8.8.8',
   '11.0.0.1',
@@ -402,7 +386,6 @@ test('a public request to a name with no public address is answered as not publi
     requests += 1;
     response.end('{}');
   });
-  // localhost resolves to the machine itself; the port of the local server shows nothing was sent
   const local = url.replace('127.0.0.1', 'localhost');
   const answer = await network.send({ ...request(local, 1_000, 100), public: true }, signal);
   assert.deepEqual([answer, requests], [{ notPublic: 'localhost' }, 0]);
@@ -415,7 +398,6 @@ test('a public request to a host that is no public address answers not public, a
     response.end('{}');
   });
   const { port } = new URL(url);
-  // Node looks up no host that is an address, so the adapter checks these before any connect
   for (const host of ['127.0.0.1', '[::ffff:127.0.0.1]', '0x7f.1', '[::1]']) {
     const literal = { ...request(`http://${host}:${port}/`, 1_000, 100), public: true };
     const answer = await network.send(literal, signal);
@@ -438,11 +420,9 @@ test('a public request to a name asks the resolver, and goes nowhere when no add
       { address: '127.0.0.1', family: 4 },
     ];
   });
-  // a name passes the check of a host that is an address, so the lookup checks it
   const named = { ...request(url.replace('127.0.0.1', 'jobs.example'), 1_000, 100), public: true };
   assert.deepEqual(await local.send(named, signal), { notPublic: 'jobs.example' });
   assert.deepEqual([asked, requests], [['jobs.example'], 0]);
-  // a second case: an error of the resolver is the request's, unreached, not a refused address
   const failed = new Error('getaddrinfo ENOTFOUND jobs.example');
   const broken = networkWith(async () => {
     throw failed;
@@ -482,7 +462,6 @@ test('the lookup of a public request hands on only the public addresses of a nam
     { address: '::1', family: 6 },
   ];
   assert.ok((await looked({ all: true }, local)) instanceof NoPublicAddress);
-  // only an address that is surely public passes: a name, or an address in another notation, not
   const odd = async () =>
     ['localhost', '0x7f.1', '127.1', '010.0.0.1'].map(address => ({ address, family: 4 }));
   for (const all of [true, false])
@@ -508,8 +487,6 @@ test("every error of the lookup reaches the request, the resolver's and one of r
 });
 
 test('the limit counts the bytes off the network too, so a response that decodes to nothing stops at it', async t => {
-  // the zlib header of deflate, then empty stored blocks; raw deflate: the blocks alone; gzip:
-  // empty members back to back, its name in capitals too
   const stored = Buffer.concat(
     Array.from({ length: 1_000 }, () => Buffer.from([0, 0, 0, 0xff, 0xff])),
   );
@@ -537,8 +514,6 @@ test('the limit counts the bytes off the network too, so a response that decodes
   }
 });
 
-// A server on 127.0.0.1 that writes each byte by hand, so the framing is the test's alone; it
-// counts what it handed to the socket, the most adx could have read.
 async function byHand(t: TestContext, answer: (socket: Socket) => void) {
   const sent = { bytes: 0 };
   const server = createNetServer(socket => {
@@ -554,7 +529,6 @@ async function byHand(t: TestContext, answer: (socket: Socket) => void) {
   return { url: `http://127.0.0.1:${port}/`, sent };
 }
 
-// Writes the piece again and again, each time the socket took the last one, until adx closes it.
 const without = (socket: Socket, head: string, piece: string) => {
   socket.write(head);
   const push = () => {
@@ -565,9 +539,7 @@ const without = (socket: Socket, head: string, piece: string) => {
 
 const CHUNKED = 'HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\nconnection: close\r\n\r\n';
 const LIMIT = 10_000;
-// the bound of what adx reads off the socket: `bytes`, and the head Node bounds itself
 const BOUND = LIMIT + maxHeaderSize;
-// one byte with an extension of 16,000 bytes, and one byte in its own chunk
 const CHUNKS = new Map([
   ['extension', `1;e=${'x'.repeat(16_000)}\r\nz\r\n`],
   ['one byte', '1\r\nz\r\n'],
@@ -575,13 +547,11 @@ const CHUNKS = new Map([
 
 test('the chunk framing counts off the socket: an endless run of small chunks stops at the bound', async t => {
   for (const [name, chunk] of CHUNKS) {
-    // about 16 KiB a write, so what the server handed on shows what adx read
     const piece = chunk.repeat(Math.ceil(16_384 / chunk.length));
     const { url, sent } = await byHand(t, socket => without(socket, CHUNKED, piece));
     const answer = await network.send(request(url, 10_000, LIMIT), signal);
     assert.deepEqual(bodyIn(answer), { tooLarge: true }, name);
     await new Promise(done => setTimeout(done, 50));
-    // past the bound by what the kernel buffers at most, never by megabytes
     assert.ok(sent.bytes < 1_000_000, `${name}: ${sent.bytes}`);
   }
 });
@@ -619,8 +589,6 @@ test('over https the bound counts the bytes the TLS socket hands the parser, fra
     ...['-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert],
   ]);
   assert.equal(made.status, 0, 'openssl made no certificate');
-  // each byte by hand in a chunk of its own, six bytes with its framing: since 24.22 Node's own
-  // server joins the writes of one tick into one chunk
   const server = createTlsServer({ key: readFileSync(key), cert: readFileSync(cert) }, socket => {
     socket.once('data', (asked: Buffer) => {
       const count = Number(/^GET \/(\d+) /.exec(asked.toString())?.[1]);
@@ -632,7 +600,6 @@ test('over https the bound counts the bytes the TLS socket hands the parser, fra
   t.after(() => server.close());
   const address = server.address();
   const port = typeof address === 'object' && address !== null ? address.port : 0;
-  // adx trusts no certificate the test makes, so a process that trusts this one sends
   const sender = new URL('../../dist/node/network.js', import.meta.url).href;
   const script = `import { network } from ${JSON.stringify(sender)};
 const answer = await network.send({ url: process.argv[1], method: 'GET', headers: {}, timeout: 10000, limit: ${LIMIT}, public: false }, new AbortController().signal);
@@ -650,8 +617,6 @@ console.log(JSON.stringify('body' in answer ? Object.keys(answer.body) : answer)
     await once(child, 'close');
     return out.trim();
   };
-  // 4,000 bytes take 24,071 off the socket, under the bound; 5,000 take 30,071, past it,
-  // though the body is half of `bytes`
   assert.equal(await answered(4_000), '["bytes"]');
   assert.equal(await answered(5_000), '["tooLarge"]');
 });

@@ -1,19 +1,3 @@
-/**
- * The calls of conformance: what the tool shows of itself, and every call a probe makes, each
- * with the commands its answer names.
- *
- * Command, Known, Probing: one command as `schema` shows it, the tool as the probes know it, and
- * the record of every call.
- *
- * Every probe call runs in a fresh scratch directory. In the same directory, right after it, runs each
- * command its answer names, in a step or in an issue, word for word as an agent would run it, so
- * a named command carries what it needs, such as the data directory. Each named command runs once
- * per conformance. adx must know it: no issue says the command, an option or a word is unknown.
- * A step that needs nothing more must run as it stands: adx takes its input, and only the tool's
- * own refusal, which depends on the data, may stop it.
- *
- * @example const known = await probing.known();
- */
 import {
   factsOf,
   invalidInput,
@@ -36,7 +20,6 @@ import { UNFIT_INPUT_CODES, UNKNOWN_CALL_CODES } from './limits.ts';
 export type Command = {
   words: string[];
   facts: Facts;
-  /** The input of a call that must succeed: the command's example, or {} without a required field. */
   example: Record<string, unknown> | undefined;
 };
 
@@ -44,28 +27,20 @@ export type Known = {
   name: string;
   commands: Command[];
   schemas: string[];
-  /** The remotes `schema` names, and the codes it lists beside adx's, which the tool made. */
   remotes: string[];
   codes: string[];
-  /** The skill the start answer names, or undefined without one. */
   skill: string | undefined;
-  /** The words of each group, which lists its commands when called alone. */
   groups: string[][];
-  /** What the start answer and `schema` broke, for their probes. */
   started: string[];
   schema: string[];
-  /** Each command with a required field and no example, which no probe can call validly. */
   unexampled: string[];
 };
 
-/** adx's own codes, so the codes `schema` lists beside them are the tool's. */
 const ADX_NAMES = new Set(ADX_CODES.map(made => factsOf(made).code));
 
 export class Probing {
   readonly calls: Called[] = [];
-  /** The calls of the commands answers named, a part of `calls` that belongs to no probe. */
   readonly namedCalls: Called[] = [];
-  /** What the commands the answers named broke. */
   readonly named: string[] = [];
   readonly #caller: Caller;
   readonly #ran = new Set<string>();
@@ -78,14 +53,7 @@ export class Probing {
     this.#caller = caller;
   }
 
-  /**
-   * @returns the tool as the start answer and `schema` show it
-   * @throws a refusal INVALID_INPUT at `command` when neither the start answer nor `schema` names
-   * the tool, since no probe can run then
-   */
   async known(): Promise<Known> {
-    // The name first, since every command an answer names begins with it: from the start
-    // answer, else from the commands `schema` lists, so a broken start answer is a finding.
     const first = await this.alone({ argv: [] });
     const listed = await this.alone({ argv: ['schema'] });
     const [command] = resultOf(answerIn(listed.stdout).answer, Overview)?.commands ?? [];
@@ -99,7 +67,6 @@ export class Probing {
     const start = await this.ask({ argv: [] });
     const schema = await this.ask({ argv: ['schema'] });
     const overview = resultOf(answerIn(schema.stdout).answer, Overview);
-    // One call after another, so the requests a mock hears belong to the call that runs.
     const commands: Command[] = [];
     const shown: Called[] = [];
     const unread: string[] = [];
@@ -141,7 +108,6 @@ export class Probing {
     };
   }
 
-  /** @returns the call in a fresh scratch directory, after each command its answer names ran there */
   ask(asked: Asked): Promise<Called> {
     return this.#caller.session(async session => {
       const called = await session.call(asked);
@@ -151,21 +117,13 @@ export class Probing {
     });
   }
 
-  /** @returns a call in a fresh scratch directory that no later check reads, such as one in text */
   alone(asked: Asked): Promise<Called> {
     return this.#caller.session(session => session.call(asked));
   }
 
-  /**
-   * The closed network of the kit refuses a request to a remote without a mock, and its closed
-   * programs a run of a program without one, so such a call shows nothing of the rule it probes,
-   * and counts as not probed. Its message ends with the kit's token, which no program can guess, so
-   * a refusal the program prints itself still counts.
-   *
-   * @returns the remote or the program without a mock that refused the call, or undefined
-   */
   unreached(called: Called) {
     const issues = answerIn(called.stdout).answer?.issues ?? [];
+    // No program can guess the mark, so a refusal the program prints itself still counts.
     const mark = kitMark(this.#caller.closedBy);
     const refusedBy = (lead: string) =>
       issues.some(
@@ -178,17 +136,14 @@ export class Probing {
     );
   }
 
-  /** The remotes `schema` names that no mock stands for. */
   get unmocked() {
     return this.#unmocked;
   }
 
-  /** The remotes and the programs `schema` names that no mock stands for. */
   get closed() {
     return [...this.#unmocked, ...this.#unmockedPrograms];
   }
 
-  /** @returns each code an answer of a call so far raised */
   raised() {
     return new Set(
       this.calls
@@ -197,17 +152,14 @@ export class Probing {
     );
   }
 
-  /** Which directories a call's `changed` covers. */
   get watched() {
     return this.#caller.watched;
   }
 
-  /** @returns the call as an agent would type it, the tool's name first, quoted as adx quotes */
   line(called: Asked) {
     return lineOf(this.wordsOf(called));
   }
 
-  /** @returns the words of the call, the tool's name first */
   wordsOf(called: Asked) {
     return [this.#name, ...called.argv];
   }
@@ -227,9 +179,7 @@ export class Probing {
     }
   }
 
-  // A step without requires runs as it stands; any other named command adx must at least know.
   async #namedFindings(session: Session, called: Called, command: string, runs: boolean) {
-    // the line the tool wrote stands quoted as one text, so where it ends is plain
     const said = `${this.line(called)} names ${quoted(command)}`;
     const words = wordsOf(command);
     if (words === undefined) return [`${said}, which is no plain call of one program`];
@@ -252,13 +202,6 @@ export class Probing {
   }
 }
 
-/**
- * A command that still needs fields leaves them open; a value it gives must fit all the same.
- *
- * @param argv - the words of a named call after the tool's name
- * @param commands - the commands of the tool, as `schema` shows them
- * @returns each field the call gives a value, by an option with its value or in --input
- */
 function givenIn(argv: readonly string[], commands: readonly Command[]) {
   const command = commands.find(known => known.words.every((word, i) => argv[i] === word));
   const given = new Set<string>();
@@ -276,15 +219,12 @@ function givenIn(argv: readonly string[], commands: readonly Command[]) {
   return given;
 }
 
-// A call with the example must succeed; a command without one is called with {} only when it
-// has no required field.
 function commandOf(words: string[], facts: Facts): Command {
   const required = facts.options.filter(isField).some(field => field.required === true);
   const example = isRecord(facts.example) ? facts.example : required ? undefined : {};
   return { words, facts, example };
 }
 
-/** @returns each call that was refused, with its first issue */
 function refusedOf(calls: readonly Called[]) {
   return calls.flatMap(called => {
     const { answer } = answerIn(called.stdout);
@@ -294,7 +234,6 @@ function refusedOf(calls: readonly Called[]) {
   });
 }
 
-/** @returns the first issue of an answer, or what stands in place of one */
 export const firstOf = (answer: Answer | undefined) => {
   const [issue] = answer?.issues ?? [];
   if (answer === undefined) return 'no answer';
@@ -304,7 +243,6 @@ export const firstOf = (answer: Answer | undefined) => {
 const messagesOf = (issues: Answer['issues'] & object) =>
   issues.map(issue => `${issue.code} ${issue.message}`).join('; ');
 
-// Every leading part of a command's words that is no command itself.
 function groupsOf(commands: readonly string[][]) {
   const lines = new Set(commands.map(words => words.join(' ')));
   const groups = commands.flatMap(words => words.slice(1).map((_, i) => words.slice(0, i + 1)));

@@ -1,5 +1,3 @@
-// An after for a code whose function answers no list refuses every tool of the process, and
-// nothing empties the afters a process made, so this case stands in a process of its own.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';

@@ -115,7 +115,6 @@ const leave = read({
   run: (_, { refuse }) => refuse(missed.at('city', 'The trip missed the city')),
 });
 
-// An issue below a field with a source, at a part of its value, such as a dialect of the language.
 const dialect = read({
   description: 'greets in a dialect',
   input: z.object({ lang: z.string(), followed: z.boolean().default(false) }),
@@ -126,7 +125,6 @@ const dialect = read({
     refuse((followed ? noWhisper : noFormal).at(['lang', 'dialect'], 'no such dialect')),
 });
 
-// An issue at one item of a field that holds a list, whose source says what each item may be.
 const pin = read({
   description: 'pins labels',
   input: z.object({ label: z.array(z.string()) }),
@@ -136,7 +134,6 @@ const pin = read({
   run: (_, { refuse }) => refuse(noFormal.at(['label', 1], 'the second label is taken')),
 });
 
-// A list whose items go in through --input, and an enum below a field.
 const SortInput = z.object({
   keys: z.array(z.union([z.string(), z.number()])),
   pair: z.object({ tone: z.enum(['calm', 'glad']) }).optional(),
@@ -164,7 +161,6 @@ const hello = tool({
   ],
 });
 
-// visit, with its source written as requires(fields, source), in a tool of the same name.
 const wrappedHello = tool({
   name: 'hello',
   version: '0.1.0',
@@ -187,7 +183,6 @@ const project = global({
   values: { project: () => [{ value: 'web' }, { value: 'shop' }] },
 });
 
-/** Each project the teams source was asked with, so a test sees it never gets an unlisted one. */
 const teamsAsked: string[] = [];
 
 const teams: Source<{ project: string }> = ({ project }) => {
@@ -235,7 +230,6 @@ const schedule = project.effect({
   },
 });
 
-// A source that reads a global field without requires(), so it sees what is checked before it.
 const boards: Source<{ project: string }> = ({ project }) =>
   project === undefined ? [] : [{ value: `${project}-board` }];
 
@@ -248,7 +242,6 @@ const plan = project.read({
   run: ({ board }) => ({ board }),
 });
 
-// Its own project never passed the checks of the global one, so the list of tickets lacks it.
 const archive = project.read({
   description: 'picks a ticket of an archived project',
   global: false,
@@ -266,8 +259,6 @@ const tracker = tool({
   commands: { tickets, show, schedule, plan, archive },
 });
 
-// schedule, with its sources written as requires(fields, source), in a tool of the same name.
-// A command stands in one tool, so this tool has a list of tickets of its own.
 const wrappedTickets = project.list({
   description: 'lists the tickets',
   input: z.object({ state: z.string().optional() }),
@@ -344,7 +335,6 @@ const selfneeds = read({
   run: ({ a }) => ({ a }),
 });
 
-// requires as a tool without types calls it: with any arguments.
 const untypedRequires = requires as unknown as (...args: unknown[]) => never;
 
 const wrappedneeds = read({
@@ -356,8 +346,6 @@ const wrappedneeds = read({
   run: ({ a }) => ({ a }),
 });
 
-// Each source requires a name the command does not take: none, a typo of team, and a field of
-// another command, in both forms.
 const foreignneeds = read({
   description: 'has sources that require fields it does not take',
   input: z.object({
@@ -381,7 +369,6 @@ const foreignneeds = read({
   run: () => ({}),
 });
 
-// Each source is a call of requires in neither of its two shapes; the last returns one.
 const misshaped = read({
   description: 'has sources that requires made from arguments of no shape it takes',
   input: z.object({
@@ -421,7 +408,6 @@ const misshaped = read({
 const mark = read({
   description: 'has a value with control characters',
   input: z.object({ mark: z.string() }),
-  // fits the schema; the source lists only a value the schema refuses, which the test checks
   example: { mark: 'a' },
   values: { mark: () => [{ value: 'a\u001b[31m\nb' }] },
   output: z.object({ mark: z.string() }),
@@ -436,7 +422,6 @@ const strict = tool({
   next: [after(boom, () => [flaky.step().carry('a', 'b')])],
 });
 
-// Lists of several sizes, and an enum whose source lists fewer values than it.
 const many = (count: number) =>
   Array.from({ length: count }, (_, index) => ({ value: `v${index}` }));
 const sized = read({
@@ -768,7 +753,6 @@ test('a list in place of a source, which only a tool without types can write, is
 });
 
 test('a source that answers a list with a value of another shape is a DECLARATION that says where, for a check and for a listing', async () => {
-  // held as unknown, so only the check at run time meets them
   const extra: unknown = [{ value: 'a' }, { value: 'b', id: 1 }];
   const noText: unknown = [{ value: 'a', description: 5 }];
   const odd = read({
@@ -818,7 +802,6 @@ test('a source that answers a list with a value of another shape is a DECLARATIO
 });
 
 test('an existing() that answers a name of another shape, or no list, is a DECLARATION that says so, for a check and for a listing', async () => {
-  // held as unknown, so only the check at run time meets them
   const answers: [unknown, string][] = [
     [[{ secret: 'x' }], 'an existing name of another shape, at 0: '],
     [['ada', 7], 'an existing name of another shape, at 1: '],
@@ -974,19 +957,15 @@ test('an issue below a field with a source names no call that lists the field, a
   assert.deepEqual(await issuesOf(hello, 'dialect', '--lang', 'de', '--followed'), [
     ['NO_WHISPER', 'lang.dialect', 'hello greet'],
   ]);
-  // one item of a field that holds a list is the field's value, as adx's own NOT_IN_LIST says
   assert.deepEqual(await issuesOf(hello, 'pin', '--label', 'bug', '--label', 'docs'), [
     ['NO_FORMAL', 'label.1', 'hello pin --label'],
   ]);
   assert.deepEqual(await issuesOf(hello, 'tag', '--label', 'bug', '--label', 'x'), [
     ['NOT_IN_LIST', 'label.1', 'hello tag --label'],
   ]);
-  // a field of --input has no option, so no call lists its values, at an item or at the field
   assert.deepEqual(await issuesOf(hello, 'sort', '--input', '{"keys":["bug","x"]}'), [
     ['NOT_IN_LIST', 'keys.1', undefined],
   ]);
-  // an enum below a field is no list of the field: the schema refuses it as INVALID_INPUT, at its
-  // place
   assert.deepEqual(
     await issuesOf(hello, 'sort', '--input', '{"keys":["bug"],"pair":{"tone":"sad"}}'),
     [['INVALID_INPUT', 'pair.tone', 'hello schema sort']],
@@ -1048,7 +1027,6 @@ test('every field a source needs is one issue; a field whose own list needs anot
       ['MISSING_VALUE', 'team', undefined, undefined],
     ],
   );
-  // the hint names the field to give first
   assert.match(answer.issues[1]?.hint ?? '', /--project/);
   assert.deepEqual(await issuesOf(tracker, 'schedule', '--project', 'shop', '--milestone'), [
     ['MISSING_VALUE', 'team', 'tracker schedule --project shop --team'],
@@ -1070,7 +1048,6 @@ test('every field a source needs is one issue; a field whose own list needs anot
     const wrapped = await answerOf(wrappedTracker, 'schedule', ...fields);
     assert.deepEqual(wrapped, await answerOf(tracker, 'schedule', ...fields), fields.join(' '));
   }
-  // a needed field the schema refuses answers the issue of the schema, and no MISSING_VALUE
   const invalid = await answerOf(wrappedTracker, 'schedule', '--project', 'no good', '--team');
   assert.deepEqual(
     invalid.issues.map(issue => [issue.code, issue.path]),
@@ -1157,20 +1134,15 @@ test('a source that refuses while a refusal carries its field leaves the value o
     [answer.exitCode, answer.action, answer.issues.map(i => [i.code, i.next[0]?.command])],
     [1, 'fix', [['BOOM', 'strict flaky']]],
   );
-  // an error that is no refusal is a bug of the source, and flies on
   const bug = await answerOf(strict, 'refused', '--a', 'x', '--b', 'raw');
   assert.deepEqual([bug.exitCode, bug.issues[0]?.code], [2, 'INTERNAL_ERROR']);
 });
 
-// A cookbook tool: the menu brunch belongs to the book baking, so the recipes of grill with brunch
-// cannot be listed, and the source of --recipe refuses the call with the issue that says why.
 const noBook = code('NO_BOOK', 'ask', 'Create a book first');
 const mismatch = code('BOOK_MISMATCH', 'fix', 'Name the book of the menu');
 const unknownRecipe = code('UNKNOWN_RECIPE', 'fix', 'Pick a recipe the book holds');
 const noRecipes = code('NO_RECIPES', 'ask', 'Add a recipe to the book first');
-// One issue object, kept as an author may keep a constant, raised by a source and by a handler.
 const EMPTY = noRecipes.at('recipe', 'The book holds no recipe');
-// A refusal of kind fix that holds an issue with action ask, as its author wrote it.
 const unlisted = {
   kind: 'fix',
   step: 'recipe',
@@ -1192,7 +1164,6 @@ const recipes: Source<{ book: string; menu: string; recipe: string }> = (
   }
   return [{ value: `${book ?? 'baking'}-intro` }];
 };
-// The cities of a trip depend on its country.
 const citiesOf: Source<{ country: string }> = ({ country }) => {
   if (country === undefined) return requires('country');
   return country === 'uk' ? [{ value: 'london' }] : [{ value: 'london' }, { value: 'paris' }];
@@ -1224,7 +1195,6 @@ const trip = read({
   output: TripInput,
   run: input => input,
 });
-// The countries of a tour depend on its city: paris moves uk out of the list of --country.
 const TourInput = z.object({ city: z.string().optional(), country: z.string() });
 
 const tour = read({
@@ -1239,7 +1209,6 @@ const tour = read({
   output: TourInput,
   run: input => input,
 });
-// The milestones of a board lie on a server, which adx blocks while it answers a refusal.
 const api = remote('api', { label: 'the api', url: envUrl('API_URL', 'https://api.example.com') });
 const BoardInput = z.object({ project: z.string().optional(), milestone: z.string().optional() });
 
@@ -1321,7 +1290,6 @@ const bookTool = tool({
 
 test('a step carries the values that fit together, as one call of its command, and leaves out one that does not', async () => {
   const commandOf = async (...argv: string[]) => (await issuesOf(bookTool, ...argv))?.[0]?.[2];
-  // the source of the listed field refuses grill with brunch, so brunch stays out
   assert.equal(
     await commandOf('set', '--book', 'grill', '--menu', 'brunch'),
     'cookbook show --book grill --recipe',
@@ -1330,11 +1298,9 @@ test('a step carries the values that fit together, as one call of its command, a
     await commandOf('set', '--book', 'baking', '--menu', 'brunch'),
     'cookbook show --book baking --menu brunch --recipe',
   );
-  // --city waits for --country, taken after it; paris is no city of uk, so paris stays out
   const trip = ['set', '--book', 'baking', '--menu', 'brunch', '--country', 'uk', '--city'];
   assert.equal(await commandOf(...trip, 'paris'), 'cookbook trip --country uk');
   assert.equal(await commandOf(...trip, 'london'), 'cookbook trip --city london --country uk');
-  // paris moves the step's own uk out of its list, so paris stays out
   assert.equal(await commandOf('stay', '--city', 'paris'), 'cookbook tour --country uk');
   assert.equal(
     await commandOf('stay', '--city', 'london'),
@@ -1344,12 +1310,10 @@ test('a step carries the values that fit together, as one call of its command, a
 
 test('a listing counts against a carried value only when it takes the call without the value', async () => {
   const commandOf = async (...argv: string[]) => (await issuesOf(bookTool, ...argv))?.[0]?.[2];
-  // the step's own book nobody makes the listing refuse without any carried value
   assert.equal(
     await commandOf('drop', '--menu', 'brunch'),
     'cookbook show --book nobody --menu brunch --recipe',
   );
-  // the source of --milestone reads a blocked remote, so it refuses whatever the step carries
   assert.equal(
     await commandOf('ship', '--project', 'blog'),
     'cookbook board --project blog --milestone',
@@ -1376,13 +1340,11 @@ test('a source refuses the call with refuse, with the action of its first issue,
     'fix',
     [['BOOK_MISMATCH', 'book', 'cookbook show --menu brunch --recipe grill-intro --book']],
   ]);
-  // NO_BOOK has action ask, so the call answers ask
   assert.deepEqual(await answered('show', '--book', 'nobody', '--recipe'), [
     1,
     'ask',
     [['NO_BOOK', 'book', 'cookbook show --book']],
   ]);
-  // an issue at the field whose source refused names no call that lists it: that call refused
   assert.deepEqual(await answered('show', '--book', 'blank', '--recipe'), [
     1,
     'ask',
@@ -1404,7 +1366,6 @@ test('a thrown refusal of a source answers as a returned one, with the action it
     'ask',
     [['NO_RECIPES', 'recipe', undefined]],
   ]);
-  // the refusal has kind fix and its issue action ask: the answer keeps the kind of the refusal
   assert.deepEqual(await answered('show', '--book', 'held', '--recipe'), [
     1,
     'fix',
@@ -1419,7 +1380,6 @@ test('only the refusal of a source loses the list of its field, not the same iss
   assert.deepEqual(await issuesOf(bookTool, 'show', '--book', 'blank', '--recipe'), [
     ['NO_RECIPES', 'recipe', undefined],
   ]);
-  // the handler raises the object the source raised, in a later call of the same process
   assert.deepEqual(await issuesOf(bookTool, ...pickIssues), own);
 });
 
@@ -1537,7 +1497,6 @@ test('an enum option without a value beside another listing names the values of 
     town.issues.map(i => [i.code, i.path, i.values]),
     [['MISSING_VALUE', 'homeTown', undefined]],
   );
-  // an enum with a source takes only what the source lists, and no source runs for the issue
   const tone = await answerOf(picker, 'pick', '--few', '--tone');
   assert.deepEqual(
     tone.issues.map(i => [i.code, i.path, i.values]),

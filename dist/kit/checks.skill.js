@@ -1,26 +1,6 @@
-/**
- * The check "agent skill": the skill a tool names, found by its name where Claude Code looks.
- *
- * skillFailure: why the skill fails the check, or undefined when it passes.
- * Failure: the reason, the next step and the findings of a check that reads files.
- *
- * The test names the file in samples.skillFile. The kit copies it into a fresh scratch home at
- * `.claude/skills/<name>/SKILL.md` and finds it there by its name, as Claude Code does with that
- * home; the HOME of the test stays as it is, and the scratch home goes after the check, whatever
- * it found. The kit reads only the start of the file: a frontmatter with `name` and
- * `description`. A name passes only in the form of a skill name, since it becomes part of the
- * path.
- *
- * @example const failure = await skillFailure('hello', samples.skillFile);
- */
 import { $try } from '@honeyglass/utils/ts';
 import { SKILL_NAME } from '#tool';
 import { FRONTMATTER, FRONTMATTER_BYTES } from "./limits.js";
-/**
- * @param skill - the name the tool gives its skill
- * @param file - samples.skillFile, relative to the working directory of the test
- * @returns why the skill fails, or undefined when it is a skill
- */
 export async function skillFailure(skill, file) {
     if (SKILL_NAME.test(skill) === false)
         return misnamed(skill);
@@ -40,8 +20,6 @@ export async function skillFailure(skill, file) {
         `the SKILL.md of ${skill} starts with no frontmatter with name and description`,
     ]);
 }
-// Every failure of the copy, such as EACCES or a file gone since it was found, means the same:
-// the kit cannot read the file. The scratch home goes on every path.
 async function placedText(skill, file) {
     const node = await import('#node');
     const made = node.scratch(undefined);

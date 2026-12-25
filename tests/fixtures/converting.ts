@@ -1,6 +1,3 @@
-// The tool `converting` of the tests of a declared program: one effect that runs the repository's
-// stand-in program and writes the file it leaves. Its tests run it in the process and, through
-// converting.program.ts, as a program.
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { code, cwd, effect, outFile, program, root, runDir, tool, Written } from '@honeyglass/adx';

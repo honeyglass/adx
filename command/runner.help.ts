@@ -1,21 +1,8 @@
-/**
- * What --help shows: what a command takes, made from its declaration, as facts and as text.
- *
- * AdxOption, Help: an option adx gives a command, with what it does, and what help reads.
- * helpFacts: the facts, which `schema <command>` and --help as JSON show.
- * helpText: the text a person at a terminal reads.
- *
- * There is no help text to write: the words, `description`, the fields with their `.describe()`, the
- * options of adx and the example all come from the command.
- *
- * @example return helpText({ command: 'hello greet', description, fields, options, example });
- */
 import type { OptionType } from '#core';
 import { optionName } from './argv.ts';
 import type { FieldOf } from './runner.schema.ts';
 import { GAP } from './limits.ts';
 
-/** `valueName` stands for the value in the help text only, in place of the type. */
 export type AdxOption = {
   option: string;
   type: OptionType;
@@ -24,16 +11,13 @@ export type AdxOption = {
 };
 
 export type Help = {
-  /** The words of the call, the tool's name first. */
   command: string;
   description: string;
-  /** `global` for a field of the global input, `lists` for one whose option alone lists values. */
   fields: readonly (FieldOf & { global: boolean; lists: boolean })[];
   options: readonly AdxOption[];
   example: unknown;
 };
 
-// The fields of the input stand first among the options, then the options of adx.
 export function helpFacts(help: Help) {
   return {
     command: help.command,
@@ -46,7 +30,6 @@ export function helpFacts(help: Help) {
   };
 }
 
-// A field of --input only has no option.
 function fieldFacts(field: Help['fields'][number]) {
   return {
     ...(field.type === 'json' ? {} : { option: optionOf(field.field) }),
@@ -88,7 +71,6 @@ const optionRow = (option: AdxOption): [string, string] => [
   option.description,
 ];
 
-// A field has no valueName of its own, so its type stands for the value.
 const usageOf = (option: string, type: OptionType, valueName: string) =>
   type === 'boolean' ? option : `${option} <${valueName}>`;
 

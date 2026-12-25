@@ -1,14 +1,3 @@
-/**
- * The start answer: the tool called alone names itself, its commands and the first steps.
- *
- * started: the answer, and its text for a person at a terminal.
- *
- * The answer holds the name, the version, what the tool does, the name of the skill or null, the
- * commands and the first steps, and no data of the tool: data comes from a command.
- * Without `start`, the first step is `schema`.
- *
- * @example if (routed.words.length === 0) return started(spec);
- */
 import { commandsIn } from '#command';
 import type { Answered } from '#command';
 import { successAnswer } from '#core';
@@ -18,10 +7,6 @@ import { infoOf, knows } from './schema.ts';
 import { columns } from './text.ts';
 import type { ResolvedSpec } from './tool.ts';
 
-/**
- * @param spec - what the call reads of the tool
- * @param directories - each root the call moved, which the steps carry
- */
 export async function started(
   spec: ResolvedSpec,
   directories: readonly Moved[],

@@ -1,14 +1,3 @@
-// A process with a listener of its own for a signal, which runs the stand-in program through the
-// port of adx. The test sends it the signal and reads how it ended.
-// Its arguments: the file the stand-in leaves its directory in; the listener, `once` or `alone`;
-// `before`, `during` or `between`: whether the listener is added before the run begins, after,
-// or between the starts of two runs, the second leaving its directory in the file with a `2` added;
-// `add` or `prepend`: whether the listener is added after the others or put first; and the
-// signal, SIGINT or SIGTERM.
-// `once`: a listener taken away as it is called, which cleans up for a while and lets the process
-// end by itself, with exit code 0. `alone`: a listener that sends the signal again when it is
-// the only listener left, as the library signal-exit does, so the process ends by the signal.
-// Each signal the listener hears adds a letter to `.heard`.
 import { appendFileSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -51,7 +40,6 @@ const run = (where: string) =>
 
 if (when === 'before') listen();
 const running = [run(mark)];
-// the run has begun, so adx listens by now
 if (when === 'during') listen();
 if (when === 'between') {
   listen();

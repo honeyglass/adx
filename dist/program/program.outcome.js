@@ -1,29 +1,5 @@
-/**
- * How a run ended, as the bytes it answers or the refusal it throws.
- *
- * targetOf: the bytes of `target`, or the refusal of a run that left none.
- * missing, failing: the refusal of a program at none of its paths, and of one that failed.
- *
- * A message holds its fixed parts first, the words of `label`, the exit code or the signal, the
- * timeout or the seconds, and the file that is missing, then what the program wrote, stderr
- * before the plain output, struck, cut to its end and quoted by saidPart. Each text part of
- * a value of `env` is struck out. Every refusal stands at the field of the run. A refusal a handler
- * can catch holds no path of the directory of the run: the port names every path relative to it, and a
- * system error is said anew by its step and code, the original kept apart for the answer of a bug.
- *
- * @example return targetOf(declared, { at, target, secrets }, await port.run(call));
- */
 import { NOTHING_CHANGED, quoted, refusedWith, saidAnew, saidPart, secondsPart, systemRefused, } from '#core';
 import { bug } from "./runs.js";
-/**
- * @param declared - the program that ran
- * @param asked - where the run stands, the file it reads back, and what its message strikes out
- * @param result - what the port answered
- * @returns the bytes of the file the run left
- * @throws the refusal of the run: `failed` or `timeout` of the codes of the program,
- * SYSTEM_REFUSED for a step the system refused, DECLARATION for a place outside the directory of
- * the run or below another, which names the mock of the test when the place is one of its files
- */
 export function targetOf(declared, asked, result) {
     if ('exit' in result === false)
         throw broken(declared, asked.at, result);
@@ -47,11 +23,8 @@ export function targetOf(declared, asked, result) {
     }
     return result.target;
 }
-/** @returns the refusal `missing` of a program that lies at none of its paths */
 export const missing = (declared, at) => refused(declared.codes.missing, at, `${declared.label} is not installed: no program lies at ${declared.paths.join(', ')}`);
-/** @returns the refusal `failed` of the program, with the message of what failed */
 export const failing = (declared, at, message, cause) => refused(declared.codes.failed, at, message, cause);
-// stderr first, then the plain output, on a line of its own; a run that wrote nothing says so.
 function saidOf({ err, out }, secrets) {
     const between = err === '' || out === '' || err.endsWith('\n') ? '' : '\n';
     return saidPart(`${err}${between}${out}`, secrets) || ' and said nothing';
@@ -88,7 +61,6 @@ function broken(declared, at, result) {
     const cause = saidAnew(message, { syscall: result.broken, code: result.code }, result.original);
     return refusedWith([systemRefused.issue(message).at(at)], NOTHING_CHANGED, cause);
 }
-// The start checks refuse a declaration without its three codes, and so does every run.
 function refused(code, at, message, cause) {
     if (code === undefined)
         return bug(message);

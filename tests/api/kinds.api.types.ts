@@ -1,15 +1,3 @@
-/**
- * What must and must not compile with the built read, list, effect, global and tool.
- *
- * The typecheck reads this file, and nothing runs it. It holds the cases of the three kinds and the
- * tool: the global field in each kind, the options adx gives each, the example each needs, the two
- * groups of an effect and what a handler answers. proto/global.types.ts and proto/hello2.types.ts
- * check the example tools beside them, global.ts and hello2.ts, and hold some of these cases too:
- * the global use and the global input of a tool in the first, the option names and the example of
- * a read in the second.
- *
- * @example pnpm run typecheck
- */
 import { z } from 'zod';
 import { code, effect, global, list, read, tool } from '@honeyglass/adx';
 import type { Answer, ApplySpec, LineStep } from '@honeyglass/adx';
@@ -23,8 +11,6 @@ const noProject = code('NO_PROJECT', 'fix', 'Pass --project');
 code('NOTHING', 'none', 'Do nothing');
 const Item = z.object({ code: z.string(), name: z.string() });
 
-// The global field is typed into the handler of every kind. Its only required field is global,
-// so none of the three names an example: global() holds it.
 const labels = project.read({
   description: 'x',
   output: z.object({ upper: z.string() }),
@@ -42,7 +28,6 @@ project.effect({
   plan: { output: z.object({ project: z.string() }), run: ({ project }) => ({ project }) },
 });
 
-// `global: false`: the command takes no global field.
 const whoami = project.read({
   description: 'x',
   global: false,
@@ -61,7 +46,6 @@ project.read({
 void whoami.invoke({ project: 'checkout-web' }, {});
 // @ts-expect-error a step takes no project for a command with global: false
 whoami.step({ project: 'checkout-web' });
-// A field of its own may have the name of a global field: its step and invoke take that field.
 const renumber = project.read({
   description: 'x',
   global: false,
@@ -77,7 +61,6 @@ renumber.step({ project: 'checkout-web' });
 // @ts-expect-error invoke takes the own project, a number, not the global string
 void renumber.invoke({ project: 'checkout-web' });
 
-// `{ project: 'optional' }`: run sees string | undefined.
 const projects = project.read({
   description: 'x',
   global: { project: 'optional' },
@@ -100,7 +83,6 @@ project.read({
   run: () => ({}),
 });
 
-// The tool takes its global input from its commands: they are all made for the same one.
 tool({ name: 't', version: '1', description: 'x', commands: { labels, whoami } });
 const version = read({
   description: 'x',
@@ -114,7 +96,6 @@ tool({ name: 't', version: '1', description: 'x', global: project, commands: { l
 // @ts-expect-error a tool lists its commands
 tool({ name: 't', version: '1', description: 'x' });
 
-// A field named like an option adx gives the command does not compile.
 list({
   description: 'x',
   // @ts-expect-error adx gives a list the option --cursor
@@ -153,12 +134,10 @@ global({
   input: z.object({ cursor: z.string() }),
   example: { cursor: 'a' },
 });
-// adx gives no command --page, so a global field may take the name.
 global({
   input: z.object({ page: z.number() }),
   example: { page: 1 },
 });
-// An effect has no --cursor, and no command has --version.
 effect({
   description: 'x',
   input: z.object({ cursor: z.string(), version: z.string() }),
@@ -169,7 +148,6 @@ effect({
   },
 });
 
-// invoke takes the options of adx the kind takes as fields of its input; the samples come beside.
 const greet = read({
   description: 'x',
   input: z.object({ name: z.string() }),
@@ -220,7 +198,6 @@ read({
   run: () => ({}),
 });
 
-// A command whose own input has a required field names an example, so the kit can probe it.
 // @ts-expect-error a read with a required field and no example
 read({
   description: 'x',
@@ -265,8 +242,6 @@ project.effect({
   input: z.object({ name: z.string() }),
   plan: { output: z.object({}), run: () => ({}) },
 });
-// A field with a default or an optional one needs no example, and neither does a command without
-// input; such a command may still name one.
 read({
   description: 'x',
   input: z.object({ lang: z.string().default('en'), note: z.string().optional() }),
@@ -290,7 +265,6 @@ read({
   run: () => ({}),
 });
 
-// A list's key and fields name fields of its item.
 list({
   description: 'x',
   item: Item,
@@ -300,9 +274,6 @@ list({
   run: () => ({ items: [] }),
 });
 
-// A command declares the schema of its answer. An effect declares two groups: plan, with the
-// schema of the dry run and its handler, and apply, with the schema of what it adds, its handler
-// and the call that shows whether the send took effect.
 // @ts-expect-error a read declares output
 read({ description: 'x', run: () => ({ n: 1 }) });
 type Equal<Actual, Expected> =
@@ -337,7 +308,6 @@ const draft = effect({
   description: 'drafts a note',
   plan: { output: z.object({ text: z.string() }), run: () => ({ text: 'x' }) },
 });
-// invoke answers either run, so the fields of apply.output are optional; draft adds none.
 assert<
   Equal<
     Awaited<ReturnType<typeof close.invoke>>,
@@ -450,7 +420,6 @@ effect({
     verify: () => show.step(),
   },
 });
-// An object without fields declares none, so apply may add any field beside it.
 effect({
   description: 'x',
   plan: { output: z.object({}), run: () => ({}) },
@@ -460,12 +429,10 @@ effect({
     verify: () => show.step(),
   },
 });
-// A plan.output that takes other fields compiles while no apply adds fields beside it.
 effect({
   description: 'x',
   plan: { output: z.looseObject({ id: z.string() }), run: () => ({ id: 'a', more: 1 }) },
 });
-// A catchall of never takes no other field, and still declares its own: a field in both is refused.
 effect({
   description: 'x',
   plan: {
@@ -483,7 +450,6 @@ effect({
     verify: () => show.step(),
   },
 });
-// An apply.output that answers an object but is no z.object(): its fields are not known.
 const Planned = z.object({ name: z.string() });
 const Piped = z.object({ id: z.string() }).transform(value => value);
 const Either = z.union([z.object({ id: z.string() }), z.object({ code: z.string() })]);
@@ -507,7 +473,6 @@ effect({
     verify: () => show.step(),
   },
 });
-// The reason the compiler gives: the key that apply.output misses.
 type Reason<ApplyOutputSchema extends z.ZodType> = Exclude<
   keyof ApplySpec<
     z.ZodObject<{}>,
@@ -521,11 +486,9 @@ type Reason<ApplyOutputSchema extends z.ZodType> = Exclude<
 const noObject = "apply's output is no z.object(), whose fields join plan's";
 assert<Equal<Reason<typeof Piped>, typeof noObject>>(true);
 assert<Equal<Reason<typeof Either>, typeof noObject>>(true);
-// An apply.output typed only as a z.object() of any fields could replace plan's.
 assert<Equal<Reason<z.ZodObject>, "apply's output takes other fields, which could replace plan's">>(
   true,
 );
-// A spec built apart keeps the rule: the literal is gone, the group is not.
 const apart = {
   description: 'x',
   plan: { output: z.object({ n: z.number() }), run: () => ({ n: 1 }) },
@@ -534,14 +497,12 @@ const apart = {
 // @ts-expect-error apply needs verify
 effect(apart);
 
-// run answers what output declares, and the real run of an effect adds apply.
 read({
   description: 'x',
   output: Item,
   // @ts-expect-error name is missing from the answer
   run: () => ({ code: 'de' }),
 });
-// The answer leaves as output parsed it: run answers its input form, next reads its output form.
 const Counted = z.object({
   count: z.string().transform(s => s.length),
   seen: z.boolean().default(false),
@@ -573,7 +534,6 @@ const sent = effect({
 export const answered: Promise<{ result: { planned: number; sent?: number } | null }> = sent.invoke(
   {},
 );
-// A handler answers what its schema takes, also where the schema names no field or takes other fields.
 read({ description: 'x', output: z.object({}), run: () => ({}) });
 read({ description: 'x', output: z.object({}), run: async () => ({}) });
 read({

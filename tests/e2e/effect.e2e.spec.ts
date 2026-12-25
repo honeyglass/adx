@@ -1,4 +1,3 @@
-// proto/examples/effect.ts as a program, with the answers of "A command that changes something".
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';

@@ -1,16 +1,3 @@
-/**
- * A file at an https URL a field of the call named, read through a public remote the tool lists.
- *
- * RemoteHandle: the remote file of a value with a scheme and `//`, made by inFile with `remote`.
- *
- * The call checks the URL by its text before the handler, beside the paths of the files, so a
- * refused address and a refused file of one call stand in one answer. A read sends through the
- * remote's own get, so its limits, its redirects and the mocks of a test hold as there, and each
- * read sends again. Every refusal stands at the place of the value in the input, such as
- * `notes.1`, where the get of a remote names only the field.
- *
- * @example const text = await new RemoteHandle(web, 'https://jobs.example.com/1', 'posting').text(4096);
- */
 import { $try, shown, trySync$ } from '@honeyglass/utils/ts';
 import { declaration, inputTooLarge, NOTHING_CHANGED, placedAnew, publicAddressOf, Refused, refusedWith, } from '#core';
 import { located } from "./located.js";
@@ -25,23 +12,12 @@ export class RemoteHandle {
         this.#remote = remote;
         this.#label = label;
     }
-    /**
-     * The URL as the check before the handler read it; a handler gets no value that check did not
-     * pass, so the typed text stands in only before it.
-     */
     get url() {
         return this.#url ?? this.typed;
     }
-    /** The place of the value in the input of the call, set once, by the call. */
     place(at) {
         this.#at ??= at;
     }
-    /**
-     * The check of the URL before the handler, the one each hop of the read passes too.
-     *
-     * @returns URL_NOT_ALLOWED at the place of the value for a URL the remote does not read, else
-     * undefined
-     */
     issue() {
         const at = this.#at;
         if (at === undefined)
@@ -71,15 +47,12 @@ export class RemoteHandle {
             return text;
         });
     }
-    // The remote reads the whole response up to its own bytes, so a smaller limit is checked here.
     #tooLarge(limit, at) {
         const name = this.#label === undefined ? shown(this.typed) : `The ${this.#label} ${shown(this.typed)}`;
         const issue = inputTooLarge.issue(`${name} holds more than ${limit} bytes`);
         return refusedWith([issue.at(at)], NOTHING_CHANGED);
     }
-    // The get of a remote takes the field alone, so an issue at the field moves to the whole place.
-    // Only the call places a value of its input; one a handler parsed itself has no place, and its
-    // URL no check before it, so it is not read. The message repeats no URL, which may hold a user.
+    // A file a handler parsed itself has no place, and no check of its URL ran, so it is not read.
     async #within(read) {
         const at = this.#at;
         if (at === undefined) {

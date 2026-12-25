@@ -101,7 +101,6 @@ test('a field of a command that the global input also has is a DECLARATION error
     version: '1.2.0',
     description: 'x',
     commands: {
-      // a JavaScript caller passes what the type checker refuses
       // @ts-expect-error no example: none passes both the own input and the global one
       show: project.read({
         description: 'x',

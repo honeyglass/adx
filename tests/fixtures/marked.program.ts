@@ -1,5 +1,3 @@
-// A tool with a marker root, as a program: outside the test kit its walk goes up from the
-// working directory, which roots.api.spec.ts names.
 import { z } from 'zod';
 import { dir, marker, read, root, tool } from '@honeyglass/adx';
 

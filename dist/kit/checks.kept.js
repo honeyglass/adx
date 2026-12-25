@@ -2,7 +2,6 @@ import { bareSchemaOf } from '#schemas';
 import { formatsOf } from '#stored';
 import { fingerprintsIn } from "./answer.schema.js";
 import { STORED_FILE, STORED_FILE_BYTES } from "./limits.js";
-/** @returns one finding per format whose schema changed under its number */
 export async function storedFindings(directory, kinds) {
     const node = await import('#node');
     const path = `${directory}/${STORED_FILE}`;

@@ -1,22 +1,3 @@
-/**
- * The field schemas adx gives: paths inside a root, a safe name, and text with line breaks.
- *
- * dir, inFile, outFile: a path the caller writes, which a handler gets as a Dir or a File; an
- * inFile with `remote` takes an address too, which a handler gets as a RemoteFile.
- * Roots: the root of a field, or its roots in their order.
- * isUnnamed, writtenRoot, rootsOf, remoteOf: a path field made without its label, the root of a
- * file to write, the roots of any path field, and the remote of an inFile.
- * id: a name of letters, digits, `-` and `_`, safe in a path and in a URL.
- * multiline: a string that may hold line breaks and tabs, and no other control character.
- *
- * Of files/, only this file imports Zod; handle.ts checks a file's JSON with the author's schema,
- * which it names by core's names. A path schema checks nothing itself: it only makes the handle,
- * and the call checks its path against the disk before plan or run, so the check stands where
- * the file is. The handle names an absolute path inside its root relative to the root, so one
- * path is named one way.
- *
- * @example const NoteIn = z.object({ file: outFile(home, { label: 'note' }), text: multiline() });
- */
 import { z } from 'zod';
 import { ID, MULTILINE, shownAs } from '#core';
 import { handle, tree } from "./handle.js";
@@ -24,19 +5,8 @@ import { absoluteIn, rootIn } from "./paths.js";
 import { RemoteHandle } from "./remotefile.js";
 import { wordOf } from "./words.js";
 import { SCHEME } from "./limits.js";
-/**
- * The transform of each path schema made without its label, which the start checks refuse. A
- * clone Zod makes of a schema, by `.describe()`, `.refine()` or `.meta()`, keeps the same
- * transform on the out side of its pipe, so the mark holds for every form of the field.
- */
 const unnamed = new WeakSet();
-/**
- * The transform of each path field, by its roots, whether it is a file to write, and the remote
- * of an inFile that takes an address, for the start checks: an outFile of a root that only reads,
- * and a root or a remote the tool does not list.
- */
 const fields = new WeakMap();
-/** A walked entry stands at the field of the directory, its message naming it by its path alone. */
 export function dir(roots, options) {
     const label = wordOf(options?.label);
     const all = listOf(roots);
@@ -64,15 +34,6 @@ export function outFile(root, options) {
 }
 const listOf = (roots) => (isList(roots) ? roots : [roots]);
 const isList = (roots) => Array.isArray(roots);
-/**
- * A field of one root takes the path as it is. One of several takes it in the root it lies in:
- * the handler's `path` is relative to that root, and a step names the path from `/`, so it holds
- * from any working directory. Where adx walks another form than the caller typed, a `..` joined
- * to a directory, the typed one names it, so no message holds a directory the caller did not type. A
- * path in none stays with the first root, named as written. A `..` out of a first root with no
- * directory goes there in an absolute form, so its use answers the refusal of that root, as a path
- * inside it does.
- */
 function placed(roots, rel, made) {
     const [first] = roots;
     if (roots.length === 1)
@@ -88,16 +49,12 @@ function placed(roots, rel, made) {
         shownAs(value, absolute);
     return value;
 }
-/** @returns whether the schema is the transform of a path field made without its label */
 export const isUnnamed = (schema) => unnamed.has(schema);
-/** @returns the root an outFile writes into, for the transform of one, else undefined */
 export const writtenRoot = (schema) => {
     const field = fields.get(schema);
     return field?.writes === true ? field.roots[0] : undefined;
 };
-/** @returns the roots of a path field, for the transform of one, else none */
 export const rootsOf = (schema) => fields.get(schema)?.roots ?? [];
-/** @returns the remote of an inFile that takes an address, for the transform of one, else undefined */
 export const remoteOf = (schema) => fields.get(schema)?.remote;
 function path(label, made, field) {
     const transform = z.transform(made);
@@ -109,7 +66,6 @@ function path(label, made, field) {
 export function id() {
     return z.string().check(ID);
 }
-/** A string that may hold line breaks; a plain z.string() takes one line. */
 export function multiline() {
     return z.string().check(MULTILINE);
 }

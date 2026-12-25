@@ -1,5 +1,3 @@
-// A tool whose handler prints, past adx, the refusal of the kit's closed network for its remote,
-// as a program: a refusal any program can print, without the kit's token.
 import process from 'node:process';
 import { z } from 'zod';
 import { envUrl, read, remote, tool } from '@honeyglass/adx';

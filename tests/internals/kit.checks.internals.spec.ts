@@ -16,7 +16,6 @@ const FIELDLESS = fileURLToPath(new URL('../fixtures/fieldless.program.ts', impo
 const STRAY = fileURLToPath(new URL('../fixtures/stray.program.ts', import.meta.url));
 const CONTRARY = fileURLToPath(new URL('../fixtures/contrary.program.ts', import.meta.url));
 
-// Each check reads the calls of the checks before it, so all run, in their order.
 async function outcomesOf(t: TestContext, target: Parameters<typeof checksOf>[1]) {
   const outcomes = new Map<string, Outcome>();
   for (const check of await checksOf(t, target, {}))
@@ -132,7 +131,6 @@ test('an answer schema the kit cannot read, or an answer that is no object, fail
   assert.deepEqual(failuresIn(Closed, 'hi'), [
     { below: [], message: 'Invalid input: expected object, received string' },
   ]);
-  // each key the schema does not declare is a failure of its own, at its place
   assert.deepEqual(failuresIn(Closed, { extra: 1, more: 2 }), [
     { below: ['extra'], message: 'answer declares no field extra' },
     { below: ['more'], message: 'answer declares no field more' },
@@ -161,9 +159,6 @@ test('the kit finds nothing in either run of an effect whose loose output answer
   }
 });
 
-// The kit names the calls it made in its findings; a call adx named with a character that does not
-// show must stand there as adx wrote it, in $'...' with its bytes. The tool is made from adx's code,
-// as checksOf is, so both share one adx.
 const greet = read({
   description: 'greets one person',
   input: z.object({ name: z.string().describe('who to greet') }),
@@ -196,7 +191,6 @@ test("a named call that breaks stands in the finding as adx wrote it, in $'...'"
   const findings = outcomes.get('exit codes')?.failed?.findings ?? [];
   const named = findings.find(finding => finding.includes('greet --name'));
   assert.ok(named?.startsWith("hello greet --name $'bidi\\342\\200\\256evil' broke: "), named);
-  // what the tool wrote to stderr stands quoted, its line breaks as bytes
   assert.match(named ?? '', / and said \$'.*\\012.*'$/);
   assert.ok(
     findings.every(finding => finding.includes('\u202e') === false),

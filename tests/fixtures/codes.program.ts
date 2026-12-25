@@ -1,5 +1,3 @@
-// A tool whose files make one code twice in two ways, one code under a name of adx and two codes
-// of no code's form, as a program, since the codes of a process are one registry.
 import { z } from 'zod';
 import { code, read, tool } from '@honeyglass/adx';
 

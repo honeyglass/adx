@@ -5,7 +5,6 @@ import { effect, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
 
-// A command may name a field version, since --version belongs to the tool called alone.
 const release = effect({
   description: 'records a release',
   input: z.object({ version: z.string() }),

@@ -1,6 +1,3 @@
-// The stored data check of conformance needs the directory of the tool's package.json, which adx
-// cannot find yet (packageDirectory() answers undefined). Until it can, this test opens the check in
-// dist/ and hands it a directory of its own.
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

@@ -78,7 +78,6 @@ export declare const Facts: z.ZodObject<{
     answer: z.ZodRecord<z.ZodString, z.ZodUnknown>;
 }, z.core.$strip>;
 export type Facts = z.output<typeof Facts>;
-/** An entry of the options is a field of the input when it names one. */
 export declare const isField: (entry: Facts["options"][number]) => entry is Facts["options"][number] & {
     field: string;
 };
@@ -88,10 +87,6 @@ export declare const Listed: z.ZodObject<{
         value: z.ZodString;
     }, z.core.$strip>>;
 }, z.core.$strip>;
-/**
- * @param stdout - what a call wrote to stdout
- * @returns the answer of its last line, and what stands before that line
- */
 export declare function answerIn(stdout: string): {
     answer: {
         ok: boolean;
@@ -122,38 +117,9 @@ export declare function answerIn(stdout: string): {
     } | undefined;
     beside: string;
 };
-/** @returns the result parsed by the schema, or undefined for one of another shape */
 export declare const resultOf: <ResultSchema extends z.ZodType>(answer: Answer | undefined, schema: ResultSchema) => z.core.output<ResultSchema> | undefined;
-/**
- * A file that holds no table of fingerprints counts as none, and the kit writes it anew.
- *
- * @param text - the text of adx.stored.json, or undefined when there is none
- * @returns the fingerprint of each version, per kind
- */
 export declare function fingerprintsIn(text: string | undefined): Record<string, Record<string, string>>;
-/** @returns the keys of the object a --input value holds, none for any other text */
 export declare function keysIn(text: string | undefined): string[];
-/** @returns the fields `--fields` alone lists, or undefined for an answer that is no such list */
 export declare function fieldsIn(answer: Answer | undefined): string[] | undefined;
-/**
- * The objects are the items of a page, the entries of an array, or the result itself, so the
- * `nextCursor` and `total` of a page are never a key beside the field.
- *
- * @param result - the result of an answer cut by `--fields`
- * @param field - the field `--fields` named
- * @param paged - whether the result is a page of a list
- * @returns each key of the objects that is not the field, once, in the order met; none for a
- * result that holds no object
- */
 export declare function otherFieldsIn(result: unknown, field: string, paged: boolean): string[];
-/**
- * The answer schema comes from the tool under test, so one z.fromJSONSchema cannot read is one
- * failure at the top, never a crash of the probe. A key the schema does not declare is worded as
- * the kit's own: `answer declares no field <key>`.
- *
- * @param schema - the JSON Schema of the answer, as `schema <command>` shows it
- * @param answer - one answer of the command
- * @returns each place where the answer fails the schema, or one at the top for a schema that
- * cannot be read
- */
 export declare function failuresIn(schema: Record<string, unknown>, answer: unknown): Failure[];

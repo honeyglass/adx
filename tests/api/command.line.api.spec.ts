@@ -1,4 +1,3 @@
-// The form of the command line: a resolved step as a line, and an answer as a way writes it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';

@@ -1,4 +1,3 @@
-// proto/examples/parts.ts as a program, with the answers of the guide's "Input that has parts".
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';

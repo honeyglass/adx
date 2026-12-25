@@ -1,39 +1,7 @@
-/**
- * What adx reads of a command's Zod schemas: its fields as options, and its input checked.
- *
- * inputOf: the schema of a command with the global fields it takes, first.
- * sharedWithGlobal: the fields of a command the global input would replace.
- * fieldsOf, FieldOf: each field, the option it becomes and the type of its value.
- * parsedBy: the input checked against the schema, or its INVALID_INPUT and NOT_IN_LIST issues.
- * knownOf: the fields a call gave, checked, for a source that gets the input as far as known.
- * enumValuesOf: the values of an enum field, which lists them as a source does.
- * acceptsValue: whether one field of the schema takes a value, for a field a step carries.
- * answerFieldsOf: the fields of an answer that `output` declares, for --fields.
- * resultOf, listingOf: the result an answer may hold, whole or as --fields may cut it, and the
- * page of a list around its item.
- * optionsIn: the options of adx a call without a command line gives as fields of its input.
- *
- * Of command/, only this file and line.schema.ts import Zod; types.ts and kinds.ts name a schema
- * by core's names.
- * It decides what Zod leaves open: which option a field becomes, by an allow-list of types, that
- * the global fields come first, that an unknown key or a line break stands before Zod's own
- * issues, and that a value an enum does not list is NOT_IN_LIST.
- *
- * @example const parsed = parsedBy(inputOf(spec, global), { name: 'Ada' });
- */
 import { z } from 'zod';
 import { baseOf, brokenLinesIn, failuresOf, invalidInput, isObject, isRecord, layersOf, notInListAt, unknownKeysIn, withSchemaPlace, } from '#core';
 import { optionName } from "./argv.js";
 const EMPTY = z.object({});
-/**
- * The global fields stand first, as in a step line, so adx checks their values first, and a
- * source of an own field gets them checked. The own input keeps its checks and the way it takes
- * other keys. A field of both stays the global one, which the tool refuses at startup.
- *
- * @param spec - the spec of the command
- * @param global - the global input of the tool the command was made for, if any
- * @returns each global field it takes, optional where it says so, then its own input
- */
 export function inputOf(spec, global) {
     const own = spec.input ?? EMPTY;
     if (global === undefined || spec.global === false)
@@ -44,7 +12,6 @@ export function inputOf(spec, global) {
     const rest = Object.entries(own.shape).filter(([field]) => Object.hasOwn(global.shape, field) === false);
     return own.clone({ ...own.def, shape: Object.fromEntries([...taken, ...rest]) });
 }
-/** @returns each field of the command's own input that the global input it takes also has */
 export function sharedWithGlobal(spec, global) {
     if (global === undefined || spec.global === false || spec.input === undefined)
         return [];
@@ -53,7 +20,6 @@ export function sharedWithGlobal(spec, global) {
 const isOptionalIn = (use, field) => typeof use === 'object' &&
     use !== null &&
     Object.getOwnPropertyDescriptor(use, field)?.value === 'optional';
-/** @returns each field of the schema in its order, with the type of its option */
 export function fieldsOf(schema) {
     return Object.entries(schema.shape).map(([field, value]) => fieldOf(field, value));
 }
@@ -64,13 +30,11 @@ function fieldOf(field, schema) {
     return {
         field,
         ...optionOf(baseOf(schema)),
-        // Zod marks a field that may be left out, by .optional() or a default, and none else.
         required: schema._zod.optin === undefined,
         ...(description === undefined ? {} : { description }),
         ...(defaulted === undefined ? {} : { default: defaulted.def.defaultValue }),
     };
 }
-// An array of strings or numbers takes its option again; any other array goes in through --input.
 function optionOf(base) {
     if (base instanceof z.ZodArray === false)
         return { type: typeOf(base), repeats: false };
@@ -79,7 +43,6 @@ function optionOf(base) {
         return { type, repeats: true };
     return { type: 'json', repeats: false };
 }
-// An allow-list: a type not named here, such as an object or a union, goes in through --input only.
 function typeOf(base) {
     switch (base._zod.def.type) {
         case 'boolean':
@@ -95,17 +58,6 @@ function typeOf(base) {
             return 'json';
     }
 }
-/**
- * A key the schema does not name is refused at any depth, never dropped, and so is a line break
- * in a plain string.
- *
- * One INVALID_INPUT issue stands per problem, with its schema place, and one NOT_IN_LIST issue per
- * value an enum field does not list.
- *
- * @param schema - the input schema of the command
- * @param value - the input of the call
- * @returns the checked input, or the issues: first each unknown key, then Zod's own
- */
 export function parsedBy(schema, value) {
     const parsed = schema.safeParse(value);
     const unnamed = [...unknownKeysIn(schema, value), ...brokenLinesIn(schema, value)].map(failure => placedIn(schema, value, failure));
@@ -116,16 +68,6 @@ export function parsedBy(schema, value) {
         : parsed.error.issues.flatMap(i => zodIssues(schema, i, value));
     return { data: null, issues: [...unnamed, ...failed] };
 }
-/**
- * Each field is checked by its own schema, so a rule across fields, which needs them all, waits
- * for the whole input. A field the schema does not name is left out: the call refuses it once
- * its schema runs. A key below a field that the field does not name fails the field.
- *
- * @param schema - the input schema of the command
- * @param given - the fields a call gave, or would hold
- * @returns the fields that pass their schema, checked, with the defaults of those left out, and
- * the issues of the fields that fail
- */
 export function knownOf(schema, given) {
     const data = {};
     const issues = [];
@@ -149,11 +91,6 @@ export function knownOf(schema, given) {
     }
     return { data, issues };
 }
-/**
- * @param schema - the input schema of the command
- * @param field - a field the schema may not name
- * @returns the values of an enum field, or of a field that holds a list of an enum; else undefined
- */
 export function enumValuesOf(schema, field) {
     const shape = Object.hasOwn(schema.shape, field) ? schema.shape[field] : undefined;
     if (shape === undefined)
@@ -164,11 +101,6 @@ export function enumValuesOf(schema, field) {
         return undefined;
     return item.options.map(option => ({ value: `${option}` }));
 }
-/**
- * A value an enum field does not list is a value outside its list, as for a source of `values`
- * (rule 13). Every other issue is INVALID_INPUT, with its schema place, so the tool names the
- * schema its part lies in.
- */
 function zodIssues(schema, issue, value) {
     const listed = listedPath(schema, issue.path);
     if (issue.code === 'invalid_value' && listed !== undefined) {
@@ -177,7 +109,6 @@ function zodIssues(schema, issue, value) {
     return failuresOf(issue).map(failure => placedIn(schema, value, failure));
 }
 const placedIn = (schema, value, { below, message }) => withSchemaPlace(schemaIssue(below, message), { root: schema, value, below });
-// The path of an enum field, or of one value of a field that holds a list of an enum.
 function listedPath(schema, path) {
     const [field, index, ...below] = path;
     if (typeof field !== 'string' || below.length > 0)
@@ -191,34 +122,18 @@ function listedPath(schema, path) {
 function valueAt(value, path) {
     return path.reduce((part, key) => (typeof part === 'object' && part !== null ? Reflect.get(part, key) : undefined), value);
 }
-// An issue at the root of the input names no field, so it has no path.
 function schemaIssue(path, message) {
     const [field, ...below] = path;
     return typeof field === 'string'
         ? invalidInput.at([field, ...below], message)
         : invalidInput.issue(message);
 }
-/**
- * @param schema - the input schema of the command
- * @param field - the field, which the schema may not name
- * @param value - the value as a caller writes it
- * @returns true when the schema names the field and its schema takes the value
- */
 export function acceptsValue(schema, field, value) {
     const shape = Object.hasOwn(schema.shape, field) ? schema.shape[field] : undefined;
     if (shape === undefined || brokenLinesIn(shape, value).length > 0)
         return false;
     return z.safeParse(shape, value).success;
 }
-/**
- * An allow-list: a layer that keeps the form of the value is looked through, a pipe to the side
- * that comes out, and an array to its element. Behind any other, such as a transform or a kind
- * nobody listed, the value may take another form, so it has no fields to cut. A transform on a
- * field changes nothing: the object stands, and its keys are cut.
- *
- * @param output - the schema of the answer of a read
- * @returns the fields of an object answer, or of each item of a list answer, with their texts
- */
 export function answerFieldsOf(output) {
     const layers = outputLayersOf(output);
     const base = layers.at(-1);
@@ -231,21 +146,6 @@ export function answerFieldsOf(output) {
         ...(description === undefined ? {} : { description }),
     }));
 }
-/**
- * --fields and the outline of a list cut keys away, so a result they may reach is the whole object
- * or a cut of it: a choice of the object as declared and of the same object with each key
- * optional. A read is cut exactly where answerFieldsOf finds the fields --fields offers, at the
- * result or at the element of an array; where it finds none, `output` stands whole. Of the layers
- * around the result and the element only optional and nullable come back, since readonly,
- * default, prefault and catch add no value to an output, and a pipe, whose side that comes out is
- * the one `answer` prints; each description stays. A dry run lacks what `apply` adds, so the keys
- * of `apply.output` are optional beside those of `plan.output`.
- *
- * @param spec - the spec of the command
- * @param kind - its kind
- * @returns the schema of the result an answer of the command may hold; no value for a command
- * that declares not what each of its runs answers, which adx refuses at startup
- */
 export function resultOf(spec, kind) {
     if (kind === 'list' && spec.item !== undefined) {
         return listingOf(z.union([spec.item, partialOf(spec.item)]));
@@ -261,7 +161,6 @@ export function resultOf(spec, kind) {
             isObject(added) === false) {
             return z.never();
         }
-        // a clone keeps the checks of plan.output, so the answer takes what plan.output takes
         const shape = { ...output.shape, ...partialOf(added).shape };
         return withMetaOf(output.clone({ ...output.def, shape }), output);
     }
@@ -270,7 +169,6 @@ export function resultOf(spec, kind) {
         return z.never();
     if (answerFieldsOf(output).length === 0)
         return output;
-    // the layers answerFieldsOf passes, outermost first: those of the result, then of the element
     const layers = outputLayersOf(output);
     const base = layers.at(-1);
     const along = base instanceof z.ZodArray ? [...layers, ...outputLayersOf(base.element)] : layers;
@@ -288,10 +186,6 @@ export function resultOf(spec, kind) {
         return withMetaOf(kept, layer);
     }, z.union([object, partialOf(object)]));
 }
-/**
- * @param item - the schema of one item of a list
- * @returns the schema of one page of the list
- */
 export function listingOf(item) {
     return z.strictObject({
         items: z.array(item),
@@ -299,13 +193,10 @@ export function listingOf(item) {
         total: z.number().optional(),
     });
 }
-/** @returns the schema and each layer below it on the side that comes out, the outermost first */
 function outputLayersOf(schema) {
     const inner = outputInnerOf(schema);
     return inner === undefined ? [schema] : [schema, ...outputLayersOf(inner)];
 }
-// A pipe answers what its side that comes out makes, a preprocess included; a transform has no
-// layer below it, so the value it answers may take any form.
 function outputInnerOf(schema) {
     if (schema instanceof z.ZodOptional ||
         schema instanceof z.ZodNullable ||
@@ -318,30 +209,14 @@ function outputInnerOf(schema) {
     }
     return schema instanceof z.ZodPipe ? schema.out : undefined;
 }
-// Each key optional, in a clone: .partial() throws on an object with a refinement.
 function partialOf(object) {
     const shape = Object.entries(object.shape).map(([key, schema]) => [key, z.optional(schema)]);
     return withMetaOf(object.clone({ ...object.def, shape: Object.fromEntries(shape) }), object);
 }
-// Zod keeps the metadata per instance, so a schema built again takes it from the one it stands
-// for; the cut form is no longer the schema of that id, so the id stays behind.
 function withMetaOf(schema, source) {
     const { id, ...meta } = z.globalRegistry.get(source) ?? {};
     return Object.keys(meta).length === 0 ? schema : schema.meta(meta);
 }
-/**
- * A field of adx is read only as an own property, and the input keeps every other key as it
- * came, so `__proto__` stays a key its schema refuses. A field holding undefined was given, and
- * fails: no field of adx is optional by its value, and `fields` names at least one field, since
- * a call without a command line has no listing of them. A value that is no object holds no field
- * of adx, so it stays the input as it came, and its schema refuses it.
- *
- * @param given - the input of the call, with the options of adx as fields
- * @param taken - the options the command is given, without the dashes, and the roots a call
- * can move
- * @returns the input without them, the options, the directory of each root, and an INVALID_INPUT
- * issue at each field of adx whose value is wrong
- */
 export function optionsIn(given, taken) {
     if (isRecord(given) === false)
         return { input: given, options: {}, directories: {}, issues: [] };
@@ -355,10 +230,8 @@ export function optionsIn(given, taken) {
     const names = [...keys, ...taken.roots];
     const input = Object.fromEntries(Object.entries(given).filter(([key]) => names.includes(key) === false));
     const picked = names.filter(name => Object.hasOwn(given, name)).map(name => [name, given[name]]);
-    // Only the names taken are picked, so every key beyond the four options is a root.
     const parsed = schema.catchall(z.string()).safeParse(Object.fromEntries(picked));
     if (parsed.success === false) {
-        // The first key of each path is a name of `taken`, so a part below it fails that field.
         const issues = parsed.error.issues
             .flatMap(failuresOf)
             .map(({ below, message }) => invalidInput.at([String(below[0])], message));

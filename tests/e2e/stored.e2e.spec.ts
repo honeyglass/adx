@@ -1,4 +1,3 @@
-// proto/examples/stored.ts as a program, with the answers of "Stored data that changes its format".
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

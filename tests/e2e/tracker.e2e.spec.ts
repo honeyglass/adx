@@ -1,5 +1,3 @@
-// proto/tracker as the program bin/tracker.ts against a local server, with the answers of the
-// guide's "Wrapping a remote API".
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -24,8 +22,6 @@ test('a page of tickets names the next page by the cursor of the server, as the 
     'GET /projects': [{ name: 'checkout-web' }],
     'GET /projects/checkout-web/tickets': { items: [ticket], nextCursor: 'eyJvIjo1MH0', total: 73 },
   });
-  // tracker lists no host of its own beside its fallback, so the call runs as the test kit runs
-  // a program, with the server as the one mock it serves
   const kit = { ADX_MOCKS_ONLY: 'e2e', ADX_MOCK_ORIGINS: url };
   const env = { TRACKER_URL: url, TRACKER_TOKEN: 'test-token', ...kit };
   const argv = ['ticket', 'list', '--project', 'checkout-web'];

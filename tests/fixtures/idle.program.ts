@@ -1,5 +1,3 @@
-// A tool with one read that declares its answer and takes no input, as a program: most probes
-// find nothing to call in it, and no call raises its one code.
 import { z } from 'zod';
 import { code, read, tool } from '@honeyglass/adx';
 

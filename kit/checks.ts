@@ -1,19 +1,3 @@
-/**
- * The checks of conformance, each with the outcome it finds, so a test and a report read the same.
- *
- * Check, checksOf: one check by its name, and every check of a tool or a command line.
- *
- * Both targets run the same probes, each call in a fresh scratch directory with the seed copied in
- * and the mocks in place of the servers. A probe whose calls broke its rule fails with one
- * finding per call. The agent skill is the SKILL.md that samples.skillFile names, found by its
- * name in a scratch home; a tool that names a skill and no such file fails the check, since a
- * todo would pass. A program names its skill in its start answer. The stored data lies next to
- * the tool's package.json, which comes from packageDirectory() alone; while it is not known, its
- * check is a todo. A program does not show its stored schemas, so the kit checks them only in the
- * process.
- *
- * @example for (const check of await checksOf(t, hello, samples)) await check.outcome();
- */
 import { specOf } from '#tool';
 import type { ResolvedSpec, Tool } from '#tool';
 import { toolCaller } from './caller.ts';
@@ -32,13 +16,6 @@ import { STORED_FAILURE } from './limits.ts';
 
 export type Check = { name: string; outcome: () => Promise<Outcome> };
 
-/**
- * @param t - what closes the servers of the mocks when the check ends, such as the test
- * @param target - the tool tool() made, or the command line that starts it
- * @param samples - the variables, the seed and the mocks every call gets
- * @returns the checks in the order they run; each probe calls only when its outcome is asked
- * @throws a fix RefusalError when the target cannot be probed
- */
 export async function checksOf(
   t: Cleanup,
   target: Tool | readonly string[],
@@ -85,8 +62,6 @@ async function probed(probe: Probe, probing: Probing, known: Known): Promise<Out
   };
 }
 
-// A finding begins with the call that showed it, as an agent would type it; the longest such
-// call wins, since one call can begin another.
 function callOf(probing: Probing, finding: string) {
   const lines = probing.calls.map(called => ({ line: probing.line(called), called }));
   const shown = lines.filter(({ line }) => finding === line || finding.startsWith(`${line} `));
@@ -97,11 +72,9 @@ function callOf(probing: Probing, finding: string) {
 const unreachedReason = (probing: Probing, count: number) =>
   `${countOf(count)} reached ${quotedNames(probing.closed)}, which no mock stands for`;
 
-// The calls a probe made itself since it began: no command an answer named, which ran in its turn.
 const ownSince = (probing: Probing, before: number) =>
   probing.calls.slice(before).filter(called => probing.namedCalls.includes(called) === false);
 
-// A program names its skill in its start answer, a tool in its spec.
 async function skillOutcome(
   spec: ResolvedSpec | undefined,
   known: Known,

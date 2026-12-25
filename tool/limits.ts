@@ -1,28 +1,11 @@
-/**
- * The constants of tool/.
- *
- * SKILL_NAME: the form of the name a tool gives its skill.
- * VERSION_OPTION: the name of the option --version.
- * ACTIONS, LIMITS: what each action asks the caller, and each limit a call meets, for `schema`.
- * GAP, COLUMN_GAP, CONTROL: the spaces between the columns of the terminal form, and the control
- * characters it escapes.
- *
- * @example if (SKILL_NAME.test(spec.skill) === false) return [declaration.issue(message)];
- */
 import { PAGE_SIZE } from '#command';
 import { STDIN_LIMIT, VALUES_LIMIT } from '#core';
 import type { Action } from '#core';
 import { CHANGES_BYTES, CHANGES_LIMIT, NAME_BYTES } from '#files';
 import { PAUSE_MS, REDIRECTS, RESPONSE_BYTES, RETRIES, TIMEOUT_MS } from '#remote';
 
-/**
- * Lowercase letters, digits and hyphens, from a letter or digit on, at most 64 characters: the
- * form Claude Code gives skill names. An allow-list, since the name becomes a directory under
- * `~/.claude/skills/`, so no `/`, `.` or other sign reaches the path.
- */
 export const SKILL_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
-/** What each action asks the caller to do, in the order of the guide's table of actions. */
 export const ACTIONS: readonly (readonly [Action | 'none', string])[] = [
   ['none', 'the call succeeded: read result and next'],
   ['fix', 'the caller fixes the input: change the call and run it again'],
@@ -31,7 +14,6 @@ export const ACTIONS: readonly (readonly [Action | 'none', string])[] = [
   ['bug', 'the tool broke: stop and tell the person'],
 ];
 
-/** Each limit a call meets, from the one constant that sets it. */
 export const LIMITS = [
   {
     limit: 'stdin',
@@ -101,14 +83,10 @@ export const LIMITS = [
   },
 ];
 
-/** Two spaces between the longest field name and its value. */
 export const GAP = 2;
 
-/** Three spaces between the longest command and what it does, as the guide's start answer shows. */
 export const COLUMN_GAP = 3;
 
-/** A control character, C0, DEL and C1, by its Unicode category Cc, but the line break and tab. */
 export const CONTROL = /(?![\n\t])\p{Cc}/gu;
 
-/** The name of the option, which no root may take either. */
 export const VERSION_OPTION = 'version';

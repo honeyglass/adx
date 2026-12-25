@@ -1,24 +1,7 @@
-/**
- * The formats of a listed kind, checked at the start of every call.
- *
- * kindIssues: one DECLARATION issue per mistake in the formats of a kind.
- *
- * A file of a number above the current one is newer and refused, so a `.migrate` above it
- * could never be read, and of two formats with one number only the first ever is. A field
- * `version` in a format would share its key with the version, so a file could not tell
- * the two apart.
- *
- * @example const issues = spec.stored.flatMap(kindIssues);
- */
 import { declaration, keysOf } from '#core';
 import type { Stored } from '#core';
 import { formatsOf, isVersion } from './stored.ts';
 
-/**
- * @param kind - a kind the tool lists in `stored`
- * @returns an issue when a number is no whole number from 1, or lies not below the one before,
- * and one per format whose schema has a field `version`
- */
 export function kindIssues(kind: Stored<unknown, never>) {
   const formats = formatsOf(kind);
   const versions = formats.map(format => format.version);

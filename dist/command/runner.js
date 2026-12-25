@@ -1,24 +1,3 @@
-/**
- * What runs one command: its options, its layers of checks, and its handler.
- *
- * Kind, Run, Ready: the three kinds, what a run is asked for, and a call ready for its handler.
- * Place, Through: where a tool lists a command, and how that tool answers an invoke of it, each
- * step written by the writer of the way.
- * SHARED_OPTIONS: the options adx gives some command, and to which, for `schema`.
- * Runner: read, a call from its tokens; ready, a call from an input that holds the options of
- * adx as fields; answered, its handler run, or the values of an option given alone; through, for
- * invoke; what a step and the sources read of the command; what `schema` shows of it, the
- * schema of its answer included; the text of --help; and the input as a step carries it.
- *
- * adx checks in layers: the arguments, then the schema, then each path of a file against the
- * disk, then each value against its list, then the handler, then its result against the schema
- * the command declares for it, before any part of adx reads the result. Each layer collects all
- * its issues, and a later layer runs only when the earlier ones passed. From the schema on, a
- * refusal is thrown, as one the handler throws, so the tool answers them alike, with the
- * commands that help.
- *
- * @example const read = await runnerOf(greet)?.read(tokens, [], stdin);
- */
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
 import { answerSchema, callText, checkedBy, declaration, factsOf, fieldsStep, isRecord, issueAnswer, knownSchemaStep, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withValues, withVerify, writtenAnswer, } from '#core';
 import { refused } from "./answered.js";
@@ -31,11 +10,6 @@ import { jsonInput } from "./runner.json.js";
 import { PAGE_SIZE, RUN_OPTIONS, MISSING_SCHEMAS } from "./limits.js";
 import { listedAnswer } from "./listed.js";
 import { unknownOption } from "./issues.js";
-/**
- * Each option adx gives some command, in words for `schema`, and in a check for the command; a
- * root option comes on top, by the tool's roots. A field takes the name of none that is
- * `everywhere`, on any command, and of none the command is given.
- */
 const SHARED = [
     {
         option: '--input',
@@ -95,22 +69,18 @@ const SHARED = [
         everywhere: false,
     },
 ];
-/** The options adx gives some command, and the commands each goes to, as `schema` lists them. */
 export const SHARED_OPTIONS = SHARED.map(({ option, type, description, for: to }) => ({
     option,
     type,
     description,
     for: to,
 }));
-/** Every option adx gives some command, so no root option may take its name. */
 export const ADX_OPTIONS = SHARED.map(({ option }) => option.slice(2));
-/** The code a value outside its list is refused with, by its name. */
 const NOT_IN_LIST = factsOf(notInList).code;
 export class Runner {
     kind;
     spec;
     input;
-    /** Every place a tool lists the command; more than one is a DECLARATION error. */
     places = [];
     #global;
     constructor(kind, spec, global) {
@@ -125,7 +95,6 @@ export class Runner {
     get description() {
         return this.spec.description;
     }
-    /** The top fields of the input, the global ones among them: the places a file may stand at. */
     fieldNames() {
         return fieldsOf(this.input).map(({ field }) => field);
     }
@@ -133,7 +102,6 @@ export class Runner {
         const place = this.places[0];
         return place === undefined ? undefined : [place.tool, ...place.words.split(' ')];
     }
-    /** @returns each field of the input with its option, the global fields marked */
     fields() {
         return fieldsOf(this.input).map(({ field, type, repeats, required }) => ({
             field,
@@ -144,12 +112,6 @@ export class Runner {
             global: this.#takesGlobal(field),
         }));
     }
-    /**
-     * The command's own `values` win, then those of the global input for a global field it takes;
-     * an enum is a source of its own values.
-     *
-     * @returns the source of the field, or undefined for a field without one
-     */
     sourceOf(field) {
         const declared = this.#declaredSourceOf(field);
         if (declared !== undefined)
@@ -157,34 +119,17 @@ export class Runner {
         const values = this.enumValuesOf(field);
         return values === undefined ? undefined : () => values;
     }
-    // The source in `values` of the command, else in `values` of the global input.
     #declaredSourceOf(field) {
         const own = valueIn(this.spec.values, field);
         if (own !== undefined)
             return own;
         return this.#takesGlobal(field) ? valueIn(this.#global?.values, field) : undefined;
     }
-    /**
-     * A source in `values` may list fewer values than the enum of its field, and an issue names none
-     * of the values that source leaves out.
-     *
-     * @returns the values of an enum field, or undefined for another and for one with such a source
-     */
     enumValuesOf(field) {
         return this.#declaredSourceOf(field) === undefined
             ? enumValuesOf(this.input, field)
             : undefined;
     }
-    /**
-     * The one place that decides the values a step carries: each passes the schema of its field,
-     * and the sources take them together, as one call. A command no tool lists has no sources to
-     * ask, so every value stays out.
-     *
-     * @param carried - the values of the call for the fields the step carries
-     * @param beside - the other fields a real call of the step would hold
-     * @param listed - the field the step lists, whose source gets the values too
-     * @returns the carried values a real call of the command would take
-     */
     async accepts(carried, beside, listed) {
         const fitting = Object.fromEntries(Object.entries(carried).filter(([field, value]) => acceptsValue(this.input, field, value)));
         const others = Object.fromEntries(Object.entries(beside).filter(([field]) => Object.hasOwn(fitting, field) === false));
@@ -194,29 +139,13 @@ export class Runner {
         });
         return (await this.#sources()?.accepts(this, known(fitting), known(others), listed)) ?? {};
     }
-    /**
-     * A step carries a path as adx shows it, cleaned and relative to its root, so
-     * `./internal/billing/` rides along as `internal/billing`; a field that fails its schema stays
-     * as given.
-     *
-     * @param given - the input of the call as its caller gave it
-     * @returns the same input, each path field, or list of paths, as adx shows it
-     */
     shown(given) {
         const { data } = knownOf(this.input, given);
         return Object.fromEntries(Object.entries(given).map(([field, value]) => [field, shownPath(data[field], value)]));
     }
-    /**
-     * @param tokens - the tokens of the call after the command words
-     * @param before - the issues of the tokens before the command words
-     * @param stdin - what the call reads from stdin, read only for `--input -` and never for --help
-     * @returns the answer when the call ends before its handler, `help` for --help in a call without
-     * a mistake, which the tool answers, else the call ready for it
-     */
     async read(tokens, before, stdin) {
         const fields = fieldsOf(this.input);
         const listable = this.#listable(fields);
-        // the options of adx alone: an effect may have an input field fields
         const cuts = this.#adxOptions().some(({ option }) => option === '--fields');
         const read = argumentsOf(tokens, this.#optionsOf(fields), {
             command: this.name,
@@ -241,14 +170,6 @@ export class Runner {
             return this.#withFields(json.input, read, run);
         return { input: json.input, run };
     }
-    /**
-     * A field of adx is one the command takes as an option: any other stays in the input, where
-     * the command's schema refuses it, and the command's own field of that name reaches its
-     * handler. Without a command line nothing is given alone, so the call lists no values.
-     *
-     * @param given - the input of the call, with the options of adx as fields
-     * @returns the refusal of a wrong field of adx, else the call ready for its handler
-     */
     ready(given) {
         const options = this.#adxOptions().map(({ option }) => option.slice(2));
         const roots = movable(this.#roots()).map(({ name }) => name);
@@ -273,18 +194,6 @@ export class Runner {
             return refused([unknown, ...others]);
         return { input: read.input, run: { ...run, fields: named.names } };
     }
-    /**
-     * invoke answers as the tool that lists the command, and as the command alone before one does;
-     * both read the fields of adx from the input, and write each step with the writer of invoke.
-     *
-     * @param input - the input of the call, with the options of adx as fields
-     * @param samples - the variables, the seed and the mocks of the test that invokes the command
-     * @param write - the writer of the way: one resolved step in its form, or undefined to leave it
-     * out
-     * @returns the answer, and what stderr gets
-     * @throws a refusal of the samples, such as a seed that names no root, as the tool that lists
-     * the command; a refusal and a bug, for the command alone; invoke answers each
-     */
     async through(input, samples, write) {
         const place = this.places[0];
         if (place !== undefined)
@@ -293,22 +202,6 @@ export class Runner {
         const answered = 'answer' in read ? read : await this.answered(read.input, read.run, undefined);
         return writtenAnswer(answered, write);
     }
-    /**
-     * The answer of the handler, once the schema, the paths and the lists passed.
-     *
-     * A list answers its outline, the key first, or the fields --fields names, of each item of its
-     * page (rule 16). What `next`, `after` and the text of a list read is the whole page.
-     *
-     * The sources come from the tool that lists the command, so a command no tool lists checks no
-     * value against a list. An INVALID_INPUT issue with a schema place gets its command from the
-     * tool, which knows the schemas it may lie in.
-     *
-     * @param value - the input of the call, from its options and --input, or from invoke
-     * @param run - whether it is a dry run, the fields the answer keeps, and a field to list
-     * @param writer - the writes of the call, which a tool gives; none for a command no tool lists
-     * @returns the answer, or the values of the field to list; a refusal of the schema, of a path,
-     * of a list or of the handler, and a bug, are thrown
-     */
     async answered(value, run, writer) {
         const given = isRecord(value) ? value : {};
         const sources = this.#sources();
@@ -336,11 +229,8 @@ export class Runner {
         const ran = { result, input };
         if (run.fields === undefined)
             return { answer: successAnswer(result), ...this.#text(), ran };
-        // The author's text reads the whole answer; a cut one prints in adx's own form.
         return { answer: successAnswer(picked(result, run.fields)), ran };
     }
-    // A result outside the schema its command declares is the command's bug,
-    // named at each place it fails.
     #checked(schema, value, property, state) {
         if (schema === undefined)
             throw this.#missingSchema(property, state);
@@ -353,19 +243,10 @@ export class Runner {
             throw refusedWith([failed, ...more], state);
         return data;
     }
-    // No value fits a result nobody declared, so its answer is the command's bug; the start says
-    // the same of a listed command.
     #missingSchema(property, state) {
         const message = `${callText(this)} ${MISSING_SCHEMAS[property]}`;
         return refusedWith([declaration.issue(message)], state);
     }
-    /**
-     * An issue can stand at a root by its name, so a field of that name would make its path say
-     * two things; a root from envDir also takes an option of its name.
-     *
-     * @returns one DECLARATION issue per field named like an option adx gives the command or like
-     * a root, per option two fields would share, and per field the global input would replace
-     */
     clashes() {
         const taker = this.#taker();
         const taken = new Set(SHARED.filter(shared => shared.everywhere || shared.given(taker)).map(({ option }) => option.slice(2)));
@@ -384,15 +265,6 @@ export class Runner {
         const replaced = sharedWithGlobal(this.spec, this.#global?.input).map(field => `${this.name} has a field ${field}, and so has the global input`);
         return [...rooted, ...adxTaken, ...shared, ...replaced].map(message => declaration.issue(message));
     }
-    /**
-     * The compiler checks the type of an example, not its values, such as a `.regex()`.
-     *
-     * Only the input schema is checked here. A path that leaves its root and a value outside a
-     * source of `values` show only at a call, since they need the disk or the sources.
-     *
-     * @returns one DECLARATION issue per place where the example `schema` shows fails the input,
-     * or one for an input that throws on the example, such as in a transform
-     */
     exampleIssues() {
         const example = this.#example();
         if (example === undefined)
@@ -409,11 +281,6 @@ export class Runner {
             return declaration.issue(`${said}, which fails its input${at}: ${message}`);
         });
     }
-    /**
-     * @returns what `schema <command>` and --help as JSON show beside the input and the answer: the
-     * command with its description, its options and its example, the listing of a list, and
-     * `replace` of an effect whose every write replaces
-     */
     schemaFacts() {
         return {
             ...helpFacts(this.#facts(fieldsOf(this.input))),
@@ -423,38 +290,26 @@ export class Runner {
             ...(this.spec.replace === 'always' ? { replace: 'always' } : {}),
         };
     }
-    /** @returns the text of --help, which a person at a terminal reads */
     helpText() {
         return helpText(this.#facts(fieldsOf(this.input)));
     }
-    /**
-     * The answer of the command, not the answers of an option given alone or of --help.
-     *
-     * @param step - the schema of one step as the way that shows the answer writes it
-     * @returns the schema of that answer, with the result whole or as --fields may cut it
-     */
     answer(step) {
         return answerSchema(resultOf(this.spec, this.kind), step);
     }
-    /** @returns the fields of an item that the outline of a list leaves out */
     hidden() {
         const outline = this.#outline();
         return this.#answerFields()
             .map(field => field.value)
             .filter(field => outline.includes(field) === false);
     }
-    /** The size of every page of a list: its own, or 50. */
     pageSize() {
         return this.spec.pageSize ?? PAGE_SIZE;
     }
-    /** @returns the step to what the command takes, or undefined while no tool lists it */
     schemaStep() {
         if (this.call === undefined)
             return undefined;
         return knownSchemaStep(`shows what ${this.name} takes`, this.name);
     }
-    // The step to the call that lists the fields of the answer, or undefined while no tool lists it.
-    // The field `fields` of adx lists them, with its option made as that of every other field.
     #fieldsStep() {
         const call = this.call;
         if (call === undefined)
@@ -469,7 +324,6 @@ export class Runner {
         };
         return fieldsStep('lists the fields of the answer', call, listed);
     }
-    // The options of adx a run takes, and the directory of each root option, by its root.
     #runOf(read) {
         const named = this.#roots().filter(({ name }) => typeof read.adx[name] === 'string');
         return {
@@ -481,7 +335,6 @@ export class Runner {
             directories: Object.fromEntries(named.map(({ name }) => [name, `${read.adx[name]}`])),
         };
     }
-    // The other fields of the call pass their schema first, so a source gets checked values.
     async #listed(field, given, sources) {
         const known = knownOf(this.input, given);
         const [failed, ...rest] = this.#inputIssues(known.issues, given);
@@ -492,8 +345,6 @@ export class Runner {
             throw refusedWith(listed.issues, NOTHING_CHANGED);
         return listedAnswer(optionName(field), listed);
     }
-    // --fields alone, or with no name, lists the fields of the answer; else the answer keeps those
-    // it names.
     #withFields(input, read, run) {
         const fields = this.#answerFields();
         if (read.listed === 'fields')
@@ -513,18 +364,6 @@ export class Runner {
         }
         return { input, run: { ...run, fields: named.names } };
     }
-    /**
-     * plan answers the dry run; the real run answers what plan answered joined with what apply
-     * answered, so it holds every field the dry run holds (rule 5). With apply, a plan that answers
-     * no object leaves no place for apply's fields, and an apply without apply.output answers what
-     * nobody declared, so both runs refuse either before apply can send anything. The files the
-     * plan staged are written after it, before apply, and never on a dry run; --replace is known
-     * only to a plan that stages a write, since it changes nothing on any other (rule 15). A refusal
-     * out of apply keeps apply.verify beside it, the call that shows what apply left, which the tool
-     * names when a request may have taken effect. A real run whose apply ran says that what it
-     * changed beside files and requests is not known, listed or not; the tool that lists it puts
-     * the files written and the requests sent it saw in that place.
-     */
     async #effect(input, run, writer) {
         const { plan, apply } = this.spec;
         const ctx = { refuse, ...(writer === undefined ? {} : { files: writer.files }) };
@@ -556,8 +395,6 @@ export class Runner {
         const answer = successAnswer(result, { code: 'APPLIED', state });
         return { answer, ...this.#text(), ran: { result, input } };
     }
-    // An effect without apply adds nothing, so it has no apply.output to check. Only a refusal gets
-    // the verify; any other error, a bug, flies on as it came.
     async #applied(input, planned) {
         const { apply } = this.spec;
         if (apply === undefined)
@@ -616,20 +453,16 @@ export class Runner {
     #roots() {
         return this.places[0]?.roots ?? [];
     }
-    // The fields of an item of a list, or of the answer of a read.
     #answerFields() {
         const output = this.kind === 'read' ? this.spec.output : undefined;
         const schema = this.kind === 'list' ? this.spec.item : output;
         return schema === undefined ? [] : answerFieldsOf(schema);
     }
-    // The key stands first, once, then the further fields the list names in `fields`.
     #outline() {
         const { key, fields = [] } = this.spec;
         return key === undefined ? [...fields] : [key, ...fields.filter(field => field !== key)];
     }
-    // A list answers its outline, or the fields --fields names; the author's text reads the whole
-    // items, so a cut page prints in adx's own form. Each item keeps to its line, so a line break
-    // in its text never shows as a second item.
+    // Each item keeps to its line, so a line break in its text never shows as a second item.
     #page(answered, run, input) {
         const { item } = this.spec;
         const listing = item === undefined ? undefined : listingOf(item);
@@ -656,9 +489,6 @@ export class Runner {
             example: this.#example(),
         };
     }
-    // The example of the whole input: the global fields the command takes, from the example of
-    // the global input, then its own, so a call of it passes the schema `schema` shows. A command
-    // without a required field of its own may leave its example out, as one without input does.
     #example() {
         const own = this.spec.example;
         const example = this.#global?.example;
@@ -676,7 +506,6 @@ export class Runner {
             return {};
         return { text: (result) => text.call(this.spec, result) };
     }
-    // Each field with a source and an option, by that option.
     #listable(fields) {
         const listed = fields.filter(({ field, type }) => type !== 'json' && this.sourceOf(field) !== undefined);
         return new Map(listed.map(({ field }) => [optionName(field), field]));
@@ -688,9 +517,6 @@ export class Runner {
         const global = this.#global?.input.shape;
         return global !== undefined && this.spec.global !== false && Object.hasOwn(global, field);
     }
-    // A value outside its list gets the values of its enum and the call that lists them. Where a
-    // source in `values` stands at the field it gets that call alone, since the source did not run.
-    // Every other issue of the input names the call that shows what the command takes.
     #inputIssues(issues, given) {
         const sources = this.#sources();
         const listed = issues.map(issue => {
@@ -704,8 +530,6 @@ export class Runner {
         });
         return this.#shown(listed);
     }
-    // Each of adx's own issues names the call that shows what the command takes, but one with a
-    // schema place, whose command the tool names.
     #shown(issues) {
         const step = this.schemaStep();
         if (step === undefined)
@@ -713,20 +537,16 @@ export class Runner {
         return issues.map(issue => schemaPlaceOf(issue) === undefined ? withNext(issue, step) : issue);
     }
 }
-// A call that lists values runs nothing else, so an option of a run beside it is refused.
 const besideListed = (read) => read.listed === undefined ? [] : besideOptions(read, read.listed);
 function besideOptions(read, listed) {
     return RUN_OPTIONS.filter(name => name !== listed && Object.hasOwn(read.adx, name)).map(name => unknownOption.at(name, `--${name} is no option of a call that lists the values of --${listed}`));
 }
-// A path field holds a file or a directory, a repeated one a list of them; each entry adx shows
-// no path of, such as an address, stays as given.
 function shownPath(value, given) {
     if (Array.isArray(value) && Array.isArray(given)) {
         return value.map((entry, i) => shownPathOf(entry) ?? given[i]);
     }
     return shownPathOf(value) ?? given;
 }
-/** The send of a command no tool lists, which has no remote to send through. */
 const UNPLACED = {
     async send() {
         const issue = declaration.issue('a command no tool lists sent a request');

@@ -1,16 +1,3 @@
-/**
- * A remote: one server a tool talks to in JSON over HTTP, or the open web it reads from.
- *
- * remote: the remote under its name, at a URL with a token if it needs one, or public.
- *
- * Nothing is checked when a remote is made: a tool makes it when its files load, and each call
- * checks the URL and the token it reads. `get` reads at once; post, put, patch and delete
- * only build a request, which act.send in `apply` sends, so a dry run cannot send it. A public
- * remote has `get` alone, which reads a URL a field of the call named. A remote has the
- * members its declaration names; what it is stands beside it, in address.ts.
- *
- * @example export const api = remote('tracker', { label: 'the tracker', url: envUrl('TRACKER_URL', fallback), auth });
- */
 import type { Auth, Checked, Remote, Request, Schema } from '#core';
 import { made } from './address.ts';
 import type { Given } from './address.ts';
@@ -20,8 +7,6 @@ type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
 type On = { readonly [status: number]: unknown };
 type Limits = { timeout?: number; bytes?: number };
-// Each form refuses the other's keys, from an object that is no literal too, where TypeScript
-// checks no excess key; the same pattern as UseGiven of core/command.ts.
 type AtServer = {
   label: string;
   url: string;
@@ -66,7 +51,6 @@ class Server implements Remote<false> {
   }
 }
 
-// The four sends are `unknown` on its type, so no call of one compiles, and none exists to run.
 class Web implements Remote<true> {
   declare readonly post: unknown;
   declare readonly put: unknown;

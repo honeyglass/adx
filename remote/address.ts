@@ -1,22 +1,3 @@
-/**
- * Where a request of a remote goes, and the token it carries: the one place a request is let out.
- *
- * envUrl, bearer: the URL and the token from a variable, the URL with its fallback and hosts.
- * Server, Given, made, serverOf: what a remote is, as adx reads it from what the tool gave.
- * addressOf, tokenOf, ready: the URL of one request to a server, the token of its server, and
- * both checked before a call writes a file.
- * setupIssuesOf: what the tool declared of a remote that no call can fix, checked at every start.
- * nameOf, variablesOf, urlVariableOf: a remote's name and variables, which `schema` names, never
- * their values, and the one that moves its URL, so the test kit points a program at its mock.
- *
- * A URL is let out only when its scheme is http or https and it holds no user, query or fragment,
- * and only when the WHATWG parser reads it back as adx built it, so no value leaves the URL of the
- * server. A token goes over https, or over plain http only to the machine itself: anyone on the
- * way reads plain http. The URL from a variable names a host the tool allows, and under the test
- * kit, a mock the kit started. The URL of a public remote is checked in core/remote.ts.
- *
- * @example const { url, rel } = addressOf(server, env, network, ['tickets', id], {});
- */
 import { declaration, NOTHING_CHANGED, refusedWith, urlNotAllowed } from '#core';
 import type { Address, Auth, Issue, Network, Remote } from '#core';
 import { HIGHEST, LIMIT_KEYS, LOOPBACK_HOSTS, SCHEMES, TOKEN_CHARACTERS } from './limits.ts';
@@ -25,16 +6,10 @@ import { envMissing } from './issues.ts';
 type Env = Readonly<Record<string, string | undefined>>;
 type Query = Readonly<Record<string, string | number | undefined>>;
 
-/** Every key a tool may give, read as given, so the start refuses a mix of the two forms. */
 export type Given = {
   [Key in 'label' | 'url' | 'auth' | 'public' | 'redirects' | 'timeout' | 'bytes']?: unknown;
 };
 
-/**
- * `url` is '' for a public remote; a limit left out holds adx's own.
- *
- * Each limit of a remote is a positive whole number up to adx's own.
- */
 export type Server = {
   name: string;
   label: string;
@@ -51,15 +26,6 @@ const envUrls = new Map<string, { variable: string; fallback: string; hosts: rea
 const tokens = new WeakMap<Auth, string>();
 const servers = new WeakMap<Remote, Server>();
 
-/**
- * The URL from a variable, as a text that stands for the variable until a call reads it.
- *
- * Nothing is read when a remote is made: its file loads before any call, and each call has its
- * own variables. An agent can set a variable per call, and the token goes with every request, so
- * the URL from a variable names the host of the fallback or one the tool lists, an allow-list by
- * the host as the parser writes it, port and all. Under the test kit, its own check stands in its
- * place: a request reaches only a mock the kit started.
- */
 export function envUrl(variable: string, fallback: string, hosts: readonly string[] = []): string {
   const text = `$${variable}, else ${[fallback, ...hosts].join(', ')}`;
   envUrls.set(text, { variable, fallback, hosts });
@@ -72,7 +38,6 @@ export function bearer(variable: string): Auth {
   return auth;
 }
 
-/** Keeps what a remote is beside it, so the remote has the members its declaration names. */
 export function made(remote: Remote, name: string, given: Given) {
   servers.set(remote, {
     name,
@@ -89,7 +54,6 @@ export function made(remote: Remote, name: string, given: Given) {
 
 export const serverOf = (remote: Remote) => servers.get(remote);
 
-/** @returns each variable of the remote, with what it holds */
 export function variablesOf(remote: Remote) {
   const server = servers.get(remote);
   if (server === undefined || server.public) return [];
@@ -105,32 +69,13 @@ export function variablesOf(remote: Remote) {
   ];
 }
 
-/** @returns the name the tool gave the remote, or undefined for a value remote() did not make */
 export const nameOf = (remote: Remote) => servers.get(remote)?.name;
 
-/** @returns the variable of envUrl() the remote reads its URL from, or undefined */
 export function urlVariableOf(remote: Remote) {
   const server = servers.get(remote);
   return server === undefined ? undefined : envUrls.get(server.url)?.variable;
 }
 
-/**
- * The URL of one request, which goes out only when the parser reads it back as adx built it.
- *
- * The parser is the WHATWG one, which fetch reads with, so each value stays one part of the path
- * or the query, and none leaves the URL of the server. A value that is no well-formed text, such
- * as a lone surrogate, has no encoding, so it is refused there too.
- *
- * @param server - the remote that sends
- * @param env - the variables of the call
- * @param network - the parser of the call, the one its requests go through
- * @param path - the parts of the path below the URL of the server
- * @param query - the query; an undefined value is left out
- * @param kit - whether the call runs under the test kit, whose own check decides where it sends
- * @returns the URL, and the path below the server, as a mock matches it
- * @throws a refusal URL_NOT_ALLOWED for a URL adx does not send to, DECLARATION for a
- * fallback or a fixed URL of the tool that is none
- */
 export function addressOf(
   server: Server,
   env: Env,
@@ -161,12 +106,6 @@ export function addressOf(
   return { url, rel: rel === '' ? '/' : rel };
 }
 
-/**
- * The token of a server, a header, so it holds visible ASCII only.
- *
- * @returns the token of the server, or undefined for a remote without one
- * @throws a refusal ENV_MISSING for a variable that is not set or holds no token
- */
 export function tokenOf(server: Server, env: Env) {
   if (server.auth === undefined) return undefined;
   const variable = tokens.get(server.auth);
@@ -180,13 +119,6 @@ export function tokenOf(server: Server, env: Env) {
   return token;
 }
 
-/**
- * @param remote - a remote the tool lists
- * @param network - the parser of the call
- * @returns one DECLARATION issue for a remote no remote() made, a fallback or a fixed URL
- * that adx does not send to or that would carry the token over plain http beyond the machine,
- * a listed host that is no host as the parser writes it, and an auth no bearer() made
- */
 export function setupIssuesOf(remote: Remote, network: Network): Issue[] {
   const server = servers.get(remote);
   if (server === undefined)
@@ -211,8 +143,6 @@ export function setupIssuesOf(remote: Remote, network: Network): Issue[] {
   ];
 }
 
-// `label` is the word in a sentence to the caller, so it is required; `public` is true or left
-// out, since false would read as a remote of either form.
 const nameIssues = ({ name, given }: Server) => [
   ...(typeof given.label === 'string' && given.label !== ''
     ? []
@@ -222,7 +152,6 @@ const nameIssues = ({ name, given }: Server) => [
     : [declaration.issue(`${name} has public, which is true or left out`)]),
 ];
 
-// A public remote reads what any URL holds, so it carries no token and has no URL.
 function openIssues(server: Server) {
   const { url, auth } = server.given;
   return [
@@ -235,7 +164,6 @@ function openIssues(server: Server) {
   ];
 }
 
-// The checked keys only: redirects of a remote that is not public is refused on its own.
 function limitIssues(server: Server) {
   const keys = server.public ? LIMIT_KEYS : LIMIT_KEYS.filter(key => key !== 'redirects');
   return keys.flatMap(key => {
@@ -250,23 +178,16 @@ function limitIssues(server: Server) {
 const isLimit = (value: unknown, highest: number): value is number =>
   Number.isSafeInteger(value) && typeof value === 'number' && value >= 1 && value <= highest;
 
-// A limit the start refuses never reaches a call, so here it only stands in for adx's own.
 const limitOf = (value: unknown, highest: number) => (isLimit(value, highest) ? value : highest);
 
 const isAuth = (value: unknown): value is Auth => typeof value === 'object' && value !== null;
 
-/**
- * The check of a call before it writes a file, so a send that cannot leave refuses first.
- *
- * @throws as addressOf and tokenOf do for the URL and the token of the server
- */
 export function ready(server: Server, env: Env, network: Network, kit: boolean) {
   if (server.public) return;
   baseOf(server, env, network, kit);
   tokenOf(server, env);
 }
 
-// A variable is the caller's, so its URL is refused as a fix; the tool's own is a bug.
 function baseOf(server: Server, env: Env, network: Network, kit: boolean): Address {
   const declared = envUrls.get(server.url);
   const given = declared === undefined ? undefined : env[declared.variable];
@@ -280,7 +201,6 @@ function baseOf(server: Server, env: Env, network: Network, kit: boolean): Addre
   return base;
 }
 
-// The host of the fallback and each the tool lists, port and all, and no other.
 function listedBase(
   server: Server,
   declared: { variable: string; hosts: readonly string[] },
@@ -307,11 +227,9 @@ function givenBase(server: Server, variable: string, parsed: Address | undefined
   return base;
 }
 
-// A remote with a token sends it with every request, so its URL decides who can read it.
 const exposes = (server: Server, base: Address) =>
   server.auth !== undefined && carriesToken(base) === false;
 
-// An allow-list: https, or http to the machine itself; a scheme added to SCHEMES carries none.
 const carriesToken = (base: Address) =>
   base.protocol === 'https:' || (base.protocol === 'http:' && LOOPBACK_HOSTS.has(base.hostname));
 

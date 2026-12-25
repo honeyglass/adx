@@ -260,8 +260,8 @@ check below from them.
 The code of adx limits what a tool, its author's test and a caller can do where a value does
 something: a path a tool opens, a program it starts, a request it sends, text it writes for a
 terminal or a shell, and what a test hands in. Each check lets through only what a list names, or
-checks one property, refuses everything else, and stands as a comment at the line where it acts;
-only the person widens one.
+checks one property, and refuses everything else; only the person widens one. Why a check is there
+stands here, and in a comment at its line only where this file does not say it.
 
 - **A path opens only what lies below the real directory of its root.** `..` above the root is
   refused by its form; an absolute path is followed link by link until it enters the root, at

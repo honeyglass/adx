@@ -62,7 +62,6 @@ const language = read({
   run: ({ code }) => LANGUAGES.find(l => l.code === code) ?? {},
 });
 
-/** Each cursor the server list was asked with. */
 const cursors: string[] = [];
 
 const tickets = list({
@@ -153,7 +152,6 @@ test('--cursor asks for the page a previous answer named, and the last page name
     { code: 'en', name: 'English' },
     { code: 'eo', name: 'Esperanto' },
   ]);
-  // invoke takes the cursor, and the fields, as fields of its input
   const invoked = await languages.invoke({ cursor: '2', fields: ['code', 'hello'] });
   assert.deepEqual(invoked.result, {
     items: [
@@ -410,7 +408,6 @@ test('at a terminal, a list prints each whole item on a line by its text; a cut 
 });
 
 test('schema of a list shows its listing and options; help names the cursor', async () => {
-  // strict, so a key beside these fails, such as a schema of the item outside answer
   const Shown = z.strictObject({
     command: z.string(),
     description: z.string(),
@@ -470,7 +467,6 @@ test('a global field rides along in the following page and the detail command, a
     output: z.object({ id: z.string() }),
     run: ({ id }) => ({ id }),
   });
-  // its own project never passed the checks of the global one, so the detail command lacks it
   const archived = project.list({
     description: 'lists the archived tickets of a project',
     global: false,
@@ -556,7 +552,6 @@ test('a list whose outline hides a field needs exactly one command for one item'
   assert.equal((await run(fine, ['shown'])).exitCode, 0);
 });
 
-// A list that hides nothing, for a page size of its own.
 function spec() {
   return {
     description: 'lists',

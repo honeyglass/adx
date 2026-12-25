@@ -1,18 +1,3 @@
-/**
- * The file system of the call, as node:fs, node:path and node:url give it.
- *
- * disk: the port files/ reads and writes through.
- *
- * Every call is synchronous, as the commit of a call is: a write that is cut by a signal stops
- * between two calls, never inside one. A missing path answers undefined, where Node's error says
- * ENOENT or ENOTDIR; any other system error is thrown as Node raised it, with its syscall, path
- * and code, so the caller keeps it as the cause. fileURLToPath answers undefined for a URL that
- * names no path, where Node's throws. A read opens with O_NOFOLLOW, so it never opens
- * a link, and a temporary file is created with O_EXCL beside its target, so the rename stays on
- * one file system.
- *
- * @example const bytes = disk.read('/home/ada/.hello/friends/ada.json', 65_536);
- */
 import { randomUUID } from 'node:crypto';
 import process from 'node:process';
 import {
@@ -43,8 +28,6 @@ import { CHUNK_BYTES, MISSING_ERRORS } from './limits.ts';
 
 export const disk: Disk = {
   isAbsolute,
-  // Node's throws only for a URL that names no path here, such as one of another scheme, with a
-  // host, or with an encoded slash, so every error is that answer.
   fileURLToPath(url) {
     const path = trySync$(() => fileURLToPath(url));
     return path.error === null ? path.data : undefined;
@@ -84,9 +67,6 @@ function entryOf(stats: Stats) {
   return stats.isDirectory() ? 'directory' : 'other';
 }
 
-// The file is read to one byte past the limit, so a larger one is told without reading it all.
-// The caller checked the path before this open, and another program can swap a directory of it for
-// a link between the two; the lock of a root closes that once it is built (TODO #3).
 function read(path: string, limit: number) {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   const { data, error } = trySync$(() => readUpTo(fd, limit));
@@ -95,7 +75,6 @@ function read(path: string, limit: number) {
   return data;
 }
 
-// To the end of the file, which may have grown since its size was read: never cut.
 function readUpTo(fd: number, limit: number) {
   if (fstatSync(fd).size > limit) return undefined;
   const chunks: Uint8Array[] = [];
@@ -120,7 +99,6 @@ function joined(chunks: readonly Uint8Array[], length: number) {
   return bytes;
 }
 
-// A text whose bytes are no UTF-8 has none; a byte order mark stays, so the text writes back whole.
 function decode(bytes: Uint8Array) {
   const text = trySync$(() =>
     new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes),
@@ -128,9 +106,6 @@ function decode(bytes: Uint8Array) {
   return text.error === null ? text.data : undefined;
 }
 
-// The caller knows the target, never the temporary file, so a system error of either names the
-// target: open, write, chmod, sync and rename of the temporary file, and an error on its file
-// descriptor that names no path at all. Its syscall and code stay; the error is the cause.
 function namedAt<Returned>(path: string, work: () => Returned) {
   const { data, error } = trySync$(work);
   if (error === null) return data;
@@ -148,8 +123,6 @@ function namedAt<Returned>(path: string, work: () => Returned) {
 const isText = <Key extends string>(error: object, key: Key): error is Record<Key, string> =>
   typeof Object.getOwnPropertyDescriptor(error, key)?.value === 'string';
 
-// A temporary name no other call picks, hidden beside the target; removed when the write fails.
-// It does not hold the name of the target, so it fits wherever the target's name fits.
 function stage(path: string, bytes: Uint8Array, mode: number) {
   const temp = join(dirname(path), `.${randomUUID()}.adx-tmp`);
   const fd = openSync(temp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, mode);
@@ -160,7 +133,6 @@ function stage(path: string, bytes: Uint8Array, mode: number) {
   throw error;
 }
 
-// The mode is set again, since the umask of the process takes bits from the one open gives.
 function written(fd: number, bytes: Uint8Array, mode: number) {
   for (let done = 0; done < bytes.length;) done += writeSync(fd, bytes, done);
   fchmod(fd, mode);

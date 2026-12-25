@@ -1,17 +1,3 @@
-/**
- * Tools for the api test of conformance: one that keeps every probed rule, and one per broken
- * rule, each broken in one place.
- *
- * hello, api, routes: the tool that keeps the rules, its remote, and the routes of its mock.
- * noisy, unwritten, broken, leaky, sending, loose, listless, commandless, templated,
- * unstarted, unprintable, unexampled, misgiven: a tool that breaks one rule each.
- * polling: a tool whose dry run changes the time of `.git`, which keeps the rules.
- * fixed: a remote with a fixed URL, whose mock no program can reach.
- * skilled: a tool that names its skill, which keeps the rules when its test names a skill file.
- * taking: a tool whose field takes a path from the working directory and one under the home
- * directory, which keeps the rules with a seed of its working directory.
- * shipped: a tool with a root at a fixed path, which keeps the rules.
- */
 import { statSync, utimesSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { RefusalError } from '@honeyglass/utils/ts';
@@ -72,7 +58,6 @@ const add = effect({
     run: ({ name, lang }, { files }) =>
       files.write(home.file(`friends/${name}.json`, { at: 'name', label: 'friend' }), lang),
   },
-  // a quote in the value, so the kit reads the step back through the shell's quoting
   next: (_, { name }) => [greet.step({ name: `${name} O'Hara` })],
 });
 
@@ -126,13 +111,11 @@ export const skilled = tool({
   commands: { greet: read({ description: 'answers', output: z.object({}), run: () => ({}) }) },
 });
 
-// A forgotten debug line on stdout.
 export const noisy = small('chatty', z.object({ done: z.boolean() }), () => {
   console.log('debug');
   return { done: true };
 });
 
-// An effect that takes --replace and writes no file.
 export const unwritten = tool({
   name: 'hello',
   version: '0.1.0',
@@ -149,12 +132,10 @@ export const unwritten = tool({
   },
 });
 
-// A bug in a handler.
 export const broken = small('crash', z.object({}), () => {
   throw new TypeError('boom');
 });
 
-// A plan that writes around adx, into the working directory, so a dry run changes a file.
 export const leaky = tool({
   name: 'hello',
   version: '0.1.0',
@@ -175,8 +156,6 @@ export const leaky = tool({
   },
 });
 
-// A plan that moves the time of `.git` in the working directory a second on, as an editor's git
-// status does while a test runs: the kit leaves `.git` out, so the dry run changes nothing.
 export const polling = tool({
   name: 'hello',
   version: '0.1.0',
@@ -198,7 +177,6 @@ export const polling = tool({
   },
 });
 
-// A plan that sends around adx, to the mock of its remote, so a dry run sends a POST.
 export const sending = tool({
   name: 'hello',
   version: '0.1.0',
@@ -219,7 +197,6 @@ export const sending = tool({
   },
 });
 
-// An input that keeps fields it does not name.
 export const loose = small('keep', z.object({}), () => ({}), {
   input: z.looseObject({ name: z.string() }),
   example: { name: 'Ada' },
@@ -227,7 +204,6 @@ export const loose = small('keep', z.object({}), () => ({}), {
 
 const shelf = (name: string) => [{ value: `${name}-1` }];
 
-// A field whose option alone breaks, though it lists once the other field is known.
 export const listless = small('pick', z.object({}), () => ({}), {
   input: z.object({ shelf: z.string(), book: z.string() }),
   example: { shelf: 'a', book: 'a-1' },
@@ -254,7 +230,6 @@ const languages = list({
 });
 const unknownLanguage = code('UNKNOWN_LANGUAGE', 'fix', 'Use a language the list answers');
 
-// A refusal at a field with a list that names no command for it.
 export const commandless = tool({
   name: 'hello',
   version: '0.1.0',
@@ -279,13 +254,11 @@ export const commandless = tool({
   },
 });
 
-// A text field adx does not keep to one line.
 export const templated = small('echo', z.object({}), () => ({}), {
   input: z.object({ word: z.templateLiteral([z.string()]) }),
   example: { word: 'hi' },
 });
 
-// A start answer that is refused.
 export const unstarted = tool({
   name: 'hello',
   version: '0.1.0',
@@ -297,7 +270,6 @@ export const unstarted = tool({
   },
 });
 
-// A registered schema that cannot be written as JSON: its metadata holds a bigint.
 export const unprintable = tool({
   name: 'hello',
   version: '0.1.0',
@@ -306,12 +278,10 @@ export const unprintable = tool({
   commands: { greet: read({ description: 'greets', output: z.object({}), run: () => ({}) }) },
 });
 
-// A command with a required field and no example.
 export const unexampled = small('greet', z.object({}), () => ({}), {
   input: z.object({ name: z.string() }),
 });
 
-// A step that still needs a field, and gives another one a value it does not take.
 export const misgiven = (() => {
   const pick = read({
     description: 'picks a name',
@@ -334,8 +304,6 @@ export const fixed = remote('fixed', {
   url: 'https://fixed.example.com',
 });
 
-// The guide's take: one field reads a path from the working directory and one under the home
-// directory; the seed of `here` lands in the working directory the kit makes.
 const here = root('here', cwd, { description: 'holds the files from here', readOnly: true });
 const named = root('files', envDir('TAKING_FILES', '~'), {
   description: 'holds the files the person names',
@@ -363,7 +331,6 @@ export const taking = tool({
   },
 });
 
-// A third: a root at a fixed path, the seed directory of the fixtures, which the kit reads as it is.
 const fixedShelf = root('shipped', join(import.meta.dirname, 'seed'), {
   description: 'holds the friends the tool ships',
   readOnly: true,

@@ -1,22 +1,3 @@
-/**
- * What every feature of adx shares: the answer, its actions and exit codes, issues and refusals.
- *
- * Answer, Action, PossibleValue, writtenAnswer, ...: the answer, its parts, and what writes it.
- * Issue, Code, code, notInList, ...: an issue, its parts, and the codes that raise one.
- * Refused, failed, NOTHING_CHANGED, ...: the refusal of adx, what it left, and any error as one.
- * layersOf, isObject, takesOtherKeys, checkedBy, ...: what adx reads of a Zod schema, and checks.
- * AnyList, Schema, Listing, Source, ...: what a command takes and lists, and its sources.
- * Step, step, commandStep, ResolvedStep, ...: a next move, its makers, and it resolved.
- * Remote, Network, Program, KIT_TOKEN, ...: remotes, programs, their ports, and the test kit.
- * entered, listing, refusing, Surroundings, Ran, ...: the call that runs, what it gets and leaves.
- * File, Root, Writer, Written, shownAs, ...: roots and files, and the writes of one call.
- * wordsOf, lineOf, isDecimal, nameIssue, ...: the words, numbers and names of a command line.
- * codePointsIn, STDIN_LIMIT, Maybe, isRecord: the length of a text, and shapes every feature meets.
- *
- * The file each name comes from says in its header what the name is.
- *
- * @example import { code, Refused } from '#core';
- */
 export type { Answer, AnswerIssue } from './answer.schema.ts';
 export { answerSchema, PossibleValue } from './answer.schema.ts';
 export { entered, hasHeld, holdIfRefusing, isHeld, refusing, throwIfHeld, valueOf, } from './call.ts';

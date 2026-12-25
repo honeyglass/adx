@@ -1,4 +1,3 @@
-// The form of MCP, through the door of mcp/: a step as a tool with its arguments.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';

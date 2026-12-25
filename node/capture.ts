@@ -1,15 +1,3 @@
-/**
- * What a handler writes with console while the test kit runs one call in its process.
- *
- * captured: the result of the work, and the lines console wrote to stdout and stderr meanwhile.
- *
- * The process has one console, so while a call runs it is replaced by one that writes into the
- * lines of the call it runs in, kept per call across awaits: two calls at once each get their
- * own lines. A line written outside every call goes to stdout or stderr, as before. The console
- * comes back once the last call ends.
- *
- * @example const { data, out, err } = await captured(() => call(spec, around));
- */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Console } from 'node:console';
 import process from 'node:process';
@@ -20,13 +8,8 @@ type Lines = { out: string[]; err: string[] };
 
 const lines = new AsyncLocalStorage<Lines>();
 
-/** How many calls capture now, and the console they replaced. */
 const capturing = { calls: 0, original: globalThis.console };
 
-/**
- * @param work - the call, which writes its answer itself and may log with console
- * @returns its result, and what console wrote to stdout and to stderr
- */
 export async function captured<Returned>(work: () => Promise<Returned>) {
   const caught: Lines = { out: [], err: [] };
   if (capturing.calls === 0) {

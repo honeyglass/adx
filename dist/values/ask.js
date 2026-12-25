@@ -1,59 +1,9 @@
-/**
- * What the source of a field answers for the input of a call.
- *
- * Asked, asked: the answer, by its kind, and the one place where adx runs a source.
- * Asker: how a reader asks a source: asked(), or a function that answers its refusal.
- *
- * A source gets the `refuse` of every handler and may return `refuse(...issues)` for what keeps
- * it from listing. adx throws that refusal, as it does one the source throws, so the call is
- * refused with its issues, with the action of its author. Each issue of it is a copy marked with
- * the field, so the call that lists the field is not named for it.
- *
- * A source runs when a call lists a field, when its values are checked and when a step after a
- * success carries one, and also while a refusal is answered: for a value a step carries, and for
- * a field a list needs first. There every remote is blocked, so a refusal never sends a request:
- * the tool blocks them around the answer of a refusal, and missing.ts around the source of a
- * field a list needs first.
- *
- * @example const answer = await asked(command, 'lang', known.checked);
- */
 import { $try, readRefusal } from '@honeyglass/utils/ts';
 import { callText, declaration, hasHeld, raisedFrom, Refused, refuse, refusedWith, throwIfHeld, UNKNOWN_STATE, } from '#core';
 import { existingNames, possibleValues } from "./ask.schema.js";
 import { existingOf } from "./existing.js";
 import { isGiven, requiresOf } from "./requires.js";
 import { refOf } from "./ref.js";
-/**
- * The one place where adx runs a source.
- *
- * An answer that is no list, no requires() and no refuse(), one of an existing() that is no list, a
- * list with a value or an existing name of another shape, a requires() that names a field the
- * command does not take, and a requires() of a field the source got, are bugs of the tool: adx
- * refuses them as DECLARATION, never lets the call through. The refusal a refuse() answers is
- * thrown with the issues its author gave. The fields the command takes, its own and the global
- * ones it uses, are the allow-list of requires(): a tool without types may name any text, such as
- * '' or a typo.
- *
- * While a refusal is answered, and once a request of the call was held back, a source that runs
- * counts only for a requires(), which names fields and no values. Any other answer and any error
- * of it is dropped, also where it sent no request: it may have caught the hold, have called a
- * command that was held back, or share the request of another source, and answer a list no server
- * gave. The values of an enum without a source in `values` are read from the schema, with no code
- * of the author, so they count at any time.
- *
- * In a live call each answer and each error counts as it came, also after a command the source
- * called was held back; `afterHold` marks such values, since the refusal of that call names none.
- *
- * @param command - the command of the call, whose source of the field runs
- * @param field - the field whose source it is
- * @param input - the input of the call as far as it passed the schema and its lists
- * @returns the possible values, the fields it needs first, the existing names, or the list of its keys
- * @throws a bug refusal, DECLARATION, for an answer of no kind, a list with a value or an existing
- * name of another shape, an existing() that answers no list, a requires() of a field the command
- * does not take, or of a field it got; the refusal or the error of the source; and, in place of
- * both, the refusal of a request held back, while a refusal is answered and once the call held one
- * back
- */
 export async function asked(command, field, input) {
     const values = command.enumValuesOf(field);
     if (values !== undefined)
@@ -112,12 +62,7 @@ function namesIn(field, answer) {
     throw misshapen(field, 'an existing name', listed.failure);
 }
 const misshapen = (field, entry, { below, message }) => broken(`the source of ${field} answered ${entry} of another shape, at ${below.join('.')}: ${message}`);
-// A source may run while a refusal after a send is answered, so what the call left is unknown.
 const broken = (message) => refusedWith([declaration.issue(message)], UNKNOWN_STATE);
-// A source refuses by returning `refuse(...)`, or by throwing a refusal of adx; either is the
-// refusal of the call, with the same kind, state and cause. Its issues are copies made for it,
-// so the mark belongs to this refusal and to no issue object the author raises elsewhere.
-// Every Refused carries the text of its refusal; one that does not is kept as it came.
 function raisedAt(field, refused) {
     const r = readRefusal(refused.message);
     if (r === undefined)

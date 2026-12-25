@@ -80,7 +80,6 @@ test('invoke answers the object the tool prints: a success, a dry run, a real ru
     issues: [],
     next: [],
   });
-  // each call: its words, its invoke, and its code, the codes of its issues and every step line
   const calls = [
     [
       ['welcome', '--name', 'Ada', '--lang', 'de'],
@@ -133,7 +132,6 @@ test('invoke refuses an input that is no object as INVALID_INPUT, listed and alo
   const alone = read({ description: 'x', output: z.object({}), run: () => ({}) });
   for (const [name, command] of Object.entries({ greet, alone })) {
     for (const input of [null, 5]) {
-      // as a caller without types gives it
       const answer = await command.invoke(input as never);
       assert.deepEqual(
         [name, input, answer.ok, answer.action, answer.issues.map(issue => issue.code)],
@@ -223,7 +221,6 @@ test('a result outside its schema is a DECLARATION bug, and one that fits leaves
   }
   const declared = answerIn((await run(checked, ['greet', '--say', 'extra'])).stdout, z.unknown());
   assert.deepEqual([declared.code, declared.result, declared.next], ['REFUSED', null, []]);
-  // the check runs before --fields cuts, so a cut that would drop the key refuses all the same
   assert.deepEqual(await refusal('greet', '--say', 'extra', '--fields', 'greeting'), [
     2,
     'bug',
@@ -351,7 +348,6 @@ test('a dry run answers the plan, applies nothing, and names the same call for r
 test('the real run answers the plan plus what apply returns, listed or invoked alone', async () => {
   sent.length = 0;
   const { stdout } = await run(hello, ['friends', 'add', '--name', 'ada']);
-  // its apply ran, and adx saw no file written and no request sent
   const UNSEEN = 'The call was applied; what it changed beside files and requests is not known.';
   assert.equal(
     stdout,
@@ -581,8 +577,6 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
       verify: () => note.step(),
     },
   });
-  // a plan.output that answers an object and is no z.object() passes the type, so the start
-  // refuses it beside apply
   const apply = {
     output: z.object({ id: z.number() }),
     run: () => {
@@ -613,7 +607,6 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
     description: 'x',
     commands: { piped, either, reshaped, chosen },
   });
-  // every call refuses, and schema of such a command no longer breaks on it
   const noObject =
     'has apply.output, and it is no z.object(), whose fields join those of plan.output';
   const noPlanObject =
@@ -638,7 +631,6 @@ test('invoked alone, an effect whose plan answers no object beside apply or whos
       );
     }
   }
-  // a plan or apply that is null, as a tool without types gives it: the sentences of the start
   const nulled = () =>
     effect({
       description: 'sends nothing',
@@ -716,8 +708,6 @@ test('a result that fits no option of a union names where the nearest option fai
       ],
     ],
   );
-  // a union inside the nearest option is read again, a discriminated union no key of which
-  // matches keeps Zod's own issue, and of two options with as many issues the first says where
   const inner = z.union([z.object({ e: z.string(), f: z.string() }), z.object({ d: z.string() })]);
   const cases: [z.ZodType, unknown, string][] = [
     [

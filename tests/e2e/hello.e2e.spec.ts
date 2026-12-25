@@ -1,4 +1,3 @@
-// proto/hello.ts as a program, with the answers of the guide's Quickstart, piped.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';

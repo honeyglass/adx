@@ -1,5 +1,3 @@
-// A tool with a root at a fixed path, as a program: the root is the seed directory of the fixtures,
-// which the tool only reads.
 import { join } from 'node:path';
 import { z } from 'zod';
 import { read, root, tool } from '@honeyglass/adx';

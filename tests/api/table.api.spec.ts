@@ -134,7 +134,6 @@ test('a key of more than one word, or with other signs, is a DECLARATION error',
 
 test('a tool name, root, stored kind or variable without its form, or a root named like an option of adx, is a DECLARATION error', async () => {
   type Parts = Partial<Parameters<typeof tool>[0]>;
-  // a command stands in one tool, so each tool gets its own
   const made = (parts: Parts) =>
     tool({
       name: 'hello',
@@ -201,7 +200,6 @@ test('a version that is no token of RFC 9110 is a DECLARATION error, as user-age
       description: 'x',
       commands: { greet: read({ description: 'greets', output: z.object({}), run: () => ({}) }) },
     });
-  // a space, a slash, a line feed, a sign outside ASCII and the empty text
   for (const version of ['1.0 beta', '1.0/2', '1.0\n', '1.0.0é', '']) {
     const { exitCode, issues } = await answerOf(made(version), 'greet');
     assert.deepEqual([exitCode, issues.map(i => i.code)], [2, ['DECLARATION']], version);
@@ -210,7 +208,6 @@ test('a version that is no token of RFC 9110 is a DECLARATION error, as user-age
       `the version ${JSON.stringify(version)} is no token of RFC 9110: letters, digits and !#$%&'*+-.^_\`|~`,
     );
   }
-  // and every sign of a token, one at a time
   const signs = [..."!#$%&'*+-.^_`|~"].map(sign => `1.0${sign}1`);
   for (const version of ['1.0.0', '2.1.0-rc.1', '1.0.0+build.5', ...signs]) {
     assert.equal((await answerOf(made(version), 'greet')).exitCode, 0, version);
@@ -241,7 +238,6 @@ test('a field named like an option adx gives the command is a DECLARATION error'
       version: '0.1.0',
       description: 'x',
       commands: {
-        // a JavaScript caller passes what the type checker refuses
         each: list({
           description: 'x',
           input,
@@ -265,7 +261,6 @@ test('a field named like an option adx gives the command is a DECLARATION error'
     'each',
   );
   assert.equal(clashes.exitCode, 2);
-  // cursor clashes only on the list, dry-run on both
   assert.equal(clashes.issues.length, 3);
   const free = await answerOf(
     fields(z.object({ version: z.string() })),
@@ -274,8 +269,6 @@ test('a field named like an option adx gives the command is a DECLARATION error'
     '3',
   );
   assert.deepEqual([free.exitCode, free.result], [0, {}]);
-  // a global field reaches every list, which has --cursor from adx, and no effect has it; a
-  // JavaScript caller passes what the type checker refuses
   const project = global({
     input: z.object({ cursor: z.string() }) as z.ZodObject,
     example: { cursor: 'a' },
@@ -351,7 +344,6 @@ test('a root without description and a path field without label are a DECLARATIO
       file: inFile(home),
       // @ts-expect-error a path field names its directory
       parts: z.array(z.object({ directory: dir(home) })),
-      // a clone Zod makes of the field keeps the mark
       // @ts-expect-error a path field names its file
       described: inFile(home, {}).describe('the note'),
       // @ts-expect-error a path field names its file
@@ -455,7 +447,6 @@ test('an example that fails the schema of its command is a DECLARATION error, on
     [failed.exitCode, failed.action, failed.issues.map(i => i.code)],
     [2, 'bug', ['DECLARATION', 'DECLARATION']],
   );
-  // the message up to the reason of Zod, which is Zod's wording
   assert.deepEqual(
     failed.issues.map(i => i.message.slice(0, i.message.indexOf(': '))),
     [
@@ -468,7 +459,6 @@ test('an example that fails the schema of its command is a DECLARATION error, on
 });
 
 test('an example on which the input throws is one DECLARATION error that names it', async () => {
-  // JSON.parse throws on a text that is no JSON, inside the schema
   const input = z.object({ n: z.string().transform(text => JSON.parse(text)) });
   const show = read({
     description: 'x',

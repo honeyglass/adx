@@ -1,5 +1,3 @@
-// A tool declares a program it runs, and the test kit stands in for it. The program is the
-// repository's own stand-in script; no test starts LibreOffice.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
@@ -42,12 +40,9 @@ const SEED = fileURLToPath(new URL('../fixtures/seed', import.meta.url));
 const CONVERTING = fileURLToPath(new URL('../fixtures/converting.program.ts', import.meta.url));
 const TEMP = realpathSync(tmpdir());
 
-// A directory of the test file, for what a program writes outside its run and for a file that
-// starts no program.
 const OUTSIDE = mkdtempSync(join(TEMP, 'adx-test-'));
 after(() => rmSync(OUTSIDE, { recursive: true, force: true }));
 const GARBAGE = join(OUTSIDE, 'garbage');
-// a file the user may run, whose interpreter is not there, so the system fails to start it
 writeFileSync(GARBAGE, '#!/no/such/interpreter\n', { mode: 0o755 });
 
 const missing = code('NO_CONVERTER', 'ask', 'Ask the person to install the converter');
@@ -99,7 +94,6 @@ const files = root('files', envDir('KIT_FILES', '~/kit-files'), {
   readOnly: true,
 });
 
-// What the one command runs, set by each test: tests of one file run one after another.
 let work: () => Promise<Uint8Array> = async () => new Uint8Array();
 
 const go = effect({
@@ -125,14 +119,12 @@ const Result = z.object({ file: z.string(), bytes: z.number(), replaces: z.boole
 const bytes = (text: string) => new TextEncoder().encode(text);
 const text = (data: Uint8Array) => new TextDecoder().decode(data);
 
-/** One call of `kit go` with the work of a test; every program of the kit really runs. */
 async function answer(job: () => Promise<Uint8Array>, options: RunOptions = { programs: all }) {
   work = job;
   const ran = await run(kit, ['go', '--out', 'a.txt'], options);
   return answerIn(ran.stdout, Result);
 }
 
-/** The first issue of a refused call, with the action and the state of its answer. */
 async function refusal(job: () => Promise<Uint8Array>, options?: RunOptions) {
   const { action, state, issues } = await answer(job, options);
   const [first] = issues;
@@ -140,10 +132,8 @@ async function refusal(job: () => Promise<Uint8Array>, options?: RunOptions) {
   return { action, state, ...first };
 }
 
-/** A run with every part, of which a test names what it changes. */
 const base = { at: 'out', args: [], inputs: {}, target: 'out.txt', env: {} } as const;
 
-/** `run` as a tool without types calls it, for what the types refuse and the run must too. */
 const loosely = (of: Program, options: unknown) =>
   Reflect.apply(of.run as (options: unknown) => Promise<Uint8Array>, of, [options]);
 
@@ -164,7 +154,6 @@ test('a run writes its files, starts the program and answers the file it left, o
 });
 
 test('the program is looked for at its paths, in order, and nowhere else', async () => {
-  // PATH of the call holds the directory of the stand-in, which `absent` does not name
   const env = { PATH: dirname(STAND_IN) };
   const refused = await refusal(() => absent.run(base), { programs: all, env });
   assert.deepEqual(
@@ -179,8 +168,6 @@ test('the program is looked for at its paths, in order, and nowhere else', async
 
 test('only the variables of env reach the program, and a place in a value is its path', async () => {
   const [where, vars] = [join(OUTSIDE, 'where'), join(OUTSIDE, 'vars')];
-  // the program says its directory in a file outside: `target` holds no more than its 100 bytes,
-  // and the path of a temp directory may be longer
   await answer(() =>
     converter.run({
       ...base,
@@ -198,8 +185,6 @@ test('only the variables of env reach the program, and a place in a value is its
       value,
     ]),
   );
-  // the shell exports its own PWD and no more, bash its SHLVL and _ too; nothing of the process
-  // of the test is there
   const { PWD, SHLVL, _, ...own } = given;
   assert.deepEqual(own, { ONLY: 'one', WORK: directory, FILE: `x=${directory}/a/b.txt` });
 });
@@ -228,7 +213,6 @@ test('what runDir answers gives no path, and a refusal a handler catches holds n
     refused.message,
     /^The converter ended with exit code 1 after \d+\.\d seconds and said 'cv\.docx is broken, in \.'$/,
   );
-  // everything a handler can read of the refusal: its text, its issues and its causes
   assert.ok(caught instanceof Refused);
   const readable = [
     inspect(caught, { showHidden: true, depth: 9 }),
@@ -273,10 +257,8 @@ test('a place that is none inside the directory of the run is a bug, and nothing
       assert.ok(refused.message.startsWith(`a run of converter names '${path}', no place inside`));
     }
   }
-  // the directory itself is runDir() alone: a place of an empty text is none
   const empty = await refusal(() => converter.run({ ...hang, args: [[runDir('' as string)]] }));
   assert.match(empty.message, /^a run of converter names a place of an empty text in argument 1/);
-  // no place of inputs lies below another, and the order of the keys changes nothing
   for (const inputs of [
     { a: bytes('x'), 'a/b': bytes('x') },
     { 'a/b': bytes('x'), a: bytes('x') },
@@ -312,7 +294,6 @@ test('a run links in a directory of a root that only reads, and of no other', as
     neither.message,
     "a run of converter puts at 'f' neither bytes nor a directory of dir()",
   );
-  // a directory the tool ships and lacks is a bug of the install, at its root
   const shipped = await refusal(() =>
     converter.run({ ...base, inputs: { f: assets.dir('nope') } }),
   );
@@ -346,7 +327,6 @@ test('a directory beside the program is relative to where the program really lie
     converter.run({ ...base, inputs: { own: converter.dir('/etc' as string) } }),
   );
   assert.equal(fixed.message, "converter.dir() names '/etc', no relative path beside the program");
-  // the directory of a program that is not installed is as missing as the program
   const gone = await refusal(() =>
     converter.run({ ...base, inputs: { own: absent.dir('share') } }),
   );
@@ -375,13 +355,11 @@ test('a failed run says how the program ended and what it wrote, stderr first', 
       { 'in.txt': bytes('x'.repeat(101)) },
       `ended with exit code 0 ${after} and left a file out.txt of more than 100 bytes and said nothing`,
     ],
-    // `out.txt` is not there, and a link the program left is no file adx reads
     [['links'], {}, `ended with exit code 0 ${after} and left no file out.txt and said nothing`],
   ];
   for (const [args, inputs, said] of cases) {
     assert.match(await of(args, inputs), new RegExp(`^The converter ${said}$`), args.join(' '));
   }
-  // exactly at the limit, the file is read
   const exact = { 'in.txt': bytes('x'.repeat(100)) };
   const read = await answer(() =>
     converter.run({ ...base, args: ['copy', 'in.txt', 'out.txt'], inputs: exact }),
@@ -414,7 +392,6 @@ test('each text of env is struck out of what the program said, and a place reads
     }),
   );
   assert.match(said.message, / and said \$'at cv\.docx with \*\*\*\\012\*\*\* again'$/);
-  // a short text value garbles the text, which is why a place is passed as a part
   const garbled = await refusal(() =>
     converter.run({ ...base, args: ['say', '', 'cv.docx is broken', '1'], env: { WORK: '.' } }),
   );
@@ -440,7 +417,6 @@ test('a run names a field of the command, a program of the tool, and every part'
     await messageOf(() => loosely(converter, withoutEnv)),
     'a run of converter has no env, an object',
   );
-  // a run that names its file with output, no option of run, is refused as a run without target
   const { target, ...withoutTarget } = base;
   for (const options of [withoutTarget, { ...withoutTarget, output: target }]) {
     assert.equal(
@@ -541,7 +517,6 @@ test('under the kit a program runs only as its mock, unless the test names it', 
     closed.message,
     'the program converter has no mock in this test, and the test kit runs only its mocks: add a mock of converter to the samples',
   );
-  // a mock of another program opens none, and naming another opens none
   const other = await refusal(copy, { mocks: [mock(absent, 'missing')], programs: [slow] });
   assert.equal(other.code, 'DECLARATION');
   const mocked = await answer(copy, { mocks: [mock(converter, { 'out.txt': bytes('a PDF') })] });
@@ -557,7 +532,6 @@ test('invoke reads only env, seed and mocks of its samples: a working directory 
     });
   const directory = join(OUTSIDE, 'invoked');
   mkdirSync(directory);
-  // the options of run() in a variable, which the samples of invoke take as a type
   const beside: RunOptions = { cwd: directory, programs: all };
   const invoked = await go.invoke({ out: 'a.txt' }, beside);
   assert.deepEqual(
@@ -573,10 +547,8 @@ test('invoke reads only env, seed and mocks of its samples: a working directory 
     ],
   );
   assert.equal(existsSync(join(directory, 'a.txt')), false);
-  // with a mock the call writes: into its scratch working directory, from what the mock left
   const mocked: RunOptions = { ...beside, mocks: [mock(converter, { 'out.txt': bytes('a PDF') })] };
   const written = await go.invoke({ out: 'a.txt' }, mocked);
-  // the mock left 5 bytes, where the real program would have copied the 2 bytes of CV
   assert.deepEqual(
     [written.code, written.result],
     ['APPLIED', { file: 'a.txt', bytes: 5, replaces: false }],
@@ -611,7 +583,6 @@ test('a mock plays the program: the files it leaves, and the three ways a run fa
     'CONVERTER_SLOW',
     'The converter did not end within 5000 milliseconds and was stopped and said nothing',
   ]);
-  // a mock that stands for nothing a mock may is a bug of the test, an exit code that is none too
   for (const stands of [5 as never, exit(1.5), exit(256), exit(-1)]) {
     assert.deepEqual(await played(stands), [
       'DECLARATION',
@@ -622,22 +593,18 @@ test('a mock plays the program: the files it leaves, and the three ways a run fa
 });
 
 test('with a mock adx still writes inputs, and a directory beside the program is an empty one', async t => {
-  // a file a broken check wrote into the seed of the repository does not stay for the next run
   t.after(() => rmSync(join(SEED, 'own.txt'), { force: true }));
   const pdf = mock(absent, { 'out.txt': bytes('a PDF') });
-  // the program is installed nowhere, and its mock stands for its directory too
   const made = await answer(
     () => absent.run({ ...base, inputs: { own: absent.dir('share'), 'in.txt': bytes('x') } }),
     { mocks: [pdf] },
   );
   assert.equal(made.result?.bytes, 5);
-  // wrong inputs fail under a mock as it would for real
   const outside = await refusal(
     () => absent.run({ ...base, inputs: { ['../x' as string]: bytes('x') } }),
     { mocks: [pdf] },
   );
   assert.match(outside.message, /^a run of absent names '\.\.\/x', no place inside/);
-  // and a mock writes nothing through a directory the run links in
   const through = await refusal(
     () => converter.run({ ...base, inputs: { seed: assets.dir('.') } }),
     {
@@ -649,7 +616,6 @@ test('with a mock adx still writes inputs, and a directory beside the program is
     "the mock of the program converter leaves a file where 'seed/own.txt' lies below 'seed': no place of inputs or of a mock lies below another",
   );
   assert.equal(existsSync(join(SEED, 'own.txt')), false);
-  // a file of a mock at a directory of inputs says that, for a linked directory and for an empty one
   for (const [of, inputs] of [
     [converter, { seed: assets.dir('.') }],
     [absent, { seed: absent.dir('share') }],
@@ -662,7 +628,6 @@ test('with a mock adx still writes inputs, and a directory beside the program is
       /^the mock of the program \w+ leaves a file that lies at the directory 'seed' of inputs: a mock writes no file where the run has a directory$/,
     );
   }
-  // a place of a mock that is none is a mistake of the mock, and the message says so
   const left = await refusal(() => converter.run(base), {
     mocks: [mock(converter, { ['../x' as string]: bytes('x') })],
   });

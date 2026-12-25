@@ -1,5 +1,3 @@
-// The mock of a program at the test kit: it reaches a tool in the process and one the kit runs as a
-// program, the kit hears each run, and a program without a mock is not probed.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -50,7 +48,6 @@ for (const [where, callerOf] of [
     const caller: Caller = await (await callerOf(t))(samples);
     const called = await caller.session(session => session.call({ argv }));
     assert.deepEqual(answerIn(called.stdout, Written).result, { file: 'copy.txt', bytes: 6 });
-    // a place of the directory of the run stands by its name in it
     assert.deepEqual(called.ran, ['converter copy in.txt out.txt --profile=profile']);
     assert.deepEqual(called.sent, []);
   });
@@ -98,7 +95,6 @@ test('a probe that meets a program without a mock leaves its rule not probed', a
 });
 
 test('a tool reads the mock of a program only from an origin of the form the kit serves', () => {
-  // any caller can set the kit's variables; an origin off the machine is none of the kit's
   const env = {
     PATH: process.env.PATH,
     ADX_MOCKS_ONLY: 'kit-7',
@@ -116,14 +112,12 @@ test('a tool reads the mock of a program only from an origin of the form the kit
 });
 
 test("the kit's route for a program and a route of a remote's mock never share a server", async t => {
-  // the remote has a route at the very path of the kit's own
   const route = 'POST /adx-kit/program/converter';
   const both = { mocks: [mock(desk, { [route]: { of: 'the desk' } }), ...samples.mocks] };
   const asking = await programCaller(t, ROUTING, both);
   const asked = await asking.session(session => session.call({ argv: ['ask'] }));
   assert.deepEqual(answerIn(asked.stdout, z.unknown()).result, { answer: { of: 'the desk' } });
   assert.deepEqual([asked.sent, asked.ran], [[route], []]);
-  // and the tool with the program reads its mock from the kit, which the remote's mock never hears
   const converting = await programCaller(t, PROGRAM, both);
   const converted = await converting.session(session => session.call({ argv }));
   assert.deepEqual(answerIn(converted.stdout, Written).result, { file: 'copy.txt', bytes: 6 });
@@ -136,7 +130,6 @@ test("the kit's route for a program and a route of a remote's mock never share a
 test('an answer for a mock that is not what its head says is no mock', async t => {
   const directory = mkdtempSync(join(realpathSync(tmpdir()), 'adx-test-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  // a server on the machine that is not the kit's, answering in the kit's place
   let answer = '';
   const server = await serve(async () => ({
     status: 200,
@@ -160,10 +153,8 @@ test('an answer for a mock that is not what its head says is no mock', async t =
   const whole = await called('{"leaves":[["out.txt",6]]}\na copy');
   assert.deepEqual(whole.result, { file: 'copy.txt', bytes: 6 });
   for (const wrong of [
-    // one byte short of what the head names, and one byte past it
     '{"leaves":[["out.txt",6]]}\na cop',
     '{"leaves":[["out.txt",6]]}\na copy!',
-    // an exit code that is none
     '{"exit":256,"said":""}\n',
     '{"exit":1.5,"said":""}\n',
     '{"exit":-1,"said":""}\n',

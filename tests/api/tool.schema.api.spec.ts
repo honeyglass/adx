@@ -97,7 +97,6 @@ const AROUND = {
   required: ['ok', 'code', 'action', 'state', 'result', 'issues', 'next'], additionalProperties: false,
 };
 
-// The whole object with the fields it always has, or a cut of it.
 const wholeOrCut = (object: Record<string, unknown>, required: string[]) => ({
   anyOf: [{ ...object, required }, object],
 });
@@ -264,7 +263,6 @@ test("schema lists the tool's own codes after adx's, and one made the same way t
   assert.equal(names.indexOf('TICKET_NOT_FOUND') > names.indexOf('INTERNAL_ERROR'), true);
 });
 
-// One registry per process, so the program runs alone: its codes would break every tool here.
 test('a code made twice with another action or hint, named like one of adx, or without the form of a code, is a DECLARATION error', async t => {
   const home = await scratch(t);
   const { exitCode, stdout } = await program(CODES, ['schema'], { home });
@@ -277,7 +275,6 @@ test('a code made twice with another action or hint, named like one of adx, or w
 test('schema of a command shows its input as JSON Schema, what it takes and its example', async () => {
   const { exitCode, result } = await answerOf(hello, 'schema', 'greet');
   assert.equal(exitCode, 0);
-  // strict, so a key beside these fails, such as a schema of the result outside answer
   const Shown = z.strictObject({
     command: z.string(),
     description: z.string(),
@@ -326,7 +323,6 @@ test('schema of a command shows the schema of its whole answer, the result whole
     additionalProperties: false,
   };
   const answer = await answerOfSchema('greet');
-  // built before deepEqual, which narrows answer to the type of the expected value
   const schema = z.fromJSONSchema(answer);
   assert.deepEqual(answer, {
     ...AROUND,
@@ -344,7 +340,6 @@ test('schema of a command shows the schema of its whole answer, the result whole
     const { stdout } = await run(hello, argv);
     assert.ok(schema.safeParse(JSON.parse(stdout)).success, argv.join(' '));
   }
-  // an issue that names fifty values is an answer of adx, and one that names fifty-one is none
   const refused = JSON.parse((await run(hello, ['greet'])).stdout);
   const naming = (count: number) => ({
     ...refused,
@@ -441,7 +436,6 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
     description: 'every code',
     items: wholeOrCut({ ...found, description: 'one code' }, ['code']),
   };
-  // a default always answers, an optional field may be missing
   const partly = {
     type: 'object',
     properties: {
@@ -451,8 +445,6 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
     },
     additionalProperties: false,
   };
-  // the answer's result takes null beside the command's own: a string as a second type, any other
-  // schema as a second branch of anyOf
   const orNull = (result: unknown) => ({ anyOf: [result, { type: 'null' }] });
   const results: [string, unknown][] = [
     ['codes', orNull({ type: 'array', items: wholeOrCut(item, ['code', 'name']) })],
@@ -461,7 +453,6 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
     ['fixed', orNull(wholeOrCut(item, ['code', 'name']))],
     ['some', orNull({ type: 'array', items: wholeOrCut(found, ['code']) })],
     ['word', { type: ['string', 'null'] }],
-    // a default and a catch keep the form of the value, so the object is cut
     ['defaulted', orNull(wholeOrCut(found, ['code']))],
     ['caught', orNull(wholeOrCut(found, ['code']))],
     ['described', orNull(described)],
@@ -470,10 +461,8 @@ test('the answer schema cuts the result where --fields cuts it, keeps a null the
   for (const [name, result] of results) {
     const answer =
       answerIn((await run(codes, ['schema', name])).stdout, Shown).result?.answer ?? {};
-    // built before deepEqual, which narrows answer to the type of the expected value
     const schema = z.fromJSONSchema(answer);
     assert.deepEqual(answer, { ...AROUND, properties: { ...AROUND.properties, result } }, name);
-    // word has no field to cut and range no field code, so their answers are refusals, which fit too
     const { stdout } = await run(codes, [name, '--fields', 'code']);
     assert.ok(schema.safeParse(JSON.parse(stdout)).success, `${name} --fields code`);
   }
@@ -531,7 +520,6 @@ test('a read is cut by the side of its output that comes out: a pipe into an obj
     answerIn((await run(people, ['schema', name])).stdout, Shown).result?.answer;
   const answerOf = async (...argv: string[]) =>
     answerIn((await run(people, argv)).stdout, z.unknown());
-  // the transform may answer any value, so --fields offers none and refuses a name
   assert.deepEqual((await answerOf('named', '--fields')).result, { option: 'fields', values: [] });
   assert.deepEqual(
     (await answerOf('named', '--fields', 'first')).issues.map(i => [i.code, i.path]),
@@ -543,7 +531,6 @@ test('a read is cut by the side of its output that comes out: a pipe into an obj
     properties: { ...AROUND.properties, result: { anyOf: [result, { type: 'null' }] } },
   });
   assert.deepEqual(await answerOfSchema('named'), around({}));
-  // the side a pipe gives out is an object again, so its fields are cut
   const fields = { option: 'fields', values: [{ value: 'name' }] };
   const cut = {
     type: 'object',
@@ -562,10 +549,8 @@ test('a read is cut by the side of its output that comes out: a pipe into an obj
     await answerOfSchema('crowd'),
     around({ type: 'array', items: wholeOrCut(cut, ['name']) }),
   );
-  // a pipe that ends in a transform may answer any value again
   assert.deepEqual((await answerOf('back', '--fields')).result, { option: 'fields', values: [] });
   assert.deepEqual(await answerOfSchema('back'), around({}));
-  // a transform on one field keeps the object, so its keys are cut
   const shouted = {
     type: 'object',
     properties: { name: {}, age: { type: 'number' } },
@@ -577,7 +562,6 @@ test('a read is cut by the side of its output that comes out: a pipe into an obj
     properties: { a: { type: 'string' }, b: { type: 'string' } },
     additionalProperties: false,
   };
-  // the whole form is the schema of that id; the cut form is not, so it stands inline
   assert.deepEqual(await answerOfSchema('pair'), {
     ...around({ anyOf: [{ $ref: '#/$defs/Pair' }, pair] }),
     $defs: { Pair: { ...pair, required: ['a', 'b'] } },
@@ -608,7 +592,6 @@ test('schema of an effect shows the answer of either run: what plan answers, and
     commands: {
       note,
       file: effect(filing),
-      // a loose plan.output takes other keys, and the answer of either run keeps them
       loose: effect({
         description: 'files a name',
         plan: {
@@ -628,7 +611,6 @@ test('schema of an effect shows the answer of either run: what plan answers, and
     properties: { ...AROUND.properties, result: { anyOf: [written, { type: 'null' }] } },
   });
   const answer = await answerOfSchema(declared, 'file');
-  // built before deepEqual, which narrows answer to the type of the expected value
   const schema = z.fromJSONSchema(answer);
   // prettier-ignore
   const either = { type: 'object', properties: { project: { type: 'string' }, title: { type: 'string' }, labels: { type: 'array', items: { type: 'string' } }, ticket: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false } }, required: ['project', 'title', 'labels'], additionalProperties: false };
@@ -686,7 +668,6 @@ test('schema of a command names the global fields it takes', async () => {
   const Show = Options.extend({ input: z.object({ required: z.array(z.string()) }) });
   const shown = (await answerOf(tracker, 'schema', 'show')).result;
   const show = Show.parse(shown);
-  // a global field and a field with a source, each marked on its own entry
   assert.deepEqual(
     show.options.filter(option => 'field' in option),
     [
@@ -726,7 +707,6 @@ test('schema of a command marks a global field with a source as global and lists
   });
   const { result } = await answerOf(tracker, 'schema', 'show');
   const Options = z.object({ options: z.array(z.unknown()) });
-  // as text, so the order of the keys of the entry counts too
   assert.equal(
     JSON.stringify(Options.parse(result).options[0]),
     JSON.stringify({
@@ -837,7 +817,6 @@ test('a name of schemas that is no word, or the word of a command, is a DECLARAT
 });
 
 test('a command or a group named schema at the top is a DECLARATION error, schemas or a nested one is not', async () => {
-  // each tool gets commands of its own, since one command in two places is a DECLARATION too
   const greet = () => spec().commands.greet;
   const hidden = [
     { greet: greet(), schema: greet() },
@@ -850,7 +829,6 @@ test('a command or a group named schema at the top is a DECLARATION error, schem
   }
   const near = tool({ ...spec(), commands: { greet: greet(), schemas: greet() } });
   assert.equal((await answerOf(near, 'schemas', '--name', 'Ada')).exitCode, 0);
-  // adx's own schema takes only the first word, so a nested schema stays reachable
   const nested = tool({ ...spec(), commands: { greet: greet(), profile: { schema: greet() } } });
   assert.equal((await answerOf(nested, 'profile', 'schema', '--name', 'Ada')).exitCode, 0);
 });
@@ -878,7 +856,6 @@ test('a tool code at a part keeps its own command, not the schema it lies in', a
   );
 });
 
-// A tool of its own commands, since a command stands in one tool.
 function spec() {
   const greet = read({
     description: 'greets',

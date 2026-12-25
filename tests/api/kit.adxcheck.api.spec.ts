@@ -1,5 +1,3 @@
-// The kit's adxcheck in the process of the test, as an author calls it: JSON without tty, text
-// with it, as run() of the kit answers.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';

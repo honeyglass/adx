@@ -22,7 +22,6 @@ import { answerIn } from '../utils/answer.ts';
 const unknownBlock = code('UNKNOWN_BLOCK', 'fix', 'Pass a block id the profile has');
 const home = root('home', envDir('BLOCKS_HOME'), { description: 'holds the files of the test' });
 
-// A pure function knows the block, not the field of the call that named the profile.
 const blockIssue = () => unknownBlock.at(['blocks', 'nobody'], 'the profile has no block nobody');
 
 const show = read({
@@ -81,8 +80,6 @@ test('an issue placed below a field answers what an issue made there answers', a
     next: [],
   });
   const [made] = await issuesOf('--place', 'made');
-  // no list step below a field with a source, either way: the list says what the field or one item
-  // may be, nothing deeper
   assert.deepEqual([made?.path, made?.next], ['profile.blocks.nobody', []]);
 });
 
@@ -138,7 +135,6 @@ test('issueAnswer alone writes a step for the person, and refuses a step to a co
   const missing = unknownBlock.issue('the profile has no block nobody');
   const asked = missing.next(step('ask the person for the block'));
   assert.deepEqual(issueAnswer(asked).next, [{ description: 'ask the person for the block' }]);
-  // only a call of the tool writes their line, so without it they are a bug of the tool
   for (const helping of [show.step(), schema.step('profile')]) {
     const { error } = trySync$(() => issueAnswer(missing.next(helping)));
     assert.ok(error instanceof Refused, helping.description);
@@ -148,7 +144,6 @@ test('issueAnswer alone writes a step for the person, and refuses a step to a co
       helping.description,
     );
   }
-  // a tool without types passes a step by hand
   const byHand: unknown = { description: 'lists the blocks', command: 'blocks list | cat' };
   // @ts-expect-error a step is made by command.step(), schema.step() or step(), not by hand
   const { error } = trySync$(() => issueAnswer(missing.next(byHand)));

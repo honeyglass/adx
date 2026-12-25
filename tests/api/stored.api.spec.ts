@@ -35,14 +35,12 @@ const Friend3 = stored('friend', 3, FriendV3)
   .migrate(2, FriendV2, old => ({ ...old, nick: old.name }))
   .migrate(1, FriendV1, old => ({ name: old.name, langs: [old.lang] }));
 
-// Version 2 was a beta that no release kept, so no step names it.
 const Note = stored('note', 3, z.object({ text: z.string() })).migrate(
   1,
   z.object({ line: z.string() }),
   old => ({ text: old.line }),
 );
 
-/** The kind and the codes of the refusal a parse throws; the test fails when it throws none. */
 function refusalOf(parse: () => unknown) {
   const { error } = trySync$(parse);
   assert.ok(error instanceof Refused, `no refusal: ${error}`);
@@ -103,7 +101,6 @@ test('a text adx cannot read as a version of its kind is STORED_INVALID, for the
   ];
   for (const [what, parse] of texts)
     assert.deepEqual(refusalOf(parse), ['ask', ['STORED_INVALID']], what);
-  // a value that fits no option of a union fails where the nearest option fails
   const Pick = z.object({ pick: z.union([z.object({ a: z.string() }), z.number()]) });
   const { error } = trySync$(() => stored('pick', 1, Pick).parse('{"pick":{"a":5}}'));
   assert.ok(error instanceof Refused, `no refusal: ${error}`);
@@ -127,7 +124,6 @@ test('a step up that answers no item of the current version is a bug of the tool
   );
 });
 
-// A command stands in one tool only, so each tool gets its own.
 const answerOf = async (kind: Stored<unknown, never>) => {
   const show = read({
     description: 'shows ada',
@@ -192,7 +188,6 @@ const broken = read({
   output: FriendV2,
   run: () => ada.json(LIMIT, Broken),
 });
-// A walked entry has no word of its own, so a refusal names it as a file of its kind.
 const each = read({
   description: 'shows every friend of a directory',
   input: z.object({ directory: dir(home, { label: 'directory' }) }),
@@ -213,7 +208,6 @@ const hello = tool({
   commands: { show, learn, broken, each },
 });
 
-/** A data directory whose friend ada holds the text. */
 async function holding(t: TestContext, text: string) {
   const data = await mkdtemp(join(tmpdir(), 'adx-stored-'));
   t.after(() => rm(data, { recursive: true, force: true }));
@@ -239,7 +233,6 @@ test('a stored file adx cannot read is refused with its path, through file.json 
     for (const command of ['show', 'learn'])
       assert.deepEqual(await called(data, command), [1, 'ask', code, true], `${command} ${code}`);
   }
-  // a file with a word is named by it, one without by its kind
   const newer = await holding(t, '{"version":3,"name":"ada","langs":[]}');
   const said = async (argv: string[]) => {
     const { stdout } = await run(hello, argv, { env: { HELLO_HOME: newer } });
@@ -303,7 +296,6 @@ test('a kind left out of stored is refused at the call, through file.json, parse
     const said = `hello ${use} the stored kind friend, and does not list it in stored`;
     assert.equal(answer.issues[0]?.message, said, command);
   }
-  // the listing is checked before the read, so a missing file does not hide it
   const empty = await mkdtemp(join(tmpdir(), 'adx-stored-'));
   t.after(() => rm(empty, { recursive: true, force: true }));
   const missing = answerIn(
@@ -314,7 +306,6 @@ test('a kind left out of stored is refused at the call, through file.json, parse
     missing.issues.map(issue => issue.code),
     ['DECLARATION'],
   );
-  // a stringify that is refused writes nothing, neither a new file nor over an old one
   const saving = await run(forgetful, ['save'], { env: { HELLO_HOME: empty } });
   const saved = answerIn(saving.stdout, z.unknown());
   assert.deepEqual(
@@ -330,9 +321,7 @@ test('a kind left out of stored is refused at the call, through file.json, parse
     await readFile(join(data, 'friends', 'ada.json'), 'utf8'),
     '{"name":"ada","lang":"de"}',
   );
-  // the tool starts, since adx cannot see at startup which kinds a handler reads or writes
   assert.equal((await run(forgetful, [], { env: { HELLO_HOME: data } })).exitCode, 0);
-  // a tool that lists the kind stringifies it in a call
   const learned = await run(hello, ['learn'], { env: { HELLO_HOME: data } });
   assert.equal(learned.exitCode, 0);
   assert.equal(

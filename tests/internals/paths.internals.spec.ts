@@ -1,7 +1,3 @@
-// An absolute path the caller chose into a root that is not there yet, and a system error below
-// such a root. Only the directory a root has by default can be missing at a call, and the kit puts it
-// in a scratch home a test cannot name, so the call is made here from adx's code, around a scratch
-// home of its own.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -23,13 +19,11 @@ test('an absolute path into a root that is not there yet is taken, and one besid
   assert.ok(spec !== undefined);
   const around = { ...made, env: {}, confined: made.directory };
   const call = new Located(spec, around, {}, []);
-  // the directory of the root by default, `~/.later`, which no call made yet
   const directory = join(made.home, '.later');
   const [inside, beside] = await within(call, async () => [
     target(later, join(directory, 'new', 'b.txt'), 'b', true),
     target(later, join(made.home, 'beside', 'b.txt'), 'b', true),
   ]);
-  // a system error below it is named relative to the directory the call has, which is not real yet
   const failed = { syscall: 'mkdir', code: 'EACCES', path: join(directory, 'new') };
   const refused = await within(call, async () => systemIssue(failed, later, true, undefined));
   const { code, message } = issueAnswer(refused);

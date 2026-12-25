@@ -5,7 +5,6 @@ import type { Outcome } from '../../kit/rules.ts';
 
 const met: Outcome = {};
 
-// Every check of conformance met its rule, the tool names no skill and keeps no stored data.
 const allMet = new Map<string, Outcome>([
   ['start answer', met],
   ['schema at run time', met],

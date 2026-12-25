@@ -1,6 +1,3 @@
-// An after for a code whose step is a value no maker of a step made refuses every tool of the
-// process, and nothing empties the afters a process made, so this case stands in a process of its
-// own.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
@@ -27,7 +24,6 @@ test('a step of an after for a code that command.step(), schema.step() or step()
   });
   // @ts-expect-error a tool without types passes a step by hand
   after(stray, () => [byHand]);
-  // the step to greet makes it an after of hello, which hello does not list
   // @ts-expect-error a tool without types passes a step by hand
   after(third, () => [byHand, greet.step()]);
   const other = tool({

@@ -1,14 +1,3 @@
-/**
- * The three kinds of command: read, list and effect, for a tool with or without global input.
- *
- * Kinds, Makers: the three, made for one global input or none, as declared and as a value.
- * read, list, effect: the three for a tool without global input.
- *
- * A command is a value: it runs once a tool lists it in `commands`. Nothing is checked when it
- * is made, since a tool makes its commands when its files load; the call checks them.
- *
- * @example const greet = read({ description: 'greets', input, example: { name: 'Ada' }, run });
- */
 import type { Checked, Schema } from '#core';
 import { CommandValue, ListValue } from './command.ts';
 import type { Command, ListCommand } from './command.ts';
@@ -28,9 +17,7 @@ import type {
   TakenBy,
 } from './types.ts';
 
-/** The three kinds of command: read, list and effect. */
 export interface Kinds<GlobalInput extends Obj> {
-  /** `run` answers the input form of `output`, and its answer is the output form. */
   read<
     Input extends Obj = Empty,
     OutputSchema extends Schema = Schema,
@@ -55,11 +42,6 @@ export interface Kinds<GlobalInput extends Obj> {
   >(
     spec: ListSpec<Input, GlobalInput, ItemSchema, Use, Lists> & Exampled<Input>,
   ): ListCommand<Input, ItemSchema, GlobalInput, Use, Lists>;
-  /**
-   * `plan.run` answers the input form of `plan.output`, and `apply.run` that of `apply.output`.
-   * An effect whose `replace` is `false` or `'always'` takes no `--replace`, so invoke takes no
-   * field `replace` of it.
-   */
   effect<
     Input extends Obj = Empty,
     PlanOutputSchema extends Schema = Schema,
@@ -81,9 +63,6 @@ export interface Kinds<GlobalInput extends Obj> {
   >;
 }
 
-/**
- * Each kind is a property, not a method, so `const { read } = project` keeps its global input.
- */
 export class Makers<GlobalInput extends Obj> implements Kinds<GlobalInput> {
   readonly #global: Shared | undefined;
 
@@ -142,7 +121,6 @@ export class Makers<GlobalInput extends Obj> implements Kinds<GlobalInput> {
 
 const plain = new Makers<Empty>(undefined);
 
-/** For a tool without global input. A tool with one takes the three from its `global(...)`. */
 export const read: Kinds<Empty>['read'] = plain.read;
 export const list: Kinds<Empty>['list'] = plain.list;
 export const effect: Kinds<Empty>['effect'] = plain.effect;

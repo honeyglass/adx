@@ -1,22 +1,3 @@
-/**
- * The network of the call, as Node's URL parser and its http and https modules give it.
- *
- * network, networkWith: the port remote/ reaches a server through, and the same port with the
- * resolver of a test in place of the system's, so a test reaches the lookup of a public request.
- *
- * A request follows no redirect: a 3xx is answered as it came, so no request goes to a URL
- * adx did not build. Nor does it go through a proxy the environment names, and it checks every
- * certificate whatever the environment says. It reads gzip, deflate and br decoded, as fetch
- * did; any other encoding is answered at the headers, its body unread: those bytes would not be
- * the response. An abort or the timeout, which covers the response too, ends the request. The
- * body is read up to the limit and no further, counted off the network and once decoded. Every
- * error before a whole response came, whatever its name, is answered as unreached, with the
- * error whole: the request may have reached the server. A public request connects only to a
- * public address, a host checked before the connect, a name through publicLookup; a host with
- * none is answered as not public, and nothing is sent.
- *
- * @example const answer = await network.send({ url, method: 'GET', headers, timeout, limit }, signal);
- */
 import { Agent as HttpAgent, request as httpRequest, maxHeaderSize } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
@@ -29,31 +10,19 @@ import { isPublic, NoPublicAddress, publicLookup, resolveAll } from './network.p
 import type { Resolve } from './network.public.ts';
 import { IDENTITY_ENCODINGS, ACCEPT_ENCODING } from './limits.ts';
 
-/**
- * Agents made with no proxy, unlike Node's global ones, which read the environment for one, and
- * one that checks every certificate, which NODE_TLS_REJECT_UNAUTHORIZED cannot switch off.
- *
- * fetch and Node's own agents take a proxy from HTTP_PROXY once NODE_USE_ENV_PROXY is set, which
- * an agent can set per call.
- */
+// Agents of adx's own: Node's global ones take a proxy from the environment, and
+// NODE_TLS_REJECT_UNAUTHORIZED switches their certificate check off; an agent can set both per call.
 const HTTP = new HttpAgent();
 const HTTPS = new HttpsAgent({ rejectUnauthorized: true });
 
-/**
- * A response that holds no content, whatever its encoding says: a definition, RFC 9110 sections
- * 15.3.5 (204) and 15.4.5 (304), and a length of 0 (8.6).
- */
+// A definition: RFC 9110, 15.3.5 (204), 15.4.5 (304) and 8.6 (a length of 0).
 const holdsNothing = (response: IncomingMessage) =>
   response.statusCode === 204 ||
   response.statusCode === 304 ||
   response.headers['content-length'] === '0';
 
-/**
- * Each encoding adx reads back, with its decoder, chosen by the first bytes of the body. A
- * definition, RFC 9110 section 8.4.1: a name is matched without case, and x-gzip is gzip
- * (8.4.1.3). Servers send deflate both with the zlib header (RFC 1950) and without it, so the
- * first bytes say which; one try and then the other would read a body twice.
- */
+// A definition: the content codings of RFC 9110, 8.4.1. Servers send deflate with and without the
+// zlib header, so its first bytes say which.
 const DECODERS = new Map<string, (head: Buffer) => Transform>([
   ['gzip', () => createGunzip()],
   ['x-gzip', () => createGunzip()],
@@ -61,7 +30,6 @@ const DECODERS = new Map<string, (head: Buffer) => Transform>([
   ['br', () => createBrotliDecompress()],
 ]);
 
-/** @param resolve - every address of a name, from the system or from a test */
 export const networkWith = (resolve: Resolve): Network => ({
   parse: (url, base) => {
     if (URL.canParse(url, base) === false) return undefined;
@@ -80,11 +48,6 @@ export const networkWith = (resolve: Resolve): Network => ({
 
 export const network = networkWith(resolveAll);
 
-// The timeout ends the request as an abort of the caller's signal does, and the answer ends it
-// too: the end clears the timer and destroys the request, so nothing it opened stays open. Every
-// error becomes unreached, such as no connection, a timeout, a server that speaks no HTTP or a
-// broken body, a url that is no well-formed URL too; a name with no public address answers not
-// public.
 async function send(
   request: Outgoing,
   signal: AbortSignal,
@@ -103,11 +66,6 @@ async function send(
   return error instanceof NoPublicAddress ? { notPublic: error.host } : { unreached: error };
 }
 
-// Node looks up no host that is an address, so a public request checks such a host here, before
-// any connect, and its lookup checks a name. An abort is an answer, not an error, so its reason
-// stays whole, whatever it is; it answers before it destroys the request, so an error the destroy
-// raises comes too late to count. A request names the tool in `user-agent`, which the request
-// brings.
 async function exchange(
   request: Outgoing,
   resolve: Resolve,
@@ -115,6 +73,7 @@ async function exchange(
 ): Promise<Incoming | Unreached | NotPublic> {
   if (signal.aborted) return { unreached: signal.reason };
   const url = new URL(request.url);
+  // Node calls no lookup for a host that is an address, so the lookup below never checks one.
   if (request.public && isPublic(url.hostname) === false) return { notPublic: url.hostname };
   const https = url.protocol === 'https:';
   const length =
@@ -129,6 +88,7 @@ async function exchange(
     agent: https ? HTTPS : HTTP,
     ...(request.public ? { lookup: publicLookup(resolve) } : {}),
   };
+  // Unlike fetch, these follow no redirect, so no request goes to a URL adx did not check.
   const call = https ? httpsRequest : httpRequest;
   return new Promise<Incoming | Unreached>((respond, fail) => {
     let answered: IncomingMessage | undefined;
@@ -136,7 +96,6 @@ async function exchange(
       answered = response;
       void answerTo(respond, fail, response, request.limit);
     });
-    // Before the response came the request fails, unreached; after, its body ends past the limit.
     sent.on('socket', socket => {
       const start = socket.bytesRead;
       socket.on('data', () => {
@@ -145,7 +104,6 @@ async function exchange(
         }
       });
     });
-    // after the response came, the end past the limit reaches `fail` through the body
     sent.on('error', error => {
       if (error instanceof PastLimit && answered !== undefined) return;
       fail(error);
@@ -162,7 +120,6 @@ async function exchange(
   });
 }
 
-// Started with void, so every error of the body goes to `fail`, whole.
 async function answerTo(
   respond: (response: Incoming) => void,
   fail: (error: unknown) => void,
@@ -183,23 +140,13 @@ async function answerOf(response: IncomingMessage, limit: number): Promise<Incom
   return { status: response.statusCode ?? 0, headers, body: await bodyOf(response, limit) };
 }
 
-// Two counts hold the limit. Every byte the socket reads counts from the start of the request,
-// since the parser takes any number of them and gives few: the head, a run of 1xx responses, the
-// chunk framing with its extensions, the trailers, and a body a decoder takes and gives none.
-// Its bound is `bytes` plus the head Node bounds itself (http.maxHeaderSize), so a small limit
-// still fits a head. The decoded bytes count against `bytes` alone, since a small response can
-// unpack without end. An encoding outside the allow-list, a list of several too, is answered
-// before any byte of the body is read, unless the response can hold none.
 async function bodyOf(response: IncomingMessage, limit: number): Promise<Incoming['body']> {
-  // Node strips the spaces and tabs RFC 9110 allows around a value; no other sign is taken off
   const written = `${response.headers['content-encoding'] ?? ''}`;
   const name = written.toLowerCase();
   const decoder = DECODERS.get(name);
-  // nothing reads the body, and the end of send() destroys the request with it
   if (decoder === undefined && IDENTITY_ENCODINGS.has(name) === false) {
     return holdsNothing(response) ? { bytes: new Uint8Array() } : { encoding: written };
   }
-  // pipeline destroys every stream with an error of one, so the loop below throws it, PastLimit too
   const body =
     decoder === undefined
       ? response
@@ -210,7 +157,6 @@ async function bodyOf(response: IncomingMessage, limit: number): Promise<Incomin
   return read.data;
 }
 
-/** The error of the count of the socket, which ends the request, so nothing more is read. */
 class PastLimit extends Error {
   constructor() {
     super('the response is past the limit of the request');
@@ -218,8 +164,6 @@ class PastLimit extends Error {
   }
 }
 
-// No decoder runs on a body with no bytes, such as a 204 or the response to a HEAD: it would read
-// them as a cut stream. Two bytes are enough to tell zlib from raw deflate.
 const decodedBy = (decoderOf: (head: Buffer) => Transform) =>
   async function* (source: AsyncIterable<Buffer>) {
     const chunks = source[Symbol.asyncIterator]();
@@ -228,10 +172,6 @@ const decodedBy = (decoderOf: (head: Buffer) => Transform) =>
     yield* pipeline(Readable.from(after(head, chunks)), decoderOf(head), () => {});
   };
 
-// RFC 1950: compression method 8 in the low bits of the first byte, and the first two bytes, read
-// as one number, a multiple of 31. A raw stream fits both only when it opens with a stored block
-// that is not the last and sets padding bits, which RFC 1951 section 3.2.4 ignores, such as 0x78
-// 0x01; encoders write those bits as zero, and such a stream would be read as zlib and fail.
 const isZlib = (head: Buffer) =>
   head.length >= 2 && (head.readUInt8(0) & 0x0f) === 8 && head.readUInt16BE(0) % 31 === 0;
 
@@ -254,7 +194,6 @@ async function* after(head: Buffer, chunks: AsyncIterator<Buffer>) {
   }
 }
 
-// Leaving the loop early destroys the streams: nothing more is read.
 async function decodedIn(body: Readable, limit: number): Promise<Incoming['body']> {
   const chunks: Uint8Array[] = [];
   let length = 0;

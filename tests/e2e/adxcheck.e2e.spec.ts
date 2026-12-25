@@ -1,5 +1,3 @@
-// The program adxcheck, as package.json names it under bin, against proto/tracker and the
-// fixture programs, with the answers of the guide's "Testing your tool".
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -22,22 +20,16 @@ const BIN = join(
   Package.parse(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))).bin.adxcheck,
 );
 
-/** A minute, far beyond the 15 s the probes of the tracker take, so only a hang reaches it. */
 const TIMEOUT_MS = 60_000;
 
 const TRACKER = ['node', 'proto/tracker/bin/tracker.ts'];
 
-/** A fresh directory that the test removes when it ends. */
 function directory(t: TestContext, name: string) {
   const made = mkdtempSync(join(tmpdir(), `adx-e2e-${name}-`));
   t.after(() => rmSync(made, { recursive: true, force: true }));
   return made;
 }
 
-/**
- * adxcheck from the directory of the repository, as the guide runs it from the tool's own. Its home
- * holds a skill of the name the fixtures give, so a check that read the home would find it.
- */
 function started(t: TestContext, args: readonly string[], tmp = directory(t, 'tmp')) {
   const home = directory(t, 'home');
   mkdirSync(join(home, '.claude', 'skills', 'hello'), { recursive: true });
@@ -55,12 +47,10 @@ async function adxcheck(t: TestContext, ...args: string[]) {
   const before = listing(home);
   const [stdout, stderr, [exitCode, signal]] = await ended;
   assert.equal(signal, null, `adxcheck ${args.join(' ')} ran past ${TIMEOUT_MS} ms`);
-  // adxcheck never touches the home it runs with
   assert.deepEqual(listing(home), before);
   return { exitCode, stdout, stderr };
 }
 
-/** Every path below the directory with its bytes. */
 function listing(root: string) {
   return readdirSync(root, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
@@ -145,7 +135,6 @@ test('run refuses one issue per rule not met, with the call in its message, and 
     [answer.action, answer.issues.map(i => [i.code, i.next[0]?.command])],
     ['fix', [['RULE_NOT_MET', 'adxcheck run -- node tests/fixtures/leaky.program.ts']]],
   );
-  // the call stands quoted as adx quotes a command, so it runs as shown
   assert.match(answer.issues[0]?.message ?? '', /^Dry runs: hello save --input '\{\}' --dry-run /);
 });
 
@@ -160,8 +149,6 @@ test('run exits 0 when every probed rule is met', async t => {
   assert.deepEqual([exitCode, answerIn(stdout, Rules).ok], [0, true]);
 });
 
-// a file the tool ships that is missing is a bug of its install, in the program and under adxcheck,
-// which reads the real directory
 test('a missing file the tool ships answers action bug, and adxcheck finds the broken call', async t => {
   const shipless = ['node', 'tests/fixtures/shipless.program.ts'];
   const ran = spawnSync(process.execPath, [shipless[1] ?? '', 'icon'], {
@@ -179,8 +166,6 @@ test('a missing file the tool ships answers action bug, and adxcheck finds the b
   assert.equal(raw?.status, 'not met');
 });
 
-// a relative example of a field from the working directory passes, since the seed of `here` lands
-// in the working directory the kit makes
 test('run exits 0 for a relative example of a root on cwd, with its seed', async t => {
   const taking = ['node', 'tests/fixtures/taking.program.ts'];
   const { exitCode, stdout } = await adxcheck(
@@ -244,7 +229,6 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
       ['run', '--seed', 'home=tests', '--seed', 'home=proto', 'stray', '--', 'node', 'x.ts'],
       ['REPEATED_OPTION', 'UNEXPECTED_ARGUMENT'],
     ],
-    // a seed names the root it fills, one per root
     [['report', '--seed', 'tests', '--', 'node', 'x.ts'], ['INVALID_INPUT']],
     [
       [
@@ -257,7 +241,6 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
       ],
       ['INVALID_INPUT'],
     ],
-    // a root at a fixed path lies in a real directory of the tool, which the kit never writes into
     [
       [
         'report',
@@ -270,7 +253,6 @@ test('a wrong call of adxcheck is refused with all its mistakes, as adx refuses 
       ['INVALID_INPUT'],
     ],
     [['report', '--env', 'A=1', '--env', 'A=2', '--', 'node', 'x.ts'], ['REPEATED_OPTION']],
-    // __proto__ is a name like any other, kept, so a second one is refused too
     [
       ['report', '--env', '__proto__=1', '--env', '__proto__=2', '--', 'node', 'x.ts'],
       ['REPEATED_OPTION'],

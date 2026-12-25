@@ -1,4 +1,3 @@
-// proto/examples/datadirectory.ts as a program, with the answers of the guide's "The data directory".
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';

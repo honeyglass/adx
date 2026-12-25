@@ -1,10 +1,3 @@
-/**
- * The schema of what a write of a plan answers, so an effect can declare it as its output.
- *
- * Written: what files.write and files.update answer, with the changes of a file it replaces.
- *
- * @example const note = effect({ description: 'writes a note', output: Written, plan });
- */
 import { z } from 'zod';
 
 export const Written = z.object({
