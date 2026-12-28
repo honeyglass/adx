@@ -396,55 +396,7 @@ stands here, and in a comment at its line only where this file does not say it.
 - **`invoke` reads only `env`, `seed` and `mocks` of the samples it gets** (`tool/tool.ts`). A
   value beside them, such as a working directory or the programs a test lets run, which only
   `run()` takes, cannot change where a call of `invoke` runs, even from a caller without types.
-- **The code holds no type assertion but `as const`** (`eslint.config.ts`, the rule
-  `consistent-type-assertions` of typescript-eslint with `assertionStyle: 'never'`). An
-  assertion tells the type checker a type it did not prove, so every check that rests on a type
-  would rest on the author's word. The rule lets through `as const` and the files of `tests/`,
-  `proto/`, `mocks/`, `eslint/` and the config itself, where a test calls adx as a caller without
-  types does; only the person adds a directory to that list.
-- **No TypeScript file of the repository writes `any` as a type** (`eslint.config.ts`, the rule
-  `no-explicit-any` of typescript-eslint). A value of type `any` passes every check of the type
-  checker, so the lines that hold it are checked by nobody. An agent writes tests and examples as
-  well as code, so the rule holds for `tests/`, `proto/`, `mocks/`, `eslint/` and the config too;
-  where no type is known, `unknown` stands. The rule lets through no file; only the person adds one.
-- **No value of type `any` flows on in the code** (`eslint.config.ts`, the rules
-  `no-unsafe-assignment`, `no-unsafe-argument`, `no-unsafe-return`, `no-unsafe-member-access` and
-  `no-unsafe-call` of typescript-eslint). A library or the runtime types some values `any`, such as
-  the answer of `JSON.parse` or a chunk of a Node stream, and such a value passes every check of
-  the type checker wherever it goes next; so it is typed `unknown` where it enters, or asked. A
-  chunk of stdin or of a response is asked at run time, and one that is no bytes ends the call as
-  `INTERNAL_ERROR` (`node/bytes.ts`). The rules let through the files of `tests/`, `proto/`,
-  `mocks/`, `eslint/` and the config itself, as the rule on assertions does; only the person adds
-  a directory to that list.
-- **A sealed class keeps the form that makes it a seal** (`eslint.config.ts`, the rule
-  `sealedfile` of `eslint/sealedfile.ts`). In a class of a `<job>.sealed.ts` file every member of
-  an instance that holds data is a `#` field, whether it is written as a field, as a parameter of
-  the constructor or as an index signature, and no interface or namespace merges with the class,
-  in its file or by a module augmentation in another, so every member comes from its body. The
-  class has no public static member, is no abstract class and extends only a sealed class of its
-  file; it and its prototype are frozen below it, only its file makes one with `new`, and it
-  leaves the file as a type only. So no value leads to its maker or to a reader through its
-  `constructor`. A type parameter that no member an author sees names carries `in` or `out`, or
-  `in out` where no member names it, since a declaration file holds no type of a private field and
-  an author's compiler would compare nothing. Outside the file that declares a sealed class,
-  another sealed file included, no type guard or assertion names that class, alone or beside
-  others in a union, an intersection, a tuple, a type argument or the constraint of a type
-  parameter; no code calls such a guard unless that file declares it; and no code names a member
-  of a value whose type is that class, alone, in a union or an intersection, or as the constraint
-  of a type parameter, by `.`, `?.`, a key in brackets or a key of a destructuring pattern, since
-  a plain object can carry a member of the same name. Only the file reads its private field. Outside every sealed file no class takes the form of a sealed class.
-  The rule checks how a class is written and read, so no list fits; it holds for every directory
-  of the code and lets through the files of `tests/`, `proto/`, `mocks/`, `eslint/` and the config
-  itself, as the rule on assertions does; only the person adds a directory to that list.
-- **A rule of the lint is switched off by `eslint.config.ts` at the root alone**
-  (`eslint.config.ts`, `eslint/lint.ts`). `noInlineConfig` holds for every TypeScript file, so a
-  comment that switches a rule off leaves the finding and is reported as a warning. `pnpm run lint`
-  lints through ESLint's class `ESLint`, which reads no file of suppressions such as
-  `eslint-suppressions.json`, wherever it lies; it names the config by its place, so a second
-  `eslint.config.ts` in a directory below the root changes no rule; and it fails on any error and
-  any warning. An agent that meets a finding could otherwise switch it off in place of fixing it.
-  The runner lints the TypeScript files git lists, tracked or new and not ignored, so a file git
-  ignores and does not track is not linted, whichever ignore file names it; such a file reaches no
-  commit, so leaving it out weakens no judgement. A tracked file is linted wherever it lies.
-  CI runs `pnpm run lint`; ESLint's command line, which an editor or a hook starts, still reads a
-  file of suppressions and the config nearest each file, and judges no commit.
+- **A chunk of stdin or of a response that is no bytes ends the call as `INTERNAL_ERROR`**
+  (`node/bytes.ts`). Without the check, stdin would answer such a chunk as input that is no UTF-8,
+  so the agent would fix input that has no fault, and the limit of a response would not count it
+  in bytes, so a response could be read past its limit.

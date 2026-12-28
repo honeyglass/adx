@@ -46,11 +46,6 @@ The repository holds its guide, its design notes, examples, and the code with it
 - `tests/api/layout.api.spec.ts` fails on a break of the imports, the jobs and parts, the
   constants, the error codes, the libraries or the place of Node, and on a test other than an
   internals test that reaches the code past a door.
-- `pnpm run lint` fails on a type assertion in the code but `as const`.
-- `pnpm run lint` fails on a value of type `any` that flows on in the code.
-- `pnpm run lint` fails on `any` written as a type, in every TypeScript file.
-- A sealed class stands in `<job>.sealed.ts`, with private fields, exported as a type only;
-  nothing outside claims its type or reads a member of it. `pnpm run lint` fails on a break.
 
 ## Changing the API
 
