@@ -396,3 +396,21 @@ stands here, and in a comment at its line only where this file does not say it.
 - **`invoke` reads only `env`, `seed` and `mocks` of the samples it gets** (`tool/tool.ts`). A
   value beside them, such as a working directory or the programs a test lets run, which only
   `run()` takes, cannot change where a call of `invoke` runs, even from a caller without types.
+- **The code holds no type assertion but `as const`** (`eslint.config.ts`, the rule
+  `consistent-type-assertions` of typescript-eslint with `assertionStyle: 'never'`). An
+  assertion tells the type checker a type it did not prove, so every check that rests on a type
+  would rest on the author's word. The rule lets through `as const` and the files of `tests/`,
+  `proto/`, `mocks/`, `eslint/` and the config itself, where a test calls adx as a caller without
+  types does; only the person adds a directory to that list.
+- **A rule of the lint is switched off by `eslint.config.ts` at the root alone**
+  (`eslint.config.ts`, `eslint/lint.ts`). `noInlineConfig` holds for every TypeScript file, so a
+  comment that switches a rule off leaves the finding and is reported as a warning. `pnpm run lint`
+  lints through ESLint's class `ESLint`, which reads no file of suppressions such as
+  `eslint-suppressions.json`, wherever it lies; it names the config by its place, so a second
+  `eslint.config.ts` in a directory below the root changes no rule; and it fails on any error and
+  any warning. An agent that meets a finding could otherwise switch it off in place of fixing it.
+  The runner lints the TypeScript files git lists, tracked or new and not ignored, so a file git
+  ignores and does not track is not linted, whichever ignore file names it; such a file reaches no
+  commit, so leaving it out weakens no judgement. A tracked file is linted wherever it lies.
+  CI runs `pnpm run lint`; ESLint's command line, which an editor or a hook starts, still reads a
+  file of suppressions and the config nearest each file, and judges no commit.

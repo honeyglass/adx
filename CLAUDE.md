@@ -21,6 +21,9 @@ The repository holds its guide, its design notes, examples, and the code with it
 - mocks/: the fakes of the tests, each `<name>.mock.ts`: `server.mock.ts`, a server on 127.0.0.1
   for a tool with a remote. The tests typecheck it; the build leaves it out of dist/.
 - tsconfig.base.json: the base a tool extends as `@honeyglass/adx/tsconfig.json`.
+- eslint.config.ts: the rules of the lint. eslint/: `lint.ts`, the runner that `pnpm run lint`
+  starts on the TypeScript files git lists, tracked or new and not ignored, with the tsconfig.json
+  that checks both. Neither is code of the package or reaches dist/.
 
 ## Layout
 
@@ -39,6 +42,7 @@ The repository holds its guide, its design notes, examples, and the code with it
 - `tests/api/layout.api.spec.ts` fails on a break of the imports, the jobs and parts, the
   constants, the error codes, the libraries or the place of Node, and on a test other than an
   internals test that reaches the code past a door.
+- `pnpm run lint` fails on a type assertion in the code but `as const`.
 
 ## Changing the API
 
@@ -52,5 +56,6 @@ The repository holds its guide, its design notes, examples, and the code with it
 
 ## Checks
 
-Run `pnpm run build`, `pnpm run typecheck`, `pnpm test` and `pnpm run format:check` before a
-commit. `pnpm test` fails when dist/ is not the build of the code.
+Run `pnpm run build`, `pnpm run typecheck`, `pnpm test`, `pnpm run format:check` and
+`pnpm run lint` before a commit. `pnpm test` fails when dist/ is not the build of the code. No
+comment and no file of suppressions switches a rule of the lint off, only `eslint.config.ts`.
