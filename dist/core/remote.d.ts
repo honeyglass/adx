@@ -55,6 +55,7 @@ export type Address = {
     readonly hash: string;
 };
 export type Outgoing = {
+    readonly what: string;
     readonly url: string;
     readonly method: string;
     readonly headers: Readonly<Record<string, string>>;

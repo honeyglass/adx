@@ -1,4 +1,4 @@
-import { isDecimal, missingValue, withValues } from '#core';
+import { isArray, isDecimal, missingValue, withValues } from '#core';
 import { repeatedOption, unexpectedArgument, unexpectedValue, unknownOption } from "./issues.js";
 export function argumentsOf(tokens, options, call) {
     const read = { given: {}, adx: {}, listed: undefined, seen: new Set(), issues: [] };
@@ -75,7 +75,7 @@ function set(read, option, value, token) {
     const into = option.field === undefined ? read.adx : read.given;
     const key = option.field ?? option.name;
     const before = Object.hasOwn(into, key) ? into[key] : undefined;
-    into[key] = option.repeats ? [...(Array.isArray(before) ? before : []), value] : value;
+    into[key] = option.repeats ? [...(isArray(before) ? before : []), value] : value;
 }
 function once(read, option, token) {
     if (option.repeats)

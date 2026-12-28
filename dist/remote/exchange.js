@@ -89,16 +89,16 @@ export async function fetched(remote, url, responseType, options) {
     const { body } = incoming;
     const after = afterPart(target, ms);
     if ('tooLarge' in body) {
-        const message = `${target.what} responded with more than ${reading.bytes} bytes${after}`;
+        const message = `${target.outgoing.what} responded with more than ${reading.bytes} bytes${after}`;
         throw refused(place(serverRefused.issue(message)));
     }
     if ('encoding' in body)
-        throw refused(place(encodingIssue(target.what, after, body.encoding)));
+        throw refused(place(encodingIssue(target.outgoing.what, after, body.encoding)));
     if (asked.responseType === 'bytes')
         return line.bytes(body);
     const text = line.text(body);
     if (text === undefined) {
-        throw refused(place(serverRefused.issue(`${target.what} responded with no UTF-8 text${after}`)));
+        throw refused(place(serverRefused.issue(`${target.outgoing.what} responded with no UTF-8 text${after}`)));
     }
     return text;
 }
@@ -117,7 +117,7 @@ function hopsFrom(reading, address, started, first) {
         if (next === undefined)
             return once({ response, target, ms });
         if (count === redirects) {
-            const message = `${target.what} led on more than ${redirects} times${afterPart(target, ms)}`;
+            const message = `${target.outgoing.what} led on more than ${redirects} times${afterPart(target, ms)}`;
             throw refused(serverRefused.issue(message).at(at));
         }
         const url = first?.url ?? target.outgoing.url;
@@ -158,7 +158,7 @@ function lineReady() {
     return line;
 }
 function checked(line, { body }, schema, target, ms) {
-    const { what } = target;
+    const { what } = target.outgoing;
     const after = secondsPart(ms);
     if ('tooLarge' in body)
         throw refused(serverRefused.issue(`${what} responded with too much${after}`));
@@ -189,16 +189,17 @@ function statusIssue(line, incoming, target, ms) {
     const { body } = incoming;
     const text = 'tooLarge' in body || 'encoding' in body ? undefined : line.text(body);
     const said = text === undefined ? '' : saidPart(text, target.secrets);
-    return issueOf(incoming, target.what, `${afterPart(target, ms)}${said}`);
+    return issueOf(incoming, target.outgoing.what, `${afterPart(target, ms)}${said}`);
 }
 function unreachedIssue({ unreached: error }, target, ms) {
-    const known = issueOf(error, target.what, afterPart(target, ms));
+    const known = issueOf(error, target.outgoing.what, afterPart(target, ms));
     return known.code === NETWORK_FAILED
         ? known
-        : networkFailed.issue(`${target.what}: no whole response came${afterPart(target, ms)}`);
+        : networkFailed.issue(`${target.outgoing.what}: no whole response came${afterPart(target, ms)}`);
 }
 function notPublicIssue({ notPublic }, target, ms) {
-    const { what, led } = target;
+    const { led } = target;
+    const { what } = target.outgoing;
     return urlNotAllowed.issue(led === undefined
         ? `${what}: ${notPublic} has no public address${secondsPart(ms)}`
         : `${what}: the host a redirect led on to has no public address${secondsPart(ms)}: ${quoted(led)}`);

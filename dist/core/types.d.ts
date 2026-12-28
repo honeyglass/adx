@@ -65,6 +65,7 @@ export type Around = Surroundings & {
     readonly stdin: Stdin;
 };
 export type Maybe<Value> = Value | Promise<Value>;
+export declare const isArray: (value: unknown) => value is readonly unknown[];
 export declare const isRecord: (value: unknown) => value is Record<string, unknown>;
 export interface Ran {
     readonly exitCode: ExitCode;

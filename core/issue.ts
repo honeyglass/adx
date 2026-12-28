@@ -2,6 +2,7 @@ import type { Root } from './files.ts';
 import type { Action } from './answer.action.ts';
 import type { PossibleValue } from './answer.schema.ts';
 import type { Step } from './step.ts';
+import { isArray } from './types.ts';
 import { DECLARATION_FACTS, UNRAISED_PARTS, VALUES_LIMIT } from './limits.ts';
 
 export type Path<At extends string> = readonly [At, ...(string | number)[]];
@@ -11,7 +12,7 @@ export const isPath = (place: string | Path<string> | Root): place is Path<strin
 
 export function isPlace(value: unknown): value is string | Path<string> | Root {
   if (typeof value === 'string') return true;
-  if (Array.isArray(value)) {
+  if (isArray(value)) {
     const [field, ...below] = value;
     return (
       typeof field === 'string' && below.every(part => ['string', 'number'].includes(typeof part))

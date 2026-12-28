@@ -55,6 +55,7 @@ export async function servedPlay(around, name, args) {
     if (origin === undefined)
         return 'none';
     const answer = await around.network.send({
+        what: `POST ${PROGRAM_ROUTE}${name} of the test kit`,
         url: `${origin}${PROGRAM_ROUTE}${name}`,
         method: 'POST',
         headers: { 'content-type': 'application/json' },

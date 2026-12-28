@@ -1,4 +1,4 @@
-import { declaration, factsOf, isCode } from '#core';
+import { declaration, factsOf, isArray, isCode } from '#core';
 import { runnerOf } from "./command.js";
 const followed = new WeakMap();
 export const followsOf = (value) => followed.get(value);
@@ -6,7 +6,7 @@ const made = [];
 export const aftersMade = () => made;
 export function stepsOfAfter(follows, tool, ran = { result: undefined, input: undefined }) {
     const steps = follows.next(ran.result, ran.input);
-    if (Array.isArray(steps))
+    if (isArray(steps))
         return steps;
     return declaration.issue(`${aboutOf(follows, tool)} answers no list of steps`);
 }

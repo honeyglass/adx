@@ -407,6 +407,15 @@ stands here, and in a comment at its line only where this file does not say it.
   checker, so the lines that hold it are checked by nobody. An agent writes tests and examples as
   well as code, so the rule holds for `tests/`, `proto/`, `mocks/`, `eslint/` and the config too;
   where no type is known, `unknown` stands. The rule lets through no file; only the person adds one.
+- **No value of type `any` flows on in the code** (`eslint.config.ts`, the rules
+  `no-unsafe-assignment`, `no-unsafe-argument`, `no-unsafe-return`, `no-unsafe-member-access` and
+  `no-unsafe-call` of typescript-eslint). A library or the runtime types some values `any`, such as
+  the answer of `JSON.parse` or a chunk of a Node stream, and such a value passes every check of
+  the type checker wherever it goes next; so it is typed `unknown` where it enters, or asked. A
+  chunk of stdin or of a response is asked at run time, and one that is no bytes ends the call as
+  `INTERNAL_ERROR` (`node/bytes.ts`). The rules let through the files of `tests/`, `proto/`,
+  `mocks/`, `eslint/` and the config itself, as the rule on assertions does; only the person adds
+  a directory to that list.
 - **A rule of the lint is switched off by `eslint.config.ts` at the root alone**
   (`eslint.config.ts`, `eslint/lint.ts`). `noInlineConfig` holds for every TypeScript file, so a
   comment that switches a rule off leaves the finding and is reported as a warning. `pnpm run lint`

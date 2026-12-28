@@ -1,5 +1,7 @@
-import { callText, declaration, partsOfStep, staticStepAnswer, refusedWith, schemaNameOf, UNKNOWN_STATE, } from '#core';
+import { callText, declaration, isStep, partsOfStep, staticStepAnswer, refusedWith, schemaNameOf, UNKNOWN_STATE, unmadeStepIssue, } from '#core';
 export async function stepAnswer(step, context) {
+    if (isStep(step) === false)
+        throw refusedWith([unmadeStepIssue(context.place)], UNKNOWN_STATE);
     const parts = partsOfStep(step);
     if (parts !== undefined)
         return commandAnswer(parts, context);

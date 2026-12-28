@@ -8,6 +8,10 @@ import { NOTHING_CHANGED } from './limits.ts';
 export class Refused<At extends string = string> extends RefusalError {
   readonly issues: readonly Issue<At>[];
 
+  static [Symbol.hasInstance](value: unknown): value is Refused {
+    return Function.prototype[Symbol.hasInstance].call(this, value);
+  }
+
   constructor(r: Refusal, issues: readonly Issue<At>[] = []) {
     super(r);
     this.issues = issues;

@@ -25,7 +25,7 @@ export async function jsonInput(
 }
 
 function withJson(given: Record<string, unknown>, text: string, source: string) {
-  const parsed = trySync$(() => JSON.parse(text));
+  const parsed = trySync$((): unknown => JSON.parse(text));
   if (parsed.error !== null) {
     return refused(invalidJson.at('input', `${source} holds no JSON: ${parsed.error.message}`));
   }

@@ -12,6 +12,7 @@ import { program, scratch } from '../utils/program.ts';
 
 const LOST = fileURLToPath(new URL('../fixtures/lost.program.ts', import.meta.url));
 const CHATTY = fileURLToPath(new URL('../fixtures/chatty.program.ts', import.meta.url));
+const DECODED = fileURLToPath(new URL('../fixtures/decoded.program.ts', import.meta.url));
 
 const TIMEOUT_MS = 10_000;
 
@@ -46,6 +47,17 @@ test('a rejection no await reaches, before the answer, is the one bug answer wit
   );
   assert.deepEqual([answer.code, answer.result, answer.next], ['REFUSED', null, []]);
   assert.match(stderr, /lost before the answer/);
+});
+
+test('stdin whose chunks are no bytes ends the call as an internal error', async t => {
+  const home = await scratch(t);
+  const stdin = '{"name":"Ada"}';
+  const { exitCode, stdout } = await program(DECODED, ['greet', '--input', '-'], { home, stdin });
+  const answer = answerIn(stdout, z.unknown());
+  assert.deepEqual(
+    [exitCode, answer.action, answer.issues.map(issue => [issue.code, issue.message])],
+    [2, 'bug', [['INTERNAL_ERROR', 'stdin gave a chunk that is no bytes']]],
+  );
 });
 
 test('an error no await reaches, after the answer, goes to stderr with exit 2', async t => {

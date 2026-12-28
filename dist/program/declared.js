@@ -1,10 +1,10 @@
-import { declaration, isCode, isRecord, nameIssue } from '#core';
+import { declaration, isArray, isCode, isRecord, nameIssue } from '#core';
 const programs = new WeakMap();
 export function made(program, name, given) {
     programs.set(program, {
         name,
         label: isWord(given.label) ? given.label : name,
-        paths: isList(given.paths) ? given.paths.filter(isPath) : [],
+        paths: isArray(given.paths) ? given.paths.filter(isPath) : [],
         timeout: isCount(given.timeout) ? given.timeout : 0,
         bytes: isCount(given.bytes) ? given.bytes : 0,
         codes: codesOf(isRecord(given.codes) ? given.codes : {}),
@@ -40,7 +40,7 @@ export const shownOf = ({ name, label, paths, timeout, bytes }) => ({
     bytes,
 });
 function pathIssues(name, paths) {
-    if (isList(paths) === false || paths.length === 0) {
+    if (isArray(paths) === false || paths.length === 0) {
         return [said(`${name} has no paths, the places adx looks for the program at`)];
     }
     return paths
@@ -48,7 +48,6 @@ function pathIssues(name, paths) {
         .map(path => said(`${name} has the path ${saidOf(path)}, no absolute path`));
 }
 const said = (message) => declaration.issue(message);
-const isList = (value) => Array.isArray(value);
 const isPath = (value) => typeof value === 'string' && value.startsWith('/') && value.includes('\0') === false;
 const isWord = (value) => typeof value === 'string' && value !== '';
 const isCount = (value) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;

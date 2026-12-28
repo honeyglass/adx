@@ -187,7 +187,7 @@ export {
   unmadeStepIssue,
   wordsOfStep,
 } from './step.ts';
-export { isRecord } from './types.ts';
+export { isArray, isRecord } from './types.ts';
 export type {
   Around,
   Disk,

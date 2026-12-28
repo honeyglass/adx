@@ -6,6 +6,7 @@ import {
   declaration,
   factsOf,
   fieldsStep,
+  isArray,
   isRecord,
   issueAnswer,
   knownSchemaStep,
@@ -697,7 +698,7 @@ function besideOptions(read: Read, listed: string) {
 }
 
 function shownPath(value: unknown, given: unknown) {
-  if (Array.isArray(value) && Array.isArray(given)) {
+  if (isArray(value) && isArray(given)) {
     return value.map((entry, i) => shownPathOf(entry) ?? given[i]);
   }
   return shownPathOf(value) ?? given;

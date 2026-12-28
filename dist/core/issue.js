@@ -1,9 +1,10 @@
+import { isArray } from "./types.js";
 import { DECLARATION_FACTS, UNRAISED_PARTS, VALUES_LIMIT } from "./limits.js";
 export const isPath = (place) => Array.isArray(place);
 export function isPlace(value) {
     if (typeof value === 'string')
         return true;
-    if (Array.isArray(value)) {
+    if (isArray(value)) {
         const [field, ...below] = value;
         return (typeof field === 'string' && below.every(part => ['string', 'number'].includes(typeof part)));
     }

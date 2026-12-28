@@ -1,4 +1,4 @@
-import { isDecimal, missingValue, withValues } from '#core';
+import { isArray, isDecimal, missingValue, withValues } from '#core';
 import type { Issue, OptionType, PossibleValue, Token } from '#core';
 import { repeatedOption, unexpectedArgument, unexpectedValue, unknownOption } from './issues.ts';
 
@@ -100,7 +100,7 @@ function set(read: Read, option: Option, value: unknown, token: OptionToken) {
   const into = option.field === undefined ? read.adx : read.given;
   const key = option.field ?? option.name;
   const before = Object.hasOwn(into, key) ? into[key] : undefined;
-  into[key] = option.repeats ? [...(Array.isArray(before) ? before : []), value] : value;
+  into[key] = option.repeats ? [...(isArray(before) ? before : []), value] : value;
 }
 
 function once(read: Read, option: Option, token: OptionToken) {

@@ -5,7 +5,6 @@ export type Target = {
     remote: Remote;
     outgoing: Outgoing;
     rel: string;
-    what: string;
     secrets: readonly string[];
     led: string | undefined;
 };

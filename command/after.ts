@@ -1,4 +1,4 @@
-import { declaration, factsOf, isCode } from '#core';
+import { declaration, factsOf, isArray, isCode } from '#core';
 import type { Code, Issue, Step } from '#core';
 import { runnerOf } from './command.ts';
 import type { AnyCommand, Command, GlobalOf, InputOf, RealOf } from './command.ts';
@@ -32,9 +32,9 @@ export function stepsOfAfter(
   follows: Follows,
   tool: string,
   ran: { result: unknown; input: unknown } = { result: undefined, input: undefined },
-): readonly Step[] | Issue {
+): readonly unknown[] | Issue {
   const steps = follows.next(ran.result, ran.input);
-  if (Array.isArray(steps)) return steps;
+  if (isArray(steps)) return steps;
   return declaration.issue(`${aboutOf(follows, tool)} answers no list of steps`);
 }
 

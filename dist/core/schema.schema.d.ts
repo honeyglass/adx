@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Obj, Schema } from './command.schema.ts';
+import type { Obj } from './command.schema.ts';
 type Part = string | number;
 export type Failure = {
     below: Part[];
@@ -19,7 +19,7 @@ export declare function keysOf(schema: z.core.$ZodType): string[];
 export declare const MULTILINE: z.core.$ZodCheck<string>;
 export declare const ID: z.core.$ZodCheckRegex;
 export declare function isId(schema: z.core.$ZodType, seen?: Set<z.core.$ZodType<unknown, unknown, z.core.$ZodTypeInternals<unknown, unknown>>>): boolean;
-export declare const isObject: (schema: Schema) => schema is Obj;
+export declare const isObject: (schema: z.core.$ZodType) => schema is Obj;
 export declare function takesOtherKeys(schema: Obj): boolean;
 export declare function brokenLinesIn(schema: z.core.$ZodType, value: unknown, below?: Part[]): Failure[];
 export declare function unknownKindsIn(schema: z.core.$ZodType, below?: Part[], seen?: Set<z.core.$ZodType<unknown, unknown, z.core.$ZodTypeInternals<unknown, unknown>>>): {

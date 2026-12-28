@@ -257,7 +257,9 @@ function outputInnerOf(schema: z.core.$ZodType): z.core.$ZodType | undefined {
 }
 
 function partialOf(object: Obj): Obj {
-  const shape = Object.entries(object.shape).map(([key, schema]) => [key, z.optional(schema)]);
+  const shape = Object.entries(object.shape).map(
+    ([key, schema]) => [key, z.optional(schema)] as const,
+  );
   return withMetaOf(object.clone({ ...object.def, shape: Object.fromEntries(shape) }), object);
 }
 

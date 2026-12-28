@@ -18,7 +18,7 @@ export declare const aftersMade: () => readonly object[];
 export declare function stepsOfAfter(follows: Follows, tool: string, ran?: {
     result: unknown;
     input: unknown;
-}): readonly Step[] | Issue;
+}): readonly unknown[] | Issue;
 export declare function after<Input extends Obj, Output, GlobalInput extends Obj, Use, Result>(command: Command<Input, Output, GlobalInput, Use, Result>, next: (result: Result, input: All<Input, GlobalInput, Use>) => Step[]): After<GlobalInput>;
 export declare function after<const Followed extends readonly [AnyCommand, ...AnyCommand[]]>(commands: Followed, next: (result: RealOf<Followed[number]>, input: InputOf<Followed[number]>) => Step[]): After<GlobalOf<Followed[number]>>;
 export declare function after(code: Code, next: () => Step[]): CodeAfter;

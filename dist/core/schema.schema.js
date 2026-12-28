@@ -175,7 +175,7 @@ export function schemasIn(schema, below = [], seen = new Set()) {
     ];
 }
 function partsOf(schema) {
-    if (schema instanceof z.ZodObject) {
+    if (isObject(schema)) {
         const { catchall } = schema._zod.def;
         const own = Object.entries(schema.shape);
         return catchall === undefined ? own : [...own, ['*', catchall]];
@@ -245,12 +245,12 @@ function optionOf(union, value) {
         return undefined;
     return options.find(option => {
         const base = baseOf(option);
-        const field = base instanceof z.ZodObject ? base.shape[key] : undefined;
+        const field = isObject(base) ? base.shape[key] : undefined;
         return field !== undefined && z.safeParse(field, value[key]).success;
     });
 }
 function childOf(schema, part) {
-    if (schema instanceof z.ZodObject) {
+    if (isObject(schema)) {
         const own = typeof part === 'string' && Object.hasOwn(schema.shape, part);
         return own ? schema.shape[part] : schema._zod.def.catchall;
     }

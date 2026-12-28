@@ -36,7 +36,7 @@ export { issueOf, pathErrorOf } from './refused.unmapped.ts';
 export type { PathError } from './refused.unmapped.ts';
 export type { CommandStep, OptionType, ResolvedStep, Step, StepParts, Target, TargetField, } from './step.ts';
 export { callStep, callText, commandStep, fieldsStep, isStep, knownSchemaStep, partsOfStep, personStep, schemaNameOf, schemaStep, staticStepAnswer, step, unmadeStepIssue, wordsOfStep, } from './step.ts';
-export { isRecord } from './types.ts';
+export { isArray, isRecord } from './types.ts';
 export type { Around, Disk, Entry, Maybe, Piped, Ran, Scope, Stdin, Surroundings, Token, } from './types.ts';
 export type { Changes, Dir, File, FileWriter, RemoteFile, Root, RootOption, RootSource, Stored, Writer, } from './files.ts';
 export { Written } from './files.schema.ts';

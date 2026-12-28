@@ -4,10 +4,11 @@ import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
 import { Duplex, pipeline, Readable, Transform } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate, createInflateRaw } from 'node:zlib';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
-import { timeoutError } from '#core';
+import { Refused, timeoutError } from '#core';
 import type { Incoming, Network, NotPublic, Outgoing, Unreached } from '#core';
 import { isPublic, NoPublicAddress, publicLookup, resolveAll } from './network.public.ts';
 import type { Resolve } from './network.public.ts';
+import { byteChunks } from './bytes.ts';
 import { IDENTITY_ENCODINGS, ACCEPT_ENCODING } from './limits.ts';
 
 // Agents of adx's own: Node's global ones take a proxy from the environment, and
@@ -63,6 +64,7 @@ async function send(
   signal.removeEventListener('abort', abort);
   ended.abort();
   if (error === null) return data;
+  if (error instanceof Refused) throw error;
   return error instanceof NoPublicAddress ? { notPublic: error.host } : { unreached: error };
 }
 
@@ -94,7 +96,7 @@ async function exchange(
     let answered: IncomingMessage | undefined;
     const sent = call(url, options, response => {
       answered = response;
-      void answerTo(respond, fail, response, request.limit);
+      void answerTo(respond, fail, response, request);
     });
     sent.on('socket', socket => {
       const start = socket.bytesRead;
@@ -124,34 +126,39 @@ async function answerTo(
   respond: (response: Incoming) => void,
   fail: (error: unknown) => void,
   response: IncomingMessage,
-  limit: number,
+  request: Outgoing,
 ) {
-  const { data, error } = await $try(() => answerOf(response, limit));
+  const { data, error } = await $try(() => answerOf(response, request));
   if (error !== null) return fail(error);
   respond(data);
 }
 
-async function answerOf(response: IncomingMessage, limit: number): Promise<Incoming> {
+async function answerOf(response: IncomingMessage, request: Outgoing): Promise<Incoming> {
   const headers = Object.fromEntries(
     Object.entries(response.headers).flatMap(([name, value]) =>
       value === undefined ? [] : [[name, Array.isArray(value) ? value.join(', ') : value]],
     ),
   );
-  return { status: response.statusCode ?? 0, headers, body: await bodyOf(response, limit) };
+  return { status: response.statusCode ?? 0, headers, body: await bodyOf(response, request) };
 }
 
-async function bodyOf(response: IncomingMessage, limit: number): Promise<Incoming['body']> {
+async function bodyOf(response: IncomingMessage, request: Outgoing): Promise<Incoming['body']> {
   const written = `${response.headers['content-encoding'] ?? ''}`;
-  const name = written.toLowerCase();
-  const decoder = DECODERS.get(name);
-  if (decoder === undefined && IDENTITY_ENCODINGS.has(name) === false) {
+  const encoding = written.toLowerCase();
+  const decoder = DECODERS.get(encoding);
+  if (decoder === undefined && IDENTITY_ENCODINGS.has(encoding) === false) {
     return holdsNothing(response) ? { bytes: new Uint8Array() } : { encoding: written };
   }
+  const name = `the response to ${request.what}`;
+  const chunks = byteChunks(response, name);
   const body =
     decoder === undefined
-      ? response
-      : pipeline(response, Duplex.from(decodedBy(decoder)), () => {});
-  const read = await $try(() => decodedIn(body, limit));
+      ? chunks
+      : byteChunks(
+          pipeline(chunks, Duplex.from(decodedBy(decoder)), () => {}),
+          name,
+        );
+  const read = await $try(() => decodedIn(body, request.limit));
   if (read.error instanceof PastLimit) return { tooLarge: true };
   if (read.error !== null) throw read.error;
   return read.data;
@@ -194,7 +201,10 @@ async function* after(head: Buffer, chunks: AsyncIterator<Buffer>) {
   }
 }
 
-async function decodedIn(body: Readable, limit: number): Promise<Incoming['body']> {
+async function decodedIn(
+  body: AsyncIterable<Uint8Array>,
+  limit: number,
+): Promise<Incoming['body']> {
   const chunks: Uint8Array[] = [];
   let length = 0;
   for await (const chunk of body) {

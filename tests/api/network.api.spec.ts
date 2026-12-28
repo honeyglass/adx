@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
+import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { maxHeaderSize } from 'node:http';
+import { IncomingMessage, maxHeaderSize } from 'node:http';
 import { createServer } from 'node:https';
 import { createServer as createNetServer } from 'node:net';
 import type { Socket } from 'node:net';
@@ -13,7 +14,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { brotliCompressSync, deflateRawSync, deflateSync, gzipSync } from 'node:zlib';
 import { z } from 'zod';
-import { read, remote, tool } from '@honeyglass/adx';
+import { envUrl, read, remote, tool } from '@honeyglass/adx';
 import { network } from '@honeyglass/adx/node';
 import { scratch, tokensOf } from '../../dist/node/index.js';
 import { networkWith } from '../../dist/node/network.js';
@@ -23,6 +24,7 @@ import { answerIn } from '../utils/answer.ts';
 import { listen } from '../../mocks/server.mock.ts';
 
 const request = (url: string, timeout: number, limit: number) => ({
+  what: 'a request of the test',
   url,
   method: 'GET',
   headers: { accept: 'application/json' },
@@ -92,6 +94,72 @@ test('a response that is no HTTP is unreached, whatever its error is named', asy
   const url = await listen(t, request => void request.socket.end('no http at all\r\n\r\n'));
   const answer = await network.send(request(url, 1_000, 1_000), signal);
   assert.ok('unreached' in answer);
+});
+
+test('a response whose chunks are no bytes ends the call as an internal error, and is sent once, encoded or not', async t => {
+  let sent = 0;
+  let encoding = '';
+  const url = await listen(t, (_, response) => {
+    sent += 1;
+    const encoded = encoding === '' ? {} : { 'content-encoding': encoding };
+    response.writeHead(200, { 'content-type': 'application/json', ...encoded });
+    response.end(encoding === 'gzip' ? gzipSync('[]') : '[]');
+  });
+  const shop = remote('shop', {
+    label: 'the shop',
+    url: envUrl('SHOP_URL', 'https://shop.example.com', [new URL(url).host]),
+  });
+  const items = read({
+    description: 'lists the items',
+    output: z.unknown(),
+    run: () => shop.get(['items'], z.unknown()),
+  });
+  const shopTool = tool({
+    name: 'shop',
+    version: '1.0.0',
+    description: 'sells',
+    remotes: [shop],
+    commands: { items },
+  });
+  const decoded = (message: unknown) => {
+    const holds = typeof message === 'object' && message !== null && 'response' in message;
+    if (holds && message.response instanceof IncomingMessage) message.response.setEncoding('utf8');
+  };
+  subscribe('http.client.response.finish', decoded);
+  t.after(() => unsubscribe('http.client.response.finish', decoded));
+  for (const given of ['', 'gzip']) {
+    encoding = given;
+    sent = 0;
+    const made = scratch(undefined);
+    const ran = await call(specOf(shopTool)!, {
+      tokens: tokensOf(['items']),
+      tty: false,
+      stdin: async () => null,
+      env: { SHOP_URL: url },
+      home: made.home,
+      cwd: made.cwd,
+      disk: made.disk,
+      scope: made.scope,
+      network,
+      programs: made.programs,
+    });
+    made.remove();
+    const answer = answerIn(ran.stdout, z.unknown());
+    assert.deepEqual(
+      [answer.action, answer.issues.map(issue => [issue.code, issue.message]), sent],
+      [
+        'bug',
+        [
+          [
+            'INTERNAL_ERROR',
+            'the response to GET /items of the shop gave a chunk that is no bytes',
+          ],
+        ],
+        1,
+      ],
+      given,
+    );
+  }
 });
 
 test('a response in gzip, deflate or br is decoded, and the limit counts the decoded bytes', async t => {

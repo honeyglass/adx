@@ -15,7 +15,9 @@ export declare function inputOf(spec: Spec, global: Obj | undefined): Obj;
 export declare function sharedWithGlobal(spec: Spec, global: Obj | undefined): string[];
 export declare function fieldsOf(schema: Obj): FieldOf[];
 export declare function parsedBy(schema: Obj, value: unknown): {
-    data: Record<string, unknown>;
+    data: {
+        [x: string]: unknown;
+    };
     issues: never[];
 } | {
     data: null;

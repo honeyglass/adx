@@ -3,8 +3,9 @@ import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
 import { Duplex, pipeline, Readable, Transform } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate, createInflateRaw } from 'node:zlib';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
-import { timeoutError } from '#core';
+import { Refused, timeoutError } from '#core';
 import { isPublic, NoPublicAddress, publicLookup, resolveAll } from "./network.public.js";
+import { byteChunks } from "./bytes.js";
 import { IDENTITY_ENCODINGS, ACCEPT_ENCODING } from "./limits.js";
 // Agents of adx's own: Node's global ones take a proxy from the environment, and
 // NODE_TLS_REJECT_UNAUTHORIZED switches their certificate check off; an agent can set both per call.
@@ -51,6 +52,8 @@ async function send(request, signal, resolve) {
     ended.abort();
     if (error === null)
         return data;
+    if (error instanceof Refused)
+        throw error;
     return error instanceof NoPublicAddress ? { notPublic: error.host } : { unreached: error };
 }
 async function exchange(request, resolve, signal) {
@@ -78,7 +81,7 @@ async function exchange(request, resolve, signal) {
         let answered;
         const sent = call(url, options, response => {
             answered = response;
-            void answerTo(respond, fail, response, request.limit);
+            void answerTo(respond, fail, response, request);
         });
         sent.on('socket', socket => {
             const start = socket.bytesRead;
@@ -100,27 +103,29 @@ async function exchange(request, resolve, signal) {
         sent.end(request.body);
     });
 }
-async function answerTo(respond, fail, response, limit) {
-    const { data, error } = await $try(() => answerOf(response, limit));
+async function answerTo(respond, fail, response, request) {
+    const { data, error } = await $try(() => answerOf(response, request));
     if (error !== null)
         return fail(error);
     respond(data);
 }
-async function answerOf(response, limit) {
+async function answerOf(response, request) {
     const headers = Object.fromEntries(Object.entries(response.headers).flatMap(([name, value]) => value === undefined ? [] : [[name, Array.isArray(value) ? value.join(', ') : value]]));
-    return { status: response.statusCode ?? 0, headers, body: await bodyOf(response, limit) };
+    return { status: response.statusCode ?? 0, headers, body: await bodyOf(response, request) };
 }
-async function bodyOf(response, limit) {
+async function bodyOf(response, request) {
     const written = `${response.headers['content-encoding'] ?? ''}`;
-    const name = written.toLowerCase();
-    const decoder = DECODERS.get(name);
-    if (decoder === undefined && IDENTITY_ENCODINGS.has(name) === false) {
+    const encoding = written.toLowerCase();
+    const decoder = DECODERS.get(encoding);
+    if (decoder === undefined && IDENTITY_ENCODINGS.has(encoding) === false) {
         return holdsNothing(response) ? { bytes: new Uint8Array() } : { encoding: written };
     }
+    const name = `the response to ${request.what}`;
+    const chunks = byteChunks(response, name);
     const body = decoder === undefined
-        ? response
-        : pipeline(response, Duplex.from(decodedBy(decoder)), () => { });
-    const read = await $try(() => decodedIn(body, limit));
+        ? chunks
+        : byteChunks(pipeline(chunks, Duplex.from(decodedBy(decoder)), () => { }), name);
+    const read = await $try(() => decodedIn(body, request.limit));
     if (read.error instanceof PastLimit)
         return { tooLarge: true };
     if (read.error !== null)

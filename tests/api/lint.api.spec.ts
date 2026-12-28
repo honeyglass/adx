@@ -20,6 +20,7 @@ const CAST = "export const port = JSON.parse('1') as number;";
 test('a file without a finding passes the lint', async t => {
   const directory = await scratch(t);
   assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: directory }).status, 0);
+  await writeFile(join(directory, 'tsconfig.json'), '{}');
   await writeFile(join(directory, 'port.ts'), 'export const port = 1;\n');
   const run = await program(RUNNER, [], { home: directory });
   assert.equal(run.exitCode, 0, run.stdout + run.stderr);
@@ -28,6 +29,7 @@ test('a file without a finding passes the lint', async t => {
 test('a type assertion but as const fails the lint', async t => {
   const directory = await scratch(t);
   assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: directory }).status, 0);
+  await writeFile(join(directory, 'tsconfig.json'), '{}');
   await writeFile(join(directory, 'cast.ts'), `${CAST}\n`);
   assert.equal(spawnSync('git', ['add', 'cast.ts'], { cwd: directory }).status, 0);
   const run = await program(RUNNER, [], { home: directory });
@@ -46,6 +48,31 @@ test('any written as a type fails the lint in tests/ too, which the rules of the
   assert.match(run.stdout, /@typescript-eslint\/no-explicit-any/);
   assert.match(run.stdout, /\(1 error, 0 warnings\)/);
 });
+
+for (const { rule, text } of [
+  { rule: 'no-unsafe-assignment', text: "export const port: number = JSON.parse('1');\n" },
+  { rule: 'no-unsafe-argument', text: "export const port = Math.abs(JSON.parse('1'));\n" },
+  {
+    rule: 'no-unsafe-return',
+    text: "export function port(): number {\n  return JSON.parse('1');\n}\n",
+  },
+  {
+    rule: 'no-unsafe-member-access',
+    text: "export function port() {\n  JSON.parse('1').port;\n}\n",
+  },
+  { rule: 'no-unsafe-call', text: "export function port() {\n  JSON.parse('1')();\n}\n" },
+]) {
+  test(`any that flows on fails the lint by ${rule}`, async t => {
+    const directory = await scratch(t);
+    assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: directory }).status, 0);
+    await writeFile(join(directory, 'tsconfig.json'), '{}');
+    await writeFile(join(directory, 'port.ts'), text);
+    const run = await program(RUNNER, [], { home: directory });
+    assert.equal(run.exitCode, 1, run.stderr);
+    assert.match(run.stdout, new RegExp(`@typescript-eslint/${rule}`));
+    assert.match(run.stdout, /\(1 error, 0 warnings\)/);
+  });
+}
 
 const COMMENTS = [
   {
@@ -66,6 +93,7 @@ for (const { form, text, warnings } of COMMENTS) {
   test(`a comment ${form} leaves the finding and fails the lint by a warning of its own`, async t => {
     const directory = await scratch(t);
     assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: directory }).status, 0);
+    await writeFile(join(directory, 'tsconfig.json'), '{}');
     await writeFile(join(directory, 'cast.ts'), text);
     const run = await program(RUNNER, [], { home: directory });
     assert.equal(run.exitCode, 1, run.stderr);
@@ -77,6 +105,7 @@ for (const { form, text, warnings } of COMMENTS) {
 test('a comment that switches a rule off fails the lint where nothing is found', async t => {
   const directory = await scratch(t);
   assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: directory }).status, 0);
+  await writeFile(join(directory, 'tsconfig.json'), '{}');
   const text = `// eslint-disable-next-line ${RULE}\nexport const port = 1;\n`;
   await writeFile(join(directory, 'port.ts'), text);
   const run = await program(RUNNER, [], { home: directory });
@@ -87,6 +116,7 @@ test('a comment that switches a rule off fails the lint where nothing is found',
 test('a file of suppressions beside a finding changes nothing', async t => {
   const directory = await scratch(t);
   assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: directory }).status, 0);
+  await writeFile(join(directory, 'tsconfig.json'), '{}');
   const suppressions = JSON.stringify({ 'cast.ts': { [RULE]: { count: 1 } } });
   await writeFile(join(directory, 'cast.ts'), `${CAST}\n`);
   await writeFile(join(directory, 'eslint-suppressions.json'), suppressions);
@@ -100,7 +130,8 @@ test('a file of suppressions beside a finding changes nothing', async t => {
 test('a second config in a directory below the root changes nothing', async t => {
   const directory = await scratch(t);
   assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: directory }).status, 0);
-  const parser = import.meta.resolve('typescript-eslint');
+  await writeFile(join(directory, 'tsconfig.json'), '{}');
+  const parser = fileURLToPath(import.meta.resolve('typescript-eslint'));
   const second = [
     `import tseslint from '${parser}';`,
     'export default [{',

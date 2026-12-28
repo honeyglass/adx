@@ -1,5 +1,5 @@
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema, callText, checkedBy, declaration, factsOf, fieldsStep, isRecord, issueAnswer, knownSchemaStep, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withValues, withVerify, writtenAnswer, } from '#core';
+import { answerSchema, callText, checkedBy, declaration, factsOf, fieldsStep, isArray, isRecord, issueAnswer, knownSchemaStep, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withValues, withVerify, writtenAnswer, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
@@ -543,7 +543,7 @@ function besideOptions(read, listed) {
     return RUN_OPTIONS.filter(name => name !== listed && Object.hasOwn(read.adx, name)).map(name => unknownOption.at(name, `--${name} is no option of a call that lists the values of --${listed}`));
 }
 function shownPath(value, given) {
-    if (Array.isArray(value) && Array.isArray(given)) {
+    if (isArray(value) && isArray(given)) {
         return value.map((entry, i) => shownPathOf(entry) ?? given[i]);
     }
     return shownPathOf(value) ?? given;

@@ -16,7 +16,9 @@ const hearers = new WeakMap<RemoteMock, (route: string) => void>();
 
 export function reply(status: number, body?: Json, headers: Headers = {}): Reply {
   const made = { status };
-  const named = Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]);
+  const named = Object.entries(headers).map(
+    ([name, value]) => [name.toLowerCase(), value] as const,
+  );
   replies.set(made, { body, headers: Object.fromEntries(named) });
   return made;
 }

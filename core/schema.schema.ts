@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Obj, Schema } from './command.schema.ts';
+import type { Obj } from './command.schema.ts';
 import { declaration } from './issues.ts';
 import { refusedWith } from './refused.ts';
 import { isRecord } from './types.ts';
@@ -137,7 +137,7 @@ export function isId(schema: z.core.$ZodType, seen = new Set<z.core.$ZodType>())
   return false;
 }
 
-export const isObject = (schema: Schema): schema is Obj => schema instanceof z.ZodObject;
+export const isObject = (schema: z.core.$ZodType): schema is Obj => schema instanceof z.ZodObject;
 
 export function takesOtherKeys(schema: Obj) {
   const { catchall } = schema._zod.def;
@@ -221,7 +221,7 @@ export function schemasIn(
 }
 
 function partsOf(schema: z.core.$ZodType): [Part | undefined, z.core.$ZodType][] {
-  if (schema instanceof z.ZodObject) {
+  if (isObject(schema)) {
     const { catchall } = schema._zod.def;
     const own: [Part, z.core.$ZodType][] = Object.entries(schema.shape);
     return catchall === undefined ? own : [...own, ['*', catchall]];
@@ -296,13 +296,13 @@ function optionOf(union: z.ZodUnion, value: unknown) {
   if (isRecord(value) === false) return undefined;
   return options.find(option => {
     const base = baseOf(option);
-    const field = base instanceof z.ZodObject ? base.shape[key] : undefined;
+    const field = isObject(base) ? base.shape[key] : undefined;
     return field !== undefined && z.safeParse(field, value[key]).success;
   });
 }
 
 function childOf(schema: z.core.$ZodType, part: Part): z.core.$ZodType | undefined {
-  if (schema instanceof z.ZodObject) {
+  if (isObject(schema)) {
     const own = typeof part === 'string' && Object.hasOwn(schema.shape, part);
     return own ? schema.shape[part] : schema._zod.def.catchall;
   }
@@ -317,5 +317,5 @@ function childOf(schema: z.core.$ZodType, part: Part): z.core.$ZodType | undefin
   return undefined;
 }
 
-const valueIn = (value: unknown, part: Part) =>
+const valueIn = (value: unknown, part: Part): unknown =>
   Array.isArray(value) || isRecord(value) ? Reflect.get(value, part) : undefined;

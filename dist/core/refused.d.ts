@@ -4,6 +4,7 @@ import type { Issue } from './issue.ts';
 import type { Step } from './step.ts';
 export declare class Refused<At extends string = string> extends RefusalError {
     readonly issues: readonly Issue<At>[];
+    static [Symbol.hasInstance](value: unknown): value is Refused;
     constructor(r: Refusal, issues?: readonly Issue<At>[]);
 }
 export declare function refusedWith<At extends string>(issues: readonly [Issue<At>, ...Issue<At>[]], state: string, cause?: unknown): Refused<At>;

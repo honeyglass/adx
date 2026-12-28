@@ -1,12 +1,15 @@
 import { stdin } from 'node:process';
 import { $try, trySync$ } from '@honeyglass/utils/ts';
-import { codePointsIn, NOTHING_CHANGED, refusedWith, STDIN_LIMIT, systemRefused } from '#core';
+import { codePointsIn, NOTHING_CHANGED, Refused, refusedWith, STDIN_LIMIT, systemRefused, } from '#core';
+import { byteChunks } from "./bytes.js";
 export async function stdinText() {
     if (stdin.isTTY === true)
         return null;
-    const { data, error } = await $try(() => textUpTo(stdin, STDIN_LIMIT));
+    const { data, error } = await $try(() => textUpTo(byteChunks(stdin, 'stdin'), STDIN_LIMIT));
     if (error === null)
         return data;
+    if (error instanceof Refused)
+        throw error;
     const issue = systemRefused.issue(`stdin could not be read: ${error.message}`);
     throw refusedWith([issue], NOTHING_CHANGED, error);
 }

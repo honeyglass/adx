@@ -17,6 +17,7 @@ test(
       subscription.unsubscribe();
     });
     const outgoing = {
+      what: 'a request of the test',
       url,
       method: 'GET',
       headers: {},

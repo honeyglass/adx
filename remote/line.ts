@@ -35,7 +35,6 @@ export type Target = {
   remote: Remote;
   outgoing: Outgoing;
   rel: string;
-  what: string;
   secrets: readonly string[];
   led: string | undefined;
 };
@@ -80,6 +79,7 @@ export class Line {
       ...(more.body === undefined ? {} : { 'content-type': 'application/json' }),
     };
     const outgoing = {
+      what: `${method} ${rel} of ${server.label}`,
       url,
       method,
       headers,
@@ -89,8 +89,7 @@ export class Line {
       public: false,
     };
     const secrets = [given, token].filter(secret => secret !== undefined);
-    const what = `${method} ${rel} of ${server.label}`;
-    return { remote, outgoing, rel, what, secrets, led: undefined };
+    return { remote, outgoing, rel, secrets, led: undefined };
   }
 
   hop(
@@ -105,6 +104,7 @@ export class Line {
     const url = publicAddressOf(address, this.#around.network, { at: [at], from });
     this.#kept(remote, server, url);
     const outgoing = {
+      what: from ?? `GET ${url} of ${server.label}`,
       url,
       method: 'GET',
       headers: { 'user-agent': agentOf(this.#tool), accept: '*/*' },
@@ -112,12 +112,10 @@ export class Line {
       limit: server.bytes,
       public: true,
     };
-    const what = from ?? `GET ${url} of ${server.label}`;
     return {
       remote,
       outgoing,
       rel: url,
-      what,
       secrets: [],
       led: first === undefined ? undefined : url,
     };

@@ -3,6 +3,9 @@ import { actionOfIssue } from "./issue.js";
 import { NOTHING_CHANGED } from "./limits.js";
 export class Refused extends RefusalError {
     issues;
+    static [Symbol.hasInstance](value) {
+        return Function.prototype[Symbol.hasInstance].call(this, value);
+    }
     constructor(r, issues = []) {
         super(r);
         this.issues = issues;

@@ -1,4 +1,4 @@
-import { declaration, isCode, isRecord, nameIssue } from '#core';
+import { declaration, isArray, isCode, isRecord, nameIssue } from '#core';
 import type { Code, Issue, Program } from '#core';
 
 export type Given = {
@@ -21,7 +21,7 @@ export function made(program: object, name: string, given: Given) {
   programs.set(program, {
     name,
     label: isWord(given.label) ? given.label : name,
-    paths: isList(given.paths) ? given.paths.filter(isPath) : [],
+    paths: isArray(given.paths) ? given.paths.filter(isPath) : [],
     timeout: isCount(given.timeout) ? given.timeout : 0,
     bytes: isCount(given.bytes) ? given.bytes : 0,
     codes: codesOf(isRecord(given.codes) ? given.codes : {}),
@@ -64,7 +64,7 @@ export const shownOf = ({ name, label, paths, timeout, bytes }: Declared) => ({
 });
 
 function pathIssues(name: string, paths: unknown) {
-  if (isList(paths) === false || paths.length === 0) {
+  if (isArray(paths) === false || paths.length === 0) {
     return [said(`${name} has no paths, the places adx looks for the program at`)];
   }
   return paths
@@ -73,8 +73,6 @@ function pathIssues(name: string, paths: unknown) {
 }
 
 const said = (message: string) => declaration.issue(message);
-
-const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
 
 const isPath = (value: unknown): value is string =>
   typeof value === 'string' && value.startsWith('/') && value.includes('\0') === false;

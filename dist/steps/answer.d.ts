@@ -1,4 +1,4 @@
-import type { ResolvedStep, Step } from '#core';
+import type { ResolvedStep } from '#core';
 export type Context = {
     tool: string;
     place: string;
@@ -10,4 +10,4 @@ export type Context = {
     }[];
     knowsSchema: (name: string) => boolean;
 };
-export declare function stepAnswer(step: Step, context: Context): Promise<ResolvedStep>;
+export declare function stepAnswer(step: unknown, context: Context): Promise<ResolvedStep>;

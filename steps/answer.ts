@@ -1,13 +1,15 @@
 import {
   callText,
   declaration,
+  isStep,
   partsOfStep,
   staticStepAnswer,
   refusedWith,
   schemaNameOf,
   UNKNOWN_STATE,
+  unmadeStepIssue,
 } from '#core';
-import type { ResolvedStep, Step, StepParts, TargetField } from '#core';
+import type { ResolvedStep, StepParts, TargetField } from '#core';
 
 export type Context = {
   tool: string;
@@ -18,7 +20,8 @@ export type Context = {
   knowsSchema: (name: string) => boolean;
 };
 
-export async function stepAnswer(step: Step, context: Context): Promise<ResolvedStep> {
+export async function stepAnswer(step: unknown, context: Context): Promise<ResolvedStep> {
+  if (isStep(step) === false) throw refusedWith([unmadeStepIssue(context.place)], UNKNOWN_STATE);
   const parts = partsOfStep(step);
   if (parts !== undefined) return commandAnswer(parts, context);
   const name = schemaNameOf(step);
