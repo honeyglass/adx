@@ -33,4 +33,13 @@ export default defineConfig(
     plugins: { adx },
     rules: { 'adx/sealedfile': 'error' },
   },
+  {
+    files: ['bin', 'cli', 'kit', 'list', 'node', 'steps', 'stored', 'values'].map(
+      directory => `${directory}/**/*.ts`,
+    ),
+    plugins: { adx },
+    rules: {
+      'adx/optionalparam': ['error', { public: ['index.ts', 'kit/index.ts', 'node/index.ts'] }],
+    },
+  },
 );

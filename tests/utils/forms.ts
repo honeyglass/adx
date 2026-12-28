@@ -1,4 +1,4 @@
-import { ESLint, Linter, type Scope, type SourceCode } from 'eslint';
+import { ESLint, Linter, type AST, type Scope, type SourceCode } from 'eslint';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import tseslint from 'typescript-eslint';
@@ -29,7 +29,7 @@ const NO_BREAK_AFTER = new Set([
   'in',
   'out',
 ]);
-const NO_BREAK_BEFORE = new Set(['=>', 'as', 'satisfies', '!', '++', '--', '<', '[', 'is']);
+const NO_BREAK_BEFORE = new Set(['=>', 'as', 'satisfies', '!', '?', '++', '--', '<', '[', 'is']);
 
 const eslint = new ESLint({ cwd: TREE, overrideConfigFile: `${ROOT}eslint.config.ts` });
 
@@ -70,16 +70,27 @@ function spread(code: string) {
       // The value of a private name lacks its '#', which only the text holds.
       const text = source.getText(token);
       if (before === undefined) return text;
-      const inline = NO_BREAK_AFTER.has(before.value) || NO_BREAK_BEFORE.has(token.value);
+      const inline =
+        NO_BREAK_AFTER.has(before.value) ||
+        NO_BREAK_BEFORE.has(token.value) ||
+        isConditional(source, token);
       return `${inline ? ' /* between */ ' : '\n/* between */\n'}${text}`;
     })
     .join('');
 }
 
+// TypeScript reads a newline before the `extends` of a conditional type as the end of the type.
+function isConditional(source: SourceCode, token: AST.Token) {
+  // ESLint's types know no node of TypeScript; the parser of typescript-eslint gives them.
+  const type: string | undefined = source.getNodeByRangeIndex(token.range[0])?.type;
+  return token.value === 'extends' && type === 'TSConditionalType';
+}
+
 /**
- * The code with every name it declares renamed. An imported name keeps its import as
- * `{ Planned as PlannedRenamed }`, and a shorthand property its key, so the renamed code means
- * what the original means.
+ * The code with every name it declares renamed. A name another file reads keeps its spelling
+ * there: an import as `{ Planned as PlannedRenamed }`, an export as
+ * `export { judgedRenamed as judged }`, and a shorthand property its key, so the renamed code
+ * means what the original means.
  */
 function renamed(code: string) {
   const source = parsed(code);
@@ -99,9 +110,32 @@ function renamed(code: string) {
       });
     }
   }
+  const exported = exportedOf(source);
+  for (const { start, end } of exported.edits) edits.set(start, { end, text: '' });
+  if (exported.names.length > 0) {
+    const names = exported.names.map(name => `${name}Renamed as ${name}`);
+    edits.set(code.length, { end: code.length, text: `\nexport { ${names.join(', ')} };` });
+  }
   return [...edits]
     .sort(([a], [b]) => b - a)
     .reduce((text, [start, edit]) => text.slice(0, start) + edit.text + text.slice(edit.end), code);
+}
+
+// An export written on its declaration loses its `export`, and the file exports the renamed
+// declaration under its name, since `export function judgedRenamed` cannot keep it.
+function exportedOf(source: SourceCode) {
+  const edits = [];
+  const names = new Set<string>();
+  for (const node of source.ast.body) {
+    const declaration = node.type === 'ExportNamedDeclaration' ? node.declaration : undefined;
+    if (declaration === null || declaration === undefined) continue;
+    const [start] = source.getRange(node);
+    const [end] = source.getRange(declaration);
+    edits.push({ start, end });
+    for (const variable of source.getDeclaredVariables(declaration))
+      if (variable.scope.type === 'module') names.add(variable.name);
+  }
+  return { edits, names: [...names] };
 }
 
 // A name declared in `declare module '…'` or `declare global` names a declaration of another
@@ -120,9 +154,10 @@ function renamingOf(
 ) {
   const parent = source.getAncestors(identifier).at(-1);
   if (parent?.type === 'Property' && parent.shorthand) return `${identifier.name}: ${name}`;
-  const bareImport =
-    parent?.type === 'ImportSpecifier' && source.getText(parent) === identifier.name;
-  return bareImport ? `${identifier.name} as ${name}` : name;
+  const bare = source.getText(parent) === identifier.name;
+  if (parent?.type === 'ImportSpecifier' && bare) return `${identifier.name} as ${name}`;
+  if (parent?.type === 'ExportSpecifier' && bare) return `${name} as ${identifier.name}`;
+  return name;
 }
 
 function parsed(code: string) {

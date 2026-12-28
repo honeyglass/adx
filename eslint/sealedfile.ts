@@ -1,23 +1,13 @@
-import type { AST, Rule, Scope, SourceCode } from 'eslint';
+import type { AST, Rule, Scope } from 'eslint';
 import ts from 'typescript';
+import { isReference, locOf, typedOf, type Node, type Typed } from './typed.ts';
 
 const SEALED = /\.sealed\.ts$/;
 // How deep a type is searched for a sealed class: through unions, type arguments and signatures.
 const DEPTH = 4;
 
-// The syntax tree of ESLint, whose types come from a package adx does not name.
-type Node = Parameters<SourceCode['getAncestors']>[0];
 type NodeOf<Kind extends Node['type']> = Extract<Node, { type: Kind }>;
 
-type Typed = {
-  checker: ts.TypeChecker;
-  tsNodeOf: (node: Node) => ts.Node;
-  typeOf: (node: Node) => ts.Type;
-};
-type Services = {
-  program: ts.Program;
-  esTreeNodeToTSNodeMap: { get(node: Node): ts.Node };
-};
 type Sealed = { name: string; file: string; path: string };
 type Field = { node: ts.Node; name: string; hidden: boolean };
 type Use = 'type' | 'made' | 'frozen' | 'prototype frozen' | 'extended' | 'exported' | 'used';
@@ -58,7 +48,7 @@ export default {
     schema: [],
   },
   create: context => {
-    const typed = typedOf(context);
+    const typed = typedOf(context, 'sealedfile');
     const form = SEALED.test(context.filename)
       ? sealedFileListener(context, typed)
       : ordinaryFileListener(context, typed);
@@ -482,39 +472,10 @@ function isPrototype(node: Node | undefined, value: Node): node is NodeOf<'Membe
   return node.property.type === 'Identifier' && node.property.name === 'prototype';
 }
 
-function isReference(type: ts.Type): type is ts.TypeReference {
-  const flags = 'objectFlags' in type ? type.objectFlags : 0;
-  return typeof flags === 'number' && (flags & ts.ObjectFlags.Reference) !== 0;
-}
-
 function nameOf(name: ts.PropertyName) {
   return ts.isIdentifier(name) ? name.text : '[computed]';
 }
 
 function lastTwoParts(file: string) {
   return file.split('/').slice(-2).join('/');
-}
-
-function locOf(context: Rule.RuleContext, node: ts.Node) {
-  const { sourceCode } = context;
-  return {
-    start: sourceCode.getLocFromIndex(node.getStart()),
-    end: sourceCode.getLocFromIndex(node.getEnd()),
-  };
-}
-
-function typedOf(context: Rule.RuleContext): Typed {
-  const services: unknown = context.sourceCode.parserServices;
-  if (isServices(services) === false)
-    throw new Error('sealedfile reads types: lint with parserOptions.projectService');
-  const checker = services.program.getTypeChecker();
-  const tsNodeOf = (node: Node) => services.esTreeNodeToTSNodeMap.get(node);
-  return { checker, tsNodeOf, typeOf: node => checker.getTypeAtLocation(tsNodeOf(node)) };
-}
-
-// typescript-eslint answers its services untyped; the program is null where no project types it.
-function isServices(value: unknown): value is Services {
-  if (typeof value !== 'object' || value === null) return false;
-  const program = 'program' in value ? value.program : null;
-  return program !== null && program !== undefined && 'esTreeNodeToTSNodeMap' in value;
 }

@@ -25,8 +25,9 @@ The repository holds its guide, its design notes, examples, and the code with it
 - tsconfig.base.json: the base a tool extends as `@honeyglass/adx/tsconfig.json`.
 - eslint.config.ts: the rules of the lint. eslint/: `lint.ts`, the runner that `pnpm run lint`
   starts on the TypeScript files git lists, tracked or new and not ignored; `index.ts`, the plugin
-  `adx` with the repository's own rules, one file each; and the tsconfig.json that checks them and
-  the config. Neither is code of the package or reaches dist/.
+  `adx` with the repository's own rules, one file each; `typed.ts`, what the rules that read types
+  share; and the tsconfig.json that checks them and the config. Neither is code of the package or
+  reaches dist/.
 
 ## Layout
 
