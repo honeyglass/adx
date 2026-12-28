@@ -113,6 +113,12 @@ after(unknownRecipe.issue('The book has no such recipe'), () => [show.step()]);
 after(unknownRecipe, (_, { book }) => [show.step({ book })]);
 // @ts-expect-error a list mixes no code with a command
 after([unknownRecipe, add], () => [show.step()]);
+const codeAfters = [after(unknownRecipe, () => [show.step()])];
+// @ts-expect-error a list that holds the after of a code takes no after of a command
+codeAfters.push(after(add, () => [show.step()]));
+let codeAfter = after(unknownRecipe, () => [show.step()]);
+// @ts-expect-error a variable that holds the after of a code takes no after of a command
+codeAfter = after(add, () => [show.step()]);
 
 after(add, ({ fits }, { recipe }) => (fits ? [show.step({ recipe })] : []));
 // @ts-expect-error fist is no field of the answer of add

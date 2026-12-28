@@ -125,10 +125,17 @@ export class CommandValue<
   }
 }
 
-export type AnyCommand = Command<any, any, any, any, any>;
-export type RealOf<From> = From extends Command<any, any, any, any, infer Result> ? Result : never;
+export type AnyCommand = {
+  readonly [builtFor]: (global: never) => unknown;
+  readonly name: string;
+  readonly [realRun]?: unknown;
+};
+export type RealOf<From> =
+  From extends Command<infer Input, infer Output, infer GlobalInput, infer Use, infer Result>
+    ? Result
+    : never;
 export type InputOf<From> =
-  From extends Command<infer Input, any, infer GlobalInput, infer Use, any>
+  From extends Command<infer Input, infer Output, infer GlobalInput, infer Use, infer Result>
     ? All<Input, GlobalInput, Use>
     : never;
 export type GlobalOf<From> =

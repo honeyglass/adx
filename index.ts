@@ -2,6 +2,7 @@ export { after, effect, global, list, read } from '#command';
 export type {
   After,
   ApplySpec,
+  CodeAfter,
   Command,
   Commands,
   EffectSpec,

@@ -36,6 +36,17 @@ test('a type assertion but as const fails the lint', async t => {
   assert.match(run.stdout, /\(1 error, 0 warnings\)/);
 });
 
+test('any written as a type fails the lint in tests/ too, which the rules of the code leave out', async t => {
+  const directory = await scratch(t);
+  assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: directory }).status, 0);
+  await mkdir(join(directory, 'tests'));
+  await writeFile(join(directory, 'tests/port.ts'), 'export const port: any = 1;\n');
+  const run = await program(RUNNER, [], { home: directory });
+  assert.equal(run.exitCode, 1, run.stderr);
+  assert.match(run.stdout, /@typescript-eslint\/no-explicit-any/);
+  assert.match(run.stdout, /\(1 error, 0 warnings\)/);
+});
+
 const COMMENTS = [
   {
     form: 'eslint-disable-next-line',

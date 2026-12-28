@@ -1,4 +1,4 @@
-export type { After } from './after.ts';
+export type { After, CodeAfter } from './after.ts';
 export { after, aftersMade, followsOf, stepsOfAfter } from './after.ts';
 export { refused } from './answered.ts';
 export { optionName } from './argv.ts';

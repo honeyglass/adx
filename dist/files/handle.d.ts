@@ -24,7 +24,7 @@ export declare class Handle implements File {
     get exists(): boolean;
     bytes(limit: number): Promise<Uint8Array<ArrayBufferLike>>;
     text(limit: number): Promise<string>;
-    json<Current>(limit: number, schema: Stored<Current, any>): Promise<Current>;
+    json<Current>(limit: number, schema: Stored<Current, unknown>): Promise<Current>;
     json<FileSchema extends Schema>(limit: number, schema: FileSchema): Promise<Checked<FileSchema>>;
 }
 export declare class Tree implements Dir {

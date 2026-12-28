@@ -24,7 +24,7 @@ export interface ToolSpec<GlobalInput extends Obj, RootName extends string = str
   roots?: (Root & { readonly name: RootName })[];
   remotes?: Remote[];
   programs?: Program[];
-  stored?: Stored<any, any>[];
+  stored?: Stored<unknown, unknown>[];
   commands: Commands<GlobalInput>;
   schemas?: Schemas;
   next?: After<NoInfer<GlobalInput>>[];

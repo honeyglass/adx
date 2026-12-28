@@ -121,7 +121,7 @@ export class Handle implements File {
     return this.within(() => textOf(this, readBytes(this, limit)));
   }
 
-  json<Current>(limit: number, schema: Stored<Current, any>): Promise<Current>;
+  json<Current>(limit: number, schema: Stored<Current, unknown>): Promise<Current>;
   json<FileSchema extends Schema>(limit: number, schema: FileSchema): Promise<Checked<FileSchema>>;
   async json(limit: number, schema: Schema | Stored<unknown>) {
     return this.within(() => this.#parsed(limit, schema));

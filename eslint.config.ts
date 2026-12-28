@@ -7,11 +7,12 @@ export default defineConfig(
     files: ['**/*.ts'],
     languageOptions: { parser: tseslint.parser },
     linterOptions: { noInlineConfig: true },
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    rules: { '@typescript-eslint/no-explicit-any': 'error' },
   },
   {
     files: ['**/*.ts'],
     ignores: ['tests/**', 'proto/**', 'mocks/**', 'eslint/**', 'eslint.config.ts'],
-    plugins: { '@typescript-eslint': tseslint.plugin },
     rules: {
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
     },

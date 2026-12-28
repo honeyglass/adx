@@ -15,7 +15,7 @@ export interface File {
     readonly exists: boolean;
     text(limit: number): Promise<string>;
     bytes(limit: number): Promise<Uint8Array>;
-    json<Current>(limit: number, schema: Stored<Current, any>): Promise<Current>;
+    json<Current>(limit: number, schema: Stored<Current, unknown>): Promise<Current>;
     json<FileSchema extends Schema>(limit: number, schema: FileSchema): Promise<Checked<FileSchema>>;
 }
 export interface RemoteFile {

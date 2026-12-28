@@ -31,9 +31,13 @@ export declare class CommandValue<Input extends Obj, Output, GlobalInput extends
         readonly [Key in Taken]?: AdxFields[Key];
     }, samples?: Pick<Samples, 'env' | 'mocks' | 'seed'>): Promise<Answer<Output, LineStep>>;
 }
-export type AnyCommand = Command<any, any, any, any, any>;
-export type RealOf<From> = From extends Command<any, any, any, any, infer Result> ? Result : never;
-export type InputOf<From> = From extends Command<infer Input, any, infer GlobalInput, infer Use, any> ? All<Input, GlobalInput, Use> : never;
+export type AnyCommand = {
+    readonly [builtFor]: (global: never) => unknown;
+    readonly name: string;
+    readonly [realRun]?: unknown;
+};
+export type RealOf<From> = From extends Command<infer Input, infer Output, infer GlobalInput, infer Use, infer Result> ? Result : never;
+export type InputOf<From> = From extends Command<infer Input, infer Output, infer GlobalInput, infer Use, infer Result> ? All<Input, GlobalInput, Use> : never;
 export type GlobalOf<From> = From extends Entry<infer GlobalInput extends Obj> ? GlobalInput : never;
 export declare class ListValue<Input extends Obj, ItemSchema extends Obj, GlobalInput extends Obj = Empty, Use = {}, Lists extends string = never> extends CommandValue<Input, Listing<In<ItemSchema>>, GlobalInput, Use, Listing<In<ItemSchema>>, Lists, TakenBy['list']> implements ListCommand<Input, ItemSchema, GlobalInput, Use, Lists> {
     readonly item: ItemSchema;

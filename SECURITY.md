@@ -402,6 +402,11 @@ stands here, and in a comment at its line only where this file does not say it.
   would rest on the author's word. The rule lets through `as const` and the files of `tests/`,
   `proto/`, `mocks/`, `eslint/` and the config itself, where a test calls adx as a caller without
   types does; only the person adds a directory to that list.
+- **No TypeScript file of the repository writes `any` as a type** (`eslint.config.ts`, the rule
+  `no-explicit-any` of typescript-eslint). A value of type `any` passes every check of the type
+  checker, so the lines that hold it are checked by nobody. An agent writes tests and examples as
+  well as code, so the rule holds for `tests/`, `proto/`, `mocks/`, `eslint/` and the config too;
+  where no type is known, `unknown` stands. The rule lets through no file; only the person adds one.
 - **A rule of the lint is switched off by `eslint.config.ts` at the root alone**
   (`eslint.config.ts`, `eslint/lint.ts`). `noInlineConfig` holds for every TypeScript file, so a
   comment that switches a rule off leaves the finding and is reported as a warning. `pnpm run lint`

@@ -10,6 +10,10 @@ export interface After<GlobalInput extends Obj> {
   readonly [follows]: (global: GlobalInput) => GlobalInput;
 }
 
+export interface CodeAfter {
+  readonly [follows]: (global: unknown) => never;
+}
+
 type Follows = {
   commands: readonly object[];
   codes: readonly string[];
@@ -48,8 +52,8 @@ export function after<const Followed extends readonly [AnyCommand, ...AnyCommand
   commands: Followed,
   next: (result: RealOf<Followed[number]>, input: InputOf<Followed[number]>) => Step[],
 ): After<GlobalOf<Followed[number]>>;
-export function after(code: Code, next: () => Step[]): After<any>;
-export function after(codes: readonly [Code, ...Code[]], next: () => Step[]): After<any>;
+export function after(code: Code, next: () => Step[]): CodeAfter;
+export function after(codes: readonly [Code, ...Code[]], next: () => Step[]): CodeAfter;
 export function after<GlobalInput extends Obj>(
   values: object | readonly object[],
   next: (result: never, input: never) => readonly Step[],
