@@ -416,6 +416,26 @@ stands here, and in a comment at its line only where this file does not say it.
   `INTERNAL_ERROR` (`node/bytes.ts`). The rules let through the files of `tests/`, `proto/`,
   `mocks/`, `eslint/` and the config itself, as the rule on assertions does; only the person adds
   a directory to that list.
+- **A sealed class keeps the form that makes it a seal** (`eslint.config.ts`, the rule
+  `sealedfile` of `eslint/sealedfile.ts`). In a class of a `<job>.sealed.ts` file every member of
+  an instance that holds data is a `#` field, whether it is written as a field, as a parameter of
+  the constructor or as an index signature, and no interface or namespace merges with the class,
+  in its file or by a module augmentation in another, so every member comes from its body. The
+  class has no public static member, is no abstract class and extends only a sealed class of its
+  file; it and its prototype are frozen below it, only its file makes one with `new`, and it
+  leaves the file as a type only. So no value leads to its maker or to a reader through its
+  `constructor`. A type parameter that no member an author sees names carries `in` or `out`, or
+  `in out` where no member names it, since a declaration file holds no type of a private field and
+  an author's compiler would compare nothing. Outside the file that declares a sealed class,
+  another sealed file included, no type guard or assertion names that class, alone or beside
+  others in a union, an intersection, a tuple, a type argument or the constraint of a type
+  parameter; no code calls such a guard unless that file declares it; and no code names a member
+  of a value whose type is that class, alone, in a union or an intersection, or as the constraint
+  of a type parameter, by `.`, `?.`, a key in brackets or a key of a destructuring pattern, since
+  a plain object can carry a member of the same name. Only the file reads its private field. Outside every sealed file no class takes the form of a sealed class.
+  The rule checks how a class is written and read, so no list fits; it holds for every directory
+  of the code and lets through the files of `tests/`, `proto/`, `mocks/`, `eslint/` and the config
+  itself, as the rule on assertions does; only the person adds a directory to that list.
 - **A rule of the lint is switched off by `eslint.config.ts` at the root alone**
   (`eslint.config.ts`, `eslint/lint.ts`). `noInlineConfig` holds for every TypeScript file, so a
   comment that switches a rule off leaves the finding and is reported as a warning. `pnpm run lint`

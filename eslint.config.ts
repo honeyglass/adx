@@ -1,5 +1,11 @@
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
+import adx from './eslint/index.ts';
+
+const CODE = {
+  files: ['**/*.ts'],
+  ignores: ['tests/**', 'proto/**', 'mocks/**', 'eslint/**', 'eslint.config.ts'],
+};
 
 export default defineConfig(
   globalIgnores(['dist/']),
@@ -11,8 +17,7 @@ export default defineConfig(
     rules: { '@typescript-eslint/no-explicit-any': 'error' },
   },
   {
-    files: ['**/*.ts'],
-    ignores: ['tests/**', 'proto/**', 'mocks/**', 'eslint/**', 'eslint.config.ts'],
+    ...CODE,
     languageOptions: { parserOptions: { projectService: true } },
     rules: {
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
@@ -22,5 +27,10 @@ export default defineConfig(
       '@typescript-eslint/no-unsafe-member-access': 'error',
       '@typescript-eslint/no-unsafe-return': 'error',
     },
+  },
+  {
+    ...CODE,
+    plugins: { adx },
+    rules: { 'adx/sealedfile': 'error' },
   },
 );
