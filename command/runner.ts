@@ -13,6 +13,7 @@ import {
   NOTHING_CHANGED,
   movable,
   notInList,
+  otherVersionIssue,
   Refused,
   refuse,
   refusedWith,
@@ -181,15 +182,18 @@ const NOT_IN_LIST = factsOf(notInList).code;
 export class Runner implements Sourced {
   readonly kind: Kind;
   readonly spec: Spec;
-  readonly input: Obj;
   readonly places: Place[] = [];
   readonly #global: Shared | undefined;
+  #input: Obj | undefined;
 
   constructor(kind: Kind, spec: Spec, global: Shared | undefined) {
     this.kind = kind;
     this.spec = spec;
     this.#global = global;
-    this.input = inputOf(spec, global?.input);
+  }
+
+  get input() {
+    return (this.#input ??= inputOf(this.spec, this.#global?.input));
   }
 
   get name() {
@@ -322,6 +326,9 @@ export class Runner implements Sourced {
   ): Promise<{ answer: Answer<unknown, Next>; err: string }> {
     const place = this.places[0];
     if (place !== undefined) return place.through({ runner: this, input, samples, write });
+    // The start checks this too, but the invoke of a command no tool lists runs no start check.
+    const [wrong, ...more] = this.otherVersionIssues(callText(this));
+    if (wrong !== undefined) return writtenAnswer(refused([wrong, ...more]), write);
     const read = this.ready(input);
     const answered = 'answer' in read ? read : await this.answered(read.input, read.run, undefined);
     return writtenAnswer(answered, write);
@@ -398,6 +405,23 @@ export class Runner implements Sourced {
     );
     return [...rooted, ...adxTaken, ...shared, ...replaced].map(message =>
       declaration.issue(message),
+    );
+  }
+
+  otherVersionIssues(about: string): Issue[] {
+    const global = this.spec.global === false ? undefined : this.#global?.input;
+    const taken = [this.spec.input, global].filter(schema => schema !== undefined);
+    return [
+      ...taken.map(schema => otherVersionIssue(about, schema, undefined)),
+      ...this.outputs().map(([property, schema]) => otherVersionIssue(about, schema, property)),
+    ].filter(issue => issue !== undefined);
+  }
+
+  outputs(): [property: string, schema: Schema][] {
+    const { output, item, plan, apply } = this.spec;
+    const declared = { output, item, 'plan.output': plan?.output, 'apply.output': apply?.output };
+    return Object.entries(declared).flatMap(([property, schema]) =>
+      schema === undefined ? [] : [[property, schema]],
     );
   }
 

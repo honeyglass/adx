@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { check, code, effect, read, tool } from '@honeyglass/adx';
+import { z as zTest } from 'zod-test-only';
+import { readRefusal, trySync$ } from '@honeyglass/utils/ts';
+import { check, code, effect, issueAnswer, read, Refused, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';
 import { answerIn } from '../utils/answer.ts';
+import { DEEP, past, REFUSED, TAKEN, TREE } from '../utils/foreign.ts';
 
 const Colleague = z.strictObject({
   team: z.string(),
@@ -229,4 +232,56 @@ test('a schema kind the check cannot look into is a DECLARATION error, never let
     [ran.exitCode, answer.issues.map(i => i.code), answer.state],
     [2, ['DECLARATION'], 'The call stopped at an error; what it changed before is not known.'],
   );
+});
+
+test('check refuses a schema of another version of zod, its as too, before it parses', () => {
+  const parsed: unknown[] = [];
+  const own = z.string().refine(value => parsed.push(value));
+  const other = past(zTest.string().refine(value => parsed.push(value)));
+  const spied = { what: 'a schema that says when it parses', schema: () => other };
+  const said =
+    "a schema of Zod 4.6.5 at its top, and adx takes a schema of its own z alone: import { z } from '@honeyglass/adx/zod'";
+  for (const one of [{ ...spied, said: () => said }, ...REFUSED]) {
+    const schema = past(one.schema());
+    const calls: [about: string, call: () => unknown][] = [
+      ['check', () => check(schema, 'Ada', ['name'])],
+      ['the as of check', () => check(own, 'Ada', ['name'], { as: schema })],
+    ];
+    for (const [about, call] of calls) {
+      const { error } = trySync$(call);
+      assert.ok(error instanceof Refused, `${about}: ${one.what}`);
+      assert.deepEqual(
+        [error.kind, error.issues.map(issue => [issue.code, issueAnswer(issue).message])],
+        ['bug', [['DECLARATION', `${about} takes ${one.said('')}`]]],
+      );
+      assert.equal(
+        readRefusal(error.message)?.state,
+        'The call stopped at an error; what it changed before is not known.',
+      );
+    }
+  }
+  assert.deepEqual(parsed, []);
+});
+
+test('check asks for as only when it is given a value', () => {
+  for (const options of [{}, { as: undefined }, { as: null }] as unknown as { as: z.ZodString }[])
+    assert.deepEqual(check(z.string(), 'Ada', ['name'], options), { data: 'Ada', issues: null });
+});
+
+test('check takes a schema with an end that is 9000 parts deep', () => {
+  assert.deepEqual(check(past(DEEP), TREE, ['name']), { data: TREE, issues: null });
+});
+
+test('check takes a schema again after it was parsed, when z.lazy() builds its parts anew', () => {
+  const Anew = z.object({
+    name: z.string(),
+    kids: z.lazy(() => z.union([z.unknown(), ...Array.from({ length: 6_000 }, () => z.never())])),
+  });
+  for (const _ of ['first', 'second'])
+    assert.deepEqual(check(Anew, TREE, ['name']), { data: TREE, issues: null });
+});
+
+test('check takes a schema with an end, one that names itself too', () => {
+  for (const { what, schema } of TAKEN)
+    assert.deepEqual(check(past(schema), TREE, ['name']), { data: TREE, issues: null }, what);
 });

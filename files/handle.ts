@@ -9,6 +9,7 @@ import {
   issueAnswer,
   nearestIssues,
   NOTHING_CHANGED,
+  otherVersionIssue,
   pathErrorOf,
   placedAnew,
   Refused,
@@ -131,6 +132,10 @@ export class Handle implements File {
   #parsed(limit: number, schema: Schema | Stored<unknown>) {
     const refusal = isStored(schema) ? unlisted(schema, 'reads') : undefined;
     if (refusal !== undefined) throw refusal;
+    const other = isStored(schema)
+      ? undefined
+      : otherVersionIssue('the json of a file', schema, undefined);
+    if (other !== undefined) throw refusedWith([other], UNKNOWN_STATE);
     const text = textOf(this, readBytes(this, limit));
     if (isStored(schema)) {
       const read = trySync$(() => schema.parse(text));

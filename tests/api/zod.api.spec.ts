@@ -3,6 +3,16 @@ import { cpSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import * as mini from 'zod/mini';
+import { z as zTest } from 'zod-test-only';
+import { z as z3 } from 'zod-test-only/v3';
+import { z } from '@honeyglass/adx/zod';
+import { effect, global, list, read, step, stored, tool } from '@honeyglass/adx';
+import type { Tool } from '@honeyglass/adx';
+import { run } from '@honeyglass/adx/test';
+import { answerIn } from '../utils/answer.ts';
+import { past, REFUSED, TAKEN, unstamped } from '../utils/foreign.ts';
+import type { Person } from '../utils/foreign.ts';
 import { scratch } from '../utils/program.ts';
 import { diagnosticsOf } from '../utils/source.ts';
 
@@ -118,4 +128,259 @@ test("a schema of adx's own z compiles beside an installed zod of the same versi
   writeFileSync(join(root, 'tsconfig.json'), JSON.stringify(config));
   writeFileSync(join(root, 'hello.ts'), HELLO);
   assert.deepEqual(diagnosticsOf(join(root, 'hello.ts')), []);
+});
+
+const handlers: string[] = [];
+
+const foreign = { name: 'foreign', version: '0.1.0', description: 'takes a schema' };
+const Ok = z.object({ ok: z.boolean() });
+
+function ran() {
+  handlers.push('ran');
+  return { ok: true };
+}
+
+const reads = { description: 'reads', output: Ok, run: ran };
+const example = { name: 'Ada' };
+
+const TOOLS: { entry: string; about: string; of: string; made: (person: Person) => Tool }[] = [
+  {
+    entry: 'input of read',
+    about: 'foreign one takes',
+    of: '',
+    made: input => tool({ ...foreign, commands: { one: read({ ...reads, input, example }) } }),
+  },
+  {
+    entry: 'input of list',
+    about: 'foreign one takes',
+    of: '',
+    made: input => {
+      const one = list({
+        description: 'lists',
+        input,
+        example,
+        item: Ok,
+        key: 'ok',
+        fields: [],
+        run: () => ({ items: [ran()] }),
+      });
+      return tool({ ...foreign, commands: { one } });
+    },
+  },
+  {
+    entry: 'input of effect',
+    about: 'foreign one takes',
+    of: '',
+    made: input => {
+      const plan = { output: Ok, run: ran };
+      return tool({
+        ...foreign,
+        commands: { one: effect({ description: 'does', input, example, plan }) },
+      });
+    },
+  },
+  {
+    entry: 'input of global',
+    about: 'foreign one takes',
+    of: '',
+    made: input => tool({ ...foreign, commands: { one: global({ input, example }).read(reads) } }),
+  },
+  {
+    entry: 'output',
+    about: 'foreign one answers',
+    of: ' of its output',
+    made: output => {
+      const one = read({ description: 'reads', output, run: () => ({ name: `${ran().ok}` }) });
+      return tool({ ...foreign, commands: { one } });
+    },
+  },
+  {
+    entry: 'item',
+    about: 'foreign one answers',
+    of: ' of its item',
+    made: item => {
+      const one = list({
+        description: 'lists',
+        item,
+        key: 'name',
+        fields: Object.keys(item.shape) as 'name'[],
+        run: () => ({ items: [{ name: `${ran().ok}` }] }),
+      });
+      return tool({ ...foreign, commands: { one } });
+    },
+  },
+  {
+    entry: 'plan.output',
+    about: 'foreign one answers',
+    of: ' of its plan.output',
+    made: output => {
+      const plan = { output, run: () => ({ name: `${ran().ok}` }) };
+      return tool({ ...foreign, commands: { one: effect({ description: 'does', plan }) } });
+    },
+  },
+  {
+    entry: 'apply.output',
+    about: 'foreign one answers',
+    of: ' of its apply.output',
+    made: output => {
+      const one = effect({
+        description: 'does',
+        plan: { output: Ok, run: ran },
+        apply: { output, run: () => example, verify: () => step('look at it') },
+      });
+      return tool({ ...foreign, commands: { one } });
+    },
+  },
+  {
+    entry: 'schemas',
+    about: 'the schema person takes',
+    of: '',
+    made: person => tool({ ...foreign, commands: { one: read(reads) }, schemas: { person } }),
+  },
+  {
+    entry: 'stored',
+    about: 'version 2 of the stored kind people takes',
+    of: '',
+    made: person => {
+      const people = stored('people', 2, person);
+      return tool({ ...foreign, commands: { one: read(reads) }, stored: [people] });
+    },
+  },
+  {
+    entry: 'migrate',
+    about: 'version 1 of the stored kind people takes',
+    of: '',
+    made: person => {
+      const people = stored('people', 2, z.object({ id: z.string() }));
+      const migrated = people.migrate(1, person, ({ name }) => ({ id: name }));
+      return tool({ ...foreign, commands: { one: read(reads) }, stored: [migrated] });
+    },
+  },
+];
+
+async function answerOf(made: Tool, argv: readonly string[]) {
+  const { exitCode, stdout } = await run(made, argv);
+  const { action, issues } = answerIn(stdout, z.unknown());
+  return { exitCode, action, issues: issues.map(issue => [issue.code, issue.message]) };
+}
+
+const refusedWith = (message: string) => ({
+  exitCode: 2,
+  action: 'bug',
+  issues: [['DECLARATION', message]],
+});
+
+for (const { what, schema, said } of REFUSED) {
+  test(`${what} is refused once at every entry of a tool, before a handler runs`, async () => {
+    handlers.length = 0;
+    for (const { entry, about, of, made } of TOOLS) {
+      const answer = await answerOf(made(past(schema())), ['one', '--name', 'Ada']);
+      assert.deepEqual(answer, refusedWith(`${about} ${said(of)}`), entry);
+    }
+    assert.deepEqual(handlers, []);
+  });
+}
+
+for (const { what, schema } of TAKEN) {
+  test(`a schema with an end is taken at every entry of a tool: ${what}`, async () => {
+    for (const { entry, made } of TOOLS) {
+      const answer = await answerOf(made(past(schema)), []);
+      assert.deepEqual(answer, { exitCode: 0, action: 'none', issues: [] }, entry);
+    }
+  });
+}
+
+test('a stored kind that is a lazy of zod/mini is refused for a part of another version below it', async () => {
+  const people = stored(
+    'people',
+    2,
+    past(mini.lazy(() => past(zTest.object({ name: zTest.string() })))),
+  );
+  const made = tool({ ...foreign, commands: { one: read(reads) }, stored: [people] });
+  const message = `version 2 of the stored kind people takes a schema of Zod 4.6.5 at its top, and ${SENTENCE}`;
+  assert.deepEqual(await answerOf(made, []), refusedWith(message));
+});
+
+test('every call of a tool refuses the schema of another version, whatever it asks for', async () => {
+  const input = past(zTest.object({ name: zTest.string() }));
+  const one = read({ ...reads, input, example });
+  const made = tool({ ...foreign, commands: { one, two: read(reads) } });
+  const message = `foreign one takes a schema of Zod 4.6.5 at its top, and ${SENTENCE}`;
+  for (const argv of [[], ['two'], ['schema'], ['one', '--help'], ['--version'], ['three']])
+    assert.deepEqual(await answerOf(made, argv), refusedWith(message), argv.join(' '));
+  const { action, issues } = await one.invoke({ name: 'Ada' });
+  assert.deepEqual([action, issues.map(issue => issue.message)], ['bug', [message]]);
+});
+
+test('invoke of a command no tool lists refuses the schema of another version, before the command runs', async () => {
+  handlers.length = 0;
+  const cases: [schema: () => unknown, found: string][] = [
+    [() => zTest.object({ name: zTest.string() }), 'a schema of Zod 4.6.5 at its top'],
+    [() => z.object({ name: past(zTest.string()) }), 'a schema of Zod 4.6.5 at name'],
+    [unstamped, 'a schema that bears no version of Zod at its top'],
+    [() => z.object({ name: past(unstamped()) }), 'a schema that bears no version of Zod at name'],
+  ];
+  for (const [schema, found] of cases) {
+    const person = past(schema());
+    const name = 'Ada';
+    const shared = global({ input: person, example });
+    const output = { ...reads, output: person, run: () => ({ name: `${ran().ok}` }) };
+    const answers = [
+      {
+        about: 'takes',
+        of: '',
+        answer: await read({ ...reads, input: person, example }).invoke({ name }),
+      },
+      { about: 'takes', of: '', answer: await shared.read(reads).invoke({ name }) },
+      { about: 'answers', of: ' of its output', answer: await read(output).invoke({}) },
+    ];
+    for (const { about, of, answer } of answers) {
+      const message = `the command that reads ${about} ${found}${of}, and ${SENTENCE}`;
+      assert.deepEqual(
+        [answer.action, answer.state, answer.issues.map(issue => [issue.code, issue.message])],
+        ['bug', 'Nothing was changed.', [['DECLARATION', message]]],
+      );
+    }
+  }
+  assert.deepEqual(handlers, []);
+});
+
+test('a command of a global whose own input is of the version 3 API is made, and its call names the input', async () => {
+  const shared = global({ input: z.object({ team: z.string() }), example: { team: 'core' } });
+  const input = past(z3.object({ name: z3.string() }));
+  const made = tool({ ...foreign, commands: { one: shared.read({ ...reads, input, example }) } });
+  const message = `foreign one takes a schema that bears no version of Zod at its top, and ${SENTENCE}`;
+  assert.deepEqual(await answerOf(made, ['one', '--name', 'Ada']), refusedWith(message));
+});
+
+test('a global of another version is refused once for each command that takes it', async () => {
+  const shared = global({ input: past(zTest.object({ name: zTest.string() })), example });
+  const commands = {
+    one: shared.read(reads),
+    two: shared.read(reads),
+    three: shared.read({ ...reads, global: false }),
+  };
+  const { issues } = await answerOf(tool({ ...foreign, commands }), []);
+  assert.deepEqual(
+    issues.map(([, message]) => message),
+    ['one', 'two'].map(
+      word => `foreign ${word} takes a schema of Zod 4.6.5 at its top, and ${SENTENCE}`,
+    ),
+  );
+});
+
+test('a schema of a second copy that bears the version of adx is taken at every entry of a tool, as one of adx is', async () => {
+  const { version } = z.string()._zod;
+  const second = () => {
+    const name = zTest.string();
+    const person = zTest.object({ name });
+    for (const { _zod } of [name, person]) Object.assign(_zod, { version });
+    return person;
+  };
+  for (const schema of [() => z.object({ name: z.string() }), second]) {
+    for (const { entry, made } of TOOLS) {
+      const answer = await answerOf(made(past(schema())), []);
+      assert.deepEqual(answer, { exitCode: 0, action: 'none', issues: [] }, entry);
+    }
+  }
 });

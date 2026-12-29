@@ -21,7 +21,7 @@ export { lineOf, optionWords } from './words.line.ts';
 export { saidPart, secondsPart } from './refused.said.ts';
 export { aboutFile, aboutText, placedAnew, Refused, refuse, refusedWith, verifyOf, withVerify, } from './refused.ts';
 export type { Failure } from './schema.schema.ts';
-export { baseOf, brokenLinesIn, checkedBy, failuresOf, ID, isId, isObject, keysOf, layersOf, MULTILINE, nearestIssues, safeParse, schemasAlong, schemasIn, takesOtherKeys, unknownKeysIn, unknownKindsIn, } from './schema.schema.ts';
+export { baseOf, brokenLinesIn, checkedBy, failuresOf, ID, isId, isObject, keysOf, layersOf, MULTILINE, nearestIssues, otherVersionIssue, safeParse, schemasAlong, schemasIn, takesOtherKeys, unknownKeysIn, unknownKindsIn, } from './schema.schema.ts';
 export { builtFor, realRun } from './command.ts';
 export type { AdxFields, AnyList, Samples, TakenBy, Used, UseGiven } from './command.ts';
 export type { AnyGlobal, Checked, Empty, Given, In, NoFields, Obj, Schema, Unchecked, Unmixed, } from './command.schema.ts';

@@ -1,5 +1,5 @@
 import { trySync$ } from '@honeyglass/utils/ts';
-import { declaration, factsOf, holdIfRefusing, issueOf, nearestIssues, networkFailed, NOTHING_CHANGED, quoted, refusedWith, safeParse, serverRefused, saidPart, secondsPart, timeoutError, UNKNOWN_STATE, urlNotAllowed, } from '#core';
+import { declaration, factsOf, holdIfRefusing, issueOf, nearestIssues, networkFailed, NOTHING_CHANGED, otherVersionIssue, quoted, refusedWith, safeParse, serverRefused, saidPart, secondsPart, timeoutError, UNKNOWN_STATE, urlNotAllowed, } from '#core';
 import { defer, lastValueFrom, mergeMap, once, timed, tries } from "./exchange.rxjs.js";
 import { lineNow } from "./line.js";
 import { RETRY_STATUSES, REDIRECT_STATUSES, PAUSE_MS, RESPONSE_TYPES, RETRIES } from "./limits.js";
@@ -12,6 +12,9 @@ export function request(method, parts) {
 }
 export async function read(remote, path, schema, options) {
     const line = lineReady();
+    const other = otherVersionIssue('a get of a remote', schema, undefined);
+    if (other !== undefined)
+        throw refusedWith([other], UNKNOWN_STATE);
     const target = line.target(remote, 'GET', path, { query: options.query });
     const { on } = options;
     const { response: incoming, ms } = await lastValueFrom(tried(line, target, on));
@@ -51,6 +54,9 @@ async function send(label, made, schema, options = {}) {
         const issue = declaration.issue('act.send got a request that no remote made');
         throw refusedWith([issue], UNKNOWN_STATE);
     }
+    const other = otherVersionIssue('act.send', schema, undefined);
+    if (other !== undefined)
+        throw refusedWith([other], UNKNOWN_STATE);
     const body = parts.body === undefined ? {} : { body: JSON.stringify(parts.body) };
     const target = line.target(parts.remote, made.method, parts.path, body);
     const sent = line.sending(label);

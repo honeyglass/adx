@@ -37,6 +37,7 @@ import { heard, mockResponse } from '../../dist/remote/index.js';
 import { call, specOf } from '../../dist/tool/index.js';
 import { api, shop, show } from '../fixtures/shop.ts';
 import { answerIn } from '../utils/answer.ts';
+import { DEEP, past, REFUSED, TAKEN, TREE } from '../utils/foreign.ts';
 import { program } from '../utils/program.ts';
 import { listen } from '../../mocks/server.mock.ts';
 
@@ -2277,4 +2278,103 @@ test('a response in an encoding adx does not read is SERVER_REFUSED, its name qu
       "GET https://jobs.example.com/1 of the web responded in an encoding adx does not read after 0.0 seconds: 'gzip, zstd'",
     ],
   );
+});
+
+const CHANGED: string[] = [];
+
+async function shelvesOf(
+  word: 'look' | 'put' | 'swap',
+  env: { SHOP_HOSTS: string },
+  given: unknown,
+) {
+  const schema = past(given);
+  const shelf = remote('shelf', {
+    label: 'the shelf',
+    url: envUrl('SHOP_URL', 'https://shop.example.com', [env.SHOP_HOSTS]),
+  });
+  const look = read({
+    description: 'reads the shelf',
+    output: z.unknown(),
+    run: () => shelf.get(['x'], schema),
+  });
+  const plan = { output: z.object({}), run: () => ({}) };
+  const output = z.object({ got: z.unknown() });
+  const verify = () => look.step();
+  const put = effect({
+    description: 'fills the shelf',
+    plan,
+    apply: {
+      output,
+      run: async (_, { act }) => ({
+        got: await act.send('the item', shelf.post(['x'], {}), schema),
+      }),
+      verify,
+    },
+  });
+  const swap = effect({
+    description: 'changes something of its own, then reads the shelf',
+    plan,
+    apply: {
+      output,
+      run: async () => {
+        CHANGED.push('changed');
+        return { got: await shelf.get(['x'], schema) };
+      },
+      verify,
+    },
+  });
+  const shelves = tool({
+    name: 'shelves',
+    version: '1.0.0',
+    description: 'holds things',
+    remotes: [shelf],
+    commands: { look, put, swap },
+  });
+  const made = scratch(undefined);
+  const ran = await call(specOf(shelves)!, {
+    ...made,
+    tokens: tokensOf([word]),
+    tty: false,
+    stdin: async () => null,
+    env,
+  });
+  made.remove();
+  return { exitCode: ran.exitCode, ...answerIn(ran.stdout, z.unknown()) };
+}
+
+const SHELF_CALLS = [
+  ['look', 'a get of a remote'],
+  ['put', 'act.send'],
+  ['swap', 'a get of a remote'],
+] as const;
+
+test('get and send refuse a schema of another version of zod before the request leaves, and claim no state', async t => {
+  const { env, seen } = await server(t, () => ({ status: 200, body: item }));
+  for (const { what, schema, said } of REFUSED) {
+    for (const [word, about] of SHELF_CALLS) {
+      CHANGED.length = 0;
+      const answer = await shelvesOf(word, env, schema());
+      assert.deepEqual(
+        [answer.exitCode, answer.action, answer.issues.map(i => [i.code, i.message]), answer.state],
+        [
+          2,
+          'bug',
+          [['DECLARATION', `${about} takes ${said('')}`]],
+          'The call stopped at an error; what it changed before is not known.',
+        ],
+        `${word}: ${what}`,
+      );
+      assert.deepEqual(CHANGED, word === 'swap' ? ['changed'] : []);
+    }
+  }
+  assert.equal(seen.length, 0);
+});
+
+test('get and send take a schema with an end, one that names itself too', async t => {
+  const { env, seen } = await server(t, () => ({ status: 200, body: TREE }));
+  for (const { what, schema } of [...TAKEN, { what: '9000 parts deep', schema: DEEP }]) {
+    assert.deepEqual((await shelvesOf('look', env, schema)).result, TREE, what);
+    assert.deepEqual((await shelvesOf('put', env, schema)).result, { got: TREE }, what);
+  }
+  assert.equal(seen.length, 2 * (TAKEN.length + 1));
 });

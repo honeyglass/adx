@@ -7,6 +7,7 @@ import {
   nearestIssues,
   networkFailed,
   NOTHING_CHANGED,
+  otherVersionIssue,
   quoted,
   refusedWith,
   safeParse,
@@ -59,6 +60,8 @@ export async function read<ResponseSchema extends Schema, Statuses extends On>(
   options: { query?: Query; on?: Statuses },
 ): Promise<Checked<ResponseSchema> | Statuses[keyof Statuses]> {
   const line = lineReady();
+  const other = otherVersionIssue('a get of a remote', schema, undefined);
+  if (other !== undefined) throw refusedWith([other], UNKNOWN_STATE);
   const target = line.target(remote, 'GET', path, { query: options.query });
   const { on } = options;
   const { response: incoming, ms } = await lastValueFrom(tried(line, target, on));
@@ -112,6 +115,8 @@ async function send<ResponseSchema extends Schema, Statuses extends On>(
     const issue = declaration.issue('act.send got a request that no remote made');
     throw refusedWith([issue], UNKNOWN_STATE);
   }
+  const other = otherVersionIssue('act.send', schema, undefined);
+  if (other !== undefined) throw refusedWith([other], UNKNOWN_STATE);
   const body = parts.body === undefined ? {} : { body: JSON.stringify(parts.body) };
   const target = line.target(parts.remote, made.method, parts.path, body);
   const sent = line.sending(label);

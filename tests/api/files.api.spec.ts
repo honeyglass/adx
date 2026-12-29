@@ -36,6 +36,7 @@ import {
 import { mock, run } from '@honeyglass/adx/test';
 import { heard } from '../../dist/remote/index.js';
 import { answerIn } from '../utils/answer.ts';
+import { DEEP, past, REFUSED, TAKEN, TREE } from '../utils/foreign.ts';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the files of the test' });
 
@@ -817,4 +818,48 @@ test('a refusal out of a use of a file answers as the same refusal thrown direct
   };
   const expected = [1, 'fix', [['BROKEN_NOTE', undefined]]];
   assert.deepEqual([await answered('thrown'), await answered('changed')], [expected, expected]);
+});
+
+async function jsonThrough(data: string, schema: unknown) {
+  const show = read({
+    description: 'shows a friend',
+    input: z.object({ name: z.string() }),
+    example: { name: 'ada' },
+    output: z.unknown(),
+    run: ({ name }) => friendFile(name).json(LIMIT, past(schema)),
+  });
+  const showing = tool({
+    name: 'showing',
+    version: '0.1.0',
+    description: 'shows',
+    roots: [home],
+    commands: { show },
+  });
+  const ran = await run(showing, ['show', '--name', 'ada'], { env: { HELLO_HOME: data } });
+  return { exitCode: ran.exitCode, ...answerIn(ran.stdout, z.unknown()) };
+}
+
+test('json refuses a schema of another version of zod before it opens the file', async t => {
+  const missing = await directory(t);
+  for (const { what, schema, said } of REFUSED) {
+    const answer = await jsonThrough(missing, schema());
+    assert.deepEqual(
+      [answer.exitCode, answer.action, answer.issues.map(i => [i.code, i.message]), answer.state],
+      [
+        2,
+        'bug',
+        [['DECLARATION', `the json of a file takes ${said('')}`]],
+        'The call stopped at an error; what it changed before is not known.',
+      ],
+      what,
+    );
+  }
+});
+
+test('json takes a schema with an end, one that names itself too', async t => {
+  const data = await directory(t);
+  await mkdir(join(data, 'friends'));
+  await writeFile(join(data, 'friends', 'ada.json'), JSON.stringify(TREE));
+  for (const { what, schema } of [...TAKEN, { what: '9000 parts deep', schema: DEEP }])
+    assert.deepEqual((await jsonThrough(data, schema)).result, TREE, what);
 });

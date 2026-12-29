@@ -2,6 +2,7 @@ import type { Parts } from './issue.ts';
 export declare const CHAIN_LIMIT = 10;
 export declare const STDIN_LIMIT = 1048576;
 export declare const VALUES_LIMIT = 50;
+export declare const SCHEMA_PARTS_LIMIT = 10000;
 export declare const SAID_LINES = 20;
 export declare const SAID_CHARACTERS = 2000;
 export declare const REFUSING_KEY: {};

@@ -3,7 +3,13 @@ import type { Obj } from './command.schema.ts';
 import { declaration } from './issues.ts';
 import { refusedWith } from './refused.ts';
 import { isRecord } from './types.ts';
-import { KNOWN_SCHEMA_KINDS, LAYOUT_CHARACTERS, NOT_ONE_LINE, UNKNOWN_STATE } from './limits.ts';
+import {
+  KNOWN_SCHEMA_KINDS,
+  LAYOUT_CHARACTERS,
+  NOT_ONE_LINE,
+  SCHEMA_PARTS_LIMIT,
+  UNKNOWN_STATE,
+} from './limits.ts';
 
 type Part = string | number;
 
@@ -209,6 +215,15 @@ export function schemasIn(
 ): { below: Part[]; schema: z.core.$ZodType }[] {
   if (seen.has(schema)) return [];
   seen.add(schema);
+  return [
+    { below, schema },
+    ...stepsBelow(schema).flatMap(([part, child]) =>
+      schemasIn(child, part === undefined ? below : [...below, part], seen),
+    ),
+  ];
+}
+
+function stepsBelow(schema: z.core.$ZodType): [Part | undefined, z.core.$ZodType][] {
   const inner =
     schema instanceof z.ZodLazy
       ? [schema.unwrap()]
@@ -216,12 +231,112 @@ export function schemasIn(
         ? [schema.in, schema.out]
         : [innerOf(schema)].filter(layer => layer !== undefined);
   return [
-    { below, schema },
-    ...inner.flatMap(layer => schemasIn(layer, below, seen)),
-    ...partsOf(schema).flatMap(([part, child]) =>
-      schemasIn(child, part === undefined ? below : [...below, part], seen),
-    ),
+    ...inner.map((layer): [undefined, z.core.$ZodType] => [undefined, layer]),
+    ...partsOf(schema),
   ];
+}
+
+export function otherVersionIssue(
+  about: string,
+  schema: z.core.$ZodType,
+  property: string | undefined,
+) {
+  const first = firstRefusedIn(schema);
+  if (first === undefined) return undefined;
+  const verb = property === undefined ? 'takes' : 'answers';
+  if (first === 'too many parts') {
+    const as = property === undefined ? '' : ` as its ${property}`;
+    return declaration.issue(
+      `${about} ${verb} a schema with more than ${SCHEMA_PARTS_LIMIT} parts${as}, and adx reads a schema to its end before it takes it: build a schema that names itself once, and let z.lazy() or a getter answer that one`,
+    );
+  }
+  const { below, version } = first;
+  const of = property === undefined ? '' : ` of its ${property}`;
+  const at = `${below.join('.') || 'its top'}${of}`;
+  const found = version === undefined ? 'that bears no version of Zod' : `of Zod ${version}`;
+  return declaration.issue(
+    `${about} ${verb} a schema ${found} at ${at}, and adx takes a schema of its own z alone: import { z } from '@honeyglass/adx/zod'`,
+  );
+}
+
+type Place = { part: Part; above: Place } | undefined;
+
+// The map is the list of what is still to read too: a loop over it meets what is added meanwhile.
+// So a schema costs no frame of the stack for its depth, and each of its parts is read once.
+function firstRefusedIn(
+  schema: z.core.$ZodType,
+): { below: Part[]; version: string | undefined } | 'too many parts' | undefined {
+  const parts = new Map<z.core.$ZodType, { place: Place; isNamed: boolean }>();
+  const add = (part: z.core.$ZodType, place: Place, isNamed: boolean) => {
+    if (parts.has(part) === false) parts.set(part, { place, isNamed });
+  };
+  add(schema, undefined, true);
+  let read = 0;
+  for (const [part, { place, isNamed }] of parts) {
+    if (read === SCHEMA_PARTS_LIMIT) return 'too many parts';
+    read += 1;
+    const version = versionOf(part);
+    if (version !== OWN_VERSION) return { below: partsTo(place), version };
+    for (const [name, child] of stepsBelow(part)) {
+      const isStep = isNamed && name !== undefined;
+      add(child, isStep ? { part: name, above: place } : place, isNamed);
+    }
+    for (const child of heldIn(part)) add(child, place, false);
+  }
+  return undefined;
+}
+
+function partsTo(place: Place): Part[] {
+  const parts: Part[] = [];
+  for (let at = place; at !== undefined; at = at.above) parts.unshift(at.part);
+  return parts;
+}
+
+// What stepsBelow leaves out, by the kind a definition names: Zod Mini shares the kinds of Zod and
+// not its classes. Of the accessors only the shape and the catchall of an object are read, since
+// the one of z.default() calls the author's function. The answer Zod keeps of a z.lazy() is none of
+// its parts.
+function heldIn(schema: z.core.$ZodType): z.core.$ZodType[] {
+  if (isKind(schema, 'lazy')) {
+    const { checks, getter } = schema._zod.def;
+    return [...(schema instanceof z.ZodLazy ? [] : [getter()]), ...schemasOf({ checks })];
+  }
+  if (isKind(schema, 'object')) {
+    const { shape, catchall } = schema._zod.def;
+    return [...Object.values(shape), ...schemasOf({ catchall }), ...schemasOf(schema._zod.def)];
+  }
+  return schemasOf(schema._zod.def);
+}
+
+type Kinds = { lazy: z.core.$ZodLazy; object: z.core.$ZodObject };
+
+const isKind = <Kind extends keyof Kinds>(
+  schema: z.core.$ZodType,
+  kind: Kind,
+): schema is Kinds[Kind] => schema._zod.def.type === kind;
+
+function schemasOf(definition: object): z.core.$ZodType[] {
+  const values = Object.values(Object.getOwnPropertyDescriptors(definition));
+  return values
+    .flatMap(({ value }): unknown[] => (isHolder(value) ? Object.values(value) : [value]))
+    .flatMap(value => {
+      if (isSchema(value)) return [value];
+      return value instanceof z.core.$ZodCheck ? schemasOf(value._zod.def) : [];
+    });
+}
+
+const isHolder = (value: unknown): value is object =>
+  (Array.isArray(value) || isRecord(value)) &&
+  isSchema(value) === false &&
+  value instanceof z.core.$ZodCheck === false;
+
+const isSchema = (value: unknown): value is z.core.$ZodType =>
+  value instanceof z.core.$ZodType || (isRecord(value) && 'safeParse' in value);
+
+function versionOf(schema: z.core.$ZodType) {
+  const stamp = valueIn(valueIn(schema, '_zod'), 'version');
+  const numbers = ['major', 'minor', 'patch'].map(part => valueIn(stamp, part));
+  return numbers.every(number => typeof number === 'number') ? numbers.join('.') : undefined;
 }
 
 function partsOf(schema: z.core.$ZodType): [Part | undefined, z.core.$ZodType][] {
@@ -323,3 +438,5 @@ function childOf(schema: z.core.$ZodType, part: Part): z.core.$ZodType | undefin
 
 const valueIn = (value: unknown, part: Part): unknown =>
   Array.isArray(value) || isRecord(value) ? Reflect.get(value, part) : undefined;
+
+const OWN_VERSION = versionOf(z.never());

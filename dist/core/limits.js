@@ -1,6 +1,7 @@
 export const CHAIN_LIMIT = 10;
 export const STDIN_LIMIT = 1_048_576;
 export const VALUES_LIMIT = 50;
+export const SCHEMA_PARTS_LIMIT = 10_000;
 export const SAID_LINES = 20;
 export const SAID_CHARACTERS = 2_000;
 export const REFUSING_KEY = {};

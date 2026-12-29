@@ -1,5 +1,5 @@
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, actionOfIssue, declaration, factsOf, inputTooLarge, isPath, issueAnswer, nearestIssues, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, safeParse, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
+import { aboutFile, actionOfIssue, declaration, factsOf, inputTooLarge, isPath, issueAnswer, nearestIssues, NOTHING_CHANGED, otherVersionIssue, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, safeParse, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
 import { chosenRel, cleaned, found, noFile, noDirectory, notFound, openedOrThrown, readOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
 import { placeOf, shippedIssue } from "./roots.js";
@@ -64,6 +64,11 @@ export class Handle {
         const refusal = isStored(schema) ? unlisted(schema, 'reads') : undefined;
         if (refusal !== undefined)
             throw refusal;
+        const other = isStored(schema)
+            ? undefined
+            : otherVersionIssue('the json of a file', schema, undefined);
+        if (other !== undefined)
+            throw refusedWith([other], UNKNOWN_STATE);
         const text = textOf(this, readBytes(this, limit));
         if (isStored(schema)) {
             const read = trySync$(() => schema.parse(text));

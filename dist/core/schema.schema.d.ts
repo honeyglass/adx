@@ -31,4 +31,5 @@ export declare function schemasIn(schema: z.core.$ZodType, below?: Part[], seen?
     below: Part[];
     schema: z.core.$ZodType;
 }[];
+export declare function otherVersionIssue(about: string, schema: z.core.$ZodType, property: string | undefined): import("./issue.ts").Issue<never> | undefined;
 export {};

@@ -15,7 +15,7 @@ export { quoted } from "./words.quote.js";
 export { lineOf, optionWords } from "./words.line.js";
 export { saidPart, secondsPart } from "./refused.said.js";
 export { aboutFile, aboutText, placedAnew, Refused, refuse, refusedWith, verifyOf, withVerify, } from "./refused.js";
-export { baseOf, brokenLinesIn, checkedBy, failuresOf, ID, isId, isObject, keysOf, layersOf, MULTILINE, nearestIssues, safeParse, schemasAlong, schemasIn, takesOtherKeys, unknownKeysIn, unknownKindsIn, } from "./schema.schema.js";
+export { baseOf, brokenLinesIn, checkedBy, failuresOf, ID, isId, isObject, keysOf, layersOf, MULTILINE, nearestIssues, otherVersionIssue, safeParse, schemasAlong, schemasIn, takesOtherKeys, unknownKeysIn, unknownKindsIn, } from "./schema.schema.js";
 export { builtFor, realRun } from "./command.js";
 export { existingBrand, refBrand, requirementBrand } from "./command.source.js";
 export { kitMark, noMockLead, publicAddressOf, timeoutError, withoutUser } from "./remote.js";

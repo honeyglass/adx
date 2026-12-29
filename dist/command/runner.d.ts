@@ -42,9 +42,9 @@ export declare class Runner implements Sourced {
     #private;
     readonly kind: Kind;
     readonly spec: Spec;
-    readonly input: Obj;
     readonly places: Place[];
     constructor(kind: Kind, spec: Spec, global: Shared | undefined);
+    get input(): Obj;
     get name(): string;
     get description(): string;
     fieldNames(): string[];
@@ -67,6 +67,8 @@ export declare class Runner implements Sourced {
     }>;
     answered(value: unknown, run: Run, writer: Writer | undefined): Promise<Answered>;
     clashes(): Issue[];
+    otherVersionIssues(about: string): Issue[];
+    outputs(): [property: string, schema: Schema][];
     exampleIssues(): Issue[];
     schemaFacts(): {
         replace?: string | undefined;

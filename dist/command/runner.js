@@ -1,5 +1,5 @@
 import { $try, RefusalError, trySync$ } from '@honeyglass/utils/ts';
-import { answerSchema, callText, checkedBy, declaration, factsOf, fieldsStep, isArray, isRecord, issueAnswer, knownSchemaStep, NOTHING_CHANGED, movable, notInList, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withValues, withVerify, writtenAnswer, } from '#core';
+import { answerSchema, callText, checkedBy, declaration, factsOf, fieldsStep, isArray, isRecord, issueAnswer, knownSchemaStep, NOTHING_CHANGED, movable, notInList, otherVersionIssue, Refused, refuse, refusedWith, schemaPlaceOf, shownPathOf, successAnswer, UNKNOWN_STATE, UNSEEN_STATE, withNext, withValues, withVerify, writtenAnswer, } from '#core';
 import { refused } from "./answered.js";
 import { argumentsOf, optionName } from "./argv.js";
 import { oneLine } from "./escape.js";
@@ -80,14 +80,16 @@ const NOT_IN_LIST = factsOf(notInList).code;
 export class Runner {
     kind;
     spec;
-    input;
     places = [];
     #global;
+    #input;
     constructor(kind, spec, global) {
         this.kind = kind;
         this.spec = spec;
         this.#global = global;
-        this.input = inputOf(spec, global?.input);
+    }
+    get input() {
+        return (this.#input ??= inputOf(this.spec, this.#global?.input));
     }
     get name() {
         return this.places[0]?.words ?? '';
@@ -199,6 +201,10 @@ export class Runner {
         const place = this.places[0];
         if (place !== undefined)
             return place.through({ runner: this, input, samples, write });
+        // The start checks this too, but the invoke of a command no tool lists runs no start check.
+        const [wrong, ...more] = this.otherVersionIssues(callText(this));
+        if (wrong !== undefined)
+            return writtenAnswer(refused([wrong, ...more]), write);
         const read = this.ready(input);
         const answered = 'answer' in read ? read : await this.answered(read.input, read.run, undefined);
         return writtenAnswer(answered, write);
@@ -265,6 +271,19 @@ export class Runner {
             .map(field => `${this.name} has two fields for --${optionName(field)}, one is ${field}`);
         const replaced = sharedWithGlobal(this.spec, this.#global?.input).map(field => `${this.name} has a field ${field}, and so has the global input`);
         return [...rooted, ...adxTaken, ...shared, ...replaced].map(message => declaration.issue(message));
+    }
+    otherVersionIssues(about) {
+        const global = this.spec.global === false ? undefined : this.#global?.input;
+        const taken = [this.spec.input, global].filter(schema => schema !== undefined);
+        return [
+            ...taken.map(schema => otherVersionIssue(about, schema, undefined)),
+            ...this.outputs().map(([property, schema]) => otherVersionIssue(about, schema, property)),
+        ].filter(issue => issue !== undefined);
+    }
+    outputs() {
+        const { output, item, plan, apply } = this.spec;
+        const declared = { output, item, 'plan.output': plan?.output, 'apply.output': apply?.output };
+        return Object.entries(declared).flatMap(([property, schema]) => schema === undefined ? [] : [[property, schema]]);
     }
     exampleIssues() {
         const example = this.#example();

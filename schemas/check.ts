@@ -2,7 +2,10 @@ import {
   brokenLinesIn,
   failuresOf,
   invalidInput,
+  otherVersionIssue,
+  refusedWith,
   safeParse,
+  UNKNOWN_STATE,
   unknownKeysIn,
   withSchemaPlace,
 } from '#core';
@@ -16,6 +19,11 @@ export function check<PartSchema extends Schema, const At extends string>(
 ):
   | { data: Checked<PartSchema>; issues: null }
   | { data: null; issues: [Issue<At>, ...Issue<At>[]] } {
+  const named = options?.as ?? schema;
+  const other =
+    otherVersionIssue('check', schema, undefined) ??
+    (named === schema ? undefined : otherVersionIssue('the as of check', named, undefined));
+  if (other !== undefined) throw refusedWith([other], UNKNOWN_STATE);
   const parsed = safeParse(schema, value);
   const failures = [
     ...unknownKeysIn(schema, value),
@@ -23,7 +31,7 @@ export function check<PartSchema extends Schema, const At extends string>(
     ...(parsed.success ? [] : parsed.error.issues.flatMap(failuresOf)),
   ];
   const [field, ...within] = path;
-  const place = { root: schema, value, named: options?.as ?? schema };
+  const place = { root: schema, value, named };
   const [first, ...rest] = failures.map(({ below, message }) =>
     withSchemaPlace(invalidInput.at([field, ...within, ...below], message), { ...place, below }),
   );

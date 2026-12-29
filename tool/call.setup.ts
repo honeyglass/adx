@@ -20,6 +20,7 @@ import {
   isStep,
   keysOf,
   nameIssue,
+  otherVersionIssue,
   partsOfStep,
   SCHEMA_COMMAND,
   schemaNameOf,
@@ -44,7 +45,7 @@ import {
 } from '#files';
 import * as program from '#program';
 import * as remote from '#remote';
-import { kindIssues } from '#stored';
+import { formatsOf, kindIssues } from '#stored';
 import { refOf } from '#values';
 import { detailsOf } from './detail.ts';
 import { SKILL_NAME, VERSION_OPTION } from './limits.ts';
@@ -52,6 +53,8 @@ import { ADX_CODES, knows } from './schema.ts';
 import type { ResolvedSpec } from './tool.ts';
 
 export function setupIssues(spec: ResolvedSpec, network: Network, disk: Disk): Issue[] {
+  const others = otherVersionIssues(spec);
+  if (others.length > 0) return others;
   return [
     ...declarationIssues(spec.commands),
     ...afterIssues(spec),
@@ -161,19 +164,33 @@ function schemaKindIssues(spec: ResolvedSpec) {
       ),
     ),
   );
-  const answered = runners.flatMap(runner => {
-    const { output, item, plan, apply } = runner.spec;
-    const declared = { output, item, 'plan.output': plan?.output, 'apply.output': apply?.output };
-    return Object.entries(declared).flatMap(([property, schema]) => {
-      if (schema === undefined) return [];
-      return unknownKindsIn(schema).map(({ below, kind }) =>
-        declaration.issue(
-          `${spec.name} ${runner.name} answers a ${kind} at ${below.join('.') || 'its top'} of its ${property}, which adx cannot check for unknown keys`,
+  const answered = runners.flatMap(runner =>
+    runner
+      .outputs()
+      .flatMap(([property, schema]) =>
+        unknownKindsIn(schema).map(({ below, kind }) =>
+          declaration.issue(
+            `${spec.name} ${runner.name} answers a ${kind} at ${below.join('.') || 'its top'} of its ${property}, which adx cannot check for unknown keys`,
+          ),
         ),
-      );
-    });
-  });
+      ),
+  );
   return [...taken, ...answered];
+}
+
+function otherVersionIssues(spec: ResolvedSpec) {
+  const ofCommands = [...runnersIn(spec.commands)].flatMap(runner =>
+    runner.otherVersionIssues(`${spec.name} ${runner.name}`),
+  );
+  const listed = Object.entries(spec.schemas).map(([name, schema]) =>
+    otherVersionIssue(`the schema ${name}`, schema, undefined),
+  );
+  const kept = spec.stored.flatMap(kind =>
+    formatsOf(kind).map(({ version, schema }) =>
+      otherVersionIssue(`version ${version} of the stored kind ${kind.name}`, schema, undefined),
+    ),
+  );
+  return [...ofCommands, ...listed, ...kept].filter(issue => issue !== undefined);
 }
 
 const TAKEN = new Set([...ADX_OPTIONS, VERSION_OPTION]);

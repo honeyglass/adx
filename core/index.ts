@@ -102,6 +102,7 @@ export {
   layersOf,
   MULTILINE,
   nearestIssues,
+  otherVersionIssue,
   safeParse,
   schemasAlong,
   schemasIn,
