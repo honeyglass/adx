@@ -13,7 +13,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { constants, tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
@@ -27,6 +27,46 @@ const CAUGHT = fileURLToPath(new URL('../fixtures/caught.program.ts', import.met
 const LEAVING = fileURLToPath(new URL('../fixtures/leaving.program.ts', import.meta.url));
 const LISTENING = fileURLToPath(new URL('../fixtures/listening.program.ts', import.meta.url));
 const TEMP = realpathSync(tmpdir());
+
+const SIGNALS: Record<NodeJS.Signals, true> = {
+  SIGABRT: true,
+  SIGALRM: true,
+  SIGBUS: true,
+  SIGCHLD: true,
+  SIGCONT: true,
+  SIGFPE: true,
+  SIGHUP: true,
+  SIGILL: true,
+  SIGINT: true,
+  SIGIO: true,
+  SIGIOT: true,
+  SIGKILL: true,
+  SIGPIPE: true,
+  SIGPOLL: true,
+  SIGPROF: true,
+  SIGPWR: true,
+  SIGQUIT: true,
+  SIGSEGV: true,
+  SIGSTKFLT: true,
+  SIGSTOP: true,
+  SIGSYS: true,
+  SIGTERM: true,
+  SIGTRAP: true,
+  SIGTSTP: true,
+  SIGTTIN: true,
+  SIGTTOU: true,
+  SIGUNUSED: true,
+  SIGURG: true,
+  SIGUSR1: true,
+  SIGUSR2: true,
+  SIGVTALRM: true,
+  SIGWINCH: true,
+  SIGXCPU: true,
+  SIGXFSZ: true,
+  SIGBREAK: true,
+  SIGLOST: true,
+  SIGINFO: true,
+};
 
 type Call = Parameters<typeof programs.run>[0];
 
@@ -226,6 +266,13 @@ test('a program that ends by a signal names it, and one that cannot start says t
   const unstarted = await programs.run(call([], { play: { file: '/no/such/program' } }));
   assert.ok('unstarted' in unstarted);
   assert.equal(unstarted.unstarted, 'ENOENT');
+});
+
+test('every signal the running Node names is one the types of Node name', () => {
+  const missing = Object.keys(constants.signals).filter(
+    name => Object.hasOwn(SIGNALS, name) === false,
+  );
+  assert.deepEqual(missing, []);
 });
 
 test('the removal of the directory of a run changes no directory a link in it leads to', async t => {
