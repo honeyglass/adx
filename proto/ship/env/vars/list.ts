@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { paged } from '@honeyglass/adx';
 import { list } from '../../core/app.ts';
 import { api } from '../../core/server.ts';

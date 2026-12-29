@@ -1,5 +1,5 @@
 // Guide, "Wrapping a remote API". What the features share: the server, and the project of a call.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { bearer, envUrl, global, id, remote } from '@honeyglass/adx';
 
 export const api = remote('tracker', {

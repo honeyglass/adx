@@ -1,5 +1,5 @@
 // What must and must not compile in tracker.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { after, code, Written } from '@honeyglass/adx';
 import { api, effect, read } from '../core/tracker.ts';
 import { create } from '../tickets/create.ts';

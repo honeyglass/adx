@@ -1,5 +1,5 @@
 // Guide, "Stored data that changes its format": a version for one kind of stored data.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { effect, envDir, id, read, root, stored, tool, Written } from '@honeyglass/adx';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });

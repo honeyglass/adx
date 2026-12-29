@@ -1,5 +1,5 @@
 // Guide, "A command that changes something": the first friends add.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { effect, envDir, existing, id, root, tool, Written } from '@honeyglass/adx';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });

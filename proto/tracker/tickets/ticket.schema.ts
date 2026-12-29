@@ -1,5 +1,5 @@
 // One ticket, as the server's response holds it. Five commands read it, so it has a file.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { id, multiline } from '@honeyglass/adx';
 
 export const Ticket = z.object({

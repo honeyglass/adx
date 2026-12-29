@@ -223,11 +223,15 @@ const LIBRARY_PARTS = new Map([
   ['rxjs', 'rxjs'],
 ]);
 
-type Door = { library: string; names: string[] };
+type Door = { library: string; spec: string; names: string[] };
 
 // The doors that hand a library on to an author. Only the person adds to this list.
 const LIBRARY_DOORS = new Map<string, Door>([
-  ['utils/index.ts', { library: '@honeyglass/utils', names: ['RefusalError'] }],
+  [
+    'utils/index.ts',
+    { library: '@honeyglass/utils', spec: '@honeyglass/utils/ts', names: ['RefusalError'] },
+  ],
+  ['zod/index.ts', { library: 'zod', spec: 'zod', names: ['z'] }],
 ]);
 
 const PASSING = new Set([
@@ -768,8 +772,9 @@ function libraryExports(code: Project, root: string) {
 
 function doorExports(code: Project, root: string) {
   return [...LIBRARY_DOORS].flatMap(([file, door]) => {
-    const exported = exportsOf(code, join(root, file));
-    const others = exported.filter(symbol => handedOn(code, symbol, door) === false);
+    const path = join(root, file);
+    const exported = exportsOf(code, path);
+    const others = exported.filter(symbol => handedOn(code, symbol, path, door) === false);
     const absent = door.names.filter(name => exported.every(symbol => symbol.name !== name));
     return [
       ...others.map(symbol => `${file} exports ${symbol.name}`),
@@ -778,10 +783,51 @@ function doorExports(code: Project, root: string) {
   });
 }
 
-function handedOn(code: Project, symbol: ts.Symbol, { library, names }: Door) {
+function handedOn(code: Project, symbol: ts.Symbol, path: string, door: Door) {
   const target = followed(code, symbol);
-  const same = target?.name === symbol.name && names.includes(symbol.name);
-  return same && libraryIn(code, target.declarations ?? []) === library;
+  const origins = originsOf(code, symbol, code.program.getSourceFile(path));
+  const taken = origins.every(from => from?.spec === door.spec && from.name === symbol.name);
+  const same = origins.length > 0 && taken && door.names.includes(symbol.name);
+  return same && declaredOnlyIn(code, target?.declarations ?? [], door.library);
+}
+
+function declaredOnlyIn(code: Project, declarations: ts.Node[], library: string) {
+  const files = declarations.map(declaration => declaration.getSourceFile().fileName);
+  return files.length > 0 && files.every(file => code.libraries.get(file) === library);
+}
+
+type Origin = { spec: string; name: string } | undefined;
+
+function originsOf(code: Project, symbol: ts.Symbol, file: ts.SourceFile | undefined): Origin[] {
+  const declared = (symbol.declarations ?? []).filter(found => found.getSourceFile() === file);
+  if (declared.length === 0) return starsOf(file).map(spec => ({ spec, name: symbol.name }));
+  return declared.flatMap(declaration => originsAt(code, declaration));
+}
+
+function originsAt(code: Project, declaration: ts.Node): Origin[] {
+  const imported = ts.isImportSpecifier(declaration);
+  if (imported === false && ts.isExportSpecifier(declaration) === false) return [undefined];
+  const { text } = declaration.propertyName ?? declaration.name;
+  const spec = specOf(declaration);
+  if (spec !== undefined) return [{ spec, name: text }];
+  const checker = code.program.getTypeChecker();
+  const local = imported ? undefined : checker.getExportSpecifierLocalTargetSymbol(declaration);
+  return local?.declarations?.flatMap(found => originsAt(code, found)) ?? [undefined];
+}
+
+function starsOf(file: ts.SourceFile | undefined) {
+  return (file?.statements ?? [])
+    .filter(statement => ts.isExportDeclaration(statement) && statement.exportClause === undefined)
+    .flatMap(statement => specOf(statement) ?? []);
+}
+
+function specOf(node: ts.Node) {
+  const from = ts.findAncestor(
+    node,
+    found => ts.isImportDeclaration(found) || ts.isExportDeclaration(found),
+  );
+  const spec = from?.moduleSpecifier;
+  return spec !== undefined && ts.isStringLiteral(spec) ? spec.text : undefined;
 }
 
 function libraryOfName(
@@ -1223,6 +1269,23 @@ const BROKEN_BIN = {
   'tool/call.ts': "import '#cli';\nexport const call = 1;\n",
 };
 
+const ZOD = {
+  ...library(
+    'zod',
+    "import * as z from './external.js';\nexport * from './external.js';\nexport { z, z as default };\n",
+  ),
+  'node_modules/zod/package.json': JSON.stringify({
+    name: 'zod',
+    type: 'module',
+    exports: { '.': { types: './index.d.ts' }, './mini': { types: './mini/index.d.ts' } },
+  }),
+  'node_modules/zod/external.d.ts':
+    'export declare function string(): unknown;\nexport type output<AnySchema> = AnySchema;\nexport interface ZodType {}\nexport interface ZodObject {}\n',
+  'node_modules/zod/mini/index.d.ts':
+    "import * as z from './external.js';\nexport * from './external.js';\nexport { z };\n",
+  'node_modules/zod/mini/external.d.ts': 'export declare function string(): unknown;\n',
+};
+
 const BROKEN_TESTS = {
   'package.json': JSON.stringify({
     name: '@honeyglass/adx',
@@ -1244,7 +1307,7 @@ const BROKEN_TESTS = {
     "require('../utils/x.ts');",
     '',
   ].join('\n'),
-  ...library('zod', 'export declare const z: unknown;\n'),
+  ...ZOD,
   'dist/index.d.ts': 'export {};\n',
   'dist/core/answer.d.ts': 'export {};\n',
   'index.ts': "export * from '#core';\n",
@@ -1481,10 +1544,7 @@ const BROKEN_CODES = {
 };
 
 const LIBRARIES = {
-  ...library(
-    'zod',
-    'export declare const z: { string(): unknown };\nexport declare namespace z { type output<AnySchema> = AnySchema; interface ZodType {} interface ZodObject {} }\nexport interface ZodType {}\n',
-  ),
+  ...ZOD,
   ...library(
     'rxjs',
     'export declare class Observable<Value> { value: Value }\nexport declare class Subject {}\nexport declare function of(value: unknown): unknown;\n',
@@ -1497,10 +1557,14 @@ const LIBRARIES = {
     '@honeyglass/utils',
     'export declare function $try(f?: () => unknown): void;\nexport declare class RefusalError extends Error {}\nexport declare class Other {}\nexport declare const UNSAFE_RUN: RegExp;\n',
   ),
+  ...library(
+    'other',
+    "export { string as z } from 'zod';\nexport { Other as RefusalError } from '@honeyglass/utils/ts';\n",
+  ),
 };
 
 const BROKEN_LIBRARIES = {
-  ...config(['core', 'list', 'node', 'utils']),
+  ...config(['core', 'list', 'node', 'utils', 'zod']),
   ...LIBRARIES,
   'core/remote.rxjs.ts': "import * as rxjs from 'rxjs';\n",
   'core/remote.ts': "import type { Observable } from 'rxjs';\n",
@@ -1519,10 +1583,11 @@ const BROKEN_LIBRARIES = {
     "export { z } from 'zod';",
     '',
   ].join('\n'),
+  'zod/index.ts': "export { z } from 'zod';\nexport { Script } from 'unbash';\n",
 };
 
 const BROKEN_EXPORTS = {
-  ...config(['core', 'list', 'utils']),
+  ...config(['core', 'list', 'utils', 'zod']),
   ...LIBRARIES,
   'core/command.schema.ts':
     "import type { z } from 'zod';\nexport type Schema = z.ZodType;\nexport type Obj = z.ZodObject;\n",
@@ -1730,15 +1795,28 @@ const BROKEN_EXPORTS = {
   'utils/index.ts':
     "export { RefusalError } from '@honeyglass/utils/ts';\nexport { Script } from 'unbash';\n",
   'utils/passed.ts': "export { RefusalError } from '@honeyglass/utils/ts';\n",
+  'zod/index.ts': "export { z } from 'zod';\nexport { Script } from 'unbash';\n",
+  'zod/passed.ts': "export { z } from 'zod';\n",
 };
 
-const DOORS = [
-  { text: "export { RefusalError } from '@honeyglass/utils/ts';\n", found: [] },
+const HANDED = {
+  'utils/index.ts': "export { RefusalError } from '@honeyglass/utils/ts';\n",
+  'zod/index.ts': "export { z } from 'zod';\n",
+};
+
+const DOORS: { file: string; text: string; beside?: Record<string, string>; found: string[] }[] = [
   {
+    file: 'utils/index.ts',
+    text: "export { RefusalError } from '@honeyglass/utils/ts';\n",
+    found: [],
+  },
+  {
+    file: 'utils/index.ts',
     text: "export { $try, RefusalError } from '@honeyglass/utils/ts';\n",
     found: ['utils/index.ts exports $try'],
   },
   {
+    file: 'utils/index.ts',
     text: "export * from '@honeyglass/utils/ts';\n",
     found: [
       'utils/index.ts exports $try',
@@ -1747,18 +1825,155 @@ const DOORS = [
     ],
   },
   {
+    file: 'utils/index.ts',
     text: "export { Other as RefusalError } from '@honeyglass/utils/ts';\n",
     found: ['utils/index.ts exports RefusalError'],
   },
   {
+    file: 'utils/index.ts',
     text: "export { RefusalError } from 'unbash';\n",
     found: ['utils/index.ts exports RefusalError'],
   },
   {
+    file: 'utils/index.ts',
     text: 'export class RefusalError extends Error {}\n',
     found: ['utils/index.ts exports RefusalError'],
   },
-  { text: 'export {};\n', found: ['utils/index.ts exports no RefusalError'] },
+  {
+    file: 'utils/index.ts',
+    text: 'export {};\n',
+    found: ['utils/index.ts exports no RefusalError'],
+  },
+  {
+    file: 'utils/index.ts',
+    text: "export { RefusalError } from 'other';\n",
+    found: ['utils/index.ts exports RefusalError'],
+  },
+  {
+    file: 'utils/index.ts',
+    text: "export { RefusalError } from '@honeyglass/utils';\n",
+    found: ['utils/index.ts exports RefusalError'],
+  },
+  {
+    file: 'utils/index.ts',
+    text: "export { RefusalError } from '@honeyglass/utils/ts';\nexport namespace RefusalError {\n  export type Kind = string;\n}\n",
+    found: ['utils/index.ts exports RefusalError'],
+  },
+  {
+    file: 'utils/index.ts',
+    text: "export namespace RefusalError {\n  export type Kind = string;\n}\nexport { RefusalError } from '@honeyglass/utils/ts';\n",
+    found: ['utils/index.ts exports RefusalError'],
+  },
+  {
+    file: 'utils/index.ts',
+    text: "export { RefusalError } from '@honeyglass/utils/ts';\ndeclare module '@honeyglass/utils/ts' {\n  export namespace RefusalError {\n    export type Kind = string;\n  }\n}\n",
+    found: ['utils/index.ts exports RefusalError'],
+  },
+  {
+    file: 'utils/index.ts',
+    text: "export { RefusalError } from '@honeyglass/utils/ts';\n",
+    beside: {
+      'utils/more.ts':
+        "export {};\ndeclare module '@honeyglass/utils/ts' {\n  export namespace RefusalError {\n    export type Kind = string;\n  }\n}\n",
+    },
+    found: ['utils/index.ts exports RefusalError'],
+  },
+  { file: 'zod/index.ts', text: "export { z } from 'zod';\n", found: [] },
+  {
+    file: 'zod/index.ts',
+    text: "export { z, ZodType } from 'zod';\n",
+    found: ['zod/index.ts exports ZodType'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export * from 'zod';\n",
+    found: [
+      'zod/index.ts exports string',
+      'zod/index.ts exports output',
+      'zod/index.ts exports ZodType',
+      'zod/index.ts exports ZodObject',
+    ],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export { string as z } from 'zod';\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export { default as z } from 'zod';\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export * as z from 'zod';\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: 'export const z = 1;\n',
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export { z } from 'other';\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export { z } from 'zod/mini';\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export { z } from 'zod';\nexport type z = string;\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export type z = string;\nexport { z } from 'zod';\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export { z } from 'zod';\nexport interface z {}\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "import { z } from 'zod';\ntype z = string;\nexport { z };\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export { z } from 'zod';\ndeclare module 'zod' {\n  export type z = string;\n}\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "declare module 'zod' {\n  export type z = string;\n}\nexport { z } from 'zod';\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "import { z } from 'zod';\nexport { z };\ndeclare module 'zod' {\n  export type z = string;\n}\n",
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export { z } from 'zod';\n",
+    beside: { 'zod/more.ts': "export {};\ndeclare module 'zod' {\n  export type z = string;\n}\n" },
+    found: ['zod/index.ts exports z'],
+  },
+  {
+    file: 'zod/index.ts',
+    text: "export { z } from 'zod';\n",
+    beside: {
+      'zod/more.ts':
+        "export {};\ndeclare module 'zod' {\n  export interface ZodType {\n    mark: true;\n  }\n}\n",
+    },
+    found: [],
+  },
 ];
 
 const source = sourceOf(ROOT);
@@ -2055,6 +2270,7 @@ test('names a library two files of a directory import, zod or rxjs outside its p
     'list/zod.rxjs.ts imports zod',
     'utils/index.ts imports unbash',
     'utils/index.ts imports zod',
+    'zod/index.ts imports unbash',
   ]);
 });
 
@@ -2133,15 +2349,18 @@ test('names each file that passes a library on by an export, but a part that pas
     'list/wrapped.ts exports unbash',
     'utils/index.ts exports unbash',
     'utils/passed.ts exports @honeyglass/utils',
+    'zod/index.ts exports unbash',
+    'zod/passed.ts exports zod',
   ]);
 });
 
 test('names each export of a door that its list does not hold, and each listed name it lacks', () => {
-  for (const { text, found } of DOORS) {
-    const root = tree({ ...config(['utils']), ...LIBRARIES, 'utils/index.ts': text });
+  for (const { file, text, beside, found } of DOORS) {
+    const doors = { ...HANDED, [file]: text, ...beside };
+    const root = tree({ ...config(['utils', 'zod']), ...LIBRARIES, ...doors });
     const exported = doorExports(programOf(root), root);
     rmSync(root, { recursive: true });
-    assert.deepEqual(exported, found, text);
+    assert.deepEqual(exported, found, `${file}: ${text}`);
   }
 });
 

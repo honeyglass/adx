@@ -1,5 +1,5 @@
 // One variable of an environment, as every command of vars/ reads it.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { id } from '@honeyglass/adx';
 
 export const Var = z.object({

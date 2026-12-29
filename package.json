@@ -28,6 +28,10 @@
       "types": "./dist/utils/index.d.ts",
       "default": "./dist/utils/index.js"
     },
+    "./zod": {
+      "types": "./dist/zod/index.d.ts",
+      "default": "./dist/zod/index.js"
+    },
     "./tsconfig.json": "./tsconfig.base.json"
   },
   "scripts": {
@@ -42,14 +46,12 @@
     "node": ">=24"
   },
   "peerDependencies": {
-    "@honeyglass/utils": "github:honeyglass/utils#a6c8b941393ba0831b2909a54dae0a59d40f50bf",
-    "zod": "^4.6.5"
+    "@honeyglass/utils": "github:honeyglass/utils#a6c8b941393ba0831b2909a54dae0a59d40f50bf"
   },
   "devDependencies": {
     "@honeyglass/utils": "github:honeyglass/utils#a6c8b941393ba0831b2909a54dae0a59d40f50bf",
     "@types/node": "24.19.5",
     "typescript": "5.9.3",
-    "zod": "4.6.7",
     "lint-staged": "17.7.0",
     "prettier": "3.10.3",
     "eslint": "10.12.0",
@@ -62,6 +64,7 @@
   },
   "dependencies": {
     "rxjs": "7.8.2",
-    "unbash": "6.0.6"
+    "unbash": "6.0.6",
+    "zod": "4.6.7"
   }
 }

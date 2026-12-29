@@ -1,5 +1,5 @@
 // Guide, "Options and their values" and "Refusing bad input with a hint": greet before it has steps.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { code, read, tool } from '@honeyglass/adx';
 import { RefusalError } from '@honeyglass/adx/utils';
 

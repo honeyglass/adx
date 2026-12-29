@@ -1,5 +1,5 @@
 // The lists two features need: the apps, and the environments of one app.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { requires } from '@honeyglass/adx';
 import { api } from './server.ts';
 

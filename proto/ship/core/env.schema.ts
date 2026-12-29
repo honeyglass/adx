@@ -1,5 +1,5 @@
 // One environment, as releases/ and env/ both read it.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { id } from '@honeyglass/adx';
 
 export const Env = z.object({

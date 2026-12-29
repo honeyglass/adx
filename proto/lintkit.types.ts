@@ -1,5 +1,5 @@
 // What must not compile in lintkit.ts. The typecheck reads this file, and nothing runs it.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { dir, list, paged } from '@honeyglass/adx';
 import { findAll, Finding, gomod, noRule } from './lintkit.ts';
 import { RULES } from './rules.ts';

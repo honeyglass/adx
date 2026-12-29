@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { read, tool } from '@honeyglass/adx';
 
 export const hello = tool({

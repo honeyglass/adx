@@ -1,5 +1,5 @@
 // The app every command works on, and read, list and effect with that app typed into each handler.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { global, id } from '@honeyglass/adx';
 import { appValues } from './sources.ts';
 

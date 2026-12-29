@@ -1,5 +1,5 @@
 // What must not compile in check.ts. The typecheck reads this file, and nothing runs it.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { after, check, effect, schema } from '@honeyglass/adx';
 import { Colleague, show, wrongKind } from './check.ts';
 

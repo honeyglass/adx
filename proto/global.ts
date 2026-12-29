@@ -1,5 +1,5 @@
 // `global` holds for every command, and one command can opt out or make a field optional.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { code, global, id, tool } from '@honeyglass/adx';
 
 const project = global({

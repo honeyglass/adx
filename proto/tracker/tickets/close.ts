@@ -1,6 +1,6 @@
 // Guide, "Errors you did not map": a refusal from apply, for a server that says no. It concerns
 // no field. The command expects the status 409 of its send, so `on` maps it, as for `get`.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { code, id, keyOf } from '@honeyglass/adx';
 import { api, effect } from '../core/tracker.ts';
 import { tickets } from './list.ts';

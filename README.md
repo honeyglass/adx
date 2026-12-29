@@ -34,7 +34,7 @@ refuses a call with mistakes, so the command does not run. One answer lists ever
 with its fix. Here is a whole tool:
 
 ```ts
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { read, tool } from '@honeyglass/adx';
 
 const greet = read({
@@ -130,8 +130,8 @@ issues:
 
 ```bash
 # adx is in development and not on npm yet, so it comes from GitHub, pinned by the full sha of a
-# commit; Zod comes from npm
-pnpm add github:honeyglass/adx#4c363be52b9fe61ceadb7276e071b5b8e6c18e64 zod
+# commit
+pnpm add github:honeyglass/adx#4c363be52b9fe61ceadb7276e071b5b8e6c18e64
 
 # run a tool written with adx, here hello.ts from above
 node hello.ts greet --name Ada

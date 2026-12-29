@@ -1,5 +1,5 @@
 // Guide, chapter "The data directory" and "Files" in the reference: update, changes, modes.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { effect, envDir, existing, id, outFile, read, root, tool, Written } from '@honeyglass/adx';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });

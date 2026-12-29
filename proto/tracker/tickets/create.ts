@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { multiline, requires } from '@honeyglass/adx';
 import { api, effect, Named } from '../core/tracker.ts';
 import { tickets } from './list.ts';

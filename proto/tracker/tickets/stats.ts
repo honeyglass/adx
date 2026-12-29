@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { api, read } from '../core/tracker.ts';
 
 const Stats = z.object({ open: z.number(), closed: z.number() });

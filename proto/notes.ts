@@ -1,5 +1,5 @@
 // Guide, "Files the call names", and "Reading the open web" for clip.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import {
   cwd,
   effect,

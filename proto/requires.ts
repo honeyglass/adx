@@ -1,6 +1,6 @@
 // A source names the fields it needs: once around it when the need is fixed, where it finds out
 // when the need depends on a value.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { global, id, requires, tool } from '@honeyglass/adx';
 import type { Source } from '@honeyglass/adx';
 

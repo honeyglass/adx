@@ -1,5 +1,5 @@
 // Guide, "Input that has parts": an issue at a part of a field, and a schema the tool lists.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { code, read, tool } from '@honeyglass/adx';
 
 const hellos = { en: 'Hello', de: 'Hallo', eo: 'Saluton' };

@@ -172,6 +172,9 @@ importers:
       unbash:
         specifier: 6.0.6
         version: 6.0.6
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@honeyglass/utils':
         specifier: github:honeyglass/utils#a6c8b941393ba0831b2909a54dae0a59d40f50bf
@@ -197,9 +200,6 @@ importers:
       typescript-eslint:
         specifier: 8.71.0
         version: 8.71.0(eslint@10.12.0(jiti@2.7.0))(typescript@5.9.3)
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
 
 packages:
 

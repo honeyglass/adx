@@ -1,5 +1,5 @@
 // Guide, chapter "Running a program": a program the tool declares, run in a fresh directory.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import {
   code,
   cwd,

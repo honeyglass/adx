@@ -1,5 +1,5 @@
 // Guide, chapter "Basics": the whole hello. What must not compile stands in hello2.types.ts.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import {
   code,
   detailOf,

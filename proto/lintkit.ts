@@ -1,5 +1,5 @@
 // Guide, "A checker over a codebase".
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import {
   code,
   detailOf,

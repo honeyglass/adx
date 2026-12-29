@@ -1,5 +1,5 @@
 // What must and must not compile in global.ts. The typecheck reads this file, and nothing runs it.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { after, detailOf, global, keyOf, list, read as plain, tool } from '@honeyglass/adx';
 import { labels, noProject, project, renumber, whoami } from './global.ts';
 

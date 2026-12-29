@@ -1,5 +1,5 @@
 // What must not compile in notes.ts. The typecheck reads this file, and nothing runs it.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { bearer, cwd, envDir, inFile, dir, outFile, remote, root } from '@honeyglass/adx';
 import type { Remote, Request } from '@honeyglass/adx';
 

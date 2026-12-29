@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { effect } from '../core/app.ts';
 import { Env } from '../core/env.schema.ts';
 import { api } from '../core/server.ts';

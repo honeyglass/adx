@@ -1,5 +1,5 @@
 // One release, as every command of releases/ reads it.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { id, multiline } from '@honeyglass/adx';
 
 export const Release = z.object({

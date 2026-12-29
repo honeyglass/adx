@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { id, multiline } from '@honeyglass/adx';
 import { read } from '../../core/app.ts';
 import { LIMITS } from '../../core/files.limits.ts';

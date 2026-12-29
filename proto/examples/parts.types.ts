@@ -1,5 +1,5 @@
 // What must not compile in parts.ts. The typecheck reads this file, and nothing runs it.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { read, tool } from '@honeyglass/adx';
 import { Person, twice } from './parts.ts';
 

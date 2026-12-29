@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { existing, id, multiline, Written } from '@honeyglass/adx';
 import { effect } from '../../core/app.ts';
 import { create } from '../create.ts';

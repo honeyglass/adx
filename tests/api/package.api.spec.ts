@@ -5,10 +5,12 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import * as door from '@honeyglass/adx/zod';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 const UTILS = '@honeyglass/utils';
+const ZOD = 'zod';
 const PINNED = /^github:honeyglass\/utils#([0-9a-f]{40})$/;
 
 const Named = z.record(z.string(), z.string());
@@ -34,6 +36,13 @@ function atOneCommit({ peer, dev, resolved }: Utils) {
   const commit = PINNED.exec(peer ?? '')?.[1];
   return commit !== undefined && dev === peer && resolved === archive(commit);
 }
+
+type Names = z.output<typeof Package>;
+
+const amongDependenciesAlone = (names: Names, name: string) =>
+  name in names.dependencies &&
+  name in names.peerDependencies === false &&
+  name in names.devDependencies === false;
 
 test('package.json names each dependency at the exact version of the lockfile', async () => {
   const { dependencies } = await read();
@@ -67,4 +76,25 @@ test('refuses utils at a branch, a tag or a short commit, and at two commits', (
   assert.equal(atOneCommit({ ...whole, dev: at(other) }), false);
   assert.equal(atOneCommit({ ...whole, resolved: archive(other) }), false);
   assert.equal(atOneCommit({ ...whole, peer: undefined }), false);
+});
+
+test('package.json names zod among the dependencies alone', async () => {
+  assert.equal(amongDependenciesAlone(await read(), ZOD), true);
+});
+
+test('refuses zod as a peer, as a dev dependency and as no dependency', () => {
+  const zod = { [ZOD]: '4.6.7' };
+  const alone = { dependencies: zod, peerDependencies: {}, devDependencies: {} };
+  assert.equal(amongDependenciesAlone(alone, ZOD), true);
+  assert.equal(amongDependenciesAlone({ ...alone, peerDependencies: zod }, ZOD), false);
+  assert.equal(amongDependenciesAlone({ ...alone, devDependencies: zod }, ZOD), false);
+  assert.equal(amongDependenciesAlone({ ...alone, dependencies: {} }, ZOD), false);
+});
+
+test('a schema made through the door carries the version of zod that package.json names and the lockfile holds', async () => {
+  const { major, minor, patch } = door.z.string()._zod.version;
+  const version = `${major}.${minor}.${patch}`;
+  const { dependencies } = await read();
+  assert.equal(version, dependencies[ZOD]);
+  assert.equal(version, locked().dependencies[ZOD]?.version);
 });

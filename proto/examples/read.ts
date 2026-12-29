@@ -1,5 +1,5 @@
 // Guide, "A command that reads": greet learns a language from a fixed list.
-import { z } from 'zod';
+import { z } from '@honeyglass/adx/zod';
 import { read, tool } from '@honeyglass/adx';
 
 const hellos = { en: 'Hello', de: 'Hallo', eo: 'Saluton' };
