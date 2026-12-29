@@ -11,7 +11,7 @@ import {
   unknownKeysIn,
   withSchemaPlace,
 } from '#core';
-import type { Failure, Issue, OptionType, Path } from '#core';
+import type { Failure, Issue, OptionType, Path, Schema } from '#core';
 import type { PossibleValue } from '#core';
 import { optionName } from './argv.ts';
 import type { Kind } from './runner.ts';
@@ -37,7 +37,7 @@ export function inputOf(spec: Spec, global: Obj | undefined): Obj {
   const rest = Object.entries(own.shape).filter(
     ([field]) => Object.hasOwn(global.shape, field) === false,
   );
-  return own.clone({ ...own.def, shape: Object.fromEntries([...taken, ...rest]) });
+  return z.clone(own, { ...own._zod.def, shape: Object.fromEntries([...taken, ...rest]) });
 }
 
 export function sharedWithGlobal(spec: Spec, global: Obj | undefined) {
@@ -91,7 +91,7 @@ function typeOf(base: z.core.$ZodType): OptionType {
 }
 
 export function parsedBy(schema: Obj, value: unknown) {
-  const parsed = schema.safeParse(value);
+  const parsed = z.safeParse(schema, value);
   const unnamed = [...unknownKeysIn(schema, value), ...brokenLinesIn(schema, value)].map(failure =>
     placedIn(schema, value, failure),
   );
@@ -185,7 +185,7 @@ export function answerFieldsOf(output: z.core.$ZodType): PossibleValue[] {
   }));
 }
 
-export function resultOf(spec: Spec, kind: Kind): z.ZodType {
+export function resultOf(spec: Spec, kind: Kind): Schema {
   if (kind === 'list' && spec.item !== undefined) {
     return listingOf(z.union([spec.item, partialOf(spec.item)]));
   }
@@ -202,7 +202,7 @@ export function resultOf(spec: Spec, kind: Kind): z.ZodType {
       return z.never();
     }
     const shape = { ...output.shape, ...partialOf(added).shape };
-    return withMetaOf(output.clone({ ...output.def, shape }), output);
+    return withMetaOf(z.clone(output, { ...output._zod.def, shape }), output);
   }
   const output = kind === 'read' ? spec.output : undefined;
   if (output === undefined) return z.never();
@@ -212,11 +212,11 @@ export function resultOf(spec: Spec, kind: Kind): z.ZodType {
   const along = base instanceof z.ZodArray ? [...layers, ...outputLayersOf(base.element)] : layers;
   const object = along.at(-1);
   if (object instanceof z.ZodObject === false) return output;
-  return along.slice(0, -1).reduceRight<z.ZodType>(
+  return along.slice(0, -1).reduceRight<Schema>(
     (inner, layer) => {
       const kept =
         layer instanceof z.ZodArray
-          ? layer.clone({ ...layer.def, element: inner })
+          ? z.clone(layer, { ...layer._zod.def, element: inner })
           : layer instanceof z.ZodOptional
             ? z.optional(inner)
             : layer instanceof z.ZodNullable
@@ -228,7 +228,7 @@ export function resultOf(spec: Spec, kind: Kind): z.ZodType {
   );
 }
 
-export function listingOf(item: z.ZodType): Obj {
+export function listingOf(item: Schema): Obj {
   return z.strictObject({
     items: z.array(item),
     nextCursor: z.string().optional(),
@@ -260,15 +260,21 @@ function partialOf(object: Obj): Obj {
   const shape = Object.entries(object.shape).map(
     ([key, schema]) => [key, z.optional(schema)] as const,
   );
-  return withMetaOf(object.clone({ ...object.def, shape: Object.fromEntries(shape) }), object);
+  return withMetaOf(
+    z.clone(object, { ...object._zod.def, shape: Object.fromEntries(shape) }),
+    object,
+  );
 }
 
-function withMetaOf<AnySchema extends z.ZodType>(
+function withMetaOf<AnySchema extends Schema>(
   schema: AnySchema,
   source: z.core.$ZodType,
 ): AnySchema {
   const { id, ...meta } = z.globalRegistry.get(source) ?? {};
-  return Object.keys(meta).length === 0 ? schema : schema.meta(meta);
+  if (Object.keys(meta).length === 0) return schema;
+  const copy = z.clone(schema);
+  z.globalRegistry.add(copy, meta);
+  return copy;
 }
 
 export function optionsIn(

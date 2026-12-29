@@ -1,5 +1,5 @@
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutText, declaration, nearestIssues, NOTHING_CHANGED, refusedWith, storedInvalid, unlisted, } from '#core';
+import { aboutText, declaration, nearestIssues, NOTHING_CHANGED, refusedWith, safeParse, storedInvalid, unlisted, } from '#core';
 import { newerVersion } from "./issues.js";
 class Kind {
     name;
@@ -62,7 +62,7 @@ function formatOf(version, schema, toCurrent) {
         version,
         schema,
         read: fields => {
-            const result = schema.safeParse(fields);
+            const result = safeParse(schema, fields);
             if (result.success)
                 return { data: toCurrent(result.data) };
             const [first] = result.error.issues.flatMap(nearestIssues);

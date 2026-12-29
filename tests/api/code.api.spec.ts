@@ -35,7 +35,7 @@ test('a step given to an issue keeps its code and path', () => {
 });
 
 test('the compiler says what is missing where an issue is raised without a message, and refuses steps given to issueAnswer', () => {
-  const said = diagnosticsOf('proto/examples/refuse.types.ts');
+  const said = diagnosticsOf('proto/examples/refuse.types.ts').map(({ message }) => message);
   assert.equal(said.length, 4);
   for (const message of said.slice(0, 3))
     assert.match(message, /an issue needs a message of its own: say what is wrong in this call/);

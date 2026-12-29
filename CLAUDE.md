@@ -46,7 +46,8 @@ The repository holds its guide, its design notes, examples, and the code with it
 - A library enters a directory through one file: Zod through `*.schema.ts`, RxJS through
   `*.rxjs.ts`; `@honeyglass/utils/ts` enters anywhere. No file hands a library on to an author but
   two doors: `utils/index.ts` hands on `RefusalError` of utils, and `zod/index.ts` hands on `z` of
-  Zod.
+  Zod. The code and `proto/` import only a package that package.json names as a dependency or a
+  peer, and `proto/` adx itself.
 - `tests/api/layout.api.spec.ts` fails on a break of the imports, the jobs and parts, the
   constants, the error codes, the libraries or the place of Node, and on a test other than an
   internals test that reaches the code past a door.

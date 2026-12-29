@@ -1,6 +1,6 @@
-import { brokenLinesIn, failuresOf, invalidInput, unknownKeysIn, withSchemaPlace } from '#core';
+import { brokenLinesIn, failuresOf, invalidInput, safeParse, unknownKeysIn, withSchemaPlace, } from '#core';
 export function check(schema, value, path, options) {
-    const parsed = schema.safeParse(value);
+    const parsed = safeParse(schema, value);
     const failures = [
         ...unknownKeysIn(schema, value),
         ...brokenLinesIn(schema, value),

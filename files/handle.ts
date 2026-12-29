@@ -14,6 +14,7 @@ import {
   Refused,
   refusedOf,
   refusedWith,
+  safeParse,
   saidAnew,
   shownAs,
   storedInvalid,
@@ -138,7 +139,7 @@ export class Handle implements File {
     }
     const parsed = trySync$((): unknown => JSON.parse(text));
     if (parsed.error !== null) throw invalid(`${this.name} holds no JSON`, parsed.error);
-    const result = schema.safeParse(parsed.data);
+    const result = safeParse(schema, parsed.data);
     if (result.success) return result.data;
     const [first] = result.error.issues.flatMap(nearestIssues);
     const at = first?.path.join('.') ?? '';

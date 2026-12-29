@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { cpSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { scratch } from '../utils/program.ts';
+import { diagnosticsOf } from '../utils/source.ts';
+
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+
+const FILE = 'tests/api/zod.api.types.ts';
+const EXPECTED = /^\s*\/\/ @ts-expect-error (.+): (.+)$/;
+
+const SENTENCE = "adx takes a schema of its own z alone: import { z } from '@honeyglass/adx/zod'";
+const FIELD_SENTENCE =
+  "adx takes a schema of its own z alone, in each field too: import { z } from '@honeyglass/adx/zod'";
+const NO_MARK = /Property '\[zodOfAdx\]' is missing in type '[^\n]*$/;
+
+const INPUTS = ['input of read', 'input of list', 'input of effect', 'input of global'];
+const FIELD_ENTRIES = [
+  'output',
+  'plan.output',
+  'apply.output',
+  'stored',
+  'migrate',
+  'check',
+  'get',
+  'send',
+  'file.json',
+  'item',
+];
+const ENTRIES = [...INPUTS, ...FIELD_ENTRIES, 'schemas', 'as of check'];
+
+const lines = readFileSync(FILE, 'utf8').split('\n');
+const said = diagnosticsOf(FILE).map(({ line, message }) => {
+  const [, entry, what] = EXPECTED.exec(lines[line - 2] ?? '') ?? [];
+  return { entry, what, message };
+});
+
+const saidOf = (what: string) => said.filter(each => each.what === what);
+
+const entriesOf = (cases: typeof said) => cases.map(({ entry }) => entry).sort();
+
+test('each error the compiler finds stands at a case that expects it, one error for each case', () => {
+  const expected = lines.flatMap(line => EXPECTED.exec(line)?.slice(1).join(': ') ?? []);
+  assert.deepEqual(
+    said.map(({ entry, what }) => `${entry}: ${what}`),
+    expected,
+  );
+});
+
+for (const what of ['a schema of another copy', 'a field of adx in an object of another copy']) {
+  test(`${what} is refused at every entry with the sentence that names the door`, () => {
+    const cases = saidOf(what).filter(({ entry }) => entry?.startsWith('z.') === false);
+    assert.deepEqual(entriesOf(cases), ENTRIES.toSorted());
+    for (const { entry, message } of cases) assert.ok(message.includes(SENTENCE), entry);
+  });
+}
+
+test('a field of another copy is refused with the sentence for a field and the name of the field', () => {
+  const cases = saidOf('a field of another copy');
+  assert.deepEqual(entriesOf(cases), [...INPUTS, ...FIELD_ENTRIES].sort());
+  for (const { entry, message } of cases) {
+    assert.ok(message.includes(FIELD_SENTENCE), entry);
+    assert.match(message, /"name"; }'\.$|Property 'name' is incompatible/, entry);
+  }
+});
+
+test('a field of another copy below an object of adx is refused with the sentence for a field', () => {
+  const cases = saidOf('a field of another copy below');
+  assert.deepEqual(entriesOf(cases), [...INPUTS, ...FIELD_ENTRIES].sort());
+  for (const { entry, message } of cases)
+    assert.ok(message.includes(`"${FIELD_SENTENCE}": "name"`), entry);
+});
+
+test("a field of another copy that is an object is refused at apply's output by the sentence for a field", () => {
+  const [found, ...rest] = saidOf('a field of another copy that is an object');
+  assert.deepEqual(rest, []);
+  assert.ok(found?.message.includes(`"${FIELD_SENTENCE}": "person"`));
+});
+
+test('z.array and z.optional of adx refuse a schema of another copy at their own call', () => {
+  const cases = saidOf('a schema of another copy').filter(({ entry }) => entry?.startsWith('z.'));
+  assert.deepEqual(entriesOf(cases), ['z.array', 'z.optional']);
+  for (const { entry, message } of cases) assert.match(message, NO_MARK, entry);
+});
+
+const HELLO = [
+  "import { z as zAuthor } from 'zod';",
+  "import { z } from '@honeyglass/adx/zod';",
+  "import { check, read } from '@honeyglass/adx';",
+  'export const settings = zAuthor.object({ greeting: zAuthor.string() });',
+  'read({',
+  "  description: 'x',",
+  '  input: z.object({ name: z.string() }),',
+  "  example: { name: 'Ada' },",
+  '  output: z.object({ greeting: z.string() }),',
+  '  run: ({ name }) => ({ greeting: name }),',
+  '});',
+  "check(z.array(z.string()), null, ['name']);",
+  '',
+].join('\n');
+
+test("a schema of adx's own z compiles beside an installed zod of the same version that the author imports first", async t => {
+  const root = await scratch(t);
+  const adx = join(root, 'node_modules/@honeyglass/adx');
+  for (const file of ['package.json', 'tsconfig.base.json', 'dist'])
+    cpSync(join(ROOT, file), join(adx, file), { recursive: true });
+  // Copies, not links: TypeScript takes a link by its real path, and the two would be one zod.
+  const zod = realpathSync(join(ROOT, 'node_modules/zod'));
+  for (const directory of [root, adx])
+    cpSync(zod, join(directory, 'node_modules/zod'), { recursive: true });
+  const utils = realpathSync(join(ROOT, 'node_modules/@honeyglass/utils'));
+  cpSync(utils, join(adx, 'node_modules/@honeyglass/utils'), { recursive: true });
+  const compilerOptions = { types: ['node'], typeRoots: [join(ROOT, 'node_modules/@types')] };
+  const config = { extends: '@honeyglass/adx/tsconfig.json', compilerOptions };
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ type: 'module' }));
+  writeFileSync(join(root, 'tsconfig.json'), JSON.stringify(config));
+  writeFileSync(join(root, 'hello.ts'), HELLO);
+  assert.deepEqual(diagnosticsOf(join(root, 'hello.ts')), []);
+});

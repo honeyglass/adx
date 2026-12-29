@@ -1,4 +1,4 @@
-import type { Checked, Schema } from './command.schema.ts';
+import type { Checked, Schema, Unmixed } from './command.schema.ts';
 import type { Written } from './files.schema.ts';
 import type { Issue } from './issue.ts';
 import type { LinkedDir } from './program.ts';
@@ -8,7 +8,7 @@ export interface Stored<Current, Oldest = Current> {
   readonly version: number;
   migrate<FormatSchema extends Schema>(
     version: number,
-    schema: FormatSchema,
+    schema: FormatSchema & Unmixed<FormatSchema>,
     up: (old: Checked<FormatSchema>) => Oldest,
   ): Stored<Current, Checked<FormatSchema>>;
   stringify(value: Current): string;
@@ -22,7 +22,10 @@ export interface File {
   text(limit: number): Promise<string>;
   bytes(limit: number): Promise<Uint8Array>;
   json<Current>(limit: number, schema: Stored<Current, unknown>): Promise<Current>;
-  json<FileSchema extends Schema>(limit: number, schema: FileSchema): Promise<Checked<FileSchema>>;
+  json<FileSchema extends Schema>(
+    limit: number,
+    schema: FileSchema & Unmixed<FileSchema>,
+  ): Promise<Checked<FileSchema>>;
 }
 
 export interface RemoteFile {

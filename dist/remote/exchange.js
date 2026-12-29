@@ -1,5 +1,5 @@
 import { trySync$ } from '@honeyglass/utils/ts';
-import { declaration, factsOf, holdIfRefusing, issueOf, nearestIssues, networkFailed, NOTHING_CHANGED, quoted, refusedWith, serverRefused, saidPart, secondsPart, timeoutError, UNKNOWN_STATE, urlNotAllowed, } from '#core';
+import { declaration, factsOf, holdIfRefusing, issueOf, nearestIssues, networkFailed, NOTHING_CHANGED, quoted, refusedWith, safeParse, serverRefused, saidPart, secondsPart, timeoutError, UNKNOWN_STATE, urlNotAllowed, } from '#core';
 import { defer, lastValueFrom, mergeMap, once, timed, tries } from "./exchange.rxjs.js";
 import { lineNow } from "./line.js";
 import { RETRY_STATUSES, REDIRECT_STATUSES, PAUSE_MS, RESPONSE_TYPES, RETRIES } from "./limits.js";
@@ -173,7 +173,7 @@ function checked(line, { body }, schema, target, ms) {
     if (json.error !== null) {
         throw refused(serverRefused.issue(`${what} responded with no JSON${after}${said}`), json.error);
     }
-    const parsed = schema.safeParse(json.data);
+    const parsed = safeParse(schema, json.data);
     if (parsed.success)
         return parsed.data;
     const problems = parsed.error.issues

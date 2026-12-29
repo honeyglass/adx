@@ -4,6 +4,8 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -15,6 +17,7 @@ import { basename, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { z } from 'zod';
 import {
   decisionsOf,
   diagnosticsOf,
@@ -121,6 +124,11 @@ const COMMON_GLOBALS = [
 const OTHER_MODULES = ['.js', '.mjs', '.cjs', '.mts', '.cts'];
 
 const MOCKS = 'mocks';
+
+const PROTO = 'proto';
+
+const Named = z.record(z.string(), z.string()).default({});
+const Manifest = z.object({ name: z.string(), dependencies: Named, peerDependencies: Named });
 
 const DIST = 'dist';
 
@@ -331,6 +339,40 @@ function allowedInTests({ file, from, spec, target, to }: Import, code: string[]
   if (spec.startsWith('.') === false || to === null) return false;
   if (to === from || to === MOCKS || to === DIST) return true;
   return file.startsWith(INTERNALS) && code.includes(to);
+}
+
+const exampleFilesOf = (root: string) =>
+  filesOf(root, PROTO)
+    .filter(file => file.endsWith('.ts'))
+    .sort();
+
+// An allow-list: a node: module, and a package that package.json names as a dependency or a peer,
+// since a tool that installs adx gets no dev dependency; only a change there adds one. The file a
+// package's import reaches must lie in that package. proto/ may also import a file of dist/ by
+// adx's own name and a file of proto/ by a path, but nothing by #. The paths and # imports of the
+// code pass here, since `allowed` is the one place that answers them.
+function unnamedPackages(imports: Import[], root: string) {
+  const text = readFileSync(join(root, 'package.json'), 'utf8');
+  const { name, dependencies, peerDependencies } = Manifest.parse(JSON.parse(text));
+  const named = new Set(Object.keys({ ...dependencies, ...peerDependencies }));
+  return imports
+    .filter(({ from, spec, target, to }) => {
+      if (spec === null) return true;
+      if (spec.startsWith('node:')) return isBuiltin(spec) === false;
+      if (/^[.#]/.test(spec) && from !== PROTO) return false;
+      if (target === null) return true;
+      if (spec.startsWith('.')) return to !== PROTO;
+      const library = libraryOf(spec);
+      if (from === PROTO && library === name) return to !== DIST;
+      return named.has(library) === false || installedIn(root, library, target) === false;
+    })
+    .map(i => `${i.file} imports ${i.spec}`);
+}
+
+function installedIn(root: string, library: string, target: string) {
+  const directory = join(root, 'node_modules', library);
+  if (existsSync(directory) === false) return false;
+  return target.startsWith(`${fileOf(realpathSync(root), realpathSync(directory))}/`);
 }
 
 function withoutIndex(source: Source, root: string) {
@@ -1357,6 +1399,92 @@ const BROKEN_TESTS = {
   'mocks/other.mock.ts': 'export {};\n',
 };
 
+const BROKEN_PACKAGES = {
+  ...config(['core']),
+  'package.json': JSON.stringify({
+    name: '@honeyglass/adx',
+    type: 'module',
+    imports: { '#*': './*/index.ts' },
+    exports: {
+      '.': { types: './dist/index.d.ts' },
+      './utils': { types: './dist/utils/index.d.ts' },
+    },
+    dependencies: { zod: '4.6.7', uninstalled: '1.0.0' },
+    peerDependencies: { '@honeyglass/utils': '1.0.0' },
+    devDependencies: { 'zod-test-only': 'npm:zod@4.6.5', '@types/node': '24.0.0' },
+  }),
+  'proto/tsconfig.json': JSON.stringify({
+    compilerOptions: { module: 'nodenext', types: ['node'], typeRoots: [TYPE_ROOTS] },
+  }),
+  'dist/index.d.ts': 'export {};\n',
+  'dist/utils/index.d.ts': 'export {};\n',
+  // No exports, so the compiler follows a path that leaves the package by `..`.
+  'node_modules/zod/package.json': JSON.stringify({ name: 'zod', types: 'index.d.ts' }),
+  'node_modules/zod/index.d.ts': 'export declare function string(): unknown;\n',
+  'node_modules/zod/v4/core.d.ts': 'export declare function string(): unknown;\n',
+  ...library('zod-test-only', 'export declare function string(): unknown;\n'),
+  ...library('nowhere', 'export {};\n'),
+  ...library('@honeyglass/utils', 'export {};\n'),
+  ...library('@honeyglass/other', 'export {};\n'),
+  ...library('@types/node', 'export {};\n'),
+  'core/index.ts': [
+    "import 'node:fs';",
+    "import 'zod';",
+    "import type { string } from 'zod/v4/core.js';",
+    "import '@honeyglass/utils/ts';",
+    "import './answer.ts';",
+    "import '#core';",
+    '',
+  ].join('\n'),
+  'core/answer.ts': [
+    "import type { string } from 'zod-test-only';",
+    "export { string as text } from 'zod-test-only/v4/core';",
+    "import '@types/node/fs';",
+    "import 'nowhere';",
+    "import 'missing';",
+    "import '@honeyglass/adx';",
+    "import type { string as other } from 'zod/../zod-test-only/index.js';",
+    "import 'zod/../zod-test-only/index.js';",
+    "import '@honeyglass/adx/../../zod-test-only/index.js';",
+    "import 'uninstalled';",
+    '',
+  ].join('\n'),
+  'proto/hello.ts': [
+    "import 'node:fs';",
+    "import '@honeyglass/adx';",
+    "import '@honeyglass/adx/utils';",
+    "import 'zod';",
+    "import '@honeyglass/utils/ts';",
+    "import './friends.ts';",
+    "import '../proto/friends.ts';",
+    '',
+  ].join('\n'),
+  'tests/x.ts': 'export {};\n',
+  'proto/friends.ts': [
+    "import type { string } from 'zod-test-only';",
+    "import '@types/node/fs';",
+    "import '@honeyglass/other';",
+    "import 'nowhere';",
+    "import 'missing';",
+    "await import('zod-test-only');",
+    "import '../node_modules/zod-test-only/index.js';",
+    "import '../core/index.ts';",
+    "import '../tests/x.ts';",
+    "import './linked.ts';",
+    "import './absent.ts';",
+    "import '#core';",
+    "import type { string as other } from '@honeyglass/adx/../../zod-test-only/index.js';",
+    "import '@honeyglass/adx/../../zod-test-only/index.js';",
+    "import '@honeyglass/adx/../../../core/index.ts';",
+    "import 'zod/../zod-test-only/index.js';",
+    "import 'uninstalled';",
+    "import 'uninstalled/../zod-test-only/index.js';",
+    'const name: string = process.title;',
+    'await import(name);',
+    '',
+  ].join('\n'),
+};
+
 const BROKEN_MODULES = {
   'bin/tool.js': 'await main();\n',
   'c.mts': 'export {};\n',
@@ -2005,6 +2133,13 @@ test('each import is a node: module, a library by its bare name, a path into its
   assert.deepEqual(disallowedImports(source.imports), []);
 });
 
+test('the code and proto/ import only a package package.json names as a dependency or a peer, and proto/ adx itself and its own files', () => {
+  assert.deepEqual(unnamedPackages(source.imports, ROOT), []);
+  const examples = importsIn(ROOT, PROTO, exampleFilesOf(ROOT));
+  assert.notEqual(examples.length, 0);
+  assert.deepEqual(unnamedPackages(examples, ROOT), []);
+});
+
 test('every directory with code has an index.ts', () => {
   assert.deepEqual(withoutIndex(source, ROOT), []);
 });
@@ -2421,6 +2556,47 @@ test('names each import of a test or a fake that the list of the tests does not 
     'tests/internals/paged.internals.spec.ts imports ../../proto/x.ts',
     'tests/internals/paged.internals.spec.ts imports null',
     'tests/utils/x.ts imports ../../core/answer.ts',
+  ]);
+});
+
+test('names each import of a package that package.json names as a dev dependency alone or not at all, each path of proto/ that leaves it, and each package left by ..', () => {
+  const root = tree(BROKEN_PACKAGES);
+  symlinkSync('../tests/x.ts', join(root, 'proto/linked.ts'));
+  const inCode = unnamedPackages(sourceOf(root).imports, root);
+  const inExamples = unnamedPackages(importsIn(root, PROTO, exampleFilesOf(root)), root);
+  rmSync(root, { recursive: true });
+  assert.deepEqual(inCode, [
+    'core/answer.ts imports zod-test-only',
+    'core/answer.ts imports zod-test-only/v4/core',
+    'core/answer.ts imports @types/node/fs',
+    'core/answer.ts imports nowhere',
+    'core/answer.ts imports missing',
+    'core/answer.ts imports @honeyglass/adx',
+    'core/answer.ts imports zod/../zod-test-only/index.js',
+    'core/answer.ts imports zod/../zod-test-only/index.js',
+    'core/answer.ts imports @honeyglass/adx/../../zod-test-only/index.js',
+    'core/answer.ts imports uninstalled',
+  ]);
+  assert.deepEqual(inExamples, [
+    'proto/friends.ts imports zod-test-only',
+    'proto/friends.ts imports @types/node/fs',
+    'proto/friends.ts imports @honeyglass/other',
+    'proto/friends.ts imports nowhere',
+    'proto/friends.ts imports missing',
+    'proto/friends.ts imports zod-test-only',
+    'proto/friends.ts imports ../node_modules/zod-test-only/index.js',
+    'proto/friends.ts imports ../core/index.ts',
+    'proto/friends.ts imports ../tests/x.ts',
+    'proto/friends.ts imports ./linked.ts',
+    'proto/friends.ts imports ./absent.ts',
+    'proto/friends.ts imports #core',
+    'proto/friends.ts imports @honeyglass/adx/../../zod-test-only/index.js',
+    'proto/friends.ts imports @honeyglass/adx/../../zod-test-only/index.js',
+    'proto/friends.ts imports @honeyglass/adx/../../../core/index.ts',
+    'proto/friends.ts imports zod/../zod-test-only/index.js',
+    'proto/friends.ts imports uninstalled',
+    'proto/friends.ts imports uninstalled/../zod-test-only/index.js',
+    'proto/friends.ts imports null',
   ]);
 });
 

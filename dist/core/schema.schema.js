@@ -3,6 +3,9 @@ import { declaration } from "./issues.js";
 import { refusedWith } from "./refused.js";
 import { isRecord } from "./types.js";
 import { KNOWN_SCHEMA_KINDS, LAYOUT_CHARACTERS, NOT_ONE_LINE, UNKNOWN_STATE } from "./limits.js";
+export function safeParse(schema, value) {
+    return z.safeParse(schema, value);
+}
 export function layersOf(schema) {
     const inner = innerOf(schema);
     return inner === undefined ? [schema] : [schema, ...layersOf(inner)];

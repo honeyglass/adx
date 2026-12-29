@@ -11,6 +11,10 @@ type Held = { schema: z.core.$ZodType; value: unknown };
 
 export type Failure = { below: Part[]; message: string };
 
+export function safeParse<AnySchema extends z.core.$ZodType>(schema: AnySchema, value: unknown) {
+  return z.safeParse(schema, value);
+}
+
 export function layersOf(schema: z.core.$ZodType): z.core.$ZodType[] {
   const inner = innerOf(schema);
   return inner === undefined ? [schema] : [schema, ...layersOf(inner)];

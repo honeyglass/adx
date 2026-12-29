@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import type { Schema } from '#core';
 
-export type Schemas = { readonly [name: string]: z.ZodType };
+export type Schemas = { readonly [name: string]: Schema };
 
 export const jsonSchemaOf = (schema: z.core.$ZodType, io: 'input' | 'output') =>
   z.toJSONSchema(schema, { io, unrepresentable: 'any' });

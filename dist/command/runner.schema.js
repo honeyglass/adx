@@ -10,7 +10,7 @@ export function inputOf(spec, global) {
         return [field, isOptionalIn(spec.global, field) ? z.optional(schema) : schema];
     });
     const rest = Object.entries(own.shape).filter(([field]) => Object.hasOwn(global.shape, field) === false);
-    return own.clone({ ...own.def, shape: Object.fromEntries([...taken, ...rest]) });
+    return z.clone(own, { ...own._zod.def, shape: Object.fromEntries([...taken, ...rest]) });
 }
 export function sharedWithGlobal(spec, global) {
     if (global === undefined || spec.global === false || spec.input === undefined)
@@ -59,7 +59,7 @@ function typeOf(base) {
     }
 }
 export function parsedBy(schema, value) {
-    const parsed = schema.safeParse(value);
+    const parsed = z.safeParse(schema, value);
     const unnamed = [...unknownKeysIn(schema, value), ...brokenLinesIn(schema, value)].map(failure => placedIn(schema, value, failure));
     if (parsed.success && unnamed.length === 0)
         return { data: parsed.data, issues: [] };
@@ -162,7 +162,7 @@ export function resultOf(spec, kind) {
             return z.never();
         }
         const shape = { ...output.shape, ...partialOf(added).shape };
-        return withMetaOf(output.clone({ ...output.def, shape }), output);
+        return withMetaOf(z.clone(output, { ...output._zod.def, shape }), output);
     }
     const output = kind === 'read' ? spec.output : undefined;
     if (output === undefined)
@@ -177,7 +177,7 @@ export function resultOf(spec, kind) {
         return output;
     return along.slice(0, -1).reduceRight((inner, layer) => {
         const kept = layer instanceof z.ZodArray
-            ? layer.clone({ ...layer.def, element: inner })
+            ? z.clone(layer, { ...layer._zod.def, element: inner })
             : layer instanceof z.ZodOptional
                 ? z.optional(inner)
                 : layer instanceof z.ZodNullable
@@ -211,11 +211,15 @@ function outputInnerOf(schema) {
 }
 function partialOf(object) {
     const shape = Object.entries(object.shape).map(([key, schema]) => [key, z.optional(schema)]);
-    return withMetaOf(object.clone({ ...object.def, shape: Object.fromEntries(shape) }), object);
+    return withMetaOf(z.clone(object, { ...object._zod.def, shape: Object.fromEntries(shape) }), object);
 }
 function withMetaOf(schema, source) {
     const { id, ...meta } = z.globalRegistry.get(source) ?? {};
-    return Object.keys(meta).length === 0 ? schema : schema.meta(meta);
+    if (Object.keys(meta).length === 0)
+        return schema;
+    const copy = z.clone(schema);
+    z.globalRegistry.add(copy, meta);
+    return copy;
 }
 export function optionsIn(given, taken) {
     if (isRecord(given) === false)

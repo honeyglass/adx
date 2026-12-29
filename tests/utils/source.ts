@@ -27,6 +27,8 @@ export type NodeName = { file: string; name: string };
 
 export type Decision = { file: string; text: string };
 
+export type Diagnostic = { line: number; message: string };
+
 export function sourceOf(root: string): Source {
   const code = programOf(root);
   const files = code.files.map(path => fileOf(root, path));
@@ -82,7 +84,7 @@ export function decisionsOf(root: string, directory: string): Decision[] {
     );
 }
 
-export function diagnosticsOf(file: string): string[] {
+export function diagnosticsOf(file: string): Diagnostic[] {
   const path = resolve(file);
   const found = configPathOf(file, dirname(path));
   const { options, errors } = configOf(dirname(found));
@@ -95,7 +97,10 @@ export function diagnosticsOf(file: string): string[] {
   host.readFile = name =>
     resolve(name) === path ? readFile(name)?.replace(EXPECT_ERROR_LINE, '') : readFile(name);
   const program = ts.createProgram([path], options, host);
-  return ts.getPreEmitDiagnostics(program, program.getSourceFile(path)).map(messageOf);
+  return ts.getPreEmitDiagnostics(program, program.getSourceFile(path)).map(diagnostic => ({
+    line: lineOf(diagnostic),
+    message: messageOf(diagnostic),
+  }));
 }
 
 function configPathOf(file: string, directory: string): string {
@@ -135,6 +140,9 @@ const compiled = (program: ts.Program, file: ts.SourceFile) =>
 
 const messageOf = (diagnostic: ts.Diagnostic) =>
   ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
+
+const lineOf = ({ file, start = 0 }: ts.Diagnostic) =>
+  file === undefined ? 0 : file.getLineAndCharacterOfPosition(start).line + 1;
 
 const fileOf = (root: string, path: string) => relative(root, path).split(sep).join('/');
 

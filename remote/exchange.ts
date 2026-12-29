@@ -9,6 +9,7 @@ import {
   NOTHING_CHANGED,
   quoted,
   refusedWith,
+  safeParse,
   serverRefused,
   saidPart,
   secondsPart,
@@ -267,7 +268,7 @@ function checked<ResponseSchema extends Schema>(
   if (json.error !== null) {
     throw refused(serverRefused.issue(`${what} responded with no JSON${after}${said}`), json.error);
   }
-  const parsed = schema.safeParse(json.data);
+  const parsed = safeParse(schema, json.data);
   if (parsed.success) return parsed.data;
   const problems = parsed.error.issues
     .flatMap(nearestIssues)

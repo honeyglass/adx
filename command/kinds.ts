@@ -1,4 +1,4 @@
-import type { Checked, Schema } from '#core';
+import type { Checked, NoFields, Schema } from '#core';
 import { CommandValue, ListValue } from './command.ts';
 import type { Command, ListCommand } from './command.ts';
 import type {
@@ -19,7 +19,7 @@ import type {
 
 export interface Kinds<GlobalInput extends Obj> {
   read<
-    Input extends Obj = Empty,
+    Input extends Obj = NoFields,
     OutputSchema extends Schema = Schema,
     const Use extends GlobalUse<GlobalInput> = {},
     Lists extends Field<Input> = never,
@@ -35,15 +35,15 @@ export interface Kinds<GlobalInput extends Obj> {
     TakenBy['read']
   >;
   list<
-    Input extends Obj = Empty,
-    ItemSchema extends Obj = Empty,
+    Input extends Obj = NoFields,
+    ItemSchema extends Obj = NoFields,
     const Use extends GlobalUse<GlobalInput> = {},
     Lists extends Field<Input> = never,
   >(
     spec: ListSpec<Input, GlobalInput, ItemSchema, Use, Lists> & Exampled<Input>,
   ): ListCommand<Input, ItemSchema, GlobalInput, Use, Lists>;
   effect<
-    Input extends Obj = Empty,
+    Input extends Obj = NoFields,
     PlanOutputSchema extends Schema = Schema,
     ApplyOutputSchema extends Schema = never,
     const Use extends GlobalUse<GlobalInput> = {},
@@ -71,7 +71,7 @@ export class Makers<GlobalInput extends Obj> implements Kinds<GlobalInput> {
   }
 
   readonly read = <
-    Input extends Obj = Empty,
+    Input extends Obj = NoFields,
     OutputSchema extends Schema = Schema,
     const Use extends GlobalUse<GlobalInput> = {},
     Lists extends Field<Input> = never,
@@ -89,8 +89,8 @@ export class Makers<GlobalInput extends Obj> implements Kinds<GlobalInput> {
     >('read', spec, this.#global);
 
   readonly list = <
-    Input extends Obj = Empty,
-    ItemSchema extends Obj = Empty,
+    Input extends Obj = NoFields,
+    ItemSchema extends Obj = NoFields,
     const Use extends GlobalUse<GlobalInput> = {},
     Lists extends Field<Input> = never,
   >(
@@ -98,7 +98,7 @@ export class Makers<GlobalInput extends Obj> implements Kinds<GlobalInput> {
   ) => new ListValue<Input, ItemSchema, GlobalInput, Use, Lists>(spec, this.#global);
 
   readonly effect = <
-    Input extends Obj = Empty,
+    Input extends Obj = NoFields,
     PlanOutputSchema extends Schema = Schema,
     ApplyOutputSchema extends Schema = never,
     const Use extends GlobalUse<GlobalInput> = {},

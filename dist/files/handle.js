@@ -1,5 +1,5 @@
 import { shown, trySync$ } from '@honeyglass/utils/ts';
-import { aboutFile, actionOfIssue, declaration, factsOf, inputTooLarge, isPath, issueAnswer, nearestIssues, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
+import { aboutFile, actionOfIssue, declaration, factsOf, inputTooLarge, isPath, issueAnswer, nearestIssues, NOTHING_CHANGED, pathErrorOf, placedAnew, Refused, refusedOf, refusedWith, safeParse, saidAnew, shownAs, storedInvalid, systemRefused, UNKNOWN_STATE, unlisted, } from '#core';
 import { chosenRel, cleaned, found, noFile, noDirectory, notFound, openedOrThrown, readOrThrown, writeIssue, } from "./paths.js";
 import { located } from "./located.js";
 import { placeOf, shippedIssue } from "./roots.js";
@@ -74,7 +74,7 @@ export class Handle {
         const parsed = trySync$(() => JSON.parse(text));
         if (parsed.error !== null)
             throw invalid(`${this.name} holds no JSON`, parsed.error);
-        const result = schema.safeParse(parsed.data);
+        const result = safeParse(schema, parsed.data);
         if (result.success)
             return result.data;
         const [first] = result.error.issues.flatMap(nearestIssues);

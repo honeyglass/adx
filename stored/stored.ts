@@ -5,10 +5,11 @@ import {
   nearestIssues,
   NOTHING_CHANGED,
   refusedWith,
+  safeParse,
   storedInvalid,
   unlisted,
 } from '#core';
-import type { Checked, Issue, Schema, Stored } from '#core';
+import type { Checked, Issue, Schema, Stored, Unmixed } from '#core';
 import { newerVersion } from './issues.ts';
 
 type Format<Current> = {
@@ -89,7 +90,7 @@ class Kind<Current, Oldest> implements Stored<Current, Oldest> {
 export function stored<FormatSchema extends Schema>(
   name: string,
   version: number,
-  schema: FormatSchema,
+  schema: FormatSchema & Unmixed<FormatSchema>,
 ): Stored<Checked<FormatSchema>> {
   const same = (value: Checked<FormatSchema>) => value;
   return new Kind(name, [formatOf(version, schema, same)], same);
@@ -110,7 +111,7 @@ function formatOf<FormatSchema extends Schema, Current>(
     version,
     schema,
     read: fields => {
-      const result = schema.safeParse(fields);
+      const result = safeParse(schema, fields);
       if (result.success) return { data: toCurrent(result.data) };
       const [first] = result.error.issues.flatMap(nearestIssues);
       return { failure: `at ${shown(first?.path.join('.') ?? '')}: ${first?.message}` };

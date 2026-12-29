@@ -20,6 +20,7 @@ import type {
   Step,
   TakenBy,
   Unchecked,
+  Unmixed,
   Used,
 } from '#core';
 import type { Entry } from './command.ts';
@@ -81,7 +82,7 @@ interface Common<
   Lists extends Field<Input>,
 > {
   description: string;
-  input?: Input & Free<Input, Always | Taken>;
+  input?: Input & Free<Input, Always | Taken> & Unmixed<Input>;
   example?: Given<Input>;
   global?: Use;
   values?: Values<Input, GlobalInput, Lists>;
@@ -96,7 +97,7 @@ export interface ReadSpec<
   OutputSchema extends Schema = Schema,
   Lists extends Field<Input> = never,
 > extends Common<Input, GlobalInput, Use, ResultOf<OutputSchema>, TakenBy['read'], Lists> {
-  output: OutputSchema;
+  output: OutputSchema & Unmixed<OutputSchema>;
   run: (
     input: All<Input, GlobalInput, Use>,
     ctx: { refuse: Refuse<CommandField<Input, GlobalInput, Use>> },
@@ -110,7 +111,7 @@ export interface ListSpec<
   Use = {},
   Lists extends Field<Input> = never,
 > extends Common<Input, GlobalInput, Use, Listing<In<ItemSchema>>, TakenBy['list'], Lists> {
-  item: ItemSchema;
+  item: ItemSchema & Unmixed<ItemSchema>;
   key: Field<ItemSchema>;
   fields: Field<ItemSchema>[];
   pageSize?: number;
@@ -126,7 +127,7 @@ export interface PlanSpec<
   Use,
   PlanOutputSchema extends Schema,
 > {
-  output: PlanOutputSchema;
+  output: PlanOutputSchema & Unmixed<PlanOutputSchema>;
   run: (
     input: All<Input, GlobalInput, Use>,
     ctx: { files: FileWriter; refuse: Refuse<CommandField<Input, GlobalInput, Use>> },
@@ -139,7 +140,9 @@ export interface ApplySpec<
   PlanOutputSchema extends Schema,
   ApplyOutputSchema extends Schema,
 > {
-  output: ApplyOutputSchema & Joinable<PlanOutputSchema, ApplyOutputSchema>;
+  output: ApplyOutputSchema &
+    Unmixed<ApplyOutputSchema> &
+    Joinable<PlanOutputSchema, ApplyOutputSchema>;
   run: (
     input: All<Input, GlobalInput, Use>,
     ctx: {

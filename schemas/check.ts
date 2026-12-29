@@ -1,15 +1,22 @@
-import { brokenLinesIn, failuresOf, invalidInput, unknownKeysIn, withSchemaPlace } from '#core';
-import type { Checked, Issue, Path, Schema } from '#core';
+import {
+  brokenLinesIn,
+  failuresOf,
+  invalidInput,
+  safeParse,
+  unknownKeysIn,
+  withSchemaPlace,
+} from '#core';
+import type { Checked, Issue, Path, Schema, Unmixed } from '#core';
 
 export function check<PartSchema extends Schema, const At extends string>(
-  schema: PartSchema,
+  schema: PartSchema & Unmixed<PartSchema>,
   value: unknown,
   path: Path<At>,
   options?: { as: Schema },
 ):
   | { data: Checked<PartSchema>; issues: null }
   | { data: null; issues: [Issue<At>, ...Issue<At>[]] } {
-  const parsed = schema.safeParse(value);
+  const parsed = safeParse(schema, value);
   const failures = [
     ...unknownKeysIn(schema, value),
     ...brokenLinesIn(schema, value),

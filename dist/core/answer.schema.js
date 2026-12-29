@@ -10,7 +10,7 @@ export function answerSchema(result, step) {
         code: z.enum(['OK', 'PLANNED', 'APPLIED', 'REFUSED']),
         action: z.enum(['none', 'fix', 'retry', 'ask', 'bug']),
         state: z.string(),
-        result: result.nullable(),
+        result: z.nullable(result),
         issues: z.array(z.strictObject({
             code: z.string(),
             path: z.string().optional(),

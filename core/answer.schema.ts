@@ -23,7 +23,7 @@ export function answerSchema<ResultSchema extends Schema, StepSchema extends Sch
     code: z.enum(['OK', 'PLANNED', 'APPLIED', 'REFUSED']),
     action: z.enum(['none', 'fix', 'retry', 'ask', 'bug']),
     state: z.string(),
-    result: result.nullable(),
+    result: z.nullable(result),
     issues: z.array(
       z.strictObject({
         code: z.string(),

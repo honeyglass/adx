@@ -1,4 +1,4 @@
-import type { Checked, Schema } from './command.schema.ts';
+import type { Checked, Schema, Unmixed } from './command.schema.ts';
 import type { Program } from './program.ts';
 type Path = readonly (string | number)[];
 type Query = Record<string, string | number | undefined>;
@@ -8,7 +8,7 @@ export type On = {
 export interface Request {
     readonly method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 }
-type PathGet = <ResponseSchema extends Schema, const Statuses extends On = {}>(path: Path, schema: ResponseSchema, options?: {
+type PathGet = <ResponseSchema extends Schema, const Statuses extends On = {}>(path: Path, schema: ResponseSchema & Unmixed<ResponseSchema>, options?: {
     query?: Query;
     on?: Statuses;
 }) => Promise<Checked<ResponseSchema> | Statuses[keyof Statuses]>;
@@ -31,7 +31,7 @@ export interface Remote<out Public extends boolean = boolean> {
 export interface Auth {
 }
 export interface Act {
-    send<ResponseSchema extends Schema, const Statuses extends On = {}>(label: string, request: Request, schema: ResponseSchema, options?: {
+    send<ResponseSchema extends Schema, const Statuses extends On = {}>(label: string, request: Request, schema: ResponseSchema & Unmixed<ResponseSchema>, options?: {
         on?: Statuses;
     }): Promise<Checked<ResponseSchema> | Statuses[keyof Statuses]>;
 }

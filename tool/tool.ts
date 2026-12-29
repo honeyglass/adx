@@ -1,6 +1,6 @@
 import { placeAll } from '#command';
-import type { After, Commands, Empty, Obj, Table } from '#command';
-import type { Maybe, Program, Remote, Root, Step, Stored } from '#core';
+import type { After, Commands, Empty, Table } from '#command';
+import type { AnyGlobal, Maybe, Program, Remote, Root, Step, Stored } from '#core';
 import { rootOptions } from '#files';
 import { act } from '#remote';
 import type { Schemas } from '#schemas';
@@ -16,7 +16,7 @@ export interface Tool<RootName extends string = string> {
   readonly [rootsOf]?: RootName;
 }
 
-export interface ToolSpec<GlobalInput extends Obj, RootName extends string = string> {
+export interface ToolSpec<GlobalInput extends AnyGlobal, RootName extends string = string> {
   name: string;
   version: string;
   description: string;
@@ -48,7 +48,7 @@ export type ResolvedSpec = {
 
 const specs = new WeakMap<object, ResolvedSpec>();
 
-export function tool<GlobalInput extends Obj = Empty, RootName extends string = never>(
+export function tool<GlobalInput extends AnyGlobal = Empty, RootName extends string = never>(
   spec: ToolSpec<GlobalInput, RootName>,
 ): Tool<RootName> {
   const resolved: ResolvedSpec = {

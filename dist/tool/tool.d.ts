@@ -1,12 +1,12 @@
-import type { After, Commands, Empty, Obj, Table } from '#command';
-import type { Maybe, Program, Remote, Root, Step, Stored } from '#core';
+import type { After, Commands, Empty, Table } from '#command';
+import type { AnyGlobal, Maybe, Program, Remote, Root, Step, Stored } from '#core';
 import type { Schemas } from '#schemas';
 declare const rootsOf: unique symbol;
 export interface Tool<RootName extends string = string> {
     main(): Promise<void>;
     readonly [rootsOf]?: RootName;
 }
-export interface ToolSpec<GlobalInput extends Obj, RootName extends string = string> {
+export interface ToolSpec<GlobalInput extends AnyGlobal, RootName extends string = string> {
     name: string;
     version: string;
     description: string;
@@ -36,6 +36,6 @@ export type ResolvedSpec = {
     readonly next: readonly object[];
     readonly start: (() => Maybe<readonly Step[]>) | undefined;
 };
-export declare function tool<GlobalInput extends Obj = Empty, RootName extends string = never>(spec: ToolSpec<GlobalInput, RootName>): Tool<RootName>;
+export declare function tool<GlobalInput extends AnyGlobal = Empty, RootName extends string = never>(spec: ToolSpec<GlobalInput, RootName>): Tool<RootName>;
 export declare const specOf: (made: object) => ResolvedSpec | undefined;
 export {};

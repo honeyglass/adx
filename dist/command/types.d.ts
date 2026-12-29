@@ -1,4 +1,4 @@
-import type { Act, AdxFields, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Maybe, Obj, Page, Refused, Schema, Source, Step, TakenBy, Unchecked, Used } from '#core';
+import type { Act, AdxFields, Checked, Declared, Empty, Existing, FileWriter, Given, In, Issue, Listing, ListRef, Maybe, Obj, Page, Refused, Schema, Source, Step, TakenBy, Unchecked, Unmixed, Used } from '#core';
 import type { Entry } from './command.ts';
 export type { AdxFields, Empty, Given, In, Maybe, Obj, TakenBy, UseGiven } from '#core';
 export type Field<AnySchema extends Obj> = string extends keyof Checked<AnySchema> ? never : keyof Checked<AnySchema> & string;
@@ -34,7 +34,7 @@ export type Shared = {
 export type Refuse<At extends string> = (...issues: [Issue<At>, ...Issue<At>[]]) => Refused<At>;
 interface Common<Input extends Obj, GlobalInput extends Obj, Use, Result, Taken extends keyof AdxFields, Lists extends Field<Input>> {
     description: string;
-    input?: Input & Free<Input, Always | Taken>;
+    input?: Input & Free<Input, Always | Taken> & Unmixed<Input>;
     example?: Given<Input>;
     global?: Use;
     values?: Values<Input, GlobalInput, Lists>;
@@ -44,14 +44,14 @@ export type Exampled<Input extends Obj> = {} extends Given<Input> ? unknown : {
     example: Given<Input>;
 };
 export interface ReadSpec<Input extends Obj, GlobalInput extends Obj, Use = {}, OutputSchema extends Schema = Schema, Lists extends Field<Input> = never> extends Common<Input, GlobalInput, Use, ResultOf<OutputSchema>, TakenBy['read'], Lists> {
-    output: OutputSchema;
+    output: OutputSchema & Unmixed<OutputSchema>;
     run: (input: All<Input, GlobalInput, Use>, ctx: {
         refuse: Refuse<CommandField<Input, GlobalInput, Use>>;
     }) => Out<Unchecked<OutputSchema>, Input, GlobalInput, Use>;
     text?: (result: ResultOf<OutputSchema>) => string;
 }
 export interface ListSpec<Input extends Obj, GlobalInput extends Obj, ItemSchema extends Obj, Use = {}, Lists extends Field<Input> = never> extends Common<Input, GlobalInput, Use, Listing<In<ItemSchema>>, TakenBy['list'], Lists> {
-    item: ItemSchema;
+    item: ItemSchema & Unmixed<ItemSchema>;
     key: Field<ItemSchema>;
     fields: Field<ItemSchema>[];
     pageSize?: number;
@@ -62,14 +62,14 @@ export interface ListSpec<Input extends Obj, GlobalInput extends Obj, ItemSchema
     text?: (item: In<ItemSchema>) => string;
 }
 export interface PlanSpec<Input extends Obj, GlobalInput extends Obj, Use, PlanOutputSchema extends Schema> {
-    output: PlanOutputSchema;
+    output: PlanOutputSchema & Unmixed<PlanOutputSchema>;
     run: (input: All<Input, GlobalInput, Use>, ctx: {
         files: FileWriter;
         refuse: Refuse<CommandField<Input, GlobalInput, Use>>;
     }) => Out<Unchecked<PlanOutputSchema>, Input, GlobalInput, Use>;
 }
 export interface ApplySpec<Input extends Obj, GlobalInput extends Obj, Use, PlanOutputSchema extends Schema, ApplyOutputSchema extends Schema> {
-    output: ApplyOutputSchema & Joinable<PlanOutputSchema, ApplyOutputSchema>;
+    output: ApplyOutputSchema & Unmixed<ApplyOutputSchema> & Joinable<PlanOutputSchema, ApplyOutputSchema>;
     run: (input: All<Input, GlobalInput, Use>, ctx: {
         act: Act;
         planned: ResultOf<PlanOutputSchema>;

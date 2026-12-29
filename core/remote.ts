@@ -1,4 +1,4 @@
-import type { Checked, Schema } from './command.schema.ts';
+import type { Checked, Schema, Unmixed } from './command.schema.ts';
 import { urlNotAllowed } from './issues.ts';
 import type { Program } from './program.ts';
 import { quoted } from './words.quote.ts';
@@ -15,7 +15,7 @@ export interface Request {
 
 type PathGet = <ResponseSchema extends Schema, const Statuses extends On = {}>(
   path: Path,
-  schema: ResponseSchema,
+  schema: ResponseSchema & Unmixed<ResponseSchema>,
   options?: { query?: Query; on?: Statuses },
 ) => Promise<Checked<ResponseSchema> | Statuses[keyof Statuses]>;
 
@@ -42,7 +42,7 @@ export interface Act {
   send<ResponseSchema extends Schema, const Statuses extends On = {}>(
     label: string,
     request: Request,
-    schema: ResponseSchema,
+    schema: ResponseSchema & Unmixed<ResponseSchema>,
     options?: { on?: Statuses },
   ): Promise<Checked<ResponseSchema> | Statuses[keyof Statuses]>;
 }

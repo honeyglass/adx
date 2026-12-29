@@ -5,6 +5,7 @@ export type Failure = {
     below: Part[];
     message: string;
 };
+export declare function safeParse<AnySchema extends z.core.$ZodType>(schema: AnySchema, value: unknown): z.ZodSafeParseResult<z.core.output<AnySchema>>;
 export declare function layersOf(schema: z.core.$ZodType): z.core.$ZodType[];
 export declare const baseOf: (schema: z.core.$ZodType) => z.core.$ZodType;
 export declare function schemasAlong(root: object, value: unknown, below: readonly Part[]): object[];

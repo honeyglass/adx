@@ -102,6 +102,7 @@ export {
   layersOf,
   MULTILINE,
   nearestIssues,
+  safeParse,
   schemasAlong,
   schemasIn,
   takesOtherKeys,
@@ -110,7 +111,18 @@ export {
 } from './schema.schema.ts';
 export { builtFor, realRun } from './command.ts';
 export type { AdxFields, AnyList, Samples, TakenBy, Used, UseGiven } from './command.ts';
-export type { Checked, Empty, Given, In, Obj, Schema, Unchecked } from './command.schema.ts';
+export type {
+  AnyGlobal,
+  Checked,
+  Empty,
+  Given,
+  In,
+  NoFields,
+  Obj,
+  Schema,
+  Unchecked,
+  Unmixed,
+} from './command.schema.ts';
 export type {
   Declared,
   Existing,
