@@ -233,7 +233,7 @@ check below from them.
   private repository has no such file: there the job fails before any request and says to
   delete it.
 - **The package manager is pinned by hash.** `packageManager` in `package.json` names
-  pnpm with the sha512 of its tarball, and Corepack, which ships with Node, refuses a
+  pnpm with the sha512 of its tarball, and Corepack, which ships with Node 24, refuses a
   download whose hash differs. No action installs pnpm: the one that would reads the
   version and drops the hash. The hash was checked against the integrity record the
   registry keeps for that version.

@@ -20,10 +20,12 @@ jobs:
     # The runner is a setting of each repository. CI runs on Linux only, and macOS is checked
     # by hand.
     strategy:
-      # Every runner finishes, so a repository with two runners sees both results.
+      # Every run of the matrix finishes, so a repository with two runners or two Node versions
+      # sees both results.
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
+        node: [24, 26]
     runs-on: ${{ matrix.os }}
     steps:
       # Pinned to a commit, not to a tag. A tag can be moved to another commit by
@@ -39,16 +41,21 @@ jobs:
           persist-credentials: false
       # The supply check before the install, so a local link or a pnpm setting outside the
       # template fails the job before any dependency is fetched. It is pinned to a pushed
-      # commit of honeyglass/actions whose CI was green. The action sets up Node 24 and pnpm
-      # through Corepack, which refuses a pnpm whose sha512 differs from the one in
-      # package.json, and leaves both on for the steps below.
-      - uses: honeyglass/actions/supply-check@1a6544ea9ca7702d68c0d3951665158b3a070d7a
+      # commit of honeyglass/actions whose CI was green. The check itself runs on Node 24, and
+      # the steps after it run on the Node of the matrix, which the action sets up last. pnpm
+      # comes through the launcher Corepack made beside Node 24. The launcher runs Corepack on
+      # the Node of the step, and Corepack refuses a download of pnpm whose sha512 differs from
+      # the one in package.json. Each call sets up Node anew, so both name the version.
+      - uses: honeyglass/actions/supply-check@f4a33c8ecb1f0e8151c932592ff73c4f9de63275
+        with:
+          node-version: ${{ matrix.node }}
       - run: pnpm install --frozen-lockfile
       # Right after the install, before the steps below run code from node_modules: a link
       # there that dangles or leads out of the checkout fails the job.
-      - uses: honeyglass/actions/supply-check@1a6544ea9ca7702d68c0d3951665158b3a070d7a
+      - uses: honeyglass/actions/supply-check@f4a33c8ecb1f0e8151c932592ff73c4f9de63275
         with:
           mode: links
+          node-version: ${{ matrix.node }}
       # adx's own step, not the template's. dist/ is checked in, and a tool installs adx from
       # GitHub by a commit sha with no build step, so the build must give the dist/ of the
       # commit. git status shows a changed, deleted or new untracked file and a changed file mode.
