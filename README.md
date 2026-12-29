@@ -129,9 +129,9 @@ issues:
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="brand/icons/terminal-dark.svg"><img src="brand/icons/terminal.svg" width="24" height="24" alt=""></picture> Quickstart
 
 ```bash
-# adx is in development and not on npm yet, so it and the utils it needs beside it come from
-# GitHub, each pinned by the full sha of a commit; Zod comes from npm
-pnpm add github:honeyglass/adx#4c363be52b9fe61ceadb7276e071b5b8e6c18e64 github:honeyglass/utils#a6c8b941393ba0831b2909a54dae0a59d40f50bf zod
+# adx is in development and not on npm yet, so it comes from GitHub, pinned by the full sha of a
+# commit; Zod comes from npm
+pnpm add github:honeyglass/adx#4c363be52b9fe61ceadb7276e071b5b8e6c18e64 zod
 
 # run a tool written with adx, here hello.ts from above
 node hello.ts greet --name Ada

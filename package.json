@@ -24,6 +24,10 @@
       "types": "./dist/kit/index.d.ts",
       "default": "./dist/kit/index.js"
     },
+    "./utils": {
+      "types": "./dist/utils/index.d.ts",
+      "default": "./dist/utils/index.js"
+    },
     "./tsconfig.json": "./tsconfig.base.json"
   },
   "scripts": {

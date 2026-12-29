@@ -14,7 +14,7 @@ import {
   tool,
   Written,
 } from '@honeyglass/adx';
-import { RefusalError } from '@honeyglass/utils/ts';
+import { RefusalError } from '@honeyglass/adx/utils';
 
 const home = root('home', envDir('HELLO_HOME'), { description: 'holds the friends' });
 

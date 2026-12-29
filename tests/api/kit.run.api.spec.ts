@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { RefusalError } from '@honeyglass/utils/ts';
+import { RefusalError } from '@honeyglass/adx/utils';
 import type { Refusal } from '@honeyglass/utils/ts';
 import { code, failed, read, Refused, schema, step, tool } from '@honeyglass/adx';
 import { run } from '@honeyglass/adx/test';

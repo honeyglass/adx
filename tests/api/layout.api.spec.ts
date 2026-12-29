@@ -223,6 +223,13 @@ const LIBRARY_PARTS = new Map([
   ['rxjs', 'rxjs'],
 ]);
 
+type Door = { library: string; names: string[] };
+
+// The doors that hand a library on to an author. Only the person adds to this list.
+const LIBRARY_DOORS = new Map<string, Door>([
+  ['utils/index.ts', { library: '@honeyglass/utils', names: ['RefusalError'] }],
+]);
+
 const PASSING = new Set([
   ts.SyntaxKind.AmpersandAmpersandToken,
   ts.SyntaxKind.BarBarToken,
@@ -411,12 +418,15 @@ function strayCodes(code: Project, root: string) {
 }
 
 function exportOf(code: Project, path: string, name: string) {
+  const symbol = exportsOf(code, path).find(found => found.name === name);
+  return symbol === undefined ? undefined : aliasedOf(code.program, symbol);
+}
+
+function exportsOf(code: Project, path: string) {
   const checker = code.program.getTypeChecker();
   const source = code.program.getSourceFile(path);
   const module = source === undefined ? undefined : checker.getSymbolAtLocation(source);
-  const exported = module === undefined ? [] : checker.getExportsOfModule(module);
-  const symbol = exported.find(found => found.name === name);
-  return symbol === undefined ? undefined : aliasedOf(code.program, symbol);
+  return module === undefined ? [] : checker.getExportsOfModule(module);
 }
 
 function usesValue(code: Project, node: ts.Node, symbol: ts.Symbol) {
@@ -731,8 +741,13 @@ function exception(i: Import) {
 
 function librariesOutsideParts(imports: Import[]) {
   return libraryImports(imports)
-    .filter(i => partFor(libraryOf(i.spec ?? ''), i.file) === false)
+    .filter(i => entersAt(libraryOf(i.spec ?? ''), i.file) === false)
     .map(i => `${i.file} imports ${i.spec}`);
+}
+
+function entersAt(library: string, file: string) {
+  const door = LIBRARY_DOORS.get(file);
+  return door === undefined ? partFor(library, file) : door.library === library;
 }
 
 function partFor(library: string, file: string) {
@@ -741,14 +756,32 @@ function partFor(library: string, file: string) {
 }
 
 function libraryExports(code: Project, root: string) {
-  const checker = code.program.getTypeChecker();
   return code.files.flatMap(path => {
-    const source = code.program.getSourceFile(path);
-    const module = source === undefined ? undefined : checker.getSymbolAtLocation(source);
-    const exports = module === undefined ? [] : checker.getExportsOfModule(module);
-    const libraries = exports.flatMap(symbol => libraryOfName(code, symbol, new Set()) ?? []);
-    return [...new Set(libraries)].map(library => `${fileOf(root, path)} exports ${library}`);
+    const file = fileOf(root, path);
+    const exported = exportsOf(code, path);
+    const libraries = exported.flatMap(symbol => libraryOfName(code, symbol, new Set()) ?? []);
+    return [...new Set(libraries)]
+      .filter(library => LIBRARY_DOORS.get(file)?.library !== library)
+      .map(library => `${file} exports ${library}`);
   });
+}
+
+function doorExports(code: Project, root: string) {
+  return [...LIBRARY_DOORS].flatMap(([file, door]) => {
+    const exported = exportsOf(code, join(root, file));
+    const others = exported.filter(symbol => handedOn(code, symbol, door) === false);
+    const absent = door.names.filter(name => exported.every(symbol => symbol.name !== name));
+    return [
+      ...others.map(symbol => `${file} exports ${symbol.name}`),
+      ...absent.map(name => `${file} exports no ${name}`),
+    ];
+  });
+}
+
+function handedOn(code: Project, symbol: ts.Symbol, { library, names }: Door) {
+  const target = followed(code, symbol);
+  const same = target?.name === symbol.name && names.includes(symbol.name);
+  return same && libraryIn(code, target.declarations ?? []) === library;
 }
 
 function libraryOfName(
@@ -1467,7 +1500,7 @@ const LIBRARIES = {
 };
 
 const BROKEN_LIBRARIES = {
-  ...config(['core', 'list', 'node']),
+  ...config(['core', 'list', 'node', 'utils']),
   ...LIBRARIES,
   'core/remote.rxjs.ts': "import * as rxjs from 'rxjs';\n",
   'core/remote.ts': "import type { Observable } from 'rxjs';\n",
@@ -1480,10 +1513,16 @@ const BROKEN_LIBRARIES = {
   'list/size.schema.ts': "import { z } from 'zod';\n",
   'list/zod.rxjs.ts': "import { z } from 'zod';\n",
   'node/network.rxjs.ts': "import { of } from 'rxjs';\n",
+  'utils/index.ts': [
+    "export { RefusalError } from '@honeyglass/utils/ts';",
+    "export { Script } from 'unbash';",
+    "export { z } from 'zod';",
+    '',
+  ].join('\n'),
 };
 
 const BROKEN_EXPORTS = {
-  ...config(['core', 'list']),
+  ...config(['core', 'list', 'utils']),
   ...LIBRARIES,
   'core/command.schema.ts':
     "import type { z } from 'zod';\nexport type Schema = z.ZodType;\nexport type Obj = z.ZodObject;\n",
@@ -1688,7 +1727,39 @@ const BROKEN_EXPORTS = {
     '}',
     '',
   ].join('\n'),
+  'utils/index.ts':
+    "export { RefusalError } from '@honeyglass/utils/ts';\nexport { Script } from 'unbash';\n",
+  'utils/passed.ts': "export { RefusalError } from '@honeyglass/utils/ts';\n",
 };
+
+const DOORS = [
+  { text: "export { RefusalError } from '@honeyglass/utils/ts';\n", found: [] },
+  {
+    text: "export { $try, RefusalError } from '@honeyglass/utils/ts';\n",
+    found: ['utils/index.ts exports $try'],
+  },
+  {
+    text: "export * from '@honeyglass/utils/ts';\n",
+    found: [
+      'utils/index.ts exports $try',
+      'utils/index.ts exports Other',
+      'utils/index.ts exports UNSAFE_RUN',
+    ],
+  },
+  {
+    text: "export { Other as RefusalError } from '@honeyglass/utils/ts';\n",
+    found: ['utils/index.ts exports RefusalError'],
+  },
+  {
+    text: "export { RefusalError } from 'unbash';\n",
+    found: ['utils/index.ts exports RefusalError'],
+  },
+  {
+    text: 'export class RefusalError extends Error {}\n',
+    found: ['utils/index.ts exports RefusalError'],
+  },
+  { text: 'export {};\n', found: ['utils/index.ts exports no RefusalError'] },
+];
 
 const source = sourceOf(ROOT);
 const code = programOf(ROOT);
@@ -1745,8 +1816,12 @@ test('a library enters a directory through one file, zod through *.schema.ts and
   assert.deepEqual(librariesOutsideParts(source.imports), []);
 });
 
-test('no file passes a library on by an export, but a part passes on types of its library', () => {
+test('no file passes a library on by an export, but a part passes on types of its library, and a door its library', () => {
   assert.deepEqual(libraryExports(code, ROOT), []);
+});
+
+test('a door to a library exports exactly the names listed for it', () => {
+  assert.deepEqual(doorExports(code, ROOT), []);
 });
 
 test('bin/ imports only #cli, and only imports and calls', () => {
@@ -1965,7 +2040,7 @@ test('names each call of code() outside the issues.ts of a directory, and each o
   ]);
 });
 
-test('names a library two files of a directory import, and zod or rxjs outside its part', () => {
+test('names a library two files of a directory import, zod or rxjs outside its part, and another library in a door', () => {
   const root = tree(BROKEN_LIBRARIES);
   const found = sourceOf(root).imports;
   rmSync(root, { recursive: true });
@@ -1978,10 +2053,12 @@ test('names a library two files of a directory import, and zod or rxjs outside i
     'core/remote.ts imports rxjs',
     'list/page.ts imports zod',
     'list/zod.rxjs.ts imports zod',
+    'utils/index.ts imports unbash',
+    'utils/index.ts imports zod',
   ]);
 });
 
-test('names each file that passes a library on by an export, but a part that passes on types of its library', () => {
+test('names each file that passes a library on by an export, but a part that passes on types of its library, and a door its library', () => {
   const root = tree(BROKEN_EXPORTS);
   const outside = mkdtempSync(join(tmpdir(), 'adx-layout-'));
   renameSync(join(root, 'node_modules/@honeyglass/utils'), join(outside, 'utils'));
@@ -2054,7 +2131,18 @@ test('names each file that passes a library on by an export, but a part that pas
     'list/wrap.ts exports unbash',
     'list/wrapped.schema.ts exports zod',
     'list/wrapped.ts exports unbash',
+    'utils/index.ts exports unbash',
+    'utils/passed.ts exports @honeyglass/utils',
   ]);
+});
+
+test('names each export of a door that its list does not hold, and each listed name it lacks', () => {
+  for (const { text, found } of DOORS) {
+    const root = tree({ ...config(['utils']), ...LIBRARIES, 'utils/index.ts': text });
+    const exported = doorExports(programOf(root), root);
+    rmSync(root, { recursive: true });
+    assert.deepEqual(exported, found, text);
+  }
 });
 
 test('names each import of bin/ but #cli, each statement of bin/ that decides, and each import of cli/ from elsewhere', () => {
