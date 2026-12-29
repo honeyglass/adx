@@ -74,6 +74,20 @@ for (const { rule, text } of [
   });
 }
 
+test('a switch that leaves a member out fails the lint', async t => {
+  const directory = await scratch(t);
+  assert.equal(spawnSync('git', ['init', '--quiet'], { cwd: directory }).status, 0);
+  await writeFile(join(directory, 'tsconfig.json'), '{ "compilerOptions": { "strict": true } }');
+  await mkdir(join(directory, 'schemas'));
+  const text =
+    "export function port(side: 'left' | 'right') {\n  switch (side) {\n    case 'left':\n      return 1;\n  }\n}\n";
+  await writeFile(join(directory, 'schemas/port.ts'), text);
+  const run = await program(RUNNER, [], { home: directory });
+  assert.equal(run.exitCode, 1, run.stderr);
+  assert.match(run.stdout, /@typescript-eslint\/switch-exhaustiveness-check/);
+  assert.match(run.stdout, /\(1 error, 0 warnings\)/);
+});
+
 const COMMENTS = [
   {
     form: 'eslint-disable-next-line',

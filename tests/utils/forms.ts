@@ -35,22 +35,35 @@ const eslint = new ESLint({ cwd: TREE, overrideConfigFile: `${ROOT}eslint.config
 
 /**
  * The messages of `rule` under the repository's config on a case at `file` of the fixture tree, in
- * each of its forms. A case that does not parse answers the parser's message.
+ * each of its forms, each with the text it stands at and the sentence it says. A case that does not
+ * parse answers the parser's message.
  */
 export async function messageIdsOf(rule: string, code: string, file: string) {
   const filePath = `${TREE}${file}`;
   const linted = [];
   for (const [form, text] of Object.entries(formsOf(code))) {
     const [result] = await eslint.lintText(text, { filePath });
-    const messageIds = (result?.messages ?? [])
-      .filter(message => message.ruleId === rule || message.fatal === true)
-      .map(message => message.messageId ?? message.message);
-    linted.push({ form, code: text, messageIds });
+    const messages = (result?.messages ?? []).filter(
+      message => message.ruleId === rule || message.fatal === true,
+    );
+    const messageIds = messages.map(message => message.messageId ?? message.message);
+    const at = messages.map(one => textAt(text, one));
+    linted.push({ form, code: text, messageIds, at, says: messages.map(one => one.message) });
   }
   // The project service keeps the last text it linted at a path for every later case, so a case
   // ends by linting the file's own text.
   await eslint.lintText(await readFile(filePath, 'utf8'), { filePath });
   return linted;
+}
+
+function textAt(code: string, { line, column, endLine, endColumn }: Linter.LintMessage) {
+  const lines = code.split('\n').slice(line - 1, endLine);
+  const last = lines.length - 1;
+  return lines
+    .map((text, i) =>
+      text.slice(i === 0 ? column - 1 : 0, i === last ? (endColumn ?? 1) - 1 : undefined),
+    )
+    .join('\n');
 }
 
 /**

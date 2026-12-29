@@ -42,4 +42,17 @@ export default defineConfig(
       'adx/optionalparam': ['error', { public: ['index.ts', 'kit/index.ts', 'node/index.ts'] }],
     },
   },
+  {
+    files: ['bin', 'cli', 'list', 'schemas', 'steps', 'stored'].map(
+      directory => `${directory}/**/*.ts`,
+    ),
+    plugins: { adx },
+    rules: {
+      'adx/closedlist': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        { allowDefaultCaseForExhaustiveSwitch: false, considerDefaultExhaustiveForUnions: false },
+      ],
+    },
+  },
 );
