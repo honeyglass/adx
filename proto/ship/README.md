@@ -419,7 +419,7 @@ where the rule decides where a file goes:
 - The steps between `releases/` and `env/` are in `cli/next.ts`, for the same reason.
 - The step for `ENV_FROZEN` is in `cli/next.ts` too, for the same reason.
 
-ship has no test that checks the rule, as `tests/api/layout.api.spec.ts` does for adx's code.
+ship has no test that checks the rule.
 
 ## Open points
 

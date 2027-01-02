@@ -15,7 +15,7 @@ The repository holds its guide, its design notes, examples, and the code with it
   `@honeyglass/adx/zod` and `RefusalError` from `@honeyglass/adx/utils`.
 - tsconfig.json: names the code at the root; `pnpm run build` builds it, with each file it
   imports, into dist/, which is checked in, so a tool installs adx from GitHub with no build step.
-- tests/: `api/` checks the layout of the code and that dist/ is its build; in the typecheck,
+- tests/: `api/` tests the API of the code and that dist/ is its build; in the typecheck,
   every file of `proto/` compiles against dist/;
   `e2e/` runs the proto tools as programs against dist/, and the tests of `proto/` as their author
   runs them; `fixtures/` holds the tools the api test of `conformance` probes. Each own rule of
@@ -32,25 +32,13 @@ The repository holds its guide, its design notes, examples, and the code with it
 
 ## Layout
 
-- The code lies at the root, one directory per feature. core/ holds what two features share; node/
-  is the adapter, the only directory that imports a module of Node or uses a name only Node's
-  types declare; tool/ and kit/ put the features together behind "exports" (`.` and `./test`);
-  utils/ and zod/ are the doors `./utils` and `./zod` of "exports"; cli/ is the program that
-  bin/adxcheck.ts calls.
-- Each directory's `index.ts` is its door. Code outside the directory imports it as
-  `#<directory>`, through the "imports" line of package.json; files inside it import each other by
-  relative path. The root's `index.ts` is the door of `@honeyglass/adx`.
-- A file holds one job and is named after it; a part of a job is `<job>.<kind>.ts`, such as
-  `runner.schema.ts`. A directory holds at most 15 jobs, its errors in `issues.ts`, its constants
-  in `limits.ts`, and a README.md that says what it does, written by hand.
-- A library enters a directory through one file: Zod through `*.schema.ts`, RxJS through
-  `*.rxjs.ts`; `@honeyglass/utils/ts` enters anywhere. No file hands a library on to an author but
-  two doors: `utils/index.ts` hands on `RefusalError` of utils, and `zod/index.ts` hands on `z` of
-  Zod. The code and `proto/` import only a package that package.json names as a dependency or a
-  peer, and `proto/` adx itself.
-- `tests/api/layout.api.spec.ts` fails on a break of the imports, the jobs and parts, the
-  constants, the error codes, the libraries or the place of Node, and on a test other than an
-  internals test that reaches the code past a door.
+- core/ holds what two features share; node/ is the adapter to Node; tool/ and kit/ put the features
+  together behind "exports" (`.` and `./test`); utils/ and zod/ are the doors `./utils` and `./zod`
+  of "exports"; cli/ is the program that bin/adxcheck.ts calls. Each other directory of the code
+  but bin/ is a feature.
+- Zod enters through `*.schema.ts`, RxJS through `*.rxjs.ts`.
+- `utils/index.ts` hands on `RefusalError` of `@honeyglass/utils`, and `zod/index.ts` hands on `z`
+  of Zod.
 
 ## Changing the API
 
