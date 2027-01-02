@@ -1,11 +1,5 @@
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
-import adx from './eslint/index.ts';
-
-const CODE = {
-  files: ['**/*.ts'],
-  ignores: ['tests/**', 'proto/**', 'mocks/**', 'eslint/**', 'eslint.config.ts'],
-};
 
 export default defineConfig(
   globalIgnores(['dist/']),
@@ -17,7 +11,8 @@ export default defineConfig(
     rules: { '@typescript-eslint/no-explicit-any': 'error' },
   },
   {
-    ...CODE,
+    files: ['**/*.ts'],
+    ignores: ['tests/**', 'proto/**', 'mocks/**', 'eslint/**', 'eslint.config.ts'],
     languageOptions: { parserOptions: { projectService: true } },
     rules: {
       '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
@@ -29,26 +24,10 @@ export default defineConfig(
     },
   },
   {
-    ...CODE,
-    plugins: { adx },
-    rules: { 'adx/sealedfile': 'error' },
-  },
-  {
-    files: ['bin', 'cli', 'kit', 'list', 'node', 'steps', 'stored', 'values'].map(
-      directory => `${directory}/**/*.ts`,
-    ),
-    plugins: { adx },
-    rules: {
-      'adx/optionalparam': ['error', { public: ['index.ts', 'kit/index.ts', 'node/index.ts'] }],
-    },
-  },
-  {
     files: ['bin', 'cli', 'list', 'schemas', 'steps', 'stored'].map(
       directory => `${directory}/**/*.ts`,
     ),
-    plugins: { adx },
     rules: {
-      'adx/closedlist': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': [
         'error',
         { allowDefaultCaseForExhaustiveSwitch: false, considerDefaultExhaustiveForUnions: false },

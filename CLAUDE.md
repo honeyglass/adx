@@ -18,17 +18,13 @@ The repository holds its guide, its design notes, examples, and the code with it
 - tests/: `api/` tests the API of the code and that dist/ is its build; in the typecheck,
   every file of `proto/` compiles against dist/;
   `e2e/` runs the proto tools as programs against dist/, and the tests of `proto/` as their author
-  runs them; `fixtures/` holds the tools the api test of `conformance` probes. Each own rule of
-  the lint has its api test, `<rule>.api.spec.ts`, which lints its cases with the repository's
-  config at files of `fixtures/lint/`, each case in three forms through `utils/forms.ts`.
+  runs them; `fixtures/` holds the tools, the programs and the data the tests use.
 - mocks/: the fakes of the tests, each `<name>.mock.ts`: `server.mock.ts`, a server on 127.0.0.1
   for a tool with a remote. The tests typecheck it; the build leaves it out of dist/.
 - tsconfig.base.json: the base a tool extends as `@honeyglass/adx/tsconfig.json`.
 - eslint.config.ts: the rules of the lint. eslint/: `lint.ts`, the runner that `pnpm run lint`
-  starts on the TypeScript files git lists, tracked or new and not ignored; `index.ts`, the plugin
-  `adx` with the repository's own rules, one file each; `typed.ts`, what the rules that read types
-  share; and the tsconfig.json that checks them and the config. Neither is code of the package or
-  reaches dist/.
+  starts on the TypeScript files git lists, tracked or new and not ignored, with the tsconfig.json
+  that checks both. Neither is code of the package or reaches dist/.
 
 ## Layout
 
